@@ -238,7 +238,7 @@ final readonly class ReferenceCatalogFromRejectsProposer
     }
 
     /**
-     * @param class-string $class
+     * @param class-string<DispatchArea|Department|Speciality|Assignment|Occasion|Infection|SecondaryTransport> $class
      *
      * @return array<string, true>
      */
@@ -246,10 +246,6 @@ final readonly class ReferenceCatalogFromRejectsProposer
     {
         $keys = [];
         foreach ($this->entityManager->getRepository($class)->findBy([]) as $entity) {
-            if (!method_exists($entity, 'getName')) {
-                continue;
-            }
-
             $keys[$this->lookupKey((string) $entity->getName())] = true;
         }
 
@@ -265,10 +261,6 @@ final readonly class ReferenceCatalogFromRejectsProposer
     {
         $keys = [];
         foreach ($this->entityManager->getRepository($class)->findBy([]) as $alias) {
-            if (!method_exists($alias, 'getNormalizedName')) {
-                continue;
-            }
-
             $keys[$alias->getNormalizedName()] = true;
         }
 

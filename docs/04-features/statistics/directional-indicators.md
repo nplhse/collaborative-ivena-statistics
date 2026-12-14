@@ -55,6 +55,28 @@ Do not use this component for:
 
 The tone follows the difference as shown, rounded to its display precision: `+0,04` pp is shown as `+0,0` and stays grey. A ratio above 1 always comes with a positive difference, so the badge shares the tone. When the comparison value is 0 the ratio is undefined (`BenchmarkMetric::hasRatio()` is false); the badge then shows a grey `—` with “Ratio not computable” as title and hidden text instead of `0,0×` (#1231).
 
+**Comparison value 0 (#1252).** Ratio and relative difference are then undefined: `BenchmarkMetric::$ratio`,
+`$relativeDelta` and `BenchmarkDistributionBucket::$ratio` are `null` (the relative change on Overview and monthly
+report was already `null`). Every consumer treats `null` as "no ratio", never as 0:
+
+- The Overview benchmark scorecard compares the own value with 0: above 0 is "above", 0 is "within".
+- The baseline hints of the monthly report and reminder skip 0 % against 0 % and a baseline period without any
+  case (it has no rate, not a rate of 0 %, see #1788); a positive value against a real 0 % is a rise in percentage
+  points.
+- The indication mix only lists buckets with a ratio (its minimum counts already keep the comparison share above 0).
+- The benchmark insights only use median age and mean transport time when the ratio exists.
+
+**No value on a side (#1788).** A side without cases has no share, and a side without a case with an age or a valid
+transport time has no median age or mean transport time: `BenchmarkMetric::$primaryValue` or `$comparisonValue` is
+`null`, and so are `$absoluteDelta`, `$relativeDelta` and `$ratio`. The tiles show `—` for that side and no
+difference or ratio. Case counts stay values (0 cases). The same holds for the distribution bars and the weekday
+heatmaps of Benchmarking and Insights compare: `BenchmarkDistributionBucket::$primaryShare` / `$comparisonShare` and
+the heatmap share matrices are `null` for a side without cases, the bar stays empty and shows `—`. The monthly report
+and reminder show `—` for their shares without allocations. In the Transport Time Profile, a time bucket without cases
+has no share in the gender, urgency, physician, resource and transport rows: the cell shows `—`, with no difference
+badge and no heat colour (#2006). The bucket still counts 0 cases, and the overall rate of a row is unchanged. The
+gender and urgency charts of the profile draw no column for such a bucket and name "No cases" in the tooltip (#2156).
+
 ## Percentage points
 
 The difference between two shares (20,0 % → 25,0 %) is a change in percentage points (+5,0), not a relative

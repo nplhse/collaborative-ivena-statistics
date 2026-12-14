@@ -84,8 +84,6 @@
     invalid_outOfRange: (js ~ 'invalid_out_of_range')|trans({}, 'encounter'),
     invalid_unparseable: (js ~ 'invalid_unparseable')|trans({}, 'encounter'),
     invalid_timestamp: (js ~ 'invalid_timestamp')|trans({}, 'encounter'),
-    reportUnmappedTitle: (js ~ 'report_unmapped_title')|trans({}, 'encounter'),
-    reportUnmappedHint: (js ~ 'report_unmapped_hint')|trans({}, 'encounter'),
     reportUnlistedTitle: (js ~ 'report_unlisted_title')|trans({}, 'encounter'),
     reportUnlistedHint: (js ~ 'report_unlisted_hint')|trans({}, 'encounter'),
     reportAliasesTitle: (js ~ 'report_aliases_title')|trans({}, 'encounter'),
@@ -99,7 +97,38 @@
     firstLine: (js ~ 'first_line')|trans({}, 'encounter'),
     previewOf: (js ~ 'preview_of')|trans({}, 'encounter'),
     saved: (js ~ 'saved')|trans({}, 'encounter'),
+    stepOf: (js ~ 'step_of')|trans({}, 'encounter'),
+    stepChange: (js ~ 'step_change')|trans({}, 'encounter'),
+    stepShow: (js ~ 'step_show')|trans({}, 'encounter'),
+    stepHide: (js ~ 'step_hide')|trans({}, 'encounter'),
+    summaryMapNone: (js ~ 'summary_map_none')|trans({}, 'encounter'),
+    summaryCheck: (js ~ 'summary_check')|trans({}, 'encounter'),
+    summarySaved: (js ~ 'summary_saved')|trans({}, 'encounter'),
+    tileWritten: (js ~ 'tile_written')|trans({}, 'encounter'),
+    tileSkipped: (js ~ 'tile_skipped')|trans({}, 'encounter'),
+    tileUnmapped: (js ~ 'tile_unmapped')|trans({}, 'encounter'),
+    tileContentPassed: (js ~ 'tile_content_passed')|trans({}, 'encounter'),
+    tileContentFailed: (js ~ 'tile_content_failed')|trans({}, 'encounter'),
+    decisionAssignTitle: (js ~ 'decision_assign_title')|trans({}, 'encounter'),
+    uploadSaved: (js ~ 'upload_saved')|trans({}, 'encounter'),
 } -%}
+{#- Guide (#2467): state labels of the step bar, the "What now?" texts and actions, and why a button is disabled. -#}
+{%- for state in ['done', 'active', 'open', 'optional', 'warning', 'outside'] -%}
+    {%- set messages = messages|merge({('stepState_' ~ state): (js ~ 'step_state.' ~ state)|trans({}, 'encounter')}) -%}
+{%- endfor -%}
+{#- Keys as prep.guide() names them → translation key. -#}
+{%- for id, next in {blocked: 'blocked', key: 'key', source: 'source', sourceRemembered: 'source_remembered', sourceError: 'source_error', running: 'running', checkFailed: 'check_failed', check: 'check', noRows: 'no_rows', content: 'content', unmapped: 'unmapped', mapUnsaved: 'map_unsaved', save: 'save', upload: 'upload'} -%}
+    {%- set messages = messages|merge({
+        ('next_' ~ id ~ '_what'): (js ~ 'next.' ~ next ~ '.what')|trans({}, 'encounter'),
+        ('next_' ~ id ~ '_why'): (js ~ 'next.' ~ next ~ '.why')|trans({}, 'encounter'),
+    }) -%}
+{%- endfor -%}
+{%- for id, action in {loadKey: 'load_key', loadSource: 'load_source', run: 'run', acknowledge: 'acknowledge', assign: 'assign', saveMap: 'save_map', save: 'save', update: 'update', openUpload: 'open_upload'} -%}
+    {%- set messages = messages|merge({('action_' ~ id): (js ~ 'action.' ~ action)|trans({}, 'encounter')}) -%}
+{%- endfor -%}
+{%- for missing in ['blocked', 'key', 'source', 'check', 'rows', 'acknowledge'] -%}
+    {%- set messages = messages|merge({('missing_' ~ missing): (js ~ 'missing.' ~ missing)|trans({}, 'encounter')}) -%}
+{%- endfor -%}
 {%- for level in ['ward', 'monitoring', 'icu', 'or', 'unknown'] -%}
     {%- set messages = messages|merge({('careLevel_' ~ level): ('encounter.care_level.' ~ level)|trans({}, 'encounter')}) -%}
 {%- endfor -%}
@@ -155,6 +184,79 @@
         .grid th { background: var(--bg); }
         .scroll { overflow-x: auto; }
         ol.steps { margin: 0; padding-left: 20px; }
+        button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }
+        button:focus-visible, input:focus-visible, select:focus-visible, h2:focus-visible { outline: 3px solid #9ec5f4; outline-offset: 2px; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .stepbar { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+        .stepbar button { width: 100%; height: 100%; display: flex; gap: 8px; align-items: center; text-align: left; background: #fff; color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+        .stepbar .ico { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; border: 2px solid var(--line); color: var(--muted); background: #fff; }
+        .stepbar .txt { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+        .stepbar .name { font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
+        .stepbar .state { font-size: .75rem; color: var(--muted); }
+        .stepbar [data-state="done"] .ico { background: var(--ok); border-color: var(--ok); color: #fff; }
+        .stepbar [data-state="active"] .ico { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .stepbar [data-state="warning"] .ico { background: var(--warn); border-color: var(--warn); color: #fff; }
+        .stepbar [data-state="optional"] .ico { border-style: dashed; }
+        .stepbar [aria-current="step"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+        .stepbar [aria-current="step"][data-state="warning"] { border-color: var(--warn); box-shadow: inset 0 -3px 0 var(--warn); }
+        .next { border: 2px solid var(--accent); background: #eef4fb; border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; }
+        .next[data-kind="warning"] { border-color: var(--warn); background: #fff6e5; }
+        .next[data-kind="success"] { border-color: var(--ok); background: #edf8ef; }
+        .next[data-kind="error"] { border-color: var(--err); background: #fcebeb; }
+        .next p { margin: 0; }
+        .next-label { font-size: .8rem; font-weight: 700; color: var(--muted); }
+        .next-what { font-size: 1.05rem; font-weight: 600; }
+        .next-why { color: var(--muted); }
+        .next-act { grid-row: 1 / span 3; grid-column: 2; display: flex; flex-direction: column; gap: 6px; }
+        .next-act button { padding: 8px 18px; }
+        .step-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+        .step-head h2 { margin: 0; }
+        .step-summary { color: var(--muted); flex: 1 1 260px; }
+        .step-toggle { margin-left: auto; }
+        .step-body { margin-top: 8px; }
+        section.step[data-collapsed="true"] { padding: 10px 16px; }
+        section.step[data-collapsed="true"] h2 { font-size: 1rem; }
+        section.step[data-state="done"][data-collapsed="true"] h2::before { content: "\2713  "; color: var(--ok); }
+        section.step[data-state="open"][data-collapsed="true"] h2, section.step[data-state="optional"][data-collapsed="true"] h2 { color: var(--muted); }
+        section.step[data-active="true"] { border-color: var(--accent); }
+        section.step[data-active="true"][data-state="warning"] { border-color: var(--warn); }
+        .choice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 8px 0; }
+        .choice > div { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+        .choice h3 { margin-top: 0; }
+        .missing { color: var(--muted); font-size: .875rem; }
+        .why-need { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 4px 0 12px; }
+        .why-need div { background: var(--bg); border-radius: 4px; padding: 8px 12px; font-size: .9rem; }
+        .why-need b { display: block; }
+        a.button { display: inline-block; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: #fff; text-decoration: none; }
+        .banner { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: #fff6e5; border: 1px solid var(--warn); border-left: 4px solid var(--warn); border-radius: 6px; padding: 8px 12px; margin-bottom: 16px; }
+        .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+        .tile { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+        .tile b { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+        .tile span { font-size: .85rem; color: var(--muted); }
+        .tile[data-kind="warning"] { border-color: var(--warn); background: #fff6e5; }
+        .tile[data-kind="success"] { border-color: var(--ok); background: #edf8ef; }
+        .tile[data-kind="error"] { border-color: var(--err); background: #fcebeb; }
+        .decision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 8px; }
+        .decision > div { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+        .decision > div.recommended { border: 2px solid var(--accent); }
+        .decision h3 { margin-top: 0; }
+        .substep { border-left: 3px solid var(--accent); padding-left: 12px; margin: 12px 0; }
+        details { margin: 8px 0; }
+        summary { cursor: pointer; font-weight: 600; }
+        ul.files { list-style: none; padding: 0; margin: 8px 0; }
+        ul.files li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
+        ul.files code { overflow-wrap: anywhere; }
+        @media (max-width: 760px) {
+            .stepbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .stepbar button { padding: 6px; gap: 6px; }
+            .stepbar .state { display: none; }
+            .stepbar .name { font-size: .8rem; }
+            .next { grid-template-columns: minmax(0, 1fr); }
+            .next-act { grid-row: auto; grid-column: 1; }
+            .choice, .decision, .why-need { grid-template-columns: minmax(0, 1fr); }
+            .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            input[type="text"] { min-width: 0; width: 100%; }
+        }
         footer { max-width: 1100px; margin: 0 auto; padding: 0 16px 24px; color: var(--muted); font-size: .8rem; }
     </style>
 </head>
@@ -168,88 +270,241 @@
     <p><a id="update-link" href="#" hidden rel="noreferrer">{{ (p ~ 'update_link')|trans({}, 'encounter') }}</a></p>
 </header>
 <main>
-    <section aria-labelledby="key-title">
-        <h2 id="key-title">1. {{ (p ~ 'key_title')|trans({}, 'encounter') }}</h2>
-        <p class="hint">{{ (p ~ 'key_hint')|trans({}, 'encounter') }}</p>
-        <div class="row">
-            <label for="key-file">{{ (p ~ 'key_load')|trans({}, 'encounter') }}</label>
-            <input type="file" id="key-file" accept=".json,application/json">
+    {%- set guide_steps = [
+        {id: 'key', title: p ~ 'key_title'},
+        {id: 'map', title: p ~ 'map_title'},
+        {id: 'source', title: p ~ 'source_title'},
+        {id: 'check', title: p ~ 'run_title'},
+        {id: 'save', title: p ~ 'save_title'},
+        {id: 'upload', title: p ~ 'upload_title'},
+    ] %}
+    <nav aria-label="{{ (p ~ 'steps_label')|trans({}, 'encounter') }}">
+        <ol class="stepbar" id="stepbar">
+            {%- for step in guide_steps %}
+            <li><button type="button" data-step-target="{{ step.id }}" data-state="open" aria-controls="step-{{ step.id }}"><span class="ico" aria-hidden="true">{{ loop.index }}</span><span class="txt"><span class="name">{{ step.title|trans({}, 'encounter') }}</span><span class="state"></span></span></button></li>
+            {%- endfor %}
+        </ol>
+    </nav>
+    <p id="announce" class="sr-only" role="status" aria-live="polite"></p>
+    <div id="map-banner" class="banner" hidden>
+        <span><strong>{{ (p ~ 'map_banner')|trans({}, 'encounter') }}</strong> {{ (p ~ 'map_banner_hint')|trans({}, 'encounter') }}</span>
+        <button type="button" id="map-banner-save" class="secondary">{{ (p ~ 'map_save')|trans({}, 'encounter') }}</button>
+    </div>
+    <div id="next" class="next" hidden>
+        <p class="next-label">{{ (p ~ 'next_label')|trans({}, 'encounter') }}</p>
+        <p class="next-what" id="next-what"></p>
+        <p class="next-why" id="next-why"></p>
+        <div class="next-act">
+            <button type="button" id="next-action"></button>
+            <button type="button" id="next-secondary" class="secondary" hidden></button>
         </div>
-        <div class="row">
-            <input type="checkbox" id="key-remember">
-            <label for="key-remember">{{ (p ~ 'key_remember')|trans({}, 'encounter') }}</label>
-            <button type="button" id="key-forget" class="secondary" hidden>{{ (p ~ 'key_forget')|trans({}, 'encounter') }}</button>
+    </div>
+
+    <section id="step-key" class="step" data-step="key" aria-labelledby="key-title">
+        <div class="step-head">
+            <h2 id="key-title" tabindex="-1">1. {{ (p ~ 'key_title')|trans({}, 'encounter') }}</h2>
+            <span class="step-summary" id="key-summary"></span>
+            <button type="button" class="link step-toggle" aria-controls="key-body" aria-expanded="true"></button>
         </div>
-        <p class="hint">{{ (p ~ 'key_remember_hint')|trans({}, 'encounter') }}</p>
-        <details>
-            <summary>{{ (p ~ 'key_generate_title')|trans({}, 'encounter') }}</summary>
-            <p class="hint">{{ (p ~ 'key_generate_hint')|trans({}, 'encounter') }}</p>
-            <div class="row">
-                <label for="key-label">{{ (p ~ 'key_label')|trans({}, 'encounter') }}</label>
-                <input type="text" id="key-label" maxlength="80" autocomplete="off">
-                <button type="button" id="key-generate" class="secondary">{{ (p ~ 'key_generate')|trans({}, 'encounter') }}</button>
+        <div class="step-body" id="key-body">
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'key_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'key_need')|trans({}, 'encounter') }}</div>
             </div>
-        </details>
-        <p id="key-status" class="status" hidden></p>
-    </section>
-
-    <section aria-labelledby="map-title">
-        <h2 id="map-title">2. {{ (p ~ 'map_title')|trans({}, 'encounter') }}</h2>
-        <p class="hint">{{ (p ~ 'map_hint')|trans({}, 'encounter') }}</p>
-        <div class="row">
-            <label for="map-file">{{ (p ~ 'map_load')|trans({}, 'encounter') }}</label>
-            <input type="file" id="map-file" accept=".json,application/json">
-        </div>
-        <div class="row">
-            <input type="checkbox" id="map-remember">
-            <label for="map-remember">{{ (p ~ 'map_remember')|trans({}, 'encounter') }}</label>
-            <button type="button" id="map-forget" class="secondary" hidden>{{ (p ~ 'map_forget')|trans({}, 'encounter') }}</button>
-            <button type="button" id="map-save" class="secondary" disabled>{{ (p ~ 'map_save')|trans({}, 'encounter') }}</button>
-        </div>
-        <p class="hint">{{ (p ~ 'map_editor_hint')|trans({}, 'encounter') }}</p>
-        <p id="map-status" class="status" hidden></p>
-    </section>
-
-    <section aria-labelledby="source-title">
-        <h2 id="source-title">3. {{ (p ~ 'source_title')|trans({}, 'encounter') }}</h2>
-        <p class="hint">{{ (p ~ 'source_hint')|trans({}, 'encounter') }}</p>
-        <div class="row">
-            <label for="source-file">{{ (p ~ 'source_load')|trans({}, 'encounter') }}</label>
-            <input type="file" id="source-file" accept=".csv,text/csv,text/plain">
-        </div>
-        <p id="source-status" class="status" hidden></p>
-        <div id="column-preview" class="scroll"></div>
-    </section>
-
-    <section aria-labelledby="run-title">
-        <h2 id="run-title">4. {{ (p ~ 'run_title')|trans({}, 'encounter') }}</h2>
-        <p class="hint">{{ (p ~ 'run_hint')|trans({}, 'encounter') }}</p>
-        <div class="row">
-            <button type="button" id="run" disabled>{{ (p ~ 'run')|trans({}, 'encounter') }}</button>
-        </div>
-        <p id="run-status" class="status" hidden></p>
-        <div id="result-section" hidden>
-            <h3>{{ (p ~ 'content_title')|trans({}, 'encounter') }}</h3>
-            <div id="content-check"></div>
-            <h3>{{ (p ~ 'report_title')|trans({}, 'encounter') }}</h3>
-            <div id="report" class="scroll"></div>
-            <p id="map-edit-status" class="status" hidden></p>
-            <h3>{{ (p ~ 'preview_title')|trans({}, 'encounter') }}</h3>
-            <div id="output-preview"></div>
+            <div class="choice">
+                <div>
+                    <h3>{{ (p ~ 'key_have_title')|trans({}, 'encounter') }}</h3>
+                    <div class="row">
+                        <label for="key-file">{{ (p ~ 'key_load')|trans({}, 'encounter') }}</label>
+                        <input type="file" id="key-file" accept=".json,application/json">
+                    </div>
+                    <p class="hint">{{ (p ~ 'key_have_hint')|trans({}, 'encounter') }}</p>
+                </div>
+                <div>
+                    <h3>{{ (p ~ 'key_generate_title')|trans({}, 'encounter') }}</h3>
+                    <p class="hint">{{ (p ~ 'key_generate_hint')|trans({}, 'encounter') }}</p>
+                    <div class="row">
+                        <label for="key-label">{{ (p ~ 'key_label')|trans({}, 'encounter') }}</label>
+                        <input type="text" id="key-label" maxlength="80" autocomplete="off">
+                    </div>
+                    <div class="row">
+                        <button type="button" id="key-generate" class="secondary">{{ (p ~ 'key_generate')|trans({}, 'encounter') }}</button>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <input type="checkbox" id="key-remember">
+                <label for="key-remember">{{ (p ~ 'key_remember')|trans({}, 'encounter') }}</label>
+                <button type="button" id="key-forget" class="secondary" hidden>{{ (p ~ 'key_forget')|trans({}, 'encounter') }}</button>
+            </div>
+            <p class="hint">{{ (p ~ 'key_remember_hint')|trans({}, 'encounter') }}</p>
+            <p id="key-status" class="status" hidden></p>
         </div>
     </section>
 
-    <section aria-labelledby="save-title">
-        <h2 id="save-title">5. {{ (p ~ 'save_title')|trans({}, 'encounter') }}</h2>
-        <p class="hint">{{ (p ~ 'save_hint')|trans({}, 'encounter') }}</p>
-        <div class="row" id="content-ack-row" hidden>
-            <input type="checkbox" id="content-ack">
-            <label for="content-ack">{{ (p ~ 'content_ack')|trans({}, 'encounter') }}</label>
+    <section id="step-map" class="step" data-step="map" aria-labelledby="map-title">
+        <div class="step-head">
+            <h2 id="map-title" tabindex="-1">2. {{ (p ~ 'map_title')|trans({}, 'encounter') }} <span class="hint">{{ (p ~ 'optional')|trans({}, 'encounter') }}</span></h2>
+            <span class="step-summary" id="map-summary"></span>
+            <button type="button" class="link step-toggle" aria-controls="map-body" aria-expanded="true"></button>
         </div>
-        <div class="row">
-            <button type="button" id="save" disabled>{{ (p ~ 'save')|trans({}, 'encounter') }}</button>
+        <div class="step-body" id="map-body">
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'map_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'map_need')|trans({}, 'encounter') }}</div>
+            </div>
+            <p id="map-first" class="hint">{{ (p ~ 'map_editor_hint')|trans({}, 'encounter') }}</p>
+            <div class="row">
+                <label for="map-file">{{ (p ~ 'map_load')|trans({}, 'encounter') }}</label>
+                <input type="file" id="map-file" accept=".json,application/json">
+            </div>
+            <div class="row">
+                <input type="checkbox" id="map-remember">
+                <label for="map-remember">{{ (p ~ 'map_remember')|trans({}, 'encounter') }}</label>
+                <button type="button" id="map-forget" class="secondary" hidden>{{ (p ~ 'map_forget')|trans({}, 'encounter') }}</button>
+                <button type="button" id="map-save" class="secondary" disabled>{{ (p ~ 'map_save')|trans({}, 'encounter') }}</button>
+            </div>
+            <p id="map-status" class="status" hidden></p>
         </div>
-        <p id="save-status" class="status" hidden></p>
+    </section>
+
+    <section id="step-source" class="step" data-step="source" aria-labelledby="source-title">
+        <div class="step-head">
+            <h2 id="source-title" tabindex="-1">3. {{ (p ~ 'source_title')|trans({}, 'encounter') }}</h2>
+            <span class="step-summary" id="source-summary"></span>
+            <button type="button" class="link step-toggle" aria-controls="source-body" aria-expanded="true"></button>
+        </div>
+        <div class="step-body" id="source-body">
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'source_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'source_need')|trans({}, 'encounter') }}</div>
+            </div>
+            <details>
+                <summary>{{ (p ~ 'source_columns')|trans({}, 'encounter') }}</summary>
+                <ul>
+                    {%- for profile in profiles %}
+                    <li>{{ profile.label }}: {% for column in profile.detect.requiredColumns %}<code>{{ column }}</code>{{ not loop.last ? ', ' }}{% endfor %}</li>
+                    {%- endfor %}
+                </ul>
+                <p class="hint">{{ (p ~ 'source_other')|trans({}, 'encounter') }}</p>
+            </details>
+            <div class="row">
+                <label for="source-file">{{ (p ~ 'source_load')|trans({}, 'encounter') }}</label>
+                <input type="file" id="source-file" accept=".csv,text/csv,text/plain">
+            </div>
+            <p id="source-status" class="status" hidden></p>
+            <div id="column-preview" class="scroll"></div>
+        </div>
+    </section>
+
+    <section id="step-check" class="step" data-step="check" aria-labelledby="run-title">
+        <div class="step-head">
+            <h2 id="run-title" tabindex="-1">4. {{ (p ~ 'run_title')|trans({}, 'encounter') }}</h2>
+            <span class="step-summary" id="check-summary"></span>
+            <button type="button" class="link step-toggle" aria-controls="check-body" aria-expanded="true"></button>
+        </div>
+        <div class="step-body" id="check-body">
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'run_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'run_need')|trans({}, 'encounter') }}</div>
+            </div>
+            <div class="row">
+                <button type="button" id="run" class="secondary" disabled aria-describedby="run-missing">{{ (p ~ 'run')|trans({}, 'encounter') }}</button>
+                <span id="run-missing" class="missing"></span>
+            </div>
+            <p id="run-status" class="status" hidden></p>
+            <div id="result-section" hidden>
+                <div id="result-summary" class="tiles"></div>
+                <div id="result-decision" class="decision" hidden>
+                    <div class="recommended">
+                        <h3 id="decision-assign-title"></h3>
+                        <p class="hint">{{ (p ~ 'decision_assign_hint')|trans({}, 'encounter') }}</p>
+                        <button type="button" id="decision-assign">{{ (p ~ 'decision_assign')|trans({}, 'encounter') }}</button>
+                    </div>
+                    <div>
+                        <h3>{{ (p ~ 'decision_save_title')|trans({}, 'encounter') }}</h3>
+                        <p class="hint">{{ (p ~ 'decision_save_hint')|trans({}, 'encounter') }}</p>
+                        <button type="button" id="decision-save" class="secondary">{{ (p ~ 'decision_save')|trans({}, 'encounter') }}</button>
+                    </div>
+                </div>
+                <h3>{{ (p ~ 'content_title')|trans({}, 'encounter') }}</h3>
+                <div id="content-check"></div>
+                <div id="assign" class="substep" hidden>
+                    <h3 id="assign-title" tabindex="-1">{{ (p ~ 'assign_title')|trans({}, 'encounter') }}</h3>
+                    <p class="hint">{{ (p ~ 'assign_hint')|trans({}, 'encounter') }}</p>
+                    <div id="assign-table" class="scroll"></div>
+                    <p id="map-edit-status" class="status" hidden></p>
+                </div>
+                <details>
+                    <summary>{{ (p ~ 'report_title')|trans({}, 'encounter') }}</summary>
+                    <div id="report" class="scroll"></div>
+                </details>
+                <details>
+                    <summary>{{ (p ~ 'preview_title')|trans({}, 'encounter') }}</summary>
+                    <div id="output-preview"></div>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <section id="step-save" class="step" data-step="save" aria-labelledby="save-title">
+        <div class="step-head">
+            <h2 id="save-title" tabindex="-1">5. {{ (p ~ 'save_title')|trans({}, 'encounter') }}</h2>
+            <span class="step-summary" id="save-summary"></span>
+            <button type="button" class="link step-toggle" aria-controls="save-body" aria-expanded="true"></button>
+        </div>
+        <div class="step-body" id="save-body">
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'save_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'save_need')|trans({}, 'encounter') }}</div>
+            </div>
+            <div class="row" id="content-ack-row" hidden>
+                <input type="checkbox" id="content-ack">
+                <label for="content-ack">{{ (p ~ 'content_ack')|trans({}, 'encounter') }}</label>
+            </div>
+            <ul class="files">
+                <li id="save-map-row" hidden>
+                    <span><strong>{{ (p ~ 'save_map_title')|trans({}, 'encounter') }}</strong> <span class="hint">{{ (p ~ 'save_map_hint')|trans({}, 'encounter') }}</span><br><code id="save-map-name"></code></span>
+                    <button type="button" id="save-map" class="secondary">{{ (p ~ 'map_save')|trans({}, 'encounter') }}</button>
+                </li>
+                <li>
+                    <span><strong>{{ (p ~ 'save_file_title')|trans({}, 'encounter') }}</strong> <span class="hint">{{ (p ~ 'save_file_hint')|trans({}, 'encounter') }}</span><br><code id="save-file-name"></code></span>
+                    <button type="button" id="save" disabled aria-describedby="save-missing">{{ (p ~ 'save')|trans({}, 'encounter') }}</button>
+                </li>
+            </ul>
+            <p id="save-missing" class="missing"></p>
+            <p id="save-status" class="status" hidden></p>
+        </div>
+    </section>
+
+    <section id="step-upload" class="step" data-step="upload" aria-labelledby="upload-title">
+        <div class="step-head">
+            <h2 id="upload-title" tabindex="-1">6. {{ (p ~ 'upload_title')|trans({}, 'encounter') }} <span class="hint">{{ (p ~ 'upload_outside')|trans({}, 'encounter') }}</span></h2>
+            <button type="button" class="link step-toggle" aria-controls="upload-body" aria-expanded="true"></button>
+        </div>
+        <div class="step-body" id="upload-body">
+            <p id="upload-saved" class="status" data-kind="success" hidden></p>
+            <ol>
+                <li>{{ (p ~ 'upload_step_upload')|trans({}, 'encounter') }}</li>
+                <li>{{ (p ~ 'upload_step_review')|trans({}, 'encounter') }}</li>
+            </ol>
+            <div class="row">
+                <a id="upload-link" class="button" href="{{ upload_url }}" target="_blank" rel="noopener noreferrer">{{ (p ~ 'upload_open')|trans({}, 'encounter') }}</a>
+                <span class="hint">{{ upload_url }}</span>
+            </div>
+            <p class="hint">{{ (p ~ 'upload_hint')|trans({}, 'encounter') }}</p>
+            <h3>{{ (p ~ 'keep_title')|trans({}, 'encounter') }}</h3>
+            <div class="scroll">
+                <table class="grid">
+                    <thead><tr><th>{{ (p ~ 'keep_file')|trans({}, 'encounter') }}</th><th>{{ (p ~ 'keep_where')|trans({}, 'encounter') }}</th></tr></thead>
+                    <tbody>
+                        {%- for item in ['key', 'map', 'exchange', 'export'] %}
+                        <tr><td>{{ (p ~ 'keep.' ~ item ~ '.file')|trans({}, 'encounter') }}</td><td>{{ (p ~ 'keep.' ~ item ~ '.where')|trans({}, 'encounter') }}</td></tr>
+                        {%- endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </section>
 </main>
 <footer>{{ (p ~ 'footer')|trans({}, 'encounter') }}</footer>

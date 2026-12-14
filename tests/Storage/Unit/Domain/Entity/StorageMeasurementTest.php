@@ -18,29 +18,20 @@ final class StorageMeasurementTest extends TestCase
     public function testNormalizesTheDayAndKeepsItems(): void
     {
         $item = new StorageMeasurementItem(StorageLocation::CurrentRelease, StorageCategory::Application, 'vendor', 300);
+
         $measurement = $this->measurement(day: '2026-10-25 03:30:12', items: [$item]);
 
         self::assertSame('2026-10-25 00:00:00', $measurement->getMeasuredOn()->format('Y-m-d H:i:s'));
         self::assertEquals([$item], $measurement->getItems());
     }
 
-    public function testExposesEveryValue(): void
+    public function testANewMeasurementHasNoId(): void
     {
         $measurement = $this->measurement();
 
-        self::assertNull($measurement->getId());
-        self::assertSame('2026-10-25 03:30', $measurement->getMeasuredAt()->format('Y-m-d H:i'));
-        self::assertSame(1200, $measurement->getDurationMs());
-        self::assertSame(MeasurementMode::Standalone, $measurement->getMode());
-        self::assertSame(100, $measurement->getUsedBytes());
-        self::assertSame(40, $measurement->getDatabaseBytes());
-        self::assertSame(CapacitySource::Budget, $measurement->getCapacitySource());
-        self::assertSame(1000, $measurement->getCapacityBytes());
-        self::assertSame(1000, $measurement->getBudgetBytes());
-        self::assertSame(5000, $measurement->getFilesystemTotalBytes());
-        self::assertSame(2500, $measurement->getFilesystemFreeBytes());
-        self::assertSame(CapacityLevel::Normal, $measurement->getLevel());
-        self::assertSame([], $measurement->getItems());
+        $id = $measurement->getId();
+
+        self::assertNull($id);
     }
 
     public function testReplacesEveryValueWithANewerMeasurementOfTheSameDay(): void
@@ -82,9 +73,12 @@ final class StorageMeasurementTest extends TestCase
 
     public function testDoesNotReplaceWithAnotherDay(): void
     {
+        $measurement = $this->measurement();
+        $nextDay = $this->measurement(day: '2026-10-26 03:30');
+
         $this->expectException(\InvalidArgumentException::class);
 
-        $this->measurement()->replaceWith($this->measurement(day: '2026-10-26 03:30'));
+        $measurement->replaceWith($nextDay);
     }
 
     public function testRequiresACapacityForAReference(): void

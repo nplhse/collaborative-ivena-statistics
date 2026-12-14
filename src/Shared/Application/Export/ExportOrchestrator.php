@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Application\Export;
 
+use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\User\Domain\Entity\User;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -13,6 +14,7 @@ class ExportOrchestrator
         private readonly ExporterRegistry $exporterRegistry,
         private readonly CsvStreamExportResponseFactory $csvStreamExportResponseFactory,
         private readonly ExportAuditLogger $exportAuditLogger,
+        private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
 
@@ -57,6 +59,8 @@ class ExportOrchestrator
                 false,
             );
 
+            $this->exportMetrics?->count(ExportMetrics::ALLOCATIONS, ExportMetrics::BLOCKED);
+
             throw new ExportBlockedException($count, $exporterKey);
         }
 
@@ -73,9 +77,12 @@ class ExportOrchestrator
             true,
         );
 
-        return $this->csvStreamExportResponseFactory->create(
+        $response = $this->csvStreamExportResponseFactory->create(
             $exporter->buildFilename(),
             static fn ($stream): int => $exporter->writeCsv($user, $criteria, $stream),
         );
+
+        // The only exporter so far exports allocations (own_hospital_allocations).
+        return $this->exportMetrics?->trackStream($response, ExportMetrics::ALLOCATIONS) ?? $response;
     }
 }

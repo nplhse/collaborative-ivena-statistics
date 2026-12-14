@@ -270,6 +270,7 @@ dispatch_areas:
     Hersfeld-Rotenburg: { latitude: 50.8720, longitude: 9.7080 }
     Hochtaunus: { latitude: 50.2260, longitude: 8.6180 }
     Kassel: { latitude: 51.3127, longitude: 9.4797 }
+    Kreis Offenbach: { latitude: 50.0170, longitude: 8.8200 }
     Lahn-Dill: { latitude: 50.5530, longitude: 8.5040 }
     Limburg-Weilburg: { latitude: 50.3870, longitude: 8.0640 }
     Main-Kinzig: { latitude: 50.1320, longitude: 9.0000 }

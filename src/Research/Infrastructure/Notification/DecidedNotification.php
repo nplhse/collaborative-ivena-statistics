@@ -25,4 +25,18 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class DecidedNotification extends AppNotification
 {
     public const string TYPE = 'research.decided';
+
+    /**
+     * Approved in green, rejected or expired in red, outcomes that ask the applicant to act or wait as a warning.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return match ($parameters['outcome'] ?? null) {
+            'approved' => 'success',
+            'rejected', 'expired' => 'danger',
+            'returned', 'revision_requested', 'stalled' => 'warning',
+            default => 'info',
+        };
+    }
 }

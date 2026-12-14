@@ -4,7 +4,7 @@
 
 {% block page_header %}
     <div class="container-xl">
-        <twig:Breadcrumbs :items="[{label: 'data_sources.title', label_domain: 'allocation'}]" />
+        <twig:Breadcrumbs :items="[{ label: t('data_sources.title', {}, 'allocation') }]" />
         <h1 class="fw-bold mb-0">{{ 'data_sources.title'|trans({}, 'allocation') }}</h1>
     </div>
 {% endblock %}

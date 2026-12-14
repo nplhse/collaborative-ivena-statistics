@@ -25,8 +25,8 @@ make reset
 symfony composer load-fixtures
 # equivalent:
 php bin/console doctrine:fixtures:load --group=dev --no-interaction --no-debug
-php bin/console app:statistics:rebuild-closure-volume-projection
-php bin/console app:statistics:refresh-mviews
+php bin/console app:statistics:rebuild-closure-volume-projection --apply
+php bin/console app:statistics:refresh-mviews --apply
 ```
 
 `make fixtures`, `make reset` and `make install-dev` run the load and the rebuilds with `XDEBUG_MODE=off` (the closure rebuild of `realistic` took 221 s instead of 383 s with `xdebug.mode=develop`). To debug a fixture run on purpose, set the mode yourself: `XDEBUG_MODE=debug make reset`. Calling `composer load-fixtures` directly keeps your PHP's Xdebug mode; tests and coverage targets are not affected.
@@ -110,11 +110,13 @@ Each active hospital gets one import per month. The number of allocations per da
 
 `ReferenceCatalogFixture` builds the synthetic catalog with `SyntheticReferenceCatalogBuilder` (catalog seed 1269, 60 hospitals) and loads it through the same validation and import as a real package (`app:reference:validate`, `app:reference:import`):
 
-- Hesse with exactly the 24 dispatch areas the maps know and their 26 official districts (Kassel and Offenbach have two each). Fixtures store coarse shapes from `resources/geo/demo-districts.geojson` in the database (provider `demo`), without a network call; hospitals have addresses and coordinates inside their district.
+- Hesse with exactly the 25 dispatch areas the maps know and their 26 official districts (Kassel has two; the city and the county of Offenbach are the separate areas Offenbach and Kreis Offenbach, as in the import, #2109). Fixtures store coarse shapes from `resources/geo/demo-districts.geojson` in the database (provider `demo`), without a network call; hospitals have addresses and coordinates inside their district.
 - The 208 official PZC indications with their official wording; raw labels are the official wording, generated variants (abbreviation, typo) and a few unmapped labels.
 - Departments and specialities with generated aliases, lookups and a few indication groups.
 
 Hospital coordinates take exactly one value from Faker, so a change of the demo shapes does not reshuffle later hospitals. The catalog seed keeps the size and care-tier mix of the participating hospitals that the presets were tuned on; a demo built before #1406 has other hospitals and is rebuilt once.
+
+The catalog rows are written without audit entries (#2229): about 700 `create` entries for generated master data say nothing and took about 40 % of the load time. A catalog imported with `app:reference:import` or in the administration is audited as before.
 
 The same seed gives the same package byte for byte (UUIDv5 ids). Participation is not part of the catalog: `HospitalParticipationFixture` makes every third hospital participate and gives the demo user `foo` one of the active hospitals of the profile.
 
@@ -126,9 +128,9 @@ To test real IVENA files locally, replace the synthetic catalog with a private p
 
 1. `make reset`: synthetic installation.
 2. Copy the private package to `var/reference/catalog.json`.
-3. Stop the workers, then `php bin/console app:dev:reset-operational-data` (dev/test only): deletes allocations, imports, closures, projections, access grants, hospital owners and other data that refers to catalog rows; users and the catalog stay.
-4. `php bin/console app:reference:import --mode=replace --dry-run`, then without `--dry-run`.
-5. `php bin/console app:geo:geocode-hospitals` for missing coordinates, optionally isochrones.
+3. Stop the workers, then `php bin/console app:dev:reset-operational-data --apply` (dev, test and demo only; without `--apply` it only lists the rows): deletes allocations, imports, closures, projections, access grants, hospital owners and other data that refers to catalog rows; users and the catalog stay.
+4. `php bin/console app:reference:import --mode=replace` (preview), then with `--apply`.
+5. `php bin/console app:geo:geocode-hospitals --state=<id> --apply` for missing coordinates, optionally isochrones.
 6. Upload a real IVENA file and import it.
 
 `make reset` returns to the synthetic installation.
@@ -140,7 +142,7 @@ This brings in the real hospitals as well. To keep fictional hospitals, for exam
 After bulk allocation fixture loads, the projection table is rebuilt automatically when `rebuild_projection` is enabled; `composer load-fixtures` then rebuilds the closure analysis, the closure volume projection and the materialized views (`SyntheticDataPipeline`). The fixture also aggregates the daily KPIs of every upload day; unlike the closure rebuild this works inside the fixture transaction. `app:generate:imports` and `app:generate:scenario` run all of this for the imports they add, including the KPIs of their upload days. Manual rebuild:
 
 ```bash
-php bin/console app:statistics:rebuild-projection
+php bin/console app:statistics:rebuild-projection --apply
 ```
 
 See [../04-features/statistics/projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md) for the relationship between the projection table and materialized views.
@@ -160,13 +162,15 @@ For a complete reset, including the areas back to their migration seed, use `mak
 
 ## Tests
 
-Reference fixture coverage lives under `tests/DataFixtures/`:
+Reference fixture coverage lives under `tests/DataFixtures/`, split into `Unit/`, `Integration/` and `Functional/` like every context; unit test paths mirror `src/DataFixtures`:
 
-- `Reference/SyntheticReferenceCatalogBuilderTest.php` — valid package, same bytes per seed, stable ids, no curated labels
-- `Reference/ReferenceFixtureLoadTest.php` — end-to-end reference group load; two loads in one process give the same catalog
-- `Allocation/HospitalParticipationFixtureTest.php` — participation and demo owner
+- `Integration/Reference/SyntheticReferenceCatalogBuilderTest.php` — valid package, same bytes per seed, stable ids, no curated labels
+- `Integration/Reference/ReferenceFixtureLoadTest.php` — end-to-end reference group load; two loads in one process give the same catalog
+- `Integration/Allocation/HospitalParticipationFixtureTest.php` — participation and demo owner
 
 Generator, pattern and structure tests: [synthetic-data-generator.md](synthetic-data-generator.md#tests).
+
+A test that needs a fixture group loads it with the trait `LoadsFixtureGroups` (`tests/Support/DataFixtures/`), as `doctrine:fixtures:load --group=…` would, inside the test transaction. It fixes the period with the clock (`mockTime()`, the generated period then ends yesterday), not with `FIXTURES_UNTIL`. Load only what the test needs: `participation` to generate new data, `allocations` only when the test needs the data of a full load. Each load takes about a second, so a class loads the group most of its tests start from once, with `loadFixtureGroupsForTheClass()` in `setUpBeforeClass()` and DAMA's `#[ShareSetUpBeforeClassChanges]`; a test that starts from another group loads that one itself. The generator tests share their queries (hospitals without data, imports of a month, KPIs per upload day) through the trait `GeneratedDataQueries` in `tests/DataFixtures/Support/`.
 
 Provider tests live in `tests/Allocation/Unit/Infrastructure/Faker/`.
 
@@ -175,7 +179,7 @@ The Faker providers draw from the global `mt_rand` state, unlike the generator's
 Run:
 
 ```bash
-php bin/phpunit --no-coverage tests/DataFixtures/
+make test PATH_ARG=tests/DataFixtures
 ```
 
 ## Related documentation

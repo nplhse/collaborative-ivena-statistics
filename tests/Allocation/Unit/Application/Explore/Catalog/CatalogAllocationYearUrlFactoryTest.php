@@ -12,45 +12,17 @@ final class CatalogAllocationYearUrlFactoryTest extends TestCase
 {
     public function testBuildsAllocationListUrlForCalendarYear(): void
     {
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->expects(self::once())
-            ->method('generate')
-            ->with(
-                'app_explore_allocation_list',
-                [
-                    'occasion' => 12,
-                    'createdFrom' => '2024-01-01',
-                    'createdUntil' => '2024-12-31',
-                ],
-            )
-            ->willReturn('/explore/allocation?occasion=12&createdFrom=2024-01-01&createdUntil=2024-12-31');
+        $factory = new CatalogAllocationYearUrlFactory($this->urlGenerator());
 
-        $factory = new CatalogAllocationYearUrlFactory($urlGenerator);
+        $url = $factory->forYear(['occasion' => 12], 2024);
 
-        self::assertSame(
-            '/explore/allocation?occasion=12&createdFrom=2024-01-01&createdUntil=2024-12-31',
-            $factory->forYear(['occasion' => 12], 2024),
-        );
+        self::assertSame('/app_explore_allocation_list?occasion=12&createdFrom=2024-01-01&createdUntil=2024-12-31', $url);
     }
 
     public function testMapsYearsWithCountsAndSkipsEmptyYears(): void
     {
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->expects(self::exactly(2))
-            ->method('generate')
-            ->willReturnCallback(static fn (string $route, array $params = []): string => match (true) {
-                'app_explore_allocation_list' === $route
-                    && ($params['indication'] ?? null) === 101
-                    && '2023-01-01' === ($params['createdFrom'] ?? null)
-                    && '2023-12-31' === ($params['createdUntil'] ?? null) => '/explore/allocation?y=2023',
-                'app_explore_allocation_list' === $route
-                    && ($params['indication'] ?? null) === 101
-                    && '2024-01-01' === ($params['createdFrom'] ?? null)
-                    && '2024-12-31' === ($params['createdUntil'] ?? null) => '/explore/allocation?y=2024',
-                default => throw new \InvalidArgumentException($route),
-            });
+        $factory = new CatalogAllocationYearUrlFactory($this->urlGenerator());
 
-        $factory = new CatalogAllocationYearUrlFactory($urlGenerator);
         $urls = $factory->forYears(
             ['indication' => 101],
             [
@@ -61,31 +33,33 @@ final class CatalogAllocationYearUrlFactoryTest extends TestCase
         );
 
         self::assertSame([
-            2023 => '/explore/allocation?y=2023',
-            2024 => '/explore/allocation?y=2024',
+            2023 => '/app_explore_allocation_list?indication=101&createdFrom=2023-01-01&createdUntil=2023-12-31',
+            2024 => '/app_explore_allocation_list?indication=101&createdFrom=2024-01-01&createdUntil=2024-12-31',
         ], $urls);
     }
 
     public function testHospitalYearUsesHospitalFilter(): void
     {
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->expects(self::once())
-            ->method('generate')
-            ->with(
-                'app_explore_allocation_list',
-                [
-                    'hospitalFilter' => '42',
-                    'createdFrom' => '2025-01-01',
-                    'createdUntil' => '2025-12-31',
-                ],
-            )
-            ->willReturn('/explore/allocation?hospitalFilter=42');
+        $factory = new CatalogAllocationYearUrlFactory($this->urlGenerator());
 
-        $factory = new CatalogAllocationYearUrlFactory($urlGenerator);
+        $urls = $factory->forYears(['hospitalFilter' => '42'], [['year' => 2025, 'count' => 8]]);
 
         self::assertSame(
-            [2025 => '/explore/allocation?hospitalFilter=42'],
-            $factory->forYears(['hospitalFilter' => '42'], [['year' => 2025, 'count' => 8]]),
+            [2025 => '/app_explore_allocation_list?hospitalFilter=42&createdFrom=2025-01-01&createdUntil=2025-12-31'],
+            $urls,
         );
+    }
+
+    /**
+     * Builds "/<route>?<params>" so every URL proves both the route and its parameters.
+     */
+    private function urlGenerator(): UrlGeneratorInterface
+    {
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
+        $urlGenerator->method('generate')->willReturnCallback(
+            static fn (string $route, array $params = []): string => '/'.$route.'?'.http_build_query($params),
+        );
+
+        return $urlGenerator;
     }
 }

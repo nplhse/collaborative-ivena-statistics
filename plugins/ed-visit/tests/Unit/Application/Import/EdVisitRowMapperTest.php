@@ -93,8 +93,8 @@ final class EdVisitRowMapperTest extends TestCase
      */
     public static function rejectedRows(): iterable
     {
-        yield 'age below 1' => [['age' => '0'], ['age: out_of_range']];
-        yield 'age above 99' => [['age' => '100'], ['age: out_of_range']];
+        yield 'negative age (digits only)' => [['age' => '-1'], ['age: invalid_format']];
+        yield 'age above 130' => [['age' => '131'], ['age: out_of_range']];
         yield 'age missing' => [['age' => ''], ['age: required']];
         yield 'age with decimals' => [['age' => '54.5'], ['age: invalid_format']];
         yield 'unknown sex' => [['sex' => 'W'], ['sex: invalid_code']];
@@ -125,7 +125,7 @@ final class EdVisitRowMapperTest extends TestCase
         yield 'care level without admission' => [['disposition' => 'home', 'care_level' => 'ward'], ['care_level: inconsistent']];
         yield 'vital without reference' => [['vitals_reference' => '', 'heart_rate' => '80'], ['vitals_reference: required']];
         yield 'measurement time with documented initial' => [['vitals_measured_at' => '2026-10-01T08:20'], ['vitals_measured_at: inconsistent']];
-        yield 'two findings' => [['age' => '120', 'spo2' => '20'], ['age: out_of_range', 'spo2: out_of_range']];
+        yield 'two findings' => [['age' => '131', 'spo2' => '20'], ['age: out_of_range', 'spo2: out_of_range']];
     }
 
     /**

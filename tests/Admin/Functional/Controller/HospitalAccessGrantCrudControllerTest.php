@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin\Functional\Controller;
 
+use App\Allocation\Domain\Entity\HospitalAccessGrant;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\HospitalPermissionMask;
+use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,10 +28,10 @@ final class HospitalAccessGrantCrudControllerTest extends WebTestCase
         $client = self::createClient();
 
         $admin = UserFactory::new()->asAdmin()->create([
-            'username' => 'grant-admin-'.bin2hex(random_bytes(4)),
+            'username' => 'grant-admin',
         ]);
         $user = UserFactory::createOne([
-            'username' => 'grant-user-'.bin2hex(random_bytes(4)),
+            'username' => 'grant-user',
         ]);
         $hospital = HospitalFactory::createOne();
 
@@ -49,11 +51,51 @@ final class HospitalAccessGrantCrudControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $grant = self::getContainer()->get(EntityManagerInterface::class)
-            ->getRepository(\App\Allocation\Domain\Entity\HospitalAccessGrant::class)
+            ->getRepository(HospitalAccessGrant::class)
             ->findOneBy(['hospital' => $hospital, 'user' => $user]);
 
         self::assertNotNull($grant);
         self::assertTrue(HospitalPermissionMask::has($grant->getPermissions(), HospitalPermission::Statistics));
+    }
+
+    public function testEditingAGrantStoresTheNewPermissions(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'grant-admin']));
+        $grant = HospitalAccessGrantFactory::createOne(['user' => UserFactory::createOne(['username' => 'grant-user'])]);
+        $form = $client->request(Request::METHOD_GET, '/admin/hospital-access-grant/'.$grant->getId().'/edit')
+            ->selectButton('Save changes')->form();
+        $this->selectChoice($form, 'HospitalAccessGrant[permissions]', [(string) HospitalPermission::View->value, (string) HospitalPermission::Export->value]);
+
+        $client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertSame(
+            HospitalPermission::View->value | HospitalPermission::Export->value,
+            $this->storedGrant((int) $grant->getId())?->getPermissions(),
+        );
+    }
+
+    public function testDeletingAGrantRemovesIt(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'grant-admin']));
+        $grantId = (int) HospitalAccessGrantFactory::createOne(['user' => UserFactory::createOne(['username' => 'grant-user'])])->getId();
+        $token = (string) $client->request(Request::METHOD_GET, '/admin/hospital-access-grant')
+            ->filter('#action-confirmation-form input[name="token"]')->attr('value');
+
+        $client->request(Request::METHOD_POST, '/admin/hospital-access-grant/'.$grantId.'/delete', ['token' => $token]);
+
+        self::assertResponseRedirects();
+        self::assertNull($this->storedGrant($grantId));
+    }
+
+    private function storedGrant(int $id): ?HospitalAccessGrant
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+
+        return $entityManager->find(HospitalAccessGrant::class, $id);
     }
 
     /**

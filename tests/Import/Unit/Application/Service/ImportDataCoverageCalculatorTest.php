@@ -19,34 +19,40 @@ final class ImportDataCoverageCalculatorTest extends TestCase
     #[Test]
     public function readsAllocationCoverageForAllocationImports(): void
     {
-        $coverage = $this->coverage('2026-09-01');
-        $reader = $this->createMock(ImportCoverageReaderInterface::class);
-        $reader->expects($this->once())->method('allocationCoverage')->with(7)->willReturn($coverage);
-        $reader->expects($this->never())->method('closureCoverage');
         $import = $this->import(ImportType::ALLOCATION);
 
-        new ImportDataCoverageCalculator($reader)->apply($import);
-        self::assertEquals($coverage, $import->getDataCoverage());
+        new ImportDataCoverageCalculator($this->reader())->apply($import);
+
+        self::assertEquals($this->coverage('2026-09-01'), $import->getDataCoverage());
     }
 
     #[Test]
     public function readsClosureCoverageForClosureImports(): void
     {
-        $coverage = $this->coverage('2026-09-04');
-        $reader = $this->createMock(ImportCoverageReaderInterface::class);
-        $reader->expects($this->once())->method('closureCoverage')->with(7)->willReturn($coverage);
-        $reader->expects($this->never())->method('allocationCoverage');
+        $result = new ImportDataCoverageCalculator($this->reader())->calculate($this->import(ImportType::CLOSURE));
 
-        self::assertEquals($coverage, new ImportDataCoverageCalculator($reader)->calculate($this->import(ImportType::CLOSURE)));
+        self::assertEquals($this->coverage('2026-09-04'), $result);
     }
 
     #[Test]
     public function skipsUnsavedImports(): void
     {
-        $reader = $this->createMock(ImportCoverageReaderInterface::class);
-        $reader->expects($this->never())->method('allocationCoverage');
+        $result = new ImportDataCoverageCalculator($this->reader())->calculate(new Import()->setType(ImportType::ALLOCATION));
 
-        self::assertNull(new ImportDataCoverageCalculator($reader)->calculate(new Import()->setType(ImportType::ALLOCATION)));
+        self::assertNull($result);
+    }
+
+    /**
+     * Allocation and closure coverage differ by day, so the result shows which one was read.
+     * Both answer only for import id 7; any other id returns null and fails the return type.
+     */
+    private function reader(): ImportCoverageReaderInterface
+    {
+        $reader = $this->createStub(ImportCoverageReaderInterface::class);
+        $reader->method('allocationCoverage')->willReturnMap([[7, $this->coverage('2026-09-01')]]);
+        $reader->method('closureCoverage')->willReturnMap([[7, $this->coverage('2026-09-04')]]);
+
+        return $reader;
     }
 
     private function import(ImportType $type): Import

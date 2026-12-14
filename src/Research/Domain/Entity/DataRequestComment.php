@@ -67,6 +67,10 @@ class DataRequestComment
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
+    /** Set when an administrator redacted the body (ADR 052, section 6); the comment then shows a note. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $redactedAt = null;
+
     /**
      * @throws DataRequestException when the body is empty or too long, or a reply reaches more readers than its parent
      */
@@ -146,5 +150,27 @@ class DataRequestComment
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /**
+     * Replaces the body by its redacted version (ADR 052, section 6). Use `DataRequestCommentRedaction`, which keeps
+     * the removed text out of the audit log.
+     *
+     * @throws DataRequestException when the body is empty or too long
+     */
+    public function redact(string $body, \DateTimeImmutable $redactedAt): void
+    {
+        $body = trim($body);
+        if ('' === $body || mb_strlen($body) > self::MAX_LENGTH) {
+            throw new DataRequestException('A comment needs between 1 and 5000 characters.');
+        }
+
+        $this->body = $body;
+        $this->redactedAt = $redactedAt;
+    }
+
+    public function getRedactedAt(): ?\DateTimeImmutable
+    {
+        return $this->redactedAt;
     }
 }

@@ -33,7 +33,7 @@
                 {% endif %}
                 <div class="closure-timeline-week-lane">
                     <div class="closure-timeline-label">
-                        <strong>{{ ('stats.closure.care_level.' ~ row.careLevelName)|trans({}, 'statistics') }}</strong>
+                        <strong>{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: row.careLevelName}) }}</strong>
                     </div>
                     <div class="closure-timeline-week-track">
                         {% for tick in timelineWeekTicks %}

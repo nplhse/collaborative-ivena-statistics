@@ -16,6 +16,9 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  */
 final readonly class DataCatalog
 {
+    /** The data catalog pages need this role (security.yaml, ADR 042). */
+    public const string ACCESS_ATTRIBUTE = 'ROLE_PARTICIPANT';
+
     public function __construct(
         private DataCatalogRegistry $registry,
         private DataCatalogMetadataResolver $resolver,
@@ -62,7 +65,9 @@ final readonly class DataCatalog
     }
 
     /**
-     * Visible variables whose values the glossary page with this route and parameters defines (#1507).
+     * Visible variables whose values the glossary page with this route and parameters defines (#1507). Empty for
+     * users who may not open the data catalog: the glossary is open to every registered user (#1541), and its
+     * "Stored as" links would name catalog variables and lead to a 403.
      *
      * @param array<string, string> $parameters
      *
@@ -70,6 +75,10 @@ final readonly class DataCatalog
      */
     public function glossaryUsages(string $route, array $parameters = []): array
     {
+        if (!$this->authorization->isGranted(self::ACCESS_ATTRIBUTE)) {
+            return [];
+        }
+
         $usages = [];
         foreach ($this->visibleObjects() as $object) {
             foreach ($object->groups as $group) {

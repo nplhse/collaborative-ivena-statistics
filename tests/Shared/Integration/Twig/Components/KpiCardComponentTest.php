@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Integration\Twig\Components;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 
+/**
+ * Covered at unit level: whether there is a sparkline and its points (Unit\Twig\Components\KpiCardTest).
+ * Here only the rendered markup.
+ */
 final class KpiCardComponentTest extends KernelTestCase
 {
     use InteractsWithTwigComponents;
@@ -107,25 +112,38 @@ final class KpiCardComponentTest extends KernelTestCase
         self::assertCount(1, $trend->filter('svg'));
     }
 
-    public function testDecreaseAndZeroDelta(): void
+    /**
+     * @return iterable<string, array{int, string, string, string}>
+     */
+    public static function trendCases(): iterable
     {
-        $decrease = $this->render(['label' => 'Users', 'value' => 42, 'delta' => -3], 'en');
-        self::assertSame('-3', $this->text($decrease, '[data-kpi-trend="down"] .lh-1'));
-        self::assertSame('Decrease', $this->text($decrease, '[data-kpi-trend="down"] .visually-hidden'));
-
-        $zero = $this->render(['label' => 'Users', 'value' => 42, 'delta' => 0], 'en');
-        self::assertSame('0', $this->text($zero, '[data-kpi-trend="flat"] .lh-1'));
-        self::assertSame('No change', $this->text($zero, '[data-kpi-trend="flat"] .visually-hidden'));
+        yield 'decrease' => [-3, 'down', '-3', 'Decrease'];
+        yield 'no change' => [0, 'flat', '0', 'No change'];
     }
 
-    public function testColouredAndInvertedTrend(): void
+    #[DataProvider('trendCases')]
+    public function testTheTrendLineShowsTheDirectionOfTheDelta(int $delta, string $direction, string $expectedDelta, string $expectedText): void
+    {
+        $crawler = $this->render(['label' => 'Users', 'value' => 42, 'delta' => $delta], 'en');
+
+        self::assertSame($expectedDelta, $this->text($crawler, \sprintf('[data-kpi-trend="%s"] .lh-1', $direction)));
+        self::assertSame($expectedText, $this->text($crawler, \sprintf('[data-kpi-trend="%s"] .visually-hidden', $direction)));
+    }
+
+    /**
+     * Only the icon carries the assessment colour; the delta text stays grey.
+     */
+    public function testAColouredIncreaseColoursOnlyTheIconGreen(): void
     {
         $favourable = $this->render(['label' => 'Imports', 'value' => 5, 'delta' => 2, 'colorizeTrend' => true], 'en');
-        // Only the icon carries the assessment colour; the delta text stays grey.
+
         self::assertStringContainsString('text-green', (string) $favourable->filter('[data-kpi-trend] svg')->attr('class'));
         self::assertStringContainsString('text-secondary', (string) $favourable->filter('[data-kpi-trend] .lh-1')->attr('class'));
         self::assertStringNotContainsString('text-green', (string) $favourable->filter('[data-kpi-trend] .lh-1')->attr('class'));
+    }
 
+    public function testAnInvertedIncreaseColoursOnlyTheIconRed(): void
+    {
         $unfavourable = $this->render([
             'label' => 'Closures',
             'value' => 5,
@@ -133,42 +151,53 @@ final class KpiCardComponentTest extends KernelTestCase
             'colorizeTrend' => true,
             'invertTrend' => true,
         ], 'en');
+
         self::assertStringContainsString('text-red', (string) $unfavourable->filter('[data-kpi-trend="up"] svg')->attr('class'));
         self::assertStringNotContainsString('text-red', (string) $unfavourable->filter('[data-kpi-trend="up"] .lh-1')->attr('class'));
         self::assertSame('Increase', $this->text($unfavourable, '[data-kpi-trend] .visually-hidden'));
     }
 
-    public function testFractionDigitsApplyToValueAndDelta(): void
+    /**
+     * 10.04 rounds to 10.0 and is shown as 10; 1.25 rounds to 1.3 (half up for the delta, ICU for the value).
+     *
+     * @return iterable<string, array{array<string, mixed>, string, string, string}>
+     */
+    public static function fractionDigitCases(): iterable
     {
-        $de = $this->render(['label' => 'Rate', 'value' => 12.34, 'delta' => 0.5, 'fractionDigits' => 1], 'de');
-        self::assertSame('12,3', $this->text($de, '.h1'));
-        self::assertSame('+0,5', $this->text($de, '[data-kpi-trend] .lh-1'));
-
-        $en = $this->render(['label' => 'Rate', 'value' => 12.34, 'delta' => 0.5, 'fractionDigits' => 1], 'en');
-        self::assertSame('12.3', $this->text($en, '.h1'));
-        self::assertSame('+0.5', $this->text($en, '[data-kpi-trend] .lh-1'));
+        yield 'de' => [['value' => 12.34, 'delta' => 0.5], 'de', '12,3', '+0,5'];
+        yield 'en' => [['value' => 12.34, 'delta' => 0.5], 'en', '12.3', '+0.5'];
+        yield 'trailing zero with unit' => [['value' => 10.0, 'unit' => '%', 'delta' => 2.0], 'de', '10 %', '+2 %'];
+        yield 'rounded to a trailing zero' => [['value' => 10.04, 'delta' => 1.25], 'en', '10', '+1.3'];
     }
 
-    public function testTrailingZeroFractionDigitsAreDropped(): void
+    /**
+     * @param array<string, mixed> $props
+     */
+    #[DataProvider('fractionDigitCases')]
+    public function testFractionDigitsApplyToValueAndDelta(array $props, string $locale, string $expectedValue, string $expectedDelta): void
     {
-        $de = $this->render(['label' => 'Rate', 'value' => 10.0, 'unit' => '%', 'delta' => 2.0, 'fractionDigits' => 1], 'de');
-        self::assertSame('10 %', $this->text($de, '.h1'));
-        self::assertSame('+2 %', $this->text($de, '[data-kpi-trend] .lh-1'));
+        $crawler = $this->render(['label' => 'Rate', 'fractionDigits' => 1] + $props, $locale);
 
-        // 10.04 rounds to 10.0 and is shown as 10; 10.05 rounds to 10.1 (half up for the delta, ICU for the value).
-        $en = $this->render(['label' => 'Rate', 'value' => 10.04, 'delta' => 1.25, 'fractionDigits' => 1], 'en');
-        self::assertSame('10', $this->text($en, '.h1'));
-        self::assertSame('+1.3', $this->text($en, '[data-kpi-trend] .lh-1'));
+        self::assertSame($expectedValue, $this->text($crawler, '.h1'));
+        self::assertSame($expectedDelta, $this->text($crawler, '[data-kpi-trend] .lh-1'));
     }
 
-    public function testDeltaThatRoundsToZeroIsShownAsUnchanged(): void
+    /**
+     * @return iterable<string, array{float}>
+     */
+    public static function deltasRoundingToZero(): iterable
     {
-        $positive = $this->render(['label' => 'Rate', 'value' => 1, 'delta' => 0.04, 'fractionDigits' => 1], 'de');
-        self::assertSame('0', $this->text($positive, '[data-kpi-trend="flat"] .lh-1'));
-        self::assertSame('Keine Veränderung', $this->text($positive, '[data-kpi-trend] .visually-hidden'));
+        yield 'positive' => [0.04];
+        yield 'negative' => [-0.04];
+    }
 
-        $negative = $this->render(['label' => 'Rate', 'value' => 1, 'delta' => -0.04, 'fractionDigits' => 1], 'de');
-        self::assertSame('0', $this->text($negative, '[data-kpi-trend="flat"] .lh-1'));
+    #[DataProvider('deltasRoundingToZero')]
+    public function testDeltaThatRoundsToZeroIsShownAsUnchanged(float $delta): void
+    {
+        $crawler = $this->render(['label' => 'Rate', 'value' => 1, 'delta' => $delta, 'fractionDigits' => 1], 'de');
+
+        self::assertSame('0', $this->text($crawler, '[data-kpi-trend="flat"] .lh-1'));
+        self::assertSame('Keine Veränderung', $this->text($crawler, '[data-kpi-trend] .visually-hidden'));
     }
 
     public function testUnitFollowsValueAndDeltaAndDescriptionRenders(): void
@@ -224,11 +253,12 @@ final class KpiCardComponentTest extends KernelTestCase
         self::assertCount(1, $crawler->filter('.avatar svg'));
     }
 
-    public function testMissingLabelFailsToMount(): void
+    public function testMissingLabelFailsWhenMountedAndNamesTheProp(): void
     {
-        $this->expectException(\Throwable::class);
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('has a required $label parameter');
 
-        $this->renderTwigComponent('KpiCard', ['value' => 1]);
+        $this->mountTwigComponent('KpiCard', ['value' => 1]);
     }
 
     public function testLinkedCardForwardsHrefClassAndAttributesThroughCard(): void
@@ -260,6 +290,31 @@ final class KpiCardComponentTest extends KernelTestCase
         self::assertSame('card', $root->attr('class'));
         self::assertNull($root->attr('href'));
         self::assertSame('metric', $root->attr('data-testid'));
+    }
+
+    public function testWithheldCardKeepsItsLabelAndShowsNoFigure(): void
+    {
+        $crawler = $this->render([
+            'label' => 'Allocations',
+            'value' => 1240,
+            'description' => '12 % of all',
+            'delta' => 40,
+            'sparkline' => [['label' => 'Feb 2024', 'value' => 980], ['label' => 'Mar 2024', 'value' => 1240]],
+            'withheld' => true,
+        ], 'en');
+
+        self::assertSame(
+            ['Allocations', 1, 0, 0, 0, 'not shown'],
+            [
+                $this->text($crawler, '.subheader'),
+                $crawler->filter('[data-testid="kpi-withheld"]')->count(),
+                $crawler->filter('.h1')->count(),
+                $crawler->filter('[data-kpi-trend]')->count(),
+                $crawler->filter('[data-testid="kpi-sparkline"]')->count(),
+                $this->text($crawler, '.visually-hidden'),
+            ],
+        );
+        self::assertDoesNotMatchRegularExpression('/\d/', $crawler->filter('.card')->text());
     }
 
     /**

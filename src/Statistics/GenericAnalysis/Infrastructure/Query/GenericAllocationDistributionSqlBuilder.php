@@ -58,8 +58,8 @@ final readonly class GenericAllocationDistributionSqlBuilder
         $types = $this->scopeSqlFilter->parameterTypes($params);
         ReferenceGroupSqlParameters::apply($query, $primary, $series, $params, $types);
 
-        $conditions[] = 'arrival_at IS NOT NULL';
-        $conditions[] = 'created_at IS NOT NULL';
+        // #1787: only valid transport times; a negative duration is missing, not a value.
+        $conditions[] = StatisticsTransportTimeSql::validCondition();
 
         if (!$query->includeNullBuckets) {
             $this->appendExcludeNullConditions($conditions, $params, $types, $primary);
@@ -122,6 +122,11 @@ final readonly class GenericAllocationDistributionSqlBuilder
         }
 
         if ('age_group' === $filter->dimensionKey && \is_string($filter->value)) {
+            if (!StatisticsAgeGroupFilter::isKnown($filter->value)) {
+                // An unknown age group sets no restriction, as in the filter drawer (#1724).
+                return ['TRUE', [], []];
+            }
+
             $aggregateCondition = StatisticsAgeGroupFilter::sqlCondition('age', $filter->value);
             if (null !== $aggregateCondition) {
                 return [$aggregateCondition, [], []];

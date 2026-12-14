@@ -1,0 +1,19 @@
+{# Other tools about the same topic the user may use (ToolRegistry::relatedTools(), ADR 031), next to a tool's data pool (#1402). Expects `tools` and `test_id`. #}
+{% if tools is not empty %}
+    <div class="card" data-test="{{ test_id }}">
+        <div class="card-header">
+            <h3 class="card-title">{{ 'tools.related.title'|trans({}, 'shared') }}</h3>
+        </div>
+        <div class="list-group list-group-flush">
+            {% for tool in tools %}
+                <a class="list-group-item list-group-item-action d-flex align-items-start gap-3" href="{{ path(tool.route, tool.routeParameters) }}" data-tool-key="{{ tool.key }}">
+                    <span class="avatar avatar-sm bg-primary-lt"><twig:ux:icon name="{{ tool.icon }}" class="icon" /></span>
+                    <span>
+                        <span class="d-block fw-medium">{{ tool.titleKey|trans({}, tool.translationDomain) }}</span>
+                        <span class="d-block text-secondary small">{{ tool.descriptionKey|trans({}, tool.translationDomain) }}</span>
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}

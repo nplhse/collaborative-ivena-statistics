@@ -38,8 +38,4 @@ final class ImportAllowedFileTypes
 
     /** @var list<string> */
     public const array REJECTED_EXTENSIONS = ['xls', 'xlsx'];
-
-    private function __construct()
-    {
-    }
 }

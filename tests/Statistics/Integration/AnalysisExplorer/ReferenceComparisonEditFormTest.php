@@ -104,10 +104,10 @@ final class ReferenceComparisonEditFormTest extends KernelTestCase
 
         $translator = self::getContainer()->get(TranslatorInterface::class);
         $title = 'stats.analysis_explorer.edit.section.own_hospitals_comparison';
-        self::assertSame('Meine Klinik im Vergleich', $translator->trans($title, ['count' => 1], 'statistics', 'de'));
-        self::assertSame('Meine Kliniken im Vergleich', $translator->trans($title, ['count' => 3], 'statistics', 'de'));
+        self::assertSame('Mein Krankenhaus im Vergleich', $translator->trans($title, ['count' => 1], 'statistics', 'de'));
+        self::assertSame('Meine Krankenhäuser im Vergleich', $translator->trans($title, ['count' => 3], 'statistics', 'de'));
         self::assertSame(
-            'Vergleicht Ihre Klinik mit den anderen Kliniken im Scope.',
+            'Vergleicht Ihr Krankenhaus mit den anderen Krankenhäusern im Scope.',
             $translator->trans('stats.analysis_explorer.edit.reference_hospitals_help', ['count' => 1, 'max' => 1], 'statistics', 'de'),
         );
     }
@@ -212,7 +212,7 @@ final class ReferenceComparisonEditFormTest extends KernelTestCase
         bool $showPercentOfTotal = false,
     ): ExplorerEditFormData {
         return new ExplorerEditFormData(
-            scopePeriod: new StatisticsScopePeriodFormData('public', null, 'all_time'),
+            scopePeriod: new StatisticsScopePeriodFormData('public', null, 'all'),
             dataSource: 'allocations',
             rowDimension: 'indication',
             rowGrain: 'total',
@@ -237,7 +237,7 @@ final class ReferenceComparisonEditFormTest extends KernelTestCase
     {
         return [
             'referenceComparison' => ($comparison ?? [] !== $referenceHospitals) ? '1' : null,
-            'scopePeriod' => ['scopeGroup' => 'public', 'period' => 'all_time'],
+            'scopePeriod' => ['scopeGroup' => 'public', 'period' => 'all'],
             'dataSource' => 'allocations',
             'rowDimension' => 'indication',
             'rowGrain' => 'total',

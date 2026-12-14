@@ -6,8 +6,8 @@ namespace App\Allocation\UI\Console\Command;
 
 use App\Allocation\Application\Indication\BackfillAllocationIndicationNormalizedService;
 use App\Allocation\UI\Console\Input\BackfillAllocationIndicationNormalizedInput;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
-use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\MapInput;
 use Symfony\Component\Console\Command\Command;
@@ -17,7 +17,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:allocation:backfill-indications',
-    description: 'Repair/sync indication_raw.normalized from target and copy normalized IDs onto allocations (optional projection rebuild). Not for routine use.',
+    description: 'Repair/sync indication_raw.normalized from target and copy normalized IDs onto allocations (optional projection rebuild; preview unless --apply). Not for routine use.',
 )]
 final readonly class BackfillAllocationIndicationNormalizedCommand
 {
@@ -26,7 +26,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
     public function __construct(
         private BackfillAllocationIndicationNormalizedService $backfillService,
         private AllocationStatsProjectionRebuildInterface $projectionRebuilder,
-        private Connection $connection,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -35,7 +35,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
         OutputInterface $output,
         #[MapInput] BackfillAllocationIndicationNormalizedInput $input,
     ): int {
-        $dryRun = $input->dryRun;
+        $dryRun = !$input->apply;
         $syncRaw = !$input->skipRawSync;
         $backfillAllocations = !$input->skipAllocations;
         $rebuildProjection = $input->rebuildProjection;
@@ -46,7 +46,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
             $io->note('Dry run: no rows will be written.');
         }
 
-        $startedAt = microtime(true);
+        $started = $this->durations->start();
         $result = $this->backfillService->run($dryRun, $syncRaw, $backfillAllocations);
 
         $io->table(
@@ -59,13 +59,13 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
         );
 
         if ($dryRun) {
-            $io->success('Dry run finished. Re-run without --dry-run to apply changes.');
+            $io->success('Dry run finished. Re-run with --apply to write the changes.');
 
             return Command::SUCCESS;
         }
 
         if ($rebuildProjection) {
-            $importIds = $this->fetchImportIdsFromAllocations();
+            $importIds = $this->backfillService->importIdsWithAllocations();
             if ([] === $importIds) {
                 $io->warning('No allocations found; projection rebuild skipped.');
             } else {
@@ -86,22 +86,11 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
                 $output->writeln('');
             }
         } else {
-            $io->writeln('<comment>Projection not rebuilt. Use --rebuild-projection or <info>app:statistics:rebuild-projection</info> so Top indications reflect the backfill.</comment>');
+            $io->writeln('<comment>Projection not rebuilt. Use --rebuild-projection or <info>app:statistics:rebuild-projection --apply</info> so Top indications reflect the backfill.</comment>');
         }
 
-        $io->success(sprintf('Backfill finished in %.2fs.', microtime(true) - $startedAt));
+        $io->success(sprintf('Backfill finished in %.2fs.', $this->durations->elapsedSeconds($started)));
 
         return Command::SUCCESS;
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function fetchImportIdsFromAllocations(): array
-    {
-        /** @var list<int|string> $rows */
-        $rows = $this->connection->fetchFirstColumn('SELECT DISTINCT import_id FROM allocation ORDER BY import_id ASC');
-
-        return array_map(static fn (int|string $value): int => (int) $value, $rows);
     }
 }

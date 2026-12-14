@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Import\Infrastructure\Resolver\Strategy;
 
-use App\Allocation\Application\ReferenceCatalog\ReferenceNameKey;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\SpecialityAlias;
+use App\Allocation\Domain\ReferenceNameKey;
 use App\Allocation\Infrastructure\Repository\DepartmentRepository;
 use App\Allocation\Infrastructure\Repository\SpecialityRepository;
 use App\Import\Application\Exception\ReferenceNotFoundException;
@@ -43,6 +43,8 @@ final class SpecialityDepartmentReferenceStrategy
             $this->remember($this->specialityIdByKey, $this->key((string) $speciality->getName()), $id, (string) $speciality->getName());
         }
 
+        // The alias owners are loaded, persisted rows (NOT NULL foreign key); the null checks below only narrow the
+        // nullable getId() of the entities and fail loudly should that ever change.
         foreach ($this->em->getRepository(SpecialityAlias::class)->findBy([], ['name' => 'ASC']) as $alias) {
             $id = $alias->getSpeciality()->getId();
             if (null === $id) {

@@ -162,8 +162,17 @@ description; check results, dry runs and the forms are for administrators. The t
     hospital name, address, coordinates, beds, participation dates and timestamps, references to user accounts,
     review comments;
   - hospital and allocation IDs only to join and count, never as a result column;
-  - the reserved column: `_hospital_ids` (`array_agg(DISTINCT a.hospital_id)` in the same grouping) for aggregated
-    queries, `_hospital_id` for single cases.
+  - the reserved column: `_hospital_ids` for aggregated queries, `_hospital_id` for single cases. The runner counts
+    the contributing hospitals of every group from `_hospital_ids`, so its form is enforced on the plan (#1692): in the
+    top grouping (only `Limit`, `Sort` and `Incremental Sort` may lie above it) it must be exactly
+    `array_agg(DISTINCT <alias>.hospital_id)` with an alias of `allocation`, without `FILTER`. A constant, an
+    `array_agg` without `DISTINCT`, another column, or a list built in a subquery or materialized CTE and passed on is
+    refused (`reserved_not_derived`). Whether an equivalent query with a subquery passes depends on the plan Postgres
+    chooses (it may merge the subquery); a refused query can always be written in the direct form;
+  - no other result column of the top grouping reads a hospital ID (`allocation.hospital_id`, `hospital.id`), for
+    example in `FILTER (WHERE h.id = 3)` or `CASE WHEN a.hospital_id = …`: such a column would come from single
+    hospitals that the listed group does not cover (`hospital_dependent_output`). A `WHERE` on hospitals stays allowed,
+    as it limits `_hospital_ids` as well. Values brought in by a subquery in a result column are not traced.
   With a single table Postgres prints bare column names; they count as that table's columns. String literals are
   ignored. The check is a plausibility check; #1636 makes the limit technical.
 - **Dry run** (`QueryDryRunner`): read-only `REPEATABLE READ` transaction, 30 s statement timeout, at most 50,000 rows.
@@ -179,21 +188,33 @@ Uberspace `<account>_ro` with the password from `~/.pgpass`. In the test environ
 and DAMA shares the test transaction with it (`connection_keys` in `dama_doctrine_test_bundle.yaml`), so the tests run as
 the application user.
 
+- **Column privileges** (#1636, [ADR 049](../../02-architecture/decisions/049-column-privileges-for-the-export-role.md)):
+  `bin/console app:research:grant-export-access --apply` limits the role of `RESEARCH_DATABASE_URL` to the allowlist. It runs
+  as the application user, which owns the tables, revokes every privilege of the role on them, and grants `USAGE` on
+  `public` and `SELECT` on the columns of the allowlisted tables minus the blocked ones (`ExportAllowlist`). The
+  internal-only hospital IDs are granted, because joins and counts need them; the `EXPLAIN` check keeps them out of the
+  result. A query that touches anything else, even only in a filter, fails with "permission denied", which the check
+  reports as `column_not_granted`. Deployer runs the command after the migrations, so columns of later migrations stay
+  closed until the allowlist names them. A restore drops the privileges (`--no-acl`); run the command afterwards.
+  Without `--apply` it only lists the statements. The command refuses the application user itself, so it never runs in the test
+  environment. PostGIS' `spatial_ref_sys` belongs to another user, is readable by everyone and holds no application
+  data; it stays as it is.
 - **Local development:** the role `app_ro` stands in for the hosting's `_ro` user. `docker/db/init/10-research-readonly.sql`
-  creates it on a fresh database volume (mounted into `docker-entrypoint-initdb.d`); for an existing volume run
-  `make db-readonly-role`. It reads every table of `public`, also those of later migrations (default privileges), and
-  writes nothing. Then set
+  creates it on a fresh database volume (mounted into `docker-entrypoint-initdb.d`) and lets it connect; for an existing
+  volume, or after the migrations of a fresh one, run `make db-readonly-role`, which also runs the command above. Set
   `RESEARCH_DATABASE_URL="postgresql://app_ro:password@127.0.0.1:5432/app?serverVersion=18&charset=utf8"` in
-  `.env.local`.
+  `.env.local` first, so the command knows the role.
 - **State** (`ExportConnection::state()`): `disabled` without the variable, `unreachable` when the connection fails,
-  `writable` when its role is a superuser, may create objects in `public` or change any of its tables, else
-  `read_only`. Administrators see every state except `read_only` on the queries of an approved request; Application
-  Health reports it as `research_export` ([health check](../../05-operations/health-check.md#checks)). Checks, dry runs
-  and exports refuse a connection that is not `read_only` (`connection_writable`, #1690), unless
-  `RESEARCH_EXPECT_READ_ONLY=0`.
-- **Tests and CI:** the suite shares the application user, which counts as `writable`. `ExportConnectionTest` creates a
-  role inside the test transaction, switches to it with `SET LOCAL ROLE` and checks that a read-only role counts as
-  `read_only` and one writable table makes it `writable`; the rollback removes the role. CI needs no extra setup.
+  `writable` when its role is a superuser, may create objects in `public` or change any of its tables, `unrestricted`
+  when it can read a relation outside the allowlist or a blocked column (#1636), else `read_only`. Administrators see
+  every state except `read_only` on the queries of an approved request; Application Health reports it as
+  `research_export` ([health check](../../05-operations/health-check.md#checks)). Checks, dry runs and exports refuse a
+  connection that is not `read_only` (`connection_writable`, #1690; `connection_unrestricted`, #1636), unless
+  `app.research.expect_read_only` is off, which only the test environment does.
+- **Tests and CI:** the suite shares the application user, which counts as `writable`. `ExportConnectionTest` and
+  `ExportGrantsTest` create a role inside the test transaction, switch to it with `SET LOCAL ROLE` and check that the
+  limited role reads the released columns and nothing else, counts as `read_only`, and that blanket read access counts
+  as `unrestricted` and one writable table as `writable`; the rollback removes the role. CI needs no extra setup.
 
 ## Release and export run
 
@@ -233,10 +254,13 @@ worker does nothing.
 - **Failure:** a technical error or an exceeded limit ends in `failed` with the error for administrators; they may queue
   the same run again.
 - **Archive** (`ExportStorage`, `ExportPackage`): `data-request-<number>-release-<n>/` with the CSV files,
-  `manifest.json` (request number and URL, data state, rows, hospitals and SHA-256 per file) and `LIESMICH.txt` or
-  `README.txt` in the recipient's language (title and version, query descriptions, creation date, latest finished
+  `manifest.json` (source, request number and URL, data state, rows, hospitals and SHA-256 per file) and `LIESMICH.txt`
+  or `README.txt` in the recipient's language (title and version, query descriptions, creation date, latest finished
   import as data state, hospitals per file, the minimum, the pseudonymisation note and a citation). Neither names a
-  person. The archive lies in `var/research/exports` under a random name, is served only by the download route, and is
+  person. The source is the installation itself: `"source": {"name": …, "url": …}` in the manifest holds `app.title`
+  (`APP_TITLE`) and the absolute URL of the home page, built from `APP_URL`. The read-me heading names it, and the
+  citation reads "{name} ({url}), data extract for request no. …". Set `APP_TITLE` so that recipients cite the right
+  source. The archive lies in `var/research/exports` under a random name, is served only by the download route, and is
   downloadable for seven days by the recipient and by administrators; each download is recorded
   (`DataRequestExportDownload`).
 - **Cleanup** (scheduler job `research_export_cleanup`, daily at 04:50 Europe/Berlin): lets active releases expire
@@ -281,7 +305,11 @@ the settings page; comments, decisions and the export reach any applicant.
 
 ## Permissions
 
-`DataRequestVoter` decides what the pages offer; the services check the rules again.
+`DataRequestVoter` decides what the pages offer; the services check the rules again. Both take the rules that depend
+only on roles and the state of the request from `DataRequestAccess`, so each rule lives in one place. Roles follow the
+role hierarchy (`security.role_hierarchy`), like `isGranted()`: a role that inherits `ROLE_ADMIN` or `ROLE_BOARD_MEMBER`
+counts as that role. The list of Board members for a new round and for notifications comes from the database and holds
+users with the stored role `ROLE_BOARD_MEMBER` only; no role inherits it today.
 
 | Attribute | Granted to |
 |---|---|
@@ -297,7 +325,7 @@ the settings page; comments, decisions and the export reach any applicant.
 | `DATA_REQUEST_RECORD_EXCLUSION`, `DATA_REQUEST_RESOLVE` | administrators; exclusions only while the request is under review, resolving only while `stalled` |
 | `DATA_REQUEST_COMMENT` | whoever may write at least one level (see above), on a submitted request |
 | `DATA_REQUEST_MANAGE_QUERIES` | administrators, once the request is approved |
-| `DATA_REQUEST_RELEASE` | administrators, once every query passes the check and no other release is open |
+| `DATA_REQUEST_RELEASE` | administrators, once at least one query passes the check and no other release is open; queries that do not pass are left out |
 
 ## Audit
 

@@ -7,7 +7,6 @@ namespace App\Storage\Infrastructure\Backup;
 use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Application\Backup\BackupFormat;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Tools\DsnParser;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Process\Process;
 
@@ -21,7 +20,8 @@ use Symfony\Component\Process\Process;
  *
  * Host, port, user and password come from DATABASE_URL; the database name is asked from the open connection
  * (`current_database()`), so the test suffix (dbname_suffix) and the snapshot of PostgresDatabaseDumper always
- * refer to the same database. Every command is an argument list; nothing goes through a shell.
+ * refer to the same database; PostgresConnectionArguments turns both into the tool arguments. Every command is an
+ * argument list; nothing goes through a shell.
  *
  * @psalm-suppress ClassMustBeFinal Not final: PostgresDatabaseDumperTest replaces it, because CI has no client
  *                 tools of the server version; Psalm does not analyse tests/.
@@ -37,6 +37,9 @@ readonly class PostgresTools
     /** Tables PostGIS keeps in schema public; they belong to the extension, not to the application. */
     public const array POSTGIS_TABLES = ['spatial_ref_sys', 'geometry_columns', 'geography_columns'];
 
+    /** Where the restore writes its temporary list file; the system temp directory unless a test passes one. */
+    private string $temporaryDirectory;
+
     /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
@@ -46,7 +49,11 @@ readonly class PostgresTools
         private string $mode,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
+        ?string $temporaryDirectory = null,
+        #[Autowire(param: 'app.backup.tool_timeout')]
+        private int $toolTimeout = BackupProcess::DEFAULT_TIMEOUT,
     ) {
+        $this->temporaryDirectory = $temporaryDirectory ?? sys_get_temp_dir();
     }
 
     public function mode(): string
@@ -60,9 +67,7 @@ readonly class PostgresTools
 
     public function target(): string
     {
-        $params = $this->parameters();
-
-        return sprintf('%s on %s:%d', $params['dbname'], $params['host'] ?? 'localhost', $params['port'] ?? 5432);
+        return $this->connectionArguments()->target();
     }
 
     /**
@@ -71,7 +76,8 @@ readonly class PostgresTools
     public function version(string $tool): string
     {
         $process = $this->process([...$this->prefix(), $tool, '--version']);
-        $process->run();
+        $process->setTimeout(BackupProcess::SHORT_TIMEOUT);
+        BackupProcess::run($process, $tool.' --version');
         if (!$process->isSuccessful()) {
             throw new BackupFailed(sprintf('%s could not be run (%s mode).', $tool, $this->mode()), self::LOCAL === $this->mode ? sprintf('Install the PostgreSQL client tools (%s on PATH, same major version as the server or newer), or set BACKUP_PG_TOOLS=docker for the local Docker database.', $tool) : 'Start the database with "docker compose up -d database"; from a git worktree also set COMPOSE_PROJECT_NAME to the project of the main checkout.');
         }
@@ -97,16 +103,17 @@ readonly class PostgresTools
         if (self::DOCKER === $this->mode()) {
             $containerFile = '/tmp/ivena-backup-'.bin2hex(random_bytes(8)).'.dump';
             try {
-                $this->mustRun([...$this->prefix(), 'pg_dump', ...$this->dockerConnectionArguments(), ...$arguments, '--file='.$containerFile], 'pg_dump');
+                $this->mustRun([...$this->prefix(), 'pg_dump', ...$this->connectionArguments()->docker(), ...$arguments, '--file='.$containerFile], 'pg_dump');
                 $this->mustRun(['docker', 'compose', 'cp', self::DOCKER_SERVICE.':'.$containerFile, $targetFile], 'docker compose cp');
             } finally {
-                $this->process([...$this->prefix(), 'rm', '-f', $containerFile])->run();
+                BackupProcess::runQuietly($this->process([...$this->prefix(), 'rm', '-f', $containerFile]));
             }
 
             return;
         }
 
-        $this->mustRun(['pg_dump', ...$this->localConnectionArguments(), ...$arguments, '--file='.$targetFile], 'pg_dump', $this->passwordEnvironment());
+        $connectionArguments = $this->connectionArguments();
+        $this->mustRun(['pg_dump', ...$connectionArguments->local(), ...$arguments, '--file='.$targetFile], 'pg_dump', $connectionArguments->passwordEnvironment());
     }
 
     /**
@@ -123,7 +130,7 @@ readonly class PostgresTools
 
                 return $this->mustRun([...$this->prefix(), 'pg_restore', '--list', $containerFile], 'pg_restore');
             } finally {
-                $this->process([...$this->prefix(), 'rm', '-f', $containerFile])->run();
+                BackupProcess::runQuietly($this->process([...$this->prefix(), 'rm', '-f', $containerFile]));
             }
         }
 
@@ -141,9 +148,7 @@ readonly class PostgresTools
     public function restore(string $dumpFile, string $list): void
     {
         $arguments = ['--no-owner', '--no-acl', '--no-password', '--exit-on-error', '--single-transaction'];
-        $listFile = (string) tempnam(sys_get_temp_dir(), 'ivena-restore-');
-        chmod($listFile, 0o600);
-        file_put_contents($listFile, $list);
+        $listFile = $this->writeListFile($list);
 
         try {
             if (self::DOCKER === $this->mode()) {
@@ -153,18 +158,38 @@ readonly class PostgresTools
                 try {
                     $this->mustRun(['docker', 'compose', 'cp', $dumpFile, self::DOCKER_SERVICE.':'.$containerDump], 'docker compose cp');
                     $this->mustRun(['docker', 'compose', 'cp', $listFile, self::DOCKER_SERVICE.':'.$containerList], 'docker compose cp');
-                    $this->mustRun([...$this->prefix(), 'pg_restore', ...$this->dockerConnectionArguments(), ...$arguments, '--use-list='.$containerList, $containerDump], 'pg_restore');
+                    $this->mustRun([...$this->prefix(), 'pg_restore', ...$this->connectionArguments()->docker(), ...$arguments, '--use-list='.$containerList, $containerDump], 'pg_restore');
                 } finally {
-                    $this->process([...$this->prefix(), 'rm', '-f', $containerDump, $containerList])->run();
+                    BackupProcess::runQuietly($this->process([...$this->prefix(), 'rm', '-f', $containerDump, $containerList]));
                 }
 
                 return;
             }
 
-            $this->mustRun(['pg_restore', ...$this->localConnectionArguments(), ...$arguments, '--use-list='.$listFile, $dumpFile], 'pg_restore', $this->passwordEnvironment());
+            $connectionArguments = $this->connectionArguments();
+            $this->mustRun(['pg_restore', ...$connectionArguments->local(), ...$arguments, '--use-list='.$listFile, $dumpFile], 'pg_restore', $connectionArguments->passwordEnvironment());
         } finally {
             @unlink($listFile);
         }
+    }
+
+    /**
+     * Writes the restore list to a private temporary file before any tool runs.
+     *
+     * @throws BackupFailed when the file cannot be created or written
+     */
+    private function writeListFile(string $list): string
+    {
+        // tempnam() falls back to the system temp directory when the given one is missing or not writable; check
+        // first. It creates the file with mode 0600.
+        $listFile = is_dir($this->temporaryDirectory) && is_writable($this->temporaryDirectory) ? @tempnam($this->temporaryDirectory, 'ivena-restore-') : false;
+        if (false === $listFile || false === @file_put_contents($listFile, $list)) {
+            @unlink((string) $listFile); // '' when tempnam() failed: nothing to remove
+
+            throw new BackupFailed(sprintf('The restore list file cannot be written to %s.', $this->temporaryDirectory), 'Check that the temporary directory exists, is writable by the user running the restore (sys_get_temp_dir(), TMPDIR) and has free space.');
+        }
+
+        return $listFile;
     }
 
     /**
@@ -176,68 +201,17 @@ readonly class PostgresTools
     }
 
     /**
-     * @return list<string>
+     * @throws BackupFailed when the database is not reachable
      */
-    private function localConnectionArguments(): array
+    private function connectionArguments(): PostgresConnectionArguments
     {
-        $params = $this->parameters();
-        $arguments = [];
-        if (isset($params['host'])) {
-            $arguments[] = '--host='.$params['host'];
-        }
-        if (isset($params['port'])) {
-            $arguments[] = '--port='.$params['port'];
-        }
-        if (isset($params['user'])) {
-            $arguments[] = '--username='.$params['user'];
-        }
-        $arguments[] = '--dbname='.$params['dbname'];
-
-        return $arguments;
-    }
-
-    /**
-     * Inside the container the tools connect through the local socket, as the existing scripts do.
-     *
-     * @return list<string>
-     */
-    private function dockerConnectionArguments(): array
-    {
-        $params = $this->parameters();
-
-        return ['--username='.($params['user'] ?? 'app'), '--dbname='.$params['dbname']];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function passwordEnvironment(): array
-    {
-        $password = $this->parameters()['password'] ?? null;
-
-        return null === $password || '' === $password ? [] : ['PGPASSWORD' => $password];
-    }
-
-    /**
-     * @return array{host: ?string, port: ?int, user: ?string, password: ?string, dbname: string}
-     */
-    private function parameters(): array
-    {
-        $params = new DsnParser(['postgres' => 'pdo_pgsql', 'postgresql' => 'pdo_pgsql', 'pgsql' => 'pdo_pgsql'])->parse($this->databaseUrl);
-
         try {
             $database = (string) $this->connection->fetchOne('SELECT current_database()');
         } catch (\Throwable $exception) {
             throw new BackupFailed('The database is not reachable.', 'Check DATABASE_URL and that PostgreSQL is running.', previous: $exception);
         }
 
-        return [
-            'host' => isset($params['host']) ? (string) $params['host'] : null,
-            'port' => isset($params['port']) ? (int) $params['port'] : null,
-            'user' => isset($params['user']) ? (string) $params['user'] : null,
-            'password' => isset($params['password']) ? (string) $params['password'] : null,
-            'dbname' => $database,
-        ];
+        return PostgresConnectionArguments::fromUrl($this->databaseUrl, $database);
     }
 
     /**
@@ -248,8 +222,7 @@ readonly class PostgresTools
      */
     private function mustRun(array $command, string $label, array $environment = []): string
     {
-        $process = $this->process($command, $environment);
-        $process->run();
+        $process = BackupProcess::run($this->process($command, $environment), $label);
         if (!$process->isSuccessful()) {
             throw new BackupFailed(sprintf('%s failed with exit code %d: %s', $label, (int) $process->getExitCode(), $this->excerpt($process->getErrorOutput())), 'Check that the database is reachable and that the client tools match the server version.');
         }
@@ -263,10 +236,7 @@ readonly class PostgresTools
      */
     private function process(array $command, array $environment = []): Process
     {
-        $process = new Process($command, $this->projectDir, $environment);
-        $process->setTimeout(null);
-
-        return $process;
+        return BackupProcess::create($command, $this->projectDir, $this->toolTimeout, $environment);
     }
 
     private function excerpt(string $errorOutput): string

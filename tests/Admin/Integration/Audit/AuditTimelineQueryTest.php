@@ -10,6 +10,7 @@ use App\Admin\Application\Audit\AuditTimelineFilter;
 use App\Admin\Infrastructure\Query\AuditTimelineQuery;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -29,6 +30,9 @@ use Zenstruck\Foundry\Test\Factories;
 final class AuditTimelineQueryTest extends KernelTestCase
 {
     use Factories;
+
+    /** fixture number => time, as in the table above */
+    private const array TIMES = [1 => '09:00:00', 2 => '09:00:00', 3 => '09:00:00', 4 => '10:00:00', 5 => '11:00:00'];
 
     private Connection $connection;
 
@@ -60,21 +64,28 @@ final class AuditTimelineQueryTest extends KernelTestCase
         $this->insert(5, '11:00:00', 'r3', $this->bob, 'http', 'export', null, 'success', '[]');
     }
 
-    public function testPagesNewestFirstWithIdAsTieBreakerAndWithoutGapsOrDuplicates(): void
+    public function testTheFirstPageIsNewestFirst(): void
     {
-        $filter = new AuditTimelineFilter();
+        $page = $this->query->page(new AuditTimelineFilter(), null, 2);
 
-        $first = $this->query->page($filter, null, 2);
-        self::assertSame([5, 4], $this->numbers($first['entries']));
-        self::assertTrue($first['hasMore']);
+        self::assertSame([5, 4], $this->numbers($page['entries']));
+        self::assertTrue($page['hasMore']);
+    }
 
-        $second = $this->query->page($filter, AuditTimelineCursor::after($first['entries'][1]), 2);
-        self::assertSame([3, 2], $this->numbers($second['entries']), 'same second: higher id first');
-        self::assertTrue($second['hasMore']);
+    public function testAPageContinuesAfterTheCursorWithTheHigherIdFirstInTheSameSecond(): void
+    {
+        $page = $this->query->page(new AuditTimelineFilter(), $this->cursorAt(4), 2);
 
-        $third = $this->query->page($filter, AuditTimelineCursor::after($second['entries'][1]), 2);
-        self::assertSame([1], $this->numbers($third['entries']));
-        self::assertFalse($third['hasMore']);
+        self::assertSame([3, 2], $this->numbers($page['entries']));
+        self::assertTrue($page['hasMore']);
+    }
+
+    public function testTheLastPageHasNoMore(): void
+    {
+        $page = $this->query->page(new AuditTimelineFilter(), $this->cursorAt(2), 2);
+
+        self::assertSame([1], $this->numbers($page['entries']), 'entry 1 has the same second as the cursor and a lower id');
+        self::assertFalse($page['hasMore']);
     }
 
     public function testEntryCarriesActorAndChangedFieldNamesButNoValues(): void
@@ -89,19 +100,34 @@ final class AuditTimelineQueryTest extends KernelTestCase
         self::assertTrue($entries[0]->legacyRequestId, 'rows without request_id_kind are legacy');
     }
 
-    public function testFilters(): void
+    /**
+     * @return iterable<string, array{\Closure(int, int): AuditTimelineFilter, list<int>}>
+     */
+    public static function filters(): iterable
     {
-        self::assertSame([3, 2, 1], $this->numbersFor(new AuditTimelineFilter(actorId: $this->alice)));
-        self::assertSame([4], $this->numbersFor(new AuditTimelineFilter(withoutActor: true)));
-        self::assertSame([3], $this->numbersFor(new AuditTimelineFilter(origin: 'messenger')));
-        self::assertSame([1], $this->numbersFor(new AuditTimelineFilter(intent: 'user.admin.updated')));
-        self::assertSame([5], $this->numbersFor(new AuditTimelineFilter(outcome: 'success')));
-        self::assertSame([5], $this->numbersFor(new AuditTimelineFilter(entityClass: 'data_export')));
-        self::assertSame([4], $this->numbersFor(new AuditTimelineFilter(
+        yield 'actor' => [static fn (int $alice, int $bob): AuditTimelineFilter => new AuditTimelineFilter(actorId: $alice), [3, 2, 1]];
+        yield 'without actor' => [static fn (int $alice, int $bob): AuditTimelineFilter => new AuditTimelineFilter(withoutActor: true), [4]];
+        yield 'origin' => [static fn (int $alice, int $bob): AuditTimelineFilter => new AuditTimelineFilter(origin: 'messenger'), [3]];
+        yield 'intent' => [static fn (int $alice, int $bob): AuditTimelineFilter => new AuditTimelineFilter(intent: 'user.admin.updated'), [1]];
+        yield 'outcome' => [static fn (int $alice, int $bob): AuditTimelineFilter => new AuditTimelineFilter(outcome: 'success'), [5]];
+        yield 'object type' => [static fn (int $alice, int $bob): AuditTimelineFilter => new AuditTimelineFilter(entityClass: 'data_export'), [5]];
+        yield 'from is inclusive, to exclusive' => [static fn (int $alice, int $bob): AuditTimelineFilter => new AuditTimelineFilter(
             from: new \DateTimeImmutable('2026-11-13 10:00:00'),
             to: new \DateTimeImmutable('2026-11-13 11:00:00'),
-        )), 'from is inclusive, to exclusive');
-        self::assertSame([], $this->numbersFor(new AuditTimelineFilter(sessionRef: 'not-a-uuid')));
+        ), [4]];
+        yield 'session reference that is no UUID' => [static fn (int $alice, int $bob): AuditTimelineFilter => new AuditTimelineFilter(sessionRef: 'not-a-uuid'), []];
+    }
+
+    /**
+     * @param \Closure(int, int): AuditTimelineFilter $filter
+     * @param list<int>                               $expected
+     */
+    #[DataProvider('filters')]
+    public function testEachFilterNarrowsTheEntries(\Closure $filter, array $expected): void
+    {
+        $page = $this->query->page($filter($this->alice, $this->bob), null, 10);
+
+        self::assertSame($expected, $this->numbers($page['entries']));
     }
 
     public function testRequestStatsCountAllEntriesAndMatchingOnesSeparately(): void
@@ -115,14 +141,34 @@ final class AuditTimelineQueryTest extends KernelTestCase
         self::assertSame(2, $stats['r1']->distinctOrigins);
         self::assertSame(1, $stats['r2']->total);
         self::assertSame(0, $stats['r2']->matching);
-        self::assertSame([], $this->query->requestStats([], new AuditTimelineFilter()));
     }
 
-    public function testRequestListsEntriesOldestFirstUpToTheLimit(): void
+    public function testNoRequestsHaveNoStats(): void
     {
-        self::assertSame([1, 2, 3], $this->numbers($this->query->request('r1', 10)));
-        self::assertSame([1, 2], $this->numbers($this->query->request('r1', 2)));
-        self::assertSame([], $this->query->request('unknown', 10));
+        $stats = $this->query->requestStats([], new AuditTimelineFilter());
+
+        self::assertSame([], $stats);
+    }
+
+    /**
+     * @return iterable<string, array{string, int, list<int>}>
+     */
+    public static function requests(): iterable
+    {
+        yield 'every entry' => ['r1', 10, [1, 2, 3]];
+        yield 'up to the limit' => ['r1', 2, [1, 2]];
+        yield 'unknown request' => ['unknown', 10, []];
+    }
+
+    /**
+     * @param list<int> $expected
+     */
+    #[DataProvider('requests')]
+    public function testARequestListsItsEntriesOldestFirstUpToTheLimit(string $requestId, int $limit, array $expected): void
+    {
+        $entries = $this->query->request($requestId, $limit);
+
+        self::assertSame($expected, $this->numbers($entries));
     }
 
     public function testEntryCarriesTheDisplayNameOfTheActor(): void
@@ -149,14 +195,23 @@ final class AuditTimelineQueryTest extends KernelTestCase
         );
     }
 
-    public function testCountNewerCountsMatchingEntriesAfterTheCursorUpToTheLimit(): void
+    /**
+     * @return iterable<string, array{int, ?string, int, int}>
+     */
+    public static function newerEntries(): iterable
     {
-        $since = new AuditTimelineCursor(new \DateTimeImmutable('2026-11-13 09:00:00'), $this->ids[2]);
+        yield 'entries 3 (same second, higher id), 4 and 5' => [2, null, 10, 3];
+        yield 'counted up to the limit' => [2, null, 2, 2];
+        yield 'only matching entries' => [2, 'messenger', 10, 1];
+        yield 'nothing after the newest entry' => [5, null, 10, 0];
+    }
 
-        self::assertSame(3, $this->query->countNewer(new AuditTimelineFilter(), $since, 10), 'entries 3 (same second, higher id), 4 and 5');
-        self::assertSame(2, $this->query->countNewer(new AuditTimelineFilter(), $since, 2), 'bounded');
-        self::assertSame(1, $this->query->countNewer(new AuditTimelineFilter(origin: 'messenger'), $since, 10));
-        self::assertSame(0, $this->query->countNewer(new AuditTimelineFilter(), AuditTimelineCursor::after($this->query->page(new AuditTimelineFilter(), null, 1)['entries'][0]), 10));
+    #[DataProvider('newerEntries')]
+    public function testNewerEntriesAreCountedAfterTheCursorUpToTheLimit(int $since, ?string $origin, int $limit, int $expected): void
+    {
+        $count = $this->query->countNewer(new AuditTimelineFilter(origin: $origin), $this->cursorAt($since), $limit);
+
+        self::assertSame($expected, $count);
     }
 
     public function testDetailsReadChangesAndMetadataOfOneEntry(): void
@@ -172,15 +227,18 @@ final class AuditTimelineQueryTest extends KernelTestCase
         self::assertSame($this->ids[1], $details->entry->id);
         self::assertSame(['name', 'email'], array_column($details->changes, 'field'));
         self::assertSame(['intent', 'clientIp'], array_column($details->metadata, 'key'));
-        self::assertNull($this->query->details(999_999_999));
     }
 
-    /**
-     * @return list<int>
-     */
-    private function numbersFor(AuditTimelineFilter $filter): array
+    public function testAnUnknownEntryHasNoDetails(): void
     {
-        return $this->numbers($this->query->page($filter, null, 10)['entries']);
+        $details = $this->query->details(999_999_999);
+
+        self::assertNull($details);
+    }
+
+    private function cursorAt(int $number): AuditTimelineCursor
+    {
+        return new AuditTimelineCursor(new \DateTimeImmutable('2026-11-13 '.self::TIMES[$number]), $this->ids[$number]);
     }
 
     /**

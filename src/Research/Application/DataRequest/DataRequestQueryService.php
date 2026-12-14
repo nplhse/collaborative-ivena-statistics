@@ -10,14 +10,12 @@ use App\Research\Application\Export\QueryViolation;
 use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Entity\DataRequestQuery;
 use App\Research\Domain\Entity\DataRequestQueryVersion;
-use App\Research\Domain\Enum\DataRequestStatus;
 use App\Research\Domain\Enum\QueryKind;
 use App\Research\Domain\Enum\TimelineEventType;
 use App\Research\Domain\Enum\Visibility;
 use App\Research\Domain\Exception\DataRequestException;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
-use App\User\Domain\Security\UserRole;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -36,12 +34,13 @@ final readonly class DataRequestQueryService
         private ClockInterface $clock,
         private QueryCheckerInterface $checker,
         private QueryDryRunnerInterface $dryRunner,
+        private DataRequestAccess $access,
     ) {
     }
 
     public function canManage(User $user, DataRequest $request): bool
     {
-        return \in_array(UserRole::ADMIN, $user->getRoles(), true) && DataRequestStatus::Approved === $request->getStatus();
+        return $this->access->canManageQueries($user, $request);
     }
 
     /**

@@ -11,7 +11,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Measures, stores the day's row and announces it (ADR 017). Used by the scheduled job and by
- * `app:storage:analyze --persist`; the lock keeps the two from walking the disk at the same time.
+ * `app:storage:analyze --apply`; the lock keeps the two from walking the disk at the same time.
  */
 final readonly class StorageMeasurementRecorder
 {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DataFixtures\Generator\UI\Console;
 
+use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\Hospital;
 use App\DataFixtures\FixtureVolumeResolver;
 use App\DataFixtures\Generator\Application\Catalog\CatalogMismatchException;
@@ -20,7 +21,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\When;
-use Symfony\Component\Uid\Uuid;
 
 #[AsCommand(
     name: 'app:generate:scenario',
@@ -51,9 +51,9 @@ final readonly class GenerateScenarioCommand
         SymfonyStyle $io,
         #[Argument(description: 'Scenario name; empty lists the scenarios')]
         string $scenario = '',
-        #[Option(description: 'Dispatch area whose participating hospitals get the scenario', name: 'dispatch-area')]
+        #[Option(description: 'ID of the dispatch area whose participating hospitals get the scenario', name: 'dispatch-area')]
         string $dispatchArea = '',
-        #[Option(description: 'Public id of a hospital instead of a dispatch area (repeatable)')]
+        #[Option(description: 'ID of a hospital instead of a dispatch area (repeatable)')]
         array $hospital = [],
         #[Option(description: 'First day of the scenario (YYYY-MM-DD)')]
         string $at = '',
@@ -61,13 +61,14 @@ final readonly class GenerateScenarioCommand
         ?int $seed = null,
         #[Option(description: 'Pattern source instead of FIXTURES_PATTERNS: "defaults" or a package (file name in var/patterns/ or a path)')]
         string $patterns = '',
-        #[Option(description: 'Show the planned counts without writing anything', name: 'dry-run')]
-        bool $dryRun = false,
+        #[Option(description: 'Apply (or with --remove: delete) the scenario; without it the command only shows the planned counts')]
+        bool $apply = false,
         #[Option(description: 'Scales extra cases, MCI patients and closures (0.5–2.0)')]
         float $intensity = 1.0,
         #[Option(description: 'Delete the imports of the scenario starting on --at instead of applying it')]
         bool $remove = false,
     ): int {
+        $dryRun = !$apply;
         if (!\in_array($this->environment, self::ALLOWED_ENVIRONMENTS, true)) {
             $io->error(sprintf('Synthetic data is only generated in %s, not in "%s".', implode(' and ', self::ALLOWED_ENVIRONMENTS), $this->environment));
 
@@ -84,10 +85,18 @@ final readonly class GenerateScenarioCommand
 
         $startDay = \DateTimeImmutable::createFromFormat('!Y-m-d', $at);
         if ($remove) {
-            return $this->remove($io, $scenario, $startDay, $at, $seed);
+            return $this->remove($io, $scenario, $startDay, $at, $seed, $dryRun);
         }
         if (false === $startDay || $startDay->format('Y-m-d') !== $at || ('' === $dispatchArea) === ([] === $hospital)) {
-            $io->error('Pass --at=YYYY-MM-DD and either --dispatch-area=<name> or --hospital=<public id>.');
+            $io->error('Pass --at=YYYY-MM-DD and either --dispatch-area=<id> or --hospital=<id>.');
+
+            return Command::INVALID;
+        }
+
+        try {
+            [$hospitals, $area] = '' !== $dispatchArea ? $this->hospitalsIn($dispatchArea) : $this->hospitalsById($hospital);
+        } catch (\InvalidArgumentException $exception) {
+            $io->error($exception->getMessage());
 
             return Command::INVALID;
         }
@@ -103,8 +112,6 @@ final readonly class GenerateScenarioCommand
             }
             $this->preflight->check($volume);
             $lastDay = $volume->lastDay($this->clock);
-            $hospitals = '' !== $dispatchArea ? $this->hospitalsIn($dispatchArea) : $this->hospitalsById($hospital);
-            $area = '' !== $dispatchArea ? $dispatchArea : implode(',', $hospital);
 
             if ($dryRun) {
                 $rows = [];
@@ -112,7 +119,7 @@ final readonly class GenerateScenarioCommand
                     $rows[] = [(string) $plan->hospital->getName(), implode(' – ', array_unique([$plan->days[0], $plan->lastDay()])), (string) $plan->allocationCount(), (string) \count($plan->closures), (string) $plan->mciPatients];
                 }
                 $io->table(['Hospital', 'Days', 'Allocations', 'Closures', 'MCI patients'], $rows);
-                $io->success('Dry run: nothing was written.');
+                $io->success('Dry run: nothing was written. Re-run with --apply to apply the scenario.');
 
                 return Command::SUCCESS;
             }
@@ -128,12 +135,12 @@ final readonly class GenerateScenarioCommand
         }
 
         $io->table(['Hospital', 'Import', 'Allocations', 'Closures', 'MCI patients'], $rows);
-        $io->success(sprintf('Scenario "%s" applied with seed %d. Remove it with --remove --at=%s.', $scenario, $volume->seed, $at));
+        $io->success(sprintf('Scenario "%s" applied with seed %d. Remove it with --remove --at=%s --apply.', $scenario, $volume->seed, $at));
 
         return Command::SUCCESS;
     }
 
-    private function remove(SymfonyStyle $io, string $scenario, \DateTimeImmutable|false $startDay, string $at, ?int $seed): int
+    private function remove(SymfonyStyle $io, string $scenario, \DateTimeImmutable|false $startDay, string $at, ?int $seed, bool $dryRun): int
     {
         if (false === $startDay || $startDay->format('Y-m-d') !== $at) {
             $io->error('Pass --at=YYYY-MM-DD with the first day of the scenario to remove.');
@@ -143,6 +150,13 @@ final readonly class GenerateScenarioCommand
 
         try {
             $seed ??= $this->volumeResolver->resolve()->seed;
+            if ($dryRun) {
+                $imports = $this->generator->removalPreview(ScenarioCatalog::get($scenario), $seed, $startDay);
+                $io->table(['Hospital', 'Imports'], array_map(static fn (string $name, int $count): array => [$name, (string) $count], array_keys($imports), array_values($imports)));
+                $io->success(\sprintf('Dry run: nothing was deleted. Re-run with --apply to remove the scenario "%s" of %s (seed %d).', $scenario, $at, $seed));
+
+                return Command::SUCCESS;
+            }
             $hospitals = $this->generator->remove(ScenarioCatalog::get($scenario), $seed, $startDay);
         } catch (\DomainException|\InvalidArgumentException $exception) {
             $io->error($exception->getMessage());
@@ -156,41 +170,47 @@ final readonly class GenerateScenarioCommand
     }
 
     /**
-     * @return list<Hospital>
+     * The participating hospitals of the dispatch area and the area key of the random streams: the area name,
+     * as before #953, so the same seed still yields the same scenario.
+     *
+     * @return array{0: list<Hospital>, 1: string}
      */
     private function hospitalsIn(string $dispatchArea): array
     {
+        $id = trim($dispatchArea);
+        $area = ctype_digit($id) && 0 !== (int) $id ? $this->entityManager->find(DispatchArea::class, (int) $id) : null;
+        if (!$area instanceof DispatchArea) {
+            throw new \InvalidArgumentException(ctype_digit($id) ? sprintf('No dispatch area found with ID %s.', $id) : sprintf('--dispatch-area expects the ID of a dispatch area, not "%s".', $dispatchArea));
+        }
+
         /** @var list<Hospital> $hospitals */
         $hospitals = $this->entityManager->createQueryBuilder()
             ->select('h')
             ->from(Hospital::class, 'h')
-            ->join('h.dispatchArea', 'd')
-            ->where('d.name = :area')
+            ->where('h.dispatchArea = :area')
             ->andWhere('h.isParticipating = true')
-            ->setParameter('area', $dispatchArea)
+            ->setParameter('area', (int) $area->getId())
             ->orderBy('h.publicId')
             ->getQuery()
             ->getResult();
 
-        return $hospitals;
+        return [$hospitals, (string) $area->getName()];
     }
 
     /**
-     * @param list<string> $publicIds
+     * The hospitals and the area key of the random streams: their public ids, as before #953.
      *
-     * @return list<Hospital>
+     * @param list<string> $ids
+     *
+     * @return array{0: list<Hospital>, 1: string}
      */
-    private function hospitalsById(array $publicIds): array
+    private function hospitalsById(array $ids): array
     {
         $hospitals = [];
-        foreach ($publicIds as $publicId) {
-            $hospital = Uuid::isValid($publicId) ? $this->entityManager->getRepository(Hospital::class)->findOneBy(['publicId' => Uuid::fromString($publicId)]) : null;
-            if (!$hospital instanceof Hospital) {
-                throw new \InvalidArgumentException(sprintf('Unknown hospital "%s".', $publicId));
-            }
-            $hospitals[] = $hospital;
+        foreach ($ids as $id) {
+            $hospitals[] = HospitalOption::get($this->entityManager, $id);
         }
 
-        return $hospitals;
+        return [$hospitals, implode(',', array_map(static fn (Hospital $hospital): string => (string) $hospital->getPublicId(), $hospitals))];
     }
 }

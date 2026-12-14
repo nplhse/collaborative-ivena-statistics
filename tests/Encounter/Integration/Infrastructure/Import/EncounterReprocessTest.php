@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Encounter\Integration\Infrastructure\Import;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Encounter\Application\Assignment\AssignmentDecisionOutcome;
+use App\Encounter\Application\Assignment\AssignmentState;
+use App\Encounter\Application\Contract\AssignmentDeciderInterface;
+use App\Encounter\Contract\Assignment\AssignmentKind;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
@@ -25,7 +29,8 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Reprocessing an ED import (#1300, ADR 029): visits reconcile by fingerprint inside one write transaction.
- * Visit "a" at 08:15 is linked to allocation X (08:30); "b" and "c" are unlinked.
+ * Visit "a" at 08:15 is linked to allocation X (08:30); "b" and "c" are unlinked. A reprocess next to another
+ * import with overlapping visits is tested in EncounterImportRunTest::testReprocessKeepsTheImportsUnchangedVisitsAndTouchesNoOtherImport.
  */
 #[ResetDatabase]
 final class EncounterReprocessTest extends KernelTestCase
@@ -179,23 +184,133 @@ final class EncounterReprocessTest extends KernelTestCase
         self::assertSame($stays, $this->connection()->fetchAllAssociative('SELECT id, encounter_id FROM test_inpatient_stay WHERE import_id = ? ORDER BY id', [$stayImportId]));
     }
 
-    public function testAChangedFingerprintNeverTakesAnAllocationThatIsAssignedToAnotherEncounter(): void
+    public function testAReprocessOfAStayImportRemovesItsDecisionsAndOpensTheConflictAgain(): void
     {
-        // a's ED admission is documented later now: a new fingerprint, so a new visit with a new encounter. The old
-        // encounter keeps allocation X; the matcher does not move X to the new visit.
-        $this->replaceSourceFile($this->edImportId, EdVisitFileBuilder::create()
-            ->visit('a changed', '2026-10-12T08:16', 'A')
-            ->visit('b', '2026-10-12T09:15', 'B')
-            ->visit('c', '2026-10-12T15:40', 'C')
-            ->build());
+        // Visits B and C share the case of stay row 3, which becomes an ambiguous conflict; R leaves it unassigned.
+        $visitImportId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()
+            ->visit('B2', '2026-10-12T10:15', 'BC')
+            ->visit('C2', '2026-10-12T16:40', 'BC')
+            ->build(), 'more visits');
+        $stayImportId = $this->uploadEncounterFile($this->hospital, $this->uploader, InpatientStayPoc::stays(), 'stays', schema: InpatientStayDimension::SCHEMA);
+        $conflict = (int) $this->connection()->fetchOne("SELECT id FROM encounter_pending_assignment WHERE import_id = ? AND kind = 'ambiguous'", [$stayImportId]);
+        $decider = self::getContainer()->get(AssignmentDeciderInterface::class);
+        self::assertInstanceOf(AssignmentDeciderInterface::class, $decider);
+        $seen = new AssignmentState(AssignmentKind::Ambiguous, array_values($this->visitIdsOfImport($visitImportId, 'B2', 'C2')));
+        self::assertSame(AssignmentDecisionOutcome::Decided, $decider->defer((int) $this->hospital->getId(), $conflict, $seen, $this->uploader));
+
+        $this->runEncounterImport($stayImportId);
+
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_assignment_decision WHERE import_id = ?', [$stayImportId]));
+        self::assertSame(['open'], $this->connection()->fetchFirstColumn("SELECT status FROM encounter_pending_assignment WHERE import_id = ? AND kind = 'ambiguous'", [$stayImportId]));
+    }
+
+    public function testAVisitWhoseFingerprintChangedTakesOverItsEncounter(): void
+    {
+        // a's ED admission is documented differently now (08:16): a new fingerprint, the same case A. It is the only
+        // visit of case A that left the file and the only new one, so it takes over a's encounter, uid and URL (ADR 050).
+        $uids = $this->uids();
+        $this->replaceSourceFile($this->edImportId, $this->changedFile('a changed'));
 
         $this->runEncounterImport($this->edImportId);
 
-        $changed = $this->visitIdsOfImport($this->edImportId, 'a changed')['a changed'] ?? null;
-        self::assertNotNull($changed);
-        self::assertNotSame($this->visits['a'], $changed);
-        self::assertSame($this->visits['a'], $this->encounterOfX(), 'X stays with the encounter it was assigned to.');
-        self::assertNull($this->connection()->fetchOne('SELECT allocation_id FROM encounter WHERE id = ?', [$changed]));
+        $after = $this->visitIdsOfImport($this->edImportId, 'a changed', 'b', 'c');
+        self::assertSame([$this->visits['a'], $this->visits['b'], $this->visits['c']], [$after['a changed'], $after['b'], $after['c']]);
+        self::assertSame($uids['a'], $this->connection()->fetchOne('SELECT visit_uid FROM ed_visit WHERE encounter_id = ?', [$this->visits['a']]));
+        self::assertSame('2026-10-12 08:16:00', $this->connection()->fetchOne('SELECT anchor_at FROM encounter WHERE id = ?', [$this->visits['a']]));
+        self::assertSame(0, $this->allocationsHeldWithoutVisit(), 'No allocation stays with an encounter without visit.');
+        // X's automatic link went with the old anchor; the matcher plans the pair again.
+        self::assertSame([0, 0, 0, 1], $this->carryOverReport($this->edImportId));
+    }
+
+    public function testAConfirmedLinkOfAReplacedVisitIsOfferedAgainAsProposal(): void
+    {
+        $decider = $this->confirmXWithA();
+        $this->replaceSourceFile($this->edImportId, $this->changedFile('a changed'));
+
+        $this->runEncounterImport($this->edImportId);
+
+        self::assertSame(
+            [['allocation_id' => $this->allocationX, 'encounter_id' => $this->visits['a'], 'status' => 'proposed', 'previously_confirmed' => true, 'decided_by_id' => $decider]],
+            $this->connection()->fetchAllAssociative('SELECT allocation_id, encounter_id, status, previously_confirmed, decided_by_id FROM encounter_match'),
+            'The matcher run after the reprocess keeps the proposal and links neither side elsewhere.',
+        );
+        self::assertNull($this->encounterOfX(), 'A proposal is no effective link.');
+        // [restored (offered again), dropped, ambiguous, replaced]
+        self::assertSame([1, 0, 0, 1], $this->carryOverReport($this->edImportId));
+    }
+
+    public function testARejectedPairOfAReplacedVisitIsDroppedAndCounted(): void
+    {
+        $this->connection()->executeStatement("UPDATE encounter_match SET status = 'rejected', decided_at = '2026-11-12 09:30:00'");
+        $this->connection()->executeStatement('UPDATE encounter SET allocation_id = NULL, allocation_assigned_at = NULL WHERE allocation_id IS NOT NULL');
+        $this->replaceSourceFile($this->edImportId, $this->changedFile('a changed'));
+
+        $this->runEncounterImport($this->edImportId);
+
+        self::assertSame(0, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM encounter_match WHERE status = 'rejected'"));
+        self::assertSame([0, 1, 0, 1], $this->carryOverReport($this->edImportId));
+    }
+
+    public function testTwoNewVisitsOfTheCaseAreAmbiguousAndTheOldEncounterReleasesItsAllocation(): void
+    {
+        $this->confirmXWithA();
+        $this->replaceSourceFile($this->edImportId, $this->changedFile('a first', 'a second'));
+
+        $this->runEncounterImport($this->edImportId);
+
+        $after = $this->visitIdsOfImport($this->edImportId, 'a first', 'a second');
+        self::assertNotContains($this->visits['a'], $after, 'Both get new encounters.');
+        self::assertNull($this->connection()->fetchOne('SELECT allocation_id FROM encounter WHERE id = ?', [$this->visits['a']]), 'The old encounter releases X at once.');
+        self::assertSame(0, $this->allocationsHeldWithoutVisit());
+        self::assertSame([0, 0, 1, 0], $this->carryOverReport($this->edImportId));
+    }
+
+    public function testAReprocessWithoutReplacementLeavesNoReport(): void
+    {
+        $this->replaceSourceFile($this->edImportId, $this->file('a', 'c', 'd')->build());
+
+        $this->runEncounterImport($this->edImportId);
+
+        self::assertNull($this->carryOverReport($this->edImportId));
+    }
+
+    /**
+     * The file with visits b and c unchanged and the given visits of case A in place of a (08:16, then 08:40).
+     */
+    private function changedFile(string ...$labels): string
+    {
+        $file = EdVisitFileBuilder::create();
+        foreach ($labels as $index => $label) {
+            $file = $file->visit($label, 0 === $index ? '2026-10-12T08:16' : '2026-10-12T08:40', 'A');
+        }
+
+        return $file->visit('b', '2026-10-12T09:15', 'B')->visit('c', '2026-10-12T15:40', 'C')->build();
+    }
+
+    /**
+     * @return int the deciding user
+     */
+    private function confirmXWithA(): int
+    {
+        $decider = (int) $this->user()->getId();
+        $this->connection()->executeStatement("UPDATE encounter_match SET status = 'confirmed', decided_by_id = ?, decided_at = '2026-11-12 09:30:00'", [$decider]);
+
+        return $decider;
+    }
+
+    private function allocationsHeldWithoutVisit(): int
+    {
+        return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter e WHERE e.allocation_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ed_visit v WHERE v.encounter_id = e.id)');
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int, 3: int}|null restored (offered again), dropped, ambiguous, replaced visits
+     */
+    private function carryOverReport(int $importId): ?array
+    {
+        $row = $this->connection()->fetchAssociative('SELECT restored, dropped, ambiguous, replaced_visits FROM encounter_match_carry_over WHERE import_id = ?', [$importId]);
+
+        return false === $row ? null : [(int) $row['restored'], (int) $row['dropped'], (int) $row['ambiguous'], (int) $row['replaced_visits']];
     }
 
     private function file(string ...$labels): EdVisitFileBuilder

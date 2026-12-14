@@ -72,6 +72,15 @@ interface MatchReviewReaderInterface
     public function countAllocationsWithoutProposal(int $hospitalId, ReviewPeriod $period): int;
 
     /**
+     * Progress of the worklist (#1402): the period's allocations and those decided, that is linked automatically or by
+     * confirmation, or without link and open proposal after a person rejected a pair. Open proposals, conflicts and
+     * allocations without proposal that nobody rejected are not decided.
+     *
+     * @return array{allocations: int, decided: int}
+     */
+    public function progress(int $hospitalId, ReviewPeriod $period): array;
+
+    /**
      * Visits without effective link, by matching anchor; with the allocation of their best open proposal.
      *
      * @return list<array{encounter_id: int, visit_uid: string, anchor_at: \DateTimeImmutable, substitute: bool, sex: string, age: int, arrival_route: string, arrival_mode: ?string, proposal_allocation_id: ?int}>
@@ -102,7 +111,7 @@ interface MatchReviewReaderInterface
      *
      * @param list<int> $encounterIds
      *
-     * @return list<array{id: int, allocation_id: int, encounter_id: int, status: MatchStatus, conflict: bool, score: ?float, points: ?int, pass: ?int, contributions: array<string, int>, decided_by: ?string, decided_at: ?\DateTimeImmutable}>
+     * @return list<array{id: int, allocation_id: int, encounter_id: int, status: MatchStatus, conflict: bool, previously_confirmed: bool, score: ?float, points: ?int, pass: ?int, contributions: array<string, int>, decided_by: ?string, decided_at: ?\DateTimeImmutable}>
      */
     public function rowsTouching(int $allocationId, array $encounterIds): array;
 }

@@ -6,6 +6,7 @@ namespace App\Onboarding\UI\Http\Controller;
 
 use App\Onboarding\Application\OnboardingProgressService;
 use App\Onboarding\Domain\Enum\OnboardingStepKey;
+use App\Shared\UI\Http\SafeRedirectTargetResolver;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,6 +19,7 @@ final class CompleteOnboardingStepController extends AbstractController
 {
     public function __construct(
         private readonly OnboardingProgressService $onboardingProgressService,
+        private readonly SafeRedirectTargetResolver $redirectTargetResolver,
     ) {
     }
 
@@ -43,11 +45,11 @@ final class CompleteOnboardingStepController extends AbstractController
 
         $this->onboardingProgressService->markCompleted($user, $key);
 
-        $referer = $request->headers->get('referer');
-        if (\is_string($referer) && '' !== $referer) {
-            return $this->redirect($referer);
-        }
-
-        return $this->redirectToRoute('app_default');
+        // Back to the page the step was marked on, but only within this site (#1913).
+        return $this->redirect($this->redirectTargetResolver->resolve(
+            $request->headers->get('referer'),
+            $request,
+            $this->generateUrl('app_default'),
+        ));
     }
 }

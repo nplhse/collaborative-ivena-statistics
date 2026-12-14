@@ -8,25 +8,30 @@ final readonly class BenchmarkMetric
 {
     public function __construct(
         public BenchmarkMetricKey $key,
-        public float $primaryValue,
-        public float $comparisonValue,
-        public float $absoluteDelta,
-        public float $relativeDelta,
-        public float $ratio,
+        /** Null when the side has no value: no cases, or no case with the field (#1788). */
+        public ?float $primaryValue,
+        public ?float $comparisonValue,
+        /** Null when either value is null. */
+        public ?float $absoluteDelta,
+        public ?float $relativeDelta,
+        public ?float $ratio,
         public BenchmarkMetricFormat $format,
         public int $primaryNumerator = 0,
         public int $primaryDenominator = 0,
         public int $comparisonNumerator = 0,
         public int $comparisonDenominator = 0,
+        /** Text shown instead of a side's value when its cell is hidden (#1858); deltas and ratio are null then. */
+        public ?string $primarySuppressionLabel = null,
+        public ?string $comparisonSuppressionLabel = null,
     ) {
     }
 
     /**
-     * The builders store ratio and relativeDelta as 0.0 when the comparison value is 0; that ratio is
-     * undefined, not 0 (#1231). The comparison values are never negative.
+     * Ratio and relative delta are null when the comparison value is 0: they are undefined then, not 0
+     * (#1231, #1252). The comparison values are never negative.
      */
     public function hasRatio(): bool
     {
-        return $this->comparisonValue > 0.0;
+        return null !== $this->ratio;
     }
 }

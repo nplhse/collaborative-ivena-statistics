@@ -11,6 +11,7 @@ use App\Content\Infrastructure\Factory\PostFactory;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -47,8 +48,9 @@ final class PostSlugValidationTest extends KernelTestCase
 
         $violations = $this->validator->validate($post);
 
-        self::assertNotEmpty($violations);
-        self::assertSame('slug', (string) $violations->get(0)->getPropertyPath());
+        self::assertCount(1, $violations);
+        self::assertSame('slug', $violations->get(0)->getPropertyPath());
+        self::assertSame('post.validation.slug_format', $violations->get(0)->getMessageTemplate());
     }
 
     public function testSlugExceedingMaxLengthFailsValidation(): void
@@ -57,8 +59,9 @@ final class PostSlugValidationTest extends KernelTestCase
 
         $violations = $this->validator->validate($post);
 
-        self::assertNotEmpty($violations);
-        self::assertSame('slug', (string) $violations->get(0)->getPropertyPath());
+        self::assertCount(1, $violations);
+        self::assertSame('slug', $violations->get(0)->getPropertyPath());
+        self::assertSame(Length::TOO_LONG_ERROR, $violations->get(0)->getCode());
     }
 
     public function testDuplicateSlugFailsValidation(): void
@@ -73,14 +76,15 @@ final class PostSlugValidationTest extends KernelTestCase
 
         $violations = $this->validator->validate($duplicate);
 
-        self::assertGreaterThan(0, $violations->count());
-        self::assertStringContainsString('slug', (string) $violations->get(0)->getPropertyPath());
+        self::assertCount(1, $violations);
+        self::assertSame('slug', $violations->get(0)->getPropertyPath());
+        self::assertSame('post.validation.slug_unique', $violations->get(0)->getMessageTemplate());
     }
 
     private function createPostWithSlug(string $slug): Post
     {
-        $category = PostCategoryFactory::createOne();
-        $author = UserFactory::createOne();
+        $category = PostCategoryFactory::new()->withoutPersisting()->create();
+        $author = UserFactory::new()->withoutPersisting()->create();
 
         $post = new Post();
         $post

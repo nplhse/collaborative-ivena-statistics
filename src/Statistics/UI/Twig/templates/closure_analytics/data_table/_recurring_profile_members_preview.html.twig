@@ -19,7 +19,7 @@
                     <div class="text-muted small">{{ member.departmentName }}</div>
                     <div class="mt-1 d-flex flex-wrap gap-1">
                         <span class="badge {{ data_table_badge('closure_care_level', member.careLevel).cssClass }}">
-                            {{ include('@Statistics/closure_analytics/data_table/_urgency_label.html.twig', {careLevel: member.careLevel}) }}
+                            {{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: member.careLevel}) }}
                         </span>
                         <span class="badge bg-secondary-lt text-secondary">
                             {{ ('stats.closure.reason.' ~ member.reason)|trans({}, 'statistics') }}

@@ -1,7 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
+import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
+import { pointTooltip } from '../lib/suppressed-cells.js';
 
 const POPULATION_BOX_PLOT_COLOR = '#868e96';
 const PARTICIPANTS_BOX_PLOT_COLOR = '#339af0';
@@ -167,6 +169,7 @@ export default class extends Controller {
         });
 
         await chart.render();
+        registerExportableChart(element, chart);
         this.instances.push(chart);
     }
 
@@ -175,6 +178,8 @@ export default class extends Controller {
             return;
         }
 
+        // #2519: hidden groups are gaps (null) and their tooltip shows the text.
+        const suppressedLabels = data.suppressedLabels ?? [];
         const chart = new ApexCharts(element, {
             chart: {
                 type: 'bar',
@@ -198,9 +203,16 @@ export default class extends Controller {
                     formatter: (value) => Math.round(value),
                 },
             },
+            tooltip: {
+                y: {
+                    formatter: (value, { dataPointIndex } = {}) =>
+                        pointTooltip(value, suppressedLabels[dataPointIndex]),
+                },
+            },
         });
 
         chart.render();
+        registerExportableChart(element, chart);
         this.instances.push(chart);
     }
 }

@@ -1,0 +1,25 @@
+{# The grouped cells of a validation report row (#1057, #1402): judged "x of y" with a bar, the verdicts in one line, the share with its interval. Expects `row` (ValidationReportRow). #}
+{% set d = 'encounter' %}
+<td data-test="report-judged">
+    <span class="text-nowrap">{{ 'encounter.validation.summary.progress'|trans({judged: row.judged, sampled: row.sampled}, d) }}</span>
+    {% if row.sampled > 0 %}
+        <div class="progress progress-sm mt-1" style="max-width: 8rem" role="img" aria-label="{{ (row.judged / row.sampled)|format_percent_number({fraction_digit: 0}) }}">
+            <div class="progress-bar bg-green" style="width: {{ (row.judged / row.sampled * 100)|round(1) }}%"></div>
+        </div>
+    {% endif %}
+</td>
+<td class="small" data-test="report-counts">
+    {% if row.judged > 0 %}
+        {{ ('encounter.validation.summary.counts_' ~ (row.stratum.isPair() ? 'pair' : 'unlinked'))|trans({positive: row.positive, negative: row.negative, other: row.negativeOther, none: row.negativeNoPartner(), unclear: row.unclear}, d) }}
+    {% else %}
+        <span class="text-secondary">–</span>
+    {% endif %}
+</td>
+<td class="text-end text-nowrap" data-test="report-share">
+    {% if row.share %}
+        <span class="fw-medium">{{ row.share.share|format_percent_number({fraction_digit: 0}) }}</span>
+        <span class="d-block text-secondary small">{{ row.share.lower|format_percent_number({fraction_digit: 0}) }}–{{ row.share.upper|format_percent_number({fraction_digit: 0}) }}</span>
+    {% else %}
+        <span class="text-secondary">–</span>
+    {% endif %}
+</td>

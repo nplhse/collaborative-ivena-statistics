@@ -1,8 +1,9 @@
 <div class="ea-dashboard-kpi h-100 d-flex flex-column">
-    <h3 class="h5 text-secondary text-uppercase mb-3">{{ 'kpi.chart.title'|trans({days: kpi_period}, 'admin') }}</h3>
+    <h3 class="h5 text-secondary text-uppercase mb-3"><a class="text-reset text-decoration-none" href="{{ kpi_chart_url }}" data-testid="kpi-chart-link">{{ 'kpi.chart.title'|trans({days: kpi_period}, 'admin') }}</a></h3>
     <div class="card flex-grow-1"
          data-controller="admin-kpi-chart"
          data-admin-kpi-chart-chart-value="{{ kpi_chart.toChartValue|json_encode|e('html_attr') }}"
+         data-admin-kpi-chart-url-value="{{ kpi_chart_url }}"
          data-admin-kpi-chart-labels-value="{{ {
              imported: 'kpi.chart.imported'|trans({}, 'admin'),
              rejected: 'kpi.chart.rejected'|trans({}, 'admin'),
@@ -12,6 +13,9 @@
          data-turbo-permanent>
         <div class="card-body">
             <div class="ea-kpi-chart-target" data-admin-kpi-chart-target="chart"></div>
+        </div>
+        <div class="card-footer text-end small">
+            <a href="{{ kpi_chart_url }}">{{ 'import_quality.link'|trans({}, 'admin') }} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
     </div>
 </div>

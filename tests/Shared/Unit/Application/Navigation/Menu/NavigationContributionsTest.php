@@ -45,12 +45,9 @@ final class NavigationContributionsTest extends TestCase
 
     public function testItemsWithAnUnknownParentOrInACycleAreOrphans(): void
     {
-        $contributions = NavigationContributions::collect([$this->provider([new NavGroup('capacity')], [
-            $this->item('lost', 'nowhere', 'r_lost'),
-            $this->item('a', 'b', 'r_a'),
-            $this->item('b', 'a', 'r_b'),
-            $this->item('fine', 'capacity', 'r_fine'),
-        ])], Menu::Statistics);
+        $provider = $this->orphanProvider();
+
+        $contributions = NavigationContributions::collect([$provider], Menu::Statistics);
 
         self::assertSame(['lost', 'a', 'b'], $contributions->orphans);
         self::assertSame([
@@ -58,8 +55,16 @@ final class NavigationContributionsTest extends TestCase
             'Navigation item "a" in menu "statistics" is part of a parent cycle.',
             'Navigation item "b" in menu "statistics" is part of a parent cycle.',
         ], $contributions->problems);
-        self::assertSame(NavigationVisibility::Orphaned, $contributions->visibility(static fn (): bool => true)['lost']);
-        self::assertSame(NavigationVisibility::Visible, $contributions->visibility(static fn (): bool => true)['fine']);
+    }
+
+    public function testAnOrphanIsHiddenAsOrphanedWhileItsSiblingsStayVisible(): void
+    {
+        $contributions = NavigationContributions::collect([$this->orphanProvider()], Menu::Statistics);
+
+        $visibility = $contributions->visibility(static fn (): bool => true);
+
+        self::assertSame(NavigationVisibility::Orphaned, $visibility['lost']);
+        self::assertSame(NavigationVisibility::Visible, $visibility['fine']);
     }
 
     public function testEveryEntryGetsTheReasonItIsShownOrHidden(): void
@@ -104,6 +109,16 @@ final class NavigationContributionsTest extends TestCase
         self::assertEqualsCanonicalizing($order, array_keys($visibility), 'Every group and item has a visibility.');
 
         return array_merge(array_flip($order), $visibility);
+    }
+
+    private function orphanProvider(): NavigationProviderInterface
+    {
+        return $this->provider([new NavGroup('capacity')], [
+            $this->item('lost', 'nowhere', 'r_lost'),
+            $this->item('a', 'b', 'r_a'),
+            $this->item('b', 'a', 'r_b'),
+            $this->item('fine', 'capacity', 'r_fine'),
+        ]);
     }
 
     private function item(string $id, string $parentId, ?string $route, ?string $granted = null): NavItem

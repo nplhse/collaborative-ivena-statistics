@@ -15,6 +15,7 @@ use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -43,6 +44,7 @@ use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventQuery;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\ErrorHandler\BufferingLogger;
@@ -328,6 +330,69 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertNotEqualsWithDelta(0.5, $combined->share ?? -1, 0.001);
     }
 
+    /**
+     * #1013: the denominator only counts the time a hospital has closure data. By hand: the own hospital has one
+     * closure on Tuesday 2 June 2026 10–11, so its closure data spans that day (no closure import with a derived
+     * period yet, so the span of its closure events stands in). Its reference for June is May 4 – June 1 (no data in
+     * July): one allocation at 10:xx on each of the four Tuesdays, so 1.0 expected at 10:00 and 0 in every other hour
+     * of that day. Numerator 1.0, denominator 1.0, share 100 %. The other hospital has the same reference volume but no
+     * closure data, so it stays out instead of doubling the denominator (old share 50 %).
+     */
+    public function testShareCountsOnlyHospitalsAndTimeWithClosureDataAlsoForAllTime(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedComparableTuesday();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'share-only-own');
+        foreach (['2026-05-05', '2026-05-12', '2026-05-19', '2026-05-26'] as $day) {
+            AllocationFactory::createOne($this->allocation($seed, $seed['foreignDepartment'], $day.' 10:40:00', true));
+        }
+
+        $this->rebuildAllocations($seed['importId'], $seed['foreignImportId']);
+        $this->rebuildClosureAnalysis();
+        self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
+
+        $readModel = self::getContainer()->get(ClosureVolumeReadModel::class);
+        $allTime = $readModel->burden($this->criteria([$seed['hospitalId'], $seed['foreignHospitalId']]), ClosureVolumeStratum::Sk1);
+
+        self::assertTrue($allTime->built);
+        self::assertEqualsWithDelta(1.0, $allTime->expectedArea ?? -1, 0.001);
+        self::assertEqualsWithDelta(1.0, $allTime->expectedHospital ?? -1, 0.001);
+        self::assertEqualsWithDelta(1.0, $allTime->share ?? -1, 0.001);
+
+        $foreignOnly = $readModel->burden($this->criteria([$seed['foreignHospitalId']]), ClosureVolumeStratum::Sk1);
+        self::assertNull($foreignOnly->expectedHospital);
+        self::assertNull($foreignOnly->share);
+    }
+
+    /**
+     * #1013: with a derived export period, a covered day without allocations is a real zero in the reference. By hand:
+     * the allocation import covers May to July, so the June reference has the four May Tuesdays with one allocation at
+     * 10:xx and the four July Tuesdays with none: 4 / 8 = 0.5 expected at 10:00, 0 in every other hour of 2 June.
+     */
+    public function testDenominatorReferenceCountsCoveredDaysWithoutAllocationsAsZero(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedComparableTuesday();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'share-covered-zero');
+
+        $this->rebuildAllocations($seed['importId'], $seed['foreignImportId']);
+        $this->rebuildClosureAnalysis();
+        self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
+        $connection->update('import', [
+            'type' => 'Allocation',
+            'export_starts_at' => '2026-05-01 00:00:00',
+            'export_ends_at' => '2026-08-01 00:00:00',
+            'export_period_source' => 'derived',
+        ], ['id' => $seed['importId']]);
+
+        $burden = self::getContainer()->get(ClosureVolumeReadModel::class)
+            ->burden($this->criteria([$seed['hospitalId']]), ClosureVolumeStratum::Sk1);
+
+        self::assertEqualsWithDelta(0.5, $burden->expectedHospital ?? -1, 0.001);
+    }
+
     public function testDetailUsesDepartmentScopeWhileSpecialityReferenceIncludesSisterDepartment(): void
     {
         self::bootKernel();
@@ -364,6 +429,38 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertGreaterThan($departmentObserved, $specialityObserved);
     }
 
+    /**
+     * The build table is written with COPY only (pdo_pgsql). A connection through another driver, here a real one
+     * through ext-pgsql, is refused before anything is dropped or written.
+     */
+    public function testRefusesAConnectionWithoutPdoPgsql(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $pgsql = DriverManager::getConnection(['driver' => 'pgsql'] + $container->get(Connection::class)->getParams());
+        $rebuilder = new ClosureVolumeProjectionRebuilder(
+            $pgsql,
+            $container->get(ClosureVolumeAnchorBuilder::class),
+            $container->get(ClosureVolumeReferenceConfig::class),
+            $container->get(ClosureVolumeReferenceCalendar::class),
+            $container->get(ClosureVolumeHourPlanner::class),
+            $container->get(ClosureVolumeReferenceSelector::class),
+            $container->get(ClosureCoverageQuery::class),
+            $container->get(ClosureRebuildTelemetry::class),
+            new BufferingLogger(),
+            $container->get(DurationClockInterface::class),
+        );
+
+        try {
+            $this->expectException(\LogicException::class);
+            $this->expectExceptionMessage('The closure volume rebuild writes with COPY and needs the pdo_pgsql driver, not PgSql\Connection.');
+
+            $rebuilder->rebuild();
+        } finally {
+            $pgsql->close();
+        }
+    }
+
     public function testFailureInsideAnAbortedTransactionKeepsTheOriginalException(): void
     {
         self::bootKernel();
@@ -380,6 +477,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
             $container->get(ClosureCoverageQuery::class),
             $container->get(ClosureRebuildTelemetry::class),
             $logger,
+            $container->get(DurationClockInterface::class),
         );
         // The test runs inside a transaction: a failed statement aborts it, so the clean-up DROP fails too.
         $connection->beginTransaction();
@@ -431,15 +529,68 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         );
     }
 
+    /**
+     * The rebuild around both daylight-saving switches of 2026 in Europe/Berlin (#2301), one closure per department:
+     *
+     * - 25 October 01:00–04:00: across the repeated hour, 4 hours; 02:00 is one bucket of 7200 seconds.
+     * - 25 October 05:00–06:00: the −3 h window starts at 02:00 CET; before #2301 this gave a second 02:00 bucket and
+     *   the rebuild failed on the unique grain index.
+     * - 24 October 20:00 until "02:00" (read as CET): the closure keeps the repeated hour as one bucket.
+     * - 29 March 01:00–04:00: across the missing hour, 2 hours, no bucket at 02:00.
+     */
+    public function testTheRebuildKeepsOneBucketPerWallClockHourAcrossDaylightSavingSwitches(): void
+    {
+        self::bootKernel();
+        self::mockTime(new \DateTimeImmutable('2026-11-30 12:00:00', new \DateTimeZone('Europe/Berlin')));
+        $seed = $this->seedComparableTuesday();
+        $connection = self::getContainer()->get(Connection::class);
+        $closures = [
+            'across' => ['2026-10-25 01:00:00', '2026-10-25 04:00:00'],
+            'edge' => ['2026-10-25 05:00:00', '2026-10-25 06:00:00'],
+            'ambiguous_end' => ['2026-10-24 20:00:00', '2026-10-25 02:00:00'],
+            'spring' => ['2026-03-29 01:00:00', '2026-03-29 04:00:00'],
+        ];
+        $events = [];
+        foreach ($closures as $name => [$startsAt, $endsAt]) {
+            $department = DepartmentFactory::createOne(['name' => 'DST '.$name]);
+            $events[$name] = $this->insertClosure($connection, $seed, (int) $department->getId(), $startsAt, $endsAt, 'dst-'.$name);
+        }
+        $this->rebuildAllocations($seed['importId']);
+        $this->rebuildClosureAnalysis();
+
+        self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
+
+        self::assertSame(0, (int) $connection->fetchOne(
+            'SELECT COUNT(*) FROM (SELECT 1 FROM closure_volume_hour GROUP BY event_id, scope, speciality_id, department_id, metric_kind, bucket_start HAVING COUNT(*) > 1) duplicated',
+        ));
+        $hours = function (string $name, bool $inClosure) use ($connection, $events): array {
+            /** @var array<string, int|string> $rows */
+            $rows = $connection->fetchAllKeyValue(
+                "SELECT TO_CHAR(bucket_start, 'YYYY-MM-DD HH24:MI'), bucket_seconds FROM closure_volume_hour
+                WHERE event_id = :event AND scope = 'department' AND metric_kind = 'emergency' AND in_closure = :in_closure ORDER BY bucket_start",
+                ['event' => $this->eventIdForClosure($connection, $events[$name]), 'in_closure' => $inClosure],
+                ['in_closure' => \Doctrine\DBAL\ParameterType::BOOLEAN],
+            );
+
+            return array_map(static fn (int|string $seconds): int => (int) $seconds, $rows);
+        };
+
+        self::assertSame(['2026-10-25 01:00' => 3600, '2026-10-25 02:00' => 7200, '2026-10-25 03:00' => 3600], $hours('across', true));
+        self::assertSame(7200, $hours('edge', false)['2026-10-25 02:00'] ?? null);
+        self::assertSame(7200, $hours('ambiguous_end', true)['2026-10-25 02:00'] ?? null);
+        self::assertArrayNotHasKey('2026-10-25 02:00', $hours('ambiguous_end', false));
+        self::assertSame(['2026-03-29 01:00' => 3600, '2026-03-29 03:00' => 3600], $hours('spring', true));
+    }
+
     public function testOngoingClosureHasNoFollowUpAndDoesNotTreatTheFutureAsZero(): void
     {
         self::bootKernel();
         $seed = $this->seedComparableTuesday();
         $connection = self::getContainer()->get(Connection::class);
-        $closure = $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2099-01-01 00:00:00', 'ongoing');
+        $closure = $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-03 06:00:00', 'ongoing');
         $this->rebuildAllocations($seed['importId']);
-        // A fixed "now" keeps the ongoing closure's hours independent of the day the suite runs.
-        self::mockTime(new \DateTimeImmutable('2026-06-10 12:00:00', new \DateTimeZone('Europe/Berlin')));
+        // The closure is planned until 06:00 the next day (a closure lasts at most 24 hours); at 12:00 it still runs.
+        self::mockTime(new \DateTimeImmutable('2026-06-02 12:00:00', new \DateTimeZone('Europe/Berlin')));
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
 
         $detail = self::getContainer()->get(ClosureVolumeReadModel::class)->detail(

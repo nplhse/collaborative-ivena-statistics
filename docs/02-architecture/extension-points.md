@@ -57,7 +57,11 @@ environment `InpatientStayStatisticsController` of the test bundle
 - the scope and period picker: `AnalysisContextViewModelFactory::create()` (passed as `statsAnalysisContext`;
   `AnalysisContextScopeMode::AssignedHospital` with the page's own hospitals for one-hospital pages) and
   `OverviewPeriodViewModelFactory` for the heading;
-- in the template: `@Statistics/_header_controls.html.twig` in the page header and the statistics sidebar
+- in the template: `PageHeader` with `@Statistics/_header_primary_actions.html.twig` in `actions`,
+  `@Statistics/_header_secondary_actions.html.twig` in `secondaryActions`,
+  `@Statistics/_header_utility_actions.html.twig` in `utilityActions` and
+  `@Statistics/_header_scope_actions.html.twig` in `trailingActions` (or `@Statistics/_header_controls.html.twig` on pages
+  that have not moved to `PageHeader`), and the statistics sidebar
   (`<twig:Navigation:Sidebar menu="statistics" />`).
 
 The sidebar entry comes from the page's own [navigation provider](#navigation-tree): encounter schema pages go
@@ -297,14 +301,14 @@ The export of the own hospital's allocations does not apply extension filters.
 **Interface:** `ImportDataRemoverInterface` (`src/Import/Application/Contracts/`)
 
 **Consumer:** `ImportRelatedDataCleanupService::removeRows()`, used by import deletion and by the cleanup
-before a reprocess or a redelivered run
+before a reprocess or a redelivered run (there after the [rerun participants](#import-rerun-participants))
 
 **Implementations:** `EncounterImportDataRemover` (the records every encounter schema handler created for the
 import, their pending assignments and decisions, #1047, #1274, #1307; encounters with other records stay, #1300;
 for an encounter import, the encounters left without records go with their assignment, #1644),
 `EncounterMatchDataRemover` (links, proposals and decisions of the import's allocations or
 visits, then a matcher rerun for the freed hospital-days, #1053; priority 10, so it runs while the visits
-still exist)
+still exist; before a rerun of an allocation import it queues no rerun, the restore of ADR 050 does)
 
 Lets a context that stores rows per import remove them together with the import's own rows, in the same
 transaction, without a dependency from `Import` on that context. `key()` names the count in the cleanup
@@ -318,6 +322,117 @@ page and the administration show it as a flash message, a bulk deletion counts t
 (`import.bulk_delete.refused`), and the deletion after an encounter key change skips it
 (`encounter.key_change.import_refused`). Callers reset the entity manager after a refusal, because the
 rolled-back transaction closes it.
+
+## Account removal participants
+
+**Tag:** `app.account_removal_participant`
+
+**Interface:** `AccountRemovalParticipantInterface` (`src/Shared/Application/AccountRemoval/`)
+
+**Consumer:** `AccountRemover::remove()` (`src/User/Infrastructure/AccountRemoval/`), used by the admin action
+"Remove account" and the self-service removal in the account settings (#1575)
+
+**Implementations:** one `<Context>AccountRemovalParticipant` per context that stores personal data or personal
+state of an account (Allocation, Analytics, Content, Encounter, Engagement, Feedback, Import, Notification,
+Onboarding, Research, Shared, Statistics, User); what each removes or clears is listed in the
+[personal data inventory](../04-features/user/personal-data-inventory.md)
+
+Lets every context remove or clear its data of an account when the account is removed by pseudonymisation in place
+(ADR 052), without a dependency from `User` on that context. The participants run in one transaction before the
+account row is pseudonymised, in descending priority (`#[AsTaggedItem(priority: …)]`; Research runs last with
+`-100` among the participants that change data, because a withdrawal removes export archives at once). After it,
+`AuditConnectionMetadataAccountRemovalParticipant` (Shared, `-1000`, step `audit`) removes IP address and user agent
+from every audit entry of the account, so entries a participant writes during the removal are covered too; a new
+participant needs a priority above it. The participants receive a `RemovedAccount` with the id and the old
+username and e-mail address, so they can find copies of them. `key()` names the step in the removal's audit entry
+(`user.account_removed`), `removeForAccount()` returns the rows per item. A participant that throws rolls the whole
+removal back; the failed step is recorded. A new personal field or reference to `user` needs an entry in the
+inventory and, where it holds personal data, a participant (raise `AccountRemover::ROUTINE_VERSION`).
+
+## Hospital data removal participants
+
+**Tag:** `app.hospital_data_removal_participant`
+
+**Interface:** `HospitalDataRemovalParticipantInterface` (`src/Shared/Application/HospitalDataRemoval/`)
+
+**Consumer:** `RemoveHospitalDataMessageHandler` and `HospitalDataRemover::preview()`
+(`src/Allocation/`), started by `app:hospital:remove-data` (#1539)
+
+**Implementations, in order:** Encounter (`200`: encounter imports, plugin data, encounters, key state, encounter
+grants), Import (`100`: every remaining import with its allocations, closures, projection rows, rejects and files),
+Allocation (`50`: leftover allocations, MCI cases and closures, hospital grants, assignment requests), Engagement,
+Notification, Statistics (projection and closure rows, then the overview views are refreshed), User (upload
+authority confirmations), KPI (`-100`: recomputes the affected days)
+
+Lets every context remove its data of one hospital when the hospital's data is removed (ADR 052, section 9), without
+a dependency from `Allocation` on that context. The hospital row itself stays. The participants run in a background
+job in descending priority (`#[AsTaggedItem(priority: …)]`); the steps are not one transaction, so every participant
+must find nothing left when it runs again. A participant that must wait (a running import) throws
+`RecoverableMessageHandlingException`; any other exception records the failed step in the audit entry
+`hospital.data_removed` and fails the job. `countForHospital()` feeds the preview, `removeForHospital()` returns the
+rows per item for the report. A participant that deletes audited entities clears their audit `changes`
+(`AuditPersonalValueEraser`): `clearChangesOfEntities()` with ids collected before the deletion, or
+`clearChangesOfEntitiesSelectedBy()` with a query of the ids, run before the deletion, for large tables and for rows
+that go with others (an import's rows, `ON DELETE CASCADE`). A new table with a hospital id needs a participant (raise
+`RemoveHospitalDataMessageHandler::ROUTINE_VERSION`) and an entry in
+[hospital-data-removal.md](../05-operations/hospital-data-removal.md).
+
+### Encounter plugins
+
+**Tag:** `encounter.hospital_data_remover`, **interface:** `EncounterHospitalDataRemoverInterface`
+(`src/Encounter/Contract/Plugin/`), **consumer:** the Encounter participant above: `clearAuditChangesForHospital()`
+before any import of the hospital is deleted, `removeForHospital()` between the deletion of the encounter imports and
+that of the encounters.
+
+Every encounter plugin provides one for what it keeps about a hospital beyond its imports (ED visit: validation
+samples, matches, carry-overs, visits); a plugin without such data returns an empty array.
+`clearAuditChangesForHospital()` empties the audit `changes` of the plugin's audited rows of the hospital (ED visit:
+matches, validation samples and items), before deleting the imports and allocations takes some of them; a plugin
+without audited entities does nothing.
+`HospitalDataRemovalPluginTest` fails for an installed plugin without one.
+
+## Import rerun participants
+
+**Tag:** `import.rerun_participant`
+
+**Interface:** `ImportRerunParticipantInterface` (`src/Import/Application/Contracts/`)
+
+**Consumers:** `ImportPreviousRunCleanupService::cleanup()` calls `beforeRerun(int $importId)`, i.e. the cleanup before
+a run replaces the data of an earlier run or attempt of the same import: reprocess, batch requeue, redelivery and the
+resume of a failed run. `ImportAllocationDeduplicationService` calls `beforeDuplicatesRemoved(int $importId, array
+$allocationIds)` with the allocations the deduplication after a run is about to delete (mostly rows of older imports
+that the new import replaces), in the deleting transaction. Deletion calls neither.
+
+**Implementations:** `MatchDecisionSnapshot` (ED visit plugin): keeps the manual match decisions and the match
+validation items of an allocation import's allocations, or of the duplicates about to be deleted, under their
+carry-over key (`AllocationIdentityKey`); `RestoreMatchDecisionsListener` writes them for the new or kept allocations
+on `ImportCompleted`
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+
+Lets a context keep what it needs from an import's earlier run before the [data removers](#import-data-removers)
+remove it, without a dependency from `Import` on that context. `beforeRerun(int $importId)` runs for every import
+type in the same transaction as the removers and before them, so the import's rows still exist. A participant that
+throws stops the cleanup: nothing is removed, and the exception reaches the run. Restoring is up to the participant, for example in a
+listener on `ImportCompleted`; Import keeps nothing for it. A participant checks the import type itself and returns
+when the import is not its concern.
+
+## Import detail sections
+
+**Tag:** `import.detail_section`
+
+**Interface:** `ImportDetailSectionProviderInterface` (`src/Import/Application/Contracts/`), returns an
+`ImportDetailSection` (template and context) or null
+
+**Consumer:** `ImportDetailViewFactory` (import detail page, imports of every type)
+
+**Implementations:** `MatchCarryOverImportSection` (ED visit plugin): on an allocation import, the match decisions its
+last reprocess restored, dropped or found ambiguous (link decisions and validation items), for people with `EncounterAttribute::REVIEW` on the hospital
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+
+Lets a context show something about an import it did not create, without a dependency from `Import` on that
+context. The page only checks that the user may view the import; the provider returns null when its section is
+empty or the current user may not see it. Sections appear below the type section, in provider order. The section of
+the import's own type (encounter imports) stays with [import type extensions](#import-type-extensions).
 
 ## Import workflow dispatchers
 
@@ -391,7 +506,7 @@ otherwise exactly one pseudonym match), `no_candidate`, `ambiguous` (several pse
 `contradictory` (the allocation's encounter and the pseudonym's encounters differ), with every candidate and
 its `CandidateReason`. Nothing is guessed, and there is no time rule yet. `recordPending()` keeps an
 unassigned record with its request and candidates in `encounter_pending_assignment`, inside the import's
-transaction. Reviewers decide conflicts on the conflict page (#1307): the core then calls the handler's
+transaction. Reviewers decide conflicts on the detail page of each conflict (#1307, #1402): the core then calls the handler's
 `attach($recordId, $encounterId)`, which must update only an existing record of the schema that is still
 without encounter and return whether it did; the pending record is removed only after that. Automatic
 retries after encounter imports use the same method (`AssignmentRetrier`). Writes that decide the encounter
@@ -430,6 +545,28 @@ course at the top of the card instead: `courseForEncounter()` returns an `Encoun
 or none when it has a record but nothing to show) or null without a record. While a course provider has a record,
 the card offers no "Remove assignment", and `UnassignEncounterController` refuses the removal by the same rule
 (#1375).
+
+## Encounter pending record details
+
+**Tag:** `encounter.pending_record_details`
+
+**Interface:** `PendingRecordDetailsProviderInterface` (`src/Encounter/Contract/Display/`), with
+`PendingRecordDetails` and `PendingRecordField`
+
+**Registry:** `PendingRecordDetailsRegistry`, used by `ShowAssignmentConflictController`
+
+**Implementations:** in the `test` environment `InpatientStayPendingDetails` of the test bundle
+(`tests/Fixtures/Plugin/InpatientStay/`); no production schema attaches to encounters yet
+
+Lets an attaching schema show a pending record on the detail page of an assignment conflict (#1402). The record
+lives in the schema's own table and `encounter_pending_assignment` keeps only its id, so only the schema can read
+it back. `supports($schema)` picks the provider; `detailsFor($schema, $recordId)` returns the values compared
+row by row with the candidate encounters (`at`, `age`, `sex` as `M`, `F` or `X`; null when the schema does not
+have them) and further `PendingRecordField`s (label of a translation domain, formatted value), or null when the
+record is gone. The page asks after it checked `REVIEW` on the hospital, with one query per call. Without a
+provider the page compares only what the import asked for (case key, allocation, time) and says that there are no
+details for this kind of data. The candidates' other values come from the existing extension points: list columns
+(`encounter.list_column`) and record sections (`encounter.record_section`).
 
 ## Encounter key change figures
 
@@ -532,7 +669,8 @@ How a Composer-installed bundle contributes an encounter schema without changes 
 the migrations is all a deployment needs:
 
 - An `AbstractBundle` that implements `EncounterPluginBundleInterface`. `prependExtension()` adds its Doctrine
-  mapping and its migrations path, and, with assets, its AssetMapper path and Stimulus controller path (the
+  mapping and its migrations path (after the core path `DoctrineMigrations`, so a diff without `--namespace` still
+  goes to `migrations/`, #1725), and, with assets, its AssetMapper path and Stimulus controller path (the
   application lists its own in `config/packages/stimulus.yaml`, so both apply); `loadExtension()` loads its services (autowired and autoconfigured, so the tags of
   the contract interfaces apply).
 - `config/routes.php` of the bundle, imported by `EncounterPluginRouteLoader` for every enabled marked bundle.
@@ -548,9 +686,11 @@ the migrations is all a deployment needs:
   preparation tool (`DataPrep`, [contributions](#encounter-data-preparation-contributions)). Besides that (ADR 037 amendment, #1300): the `Encounter` entity, `EncounterAttribute`,
   the enums `AnchorSource`, `CaseStatus`, `EncounterGrantAction`, `EncounterInsertOutcome` and `Sex`,
   `EncounterAccessGrantRepositoryInterface`, `DepartmentCatalogInterface`, `EncountersImported`; the entities and
-  enums of Allocation, Import and User, `UserRole`, `ImportCompleted`, `ImportDataRemoverInterface`; and the
+  enums of Allocation, Import and User, `UserRole`, `ImportCompleted`, `ImportDataRemoverInterface`,
+  `ImportRerunParticipantInterface`, `ImportDetailSectionProviderInterface` with `ImportDetailSection`,
+  `AllocationIdentityKey` (ADR 050); and the
   extension points for navigation, tools, DataTable and audit (Shared), Explore and My Hospitals (Allocation),
-  `HospitalLookupInterface`, the [Statistics page API](#statistics-pages), and for synthetic data (dev, test and
+  `DayRange` for the `--from`/`--to`/`--days` options of console commands (#953), `HospitalLookupInterface`, the [Statistics page API](#statistics-pages), and for synthetic data (dev, test and
   demo only) a fixture API: `FixtureHospitals`, `PatternAllocationFixture`, `FixtureVolumeResolver`,
   `ImportBatchPlanner`, `RandomStreams`, [`FixturePurgeParticipantInterface`](#fixture-purge-participants),
   `EncounterAccessGrant`, `EncounterImport`, `ImportDataCoverage`. A bundle loads its fixture services only in the
@@ -560,8 +700,6 @@ the migrations is all a deployment needs:
   `Encounter_PluginApi`, `Encounter_Plugin`).
 - A message class that moves into a plugin keeps its old name as an alias in the plugin's
   `legacy-class-aliases.php` (autoloaded by its `composer.json`) until no transport holds it any more.
-
-How to try the test bundle in a browser: [review](../04-features/encounter/encounter-schema-plugins-review.md#try-it-in-the-browser).
 
 ## Encounter schema handlers
 
@@ -607,7 +745,8 @@ was removed) is rejected as `schema_unsupported`. Plugins only use the types und
 **Interface:** `ToolProviderInterface` (`src/Shared/Application/Navigation/Tool/`)
 
 **Registry:** `ToolRegistry`; consumers the Tools landing page `GET /tools` (`@Shared/tools/index.html.twig`),
-the main navigation entry (`SharedNavigationProvider`) and the Tools section of the sitemap
+the main navigation entry (`SharedNavigationProvider`), the Tools section of the sitemap and the "Related tools" box
+on the entry pages of the encounter tools (`relatedTools()`, `@Shared/tools/_related_tools.html.twig`, #1402)
 
 **Implementations:** `IndicationReviewToolProvider` (Allocation, indication matching review),
 `AllocationExportToolProvider` (Allocation, export of the own hospitals' allocations, #1633),
@@ -710,8 +849,12 @@ Lets a context add groups and entries to the named menus of `Menu` (`primary`, `
 - Merging and visibility are in `NavigationContributions`, the order in `NavigationOrder`; the builder
   uses both and says in `NavigationMenu::$activeRule` which rule chose the active entry
   (`NavigationActiveRule`).
+- The HTTP error pages read no database (#1684), so they cannot build a menu. Normal pages keep a copy of
+  the rendered primary and footer menus in `cache.app` (`NavigationSnapshotExtension`, per language, built
+  as for a visitor who is not signed in, renewed at most once an hour); the error pages show that copy, or no
+  links when there is none (after `cache:clear`). A change to a menu reaches the error pages within an hour.
 
-**Debugging:** **Admin → System → Navigation tree** (`/admin/operations/navigation`, `ROLE_ADMIN`, #1237)
+**Debugging:** **Admin → System → Configuration → Navigation tree** (`/admin/operations/navigation`, `ROLE_ADMIN`, #1237)
 shows every group and entry of every menu with its provider, label source, route data, permission and
 visibility (with the reason a hidden entry is hidden), the problems the builder would throw for as warnings,
 duplicate route claims, overlapping area prefixes, route names the router does not know, and the GET routes

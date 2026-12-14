@@ -22,6 +22,7 @@ final class ProjectionTimeSeriesQuery
         private readonly EntityManagerInterface $entityManager,
         private readonly ProjectionFilterApplier $filterApplier,
         private readonly ProjectionDrawerFilterApplier $drawerFilterApplier,
+        private readonly ProjectionResultCache $cache,
     ) {
     }
 
@@ -35,6 +36,25 @@ final class ProjectionTimeSeriesQuery
         ?StatisticsDrawerFilter $drawerFilter = null,
         ?int $dispatchAreaId = null,
         ?string $requireNonNullProperty = null,
+    ): int {
+        // #2317: pages count the same population several times (totals, privacy, teasers).
+        return $this->cache->get(
+            'created_in_period_count',
+            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty],
+            fn (): int => $this->computeCountCreatedInPeriod($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty),
+        );
+    }
+
+    /**
+     * @param list<int>|null $hospitalIds
+     */
+    private function computeCountCreatedInPeriod(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        ?array $hospitalIds,
+        ?StatisticsDrawerFilter $drawerFilter,
+        ?int $dispatchAreaId,
+        ?string $requireNonNullProperty,
     ): int {
         $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
             ->select('COUNT(p.id)');
@@ -138,6 +158,42 @@ final class ProjectionTimeSeriesQuery
     }
 
     /**
+     * The hospitals behind each day ("Y-m-d") or month ("Y-m") of a period (#1858), for the small-cell rule. The
+     * rows are grouped by hospital, so the result stays small: days or months times hospitals.
+     *
+     * @param list<int>|null $hospitalIds
+     *
+     * @return array<string, list<int>>
+     */
+    public function hospitalsByDateInPeriod(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        ?array $hospitalIds,
+        bool $byDay,
+        ?int $dispatchAreaId = null,
+        ?StatisticsDrawerFilter $drawerFilter = null,
+    ): array {
+        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
+            ->select('p.createdYear AS year', 'p.createdMonth AS month', 'p.hospitalId AS hospitalId')
+            ->groupBy('year', 'month', 'hospitalId');
+        if ($byDay) {
+            $qb->addSelect('p.createdDay AS day')->addGroupBy('day');
+        }
+
+        /** @var list<array{year:numeric-string|int,month:numeric-string|int,day?:numeric-string|int,hospitalId:numeric-string|int}> $rows */
+        $rows = $qb->getQuery()->getArrayResult();
+        $out = [];
+        foreach ($rows as $row) {
+            $key = $byDay
+                ? sprintf('%04d-%02d-%02d', (int) $row['year'], (int) $row['month'], (int) ($row['day'] ?? 1))
+                : sprintf('%04d-%02d', (int) $row['year'], (int) $row['month']);
+            $out[$key][] = (int) $row['hospitalId'];
+        }
+
+        return $out;
+    }
+
+    /**
      * @param list<int>|null $hospitalIds
      *
      * @return list<array{year:int,count:int}>
@@ -230,28 +286,6 @@ final class ProjectionTimeSeriesQuery
         $out = [];
         foreach ($rows as $row) {
             $out[sprintf('%04d-%02d-%02d', (int) $row['year'], (int) $row['month'], (int) $row['day'])] = (int) $row['count'];
-        }
-
-        return $out;
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return array<string,int>
-     */
-    public function countByCalendarMonthInPeriod(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds)
-            ->select('p.createdMonth AS month', 'COUNT(p.id) AS count')
-            ->groupBy('month')
-            ->orderBy('month', \SortDirection::Ascending);
-
-        /** @var list<array{month:numeric-string|int,count:numeric-string|int}> $rows */
-        $rows = $qb->getQuery()->getArrayResult();
-        $out = [];
-        foreach ($rows as $row) {
-            $out[sprintf('cal-%02d', (int) $row['month'])] = (int) $row['count'];
         }
 
         return $out;

@@ -8,16 +8,16 @@
     <twig:PageHeader :title="'encounter.validation.sample_title'|trans({period: period_label}, 'encounter')" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-                { label: 'encounter.validation.title', label_domain: 'encounter', translatable: true, path: path('app_tools_encounter_review', {mode: 'validation'}) },
-                { label: hospital.name, translatable: false, path: path('app_tools_encounter_validation', {id: hospital.id}) },
-                { label: period_label, translatable: false }
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('encounter.validation.title', {}, 'encounter'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
+                { label: hospital.name, path: path('app_tools_encounter_validation', {id: hospital.id}) },
+                { label: period_label }
             ]" />
         </twig:block>
         <twig:block name="context">
             <span class="text-secondary" data-test="encounter-validation-sample-meta">{{ 'encounter.validation.sample_meta'|trans({version: sample.matcherVersion, size: sample.sampleSize, seed: sample.seed}, 'encounter') }}</span>
         </twig:block>
-        <twig:block name="actions">
+        <twig:block name="primaryActions">
             {% if next %}
                 <a class="btn btn-primary" href="{{ path('app_tools_encounter_validation_item', {id: hospital.id, sampleId: sample.id, itemId: next.id}) }}" data-test="encounter-validation-continue">
                     {{ 'encounter.validation.continue'|trans({}, 'encounter') }}
@@ -28,58 +28,54 @@
 {% endblock %}
 
 {% block page_content %}
+    {{ include('@Shared/tools/_progress.html.twig', {
+        done: judged_count,
+        total: item_count,
+        label: 'encounter.validation.progress'|trans({judged: judged_count, cases: item_count}, 'encounter'),
+        help: 'encounter.validation.progress_help'|trans({}, 'encounter'),
+        test_id: 'encounter-validation-progress',
+    }) }}
+
     <div class="row row-cards">
         {# Cases on the left, the summary on the right; on small screens the summary follows the cases. #}
         <div class="col-lg-8">
-            <div class="card" data-test="encounter-validation-items">
-                <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.validation.items_title'|trans({count: items|length}, 'encounter') }}</h3>
-                </div>
-                {% if items is empty %}
-                    <div class="card-body">
-                        <twig:EmptyState :title="'encounter.validation.no_items'|trans({}, 'encounter')" icon="tabler:inbox" />
-                    </div>
-                {% else %}
-                    <div class="table-responsive">
-                        <table class="table card-table table-vcenter">
-                            <thead>
-                                <tr>
-                                    <th class="w-1">#</th>
-                                    <th>{{ 'encounter.validation.report.stratum'|trans({}, 'encounter') }}</th>
-                                    <th>{{ 'encounter.validation.report.band'|trans({}, 'encounter') }}</th>
-                                    <th>{{ 'encounter.validation.column.case'|trans({}, 'encounter') }}</th>
-                                    <th>{{ 'encounter.validation.column.verdict'|trans({}, 'encounter') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for item in items %}
-                                    <tr data-test="encounter-validation-item" data-stratum="{{ item.stratum.value }}">
-                                        <td class="text-secondary">{{ item.position }}</td>
-                                        <td>{{ ('encounter.validation.stratum.' ~ item.stratum.value)|trans({}, 'encounter') }}</td>
-                                        <td class="text-nowrap">{{ item.band ?? '–' }}{% if item.score is not null %} <span class="text-secondary small">({{ item.score|format_number({fraction_digit: 2}) }})</span>{% endif %}</td>
-                                        <td>
-                                            <a href="{{ path('app_tools_encounter_validation_item', {id: hospital.id, sampleId: sample.id, itemId: item.id}) }}" data-test="encounter-validation-item-link">
-                                                {% if item.allocation %}{{ 'encounter.validation.allocation_ref'|trans({id: item.allocation.id}, 'encounter') }}{% endif %}
-                                                {% if item.allocation and item.encounter %} · {% endif %}
-                                                {% if item.encounter %}{{ 'encounter.review.visit'|trans({id: item.encounter.id}, 'encounter') }}{% endif %}
-                                            </a>
-                                        </td>
-                                        <td data-test="encounter-validation-item-verdict">
-                                            {% if item.verdict %}
-                                                <twig:Badge :variant="{correct: 'green', missed: 'orange', wrong: 'red', no_partner: 'green', unclear: 'secondary'}[item.verdict.value]">{{ ('encounter.validation.verdict.' ~ item.verdict.value)|trans({}, 'encounter') }}</twig:Badge>
-                                            {% else %}
-                                                <span class="text-secondary">{{ 'encounter.validation.verdict_open'|trans({}, 'encounter') }}</span>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% endif %}
+            <div data-test="encounter-validation-items">
+                <twig:DataTable
+                    :title="'encounter.validation.items_title'|trans({count: item_count}, 'encounter')"
+                    mobileLayout="cards"
+                    mobilePrimaryColumn="case"
+                    mobileBreakpoint="sm"
+                    :paginator="items"
+                    paginationRoute="app_tools_encounter_validation_sample"
+                    :columns="[
+                        {key: 'position', type: 'custom', label: '#', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                        {key: 'stratum', type: 'custom', label: 'encounter.validation.report.stratum', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                        {key: 'case', type: 'custom', label: 'encounter.validation.column.case', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                        {key: 'verdict', type: 'custom', label: 'encounter.validation.column.verdict', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                    ]"
+                    :cellContext="{hospital_id: hospital.id, sample_id: sample.id}"
+                    rowTestId="encounter-validation-item"
+                    :emptyTitle="'encounter.validation.no_items'|trans({}, 'encounter')"
+                    emptyIcon="tabler:inbox"
+                />
             </div>
         </div>
         <div class="col-lg-4">
+            {# The sample's cases by outcome on top, as the overall status of the other tool pages (#1402). #}
+            {% set colors = constant('Cois\\Plugin\\EdVisit\\Application\\Validation\\ValidationReportRow::OUTCOME_COLORS') %}
+            {% set segments = [] %}
+            {% for key, value in report.breakdown() %}
+                {% set segments = segments|merge([{key: key, value: value, color: colors[key], label: ('encounter.validation.outcome.' ~ key)|trans({}, 'encounter')}]) %}
+            {% endfor %}
+            <div class="mb-3">
+                {{ include('@Shared/tools/_status_card.html.twig', {
+                    segments: segments,
+                    total_label: 'encounter.validation.pool.cases'|trans({}, 'encounter'),
+                    help: null,
+                    empty_text: 'encounter.validation.no_items'|trans({}, 'encounter'),
+                    test_id: 'encounter-validation-outcomes',
+                }) }}
+            </div>
             <div class="card" data-test="encounter-validation-sample-report">
                 <div class="card-header">
                     <h3 class="card-title">{{ 'encounter.validation.report_title'|trans({}, 'encounter') }}</h3>

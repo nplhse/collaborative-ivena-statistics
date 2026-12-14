@@ -1,0 +1,51 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block title %}{{ 'data_request.redaction.title'|trans({}, 'research') }} - {{ parent() }}{% endblock %}
+
+{% block page_header %}
+    <twig:PageHeader :title="'data_request.redaction.title'|trans({}, 'research')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('data_request.title.list', {}, 'research'), path: path('app_data_requests') },
+                    { label: t('data_request.title.show', {}, 'research'), path: showUrl },
+                    { label: t('data_request.redaction.title', {}, 'research') }
+                ]"
+            />
+        </twig:block>
+    </twig:PageHeader>
+{% endblock %}
+
+{% block page_content %}
+    <div class="row row-cards">
+        <div class="col-lg-8">
+            <div class="card" data-testid="comment-redaction">
+                <div class="card-header py-2 d-flex align-items-center gap-2 flex-wrap">
+                    {{ include('@Research/data_request/_user.html.twig', {person: comment.author}) }}
+                    <twig:RelativeTimestamp :datetime="comment.createdAt" />
+                    {{ include('@Research/data_request/_visibility_badge.html.twig', {visibility: comment.visibility}) }}
+                </div>
+                <div class="card-body">
+                    <p>{{ 'redaction.page.purpose'|trans({}, 'shared') }}</p>
+                    <ul>
+                        {% for item in ['audit', 'note', 'reason'] %}
+                            <li>{{ ('redaction.page.item.' ~ item)|trans({}, 'shared') }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% if comment.redactedAt %}
+                        <div class="alert alert-info" role="alert">{{ 'redaction.page.already'|trans({date: comment.redactedAt|date('d.m.Y H:i')}, 'shared') }}</div>
+                    {% endif %}
+
+                    {{ form_start(redactionForm, {attr: {novalidate: 'novalidate', 'data-testid': 'comment-redaction-form'}}) }}
+                        {{ form_row(redactionForm.text) }}
+                        {{ form_row(redactionForm.reason) }}
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-danger">{{ 'redaction.page.submit'|trans({}, 'shared') }}</button>
+                            <a class="btn btn-link link-secondary" href="{{ showUrl }}">{{ 'redaction.page.cancel'|trans({}, 'shared') }}</a>
+                        </div>
+                    {{ form_end(redactionForm) }}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

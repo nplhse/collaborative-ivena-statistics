@@ -105,7 +105,18 @@ final class DbalNotificationRetentionTest extends DatabaseKernelTestCase
         self::assertSame(['version' => 6, 'unread' => 4], $this->state((int) $admin->getId()), 'admin reaches ROLE_PARTICIPANT through the hierarchy');
         self::assertSame(['version' => 6, 'unread' => 3], $this->state((int) $participant->getId()));
         self::assertSame(['version' => 2, 'unread' => 0], $this->state((int) $untouched->getId()));
-        self::assertSame(0, $this->retention()->run()->correctedRecipients, 'a second run finds nothing to correct');
+    }
+
+    public function testASecondRunFindsNothingToCorrect(): void
+    {
+        $user = UserFactory::createOne();
+        NotificationFactory::createOne(['recipient' => $user, 'createdAt' => new \DateTimeImmutable('2026-10-21 10:00:00')]);
+        NotificationRecipientStateFactory::createOne(['user' => $user, 'version' => 5, 'unreadCount' => 9]);
+        $this->retention()->run();
+
+        $result = $this->retention()->run();
+
+        self::assertSame(0, $result->correctedRecipients);
     }
 
     private function delivery(?int $notificationId, string $status, string $statusChangedAt): void

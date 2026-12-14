@@ -1,0 +1,24 @@
+{# Grouped cells of the validation's data pool table (#1402). #}
+{% set d = 'encounter' %}
+{% if column.key == 'name' %}
+    <a href="{{ path('app_tools_encounter_validation', {id: row.id}) }}" class="fw-medium" target="_top">{{ row.name }}</a>
+    <small class="text-secondary d-block">
+        {% if row.latest_sample %}
+            {{ 'encounter.validation.pool.latest_sample_on'|trans({date: row.latest_sample|date('d.m.Y')}, d) }}
+        {% else %}
+            {{ 'encounter.validation.pool.no_samples'|trans({}, d) }}
+        {% endif %}
+    </small>
+{% elseif column.key == 'judged' %}
+    {% if row.items > 0 %}
+        <div class="d-flex align-items-baseline gap-2">
+            <span class="fw-medium">{{ 'encounter.validation.pool.judged_of'|trans({judged: row.judged, items: row.items}, d) }}</span>
+            <span class="text-secondary small">{{ row.judged_share|format_percent_number({fraction_digit: 0}) }}</span>
+        </div>
+        <div class="progress progress-sm my-1" style="max-width: 12rem" role="img" aria-label="{{ row.judged_share|format_percent_number({fraction_digit: 0}) }}">
+            <div class="progress-bar bg-green" style="width: {{ (row.judged_share * 100)|round(1) }}%"></div>
+        </div>
+    {% else %}
+        <span class="text-secondary">–</span>
+    {% endif %}
+{% endif %}

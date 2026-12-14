@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Statistics\Infrastructure\HospitalDataRemoval;
+
+use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
+use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenCache;
+use Doctrine\DBAL\Connection;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+
+/**
+ * Removes the derived statistics of a hospital (#1539, ADR 052 section 9) after its imports and allocations went:
+ * projection rows and closure analysis and volume rows that are keyed by the hospital (`closure_volume_hour` is a view
+ * over the population table). The closure rebuilds the import deletions queued stay: they recompute what depends on
+ * the removed rows and find nothing left for the hospital itself. Then the overview
+ * materialized views are refreshed (or deferred) and the closure volume cache is cleared, so no number of the
+ * hospital is served any more. Comparison groups recompute from what is left; a group that falls below the minimum
+ * of three hospitals is hidden by the existing rules.
+ *
+ * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
+ */
+#[AsTaggedItem(priority: 0)]
+final readonly class StatisticsHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
+{
+    /** Tables keyed by hospital, in the order they are deleted. */
+    private const array TABLES = [
+        'projection_rows' => 'allocation_stats_projection',
+        'closure_relation_candidates' => 'closure_relation_candidate',
+        'closure_events' => 'closure_event',
+        'closure_analysis_intervals' => 'closure_analysis_interval',
+        'closure_volume_population_hours' => 'closure_volume_population_hour',
+    ];
+
+    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
+    public function __construct(
+        private Connection $connection,
+        private OverviewMaterializedViewsInterface $materializedViews,
+        private ClosureVolumeBurdenCache $closureVolumeCache,
+    ) {
+    }
+
+    #[\Override]
+    public function key(): string
+    {
+        return 'statistics';
+    }
+
+    #[\Override]
+    public function countForHospital(int $hospitalId): array
+    {
+        return [];
+    }
+
+    #[\Override]
+    public function removeForHospital(int $hospitalId): array
+    {
+        $removed = [];
+        foreach (self::TABLES as $item => $table) {
+            $removed[$item] = $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
+        }
+
+        $this->materializedViews->refreshOrDefer('hospital_data_removed');
+        $this->closureVolumeCache->clear();
+
+        return $removed;
+    }
+}

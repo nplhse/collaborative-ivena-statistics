@@ -29,7 +29,8 @@
                     <tbody>
                     {% for row in assignmentPhaseBreakdown %}
                         <tr data-testid="stats-closure-volume-breakdown-{{ row.stratum.value }}">
-                            <td>{{ ('stats.closure.volume.stratum.' ~ row.stratum.value)|trans({}, 'statistics') }}</td>
+                            {% set stratumCareLevel = {sk1: 'emergency', sk2: 'inpatient', sk3: 'outpatient'}[row.stratum.value] ?? null %}
+                            <td>{% if stratumCareLevel %}{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: stratumCareLevel}) }}{% else %}{{ ('stats.closure.volume.stratum.' ~ row.stratum.value)|trans({}, 'statistics') }}{% endif %}</td>
                             {% if row.beforeTotal is defined %}
                                 {% for phase in [
                                     {total: row.beforeTotal, mean: row.beforeMean},
@@ -39,7 +40,7 @@
                                     <td>
                                         {% if phase.total is null %}—{% else %}{{ phase.total }}{% endif %}
                                         {% if phase.mean is not null %}
-                                            <span class="text-muted small d-block">{{ 'stats.closure.volume.phase_breakdown.mean_per_event'|trans({value: phase.mean|number_format(1, ',', '.')}, 'statistics') }}</span>
+                                            <span class="text-muted small d-block">{{ 'stats.closure.volume.phase_breakdown.mean_per_event'|trans({value: phase.mean|format_number({fraction_digit: 1, rounding_mode: 'halfup'})}, 'statistics') }}</span>
                                         {% endif %}
                                     </td>
                                 {% endfor %}

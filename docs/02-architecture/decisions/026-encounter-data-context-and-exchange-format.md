@@ -93,7 +93,7 @@ The server imports only canonical exchange files:
   `#encounter-exchange;schema=ed_visit;schema_version=1;profile=…;profile_version=…;tool=…;key_check=…;fingerprint=ed-visit:v1;rows=…`
 - exact header of the schema version; any other column rejects the file
 - typed fields with values in canonical codes, timestamps in Europe/Berlin local time with minute
-  precision, age 1–99 as in IVENA
+  precision, age 1–99 as in IVENA (changed to 0–130 by the amendment below)
 
 Raw vendor exports therefore cannot be imported, even if the user confirms otherwise. Excel input is
 handled by the tool if a source needs it; the server stays CSV-only.
@@ -167,6 +167,15 @@ upload, processing, rejects, downloads and backups (#1058).
   (ADR 028) and governance remain necessary
 - Uploaded files stay on the server for up to 30 days
 
+## Amendment (December 2026, #1981): age as the source documents it
+
+The age no longer follows IVENA's 1–99. ED visits keep the age in years as the hospital system documents it: 0 for
+infants and ages above 99, with 130 as a plausibility bound against typos; negative ages are rejected. The data
+preparation tool no longer raises 0 to 1 or lowers ages above 99 to 99, and `ed_visit` stays at schema version 1,
+because existing files remain valid. Matching with IVENA allocations (ADR 030) compares the visit's age capped at
+99, because IVENA records at most 99; the stored and analysed age stays the documented one. The weights of the
+matcher do not change, so this is no new matcher version.
+
 ## Alternatives
 
 - **Import vendor exports directly on the server with server-side plugins**: rejected; raw identifiers
@@ -190,4 +199,4 @@ upload, processing, rejects, downloads and backups (#1058).
 - [028-encounter-access-grants.md](028-encounter-access-grants.md)
 - [029-encounter-import-lifecycle.md](029-encounter-import-lifecycle.md)
 - [030-encounter-allocation-matching.md](030-encounter-allocation-matching.md)
-- Issues #1043, #1044, #1045, #1058
+- Issues #1043, #1044, #1045, #1058, #1981

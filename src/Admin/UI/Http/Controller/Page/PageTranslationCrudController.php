@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Page;
 
+use App\Admin\UI\Form\PageContentBlockErrors;
 use App\Admin\UI\Form\PageContentBlockOrder;
 use App\Admin\UI\Form\PageContentBlockType;
 use App\Content\Application\Contract\MediaLibraryAdminUrlProviderInterface;
@@ -47,8 +48,6 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Symfony\UX\Icons\Exception\IconNotFoundException;
-use Symfony\UX\Icons\IconRendererInterface;
 
 /**
  * @extends AbstractCrudController<PageTranslation>
@@ -73,7 +72,7 @@ final class PageTranslationCrudController extends AbstractCrudController
         private readonly PageRepository $pageRepository,
         private readonly AdminUrlGenerator $adminUrlGenerator,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
-        private readonly IconRendererInterface $iconRenderer,
+        private readonly PageContentBlockErrors $pageContentBlockErrors,
     ) {
     }
 
@@ -187,6 +186,8 @@ final class PageTranslationCrudController extends AbstractCrudController
     {
         return $assets
             ->addCssFile(Asset::fromEasyAdminAssetPackage('field-text-editor.css')->onlyOnForms())
+            ->addCssFile(Asset::new('styles/admin/trix-content.css')->onlyOnForms())
+            ->addJsFile(Asset::new('admin-trix-blocks.js')->onlyOnForms())
             ->addJsFile(Asset::fromEasyAdminAssetPackage('field-text-editor.js')->onlyOnForms())
             ->addAssetMapperEntry(Asset::new('admin-page-form')->onlyOnForms());
     }
@@ -504,67 +505,13 @@ final class PageTranslationCrudController extends AbstractCrudController
             $position = 1;
             foreach (PageContentBlockOrder::sortKeys($this->submittedBlockPositions($contentForm)) as $key) {
                 $blockForm = $contentForm->get((string) $key);
-                foreach ($this->validateBlock($position, $blockForm->getData()) as $message) {
+                foreach ($this->pageContentBlockErrors->at($position, $blockForm->getData()) as $message) {
                     $blockForm->addError(new FormError($message));
                 }
 
                 ++$position;
             }
         });
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function validateBlock(int $position, mixed $block): array
-    {
-        if (!is_array($block)) {
-            return $this->pageContentValidator->validateBlockAt($position, $block);
-        }
-
-        try {
-            $prepared = $this->pageContentMediaResolver->resolve(
-                $this->pageContentBlockDataNormalizer->normalize([$block]),
-            );
-        } catch (\InvalidArgumentException $exception) {
-            return [sprintf('Block %d: %s', $position, $exception->getMessage())];
-        }
-
-        return [
-            ...$this->pageContentValidator->validateBlockAt($position, $prepared[0] ?? $block),
-            ...$this->unknownCardIcons($position, $prepared[0] ?? $block),
-        ];
-    }
-
-    /**
-     * Card icons (#1578) that the icon set does not know; they would fail when the page is shown.
-     *
-     * @param array<array-key, mixed> $block
-     *
-     * @return list<string>
-     */
-    private function unknownCardIcons(int $position, array $block): array
-    {
-        $items = $block['data']['items'] ?? null;
-        if (\App\Content\Domain\Enum\PageContentBlockType::Cards->value !== ($block['type'] ?? null) || !is_array($items)) {
-            return [];
-        }
-
-        $errors = [];
-        foreach (array_values($items) as $index => $item) {
-            $icon = is_array($item) ? trim((string) ($item['icon'] ?? '')) : '';
-            if ('' === $icon) {
-                continue;
-            }
-
-            try {
-                $this->iconRenderer->renderIcon($icon);
-            } catch (IconNotFoundException) {
-                $errors[] = sprintf('Block %d card %d: %s', $position, $index + 1, $this->translator->trans('page.validation.cards_unknown_icon', ['{icon}' => $icon], 'validators'));
-            }
-        }
-
-        return $errors;
     }
 
     private function shouldSynchronizePath(PageTranslation $translation): bool

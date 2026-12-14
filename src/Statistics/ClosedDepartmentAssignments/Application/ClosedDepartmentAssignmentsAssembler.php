@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Statistics\ClosedDepartmentAssignments\Application;
 
 use App\Allocation\Domain\Enum\AllocationGender;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
@@ -46,11 +49,27 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         private TranslatorInterface $translator,
         private ClosedDepartmentExploreUrlFactory $exploreUrlFactory,
         private ClockInterface $clock,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
-    public function kpis(ClosedDepartmentMetricsRow $metrics): ClosedDepartmentKpiSet
+    public function kpis(ClosedDepartmentMetricsRow $metrics, ?CellSuppressionContext $cells = null): ClosedDepartmentKpiSet
     {
+        // #1858: a hidden count of closed-department assignments hides its share and its departments.
+        $closedHidden = $this->label($cells?->reason('closed', $metrics->closedCount));
+        if (null !== $closedHidden) {
+            return new ClosedDepartmentKpiSet(
+                0,
+                $metrics->totalCount,
+                null,
+                0,
+                $metrics->totalDepartmentCount,
+                null,
+                $closedHidden,
+                $this->label($cells?->reason('total', $metrics->totalCount)),
+            );
+        }
+
         return new ClosedDepartmentKpiSet(
             $metrics->closedCount,
             $metrics->totalCount,
@@ -58,6 +77,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
             $metrics->closedDepartmentCount,
             $metrics->totalDepartmentCount,
             $metrics->closedMeanTransportMinutes,
+            null,
+            $this->label($cells?->reason('total', $metrics->totalCount)),
         );
     }
 
@@ -66,6 +87,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         TimeSeriesGrain $grain,
         StatisticsPeriodBounds $period,
         ?\DateTimeImmutable $now = null,
+        ?CellSuppressionContext $cells = null,
     ): ClosedDepartmentTimeSeries {
         $closedByKey = [];
         $totalByKey = [];
@@ -85,17 +107,27 @@ final readonly class ClosedDepartmentAssignmentsAssembler
             return new ClosedDepartmentTimeSeries([], [], []);
         }
 
+        // #1858: the closed counts of the points add up to the closed total, so they are one partition.
+        $cases = [];
+        foreach ($filledTotal as $point) {
+            $cases['time_series.'.$point['key']] = $closedByKey[$point['key']] ?? 0;
+        }
+        $hidden = $cells?->partition($cases) ?? [];
+
         $labels = [];
         $counts = [];
         $shares = [];
+        $suppressedLabels = [];
         foreach ($filledTotal as $point) {
             $labels[] = $point['key'];
             $closed = $closedByKey[$point['key']] ?? 0;
-            $counts[] = $closed;
-            $shares[] = ClosedDepartmentShareMath::percent($closed, $point['count']);
+            $reason = $hidden['time_series.'.$point['key']] ?? null;
+            $counts[] = $reason instanceof CellSuppressionReason ? null : $closed;
+            $shares[] = $reason instanceof CellSuppressionReason ? null : ClosedDepartmentShareMath::percent($closed, $point['count']);
+            $suppressedLabels[] = $this->label($reason);
         }
 
-        return new ClosedDepartmentTimeSeries($labels, $counts, $shares);
+        return new ClosedDepartmentTimeSeries($labels, $counts, $shares, [] === $hidden ? [] : $suppressedLabels);
     }
 
     /**
@@ -110,8 +142,28 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         ClosedDepartmentAssignmentsCriteria $criteria,
         string $idQueryKey,
         array $exploreExtra = [],
+        ?CellSuppressionContext $cells = null,
+        ?string $cellKind = null,
+        bool $complete = false,
     ): array {
         $unknownLabel = $this->translator->trans('stats.closed_department.label.unknown', [], 'statistics');
+        // #1858: a list that shows every value adds up to the closed total, so it gets a complement.
+        $hidden = [];
+        if ($cells instanceof CellSuppressionContext && null !== $cellKind) {
+            $cases = [];
+            foreach ($rows as $row) {
+                $cases[$cellKind.'.'.($row['id'] ?? '')] = $row['closed'];
+            }
+            $hidden = $complete ? $cells->partition($cases) : [];
+            if (!$complete) {
+                foreach ($cases as $key => $closed) {
+                    $reason = $cells->reason($key, $closed);
+                    if ($reason instanceof CellSuppressionReason) {
+                        $hidden[$key] = $reason;
+                    }
+                }
+            }
+        }
         $out = [];
         foreach ($rows as $row) {
             $name = '' !== $row['name'] ? $row['name'] : $unknownLabel;
@@ -122,13 +174,16 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $extra['occasion'] = 'none';
             }
 
-            $out[] = new ClosedDepartmentNamedRow(
-                $row['id'],
-                $name,
-                $row['closed'],
-                ClosedDepartmentShareMath::percent($row['closed'], $closedTotal),
-                $this->exploreUrl($criteria, $extra),
-            );
+            $reason = null !== $cellKind ? ($hidden[$cellKind.'.'.($row['id'] ?? '')] ?? null) : null;
+            $out[] = $reason instanceof CellSuppressionReason
+                ? new ClosedDepartmentNamedRow($row['id'], $name, 0, null, $this->exploreUrl($criteria, $extra), $this->label($reason))
+                : new ClosedDepartmentNamedRow(
+                    $row['id'],
+                    $name,
+                    $row['closed'],
+                    ClosedDepartmentShareMath::percent($row['closed'], $closedTotal),
+                    $this->exploreUrl($criteria, $extra),
+                );
         }
 
         return $out;
@@ -137,8 +192,24 @@ final readonly class ClosedDepartmentAssignmentsAssembler
     /**
      * @return list<ClosedDepartmentDistributionRow>
      */
-    public function gender(ClosedDepartmentMetricsRow $metrics): array
+    public function gender(ClosedDepartmentMetricsRow $metrics, ?CellSuppressionContext $cells = null): array
     {
+        // #1858: the gender rows of each side add up to that side, so each side is a partition.
+        $closedHidden = $cells?->partition([
+            'closed.gender.male' => $metrics->closedMale,
+            'closed.gender.female' => $metrics->closedFemale,
+            'closed.gender.other' => $metrics->closedOther,
+        ]) ?? [];
+        $regularHidden = $cells?->partition([
+            'regular.gender.male' => $metrics->regularMale,
+            'regular.gender.female' => $metrics->regularFemale,
+            'regular.gender.other' => $metrics->regularOther,
+        ]) ?? [];
+        $keys = [
+            AllocationGender::MALE->value => 'gender.male',
+            AllocationGender::FEMALE->value => 'gender.female',
+            AllocationGender::OTHER->value => 'gender.other',
+        ];
         $counts = [
             AllocationGender::MALE->value => [$metrics->closedMale, $metrics->regularMale],
             AllocationGender::FEMALE->value => [$metrics->closedFemale, $metrics->regularFemale],
@@ -160,6 +231,9 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularCount,
                 null,
                 self::GENDER_BAR_CLASSES[$gender->value] ?? 'bg-secondary',
+                null,
+                $closedHidden['closed.'.$keys[$gender->value]] ?? null,
+                $regularHidden['regular.'.$keys[$gender->value]] ?? null,
             );
         }
 
@@ -172,7 +246,20 @@ final readonly class ClosedDepartmentAssignmentsAssembler
     public function urgency(
         ClosedDepartmentMetricsRow $metrics,
         ClosedDepartmentAssignmentsCriteria $criteria,
+        ?CellSuppressionContext $cells = null,
     ): array {
+        // #1858: the urgency rows of each side add up to that side, so each side is a partition.
+        $closedHidden = $cells?->partition([
+            'closed.urgency.1' => $metrics->closedSk1,
+            'closed.urgency.2' => $metrics->closedSk2,
+            'closed.urgency.3' => $metrics->closedSk3,
+        ]) ?? [];
+        $regularHidden = $cells?->partition([
+            'regular.urgency.1' => $metrics->regularSk1,
+            'regular.urgency.2' => $metrics->regularSk2,
+            'regular.urgency.3' => $metrics->regularSk3,
+        ]) ?? [];
+
         return [
             $this->distributionRow(
                 'stats.closed_department.urgency.sk1',
@@ -183,6 +270,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $criteria,
                 self::URGENCY_BAR_CLASSES[1],
                 ['urgency' => '1'],
+                $closedHidden['closed.urgency.1'] ?? null,
+                $regularHidden['regular.urgency.1'] ?? null,
             ),
             $this->distributionRow(
                 'stats.closed_department.urgency.sk2',
@@ -193,6 +282,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $criteria,
                 self::URGENCY_BAR_CLASSES[2],
                 ['urgency' => '2'],
+                $closedHidden['closed.urgency.2'] ?? null,
+                $regularHidden['regular.urgency.2'] ?? null,
             ),
             $this->distributionRow(
                 'stats.closed_department.urgency.sk3',
@@ -203,6 +294,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $criteria,
                 self::URGENCY_BAR_CLASSES[3],
                 ['urgency' => '3'],
+                $closedHidden['closed.urgency.3'] ?? null,
+                $regularHidden['regular.urgency.3'] ?? null,
             ),
         ];
     }
@@ -213,6 +306,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
     public function resources(
         ClosedDepartmentMetricsRow $metrics,
         ClosedDepartmentAssignmentsCriteria $criteria,
+        ?CellSuppressionContext $cells = null,
     ): array {
         return [
             $this->distributionRow(
@@ -223,6 +317,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularCount,
                 $criteria,
                 extra: ['requiresResus' => 1],
+                closedHidden: $cells?->reason('closed.resus', $metrics->closedResus),
+                regularHidden: $cells?->reason('regular.resus', $metrics->regularResus),
             ),
             $this->distributionRow(
                 'statistics.distribution.dim.requires_cathlab',
@@ -232,6 +328,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularCount,
                 $criteria,
                 extra: ['requiresCathlab' => 1],
+                closedHidden: $cells?->reason('closed.cathlab', $metrics->closedCathlab),
+                regularHidden: $cells?->reason('regular.cathlab', $metrics->regularCathlab),
             ),
         ];
     }
@@ -242,6 +340,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
     public function clinicalFeatures(
         ClosedDepartmentMetricsRow $metrics,
         ClosedDepartmentAssignmentsCriteria $criteria,
+        ?CellSuppressionContext $cells = null,
     ): array {
         return [
             $this->distributionRow(
@@ -252,6 +351,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularCount,
                 $criteria,
                 extra: [],
+                closedHidden: $cells?->reason('closed.with_physician', $metrics->closedWithPhysician),
+                regularHidden: $cells?->reason('regular.with_physician', $metrics->regularWithPhysician),
             ),
             $this->distributionRow(
                 'statistics.distribution.dim.is_cpr',
@@ -261,6 +362,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularCount,
                 $criteria,
                 extra: ['isCPR' => 1],
+                closedHidden: $cells?->reason('closed.cpr', $metrics->closedCpr),
+                regularHidden: $cells?->reason('regular.cpr', $metrics->regularCpr),
             ),
             $this->distributionRow(
                 'statistics.distribution.dim.is_ventilated',
@@ -270,6 +373,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularCount,
                 $criteria,
                 extra: ['isVentilated' => 1],
+                closedHidden: $cells?->reason('closed.ventilated', $metrics->closedVentilated),
+                regularHidden: $cells?->reason('regular.ventilated', $metrics->regularVentilated),
             ),
             $this->distributionRow(
                 'stats.analysis.feature.is_shock',
@@ -279,6 +384,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularCount,
                 $criteria,
                 extra: ['isShock' => 1],
+                closedHidden: $cells?->reason('closed.shock', $metrics->closedShock),
+                regularHidden: $cells?->reason('regular.shock', $metrics->regularShock),
             ),
             $this->distributionRow(
                 'stats.analysis.feature.is_pregnant',
@@ -288,6 +395,8 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularCount,
                 $criteria,
                 extra: ['isPregnant' => 1],
+                closedHidden: $cells?->reason('closed.pregnant', $metrics->closedPregnant),
+                regularHidden: $cells?->reason('regular.pregnant', $metrics->regularPregnant),
             ),
         ];
     }
@@ -317,12 +426,21 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         );
     }
 
-    public function weekdayDayTimeHeatmap(ClosedDepartmentSliceData $slice): ClosedDepartmentHeatmapData
+    public function weekdayDayTimeHeatmap(ClosedDepartmentSliceData $slice, ?CellSuppressionContext $cells = null): ClosedDepartmentHeatmapData
     {
         $counts = [];
         foreach ($slice->weekdayDayTimeCells as $cell) {
             $counts[$cell['weekday']][$cell['twoHourSlot']] = $cell['count'];
         }
+        // #1858: the cells add up to the closed total, so they are one partition.
+        $cases = [];
+        foreach (self::ISO_WEEKDAYS as $weekday) {
+            for ($slot = 0; $slot < self::TWO_HOUR_SLOT_COUNT; ++$slot) {
+                $cases[sprintf('weekday_day_time.%d.%d', $weekday, $slot)] = $counts[$weekday][$slot] ?? 0;
+            }
+        }
+        $hidden = $cells?->partition($cases) ?? [];
+        $suppressedLabels = [];
 
         $columnLabels = [];
         for ($slot = 0; $slot < self::TWO_HOUR_SLOT_COUNT; ++$slot) {
@@ -335,15 +453,21 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         foreach (self::ISO_WEEKDAYS as $weekday) {
             $rowLabels[] = $this->translator->trans('stats.indication.weekday.'.$weekday, [], 'statistics');
             $row = [];
+            $labelRow = [];
             for ($slot = 0; $slot < self::TWO_HOUR_SLOT_COUNT; ++$slot) {
                 $count = $counts[$weekday][$slot] ?? 0;
-                $row[] = $count;
-                $max = max($max, $count);
+                $reason = $hidden[sprintf('weekday_day_time.%d.%d', $weekday, $slot)] ?? null;
+                $row[] = $reason instanceof CellSuppressionReason ? null : $count;
+                $labelRow[] = $this->label($reason);
+                if (!$reason instanceof CellSuppressionReason) {
+                    $max = max($max, $count);
+                }
             }
             $matrix[] = $row;
+            $suppressedLabels[] = $labelRow;
         }
 
-        return new ClosedDepartmentHeatmapData($rowLabels, $columnLabels, $matrix, $max);
+        return new ClosedDepartmentHeatmapData($rowLabels, $columnLabels, $matrix, $max, [] === $hidden ? [] : $suppressedLabels);
     }
 
     /**
@@ -415,9 +539,11 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         ?ClosedDepartmentAssignmentsCriteria $criteria,
         string $barClass = 'bg-primary',
         ?array $extra = null,
+        ?CellSuppressionReason $closedHidden = null,
+        ?CellSuppressionReason $regularHidden = null,
     ): ClosedDepartmentDistributionRow {
-        $closedPercent = ClosedDepartmentShareMath::percent($closedCount, $closedTotal);
-        $regularPercent = ClosedDepartmentShareMath::percent($regularCount, $regularTotal);
+        $closedPercent = $closedHidden instanceof CellSuppressionReason ? null : ClosedDepartmentShareMath::percent($closedCount, $closedTotal);
+        $regularPercent = $regularHidden instanceof CellSuppressionReason ? null : ClosedDepartmentShareMath::percent($regularCount, $regularTotal);
         $exploreUrl = null;
         if ($criteria instanceof ClosedDepartmentAssignmentsCriteria && null !== $extra) {
             $exploreUrl = [] === $extra
@@ -427,13 +553,20 @@ final readonly class ClosedDepartmentAssignmentsAssembler
 
         return new ClosedDepartmentDistributionRow(
             $key,
-            $closedCount,
+            $closedHidden instanceof CellSuppressionReason ? 0 : $closedCount,
             $closedPercent ?? 0.0,
             $exploreUrl,
             $barClass,
             $regularPercent,
             ClosedDepartmentShareMath::deltaPp($closedPercent, $regularPercent),
+            $this->label($closedHidden),
+            $this->label($regularHidden),
         );
+    }
+
+    private function label(?CellSuppressionReason $reason): ?string
+    {
+        return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($reason) : null;
     }
 
     private function roundMinutes(?float $value): ?float

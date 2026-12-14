@@ -23,7 +23,9 @@ The quarantine is built in steps on the integration branch `feature/feedback-qua
    (`feedback-context_controller.js`) fills the page context (`_source_route`, route parameters,
    return path) from the `feedback-return-route*` meta tags. Guests must enter an email address.
 2. `FeedbackSubmitController` (`POST /feedback`) validates the form (CSRF, message 3–4000 characters)
-   and applies the rate limits.
+   and applies the rate limits: `feedback_submit` per IP for guests and per account for signed-in users, plus
+   `feedback_submit_anonymous_ip` and `feedback_submit_anonymous_email` for guests. IP and email enter the keys only as
+   keyed hashes (`KeyedHash`, #1910, #1982).
 3. `FeedbackSpamChecker` decides on one of three outcomes; earlier entries come from
    `FeedbackSpamHistoryQuery` (port `FeedbackSpamHistoryLookupInterface`).
 4. `RecordFeedbackHandler` stores accepted and quarantined entries. A quarantined entry is classified
@@ -153,6 +155,42 @@ the inbox the open normal entries, the quarantine the number in quarantine
 
 The decisions go through `FeedbackQuarantineReview` (Feedback application layer).
 
+### Replies
+
+Issue: #2395. The answer is written in the mail program; the feedback detail page (`/admin/feedback/{id}`) prepares
+everything around it in a **Reply** card (`@Admin/feedback/_reply_card.html.twig`). Quarantined entries never get
+the card: they are not shown in this view, and `FeedbackReplyComposer` returns no reply for them.
+
+- **Text** (`FeedbackReplyComposer` → `FeedbackReply`): a header with the platform name (`app.title`), date and time of
+  the feedback (Europe/Berlin), the category and the page path (without query), then the **complete** message quoted
+  line by line with `> ` (never shortened; `FeedbackMailPreview` is only for the admin notification), then the platform
+  name and `APP_URL` as closing. No reply field and no placeholder.
+- **Language** of subject and text: the user's `locale`; for guests, users without a locale and deleted accounts the
+  application's default locale (`kernel.default_locale`). There is no switch in the card. Keys: `feedback.reply.*`
+  (domain `feedback`).
+- **Subject:** "Your feedback on {platform} from {date}" / "Ihr Feedback zu {platform} vom {date}", without a reply prefix and without the internal entry number.
+- **Copy text** copies the text as `text/html` and `text/plain` together, so mail programs that keep formatting
+  show the quote as a block quote; browsers that refuse HTML get the plain text (`assets/lib/clipboard-write.js`,
+  used by `copy-to-clipboard_controller.js`).
+- **Open in mail program** is a `mailto:` link to the user's email or the guest email with the subject and, as plain
+  text body, three empty lines for the answer followed by the text (RFC 6068: UTF-8 percent-encoding, CRLF line
+  breaks). Some mail programs cut or refuse long links (Outlook on Windows at about 2,000 characters): when the
+  encoded link is longer than `FeedbackReply::MAILTO_SAFE_LENGTH` (2,000), the link has recipient and subject only,
+  the same click copies the complete text, and the card says "Text copied, paste it into the mail".
+- Without an address (a guest who left none, or a deleted account) the mail button is hidden and the card says why;
+  the text can still be copied.
+
+**Mark as answered** (detail page, POST with a CSRF token, `FeedbackAnswerRecorder`) sets the status to `done` and
+records `answered_at` and `answered_by_id`. The detail page shows both, the list shows the answered date, and the
+action is hidden once the entry is answered. Opening the mail program never changes the entry.
+
+- Setting the status back to `new` on the edit page **clears** `answered_at` and `answered_by_id`, so a reopened entry
+  is not shown as answered; to answer it again, use the action again.
+- Setting `done` on the edit page records no answer; entries from before #2395 have none either.
+- Quarantined entries cannot be marked as answered. Deleting the administrator's account keeps the answered date
+  and empties `answered_by_id`.
+- Feedback is not audited (`#[Audited]`), so this status change, like the one on the edit page, writes no audit entry.
+
 ## Weekly summary
 
 Instead of one notification per suspected spam, administrators get a weekly count.
@@ -164,7 +202,7 @@ Instead of one notification per suspected spam, administrators get a weekly coun
   quarantine, with a link to the quarantine view. No message text, links, email addresses or reasons.
 - **Schedule:** Mondays 08:00 Europe/Berlin, scheduler job `feedback_quarantine_summary`
   ([run log](../../05-operations/messenger-monitoring.md#scheduler-jobs-in-the-run-log)). By hand:
-  `php bin/console app:feedback:quarantine-summary` (`--dry-run` only shows the number waiting).
+  `php bin/console app:feedback:quarantine-summary --apply` (without `--apply` it only shows the number waiting).
 - **What counts as new:** automatically quarantined entries with `quarantine_reported_at` null. A
   reviewer's own quarantine counts as known and is never reported; a released entry is not counted.
 - **No duplicates, nothing lost:** `FeedbackQuarantineSummary` locks the pending entries, publishes and

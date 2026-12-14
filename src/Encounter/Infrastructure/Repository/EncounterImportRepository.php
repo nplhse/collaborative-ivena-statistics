@@ -87,4 +87,24 @@ final class EncounterImportRepository extends ServiceEntityRepository implements
 
         return $imports;
     }
+
+    /**
+     * Every encounter import of the hospital with its schema, ascending by id (removal of the hospital's data, #1539).
+     *
+     * @return array<int, string> schema by import id
+     */
+    public function importsOfHospital(int $hospitalId): array
+    {
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT i.id, ei.exchange_schema FROM import i INNER JOIN encounter_import ei ON ei.import_id = i.id WHERE i.hospital_id = ? ORDER BY i.id',
+            [$hospitalId],
+        );
+
+        $imports = [];
+        foreach ($rows as $row) {
+            $imports[(int) $row['id']] = (string) $row['exchange_schema'];
+        }
+
+        return $imports;
+    }
 }

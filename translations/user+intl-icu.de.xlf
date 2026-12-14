@@ -5,37 +5,17 @@
       <tool tool-id="symfony" tool-name="Symfony" />
     </header>
     <body>
-      <trans-unit id="EmlFtrCntDe" resname="email.footer.contact_prefix">
-        <source>email.footer.contact_prefix</source>
-        <target>Bei Fragen antworten Sie auf diese E-Mail oder schreiben Sie an </target>
-      </trans-unit>
-      <trans-unit id="EmlFtrTrxDe" resname="email.footer.transactional">
-        <source>email.footer.transactional</source>
-        <target>Dies ist eine automatische Nachricht von {app}.</target>
-      </trans-unit>
-      <trans-unit id="EmlPwdCtaDe" resname="email.reset_password.cta">
+      <trans-unit id="71ca8ec69a" resname="email.reset_password.cta">
         <source>email.reset_password.cta</source>
-        <target>Passwort zurücksetzen</target>
+        <target>Neues Passwort festlegen</target>
       </trans-unit>
-      <trans-unit id="EmlPwdExpDe" resname="email.reset_password.expiry">
+      <trans-unit id="d4b88dace2" resname="email.reset_password.expiry">
         <source>email.reset_password.expiry</source>
-        <target>Dieser Link läuft ab {expires}.</target>
+        <target>Der Link ist {expires} lang gültig.</target>
       </trans-unit>
-      <trans-unit id="EmlPwdFbAfDe" resname="email.reset_password.fallback_after_link">
-        <source>email.reset_password.fallback_after_link</source>
-        <target> Wenn Sie keine Passwort-Zurücksetzung angefordert haben, können Sie diese E-Mail ignorieren.</target>
-      </trans-unit>
-      <trans-unit id="EmlPwdFbBeDe" resname="email.reset_password.fallback_before_link">
-        <source>email.reset_password.fallback_before_link</source>
-        <target>Probleme mit dem Button? Kopieren Sie diese URL und fügen Sie sie in Ihren Browser ein: </target>
-      </trans-unit>
-      <trans-unit id="EmlPwdHdgDe" resname="email.reset_password.heading">
-        <source>email.reset_password.heading</source>
-        <target>Passwort zurücksetzen</target>
-      </trans-unit>
-      <trans-unit id="EmlPwdIntroDe" resname="email.reset_password.intro">
+      <trans-unit id="05eb093d7f" resname="email.reset_password.intro">
         <source>email.reset_password.intro</source>
-        <target>Wir haben eine Anfrage erhalten, das Passwort für Ihr Konto bei {app} zurückzusetzen. Verwenden Sie den Button unten, um ein neues Passwort festzulegen.</target>
+        <target>wir haben eine Anfrage erhalten, das Passwort für Ihr Konto bei {app} zurückzusetzen. Über den Button legen Sie ein neues Passwort fest.</target>
       </trans-unit>
       <trans-unit id="EmlPwdPreDe" resname="email.reset_password.preheader">
         <source>email.reset_password.preheader</source>
@@ -49,57 +29,29 @@
         <source>email.verify.cta</source>
         <target>E-Mail-Adresse bestätigen</target>
       </trans-unit>
-      <trans-unit id="EmlVfyExpDe" resname="email.verify.expiry">
+      <trans-unit id="052b9fb3b2" resname="email.verify.expiry">
         <source>email.verify.expiry</source>
-        <target>Dieser Bestätigungslink läuft ab {expires}.</target>
+        <target>Der Link ist {expires} lang gültig.</target>
       </trans-unit>
-      <trans-unit id="EmlVfyFbAfDe" resname="email.verify.fallback_after_link">
-        <source>email.verify.fallback_after_link</source>
-        <target>Wenn Sie diese E-Mail nicht angefordert haben, können Sie sie ignorieren.</target>
-      </trans-unit>
-      <trans-unit id="EmlVfyFbBeDe" resname="email.verify.fallback_before_link">
-        <source>email.verify.fallback_before_link</source>
-        <target>Wenn der Button nicht funktioniert, öffnen Sie diesen Link in Ihrem Browser: </target>
-      </trans-unit>
-      <trans-unit id="EmlVfyHdgDe" resname="email.verify.heading">
-        <source>email.verify.heading</source>
-        <target>E-Mail-Adresse für {app} bestätigen</target>
-      </trans-unit>
-      <trans-unit id="EmlVfyIntroDe" resname="email.verify.intro">
+      <trans-unit id="294f91e3de" resname="email.verify.intro">
         <source>email.verify.intro</source>
-        <target>Bitte bestätigen Sie Ihre E-Mail-Adresse für {app} über den Button unten.</target>
+        <target>bitte bestätigen Sie, dass diese E-Mail-Adresse zu Ihrem Konto bei {app} gehört.</target>
       </trans-unit>
-      <trans-unit id="EmlVfyPreDe" resname="email.verify.preheader">
+      <trans-unit id="f5325ab685" resname="email.verify.preheader">
         <source>email.verify.preheader</source>
-        <target>Bestätigen Sie Ihre E-Mail-Adresse, um die Einrichtung Ihres Kontos abzuschließen.</target>
+        <target>Bestätigen Sie, dass diese E-Mail-Adresse zu Ihrem Konto gehört.</target>
       </trans-unit>
       <trans-unit id="EmlVfyTitDe" resname="email.verify.title">
         <source>email.verify.title</source>
         <target>E-Mail-Adresse bestätigen</target>
       </trans-unit>
-      <trans-unit id="EmlWlcCtaDe" resname="email.welcome.cta">
+      <trans-unit id="00f58e4c1d" resname="email.welcome.cta">
         <source>email.welcome.cta</source>
-        <target>Loslegen</target>
+        <target>Zur Startseite</target>
       </trans-unit>
-      <trans-unit id="EmlWlcFbAfDe" resname="email.welcome.fallback_after_link">
-        <source>email.welcome.fallback_after_link</source>
-        <target> </target>
-      </trans-unit>
-      <trans-unit id="EmlWlcFbBeDe" resname="email.welcome.fallback_before_link">
-        <source>email.welcome.fallback_before_link</source>
-        <target>Wenn der Button nicht funktioniert, öffnen Sie diesen Link in Ihrem Browser: </target>
-      </trans-unit>
-      <trans-unit id="EmlWlcGreetDe" resname="email.welcome.greeting">
-        <source>email.welcome.greeting</source>
-        <target>Hallo {name},</target>
-      </trans-unit>
-      <trans-unit id="EmlWlcHdgDe" resname="email.welcome.heading">
-        <source>email.welcome.heading</source>
-        <target>Willkommen bei {app}</target>
-      </trans-unit>
-      <trans-unit id="EmlWlcIntroDe" resname="email.welcome.intro">
+      <trans-unit id="7ce3a91bb9" resname="email.welcome.intro">
         <source>email.welcome.intro</source>
-        <target>Ihre Teilnahme am Projekt wurde aktiviert. Sie können jetzt die teilnehmerspezifischen Funktionen von {app} nutzen.</target>
+        <target>Ihre Teilnahme am Projekt ist aktiviert. Sie können jetzt alle Funktionen für Teilnehmende von {app} nutzen.</target>
       </trans-unit>
       <trans-unit id="EmlWlcAnaDDe" resname="email.welcome.next_steps.analysis.description">
         <source>email.welcome.next_steps.analysis.description</source>
@@ -141,9 +93,9 @@
         <source>email.welcome.next_steps.import.title</source>
         <target>Ersten Datensatz importieren</target>
       </trans-unit>
-      <trans-unit id="EmlWlcStepsDe" resname="email.welcome.next_steps_heading">
+      <trans-unit id="2dc07e447f" resname="email.welcome.next_steps_heading">
         <source>email.welcome.next_steps_heading</source>
-        <target>Nützliche nächste Schritte</target>
+        <target>So starten Sie</target>
       </trans-unit>
       <trans-unit id="EmlWlcPreDe" resname="email.welcome.preheader">
         <source>email.welcome.preheader</source>
@@ -375,7 +327,7 @@
       </trans-unit>
       <trans-unit id="Decbd56947" resname="label.settings.notifications.monthly_reminder">
         <source>label.settings.notifications.monthly_reminder</source>
-        <target>Monatliche Erinnerung zur Dateneinreichung</target>
+        <target>Erinnerung an Datenimport</target>
       </trans-unit>
       <trans-unit id="Decf669094" resname="label.settings.profile_details">
         <source>label.settings.profile_details</source>
@@ -499,11 +451,11 @@
       </trans-unit>
       <trans-unit id="usrLblHospitalsEmptyDescDe" resname="label.user.hospitals.empty_description">
         <source>label.user.hospitals.empty_description</source>
-        <target>Klinikzugänge vergibt eine Klinikadministration. Diesem Konto ist noch keine Klinik zugeordnet.</target>
+        <target>Krankenhauszugänge vergeben Administrator:innen. Diesem Konto ist noch kein Krankenhaus zugeordnet.</target>
       </trans-unit>
       <trans-unit id="usrLblHospitalOwnerDe" resname="label.user.hospital.owner">
         <source>label.user.hospital.owner</source>
-        <target>Eigentümer</target>
+        <target>Verantwortlich</target>
       </trans-unit>
       <trans-unit id="usrLblHospitalAccessDe" resname="label.user.hospital.access">
         <source>label.user.hospital.access</source>
@@ -559,7 +511,7 @@
       </trans-unit>
       <trans-unit id="usrLblSelfDe" resname="label.user.self_profile">
         <source>label.user.self_profile</source>
-        <target>Dein Profil</target>
+        <target>Ihr Profil</target>
       </trans-unit>
       <trans-unit id="usrLblMyProfileDe" resname="label.user.my_profile">
         <source>label.user.my_profile</source>
@@ -639,19 +591,19 @@
       </trans-unit>
       <trans-unit id="usrLblActivityHospitalAssociatedDe" resname="label.user.activity.hospital_associated">
         <source>label.user.activity.hospital_associated</source>
-        <target>Mit Klinik verknüpft</target>
+        <target>Mit Krankenhaus verknüpft</target>
       </trans-unit>
       <trans-unit id="usrLblActivityHospitalDisassociatedDe" resname="label.user.activity.hospital_disassociated">
         <source>label.user.activity.hospital_disassociated</source>
-        <target>Verknüpfung mit Klinik beendet</target>
+        <target>Verknüpfung mit Krankenhaus beendet</target>
       </trans-unit>
       <trans-unit id="usrLblActivityHospitalOwnerGrantedDe" resname="label.user.activity.hospital_owner_granted">
         <source>label.user.activity.hospital_owner_granted</source>
-        <target>Als Klinikverantwortliche:r eingesetzt</target>
+        <target>Als verantwortliche Person eingesetzt</target>
       </trans-unit>
       <trans-unit id="usrLblActivityHospitalOwnerRevokedDe" resname="label.user.activity.hospital_owner_revoked">
         <source>label.user.activity.hospital_owner_revoked</source>
-        <target>Klinikverantwortung abgegeben</target>
+        <target>Verantwortung abgegeben</target>
       </trans-unit>
       <trans-unit id="actSentJoinedPlainDe" resname="label.user.activity.sentence.joined.plain">
         <source>label.user.activity.sentence.joined.plain</source>
@@ -695,7 +647,7 @@
       </trans-unit>
       <trans-unit id="actSentHospitalAssociatedPlainDe" resname="label.user.activity.sentence.hospital_associated.plain">
         <source>label.user.activity.sentence.hospital_associated.plain</source>
-        <target>{actor} ist jetzt mit einer Klinik verknüpft.</target>
+        <target>{actor} ist jetzt mit einem Krankenhaus verknüpft.</target>
       </trans-unit>
       <trans-unit id="actSentHospitalDisassociatedObjectDe" resname="label.user.activity.sentence.hospital_disassociated.object">
         <source>label.user.activity.sentence.hospital_disassociated.object</source>
@@ -703,7 +655,7 @@
       </trans-unit>
       <trans-unit id="actSentHospitalDisassociatedPlainDe" resname="label.user.activity.sentence.hospital_disassociated.plain">
         <source>label.user.activity.sentence.hospital_disassociated.plain</source>
-        <target>{actor} ist nicht mehr mit einer Klinik verknüpft.</target>
+        <target>{actor} ist nicht mehr mit einem Krankenhaus verknüpft.</target>
       </trans-unit>
       <trans-unit id="actSentHospitalOwnerGrantedObjectDe" resname="label.user.activity.sentence.hospital_owner_granted.object">
         <source>label.user.activity.sentence.hospital_owner_granted.object</source>
@@ -711,7 +663,7 @@
       </trans-unit>
       <trans-unit id="actSentHospitalOwnerGrantedPlainDe" resname="label.user.activity.sentence.hospital_owner_granted.plain">
         <source>label.user.activity.sentence.hospital_owner_granted.plain</source>
-        <target>{actor} ist jetzt für eine Klinik verantwortlich.</target>
+        <target>{actor} ist jetzt für ein Krankenhaus verantwortlich.</target>
       </trans-unit>
       <trans-unit id="actSentHospitalOwnerRevokedObjectDe" resname="label.user.activity.sentence.hospital_owner_revoked.object">
         <source>label.user.activity.sentence.hospital_owner_revoked.object</source>
@@ -719,7 +671,7 @@
       </trans-unit>
       <trans-unit id="actSentHospitalOwnerRevokedPlainDe" resname="label.user.activity.sentence.hospital_owner_revoked.plain">
         <source>label.user.activity.sentence.hospital_owner_revoked.plain</source>
-        <target>{actor} ist nicht mehr für eine Klinik verantwortlich.</target>
+        <target>{actor} ist nicht mehr für ein Krankenhaus verantwortlich.</target>
       </trans-unit>
       <trans-unit id="DeLL00" resname="label.settings.login_link">
         <source>label.settings.login_link</source>
@@ -841,37 +793,25 @@
         <source>label.login_link.not_you</source>
         <target>Nicht Sie? Zurück zur Anmeldung</target>
       </trans-unit>
-      <trans-unit id="DeLL20" resname="email.login_link.title">
+      <trans-unit id="d58ce8a0ee" resname="email.login_link.title">
         <source>email.login_link.title</source>
-        <target>Ihr Anmelde-Link</target>
+        <target>Ihr Anmeldelink</target>
       </trans-unit>
       <trans-unit id="DeLL21" resname="email.login_link.preheader">
         <source>email.login_link.preheader</source>
         <target>Mit diesem Link melden Sie sich einmal an.</target>
       </trans-unit>
-      <trans-unit id="DeLL22" resname="email.login_link.heading">
-        <source>email.login_link.heading</source>
-        <target>Ihr Anmelde-Link</target>
-      </trans-unit>
-      <trans-unit id="DeLL23" resname="email.login_link.intro">
+      <trans-unit id="1053c54d47" resname="email.login_link.intro">
         <source>email.login_link.intro</source>
-        <target>Sie haben einen Link zur Anmeldung bei {app} angefordert. Melden Sie sich über den Button unten an.</target>
+        <target>Sie haben einen Link angefordert, mit dem Sie sich ohne Passwort bei {app} anmelden können.</target>
       </trans-unit>
-      <trans-unit id="DeLL24" resname="email.login_link.expiry">
+      <trans-unit id="cd59a33ac4" resname="email.login_link.expiry">
         <source>email.login_link.expiry</source>
-        <target>Der Link ist {minutes} Minuten gültig und funktioniert einmal.</target>
+        <target>Der Link ist {minutes} Minuten gültig und funktioniert nur einmal.</target>
       </trans-unit>
-      <trans-unit id="DeLL25" resname="email.login_link.cta">
+      <trans-unit id="95248138b3" resname="email.login_link.cta">
         <source>email.login_link.cta</source>
-        <target>Anmelden</target>
-      </trans-unit>
-      <trans-unit id="DeLL26" resname="email.login_link.fallback_before_link">
-        <source>email.login_link.fallback_before_link</source>
-        <target>Probleme mit dem Button? Kopieren Sie diese URL in Ihren Browser: </target>
-      </trans-unit>
-      <trans-unit id="DeLL27" resname="email.login_link.fallback_after_link">
-        <source>email.login_link.fallback_after_link</source>
-        <target> Wenn Sie diesen Link nicht angefordert haben, können Sie diese E-Mail ignorieren.</target>
+        <target>Jetzt anmelden</target>
       </trans-unit>
       <trans-unit id="DeLL28" resname="text.login_link.confirm_question">
         <source>text.login_link.confirm_question</source>
@@ -1064,6 +1004,630 @@
       <trans-unit id="termsAcceptAuthority1De" resname="help.terms.upload_authority">
         <source>help.terms.upload_authority</source>
         <target>Andernfalls bestätigen Sie es vor Ihrem nächsten Upload erneut.</target>
+      </trans-unit>
+      <trans-unit id="DeRA01" resname="email.registration_attempt.title">
+        <source>email.registration_attempt.title</source>
+        <target>Registrierungsversuch mit Ihrer E-Mail-Adresse</target>
+      </trans-unit>
+      <trans-unit id="DeRA02" resname="email.registration_attempt.preheader">
+        <source>email.registration_attempt.preheader</source>
+        <target>Sie haben bereits ein Konto. Es wurde nichts geändert.</target>
+      </trans-unit>
+      <trans-unit id="DeRA03" resname="email.registration_attempt.heading">
+        <source>email.registration_attempt.heading</source>
+        <target>Sie haben bereits ein Konto</target>
+      </trans-unit>
+      <trans-unit id="15d3c93398" resname="email.registration_attempt.intro">
+        <source>email.registration_attempt.intro</source>
+        <target>jemand hat versucht, sich mit dieser E-Mail-Adresse bei {app} zu registrieren. Mit dieser Adresse gibt es bereits ein Konto:</target>
+      </trans-unit>
+      <trans-unit id="1f25db10d0" resname="email.registration_attempt.existing_account">
+        <source>email.registration_attempt.existing_account</source>
+        <target>Falls Sie das waren, melden Sie sich einfach mit diesem Konto an. Wenn Sie Ihr Passwort nicht mehr kennen, setzen Sie es zurück.</target>
+      </trans-unit>
+      <trans-unit id="1f11601195" resname="email.registration_attempt.not_you">
+        <source>email.registration_attempt.not_you</source>
+        <target>Falls Sie es nicht waren, können Sie diese E-Mail ignorieren. Ihr Konto wurde nicht geändert, und es wurde kein neues Konto angelegt.</target>
+      </trans-unit>
+      <trans-unit id="DeRA07" resname="email.registration_attempt.cta">
+        <source>email.registration_attempt.cta</source>
+        <target>Passwort zurücksetzen</target>
+      </trans-unit>
+      <trans-unit id="bd274d6dda" resname="email.verify.not_you">
+        <source>email.verify.not_you</source>
+        <target>Wenn Sie das nicht veranlasst haben, können Sie diese E-Mail ignorieren.</target>
+      </trans-unit>
+      <trans-unit id="31f49d68a9" resname="email.reset_password.not_you">
+        <source>email.reset_password.not_you</source>
+        <target>Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren. Ihr Passwort bleibt unverändert.</target>
+      </trans-unit>
+      <trans-unit id="d37ec4d778" resname="email.login_link.not_you">
+        <source>email.login_link.not_you</source>
+        <target>Wenn Sie den Link nicht angefordert haben, können Sie diese E-Mail ignorieren.</target>
+      </trans-unit>
+      <trans-unit id="8605a5efc7" resname="email.registration_attempt.username_label">
+        <source>email.registration_attempt.username_label</source>
+        <target>Ihr Benutzername</target>
+      </trans-unit>
+      <trans-unit id="d36ddcd917" resname="email.registration_attempt.login">
+        <source>email.registration_attempt.login</source>
+        <target>Zur Anmeldung</target>
+      </trans-unit>
+      <trans-unit id="d6f1a34a68" resname="email.footer.reason.verify">
+        <source>email.footer.reason.verify</source>
+        <target>Dies ist eine automatische Nachricht von {app}, weil diese E-Mail-Adresse für ein Konto angegeben wurde.</target>
+      </trans-unit>
+      <trans-unit id="c94f34a07e" resname="email.footer.reason.reset_password">
+        <source>email.footer.reason.reset_password</source>
+        <target>Dies ist eine automatische Nachricht von {app}, weil für Ihr Konto ein neues Passwort angefordert wurde.</target>
+      </trans-unit>
+      <trans-unit id="72a4b81d4f" resname="email.footer.reason.login_link">
+        <source>email.footer.reason.login_link</source>
+        <target>Dies ist eine automatische Nachricht von {app}, weil für Ihr Konto ein Anmeldelink angefordert wurde.</target>
+      </trans-unit>
+      <trans-unit id="14294ab93a" resname="email.footer.reason.registration_attempt">
+        <source>email.footer.reason.registration_attempt</source>
+        <target>Dies ist eine automatische Nachricht von {app}, weil versucht wurde, mit dieser E-Mail-Adresse ein Konto anzulegen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountRemoval01De" resname="account_removal.refused.last_administrator">
+        <source>account_removal.refused.last_administrator</source>
+        <target>Das letzte Administratorkonto kann nicht entfernt werden. Machen Sie zuerst ein anderes Konto zum Administrator.</target>
+      </trans-unit>
+      <trans-unit id="userAccountRemoval02De" resname="account_removal.refused.hospital_owner">
+        <source>account_removal.refused.hospital_owner</source>
+        <target>Das Konto ist Inhaber eines Krankenhauses. Übertragen Sie zuerst die Inhaberschaft und entfernen Sie dann das Konto.</target>
+      </trans-unit>
+      <trans-unit id="userDeletedUser01De" resname="user.deleted_user">
+        <source>user.deleted_user</source>
+        <target>Gelöschter Benutzer</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion01De" resname="account_deletion.title">
+        <source>account_deletion.title</source>
+        <target>Konto löschen</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion02De" resname="account_deletion.section.text">
+        <source>account_deletion.section.text</source>
+        <target>Entfernen Sie Ihr Konto und Ihre personenbezogenen Daten von dieser Plattform. Das lässt sich nicht rückgängig machen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion03De" resname="account_deletion.section.action">
+        <source>account_deletion.section.action</source>
+        <target>Konto löschen</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion06De" resname="account_deletion.removed.title">
+        <source>account_deletion.removed.title</source>
+        <target>Was entfernt wird</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion07De" resname="account_deletion.removed.identity">
+        <source>account_deletion.removed.identity</source>
+        <target>Ihr Benutzername, Ihre E-Mail-Adresse und Ihr Anzeigename.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion08De" resname="account_deletion.removed.sign_in">
+        <source>account_deletion.removed.sign_in</source>
+        <target>Ihr Passwort, Anmeldelinks, die Zwei-Faktor-Authentifizierung und alle Sitzungen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion09De" resname="account_deletion.removed.state">
+        <source>account_deletion.removed.state</source>
+        <target>Ihre Einstellungen, Benachrichtigungen, Favoriten, gespeicherten Ansichten und andere persönliche Einstellungen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion10De" resname="account_deletion.removed.requests">
+        <source>account_deletion.removed.requests</source>
+        <target>Offene Anträge: Datenauszugsanträge werden zurückgezogen, offene Zuordnungsanfragen an Krankenhäuser gelöscht, erteilte Krankenhauszugriffe beendet.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion11De" resname="account_deletion.kept.title">
+        <source>account_deletion.kept.title</source>
+        <target>Was bleibt</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion12De" resname="account_deletion.kept.hospital_data">
+        <source>account_deletion.kept.hospital_data</source>
+        <target>Daten, die Sie für ein Krankenhaus hochgeladen oder bearbeitet haben, etwa Importe. Sie gehören dem Krankenhaus.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion13De" resname="account_deletion.kept.contributions">
+        <source>account_deletion.kept.contributions</source>
+        <target>Kommentare, Beiträge und entschiedene Anträge. Sie zeigen „Gelöschter Benutzer“ statt Ihres Namens.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion14De" resname="account_deletion.kept.audit">
+        <source>account_deletion.kept.audit</source>
+        <target>Das Audit-Log der Plattform, ohne Ihren Namen, Ihre E-Mail-Adresse oder Verbindungsdaten.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion15De" resname="account_deletion.field.code">
+        <source>account_deletion.field.code</source>
+        <target>Zwei-Faktor-Code</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion16De" resname="account_deletion.field.code_help">
+        <source>account_deletion.field.code_help</source>
+        <target>Ein Code aus Ihrer Authenticator-App oder einer Ihrer Backup-Codes.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion17De" resname="account_deletion.field.confirm_username">
+        <source>account_deletion.field.confirm_username</source>
+        <target>Geben Sie zur Bestätigung Ihren Benutzernamen {username} ein</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion18De" resname="account_deletion.submit">
+        <source>account_deletion.submit</source>
+        <target>Mein Konto löschen</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion19De" resname="account_deletion.error.password">
+        <source>account_deletion.error.password</source>
+        <target>Das Passwort ist nicht korrekt.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion20De" resname="account_deletion.error.code">
+        <source>account_deletion.error.code</source>
+        <target>Der Code ist nicht korrekt.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion21De" resname="account_deletion.error.username">
+        <source>account_deletion.error.username</source>
+        <target>Der Benutzername stimmt nicht überein.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion22De" resname="account_deletion.error.too_many_attempts">
+        <source>account_deletion.error.too_many_attempts</source>
+        <target>Zu viele Versuche. Bitte versuchen Sie es in 15 Minuten erneut.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion23De" resname="account_deletion.refused.hospital_owner">
+        <source>account_deletion.refused.hospital_owner</source>
+        <target>Sie sind verantwortliche Person eines Krankenhauses. Ein anderes Konto muss diese Rolle übernehmen, bevor Sie Ihr Konto löschen können. Bitte wenden Sie sich an einen Administrator.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion24De" resname="account_deletion.refused.last_administrator">
+        <source>account_deletion.refused.last_administrator</source>
+        <target>Sie sind der letzte Administrator. Machen Sie zuerst ein anderes Konto zum Administrator, bevor Sie Ihr Konto löschen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion25De" resname="flash.settings.account_deletion.done">
+        <source>flash.settings.account_deletion.done</source>
+        <target>Ihr Konto wurde gelöscht.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion26De" resname="flash.settings.account_deletion.failed">
+        <source>flash.settings.account_deletion.failed</source>
+        <target>Ihr Konto konnte nicht gelöscht werden. Es wurde nichts geändert. Bitte versuchen Sie es später erneut oder wenden Sie sich an einen Administrator.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion27De" resname="account_deletion.intro">
+        <source>account_deletion.intro</source>
+        <target>Hier entfernen Sie Ihr Konto und Ihre personenbezogenen Daten von dieser Plattform. Die Löschung wirkt sofort.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion28De" resname="account_deletion.safety.title">
+        <source>account_deletion.safety.title</source>
+        <target>Bitte bestätigen</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion29De" resname="account_deletion.safety.text">
+        <source>account_deletion.safety.text</source>
+        <target>Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Geben Sie zur Sicherheit zuerst Ihren Benutzernamen und dann Ihr aktuelles Passwort ein.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion30De" resname="account_deletion.modal.title">
+        <source>account_deletion.modal.title</source>
+        <target>Konto löschen?</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion31De" resname="account_deletion.modal.text">
+        <source>account_deletion.modal.text</source>
+        <target>Ihr Konto wird sofort entfernt und Sie werden abgemeldet. Niemand kann es wiederherstellen. Das lässt sich nicht rückgängig machen.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData01De" resname="personal_data.title">
+        <source>personal_data.title</source>
+        <target>Datenschutz</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData02De" resname="personal_data.section">
+        <source>personal_data.section</source>
+        <target>Sehen Sie, welche personenbezogenen Daten die Plattform über Sie speichert, und laden Sie sie herunter.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData03De" resname="personal_data.intro">
+        <source>personal_data.intro</source>
+        <target>Was die Plattform über Ihr Konto speichert, wozu, und was beim Löschen Ihres Kontos damit geschieht.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData04De" resname="personal_data.download">
+        <source>personal_data.download</source>
+        <target>Übersicht als JSON</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData05De" resname="personal_data.none">
+        <source>personal_data.none</source>
+        <target>keine</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData06De" resname="personal_data.yes">
+        <source>personal_data.yes</source>
+        <target>ja</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData07De" resname="personal_data.no">
+        <source>personal_data.no</source>
+        <target>nein</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData09De" resname="personal_data.on_removal">
+        <source>personal_data.on_removal</source>
+        <target>Wenn Sie Ihr Konto löschen:</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData10De" resname="personal_data.outro">
+        <source>personal_data.outro</source>
+        <target>Passwörter, Zwei-Faktor-Schlüssel und Backup-Codes werden nur geschützt gespeichert und nie angezeigt oder exportiert. Logs und Backups halten Daten bis zu 90 Tage.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData11De" resname="personal_data.treatment.replaced">
+        <source>personal_data.treatment.replaced</source>
+        <target>Wird durch Platzhalter ersetzt</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData12De" resname="personal_data.treatment.removed">
+        <source>personal_data.treatment.removed</source>
+        <target>Wird mit dem Konto gelöscht</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData13De" resname="personal_data.treatment.kept">
+        <source>personal_data.treatment.kept</source>
+        <target>Bleibt ohne Ihren Namen</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData14De" resname="personal_data.category.account.title">
+        <source>personal_data.category.account.title</source>
+        <target>Konto und Profil</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData15De" resname="personal_data.category.account.purpose">
+        <source>personal_data.category.account.purpose</source>
+        <target>Um Sie zu erkennen, anzumelden, Ihnen zu schreiben und anderen angemeldeten Personen Ihren Namen zu zeigen.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData16De" resname="personal_data.category.account.removal">
+        <source>personal_data.category.account.removal</source>
+        <target>Benutzername und E-Mail-Adresse werden durch einen Platzhalter ersetzt, Anzeigename und Sprache gelöscht. Die Kontonummer bleibt, damit Ihre Datensätze unten ihren Bezug behalten.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData17De" resname="personal_data.category.sign_in.title">
+        <source>personal_data.category.sign_in.title</source>
+        <target>Anmeldung und Sicherheit</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData18De" resname="personal_data.category.sign_in.purpose">
+        <source>personal_data.category.sign_in.purpose</source>
+        <target>Um Sie sicher anzumelden: Passwort, Anmeldelink, Zwei-Faktor-Authentifizierung und Anfragen zum Zurücksetzen des Passworts.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData19De" resname="personal_data.category.sign_in.removal">
+        <source>personal_data.category.sign_in.removal</source>
+        <target>Wird gelöscht. Alle Sitzungen und Links enden.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData20De" resname="personal_data.category.access.title">
+        <source>personal_data.category.access.title</source>
+        <target>Rollen und Krankenhauszugriffe</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData21De" resname="personal_data.category.access.purpose">
+        <source>personal_data.category.access.purpose</source>
+        <target>Um festzulegen, was Sie sehen und tun dürfen, und für welche Krankenhäuser.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData22De" resname="personal_data.category.access.removal">
+        <source>personal_data.category.access.removal</source>
+        <target>Rollen und Zugriffe enden. Offene Zuordnungsanfragen werden gelöscht, entschiedene bleiben. Als verantwortliche Person eines Krankenhauses geben Sie die Rolle zuerst ab.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData23De" resname="personal_data.category.consents.title">
+        <source>personal_data.category.consents.title</source>
+        <target>Einwilligungen</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData24De" resname="personal_data.category.consents.purpose">
+        <source>personal_data.category.consents.purpose</source>
+        <target>Um nachzuweisen, wozu Sie zugestimmt haben: Nutzungsbedingungen, Upload-Berechtigung für ein Krankenhaus und Cookie-Einstellungen.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData25De" resname="personal_data.category.consents.removal">
+        <source>personal_data.category.consents.removal</source>
+        <target>Wird gelöscht, außer der Bestätigung der Upload-Berechtigung: Sie bleibt ohne Ihren Namen als Nachweis für die Uploads des Krankenhauses.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData26De" resname="personal_data.category.settings.title">
+        <source>personal_data.category.settings.title</source>
+        <target>Einstellungen und persönlicher Stand</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData27De" resname="personal_data.category.settings.purpose">
+        <source>personal_data.category.settings.purpose</source>
+        <target>Um die Plattform so zu halten, wie Sie sie eingerichtet haben: Benachrichtigungen, Tabelleneinstellungen, gespeicherte Ansichten und Favoriten, Einstiegsschritte, Reaktionen und Hilfe-Bewertungen. Geöffnete Einträge der Karte „Neu für Sie“ zeigen, welche neuen Funktionen genutzt werden.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData28De" resname="personal_data.category.settings.removal">
+        <source>personal_data.category.settings.removal</source>
+        <target>Wird gelöscht.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData29De" resname="personal_data.category.contributions.title">
+        <source>personal_data.category.contributions.title</source>
+        <target>Ihre Beiträge</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData30De" resname="personal_data.category.contributions.purpose">
+        <source>personal_data.category.contributions.purpose</source>
+        <target>Was Sie für das Projekt erstellt haben: Importe, Beiträge, Kommentare, Medien, Feedback und Datenauszugsanträge.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData31De" resname="personal_data.category.contributions.removal">
+        <source>personal_data.category.contributions.removal</source>
+        <target>Bleiben, weil sie dem Krankenhaus oder der Diskussion gehören; sie zeigen „Gelöschter Benutzer“ statt Ihres Namens. Offene Datenauszugsanträge werden zurückgezogen.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData32De" resname="personal_data.category.decisions.title">
+        <source>personal_data.category.decisions.title</source>
+        <target>Entscheidungen und Datenpflege</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData33De" resname="personal_data.category.decisions.purpose">
+        <source>personal_data.category.decisions.purpose</source>
+        <target>Wer etwas entschieden oder geändert hat: Zugriffsfreigaben, Prüfungen, Zuordnungen, Stammdaten und Entscheidungen des Boards.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData34De" resname="personal_data.category.decisions.removal">
+        <source>personal_data.category.decisions.removal</source>
+        <target>Bleiben, damit Entscheidungen nachvollziehbar bleiben; sie zeigen „Gelöschter Benutzer“ statt Ihres Namens.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData35De" resname="personal_data.category.audit.title">
+        <source>personal_data.category.audit.title</source>
+        <target>Audit-Log</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData36De" resname="personal_data.category.audit.purpose">
+        <source>personal_data.category.audit.purpose</source>
+        <target>Änderungen, die Sie vorgenommen haben, zur Nachvollziehbarkeit und wissenschaftlichen Integrität. IP-Adresse und Browser werden nach 90 Tagen aus jedem Eintrag entfernt. Nur Administratoren können es lesen.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData37De" resname="personal_data.category.audit.removal">
+        <source>personal_data.category.audit.removal</source>
+        <target>Bleibt nur mit Ihrer Kontonummer; Name, E-Mail-Adresse, IP-Adresse und Browser werden daraus entfernt.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData38De" resname="personal_data.value.account_number">
+        <source>personal_data.value.account_number</source>
+        <target>Kontonummer</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData39De" resname="personal_data.value.username">
+        <source>personal_data.value.username</source>
+        <target>Benutzername</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData40De" resname="personal_data.value.email">
+        <source>personal_data.value.email</source>
+        <target>E-Mail-Adresse</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData41De" resname="personal_data.value.display_name">
+        <source>personal_data.value.display_name</source>
+        <target>Anzeigename</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData42De" resname="personal_data.value.locale">
+        <source>personal_data.value.locale</source>
+        <target>Sprache</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData43De" resname="personal_data.value.verified">
+        <source>personal_data.value.verified</source>
+        <target>E-Mail-Adresse bestätigt</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData44De" resname="personal_data.value.registered_at">
+        <source>personal_data.value.registered_at</source>
+        <target>Registriert</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData45De" resname="personal_data.value.login_link">
+        <source>personal_data.value.login_link</source>
+        <target>Anmeldelink eingeschaltet</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData46De" resname="personal_data.value.two_factor">
+        <source>personal_data.value.two_factor</source>
+        <target>Zwei-Faktor-Authentifizierung</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData47De" resname="personal_data.value.two_factor_since">
+        <source>personal_data.value.two_factor_since</source>
+        <target>Zwei-Faktor-Authentifizierung seit</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData48De" resname="personal_data.value.backup_codes_left">
+        <source>personal_data.value.backup_codes_left</source>
+        <target>Verbleibende Backup-Codes</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData49De" resname="personal_data.value.roles">
+        <source>personal_data.value.roles</source>
+        <target>Rollen</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData50De" resname="personal_data.value.responsible_for">
+        <source>personal_data.value.responsible_for</source>
+        <target>Verantwortliche Person für</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData51De" resname="personal_data.value.hospital_access">
+        <source>personal_data.value.hospital_access</source>
+        <target>Krankenhauszugriffe</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData52De" resname="personal_data.value.encounter_access">
+        <source>personal_data.value.encounter_access</source>
+        <target>Zugriff auf die Datenaufbereitung</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData53De" resname="personal_data.value.terms">
+        <source>personal_data.value.terms</source>
+        <target>Zugestimmt</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData54De" resname="personal_data.value.monthly_reminder">
+        <source>personal_data.value.monthly_reminder</source>
+        <target>Monatliche Upload-Erinnerung</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData55De" resname="personal_data.terms.terms">
+        <source>personal_data.terms.terms</source>
+        <target>Nutzungsbedingungen, Version {version}, am {date}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData56De" resname="personal_data.terms.upload_authority">
+        <source>personal_data.terms.upload_authority</source>
+        <target>Upload-Berechtigung für {hospital}, Version {version}, am {date}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData57De" resname="personal_data.locale.en">
+        <source>personal_data.locale.en</source>
+        <target>Englisch</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData58De" resname="personal_data.locale.de">
+        <source>personal_data.locale.de</source>
+        <target>Deutsch</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData59De" resname="personal_data.role.ROLE_USER">
+        <source>personal_data.role.ROLE_USER</source>
+        <target>Benutzer</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData60De" resname="personal_data.role.ROLE_PARTICIPANT">
+        <source>personal_data.role.ROLE_PARTICIPANT</source>
+        <target>Teilnehmende Person</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData61De" resname="personal_data.role.ROLE_BOARD_MEMBER">
+        <source>personal_data.role.ROLE_BOARD_MEMBER</source>
+        <target>Board-Mitglied</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData62De" resname="personal_data.role.ROLE_ADMIN">
+        <source>personal_data.role.ROLE_ADMIN</source>
+        <target>Administrator</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData63De" resname="personal_data.role.ROLE_REVIEW_INDICATIONS">
+        <source>personal_data.role.ROLE_REVIEW_INDICATIONS</source>
+        <target>Indikationsprüfung</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData64De" resname="personal_data.role.ROLE_ENCOUNTER_BETA">
+        <source>personal_data.role.ROLE_ENCOUNTER_BETA</source>
+        <target>Datenaufbereitung (Beta)</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData65De" resname="personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER">
+        <source>personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER</source>
+        <target>Prüfung des Behandlungskatalogs</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataLocaleAutoDe" resname="personal_data.locale.automatic">
+        <source>personal_data.locale.automatic</source>
+        <target>automatisch (aus Ihrem Browser)</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType01De" resname="personal_data.records_none">
+        <source>personal_data.records_none</source>
+        <target>Hier verweisen keine Datensätze der Plattform auf Ihr Konto.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType02De" resname="personal_data.records_intro">
+        <source>personal_data.records_intro</source>
+        <target>Datensätze der Plattform, die auf Ihr Konto verweisen:</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType03De" resname="personal_data.download_note">
+        <source>personal_data.download_note</source>
+        <target>„Übersicht als JSON“ enthält diese Seite. „Ihre Texte als JSON“ ist eine Kopie der Texte, die Sie geschrieben haben: Blogkommentare, Kommentare zu Datenauszugsanträgen, Feedback und Zuordnungsanfragen an Krankenhäuser.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType04De" resname="personal_data.type.password_resets">
+        <source>personal_data.type.password_resets</source>
+        <target>{count, plural, one {# offene Passwort-Zurücksetzung} other {# offene Passwort-Zurücksetzungen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType05De" resname="personal_data.type.responsible_hospitals">
+        <source>personal_data.type.responsible_hospitals</source>
+        <target>{count, plural, one {# Krankenhaus, für das Sie verantwortlich sind} other {# Krankenhäuser, für die Sie verantwortlich sind}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType06De" resname="personal_data.type.hospital_access">
+        <source>personal_data.type.hospital_access</source>
+        <target>{count, plural, one {# Krankenhauszugriff} other {# Krankenhauszugriffe}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType07De" resname="personal_data.type.encounter_access">
+        <source>personal_data.type.encounter_access</source>
+        <target>{count, plural, one {# Zugriff auf die Datenaufbereitung} other {# Zugriffe auf die Datenaufbereitung}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType08De" resname="personal_data.type.assignment_requests">
+        <source>personal_data.type.assignment_requests</source>
+        <target>{count, plural, one {# Zuordnungsanfrage} other {# Zuordnungsanfragen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType09De" resname="personal_data.type.terms">
+        <source>personal_data.type.terms</source>
+        <target>{count, plural, one {# angenommene Fassung von Bedingungen} other {# angenommene Fassungen von Bedingungen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType10De" resname="personal_data.type.cookie_consents">
+        <source>personal_data.type.cookie_consents</source>
+        <target>{count, plural, one {# Cookie-Einstellung} other {# Cookie-Einstellungen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType11De" resname="personal_data.type.notifications">
+        <source>personal_data.type.notifications</source>
+        <target>{count, plural, one {# Benachrichtigungseintrag} other {# Benachrichtigungseinträge}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType12De" resname="personal_data.type.notification_settings">
+        <source>personal_data.type.notification_settings</source>
+        <target>{count, plural, one {# Benachrichtigungseinstellung} other {# Benachrichtigungseinstellungen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType13De" resname="personal_data.type.table_settings">
+        <source>personal_data.type.table_settings</source>
+        <target>{count, plural, one {# Tabelleneinstellung} other {# Tabelleneinstellungen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType14De" resname="personal_data.type.saved_views">
+        <source>personal_data.type.saved_views</source>
+        <target>{count, plural, one {# gespeicherte Ansicht} other {# gespeicherte Ansichten}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType15De" resname="personal_data.type.favourites">
+        <source>personal_data.type.favourites</source>
+        <target>{count, plural, one {# Favorit} other {# Favoriten}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType16De" resname="personal_data.type.onboarding">
+        <source>personal_data.type.onboarding</source>
+        <target>{count, plural, one {# Einstiegsschritt} other {# Einstiegsschritte}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataTypeWhatsNewItemsDe" resname="personal_data.type.whats_new_items">
+        <source>personal_data.type.whats_new_items</source>
+        <target>{count, plural, one {# geöffneter Eintrag der Karte „Neu für Sie“} other {# geöffnete Einträge der Karte „Neu für Sie“}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType17De" resname="personal_data.type.activity">
+        <source>personal_data.type.activity</source>
+        <target>{count, plural, one {# Aktivitätseintrag} other {# Aktivitätseinträge}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType18De" resname="personal_data.type.reactions">
+        <source>personal_data.type.reactions</source>
+        <target>{count, plural, one {# Reaktion} other {# Reaktionen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType19De" resname="personal_data.type.help_votes">
+        <source>personal_data.type.help_votes</source>
+        <target>{count, plural, one {# Hilfe-Bewertung} other {# Hilfe-Bewertungen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType20De" resname="personal_data.type.imports">
+        <source>personal_data.type.imports</source>
+        <target>{count, plural, one {# Import} other {# Importe}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType21De" resname="personal_data.type.import_runs">
+        <source>personal_data.type.import_runs</source>
+        <target>{count, plural, one {# von Ihnen gestarteter Importlauf} other {# von Ihnen gestartete Importläufe}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType22De" resname="personal_data.type.posts">
+        <source>personal_data.type.posts</source>
+        <target>{count, plural, one {# Blogbeitrag} other {# Blogbeiträge}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType23De" resname="personal_data.type.blog_comments">
+        <source>personal_data.type.blog_comments</source>
+        <target>{count, plural, one {# Blogkommentar} other {# Blogkommentare}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType24De" resname="personal_data.type.media">
+        <source>personal_data.type.media</source>
+        <target>{count, plural, one {# Mediendatei} other {# Mediendateien}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType25De" resname="personal_data.type.feedback">
+        <source>personal_data.type.feedback</source>
+        <target>{count, plural, one {# Feedback-Nachricht} other {# Feedback-Nachrichten}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType26De" resname="personal_data.type.data_requests">
+        <source>personal_data.type.data_requests</source>
+        <target>{count, plural, one {# Datenauszugsantrag oder -fassung} other {# Datenauszugsanträge und -fassungen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType27De" resname="personal_data.type.data_request_comments">
+        <source>personal_data.type.data_request_comments</source>
+        <target>{count, plural, one {# Kommentar zu einem Datenauszugsantrag} other {# Kommentare zu Datenauszugsanträgen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType28De" resname="personal_data.type.export_downloads">
+        <source>personal_data.type.export_downloads</source>
+        <target>{count, plural, one {# Download eines Datenauszugs} other {# Downloads von Datenauszügen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType29De" resname="personal_data.type.saved_view_changes">
+        <source>personal_data.type.saved_view_changes</source>
+        <target>{count, plural, one {# von Ihnen geänderte Ansicht anderer} other {# von Ihnen geänderte Ansichten anderer}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType30De" resname="personal_data.type.hospital_changes">
+        <source>personal_data.type.hospital_changes</source>
+        <target>{count, plural, one {# von Ihnen angelegtes oder geändertes Krankenhaus} other {# von Ihnen angelegte oder geänderte Krankenhäuser}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType31De" resname="personal_data.type.access_grants_given">
+        <source>personal_data.type.access_grants_given</source>
+        <target>{count, plural, one {# von Ihnen erteilter oder geänderter Zugriff} other {# von Ihnen erteilte oder geänderte Zugriffe}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType32De" resname="personal_data.type.assignment_decisions">
+        <source>personal_data.type.assignment_decisions</source>
+        <target>{count, plural, one {# von Ihnen entschiedene oder abgegebene Zuordnungsanfrage} other {# von Ihnen entschiedene oder abgegebene Zuordnungsanfragen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType33De" resname="personal_data.type.feedback_handling">
+        <source>personal_data.type.feedback_handling</source>
+        <target>{count, plural, one {# von Ihnen eingeordnetes oder beantwortetes Feedback} other {# von Ihnen eingeordnete oder beantwortete Feedbacks}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType34De" resname="personal_data.type.board_decisions">
+        <source>personal_data.type.board_decisions</source>
+        <target>{count, plural, one {# Board-Schritt zu einem Datenauszugsantrag} other {# Board-Schritte zu Datenauszugsanträgen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType35De" resname="personal_data.type.encounter_decisions">
+        <source>personal_data.type.encounter_decisions</source>
+        <target>{count, plural, one {# Entscheidung in der Datenaufbereitung} other {# Entscheidungen in der Datenaufbereitung}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType36De" resname="personal_data.type.indication_reviews">
+        <source>personal_data.type.indication_reviews</source>
+        <target>{count, plural, one {# Indikationsprüfung} other {# Indikationsprüfungen}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType37De" resname="personal_data.type.master_data">
+        <source>personal_data.type.master_data</source>
+        <target>{count, plural, one {# von Ihnen angelegter oder geänderter Stammdateneintrag} other {# von Ihnen angelegte oder geänderte Stammdateneinträge}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType38De" resname="personal_data.type.blog_settings">
+        <source>personal_data.type.blog_settings</source>
+        <target>{count, plural, one {# Blogkategorie oder -schlagwort} other {# Blogkategorien und -schlagwörter}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType39De" resname="personal_data.type.generation_runs">
+        <source>personal_data.type.generation_runs</source>
+        <target>{count, plural, one {# Lauf für synthetische Daten} other {# Läufe für synthetische Daten}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType40De" resname="personal_data.type.audit_entries">
+        <source>personal_data.type.audit_entries</source>
+        <target>{count, plural, one {# Audit-Eintrag} other {# Audit-Einträge}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataTextsDe" resname="personal_data.download_texts">
+        <source>personal_data.download_texts</source>
+        <target>Ihre Texte als JSON</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataTypeHdrDe" resname="personal_data.type.hospital_data_removals">
+        <source>personal_data.type.hospital_data_removals</source>
+        <target>{count, plural, one {# von Ihnen gestartete Löschung von Krankenhausdaten} other {# von Ihnen gestartete Löschungen von Krankenhausdaten}}</target>
       </trans-unit>
     </body>
   </file>

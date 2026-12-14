@@ -10,6 +10,7 @@ use App\Research\Application\Export\QueryViolation;
 use App\Research\Domain\Enum\QueryKind;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DbalException;
+use Doctrine\DBAL\Exception\DriverException;
 
 /**
  * Checks an export query before it can be released (ADR 045): the text first, then EXPLAIN (VERBOSE, FORMAT JSON) and
@@ -20,6 +21,8 @@ use Doctrine\DBAL\Exception as DbalException;
 final readonly class QueryGuard implements QueryCheckerInterface
 {
     private const int TIMEOUT_SECONDS = 10;
+
+    private const string INSUFFICIENT_PRIVILEGE = '42501';
 
     public function __construct(
         private ExportConnection $exportConnection,
@@ -44,8 +47,9 @@ final readonly class QueryGuard implements QueryCheckerInterface
 
         $sql = PlanInspector::normalize($sql);
         try {
-            if ($this->exportConnection->refusesWriting($connection)) {
-                return [new QueryViolation(QueryViolation::CONNECTION_WRITABLE)];
+            $refusal = $this->exportConnection->refusal($connection);
+            if (null !== $refusal) {
+                return [new QueryViolation($refusal)];
             }
 
             return ExportConnection::readOnly($connection, self::TIMEOUT_SECONDS, static function (Connection $connection) use ($sql, $kind): array {
@@ -62,7 +66,13 @@ final readonly class QueryGuard implements QueryCheckerInterface
                 return PlanInspector::inspectPlan($plan, $columns, $kind);
             });
         } catch (DbalException $exception) {
-            return [new QueryViolation(QueryViolation::SQL_ERROR, ['message' => $this->message($exception)])];
+            $parameters = ['message' => $this->message($exception)];
+            // insufficient_privilege: the column privileges of the export role refuse a table or column (#1636).
+            if ($exception instanceof DriverException && self::INSUFFICIENT_PRIVILEGE === $exception->getSQLState()) {
+                return [new QueryViolation(QueryViolation::COLUMN_NOT_GRANTED, $parameters)];
+            }
+
+            return [new QueryViolation(QueryViolation::SQL_ERROR, $parameters)];
         }
     }
 

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Integration\Twig\Components;
 
-use App\Shared\UI\Twig\Components\FilterDrawer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 
+/**
+ * Covered at unit level: which query keys are preserved
+ * (Unit\Twig\Components\FilterDrawerTest::testPreserveQueryCopiesRemainingKeysAndDropsPaginationAndOmitted).
+ * Here only that the form renders them as hidden fields.
+ */
 final class FilterDrawerComponentTest extends KernelTestCase
 {
     use InteractsWithTwigComponents;
@@ -102,19 +106,6 @@ final class FilterDrawerComponentTest extends KernelTestCase
         ]));
 
         try {
-            $component = $this->mountTwigComponent('FilterDrawer', [
-                'id' => 'statistics-filters-drawer',
-                'formId' => 'statistics-filter-form',
-                'formAction' => '/statistics/top-lists/top_diagnoses',
-                'preserveQuery' => true,
-                'omitQueryKeys' => ['gender'],
-            ]);
-            self::assertInstanceOf(FilterDrawer::class, $component);
-            self::assertSame([
-                'scope' => 'public',
-                'period' => 'last_12_months',
-            ], $component->getPreservedQueryFields());
-
             $rendered = $this->renderTwigComponent('FilterDrawer', [
                 'id' => 'statistics-filters-drawer',
                 'formId' => 'statistics-filter-form',

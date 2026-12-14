@@ -1,0 +1,6 @@
+{# Utility statistics header actions (#954): print, then help last; after the secondary actions, below a divider in the "More" menu. #}
+{{ include('@Shared/_includes/print_button.html.twig') }}
+
+{% if statsHelpKey|default(null) %}
+    <twig:Content:HelpLink :key="statsHelpKey" />
+{% endif %}

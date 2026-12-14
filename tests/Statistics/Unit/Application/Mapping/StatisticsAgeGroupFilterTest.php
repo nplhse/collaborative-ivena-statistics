@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Unit\Application\Mapping;
 
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class StatisticsAgeGroupFilterTest extends TestCase
@@ -13,84 +14,95 @@ final class StatisticsAgeGroupFilterTest extends TestCase
     {
         self::assertContains(StatisticsAgeGroupFilter::UNDER_18, StatisticsAgeGroupFilter::AGGREGATE_KEYS);
         self::assertContains(StatisticsAgeGroupFilter::ADULTS, StatisticsAgeGroupFilter::AGGREGATE_KEYS);
+        self::assertContains(StatisticsAgeGroupFilter::OVER_65, StatisticsAgeGroupFilter::AGGREGATE_KEYS);
         self::assertContains(StatisticsAgeGroupFilter::OVER_80, StatisticsAgeGroupFilter::AGGREGATE_KEYS);
     }
 
-    public function testIsAggregate(): void
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function aggregateKeys(): iterable
     {
-        self::assertTrue(StatisticsAgeGroupFilter::isAggregate(StatisticsAgeGroupFilter::UNDER_18));
-        self::assertTrue(StatisticsAgeGroupFilter::isAggregate(StatisticsAgeGroupFilter::ADULTS));
-        self::assertTrue(StatisticsAgeGroupFilter::isAggregate(StatisticsAgeGroupFilter::OVER_80));
-        self::assertFalse(StatisticsAgeGroupFilter::isAggregate('30_39'));
+        yield 'under 18' => [StatisticsAgeGroupFilter::UNDER_18, true];
+        yield 'adults' => [StatisticsAgeGroupFilter::ADULTS, true];
+        yield 'over 80' => [StatisticsAgeGroupFilter::OVER_80, true];
+        yield 'age bucket' => ['30_39', false];
     }
 
-    public function testSqlConditionForAggregateBuckets(): void
+    #[DataProvider('aggregateKeys')]
+    public function testIsAggregate(string $key, bool $expected): void
     {
-        self::assertSame(
-            'p.age IS NOT NULL AND p.age < 18',
-            StatisticsAgeGroupFilter::sqlCondition('p.age', StatisticsAgeGroupFilter::UNDER_18),
-        );
-        self::assertSame(
-            'p.age IS NOT NULL AND p.age >= 18',
-            StatisticsAgeGroupFilter::sqlCondition('p.age', StatisticsAgeGroupFilter::ADULTS),
-        );
-        self::assertSame(
-            'p.age >= 80',
-            StatisticsAgeGroupFilter::sqlCondition('p.age', StatisticsAgeGroupFilter::OVER_80),
-        );
+        $isAggregate = StatisticsAgeGroupFilter::isAggregate($key);
+
+        self::assertSame($expected, $isAggregate);
     }
 
-    public function testSqlConditionForDecadeBuckets(): void
+    /**
+     * @return iterable<string, array{string, ?string}>
+     */
+    public static function sqlConditions(): iterable
     {
-        self::assertSame(
-            'p.age >= 30 AND p.age <= 39',
-            StatisticsAgeGroupFilter::sqlCondition('p.age', '30_39'),
-        );
-        self::assertSame(
-            'p.age IS NOT NULL AND p.age <= 17',
-            StatisticsAgeGroupFilter::sqlCondition('p.age', '0_17'),
-        );
-        self::assertSame(
-            'p.age >= 18 AND p.age <= 29',
-            StatisticsAgeGroupFilter::sqlCondition('p.age', '18_29'),
-        );
-        self::assertSame(
-            'p.age >= 90 AND p.age <= 99',
-            StatisticsAgeGroupFilter::sqlCondition('p.age', '90_99'),
-        );
+        yield 'under 18' => [StatisticsAgeGroupFilter::UNDER_18, 'p.age IS NOT NULL AND p.age < 18'];
+        yield 'adults' => [StatisticsAgeGroupFilter::ADULTS, 'p.age IS NOT NULL AND p.age >= 18'];
+        yield 'seniors' => [StatisticsAgeGroupFilter::OVER_65, 'p.age >= 65'];
+        yield 'oldest old' => [StatisticsAgeGroupFilter::OVER_80, 'p.age >= 80'];
+        // The age buckets are an Explorer dimension, not filter values (#1799).
+        yield 'age bucket' => ['30_39', null];
+        yield 'unknown bucket' => ['unknown', null];
     }
 
-    public function testLegacyKeysMapToTheCurrentBuckets(): void
+    #[DataProvider('sqlConditions')]
+    public function testSqlCondition(string $key, ?string $expected): void
     {
-        self::assertSame('0_17', StatisticsAgeGroupFilter::normalizeKey('0_18'));
-        self::assertSame('18_29', StatisticsAgeGroupFilter::normalizeKey('19_29'));
-        self::assertSame('30_39', StatisticsAgeGroupFilter::normalizeKey('30_39'));
-        self::assertSame(StatisticsAgeGroupFilter::UNDER_18, StatisticsAgeGroupFilter::normalizeKey(StatisticsAgeGroupFilter::UNDER_18));
+        $condition = StatisticsAgeGroupFilter::sqlCondition('p.age', $key);
 
-        self::assertSame(
-            StatisticsAgeGroupFilter::sqlCondition('p.age', '0_17'),
-            StatisticsAgeGroupFilter::sqlCondition('p.age', '0_18'),
-        );
-        self::assertSame(
-            StatisticsAgeGroupFilter::sqlCondition('p.age', '18_29'),
-            StatisticsAgeGroupFilter::sqlCondition('p.age', '19_29'),
-        );
+        self::assertSame($expected, $condition);
     }
 
-    public function testSqlConditionReturnsNullForUnknownBucket(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function bucketTranslationKeys(): iterable
     {
-        self::assertNull(StatisticsAgeGroupFilter::sqlCondition('p.age', 'unknown'));
+        yield 'aggregate group' => [StatisticsAgeGroupFilter::UNDER_18, 'statistics.distribution.age.under_18'];
+        yield 'age bucket' => ['30_39', 'label.age_group.30_39'];
     }
 
-    public function testBucketTranslationKey(): void
+    #[DataProvider('bucketTranslationKeys')]
+    public function testBucketTranslationKey(string $key, string $expected): void
     {
-        self::assertSame(
-            'statistics.distribution.age.under_18',
-            StatisticsAgeGroupFilter::bucketTranslationKey(StatisticsAgeGroupFilter::UNDER_18),
-        );
-        self::assertSame(
-            'label.age_group.30_39',
-            StatisticsAgeGroupFilter::bucketTranslationKey('30_39'),
-        );
+        $translationKey = StatisticsAgeGroupFilter::bucketTranslationKey($key);
+
+        self::assertSame($expected, $translationKey);
+    }
+
+    /**
+     * Age buckets (#1799), the Explorer's unknown bucket, the pre-#1040 keys and other input are no filter values.
+     *
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function knownKeys(): iterable
+    {
+        yield 'under_18' => ['under_18', true];
+        yield 'adults' => ['adults', true];
+        yield 'over_65' => ['over_65', true];
+        yield 'over_80' => ['over_80', true];
+        yield 'age bucket 0_17' => ['0_17', false];
+        yield 'age bucket 30_39' => ['30_39', false];
+        yield 'unknown bucket' => ['unknown', false];
+        yield 'pre-#1040 key 0_18' => ['0_18', false];
+        yield 'pre-#1040 key 19_29' => ['19_29', false];
+        yield 'upper case' => ['UNDER_18', false];
+        yield 'leading space' => [' adults', false];
+        yield 'other input' => ['foo', false];
+        yield 'empty' => ['', false];
+    }
+
+    #[DataProvider('knownKeys')]
+    public function testIsKnownAcceptsOnlyTheNamedGroups(string $key, bool $expected): void
+    {
+        $isKnown = StatisticsAgeGroupFilter::isKnown($key);
+
+        self::assertSame($expected, $isKnown);
     }
 }

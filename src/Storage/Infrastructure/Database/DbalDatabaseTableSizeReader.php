@@ -8,6 +8,7 @@ use App\Storage\Application\Contract\DatabaseTableSizeReaderInterface;
 use App\Storage\Application\DTO\DatabaseTableSize;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
@@ -38,18 +39,34 @@ final readonly class DbalDatabaseTableSizeReader implements DatabaseTableSizeRea
     #[\Override]
     public function largestTables(int $limit): array
     {
-        if (!$this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
-            throw new \RuntimeException('Table sizes are only supported on PostgreSQL.');
-        }
+        self::assertSupported($this->connection->getDatabasePlatform());
 
         $rows = $this->connection->fetchAllAssociative(self::SQL, ['limit' => $limit], ['limit' => ParameterType::INTEGER]);
 
-        return array_map(static function (array $row): DatabaseTableSize {
-            if (!\is_string($row['table_schema'] ?? null) || !\is_string($row['table_name'] ?? null) || !is_numeric($row['bytes'] ?? null)) {
-                throw new \RuntimeException('PostgreSQL returned a malformed table size.');
-            }
+        return array_map(self::toTableSize(...), $rows);
+    }
 
-            return new DatabaseTableSize($row['table_schema'], $row['table_name'], (int) $row['bytes']);
-        }, $rows);
+    /**
+     * @throws \RuntimeException on any platform other than PostgreSQL
+     */
+    public static function assertSupported(AbstractPlatform $platform): void
+    {
+        if (!$platform instanceof PostgreSQLPlatform) {
+            throw new \RuntimeException('Table sizes are only supported on PostgreSQL.');
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @throws \RuntimeException when the row does not have the selected columns
+     */
+    public static function toTableSize(array $row): DatabaseTableSize
+    {
+        if (!\is_string($row['table_schema'] ?? null) || !\is_string($row['table_name'] ?? null) || !is_numeric($row['bytes'] ?? null)) {
+            throw new \RuntimeException('PostgreSQL returned a malformed table size.');
+        }
+
+        return new DatabaseTableSize($row['table_schema'], $row['table_name'], (int) $row['bytes']);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support\RateLimit;
 
+use App\Shared\Application\Privacy\KeyedHash;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
@@ -29,13 +30,23 @@ trait DeniesRateLimiter
         $factory->create($bucketKey)->consume(1);
     }
 
+    /** The key ClientRateLimit::acceptIp() builds (#1982). */
     private function ipRateLimitKey(string $bucket, string $ip = '127.0.0.1'): string
     {
-        return sprintf('%s_%s', $bucket, sha1($ip));
+        return sprintf('%s_%s', $bucket, $this->keyedHash()->ofIp($ip));
     }
 
+    /** The key ClientRateLimit::acceptUserAndIp() builds (#1982). */
     private function userAndIpRateLimitKey(string $bucket, string|int $userId, string $ip = '127.0.0.1'): string
     {
-        return sprintf('%s_%s_%s', $bucket, sha1((string) $userId), sha1($ip));
+        return sprintf('%s_%s_%s', $bucket, $this->keyedHash()->of('user', (string) $userId), $this->keyedHash()->ofIp($ip));
+    }
+
+    private function keyedHash(): KeyedHash
+    {
+        $keyedHash = self::getContainer()->get(KeyedHash::class);
+        \assert($keyedHash instanceof KeyedHash);
+
+        return $keyedHash;
     }
 }

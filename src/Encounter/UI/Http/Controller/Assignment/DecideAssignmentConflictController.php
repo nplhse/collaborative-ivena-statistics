@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Encounter\UI\Http\Controller\Assignment;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Encounter\Application\Assignment\AssignmentConflictDetail;
 use App\Encounter\Application\Assignment\AssignmentDecisionOutcome;
 use App\Encounter\Application\Assignment\AssignmentState;
+use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Application\Contract\AssignmentDeciderInterface;
 use App\Encounter\Application\Message\RetryEncounterAssignmentMessage;
 use App\Encounter\Application\Security\EncounterAttribute;
@@ -31,6 +33,7 @@ final class DecideAssignmentConflictController extends AbstractController
     public function __construct(
         private readonly AssignmentDeciderInterface $decider,
         private readonly MessageBusInterface $bus,
+        private readonly AssignmentConflictReaderInterface $conflicts,
     ) {
     }
 
@@ -40,6 +43,13 @@ final class DecideAssignmentConflictController extends AbstractController
         $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
         $hospitalId = (int) $hospital->getId();
         $back = $this->redirectToRoute('app_tools_encounter_assignments_hospital', ['id' => $hospitalId]);
+        // From the detail page (#1402): after a decision the next open conflict, otherwise the same one again, which
+        // shows its current state (or returns to the list when it is no longer open).
+        $fromDetail = 'detail' === $request->request->getString('from');
+        $next = $fromDetail ? $this->conflicts->nextOpenAfter($hospitalId, $pendingId) : null;
+        if ($fromDetail) {
+            $back = $this->redirectToRoute('app_tools_encounter_assignments_conflict', ['id' => $hospitalId, 'pendingId' => $pendingId]);
+        }
 
         if (!$this->isCsrfTokenValid(self::tokenId($pendingId), $request->request->getString('_token'))) {
             $this->addFlash('danger', new TranslatableMessage('encounter.assignment.flash.invalid_token', domain: 'encounter'));
@@ -73,6 +83,13 @@ final class DecideAssignmentConflictController extends AbstractController
                 default => 'encounter.assignment.flash.'.$outcome->value,
             }, domain: 'encounter'),
         );
+
+        if ($fromDetail && (AssignmentDecisionOutcome::Decided === $outcome || !$this->conflicts->conflict($hospitalId, $pendingId) instanceof AssignmentConflictDetail)) {
+            // Decided, or no longer open after all: on to the next open conflict, or the list when none is left.
+            return null === $next
+                ? $this->redirectToRoute('app_tools_encounter_assignments_hospital', ['id' => $hospitalId])
+                : $this->redirectToRoute('app_tools_encounter_assignments_conflict', ['id' => $hospitalId, 'pendingId' => $next]);
+        }
 
         return $back;
     }

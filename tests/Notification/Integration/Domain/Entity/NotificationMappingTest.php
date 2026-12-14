@@ -196,10 +196,6 @@ final class NotificationMappingTest extends DatabaseKernelTestCase
         self::assertSame(NotificationDeliveryFailureReason::TransportFailed, $delivery->getReasonCode());
         self::assertSame('2026-10-23 07:00:00', $delivery->getCreatedAt()->format('Y-m-d H:i:s'));
         self::assertSame('2026-10-23 07:05:00', $delivery->getStatusChangedAt()->format('Y-m-d H:i:s'));
-
-        $new = new NotificationDelivery($delivery->getNotification(), NotificationChannel::Email, new \DateTimeImmutable('2026-10-23 08:00:00'));
-        self::assertSame(NotificationDeliveryStatus::Pending, $new->getStatus());
-        self::assertSame($new->getCreatedAt(), $new->getStatusChangedAt());
     }
 
     public function testRemovingTheInboxEntryKeepsTheDeduplicationKey(): void

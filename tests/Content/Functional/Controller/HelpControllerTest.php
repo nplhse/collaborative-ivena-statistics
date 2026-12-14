@@ -12,6 +12,7 @@ use App\Feedback\Domain\Enum\FeedbackCategory;
 use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -21,7 +22,8 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Help section (#596): start page, articles with outline, help navigation and neighbours, search, helpfulness, and
- * how the help appears in the page tree, the sitemap and the header.
+ * how the help appears in the page tree, the sitemap and the header. The search itself is covered by
+ * HelpSearchQueryTest, the neighbours by HelpNavigationTest, the answer counts by HelpFeedbackServiceTest.
  *
  * Fixture: Help > Importing (> Export, > Rejected rows), Statistics; one ordinary page "Guide".
  */
@@ -59,13 +61,18 @@ final class HelpControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/help');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['Importing', 'Statistics'], $crawler->filter('[data-testid="help-topic"] .card-title')->each(static fn (Crawler $title): string => trim($title->text())));
-        self::assertSame(['Export', 'Rejected rows'], $crawler->filter('[data-testid="help-topic"]')->first()->filter('li')->each(static fn (Crawler $item): string => trim($item->text())));
+        $topics = $crawler->filter('[data-testid="help-topic"]');
+        self::assertSame(['Importing', 'Statistics'], $topics->filter('.card-title')->each(static fn (Crawler $title): string => trim($title->text())));
+        self::assertSame(['Export', 'Rejected rows'], $topics->first()->filter('li')->each(static fn (Crawler $item): string => trim($item->text())));
+        self::assertStringContainsString('How IVENA exports get into the application.', $topics->first()->text());
+        self::assertCount(1, $topics->first()->filter('[data-testid="help-topic-icon"] svg'), 'the importing topic has an icon');
+        self::assertCount(0, $topics->last()->filter('[data-testid="help-topic-icon"]'), 'topics without icon show none');
+        self::assertCount(0, $crawler->filter('[data-testid="page-child-cards"]'), 'the start page has its topic overview');
         self::assertCount(1, $crawler->filter('[data-testid="help-search-form"]'), 'the search block, not a second one in the sidebar');
         self::assertCount(0, $crawler->filter('[data-testid="help-article-pagination"]'));
     }
 
-    public function testTopicPageListsItsArticlesAsCardsAndTheStartPageShowsTopicSummaries(): void
+    public function testTopicPageListsItsArticlesAsCards(): void
     {
         $client = self::createClient();
         $this->fixture();
@@ -82,15 +89,17 @@ final class HelpControllerTest extends WebTestCase
         self::assertCount(1, $cards->first()->filter('[data-testid="page-child-card-icon"] svg'), 'the export article has an icon');
         self::assertCount(0, $cards->last()->filter('[data-testid="page-child-card-icon"]'), 'rejected rows has none');
         self::assertSame('How IVENA exports get into the application.', $crawler->filter('meta[name="description"]')->attr('content'));
+    }
+
+    public function testAnArticleWithoutSubpagesShowsNoCards(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
 
         $crawler = $client->request(Request::METHOD_GET, '/help/importing/export');
-        self::assertCount(0, $crawler->filter('[data-testid="page-child-cards"]'), 'articles without subpages show no cards');
 
-        $crawler = $client->request(Request::METHOD_GET, '/help');
-        self::assertStringContainsString('How IVENA exports get into the application.', $crawler->filter('[data-testid="help-topic"]')->first()->text());
-        self::assertCount(1, $crawler->filter('[data-testid="help-topic"]')->first()->filter('[data-testid="help-topic-icon"] svg'), 'the importing topic has an icon');
-        self::assertCount(0, $crawler->filter('[data-testid="help-topic"]')->last()->filter('[data-testid="help-topic-icon"]'), 'topics without icon show none');
-        self::assertCount(0, $crawler->filter('[data-testid="page-child-cards"]'), 'the start page has its topic overview');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="page-child-cards"]'));
     }
 
     public function testLearnMoreBlockListsCuratedLinksTheViewerCanOpen(): void
@@ -119,6 +128,9 @@ final class HelpControllerTest extends WebTestCase
         self::assertStringContainsString('Create the CSV file in IVENA, not in a spreadsheet.', $crawler->filter('[data-testid="page-read-more-link"]')->first()->text(), 'with the short description');
     }
 
+    /**
+     * How excerpts and summaries are found is covered by HelpSearchQueryTest.
+     */
     public function testSearchShowsTheSummaryAndWhereTheTermsOccur(): void
     {
         $client = self::createClient();
@@ -129,28 +141,40 @@ final class HelpControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('Create the CSV file in IVENA, not in a spreadsheet.', trim($crawler->filter('[data-testid="help-search-hit"] .help-search-summary')->text()));
         self::assertSame('quarter', $crawler->filter('[data-testid="help-search-hit"] .help-search-excerpt mark')->text(), 'the excerpt shows the match in the text');
-
-        $crawler = $client->request(Request::METHOD_GET, '/help/search?q=spreadsheet');
-        self::assertCount(1, $crawler->filter('[data-testid="help-search-hit"] .help-search-summary'));
-        self::assertCount(0, $crawler->filter('[data-testid="help-search-hit"] .help-search-excerpt'), 'a match only in the short description shows no excerpt');
     }
 
-    public function testOtherPagesAndTheSitemapLeaveOutTheArticles(): void
+    public function testOtherPagesLeaveOutTheArticlesInTheirNavigation(): void
     {
         $client = self::createClient();
         $this->fixture();
 
         $crawler = $client->request(Request::METHOD_GET, '/guide');
+
         self::assertResponseIsSuccessful();
         self::assertSame(['Guide', 'Help'], $this->navigationTitles($crawler, '[data-testid="page-navigation"]'));
+    }
 
-        $sitemap = $client->request(Request::METHOD_GET, '/sitemap')->html();
-        self::assertStringContainsString('Importing', $sitemap, 'main topics are listed');
-        self::assertStringNotContainsString('Rejected rows', $sitemap);
+    public function testTheSitemapListsTheTopicsWithoutTheArticles(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
 
-        $xml = $client->request(Request::METHOD_GET, '/sitemap.xml');
-        self::assertStringContainsString('/help/importing/rejected-rows', (string) $client->getResponse()->getContent(), 'search engines get every public article');
-        unset($xml);
+        $crawler = $client->request(Request::METHOD_GET, '/sitemap');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Importing', $crawler->html(), 'main topics are listed');
+        self::assertStringNotContainsString('Rejected rows', $crawler->html());
+    }
+
+    public function testTheXmlSitemapListsEveryPublicArticle(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
+
+        $client->request(Request::METHOD_GET, '/sitemap.xml');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('/help/importing/rejected-rows', (string) $client->getResponse()->getContent());
     }
 
     public function testHeaderLinksTheHelpInsteadOfTheFaq(): void
@@ -164,7 +188,7 @@ final class HelpControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('footer a[href="/help"]'));
     }
 
-    public function testSearchFindsVisibleArticles(): void
+    public function testASearchHitLinksToTheArticleWithTheSearchTerms(): void
     {
         $client = self::createClient();
         $this->fixture();
@@ -176,13 +200,30 @@ final class HelpControllerTest extends WebTestCase
         self::assertSame('help-search-hit-'.$this->rejects->getId(), $crawler->filter('[data-testid="help-search-hit"]')->attr('id'), 'the article links back to this anchor');
         self::assertSelectorTextContains('[data-testid="help-search-hit"]', 'Rejected rows');
         self::assertSame('plausib', $crawler->filter('[data-testid="help-search"] input[name="q"]')->attr('value'));
+    }
+
+    #[DataProvider('searchViewers')]
+    public function testSearchFindsOnlyArticlesTheViewerMayRead(bool $signedIn, int $hits): void
+    {
+        $client = self::createClient();
+        $this->fixture();
+        if ($signedIn) {
+            $client->loginUser(UserFactory::createOne());
+        }
 
         $crawler = $client->request(Request::METHOD_GET, '/help/search?q=members');
-        self::assertCount(0, $crawler->filter('[data-testid="help-search-hit"]'), 'articles for signed-in users stay hidden from visitors');
 
-        $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request(Request::METHOD_GET, '/help/search?q=members');
-        self::assertCount(1, $crawler->filter('[data-testid="help-search-hit"]'));
+        self::assertResponseIsSuccessful();
+        self::assertCount($hits, $crawler->filter('[data-testid="help-search-hit"]'));
+    }
+
+    /**
+     * @return iterable<string, array{bool, int}>
+     */
+    public static function searchViewers(): iterable
+    {
+        yield 'visitor' => [false, 0];
+        yield 'signed-in user' => [true, 1];
     }
 
     public function testArticleOpenedFromTheSearchShowsTheTermsAndLinksBackToTheHit(): void
@@ -203,21 +244,26 @@ final class HelpControllerTest extends WebTestCase
         self::assertSame('/help/importing/rejected-rows', $crawler->filter('[data-testid="help-search-terms-clear"]')->attr('href'), 'without JavaScript the link opens the article without terms');
     }
 
-    public function testTermsBarOnlyAppearsOnHelpArticlesWithSearchTerms(): void
+    #[DataProvider('pagesWithoutTermsBar')]
+    public function testTermsBarOnlyAppearsOnHelpArticlesWithSearchTerms(string $uri): void
     {
         $client = self::createClient();
         $this->fixture();
 
-        $crawler = $client->request(Request::METHOD_GET, '/help/importing/rejected-rows');
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="help-search-terms-bar"], [data-controller="help-search-terms"]'), 'no search, no bar');
+        $crawler = $client->request(Request::METHOD_GET, $uri);
 
-        $crawler = $client->request(Request::METHOD_GET, '/help/importing/rejected-rows?q=%20%20');
-        self::assertCount(0, $crawler->filter('[data-testid="help-search-terms-bar"]'), 'blank terms');
-
-        $crawler = $client->request(Request::METHOD_GET, '/guide?q=guide');
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="help-search-terms-bar"]'), 'ordinary pages ignore the parameter');
+        self::assertCount(0, $crawler->filter('[data-testid="help-search-terms-bar"], [data-controller="help-search-terms"]'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pagesWithoutTermsBar(): iterable
+    {
+        yield 'no search' => ['/help/importing/rejected-rows'];
+        yield 'blank terms' => ['/help/importing/rejected-rows?q=%20%20'];
+        yield 'ordinary page' => ['/guide?q=guide'];
     }
 
     public function testSearchWithoutHelpSectionIsNotFound(): void
@@ -229,28 +275,53 @@ final class HelpControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testSignedInUsersRateAndCommentAnArticle(): void
+    public function testSignedInUsersSeeTheRatingFrame(): void
     {
         $client = self::createClient();
         $this->fixture();
-        $user = UserFactory::createOne(['username' => 'rater']);
-        $client->loginUser($user);
+        $client->loginUser(UserFactory::createOne());
 
         $crawler = $client->request(Request::METHOD_GET, '/help/importing/rejected-rows');
-        self::assertCount(1, $crawler->filter('[data-testid="help-feedback-frame"]'));
 
+        self::assertCount(1, $crawler->filter('[data-testid="help-feedback-frame"]'));
+    }
+
+    public function testAHelpfulAnswerIsStoredAndThanked(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
+        $client->loginUser(UserFactory::createOne());
         $widget = $this->widget($client);
+
         $client->submit($widget->filter('[data-testid="help-feedback-yes"]')->form(), [], $this->frameHeaders());
+
         self::assertSame('thanks', $client->getCrawler()->filter('[data-testid="help-feedback"]')->attr('data-state'));
         self::assertSame([true], $this->answers());
+    }
+
+    public function testAnsweringAgainChangesTheAnswerAndAsksForAComment(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
+        $client->loginUser(UserFactory::createOne());
+        $client->submit($this->widget($client)->filter('[data-testid="help-feedback-yes"]')->form(), [], $this->frameHeaders());
 
         $client->submit($client->getCrawler()->filter('[data-testid="help-feedback-no"]')->form(), [], $this->frameHeaders());
+
         self::assertSame('ask_comment', $client->getCrawler()->filter('[data-testid="help-feedback"]')->attr('data-state'));
-        self::assertSame([false], $this->answers(), 'answering again changes the answer');
+        self::assertSame([false], $this->answers());
+    }
+
+    public function testACommentBecomesFeedbackOnTheArticle(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
+        $client->loginUser(UserFactory::createOne(['username' => 'rater']));
+        $client->submit($this->widget($client)->filter('[data-testid="help-feedback-no"]')->form(), [], $this->frameHeaders());
 
         $client->submit($client->getCrawler()->filter('[data-testid="help-feedback-send"]')->form(['comment' => 'An example CSV row would help.']), [], $this->frameHeaders());
-        self::assertSelectorExists('[data-testid="help-feedback-commented"]');
 
+        self::assertSelectorExists('[data-testid="help-feedback-commented"]');
         $feedback = self::getContainer()->get(EntityManagerInterface::class)->getRepository(Feedback::class)->findAll();
         self::assertCount(1, $feedback);
         self::assertSame('An example CSV row would help.', $feedback[0]->getMessage());
@@ -271,19 +342,35 @@ final class HelpControllerTest extends WebTestCase
         self::assertSame([], self::getContainer()->get(EntityManagerInterface::class)->getRepository(Feedback::class)->findAll());
     }
 
-    public function testFeedbackIsRefusedForVisitorsOtherPagesAndWithoutToken(): void
+    public function testVisitorsCannotRate(): void
     {
         $client = self::createClient();
         $this->fixture();
 
         $client->request(Request::METHOD_GET, '/help/feedback/'.$this->rejects->getId());
-        self::assertResponseRedirects();
 
+        self::assertResponseRedirects();
+    }
+
+    public function testTheStartPageCannotBeRated(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
         $client->loginUser(UserFactory::createOne());
+
         $client->request(Request::METHOD_GET, '/help/feedback/'.$this->importing->getParent()?->getId());
-        self::assertResponseStatusCodeSame(404, 'the start page is not an article');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAnAnswerWithoutValidTokenIsRefused(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
+        $client->loginUser(UserFactory::createOne());
 
         $client->request(Request::METHOD_POST, '/help/feedback/'.$this->rejects->getId(), ['_token' => 'wrong', 'helpful' => '1']);
+
         self::assertResponseStatusCodeSame(403);
         self::assertSame([], $this->answers());
     }

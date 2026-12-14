@@ -16,7 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:encounter:delete-expired-source-files',
-    description: 'Delete encounter upload files older than the retention period (app.encounter.source_file_retention_days).',
+    description: 'Delete encounter upload files older than the retention period (app.encounter.source_file_retention_days; preview unless --apply).',
 )]
 final readonly class DeleteExpiredEncounterSourceFilesCommand
 {
@@ -27,9 +27,10 @@ final readonly class DeleteExpiredEncounterSourceFilesCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'List the files that would be deleted without deleting them')]
-        bool $dryRun = false,
+        #[Option(description: 'Delete the files; without it the command only lists them')]
+        bool $apply = false,
     ): int {
+        $dryRun = !$apply;
         $result = $this->retention->run($dryRun);
 
         $io->text(\sprintf(
@@ -38,7 +39,7 @@ final readonly class DeleteExpiredEncounterSourceFilesCommand
             $result->cutoff->format('Y-m-d H:i:s T'),
         ));
         if ($dryRun) {
-            $io->note('Dry run: no file is deleted and no import is changed.');
+            $io->note('Dry run: no file is deleted and no import is changed. Re-run with --apply to delete them.');
         }
 
         $rows = [];

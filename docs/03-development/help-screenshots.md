@@ -61,11 +61,11 @@ The capture list refers to records of one demo installation (import ids, the pub
 
    ```bash
    APP_ENV=demo php bin/console app:demo:hospital:create --name="Klinikum Musterstadt" --tier=extended --beds=450 \
-       --dispatch-area="Gießen" --annual-volume=18000 --months=24 --closure-share=0.05 --yes
+       --dispatch-area=<id of Gießen> --annual-volume=18000 --months=24 --closure-share=0.05 --apply
    ```
 
 3. Set the display name of the demo account to "Max Mustermann" in its account settings.
-4. Write a month as CSV with `app:demo:csv --hospital=<public id>` and upload it through the import page: this gives
+4. Write a month as CSV with `app:demo:csv --hospital=<id>` and upload it through the import page: this gives
    the completed import. For the partial import, upload a different month (`--month=YYYY-MM`) after setting
    `Datum (Erstellungsdatum)` to an invalid value in about 12 % of the rows. Use a month that is not imported yet,
    otherwise the import page shows duplicates instead of rejected rows.

@@ -29,8 +29,9 @@ use Symfony\Component\Translation\TranslatableMessage;
 /**
  * One validation item (#1057): one question, one decision.
  *
- * A verdict comes from the decision buttons (`verdict`) or from an option row (`partner`: link this visit
- * or allocation; on a pair "wrong, another visit fits", otherwise "missed"). Verdict and links are written
+ * A verdict comes from the decision buttons (`verdict`). Linking a candidate sends `verdict=link` with the
+ * chosen candidate as `partner` (a request with only `partner` does the same): on a pair "wrong, another visit
+ * fits", otherwise "missed". Any other verdict ignores a chosen candidate. Verdict and links are written
  * together; then the next item without verdict opens. "Skip" is a plain link to that next open item: it
  * records nothing and leaves this item open.
  */
@@ -85,7 +86,9 @@ final class ShowValidationItemController extends AbstractController
 
         $hospitalId = (int) $sample->getHospital()->getId();
         $stratum = $item->getStratum();
-        $partner = $request->request->has('partner') ? $request->request->getInt('partner') : null;
+        $verdictValue = $request->request->getString('verdict');
+        $linking = ('' === $verdictValue || 'link' === $verdictValue) && '' !== $request->request->getString('partner');
+        $partner = $linking ? $request->request->getInt('partner') : null;
         /** @var list<int> $partnerIds */
         $partnerIds = $page['partner_ids'] ?? [];
         if (null !== $partner && !\in_array($partner, $partnerIds, true)) {
@@ -94,7 +97,7 @@ final class ShowValidationItemController extends AbstractController
 
         $verdict = null !== $partner
             ? ($stratum->isPair() ? ValidationVerdict::Wrong : ValidationVerdict::Missed)
-            : ValidationVerdict::tryFrom($request->request->getString('verdict'));
+            : ValidationVerdict::tryFrom($verdictValue);
         // "Missed" always names the partner: the options are the candidates.
         if (!$verdict instanceof ValidationVerdict || !\in_array($verdict, $stratum->verdicts(), true) || (ValidationVerdict::Missed === $verdict && null === $partner)) {
             throw new BadRequestHttpException('Not a verdict of this item.');

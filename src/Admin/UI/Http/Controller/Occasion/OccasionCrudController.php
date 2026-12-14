@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Occasion;
 
+use App\Admin\UI\Http\Controller\CatalogNamePrefill;
 use App\Allocation\Domain\Entity\Occasion;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -26,6 +27,18 @@ final class OccasionCrudController extends AbstractCrudController
     public static function getEntityFqcn(): string
     {
         return Occasion::class;
+    }
+
+    #[\Override]
+    public function createEntity(string $entityFqcn): Occasion
+    {
+        $occasion = new Occasion();
+        $name = CatalogNamePrefill::fromRequest($this->getContext()?->getRequest());
+        if (null !== $name) {
+            $occasion->setName($name);
+        }
+
+        return $occasion;
     }
 
     #[\Override]

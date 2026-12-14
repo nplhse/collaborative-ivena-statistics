@@ -8,6 +8,7 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -15,7 +16,6 @@ final readonly class ExplorerDescriptionFactory
 {
     public function __construct(
         private TranslatorInterface $translator,
-        private ExplorerTitleFactory $titleFactory,
     ) {
     }
 
@@ -35,6 +35,13 @@ final readonly class ExplorerDescriptionFactory
         ChartPresentationType $chartType,
         AnalysisDataSourceKey $dataSource = AnalysisDataSourceKey::Allocations,
     ): string {
+        // The hospitals catalog has no temporal dimension, so its analyses are always a breakdown (#2153).
+        if (AnalysisDataSourceKey::Hospitals === $dataSource) {
+            return $this->translator->trans('stats.analysis_explorer.description.hospitals_breakdown_total', [
+                'dimension' => $this->dimensionLabel($rowAxis->dimensionKey),
+            ], 'statistics');
+        }
+
         if (!$columnAxis instanceof AnalysisAxisRef && $rowAxis->dimensionKey->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.description.temporal_primary', [
                 'grain' => $this->grainLabel($rowAxis->resolvedGrain()),
@@ -43,11 +50,7 @@ final readonly class ExplorerDescriptionFactory
 
         if ($columnAxis instanceof AnalysisAxisRef && $rowAxis->dimensionKey->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.description.breakdown_over_time', [
-                'dimension' => $this->titleFactory->titleForAxes(
-                    AnalysisAxisRef::breakdown($columnAxis->dimensionKey),
-                    null,
-                    $dataSource,
-                ),
+                'dimension' => $this->dimensionLabel($columnAxis->dimensionKey),
                 'grain' => $this->grainLabel($rowAxis->resolvedGrain()),
                 'chart' => $this->chartLabel($chartType),
             ], 'statistics');
@@ -55,14 +58,19 @@ final readonly class ExplorerDescriptionFactory
 
         if ($columnAxis instanceof AnalysisAxisRef && $columnAxis->dimensionKey->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.description.breakdown_by_temporal', [
-                'dimension' => $this->titleFactory->titleForAxes($rowAxis, null, $dataSource),
+                'dimension' => $this->dimensionLabel($rowAxis->dimensionKey),
                 'temporal' => $this->grainLabel($columnAxis->resolvedGrain()),
             ], 'statistics');
         }
 
         return $this->translator->trans('stats.analysis_explorer.description.breakdown_total', [
-            'dimension' => $this->titleFactory->titleForAxes($rowAxis, null, $dataSource),
+            'dimension' => $this->dimensionLabel($rowAxis->dimensionKey),
         ], 'statistics');
+    }
+
+    private function dimensionLabel(AnalysisDimensionKey $dimensionKey): string
+    {
+        return $this->translator->trans('stats.analysis_explorer.dimension_inline.'.$dimensionKey->value, [], 'statistics');
     }
 
     private function grainLabel(AnalysisDimensionGrain $grain): string

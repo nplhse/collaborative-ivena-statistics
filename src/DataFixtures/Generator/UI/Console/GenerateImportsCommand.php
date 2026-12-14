@@ -22,7 +22,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\When;
-use Symfony\Component\Uid\Uuid;
 
 #[AsCommand(
     name: 'app:generate:imports',
@@ -53,7 +52,7 @@ final readonly class GenerateImportsCommand
      */
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Public id of a hospital (repeatable)')]
+        #[Option(description: 'ID of a hospital (repeatable)')]
         array $hospital = [],
         #[Option(description: 'Month to generate (YYYY-MM)')]
         string $month = '',
@@ -61,13 +60,14 @@ final readonly class GenerateImportsCommand
         ?int $seed = null,
         #[Option(description: 'Pattern source instead of FIXTURES_PATTERNS: "defaults" or a package (file name in var/patterns/ or a path)')]
         string $patterns = '',
-        #[Option(description: 'Show the planned counts without writing anything', name: 'dry-run')]
-        bool $dryRun = false,
+        #[Option(description: 'Generate the month; without it the command only shows the planned counts')]
+        bool $apply = false,
         #[Option(description: 'Track a generation run and leave the projections to a Messenger worker instead of waiting for them')]
         bool $async = false,
         #[Option(description: 'With --async: notify the owner of each hospital in-app once its data is fully processed')]
         bool $notify = false,
     ): int {
+        $dryRun = !$apply;
         if (!\in_array($this->environment, self::ALLOWED_ENVIRONMENTS, true)) {
             $io->error(sprintf('Synthetic data is only generated in %s, not in "%s".', implode(' and ', self::ALLOWED_ENVIRONMENTS), $this->environment));
 
@@ -79,7 +79,14 @@ final readonly class GenerateImportsCommand
             return Command::INVALID;
         }
         if ([] === $hospital || '' === $month) {
-            $io->error('Pass at least one --hospital=<public id> and --month=YYYY-MM.');
+            $io->error('Pass at least one --hospital=<id> and --month=YYYY-MM.');
+
+            return Command::INVALID;
+        }
+        try {
+            $hospitalIds = array_values(array_unique(array_map(static fn (string $value): int => HospitalOption::id($value), $hospital)));
+        } catch (\InvalidArgumentException $exception) {
+            $io->error($exception->getMessage());
 
             return Command::INVALID;
         }
@@ -105,17 +112,17 @@ final readonly class GenerateImportsCommand
         $rows = [];
         $failed = false;
         $allocationImports = [];
-        $hospitalIds = [];
-        /** @var array<string, Hospital|null> $entities */
+        /** @var array<int, Hospital|null> $entities */
         $entities = [];
-        foreach ($hospital as $publicId) {
-            $entities[$publicId] = $this->findHospital($publicId);
+        foreach ($hospitalIds as $id) {
+            $entities[$id] = $this->entityManager->find(Hospital::class, $id);
         }
+        $hospitalIds = [];
         $runId = $async && !$dryRun ? $this->startRun($entities, $volume->seed, $volume->patterns, $month, $notify) : null;
 
-        foreach ($entities as $publicId => $entity) {
+        foreach ($entities as $id => $entity) {
             if (!$entity instanceof Hospital) {
-                $rows[] = [$publicId, '–', $month, '–', 'unknown hospital'];
+                $rows[] = [(string) $id, '–', $month, '–', 'unknown hospital'];
                 $failed = true;
                 continue;
             }
@@ -166,13 +173,13 @@ final readonly class GenerateImportsCommand
 
             return Command::FAILURE;
         }
-        $io->success($dryRun ? 'Dry run: nothing was written.' : sprintf('Generated with seed %d.', $volume->seed));
+        $io->success($dryRun ? 'Dry run: nothing was written. Re-run with --apply to generate.' : sprintf('Generated with seed %d.', $volume->seed));
 
         return Command::SUCCESS;
     }
 
     /**
-     * @param array<string, Hospital|null> $entities
+     * @param array<int, Hospital|null> $entities
      */
     private function startRun(array $entities, int $seed, string $patterns, string $month, bool $notify): ?string
     {
@@ -196,14 +203,5 @@ final readonly class GenerateImportsCommand
             settings: ['command' => 'app:generate:imports', 'patterns' => $patterns],
             notify: $notify,
         ));
-    }
-
-    private function findHospital(string $publicId): ?Hospital
-    {
-        if (!Uuid::isValid($publicId)) {
-            return null;
-        }
-
-        return $this->entityManager->getRepository(Hospital::class)->findOneBy(['publicId' => Uuid::fromString($publicId)]);
     }
 }

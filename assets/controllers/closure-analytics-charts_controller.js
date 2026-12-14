@@ -1,5 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
-import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
+import { registerExportableChart } from '../lib/chart-export-registry.js';
+import { wrapAxisLabel } from '../lib/wrap-axis-label.js';
+import {
+    buildHeatmapColorScale,
+    HEATMAP_SINGLE_HUE_COLORS,
+} from '../lib/build-analysis-heatmap-options.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import {
@@ -133,12 +138,18 @@ export default class extends Controller {
         });
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(this.timeSeriesChartTarget, chart);
     }
 
     async renderHeatmap(ApexCharts, payload) {
         const labels = payload.columnLabels ?? [];
         const matrix = payload.matrix ?? [];
-        const colorScale = buildHeatmapColorScale(matrix, chartColors(this.element).emptyCell);
+        // #1022: one hue from light to dark; traffic-light colours read as a rating.
+        const colorScale = buildHeatmapColorScale(
+            matrix,
+            chartColors(this.element).emptyCell,
+            HEATMAP_SINGLE_HUE_COLORS,
+        );
         const chart = new ApexCharts(this.heatmapChartTarget, {
             chart: {
                 type: 'heatmap',
@@ -147,7 +158,7 @@ export default class extends Controller {
                 fontFamily: 'inherit',
             },
             series: buildHeatmapSeries(labels, payload.rowLabels ?? [], matrix),
-            colors: ['#2fb344'],
+            colors: [HEATMAP_SINGLE_HUE_COLORS[0]],
             plotOptions: {
                 heatmap: {
                     radius: 2,
@@ -171,6 +182,7 @@ export default class extends Controller {
         });
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(this.heatmapChartTarget, chart);
     }
 
     async renderShares(ApexCharts, shares) {
@@ -210,6 +222,7 @@ export default class extends Controller {
         });
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(this.shareChartTarget, chart);
     }
 
     async renderDistribution(ApexCharts, element, groups, durationLoad) {
@@ -232,6 +245,7 @@ export default class extends Controller {
         const chart = new ApexCharts(element, options);
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(element, chart);
     }
 
     boxPlotOptions(groups, durationLoad, height, axisLabel, labels) {
@@ -314,11 +328,11 @@ export default class extends Controller {
                 type: 'category',
                 categories: groups.map((group) => group.label),
                 labels: {
-                    trim: true,
-                    rotate: -45,
-                    rotateAlways: true,
+                    // #1022: long names wrap onto several lines instead of being cut off.
+                    trim: false,
+                    rotate: 0,
                     hideOverlappingLabels: false,
-                    maxHeight: 140,
+                    formatter: (value) => wrapAxisLabel(value),
                     style: { fontFamily: 'inherit' },
                 },
             },
@@ -364,7 +378,11 @@ export default class extends Controller {
             yaxis: {
                 type: 'category',
                 categories: groups.map((group) => group.label),
-                labels: { maxWidth: 240, trim: true, style: { fontFamily: 'inherit' } },
+                labels: {
+                    maxWidth: 240,
+                    formatter: (value) => wrapAxisLabel(value),
+                    style: { fontFamily: 'inherit' },
+                },
             },
             legend: { show: false },
             tooltip: {
@@ -403,6 +421,7 @@ export default class extends Controller {
         this.volumeChart = chart;
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(volumeChartRoot, chart);
         placeClosureBandsBehind(volumeChartRoot);
     }
 
@@ -458,6 +477,7 @@ export default class extends Controller {
         const chart = new ApexCharts(element, options);
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(element, chart);
         placeClosureBandsBehind(element);
     }
 
@@ -492,6 +512,7 @@ export default class extends Controller {
         const chart = new ApexCharts(ratioTarget, options);
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(ratioTarget, chart);
         placeClosureBandsBehind(ratioTarget);
     }
 

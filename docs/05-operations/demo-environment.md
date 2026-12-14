@@ -39,7 +39,8 @@ make demo-uninstall DEMO_CONFIRM=yes
 ```
 
 This drops `app_demo` and deletes everything the demo keeps on the disk: `var/demo` (imports, media,
-geodata), the old upload directory `public/uploads/demo`, `var/cache/demo` and `var/log/demo.log`.
+geodata), `var/cache/demo` and `var/log/demo.log`. An old upload directory `public/uploads/demo` of releases before
+v0.4-beta is no longer used; delete it by hand if it is still there.
 Use it when the demo is no longer needed on this machine; its files are kept apart from the development
 environment (ADR 023), so nothing else cleans them up. Without `DEMO_CONFIRM=yes` the target stops
 before it changes anything. The development database and `var/media` stay untouched.
@@ -122,14 +123,16 @@ same time and both would deadlock. The rebuilds follow in the background stage o
 If the hospital fails during generation, its new months are rolled back and nothing goes to the
 worker, so the run has no background jobs. The account and the hospital setup stay; months that
 `--existing=replace` had already deleted stay deleted. The wizard prints the first line of the error
-and the retry command (`app:generate:dataset --retry=<run id>`, which generates every missing month).
+and the retry command (`app:generate:dataset --retry=<run id> --apply`, which generates every missing month).
 
-Every answer can be passed as an option, for example to prepare a presentation as a script:
+Every answer can be passed as an option, for example to prepare a presentation as a script. Hospital and
+dispatch area are given by their IDs. With `--no-interaction` the wizard only shows the summary; `--apply` writes
+without asking:
 
 ```bash
 APP_ENV=demo php bin/console app:demo:hospital:create --name="Klinikum Musterstadt" --tier=full --beds=650 \
-    --dispatch-area="Frankfurt" --location=klinikum-musterstadt --annual-volume=26000 --months=12 --closure-share=0.05 --yes
-APP_ENV=demo php bin/console app:demo:hospital:create --hospital=<public id> --annual-volume=18000 --months=12 --closure-share=0.03 --yes
+    --dispatch-area=<id> --location=klinikum-musterstadt --annual-volume=26000 --months=12 --closure-share=0.05 --apply
+APP_ENV=demo php bin/console app:demo:hospital:create --hospital=<id> --annual-volume=18000 --months=12 --closure-share=0.03 --apply
 ```
 
 ### Presenter walkthrough
@@ -146,7 +149,7 @@ APP_ENV=demo php bin/console app:demo:hospital:create --hospital=<public id> --a
    (to the new account, and for an existing hospital also to its owner).
    `app:generate:run:show <run id>` shows the background stage, also later or after a failure: one block
    per hospital, errors shortened to their first line (`-v` shows them in full, and the run settings).
-5. Show the upload: `app:demo:csv --hospital=<public id>` (printed by the wizard) writes the last complete
+5. Show the upload: `app:demo:csv --hospital=<id>` (printed by the wizard) writes the last complete
    month, which the wizard left free; upload it as described below.
 
 ## Upload a month during the presentation
@@ -157,7 +160,7 @@ through the normal upload: form, permission checks, parser, rejects and projecti
 Before the presentation, write the files for the presented hospital:
 
 ```bash
-APP_ENV=demo php bin/console app:demo:csv --hospital=<public id>
+APP_ENV=demo php bin/console app:demo:csv --hospital=<id>
 ```
 
 The command writes two files to `var/demo/csv/`:
@@ -225,14 +228,14 @@ machine. `DEMO_MAIL` (`.env.demo`) picks between two fixed transports and nothin
    make demo-reminder HOSPITAL=<id>
    ```
 
-   This runs `APP_ENV=demo php bin/console app:reminder:preview --hospital-id=<id> --send`. The
+   This runs `APP_ENV=demo php bin/console app:reminder:send --hospital=<id> --apply`. The
    reminder follows the owner's notification settings; an owner who switched it off gets nothing,
    and the command says so.
 
 4. Open http://127.0.0.1:8025. The command prints this URL after sending.
 
-Without Mailpit, `app:reminder:preview --send` stops with "Mailpit is not reachable", and mail sent
-by the application fails as in dev. The preview without `--send` (HTML to the terminal or `--output`)
+Without Mailpit, `app:reminder:send --apply` stops with "Mailpit is not reachable", and mail sent
+by the application fails as in dev. The preview without `--apply` (HTML to the terminal or `--output`)
 needs no Mailpit.
 
 ## Geography
@@ -243,7 +246,7 @@ hospital later, also offline:
 
 ```bash
 APP_ENV=demo php bin/console app:geo:prepare-location <slug> --street="…" --postal-code=… --city=… --apply
-APP_ENV=demo php bin/console app:geo:apply-prepared-location <slug> --hospital-id=<id> --apply
+APP_ENV=demo php bin/console app:geo:apply-prepared-location <slug> --hospital=<id> --apply
 ```
 
 Maps use the OpenStreetMap tiles like dev. Without network they drop the basemap by themselves and
@@ -255,8 +258,8 @@ basemap off for good. Details: [hospital-geodata.md](hospital-geodata.md#prepare
 Synthetic data generated in the demo (by the hospital wizard or `app:generate:dataset`) is tracked as a generation run: the data is written synchronously, the projections follow in the worker (`make demo-consume`), and the participant gets an in-app notification once everything is done. Check the progress, including failed or open hospitals:
 
 ```bash
-APP_ENV=demo php bin/console app:generate:dataset --hospital=<public id> --annual-volume=24000 --closure-share=0.05 --dry-run
-APP_ENV=demo php bin/console app:generate:dataset --hospital=<public id> --annual-volume=24000 --closure-share=0.05 --notify
+APP_ENV=demo php bin/console app:generate:dataset --hospital=<id> --annual-volume=24000 --closure-share=0.05            # plan only
+APP_ENV=demo php bin/console app:generate:dataset --hospital=<id> --annual-volume=24000 --closure-share=0.05 --notify --apply
 APP_ENV=demo php bin/console app:generate:run:list
 APP_ENV=demo php bin/console app:generate:run:show
 ```
@@ -328,13 +331,15 @@ curl -sI http://<host>/ | head -1
 
 ### Nightly reset
 
-`bin/ops/demo-reset.sh` stops the worker, puts the demo back to its snapshot (database,
-`var/demo/imports`, `var/demo/media`), empties `var/log/demo.log`, clears the cache pools
-and starts the worker again. On its first run after a deploy (another release than the snapshot's)
-it rebuilds the data with `make demo-install` and takes a new snapshot instead, so new migrations
+`bin/ops/demo-reset.sh` stops the worker, puts the demo back to its snapshot with
+`app:backup:restore` (database and the demo's file components `var/demo/imports`, `var/demo/media`,
+`var/demo/geo/hospital-isochrones` and `var/reference`), empties `var/log/demo.log`, clears the cache
+pools and starts the worker again. Messages visitors left in the queues are deleted before the
+restore, which otherwise refuses to run while work is waiting. On its first run after a deploy (another release than the snapshot's)
+it rebuilds the data with `make demo-install` and takes a new snapshot with `app:backup:create` instead, so new migrations
 and fixture changes arrive in the data by the next morning; run it right after the deploy to have
-them at once. `DEMO_REBUILD=yes` forces a rebuild. The snapshot lives in `~/demo-snapshot`
-(`DEMO_SNAPSHOT_DIR`); the dates of the data stay those of the last rebuild. The script refuses any
+them at once. `DEMO_REBUILD=yes` forces a rebuild. The snapshot lives in `~/demo-snapshot/backup`
+(`DEMO_SNAPSHOT_DIR`; older snapshots with `database.dump` and `files.tar.gz` can be deleted); the dates of the data stay those of the last rebuild. The script refuses any
 database whose name does not end in `_demo`.
 
 ## Troubleshooting

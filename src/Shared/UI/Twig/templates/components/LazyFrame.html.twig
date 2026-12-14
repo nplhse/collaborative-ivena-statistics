@@ -1,0 +1,18 @@
+{# Lazy block (#1012): the slot is the loading placeholder; lazy-frame_controller shows the error state when the frame request fails. #}
+{% set frameAttributes = {
+    id: this.id,
+    src: this.src,
+    loading: 'lazy',
+    'aria-busy': 'true',
+    'data-controller': 'lazy-frame',
+    'data-action': 'turbo:frame-load->lazy-frame#loaded turbo:frame-missing->lazy-frame#failed turbo:fetch-request-error->lazy-frame#failed',
+} %}
+{% if this.target is not null %}
+    {% set frameAttributes = frameAttributes|merge({target: this.target}) %}
+{% endif %}
+<turbo-frame{{ attributes.defaults(frameAttributes) }}>
+    {% block content %}{% endblock %}
+    <template data-lazy-frame-target="error">
+        <twig:Alert type="warning" data-testid="lazy-frame-error">{{ 'label.lazy_frame.failed'|trans({}, 'shared') }}</twig:Alert>
+    </template>
+</turbo-frame>

@@ -98,7 +98,7 @@ final class ListAllocationsController extends AbstractController
             'allocationPreferenceKey' => $schema->key,
             'allocationPreferencesPersisted' => $participant instanceof User,
             'filters' => $query,
-            'activeFilterCount' => $this->countActiveFilters($query) + \count($extensionFilters),
+            'activeFilterCount' => $query->activeFilterCount() + \count($extensionFilters),
             'listExtensionFilters' => $this->extensionFilterViews($extensionFilters, $participant),
             'tiers' => HospitalTier::cases(),
             'locations' => HospitalLocation::cases(),
@@ -128,55 +128,5 @@ final class ListAllocationsController extends AbstractController
         }
 
         return $views;
-    }
-
-    private function countActiveFilters(AllocationQueryParametersDTO $queryParametersDTO): int
-    {
-        $activeFilterCount = 0;
-
-        $filterFields = [
-            'tier',
-            'location',
-            'size',
-            'urgency',
-            'indication',
-            'secondaryIndication',
-            'secondaryTransport',
-            'department',
-            'speciality',
-            'assignment',
-            'occasion',
-            'departmentWasClosed',
-            'closureAtAssignment',
-            'transportType',
-            'dispatchArea',
-            'state',
-            'requiresResus',
-            'requiresCathlab',
-            'isVentilated',
-            'isShock',
-            'isCPR',
-            'isPregnant',
-            'isWorkAccident',
-            'isInfectious',
-            'infection',
-        ];
-
-        foreach ($filterFields as $field) {
-            $value = $queryParametersDTO->{$field} ?? null;
-            if (null !== $value && '' !== $value) {
-                ++$activeFilterCount;
-            }
-        }
-
-        if ($queryParametersDTO->hasCreatedAtRange()) {
-            ++$activeFilterCount;
-        }
-
-        if ('' !== $queryParametersDTO->resolvedHospitalFilter()) {
-            ++$activeFilterCount;
-        }
-
-        return $activeFilterCount;
     }
 }

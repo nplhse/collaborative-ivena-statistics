@@ -36,7 +36,7 @@ final class AdminKpiStylesheetTest extends WebTestCase
     public function testAdminKpiStylesheetIsLoadedOnce(string $url): void
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create());
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'kpi-admin']));
 
         $crawler = $client->request(Request::METHOD_GET, $url);
 

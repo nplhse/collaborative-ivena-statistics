@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller;
 
 use App\Allocation\Application\Geo\DTO\DispatchAreaGeoSnapshot;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
@@ -16,6 +17,7 @@ use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\IsochroneOriginMap\Dto\IsochroneOriginHeatmapView;
 use App\Statistics\Application\IsochroneOriginMap\IsochroneOriginHeatmapAssembler;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\CaseFlow\Application\CaseFlowPrivacySuppressor;
@@ -44,6 +46,7 @@ final class IsochroneOriginHeatmapController extends AbstractController
         private readonly CaseFlowOriginDistributionQuery $originDistributionQuery,
         private readonly CaseFlowPrivacySuppressor $privacySuppressor,
         private readonly GeographicMapPayloadBuilder $geographicMapPayloadBuilder,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -59,19 +62,21 @@ final class IsochroneOriginHeatmapController extends AbstractController
         $insightsWidget = $this->isInsightsWidget($request);
         $population = $this->resolvePopulation($request);
 
+        // #1041: the embedding page decides whether its drawer applies by keeping or removing the keys in the URL.
+        $drawerFilter = $this->drawerFilterFactory->fromRequest($request);
         $heatmap = $this->assembler->build(
             $filter,
             $scope,
             $period,
             null,
             $this->resolveDepartmentWasClosed($request),
-            null,
+            $drawerFilter,
             $population,
         );
 
         $mapPayload = null;
         if ($insightsWidget && $heatmap instanceof IsochroneOriginHeatmapView) {
-            $mapPayload = $this->buildInsightsMapPayload($heatmap, $period, $scope, $population);
+            $mapPayload = $this->buildInsightsMapPayload($heatmap, $period, $scope, $population, $drawerFilter);
         }
 
         return $this->render('@Statistics/isochrone_origin_map/_frame.html.twig', [
@@ -95,7 +100,8 @@ final class IsochroneOriginHeatmapController extends AbstractController
         if (\is_string($dimension) && '' !== $dimension && null !== $id) {
             $dimensionKey = InsightDimensionKey::tryFrom($dimension);
             if (!$dimensionKey instanceof InsightDimensionKey) {
-                return InsightPopulationFilter::indications([]);
+                // #1796: an unknown dimension is dropped silently, as if none was given.
+                return null;
             }
 
             $subject = $this->insightDimensionRegistry->get($dimensionKey)->resolve($id);
@@ -147,13 +153,14 @@ final class IsochroneOriginHeatmapController extends AbstractController
         StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?InsightPopulationFilter $population,
+        StatisticsDrawerFilter $drawerFilter,
     ): array {
         $originRows = $this->originDistributionQuery->fetch(
             $period->from,
             $period->toExclusive,
             $scope,
             null,
-            null,
+            $drawerFilter,
             CaseFlowDispatchAreaMatch::Related,
             $population,
         );

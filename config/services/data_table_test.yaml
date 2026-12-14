@@ -1,0 +1,6 @@
+# Test-only table for the tests of the generic table preferences (#1946), so that they do not depend on the tables
+# of another context.
+when@test:
+    services:
+        App\Tests\Support\DataTable\TestDataTableColumns:
+            autoconfigure: true

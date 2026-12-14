@@ -76,7 +76,7 @@ final class MciCaseOrmTest extends DatabaseKernelTestCase
         $indicationRaw = $this->em->getRepository(IndicationRaw::class)->find($indicationRaw->getId());
         $indicationNormalized = $this->em->getRepository(IndicationNormalized::class)->find($indicationNormalized->getId());
 
-        $createdAt = new \DateTimeImmutable('now');
+        $createdAt = new \DateTimeImmutable('2026-03-15 10:00:00');
         $arrivalAt = $createdAt->add(new \DateInterval('PT10M'));
 
         $mciCase = new MciCase()

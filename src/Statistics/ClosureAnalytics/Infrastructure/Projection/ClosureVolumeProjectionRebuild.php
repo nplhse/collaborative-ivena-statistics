@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Statistics\ClosureAnalytics\Infrastructure\Projection;
 
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
+use App\Statistics\Application\Message\WarmClosureVolumeBurdenCache;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenCache;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceWindow;
 use App\Statistics\ClosureAnalytics\Infrastructure\Monitoring\ClosureRebuildTelemetry;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\LockInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -36,6 +39,7 @@ final class ClosureVolumeProjectionRebuild implements ClosureVolumeProjectionReb
         private readonly ClosureVolumeReferenceConfig $config,
         private readonly ClosureVolumeRebuildPlanner $planner,
         private readonly ClosureVolumeBurdenCache $burdenCache,
+        private readonly MessageBusInterface $messageBus,
     ) {
     }
 
@@ -264,6 +268,8 @@ final class ClosureVolumeProjectionRebuild implements ClosureVolumeProjectionReb
         }
         $this->scheduler->complete($claimed->requestIds);
         $this->maxPartitionBytes = $this->rebuilder->maxPartitionBytes;
+        // Warm the cache cleared above in a low-priority message, not here: the lock and the run stay as short as before (#1012).
+        $this->messageBus->dispatch(new WarmClosureVolumeBurdenCache($hospitalIds), [new DispatchAfterCurrentBusStamp()]);
 
         return $hospitals;
     }

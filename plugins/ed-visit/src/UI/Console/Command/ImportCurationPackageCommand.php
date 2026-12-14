@@ -29,7 +29,7 @@ use Symfony\Component\Filesystem\Path;
  */
 #[AsCommand(
     name: 'app:encounter:curation:import',
-    description: 'Add the curated MTS catalog and plausibility problem areas of a package to this instance; conflicts stop the import (#1198).',
+    description: 'Add the curated MTS catalog and plausibility problem areas of a package to this instance; conflicts stop the import (#1198; preview unless --apply).',
 )]
 final readonly class ImportCurationPackageCommand
 {
@@ -48,20 +48,29 @@ final readonly class ImportCurationPackageCommand
         SymfonyStyle $io,
         #[Option(description: 'Path to the curation package (JSON)')]
         string $source = '',
-        #[Option(description: 'Show what the import would add and the conflicts without writing', name: 'dry-run')]
-        bool $dryRun = false,
-        #[Option(description: 'Username or email recorded as actor in the audit log')]
-        string $user = 'admin',
+        #[Option(description: 'Add the rows; without it the command only shows what the import would add and the conflicts')]
+        bool $apply = false,
+        #[Option(description: 'ID of the user recorded as actor in the audit log (default: the user "admin")')]
+        ?string $user = null,
     ): int {
+        $dryRun = !$apply;
         if ('' === trim($source)) {
             $io->error('Pass the package file with --source=.');
 
             return Command::INVALID;
         }
 
+        if (null !== $user && (!ctype_digit(trim($user)) || 0 === (int) trim($user))) {
+            $io->error(\sprintf('--user expects the ID of a user, not "%s".', $user));
+
+            return Command::INVALID;
+        }
+
         $actor = $this->resolveUser($user);
         if (!$actor instanceof User) {
-            $io->error(\sprintf('No user found for "%s". Pass an existing username or email with --user=.', $user));
+            $io->error(null === $user
+                ? 'No user "admin" found. Pass an existing user ID with --user=.'
+                : \sprintf('No user found with ID %d.', (int) trim($user)));
 
             return Command::FAILURE;
         }
@@ -106,7 +115,7 @@ final readonly class ImportCurationPackageCommand
         }
 
         if ($dryRun) {
-            $io->success(\sprintf('Dry run: %d row(s) would be added. Run again without --dry-run to import.', $plan->additionCount()));
+            $io->success(\sprintf('Dry run: %d row(s) would be added. Re-run with --apply to import.', $plan->additionCount()));
 
             return Command::SUCCESS;
         }
@@ -185,11 +194,10 @@ final readonly class ImportCurationPackageCommand
         return [] === $rules ? '–' : implode(', ', array_map(static fn (AreaRuleData $rule): string => \sprintf('%s +%d', $rule->code, $rule->points), $rules));
     }
 
-    private function resolveUser(string $identifier): ?User
+    private function resolveUser(?string $userId): ?User
     {
-        $identifier = '' === trim($identifier) ? 'admin' : trim($identifier);
         $repository = $this->entityManager->getRepository(User::class);
 
-        return $repository->findOneBy(['username' => $identifier]) ?? $repository->findOneBy(['email' => mb_strtolower($identifier)]);
+        return null === $userId ? $repository->findOneBy(['username' => 'admin']) : $repository->find((int) trim($userId));
     }
 }

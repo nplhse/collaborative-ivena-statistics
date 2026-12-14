@@ -8,9 +8,18 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 
 final readonly class AnalysisRunResult
 {
+    /** Bucket or series key of a total in {@see self::$suppressedLabels}. */
+    public const string TOTAL = "\u{1E}";
+
+    /** Metric key of a whole hidden cell in {@see self::$suppressedLabels}. */
+    public const string ALL_METRICS = '*';
+
     /**
-     * @param list<AnalysisMetricKey> $metricKeys
-     * @param list<AnalysisResultRow> $rows
+     * @param list<AnalysisMetricKey>              $metricKeys
+     * @param list<AnalysisResultRow>              $rows
+     * @param array<string, array<string, string>> $suppressedLabels small cells hidden from the viewer (#1859): cell key
+     *                                                               (see cellKey()) => metric value or ALL_METRICS =>
+     *                                                               text shown instead; their values are null
      */
     public function __construct(
         public string $title,
@@ -20,7 +29,52 @@ final readonly class AnalysisRunResult
         public ?AnalysisAxisRef $columnAxis,
         public array $rows,
         public AnalysisTotals $totals,
+        public array $suppressedLabels = [],
     ) {
+    }
+
+    public static function cellKey(string $bucket, ?string $seriesKey): string
+    {
+        return $bucket."\u{1F}".($seriesKey ?? '');
+    }
+
+    /**
+     * The text shown instead of a hidden value: the whole cell, or only this metric (a rate with a small numerator).
+     * Totals use TOTAL as bucket (column totals and the grand total) and as series (row totals, the grand total).
+     */
+    public function suppressedLabel(string $bucket, ?string $seriesKey, ?AnalysisMetricKey $metricKey = null): ?string
+    {
+        $cell = $this->suppressedLabels[self::cellKey($bucket, $seriesKey)] ?? [];
+
+        return $cell[self::ALL_METRICS] ?? ($metricKey instanceof AnalysisMetricKey ? $cell[$metricKey->value] ?? null : null);
+    }
+
+    public function grandTotalSuppressedLabel(?AnalysisMetricKey $metricKey = null): ?string
+    {
+        return $this->suppressedLabel(self::TOTAL, self::TOTAL, $metricKey);
+    }
+
+    public function hasSuppressedCells(): bool
+    {
+        return [] !== $this->suppressedLabels;
+    }
+
+    /**
+     * @param list<AnalysisResultRow>              $rows
+     * @param array<string, array<string, string>> $suppressedLabels
+     */
+    public function withSuppression(array $rows, AnalysisTotals $totals, array $suppressedLabels): self
+    {
+        return new self(
+            title: $this->title,
+            metricKeys: $this->metricKeys,
+            visualMetricKey: $this->visualMetricKey,
+            rowAxis: $this->rowAxis,
+            columnAxis: $this->columnAxis,
+            rows: $rows,
+            totals: $totals,
+            suppressedLabels: $suppressedLabels,
+        );
     }
 
     public function hasSeries(): bool

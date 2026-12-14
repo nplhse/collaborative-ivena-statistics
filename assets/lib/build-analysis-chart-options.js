@@ -2,6 +2,11 @@ import { LIGHT_CHART_COLORS } from './chart-colors.js';
 import { lineMarkers } from './chart-markers.js';
 import { buildAnalysisHeatmapOptions } from './build-analysis-heatmap-options.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
+import {
+    escapeLegendText,
+    escapeTooltipSeriesName,
+    escapeTooltipTitle,
+} from './escaped-chart-labels.js';
 
 /**
  * Tabler default sans stack — used when ApexCharts cannot resolve `inherit` (e.g. PNG export).
@@ -208,7 +213,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                     },
                 },
             },
-            legend: { show: isMulti },
+            legend: { show: isMulti, formatter: escapeLegendText },
             dataLabels: { enabled: false },
             grid: {
                 strokeDashArray: 4,
@@ -231,11 +236,20 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     const isLine = chartType === 'line';
     const horizontal = data.horizontal === true;
 
-    const coerceNumbers = (arr) => {
+    // #1858: a payload with `suppressedLabels` keeps hidden points as null (no bar) and names them in the tooltip.
+    // #1859: with several series, each series carries its own `suppressedLabels`.
+    const suppressedLabels = Array.isArray(data.suppressedLabels) ? data.suppressedLabels : [];
+    const seriesSuppressedLabels = Array.isArray(data.series)
+        ? data.series.map((s) => (s && Array.isArray(s.suppressedLabels) ? s.suppressedLabels : []))
+        : [];
+    const coerceNumbers = (arr, labelsOfSeries = suppressedLabels) => {
         if (!Array.isArray(arr)) {
             return [];
         }
-        return arr.map((v) => {
+        return arr.map((v, index) => {
+            if (v === null && labelsOfSeries[index]) {
+                return null;
+            }
             const n = typeof v === 'number' ? v : Number(v);
             return Number.isFinite(n) ? n : 0;
         });
@@ -244,9 +258,9 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     /** @type {{ name: string, data: number[] }[]} */
     let series;
     if (Array.isArray(data.series) && data.series.length > 0) {
-        series = data.series.map((s) => ({
+        series = data.series.map((s, seriesIndex) => ({
             name: (s && typeof s.name === 'string' ? s.name : '') || '',
-            data: coerceNumbers(s && s.data),
+            data: coerceNumbers(s && s.data, seriesSuppressedLabels[seriesIndex] ?? []),
         }));
     } else {
         const values = Array.isArray(data.values)
@@ -296,6 +310,14 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     const categoryTitleSpace = !horizontal && categoryAxisTitle ? 22 : 0;
     const valueTitleSpace = !horizontal && valueAxisTitle ? 24 : 0;
     const chartFontFamily = resolveAnalysisChartFontFamily();
+
+    const hasSuppressedPoints =
+        suppressedLabels.some(Boolean) ||
+        seriesSuppressedLabels.some((labels) => labels.some(Boolean));
+    const suppressedLabelAt = (seriesIndex, dataPointIndex) =>
+        seriesSuppressedLabels[seriesIndex]?.[dataPointIndex] ||
+        suppressedLabels[dataPointIndex] ||
+        null;
 
     const formatPercentValue = (val) => {
         const n = typeof val === 'number' ? val : Number(val);
@@ -466,16 +488,27 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         tooltip: {
             shared: true,
             intersect: false,
-            ...(percentScale
-                ? {
-                      y: {
-                          formatter: formatPercentValue,
-                      },
-                  }
-                : {}),
+            x: { formatter: escapeTooltipTitle },
+            y: {
+                title: { formatter: escapeTooltipSeriesName },
+                ...(hasSuppressedPoints
+                    ? {
+                          formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
+                              suppressedLabelAt(seriesIndex, dataPointIndex) ??
+                              (percentScale
+                                  ? formatPercentValue(value)
+                                  : value === null
+                                    ? ''
+                                    : value),
+                      }
+                    : percentScale
+                      ? { formatter: formatPercentValue }
+                      : {}),
+            },
         },
         legend: {
             show: multi,
+            formatter: escapeLegendText,
             position: 'bottom',
             fontSize: '12px',
             fontFamily: chartFontFamily,

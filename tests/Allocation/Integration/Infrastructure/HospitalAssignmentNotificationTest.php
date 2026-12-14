@@ -38,11 +38,12 @@ final class HospitalAssignmentNotificationTest extends KernelTestCase
         $submission = new HospitalAssignmentRequestSubmission();
         $submission->hospital = $hospital;
         $submission->reason = HospitalAssignmentReason::EmergencyDepartmentLeadership;
-        self::getContainer()->get(HospitalAssignmentRequestService::class)->submit($requester, $submission);
+        self::getContainer()->get(HospitalAssignmentRequestService::class)->submit($requester, $submission, 'en');
 
         $rows = $this->notifications('admin.hospital_assignment_requested', $admin);
         self::assertCount(1, $rows);
-        self::assertSame(['username' => 'dr-mueller', 'hospitalName' => 'Klinikum Mitte', 'reason' => 'ed_leadership'], json_decode((string) $rows[0]['parameters'], true));
+        // The requester's name is read when the notification is shown (ADR 052, section 10).
+        self::assertSame(['subjectUserId' => $requester->getId(), 'hospitalName' => 'Klinikum Mitte', 'reason' => 'ed_leadership'], json_decode((string) $rows[0]['parameters'], true));
         self::assertSame('app_admin_dashboard_hospital_assignment_request_detail', $rows[0]['action_route']);
         self::assertSame('ROLE_ADMIN', $rows[0]['required_role']);
     }
@@ -67,7 +68,7 @@ final class HospitalAssignmentNotificationTest extends KernelTestCase
 
         $transferred = $this->notifications('hospital_assignment.ownership_transferred', $previousOwner);
         self::assertCount(1, $transferred);
-        self::assertSame(['hospitalName' => 'Klinikum Mitte', 'newOwner' => 'dr-mueller', 'access' => 'keep_full_access'], json_decode((string) $transferred[0]['parameters'], true));
+        self::assertSame(['hospitalName' => 'Klinikum Mitte', 'subjectUserId' => $requester->getId(), 'access' => 'keep_full_access'], json_decode((string) $transferred[0]['parameters'], true));
     }
 
     public function testARejectionNotifiesTheRequesterOnly(): void

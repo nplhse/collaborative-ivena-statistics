@@ -22,6 +22,7 @@ final class InboxEntries
         ?string $role = null,
         ?string $route = null,
         array $actionParameters = [],
+        ?\DateTimeImmutable $readAt = null,
     ): InboxEntry {
         return new InboxEntry(
             id: $id,
@@ -35,7 +36,7 @@ final class InboxEntries
             scopeReferenceId: $hospitalId,
             requiredRole: $role,
             createdAt: new \DateTimeImmutable('2026-10-22 12:00:00'),
-            readAt: null,
+            readAt: $readAt,
         );
     }
 }

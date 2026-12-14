@@ -9,6 +9,7 @@ use App\Import\Application\Service\ImportBulkDeletionService;
 use App\Import\Application\Service\ImportBulkReprocessService;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Security\Voter\ImportVoter;
+use App\Import\UI\Http\ImportBulkActionFlashes;
 use App\Shared\UI\Http\BulkSelection;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -83,23 +84,9 @@ final class BulkImportActionController extends AbstractController
 
     private function report(ImportBulkActionResult $result, string $handledKey): void
     {
-        if ($result->handled > 0) {
-            $this->addFlash('success', $this->trans($handledKey, ['count' => $result->handled]));
+        foreach (ImportBulkActionFlashes::for($this->translator, $result, $handledKey) as $flash) {
+            $this->addFlash($flash['type'], $flash['message']);
         }
-
-        $reasons = $result->skippedByReason();
-        if ([] === $reasons) {
-            return;
-        }
-
-        $parts = array_map(
-            fn (array $entry): string => $this->trans('flash.import.bulk.reason.'.$entry['reason']->value, ['count' => $entry['count']]),
-            $reasons,
-        );
-        $this->addFlash($result->handled > 0 ? 'warning' : 'error', $this->trans('flash.import.bulk.skipped', [
-            'count' => $result->skippedCount(),
-            'reasons' => implode(', ', $parts),
-        ]));
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Monitoring\JobRun;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use Sentry\State\HubInterface;
 use Sentry\Tracing\Span;
 use Sentry\Tracing\SpanContext;
@@ -19,16 +20,18 @@ use Sentry\Tracing\TransactionContext;
  */
 final class JobRunTrace
 {
-    private readonly float $startedAt;
+    private readonly int $startedAt;
 
     /** @var non-empty-list<Span> */
     private array $spans;
 
     private bool $finished = false;
 
-    private function __construct(private readonly Transaction $transaction)
-    {
-        $this->startedAt = microtime(true);
+    private function __construct(
+        private readonly Transaction $transaction,
+        private readonly DurationClockInterface $durations,
+    ) {
+        $this->startedAt = $durations->start();
         $this->spans = [$transaction];
     }
 
@@ -38,14 +41,14 @@ final class JobRunTrace
      * @param array<string, string>                    $tags
      * @param array<string, int|bool|string|list<int>> $data ids and counts only
      */
-    public static function start(HubInterface $hub, string $name, string $op, array $tags = [], array $data = []): self
+    public static function start(HubInterface $hub, DurationClockInterface $durations, string $name, string $op, array $tags = [], array $data = []): self
     {
         memory_reset_peak_usage();
         $context = TransactionContext::make()->setName($name)->setOp($op)->setOrigin('manual.job_run');
         $context->setTags($tags);
         $context->setData($data);
 
-        return new self($hub->startTransaction($context));
+        return new self($hub->startTransaction($context), $durations);
     }
 
     /**
@@ -101,12 +104,12 @@ final class JobRunTrace
 
     public function seconds(): float
     {
-        return microtime(true) - $this->startedAt;
+        return $this->durations->elapsedSeconds($this->startedAt);
     }
 
     public function durationMs(): int
     {
-        return (int) round($this->seconds() * 1000.0);
+        return $this->durations->elapsedMilliseconds($this->startedAt);
     }
 
     public function peakMemoryBytes(): int

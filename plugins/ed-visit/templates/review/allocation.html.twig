@@ -10,21 +10,17 @@
     <twig:PageHeader :title="'encounter.review.allocation_title'|trans({arrival: allocation.arrival_at|date('d.m.Y H:i')}, 'encounter')" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-                { label: 'encounter.review.title', label_domain: 'encounter', translatable: true, path: list_url },
-                { label: allocation.arrival_at|date('d.m.Y H:i'), translatable: false }
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('encounter.review.title', {}, 'encounter'), path: list_url },
+                { label: allocation.arrival_at|date('d.m.Y H:i') }
             ]" />
         </twig:block>
         <twig:block name="context">
             <twig:Badge :variant="header_variants[header_status]" data-test="encounter-review-header-status">{{ ('encounter.review.header_status.' ~ header_status)|trans({}, 'encounter') }}</twig:Badge>
             <span class="text-secondary ms-2">{{ context.filter.labelKey()|trans({}, 'encounter') }}</span>
         </twig:block>
-        <twig:block name="actions">
-            {{ include('@EdVisit/review/_case_file_link.html.twig', {allocation: allocation, compact: true}) }}
-            <a class="btn" href="{{ skip_url }}" data-test="encounter-review-leave-open">
-                {{ 'encounter.review.action.leave_open'|trans({}, 'encounter') }}
-                <twig:ux:icon name="tabler:player-skip-forward" class="w-3 h-3 ms-1" />
-            </a>
+        <twig:block name="secondaryActions">
+            {{ include('@EdVisit/review/_case_file_link.html.twig', {allocation: allocation}) }}
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
@@ -44,11 +40,11 @@
     }}) }}
 
     {% for swap in swaps %}
-        <div class="alert alert-info" role="status">
-            <h4 class="alert-heading">{{ 'encounter.review.swap.title'|trans({}, 'encounter') }}</h4>
+        {% set swap_form_id = 'encounter-review-swap-form-' ~ loop.index %}
+        <twig:Alert type="info" icon="none" :title="'encounter.review.swap.title'|trans({}, 'encounter')" data-test="encounter-review-swap-alert">
             <p class="mb-2">{{ 'encounter.review.swap.intro'|trans({}, 'encounter') }}</p>
-            {{ include('@EdVisit/review/_swap.html.twig', {swap: swap, hospital_id: hospital.id, query: context.query(), form: true, form_id: 'encounter-review-swap-form-' ~ loop.index}) }}
-        </div>
+            {{ include('@EdVisit/review/_swap.html.twig', {swap: swap, hospital_id: hospital.id, query: context.query(), form: true, form_id: swap_form_id}) }}
+        </twig:Alert>
     {% endfor %}
 
     {{ form_errors(form) }}
@@ -86,7 +82,7 @@
             </div>
         </div>
 
-        <div class="col-lg-4 order-first order-lg-last">
+        <div class="col-lg-4">
             <div class="card h-100" data-test="encounter-review-candidates-card">
                 <div class="card-header">
                     <h3 class="card-title">{{ 'encounter.review.candidate_choice'|trans({count: candidates|length}, 'encounter') }}</h3>
@@ -108,11 +104,11 @@
                                         <span class="flex-fill">
                                             <span class="d-flex flex-wrap justify-content-between gap-1 align-items-center">
                                                 <strong>{{ 'encounter.review.visit'|trans({id: candidate.encounter_id}, 'encounter') }}</strong>
-                                                <span class="fw-medium">{{ candidate.agreement|format_number({fraction_digit: 2}) }}</span>
+                                                {{ include('@EdVisit/review/_score.html.twig', {agreement: candidate.agreement, points: candidate.points, test_id: 'encounter-review-score'}) }}
                                             </span>
                                             <span class="d-block text-secondary small" data-test="encounter-review-agreement">
                                                 {{ candidate.anchor_at|date('H:i') }} · {{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'encounter') }}
-                                                · {{ 'encounter.review.agreement_short'|trans({agreement: candidate.agreement|format_number({fraction_digit: 2}), points: candidate.points}, 'encounter') }}{% if stored and stored.score is not null and stored.pass %} ({{ 'encounter.review.stored_score'|trans({score: stored.score|format_number({fraction_digit: 2}), pass: stored.pass}, 'encounter') }}){% endif %}
+                                                {% if stored and stored.score is not null and stored.pass %} · {{ 'encounter.review.stored_score'|trans({score: stored.score|format_number({fraction_digit: 2}), pass: stored.pass}, 'encounter') }}{% endif %}
                                             </span>
                                             <span class="d-flex flex-wrap gap-1 mt-1">
                                                 {% if stored %}{{ include('@EdVisit/review/_status.html.twig', {pair: stored|merge({open_conflict: stored.conflict and candidate.rival_allocations is not empty, decided_at: null})}) }}{% endif %}
@@ -133,25 +129,18 @@
         </div>
     </div>
 
-    <div class="card mt-3" data-test="encounter-review-actions">
-        <div class="card-body">
-            <div class="d-flex flex-wrap align-items-center w-100 gap-2">
-                <a href="{{ list_url }}" class="btn btn-link px-0">{{ 'action.cancel'|trans({}, 'messages') }}</a>
-                <div class="d-flex flex-wrap align-items-center justify-content-end flex-grow-1 gap-2">
-                    {{ form_widget(form.reject, {
-                        label: '<span class="d-inline-flex align-items-center gap-1">' ~ ux_icon('tabler:ban', {class: 'w-3 h-3'}) ~ ('encounter.review.action.reject'|trans({}, 'encounter')|e) ~ '</span>',
-                        label_html: true,
-                        attr: {class: 'btn btn-outline-danger', 'data-encounter-match-review-target': 'reject', 'data-test': 'encounter-review-reject'},
-                    }) }}
-                    {{ form_widget(form.confirm, {
-                        label: '<span data-encounter-match-review-target="confirmLabel">' ~ ('encounter.review.action.confirm'|trans({}, 'encounter')|e) ~ '</span>' ~ ux_icon('tabler:circle-check', {class: 'w-3 h-3 ms-1'}),
-                        label_html: true,
-                        attr: {class: 'btn btn-success', 'data-encounter-match-review-target': 'confirm', 'data-test': 'encounter-review-confirm'},
-                    }) }}
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:ReviewActionBar :skipUrl="skip_url" :skipLabel="'encounter.review.action.leave_open'|trans({}, 'encounter')" skipTestId="encounter-review-leave-open" data-test="encounter-review-actions">
+        {{ form_widget(form.reject, {
+            label: '<span class="d-inline-flex align-items-center gap-1">' ~ ux_icon('tabler:ban', {class: 'w-3 h-3'}) ~ ('encounter.review.action.reject'|trans({}, 'encounter')|e) ~ '</span>',
+            label_html: true,
+            attr: {class: 'btn btn-outline-danger', 'data-encounter-match-review-target': 'reject', 'data-test': 'encounter-review-reject'},
+        }) }}
+        {{ form_widget(form.confirm, {
+            label: '<span data-encounter-match-review-target="confirmLabel">' ~ ('encounter.review.action.confirm'|trans({}, 'encounter')|e) ~ '</span>' ~ ux_icon('tabler:circle-check', {class: 'w-3 h-3 ms-1'}),
+            label_html: true,
+            attr: {class: 'btn btn-success', 'data-encounter-match-review-target': 'confirm', 'data-test': 'encounter-review-confirm'},
+        }) }}
+    </twig:ReviewActionBar>
 
     {{ form_end(form) }}
 

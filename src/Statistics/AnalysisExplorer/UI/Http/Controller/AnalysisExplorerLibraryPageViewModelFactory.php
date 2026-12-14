@@ -9,9 +9,10 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerViewAuthorPresenter;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewFavoriteService;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewLabelResolver;
 use App\Statistics\AnalysisExplorer\UI\Http\Navigation\ExplorerLibraryQueryKeys;
+use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
-use App\Statistics\UI\Http\Navigation\StatisticsQueryKeys;
 use App\User\Domain\Entity\User;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -102,7 +103,7 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
             $activeChart,
             $activeGrain,
         );
-        $pagination = $this->paginate($cards, $request->query->getInt(ExplorerLibraryQueryKeys::PAGE, 1));
+        $pagination = $this->paginate($cards, StatisticsQueryValue::int($request->query, ExplorerLibraryQueryKeys::PAGE) ?? 1);
         $grainFilters = $this->valueFilters(
             $request,
             $activeTab,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\ClosureAnalytics\Application\ClosureDurationFormatter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationDistributionGroup;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationLoad;
@@ -61,7 +62,7 @@ final readonly class ClosureAnalyticsChartPayloadFactory
     public function durationLoad(ClosureDurationLoad $load): array
     {
         return [
-            'axisLabel' => $this->translator->trans('stats.closure.duration_load.axis_minutes', domain: 'statistics'),
+            'axisLabel' => $this->translator->trans('stats.closure.duration_load.axis_duration', domain: 'statistics'),
             'boxName' => $this->translator->trans('stats.closure.duration_load.median', domain: 'statistics'),
             'pointName' => $this->translator->trans('stats.closure.duration_load.individual_values', domain: 'statistics'),
             'outlierName' => $this->translator->trans('stats.closure.duration_load.outliers', domain: 'statistics'),
@@ -96,7 +97,7 @@ final readonly class ClosureAnalyticsChartPayloadFactory
             'seconds' => $seconds,
             'duration' => ClosureDurationFormatter::humanize(ClosureDurationFormatter::minutesFromSeconds($seconds)),
             'percent' => $percent,
-            'percentLabel' => number_format($percent, 1, ',', '.').'%',
+            'percentLabel' => LocaleNumberFormat::percent($percent, 1, $this->translator->getLocale()),
         ];
     }
 

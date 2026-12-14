@@ -3,6 +3,7 @@
 {% set kpi = p.kpi %}
 {% set gender = p.gender %}
 {% set urgency = p.urgency %}
+{% set withheld = comparisonWithheld|default(false) %}
 
 {% if p.showUnscopedHint|default(false) %}
     <p class="text-secondary small mb-3">{{ 'stats.overview.hospital_summary.unscoped_hint'|trans({}, 'statistics') }}</p>
@@ -13,13 +14,16 @@
         <div class="card">
             <div class="card-body">
                 <div class="subheader">{{ kpi.subheaderTranslationKey|trans({}, 'statistics') }}</div>
-                <div class="h1 mt-2 mb-0">{{ kpi.value|number_format(0, ',', '.') }}</div>
-                <div class="text-secondary">
-                    {{ kpi.mutedTranslationKey|trans({
-                        percent: kpi.percent,
-                        total: kpi.totalCount,
-                    }, 'statistics') }}
-                </div>
+                {% if withheld %}
+                    <twig:Placeholder shape="kpi" data-testid="kpi-withheld" />
+                    <span class="visually-hidden">{{ 'kpi.value.withheld'|trans({}, 'shared') }}</span>
+                {% else %}
+                {% if kpi.suppressionLabel|default(null) %}
+                <div class="h1 mt-2 mb-0">{{ kpi.suppressionLabel }}</div>
+                {% else %}
+                <div class="h1 mt-2 mb-0">{{ kpi.value|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
+                {% endif %}
+                {% endif %}
             </div>
         </div>
     </div>
@@ -36,6 +40,9 @@
         {% endif %}
             <div class="card-body">
                 <p class="mb-2">{{ gender.titleTranslationKey|trans({}, 'statistics') }}</p>
+                {% if withheld %}
+                    {{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}
+                {% else %}
                 <div class="progress progress-separated mb-3">
                     {% for seg in gender.segments %}
                         <div class="progress-bar {{ seg.barClass }}"
@@ -48,10 +55,11 @@
                         <div class="d-flex align-items-center">
                             <span class="legend me-2 {{ seg.barClass }}"></span>
                             <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.count|number_format(0, ',', '.') }} ({{ seg.percent }}%)</span>
+                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
                         </div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
         {% if genderLink %}
             </a>
@@ -72,6 +80,9 @@
         {% endif %}
             <div class="card-body">
                 <p class="mb-2">{{ urgency.titleTranslationKey|trans({}, 'statistics') }}</p>
+                {% if withheld %}
+                    {{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}
+                {% else %}
                 <div class="progress progress-separated mb-3">
                     {% for seg in urgency.segments %}
                         <div class="progress-bar {{ seg.barClass }}"
@@ -84,10 +95,11 @@
                         <div class="d-flex align-items-center">
                             <span class="legend me-2 {{ seg.barClass }}"></span>
                             <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.count|number_format(0, ',', '.') }} ({{ seg.percent }}%)</span>
+                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
                         </div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
         {% if urgencyLink %}
             </a>

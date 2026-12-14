@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Research\Unit\Domain\Enum;
 
 use App\Research\Domain\Enum\DataRequestStatus;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,6 +13,23 @@ use PHPUnit\Framework\TestCase;
  */
 final class DataRequestStatusTest extends TestCase
 {
+    /**
+     * @return iterable<string, array{DataRequestStatus, string, string}>
+     */
+    public static function labelsAndBadges(): iterable
+    {
+        yield 'draft' => [DataRequestStatus::Draft, 'data_request.status.draft', 'secondary'];
+        yield 'submitted' => [DataRequestStatus::Submitted, 'data_request.status.submitted', 'azure'];
+        yield 'returned' => [DataRequestStatus::Returned, 'data_request.status.returned', 'azure'];
+        yield 'in review' => [DataRequestStatus::InReview, 'data_request.status.in_review', 'blue'];
+        yield 'revision requested' => [DataRequestStatus::RevisionRequested, 'data_request.status.revision_requested', 'yellow'];
+        yield 'stalled' => [DataRequestStatus::Stalled, 'data_request.status.stalled', 'yellow'];
+        yield 'approved' => [DataRequestStatus::Approved, 'data_request.status.approved', 'green'];
+        yield 'rejected' => [DataRequestStatus::Rejected, 'data_request.status.rejected', 'red'];
+        yield 'expired' => [DataRequestStatus::Expired, 'data_request.status.expired', 'secondary'];
+        yield 'withdrawn' => [DataRequestStatus::Withdrawn, 'data_request.status.withdrawn', 'secondary'];
+    }
+
     public function testOnlyRejectedExpiredAndWithdrawnAreFinal(): void
     {
         $final = array_values(array_filter(DataRequestStatus::cases(), static fn (DataRequestStatus $status): bool => $status->isFinal()));
@@ -33,25 +51,13 @@ final class DataRequestStatusTest extends TestCase
         self::assertSame([DataRequestStatus::Submitted, DataRequestStatus::Returned, DataRequestStatus::InReview, DataRequestStatus::RevisionRequested, DataRequestStatus::Stalled], $underReview);
     }
 
-    public function testEveryStatusHasALabelAndABadgeColour(): void
+    #[DataProvider('labelsAndBadges')]
+    public function testEveryStatusHasALabelAndABadgeColour(DataRequestStatus $status, string $labelKey, string $badgeVariant): void
     {
-        $variants = [];
-        foreach (DataRequestStatus::cases() as $status) {
-            self::assertSame('data_request.status.'.$status->value, $status->labelKey());
-            $variants[$status->value] = $status->badgeVariant();
-        }
+        $label = $status->labelKey();
+        $badge = $status->badgeVariant();
 
-        self::assertSame([
-            'draft' => 'secondary',
-            'submitted' => 'azure',
-            'returned' => 'azure',
-            'in_review' => 'blue',
-            'revision_requested' => 'yellow',
-            'stalled' => 'yellow',
-            'approved' => 'green',
-            'rejected' => 'red',
-            'expired' => 'secondary',
-            'withdrawn' => 'secondary',
-        ], $variants);
+        self::assertSame($labelKey, $label);
+        self::assertSame($badgeVariant, $badge);
     }
 }

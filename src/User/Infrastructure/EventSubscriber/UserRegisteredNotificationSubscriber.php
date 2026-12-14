@@ -47,7 +47,8 @@ final readonly class UserRegisteredNotificationSubscriber
             deduplicationKey: \sprintf('%s:%d', AdminUserRegisteredNotification::TYPE, $userId),
             parameters: [
                 'userId' => $userId,
-                'username' => $user->getUserIdentifier(),
+                // The name is read when the notification is shown (ADR 052, section 10).
+                NotificationRequest::SUBJECT_USER_ID => $userId,
             ],
             action: new NotificationAction('app_admin_dashboard_user_detail', ['entityId' => $userId]),
             metadata: ['reference' => \sprintf('user:%d', $userId)],

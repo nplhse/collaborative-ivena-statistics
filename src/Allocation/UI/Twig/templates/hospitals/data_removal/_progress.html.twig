@@ -1,0 +1,51 @@
+{# The state of a removal run and its steps; the run page reloads this frame until the run is final. #}
+{% set status = run.status.value %}
+{% set modifiers = {pending: 'blue', running: 'blue', waiting: 'yellow', completed: 'green', failed: 'red'} %}
+{% set steps = run.steps %}
+{% set activeKey = null %}
+{% for key, step in steps %}
+    {% if activeKey is null and step.status != 'completed' %}{% set activeKey = key %}{% endif %}
+{% endfor %}
+{% if activeKey is null and steps is not empty %}{% set activeKey = steps|keys|last %}{% endif %}
+{# Turbo replaces only the content of the frame, so the final marker sits inside it. #}
+<turbo-frame id="hospital-data-removal-progress">
+<div data-test="hospital-data-removal-progress" data-removal-final="{{ run.status.final ? 'true' : 'false' }}">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="badge bg-{{ modifiers[status] }}-lt" data-test="hospital-data-removal-status">{{ ('hospital_data_removal.status.' ~ status)|trans({}, 'allocation') }}</span>
+        {% if run.finishedAt %}
+            <span class="text-secondary small">{{ 'hospital_data_removal.run.finished_at'|trans({date: run.finishedAt|format_datetime('medium', 'short')}, 'allocation') }}</span>
+        {% endif %}
+    </div>
+    <p class="text-secondary mb-4" data-test="hospital-data-removal-hint">{{ ('hospital_data_removal.run.hint.' ~ status)|trans({}, 'allocation') }}</p>
+
+    <ul class="steps steps-vertical steps-{{ modifiers[status] }} my-0" data-test="hospital-data-removal-steps">
+        {% for key, step in steps %}
+            <li class="step-item{{ key == activeKey ? ' active' : '' }}" data-step-key="{{ key }}" data-step-status="{{ step.status }}">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="fw-medium">{{ ('hospital_data_removal.step.' ~ key)|trans({}, 'allocation') }}</span>
+                    {% if step.status == 'completed' %}
+                        <twig:ux:icon name="tabler:circle-check" class="icon text-success" aria-hidden="true" />
+                    {% elseif step.status == 'running' %}
+                        <twig:ux:icon name="tabler:loader-2" class="icon text-primary import-processing-spinner-icon" aria-hidden="true" />
+                    {% elseif step.status == 'waiting' %}
+                        <twig:ux:icon name="tabler:clock" class="icon text-warning" aria-hidden="true" />
+                    {% elseif step.status == 'failed' %}
+                        <twig:ux:icon name="tabler:alert-triangle" class="icon text-danger" aria-hidden="true" />
+                    {% endif %}
+                    <span class="visually-hidden">{{ ('hospital_data_removal.status.' ~ step.status)|trans({}, 'allocation') }}</span>
+                </div>
+                {% if step.status == 'completed' %}
+                    {% set counts = step.counts ?? {} %}
+                    {% if counts|filter(c => c > 0) is empty %}
+                        <div class="small text-secondary">{{ 'hospital_data_removal.run.nothing'|trans({}, 'allocation') }}</div>
+                    {% else %}
+                        {{ include('@Allocation/hospitals/data_removal/_counts.html.twig', {counts: counts|filter(c => c > 0)}) }}
+                    {% endif %}
+                {% elseif step.status != 'pending' %}
+                    <div class="small text-secondary">{{ ('hospital_data_removal.status.' ~ step.status)|trans({}, 'allocation') }}</div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+</turbo-frame>

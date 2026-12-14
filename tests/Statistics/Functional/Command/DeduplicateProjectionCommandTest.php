@@ -45,14 +45,14 @@ final class DeduplicateProjectionCommandTest extends KernelTestCase
         $this->seedEnrDuplicateFixture();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute(['--dry-run' => true]);
+        $exitCode = $tester->execute([]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $tester->getDisplay();
         self::assertStringContainsString('Dry run: no rows will be deleted.', $display);
         self::assertStringContainsString('Analyzing ENR duplicates', $display);
         self::assertStringContainsString('enr', $display);
-        self::assertStringContainsString('Dry run finished. Re-run without --dry-run to apply changes.', $display);
+        self::assertStringContainsString('Dry run finished. Re-run with --apply to delete the duplicates.', $display);
 
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);
@@ -65,7 +65,7 @@ final class DeduplicateProjectionCommandTest extends KernelTestCase
         $fixture = $this->seedEnrDuplicateFixture();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $tester->getDisplay();
@@ -91,7 +91,7 @@ final class DeduplicateProjectionCommandTest extends KernelTestCase
         $this->seedEnrReuseAcrossYearsFixture();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute(['--dry-run' => true]);
+        $exitCode = $tester->execute([]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
 
@@ -117,7 +117,7 @@ final class DeduplicateProjectionCommandTest extends KernelTestCase
         ));
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertSame(0, (int) $connection->fetchOne(
@@ -132,7 +132,7 @@ final class DeduplicateProjectionCommandTest extends KernelTestCase
         $fixture = $this->seedFingerprintDuplicateFixture();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('Analyzing fingerprint duplicates', $tester->getDisplay());
@@ -155,7 +155,7 @@ final class DeduplicateProjectionCommandTest extends KernelTestCase
         self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM allocation_stats_projection WHERE id = 888888'));
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('Removing orphan projection rows', $tester->getDisplay());
@@ -180,7 +180,7 @@ final class DeduplicateProjectionCommandTest extends KernelTestCase
         $this->rebuildProjectionForImport((int) $import->getId());
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = preg_replace('/\s+/', ' ', $tester->getDisplay()) ?? '';

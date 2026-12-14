@@ -13,11 +13,12 @@ use App\Feedback\Application\RecordFeedbackHandler;
 use App\Feedback\Domain\Enum\FeedbackCategory;
 use App\Feedback\UI\Form\FeedbackSubmitFormType;
 use App\Feedback\UI\Http\FeedbackRedirectTargetResolver;
+use App\Feedback\UI\Http\FeedbackSubmissionInput;
+use App\Shared\Application\Privacy\KeyedHash;
 use App\User\Domain\Entity\User;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -33,6 +34,7 @@ final class FeedbackSubmitController extends AbstractController
         private readonly FeedbackSpamRejectLogger $feedbackSpamRejectLogger,
         private readonly ClockInterface $clock,
         private readonly FeedbackSpamHistoryLookupInterface $spamHistoryQuery,
+        private readonly KeyedHash $keyedHash,
     ) {
     }
 
@@ -71,11 +73,10 @@ final class FeedbackSubmitController extends AbstractController
             $userIdPart = null !== $id ? (string) $id : '0';
         }
 
-        $limiterKey = sprintf(
-            'feedback_%s_%s',
-            $guestRequired ? ('ip_'.sha1($request->getClientIp() ?? 'unknown')) : 'user_'.$userIdPart,
-            $request->getClientIp() ?? 'unknown'
-        );
+        // Guests are limited per IP, signed-in users per account; the key holds no raw IP address (#1910, #1982).
+        $limiterKey = $guestRequired
+            ? 'feedback_ip_'.$this->keyedHash->ofIp($request->getClientIp())
+            : 'feedback_user_'.$userIdPart;
         $limit = $feedbackSubmitLimiter->create($limiterKey)->consume(1);
 
         if (!$limit->isAccepted()) {
@@ -105,12 +106,10 @@ final class FeedbackSubmitController extends AbstractController
         if ($guestRequired) {
             $ge = $data['guestEmail'] ?? null;
             $guestEmail = \is_string($ge) && '' !== trim($ge) ? trim($ge) : null;
-        } elseif ($user instanceof User) {
-            $guestEmail = null;
         }
 
         if ($guestRequired) {
-            $anonymousIpKey = 'anon_ip_'.sha1($request->getClientIp() ?? 'unknown');
+            $anonymousIpKey = 'anon_ip_'.$this->keyedHash->ofIp($request->getClientIp());
             if (!$anonymousIpLimiter->create($anonymousIpKey)->consume(1)->isAccepted()) {
                 $this->logSpamRejected($request, null, $guestEmail, null, 'anonymous_ip');
 
@@ -118,7 +117,7 @@ final class FeedbackSubmitController extends AbstractController
             }
 
             if (null !== $guestEmail) {
-                $anonymousEmailKey = 'anon_email_'.sha1(mb_strtolower($guestEmail));
+                $anonymousEmailKey = 'anon_email_'.$this->keyedHash->of('email', mb_strtolower($guestEmail));
                 if (!$anonymousEmailLimiter->create($anonymousEmailKey)->consume(1)->isAccepted()) {
                     $this->logSpamRejected($request, null, $guestEmail, null, 'anonymous_email');
 
@@ -127,17 +126,12 @@ final class FeedbackSubmitController extends AbstractController
             }
         }
 
-        $routeName = $form->get('_source_route')->getData();
-        if (!\is_string($routeName) || '' === trim($routeName)) {
-            $routeName = null;
-        } elseif (!preg_match('/^[a-zA-Z0-9_.]+$/D', $routeName)) {
-            $routeName = null;
-        }
+        $routeName = FeedbackSubmissionInput::routeName($form->get('_source_route')->getData());
 
         $spamDecision = $this->feedbackSpamChecker->check(
             $message,
-            $this->honeypotValue($form),
-            $this->renderedAtTimestamp($form),
+            FeedbackSubmissionInput::honeypot($form->get('website')->getData(), $form->get('subject')->getData()),
+            FeedbackSubmissionInput::renderedAt($form->get('renderedAt')->getData()),
             $this->clock->now()->getTimestamp(),
             $user instanceof User,
             null !== $routeName,
@@ -149,32 +143,10 @@ final class FeedbackSubmitController extends AbstractController
             return $this->successRedirect($target);
         }
 
-        $extraRaw = $form->get('extraContext')->getData();
-        $extra = [];
-        if (\is_string($extraRaw) && '' !== trim($extraRaw)) {
-            try {
-                $decoded = json_decode($extraRaw, true, 512, JSON_THROW_ON_ERROR);
-                $extra = \is_array($decoded) ? $decoded : [];
-            } catch (\JsonException) {
-                $extra = [];
-            }
-        }
-
-        $routeParams = [];
-        $paramsRaw = $form->get('_source_route_params')->getData();
-        if (\is_string($paramsRaw) && '' !== trim($paramsRaw)) {
-            try {
-                $decoded = json_decode($paramsRaw, true, 512, JSON_THROW_ON_ERROR);
-                $routeParams = \is_array($decoded) ? $this->filterRouteParams($decoded) : [];
-            } catch (\JsonException) {
-                $routeParams = [];
-            }
-        }
-
-        $context = [
-            'route_params' => $routeParams,
-            'extra' => $extra,
-        ];
+        $context = FeedbackSubmissionInput::context(
+            $form->get('_source_route_params')->getData(),
+            $form->get('extraContext')->getData(),
+        );
 
         $pageUrl = $request->getSchemeAndHttpHost().$target;
 
@@ -194,52 +166,6 @@ final class FeedbackSubmitController extends AbstractController
         );
 
         return $this->successRedirect($target);
-    }
-
-    /**
-     * @param array<mixed> $params
-     *
-     * @return array<string, mixed>
-     */
-    private function filterRouteParams(array $params): array
-    {
-        $filtered = [];
-        foreach ($params as $key => $value) {
-            if (!\is_string($key) || str_starts_with($key, '_')) {
-                continue;
-            }
-
-            $filtered[$key] = $value;
-        }
-
-        return $filtered;
-    }
-
-    /**
-     * Both honeypots: the hidden `website` field and the visually hidden `subject` text field.
-     *
-     * @param FormInterface<array<string, mixed>|null> $form
-     */
-    private function honeypotValue(FormInterface $form): string
-    {
-        $values = [];
-        foreach (['website', 'subject'] as $field) {
-            $raw = $form->get($field)->getData();
-            if (\is_string($raw)) {
-                $values[] = trim($raw);
-            }
-        }
-
-        return implode('', $values);
-    }
-
-    /** @param FormInterface<array<string, mixed>|null> $form */
-    private function renderedAtTimestamp(FormInterface $form): ?int
-    {
-        $raw = $form->get('renderedAt')->getData();
-        $value = \is_scalar($raw) ? trim((string) $raw) : '';
-
-        return '' !== $value && ctype_digit($value) ? (int) $value : null;
     }
 
     private function successRedirect(string $target): RedirectResponse

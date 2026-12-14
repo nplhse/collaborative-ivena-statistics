@@ -26,7 +26,6 @@ use App\User\Domain\Enum\UserActivityType;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -34,6 +33,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The whole path from a reaction to its grouped entry; in the test environment the refresh job runs synchronously.
+ * How a group becomes parameters is unit-tested in {@see \App\Tests\Content\Unit\Infrastructure\Notification\ReactionNotificationParametersTest},
+ * the rendered text in {@see ReactionReceivedMessageTest}.
  */
 final class ReactionNotificationsTest extends DatabaseKernelTestCase
 {
@@ -217,20 +218,41 @@ final class ReactionNotificationsTest extends DatabaseKernelTestCase
         self::assertSame(1, $this->unreadCount($owner));
     }
 
-    public function testReactionsWhileSwitchedOffAreNotReportedLater(): void
+    public function testReactionsWhileSwitchedOffCreateNothing(): void
+    {
+        $owner = UserFactory::createOne();
+        $target = $this->postOf($owner, 'Post');
+        $this->setPreference($owner, false);
+
+        $this->react(UserFactory::createOne(), $target, ReactionType::Like);
+
+        self::assertSame([], $this->entries($owner));
+    }
+
+    public function testReactionsWhileSwitchedOffAreNotReportedAfterSwitchingOn(): void
     {
         $owner = UserFactory::createOne();
         $target = $this->postOf($owner, 'Post');
         $this->setPreference($owner, false);
         $this->react(UserFactory::createOne(), $target, ReactionType::Like);
-        self::assertSame([], $this->entries($owner));
-
         $this->setPreference($owner, true);
+
         $this->refresh($target);
+
         self::assertSame([], $this->entries($owner));
+    }
+
+    public function testAfterSwitchingOnOnlyLaterReactionsAreReported(): void
+    {
+        $owner = UserFactory::createOne();
+        $target = $this->postOf($owner, 'Post');
+        $this->setPreference($owner, false);
+        $this->react(UserFactory::createOne(), $target, ReactionType::Like);
+        $this->setPreference($owner, true);
 
         $this->react(UserFactory::createOne(), $target, ReactionType::Love);
-        self::assertSame('❤️ 1', $this->entries($owner)[0]['parameters']['breakdown']);
+
+        self::assertSame(['targetType' => 'post', 'title' => 'Post', 'count' => 1, 'breakdown' => '❤️ 1'], $this->numbers($this->entries($owner)[0]));
     }
 
     public function testSwitchingOffStopsUpdatingAnOpenEntry(): void
@@ -298,7 +320,7 @@ final class ReactionNotificationsTest extends DatabaseKernelTestCase
         self::assertStringNotContainsString('Secret text', (string) json_encode($entry['parameters']));
     }
 
-    public function testActivityNotifiesItsUserForEveryType(): void
+    public function testAnActivityNotifiesItsUser(): void
     {
         $owner = UserFactory::createOne();
         $activity = new UserActivity($owner, UserActivityType::JOINED, new \DateTimeImmutable('2026-11-01'), 'joined-973');
@@ -370,38 +392,6 @@ final class ReactionNotificationsTest extends DatabaseKernelTestCase
         self::assertSame('one', $parameters['actors']);
         self::assertSame('plain-user', $parameters['firstActor']);
         self::assertNull($parameters['secondActor']);
-    }
-
-    /**
-     * @param list<string> $names
-     */
-    #[DataProvider('renderedMessages')]
-    public function testMessageReadsNaturally(array $names, string $locale, string $expected): void
-    {
-        $owner = UserFactory::createOne();
-        $target = $this->postOf($owner, 'Launch');
-        foreach ($names as $name) {
-            $this->react(UserFactory::createOne(['displayName' => $name]), $target, ReactionType::Like);
-        }
-
-        $message = self::getContainer()->get(TranslatorInterface::class)->trans('content.reaction_received.message', $this->entries($owner)[0]['parameters'], 'notification', $locale);
-
-        self::assertSame($expected, $message);
-    }
-
-    /**
-     * @return iterable<string, array{list<string>, string, string}>
-     */
-    public static function renderedMessages(): iterable
-    {
-        yield 'one, en' => [['Anna'], 'en', 'Anna reacted to your post “Launch”: 👍 1'];
-        yield 'two, en' => [['Anna', 'Ben'], 'en', 'Ben and Anna reacted to your post “Launch”: 👍 2'];
-        yield 'three, en' => [['Anna', 'Ben', 'Cem'], 'en', 'Cem, Ben and 1 other reacted to your post “Launch”: 👍 3'];
-        yield 'four, en' => [['Anna', 'Ben', 'Cem', 'Dana'], 'en', 'Dana, Cem and 2 others reacted to your post “Launch”: 👍 4'];
-        yield 'one, de' => [['Anna'], 'de', 'Anna hat auf Ihren Beitrag „Launch“ reagiert: 👍 1'];
-        yield 'two, de' => [['Anna', 'Ben'], 'de', 'Ben und Anna haben auf Ihren Beitrag „Launch“ reagiert: 👍 2'];
-        yield 'three, de' => [['Anna', 'Ben', 'Cem'], 'de', 'Cem, Ben und 1 weitere Person haben auf Ihren Beitrag „Launch“ reagiert: 👍 3'];
-        yield 'four, de' => [['Anna', 'Ben', 'Cem', 'Dana'], 'de', 'Dana, Cem und 2 weitere haben auf Ihren Beitrag „Launch“ reagiert: 👍 4'];
     }
 
     public function testDeletingAnAccountRemovesItsNameFromReadAndUnreadEntries(): void

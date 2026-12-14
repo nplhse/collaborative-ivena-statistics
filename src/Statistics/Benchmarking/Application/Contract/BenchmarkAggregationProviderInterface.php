@@ -11,11 +11,17 @@ use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationRes
 
 interface BenchmarkAggregationProviderInterface
 {
+    /**
+     * A drawer filter applies to both sides alike (#1041). With $withHospitals the result also carries the hospitals
+     * behind each cell of each side, for the small-cell rule (#1858); only restricted viewers need them.
+     */
     public function aggregate(
         StatisticsScopeCriteria $primaryScope,
         StatisticsPeriodBounds $primaryPeriod,
         StatisticsScopeCriteria $comparisonScope,
         StatisticsPeriodBounds $comparisonPeriod,
+        ?StatisticsDrawerFilter $drawerFilter = null,
+        bool $withHospitals = false,
     ): BenchmarkAggregationResult;
 
     /**
@@ -28,5 +34,6 @@ interface BenchmarkAggregationProviderInterface
         StatisticsScopeCriteria $comparisonScope,
         StatisticsPeriodBounds $comparisonPeriod,
         ?StatisticsDrawerFilter $drawerFilter = null,
+        bool $withHospitals = false,
     ): BenchmarkAggregationResult;
 }

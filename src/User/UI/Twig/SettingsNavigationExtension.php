@@ -68,6 +68,13 @@ final readonly class SettingsNavigationExtension
             ],
         ],
         [
+            'key' => 'personal_data',
+            'route' => 'app_settings_personal_data',
+            'icon' => 'tabler:list-details',
+            'labelKey' => 'personal_data.title',
+            'descriptionKey' => 'personal_data.section',
+        ],
+        [
             'key' => 'notifications',
             'route' => 'app_settings_notifications',
             'icon' => 'tabler:bell',

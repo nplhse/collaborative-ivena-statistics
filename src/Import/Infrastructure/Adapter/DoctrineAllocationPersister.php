@@ -7,6 +7,7 @@ namespace App\Import\Infrastructure\Adapter;
 use App\Import\Application\Contracts\AllocationPersisterInterface;
 use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class DoctrineAllocationPersister implements AllocationPersisterInterface
@@ -17,6 +18,7 @@ final class DoctrineAllocationPersister implements AllocationPersisterInterface
         private readonly EntityManagerInterface $em,
         private readonly ImportRunCommitGuard $commitGuard,
         private readonly ImportRunTelemetry $telemetry,
+        private readonly DurationClockInterface $durations,
         private readonly int $batchSize = 250,
     ) {
     }
@@ -35,10 +37,10 @@ final class DoctrineAllocationPersister implements AllocationPersisterInterface
     #[\Override]
     public function flush(): void
     {
-        $started = hrtime(true);
+        $started = $this->durations->start();
         $this->commitGuard->flush($this->em);
         $this->clear();
-        $this->telemetry->addPersistTime(hrtime(true) - $started, true);
+        $this->telemetry->addPersistTime($this->durations->elapsedNanoseconds($started), true);
     }
 
     #[\Override]

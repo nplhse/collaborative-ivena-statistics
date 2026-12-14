@@ -25,6 +25,7 @@ use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,6 +36,7 @@ use Zenstruck\Foundry\Test\Factories;
  * A hospital breakdown names each hospital with its figures, so only admins get it.
  */
 #[ResetDatabase]
+#[Group('materialized-view')]
 final class AnalysisExplorerHospitalDimensionAccessTest extends WebTestCase
 {
     use Factories;
@@ -57,7 +59,7 @@ final class AnalysisExplorerHospitalDimensionAccessTest extends WebTestCase
     public function testStateScopeHospitalRowsAreAdminOnly(array $roles, bool $expectsHospitalRows): void
     {
         $client = self::createClient();
-        $stateId = $this->seedStateWithTwoHospitals();
+        $stateId = $this->seedStateWithThreeHospitals();
 
         $client->loginUser(UserFactory::createOne(['roles' => $roles]));
         $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
@@ -68,16 +70,17 @@ final class AnalysisExplorerHospitalDimensionAccessTest extends WebTestCase
         if ($expectsHospitalRows) {
             self::assertStringContainsString('"Hospital A",3', $csv);
             self::assertStringContainsString('"Hospital B",5', $csv);
+            self::assertStringContainsString('"Hospital C",2', $csv);
         } else {
             self::assertStringNotContainsString('Hospital A', $csv);
             self::assertStringNotContainsString('Hospital B', $csv);
         }
 
-        // Both cases keep the state total of 3 + 5 allocations.
-        self::assertMatchesRegularExpression('/^Total,8$/m', $csv);
+        // Both cases keep the state total of 3 + 5 + 2 allocations. Three hospitals pass the comparison rule (#1859).
+        self::assertMatchesRegularExpression('/^Total,10$/m', $csv);
     }
 
-    private function seedStateWithTwoHospitals(): int
+    private function seedStateWithThreeHospitals(): int
     {
         $owner = UserFactory::createOne();
         $state = StateFactory::createOne(['name' => 'Test State', 'createdBy' => $owner]);
@@ -91,8 +94,8 @@ final class AnalysisExplorerHospitalDimensionAccessTest extends WebTestCase
         InfectionFactory::createOne();
 
         $importIds = [];
-        foreach (['Hospital A' => 3, 'Hospital B' => 5] as $name => $count) {
-            $hospital = HospitalFactory::createOne(['name' => $name, 'state' => $state, 'dispatchArea' => $area]);
+        foreach (['Hospital A' => 3, 'Hospital B' => 5, 'Hospital C' => 2] as $name => $count) {
+            $hospital = HospitalFactory::createOne(['name' => $name, 'state' => $state, 'dispatchArea' => $area, 'owner' => $owner, 'createdBy' => $owner]);
             $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $owner]);
             $importIds[] = (int) $import->getId();
             for ($i = 0; $i < $count; ++$i) {

@@ -94,7 +94,13 @@ final class PageTranslationUniqueTest extends KernelTestCase
             'status' => PageTranslation::STATUS_PUBLISHED,
         ]);
 
-        self::assertTrue($page->hasTranslation('en'));
-        self::assertTrue($page->hasTranslation('de'));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+
+        $reloaded = $entityManager->find(Page::class, $page->getId());
+
+        self::assertInstanceOf(Page::class, $reloaded);
+        self::assertSame('/privacy', $reloaded->translation(SupportedLocales::DEFAULT)?->getPath());
+        self::assertSame('/datenschutz', $reloaded->translation(SupportedLocales::GERMAN)?->getPath());
     }
 }

@@ -12,13 +12,13 @@ Legend: **Full** = create/edit/delete; **Read** = index/detail only; **—** = n
 | Hospital | `HospitalCrudController` | Full | coordinates, access grants and timestamps on detail |
 | HospitalAccessGrant | `HospitalAccessGrantCrudController` | Full | permission mask UI |
 | Allocation | `AllocationCrudController` | Full | secondary transport/indications, notes |
-| Import | `ImportCrudController` | Limited edit | no NEW (pipeline-created); file metadata and blame on detail; links to rejects, batch items and job runs |
+| Import | `ImportCrudController` | Limited edit | no NEW (pipeline-created); file metadata, [format profile](../04-features/import/format-profile.md) and blame on detail; links to rejects, batch items and job runs |
 | ImportReject | `ImportRejectCrudController` | Read | |
 | ImportBatchRun | `ImportBatchRunCrudController` | Read | |
 | ImportBatchRunItem | `ImportBatchRunItemCrudController` | Read | |
 | MonthlyReminderDispatch | `MonthlyReminderDispatchCrudController` | Read | recipient and delivery on detail; send reminder from index/detail |
 | SavedExplorerView | `SavedExplorerViewCrudController` | Read | timestamps and config JSON on detail |
-| UserOnboardingStep | `UserOnboardingStepCrudController` | Read | three-column index; no fieldsets |
+| UserOnboardingStep, UserWhatsNewItemClick | — | — | no CRUD; summarised on the page *Users → Onboarding* ([onboarding-overview.md](../04-features/onboarding/onboarding-overview.md), #2476) |
 
 ## Reference data (full CRUD)
 
@@ -80,6 +80,7 @@ Failed messages stay a custom list/detail Twig view, not EasyAdmin CRUD.
 |------|------------|---------|
 | Dashboard ops panel | `DashboardController` | Messenger, health, storage |
 | Failed messages | `DashboardController` (`operations_failed_messages`) | Inspect `messenger_messages` failed queue |
+| Import quality | `ImportQualityController` (`operations_import_quality_*`) | Rejection reasons of allocation imports per period, new reasons, affected imports, reprocess all ([import-quality-page.md](../04-features/import/import-quality-page.md), #2113) |
 | Disk usage | `DashboardController` (`operations_storage`) | Storage by category, location and history from the daily measurement (ADR 017) |
 | Usage analytics | `DashboardController` (`operations_usage_analytics_*`) | Overview, accesses |
 | Navigation tree | `NavigationInspectorController` (`operations_navigation_index`) | All menus with properties, visibility and warnings, route check, evaluation for another user (#1237) |
@@ -90,7 +91,7 @@ Take an account out of use with **disable** (`isEnabled`) unless it is unused an
 
 **Delete** is offered on index, detail, and edit when the user does not own hospitals and is not the signed-in admin. Batch delete stays disabled.
 
-Do **not** cascade-remove hospitals or allocations. Reassign (or clear) `Hospital.owner` in Hospital CRUD first. Users are also referenced from many non-nullable `createdBy` columns; a delete that still hits a foreign key flashes an error instead of a 500. Disable remains available in every case.
+Do **not** cascade-remove hospitals or allocations. Reassign (or clear) `Hospital.owner` in Hospital CRUD first. Users are also referenced from many non-nullable `createdBy` columns; a delete that still hits a foreign key flashes an error instead of a 500. Blog posts and comments do not block a delete: their user references become `NULL` (`ON DELETE SET NULL`, #1676, #2104), and the blog and the post's admin detail page show "Deleted user" as author. Disable remains available in every case.
 
 ### Review recent registrations
 

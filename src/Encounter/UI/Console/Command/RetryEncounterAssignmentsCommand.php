@@ -32,6 +32,8 @@ final readonly class RetryEncounterAssignmentsCommand
         SymfonyStyle $io,
         #[Option(description: 'Hospital id; all hospitals with waiting records when left out')]
         int $hospital = 0,
+        #[Option(description: 'Retry the assignments; without it the command only names the hospitals')]
+        bool $apply = false,
     ): int {
         if ($hospital < 0) {
             $io->error('Pass --hospital=<id> or leave it out.');
@@ -40,6 +42,11 @@ final readonly class RetryEncounterAssignmentsCommand
         }
 
         $hospitals = $hospital > 0 ? [$hospital] : $this->retrier->hospitalsWithRetryableRecords();
+        if (!$apply) {
+            $io->note(\sprintf('Dry run: would retry the waiting encounter assignments of %d hospital(s)%s. Nothing was changed. Re-run with --apply to retry them.', \count($hospitals), [] === $hospitals ? '' : ' ('.implode(', ', $hospitals).')'));
+
+            return Command::SUCCESS;
+        }
         $result = new AssignmentRetryResult();
         foreach ($hospitals as $id) {
             $result = $result->plus($this->retrier->retryHospital($id));

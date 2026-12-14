@@ -65,6 +65,40 @@ final class MatchValidationItemTest extends TestCase
         new MatchValidationItem($this->sample(), 1, ValidationStratum::UnlinkedAllocation, $this->createStub(Allocation::class), null, plausibilityDecisive: true);
     }
 
+    public function testACarriedOverItemKeepsItsVerdictAndAnUnrecordedPlausibilityFlag(): void
+    {
+        $item = new MatchValidationItem($this->sample(), 3, ValidationStratum::Automatic, $this->createStub(Allocation::class), $this->createStub(Encounter::class), '0.90–0.99', MatchStatus::AutoAccepted);
+        $replacement = $this->createStub(Encounter::class);
+
+        $item->carryOver(null, ValidationVerdict::Wrong, $replacement, null, new \DateTimeImmutable('2026-11-13 10:00'));
+
+        self::assertNull($item->isPlausibilityDecisive(), 'Drawn before the flag was recorded.');
+        self::assertSame(ValidationVerdict::Wrong, $item->getVerdict());
+        self::assertSame($replacement, $item->getReplacementEncounter());
+        self::assertNull($item->getDecidedBy(), 'The person is gone.');
+        self::assertEquals(new \DateTimeImmutable('2026-11-13 10:00'), $item->getDecidedAt());
+    }
+
+    public function testAnOpenItemIsCarriedOverWithoutVerdictOrReplacement(): void
+    {
+        $item = new MatchValidationItem($this->sample(), 1, ValidationStratum::UnlinkedAllocation, $this->createStub(Allocation::class), null);
+
+        $item->carryOver(true, null, $this->createStub(Encounter::class), new User(), new \DateTimeImmutable());
+
+        self::assertNull($item->getVerdict());
+        self::assertNull($item->getReplacementEncounter());
+        self::assertNull($item->getDecidedAt());
+        self::assertNull($item->isPlausibilityDecisive(), 'Only pair items record the flag.');
+    }
+
+    public function testACarriedOverVerdictMustFitTheStratum(): void
+    {
+        $item = new MatchValidationItem($this->sample(), 1, ValidationStratum::UnlinkedAllocation, $this->createStub(Allocation::class), null);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $item->carryOver(null, ValidationVerdict::Correct, null, null, new \DateTimeImmutable());
+    }
+
     private function sample(): MatchValidationSample
     {
         return new MatchValidationSample($this->createStub(Hospital::class), new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-10-31'), 20, 1, '1.0.0', [0.5, 0.7, 0.9, 0.99], [], null, new \DateTimeImmutable('2026-11-12'));

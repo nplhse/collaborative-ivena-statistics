@@ -46,6 +46,7 @@ queued ──▶ running ──▶ completed | partial | failed
 | Error | Examples | Result |
 |-------|----------|--------|
 | Precondition | missing creator, hospital or import permission, wrong type, missing or invalid file path, file not found | Run `failed` with a reason code, import `FAILED` |
+| File layout | required column missing, or ≥ 10 % (and ≥ 10) of the records with another column count than the header ([import-pipeline.md](import-pipeline.md#file-layout-pre-check)) | Run `failed` with `format_unsupported` before the earlier run's rows are removed; one reject holds the facts |
 | Validation | `ImportException` (e.g. closure list for another hospital) | Run `failed` with `invalid_file` |
 | Evaluation | no rows, rejection ratio ≥ 35 % | Run `failed` with `no_rows` / `rejection_ratio_exceeded` |
 | Other non-retryable error | bug, constraint violation | Run `failed` with `processing_error` |
@@ -69,16 +70,16 @@ A reprocess that fails after its cleanup leaves the import empty until a later r
 
 ### Cleaning up older failed imports
 
-Imports that failed before #1551 can still hold rows. `app:import:discard-failed-rows` reports them and changes nothing without `--force`:
+Imports that failed before #1551 can still hold rows. `app:import:discard-failed-rows` reports them and changes nothing without `--apply`:
 
 ```bash
 php bin/console app:import:discard-failed-rows
-php bin/console app:import:discard-failed-rows --force
+php bin/console app:import:discard-failed-rows --apply
 ```
 
 | Action in the report | Meaning |
 |---|---|
-| `discard` | `--force` removes the rows, refreshes the views and requests the closure rebuild. Rejected rows and files stay. |
+| `discard` | `--apply` removes the rows, refreshes the views and requests the closure rebuild. Rejected rows and files stay. |
 | `keep: last successful run` | The last run stopped at a precondition, so the rows are still those of the last successful run. |
 | `keep: source file missing` | The rows could not be restored after a removal, so they stay until someone decides by hand. |
 | `no rows` | Nothing to remove. The import is listed because it replaced rows of older imports. |
@@ -102,15 +103,15 @@ The workflow dispatchers set the import creator as audit user while they registe
 ## Starting runs from the console
 
 ```bash
-php bin/console app:import:start 42 --notify-user=admin
-php bin/console app:import:requeue-all --only-ids=42,43 --notify-user=admin
+php bin/console app:import:start 42 --notify-user=7
+php bin/console app:import:requeue-all --import=42,43 --notify-user=7 --apply
 ```
 
-`--notify-user=<username>` stores that user as run initiator. Without it, a console run has no initiator. An unknown username exits with `2` before anything is dispatched.
+`--notify-user=<user id>` stores that user as run initiator. Without it, a console run has no initiator. A value that is no ID, or an ID without user, exits with `2` before anything is dispatched.
 
 ## Legacy messages and deployment
 
-Messages queued before this change carry no run id. Such a message is processed with the old behaviour, creates no `ImportRun` and logs `notification.import_run.legacy_message`.
+Messages queued before this change carry no run id. Such a message is processed with the old behaviour, creates no `ImportRun` and logs `notification.import_run.legacy_message`. It runs the [file layout pre-check](import-pipeline.md#file-layout-pre-check) like a run and stores the [format profile](format-profile.md) (#2337); an unsupported layout marks the import failed with the same reject.
 
 Before deploying, drain the import queue: wait until `php bin/console messenger:stats` shows no pending `async_priority_high` messages, stop the worker, deploy, start the worker.
 

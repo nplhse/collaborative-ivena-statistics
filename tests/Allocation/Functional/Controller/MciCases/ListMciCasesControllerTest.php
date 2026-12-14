@@ -63,139 +63,44 @@ final class ListMciCasesControllerTest extends WebTestCase
         );
     }
 
-    public function testMciIdFilterReturnsMatchingCasesAcrossHospitals(): void
+    /**
+     * Which cases a filter keeps is tested in MciCaseListFilterTest; the page shows each active filter as a badge
+     * with a readable label and keeps it as a hidden field of the drawer.
+     */
+    public function testActiveFiltersAreShownAsBadgesAndKeptInTheDrawer(): void
     {
         $client = $this->createClientAsParticipant();
-        $this->createSharedAndOtherCases();
-
-        $client->request(Request::METHOD_GET, '/explore/mci_case?mciId='.rawurlencode(self::SHARED_MCI_ID));
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'Hospital Alpha');
-        self::assertSelectorTextContains('table', 'Hospital Beta');
-        self::assertSelectorTextNotContains('table', 'Hospital Gamma');
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', 'Active filters');
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', 'MCI ID');
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', self::SHARED_MCI_ID);
-        self::assertSelectorExists('[data-testid="mci-case-filters-clear"]');
-        self::assertSelectorExists('#mci-case-filters input[type="hidden"][name="mciId"][value="'.self::SHARED_MCI_ID.'"]');
-        self::assertSelectorNotExists('select[name="importId"]');
-        self::assertSelectorExists('input[name="search"]');
-    }
-
-    public function testHospitalFilterLimitsTheListToThatClinic(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $alpha = $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha');
-        $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse east', 'Hospital Beta');
+        $alpha = $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha', 'Night import', new \DateTimeImmutable('2024-01-15 08:00:00'));
+        $import = $alpha->getImport();
         $hospital = $alpha->getHospital();
+        self::assertNotNull($import);
         self::assertNotNull($hospital);
 
-        $client->request(Request::METHOD_GET, '/explore/mci_case?hospital='.$hospital->getId());
+        $client->request(Request::METHOD_GET, sprintf(
+            '/explore/mci_case?mciId=%s&importId=%d&hospital=%d&transportType=G&arrivalFrom=2024-01-01&arrivalUntil=2024-01-31&search=collapse',
+            rawurlencode(self::SHARED_MCI_ID),
+            $import->getId(),
+            $hospital->getId(),
+        ));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'Hospital Alpha');
-        self::assertSelectorTextNotContains('table', 'Hospital Beta');
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', 'Hospital Alpha');
-        self::assertSelectorExists('select[name="hospital"]');
-    }
-
-    public function testDispatchAreaFilterLimitsTheList(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $alpha = $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha');
-        $this->createMciCase(self::OTHER_MCI_ID, 'Unrelated incident', 'Hospital Gamma');
-        $dispatchArea = $alpha->getDispatchArea();
-        self::assertNotNull($dispatchArea);
-
-        $client->request(Request::METHOD_GET, '/explore/mci_case?dispatchArea='.$dispatchArea->getId());
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'Hospital Alpha');
-        self::assertSelectorTextNotContains('table', 'Hospital Gamma');
-    }
-
-    public function testImportFilterShowsTheImportNameWithoutASelect(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $alpha = $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha', 'Night import');
-        $this->createMciCase(self::OTHER_MCI_ID, 'Unrelated incident', 'Hospital Gamma', 'Other import');
-        $import = $alpha->getImport();
-        self::assertNotNull($import);
-
-        $client->request(Request::METHOD_GET, '/explore/mci_case?importId='.$import->getId());
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'Hospital Alpha');
-        self::assertSelectorTextNotContains('table', 'Hospital Gamma');
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', 'Night import');
-        self::assertSelectorNotExists('select[name="importId"]');
+        $badges = '[data-testid="mci-case-filters-active"]';
+        self::assertSelectorTextContains($badges, 'Active filters');
+        self::assertSelectorTextContains($badges, 'MCI ID');
+        self::assertSelectorTextContains($badges, self::SHARED_MCI_ID);
+        self::assertSelectorTextContains($badges, 'Night import');
+        self::assertSelectorTextContains($badges, 'Hospital Alpha');
+        self::assertSelectorTextContains($badges, 'Transport type: Ground');
+        self::assertSelectorTextContains($badges, '01.01.2024');
+        self::assertSelectorTextContains($badges, '31.01.2024');
+        self::assertSelectorTextContains($badges, 'Search');
+        self::assertSelectorTextNotContains($badges, 'stats.analysis_explorer');
+        self::assertSelectorExists('[data-testid="mci-case-filters-clear"]');
+        self::assertSelectorExists('#mci-case-filters input[type="hidden"][name="mciId"][value="'.self::SHARED_MCI_ID.'"]');
         self::assertSelectorExists('#mci-case-filters input[type="hidden"][name="importId"][value="'.$import->getId().'"]');
-    }
-
-    public function testTransportTypeBadgeShowsTheTranslatedLabel(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha', 'Night import');
-
-        $client->request(Request::METHOD_GET, '/explore/mci_case?transportType=G');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', 'Transport type: Ground');
-        self::assertSelectorTextNotContains('[data-testid="mci-case-filters-active"]', 'stats.analysis_explorer');
-    }
-
-    public function testArrivalDateFilterLimitsTheList(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $this->createMciCase(
-            self::SHARED_MCI_ID,
-            'Bridge collapse west',
-            'Hospital Alpha',
-            arrivalAt: new \DateTimeImmutable('2024-01-15 08:00:00'),
-        );
-        $this->createMciCase(
-            self::OTHER_MCI_ID,
-            'Unrelated incident',
-            'Hospital Gamma',
-            arrivalAt: new \DateTimeImmutable('2024-06-01 08:00:00'),
-        );
-
-        $client->request(Request::METHOD_GET, '/explore/mci_case?arrivalFrom=2024-01-01&arrivalUntil=2024-01-31');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'Hospital Alpha');
-        self::assertSelectorTextNotContains('table', 'Hospital Gamma');
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', '01.01.2024');
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', '31.01.2024');
-    }
-
-    public function testSearchMatchesMciIdSubstring(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $this->createSharedAndOtherCases();
-
-        $client->request(Request::METHOD_GET, '/explore/mci_case?search=shared-42');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'Hospital Alpha');
-        self::assertSelectorTextContains('table', 'Hospital Beta');
-        self::assertSelectorTextNotContains('table', 'Hospital Gamma');
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', 'Search');
-        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', 'shared-42');
-    }
-
-    public function testSearchMatchesMciTitle(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $this->createSharedAndOtherCases();
-
-        $client->request(Request::METHOD_GET, '/explore/mci_case?search='.rawurlencode('collapse west'));
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'Hospital Alpha');
-        self::assertSelectorTextNotContains('table', 'Hospital Beta');
-        self::assertSelectorTextNotContains('table', 'Hospital Gamma');
+        self::assertSelectorNotExists('select[name="importId"]');
+        self::assertSelectorExists('select[name="hospital"]');
+        self::assertSelectorExists('input[name="search"]');
     }
 
     public function testEmptySearchOffersResetWithoutASeparateSearchAlert(): void

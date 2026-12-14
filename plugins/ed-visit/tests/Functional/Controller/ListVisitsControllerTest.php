@@ -228,7 +228,7 @@ final class ListVisitsControllerTest extends WebTestCase
         $detail = (string) $this->list()->filter('[data-testid="encounter-visit-list-link"]')->first()->attr('href');
         $crawler = $this->client->request(Request::METHOD_GET, $detail, server: ['HTTP_Accept-Language' => 'en']);
         self::assertResponseIsSuccessful();
-        self::assertSame('/explore/ed-visits/'.$this->hospital->getPublicIdString().'?from=2026-10-01&to=2026-10-31', $crawler->filter('[data-testid="encounter-visit-back"]')->attr('href'));
+        self::assertSame('/explore/ed-visits/'.$this->hospital->getPublicIdString().'?from=2026-10-01&to=2026-10-31', $crawler->filter('.breadcrumb a')->eq(2)->attr('href'), 'The breadcrumb back to the list keeps its period (#954).');
     }
 
     public function testGermanListHasNoMissingTranslations(): void

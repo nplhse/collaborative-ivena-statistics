@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Monitoring\JobRun;
 
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Psr\Clock\ClockInterface;
@@ -25,6 +27,7 @@ final readonly class JobRunRecorder
         private Connection $connection,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -58,6 +61,9 @@ final readonly class JobRunRecorder
             }
             $abandoned = $this->connection->executeStatement($sql, $params);
         });
+        if ($abandoned > 0) {
+            $this->metrics?->count(MetricCatalog::JOB_RUNS, ['job' => $job, 'status' => self::STATUS_ABANDONED], $abandoned);
+        }
 
         return $abandoned;
     }
@@ -163,6 +169,10 @@ SQL,
                 'metrics' => $metrics,
             ], ['id' => $runId], ['metrics' => Types::JSON]);
         });
+
+        // One count and duration per finished run of every job (#974): job name and status only.
+        $this->metrics?->count(MetricCatalog::JOB_RUNS, ['job' => $job, 'status' => $status]);
+        $this->metrics?->distribution(MetricCatalog::JOB_RUN_DURATION, $durationMs, ['job' => $job, 'status' => $status]);
     }
 
     private function write(string $job, string $runId, \Closure $write): void

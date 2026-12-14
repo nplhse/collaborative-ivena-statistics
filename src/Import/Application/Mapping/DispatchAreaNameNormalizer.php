@@ -6,6 +6,17 @@ namespace App\Import\Application\Mapping;
 
 final class DispatchAreaNameNormalizer
 {
+    /**
+     * Districts whose Leitstelle is a dispatch area of its own next to the city of the same name (#2109). For these
+     * the `Kreis` prefix or suffix is part of the name: "Leitstelle Kreis Offenbach" → "Kreis Offenbach", while
+     * "Leitstelle Offenbach" stays "Offenbach". Kassel is one Leitstelle for city and district and is not listed.
+     *
+     * @var array<string, string> name without the district word => dispatch area name of the district
+     */
+    private const array SEPARATE_DISTRICTS = [
+        'Offenbach' => 'Kreis Offenbach',
+    ];
+
     /** @var list<string> longest first */
     private const array PREFIXES = [
         'Kommunale Regionalleitstelle',
@@ -34,6 +45,7 @@ final class DispatchAreaNameNormalizer
 
         $value = preg_replace('/\s*\(.+$/u', '', $value) ?? $value;
         $value = trim($value);
+        $namesDistrict = 1 === preg_match('/(^|[\s-])(Land)?kreis($|\s)/ui', $value);
 
         foreach (self::PREFIXES as $prefix) {
             $pattern = '/^'.preg_quote($prefix, '/').'\s+/ui';
@@ -57,6 +69,8 @@ final class DispatchAreaNameNormalizer
             'Groá-Gerau' => 'Groß-Gerau',
         ];
 
-        return $knownTypos[$value] ?? $value;
+        $value = $knownTypos[$value] ?? $value;
+
+        return $namesDistrict && isset(self::SEPARATE_DISTRICTS[$value]) ? self::SEPARATE_DISTRICTS[$value] : $value;
     }
 }

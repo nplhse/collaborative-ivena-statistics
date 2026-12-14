@@ -10,7 +10,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
-    name: 'app:geo:check-dispatch-areas',
+    name: 'app:check:dispatch-areas',
     description: 'List dispatch areas with allocations but no complete map shape (read-only).',
 )]
 final readonly class CheckDispatchAreasCommand

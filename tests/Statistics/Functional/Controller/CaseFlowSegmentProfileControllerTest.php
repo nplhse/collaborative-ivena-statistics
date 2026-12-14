@@ -19,22 +19,25 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait;
-use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
+#[Group('materialized-view')]
 final class CaseFlowSegmentProfileControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
-    use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsMaterializedViewsTrait;
 
     public function testHospitalTravelBandUrgencyFrameStaysInsideHospitalScope(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::new()->asAdmin()->create();
         $client->loginUser($user);
@@ -101,14 +104,14 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'Emergency Care');
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'Inpatient Care');
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'Outpatient Care');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '+29,4 pp');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '-29,4 pp');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '+29.4 pp');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '-29.4 pp');
         // Share differences are descriptive, so they carry no assessment colour (#1230).
         $this->assertSelectorExists('[data-testid="stats-case-flow-segment-group-urgency"] span.text-secondary[aria-label]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-group-urgency"] .text-green');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-group-urgency"] .text-red');
         // 100,0 % segment share vs. 70,6 % population share: a difference in percentage points, not a relative change.
-        $this->assertSelectorTextNotContains('[data-testid="stats-case-flow-segment-group-urgency"]', '+29,4%');
+        $this->assertSelectorTextNotContains('[data-testid="stats-case-flow-segment-group-urgency"]', '+29.4%');
         $this->assertSelectorTextNotContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'U1');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-kpis"]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-median"]');
@@ -128,13 +131,14 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
             'stats-case-flow-segment-profile-frame',
             $page->filter('[data-testid="stats-case-flow-segment-tab-overview"]')->attr('data-turbo-frame'),
         );
-        $payloadJson = (string) $page->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
-        $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame(['type' => 'travel_time_band', 'id' => '10_20'], $payload['geographicMap']['selectedSegment']);
+        $mapJson = (string) $page->filter('[data-geo-map-payload-value]')->first()->attr('data-geo-map-payload-value');
+        $map = json_decode(html_entity_decode($mapJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(['type' => 'travel_time_band', 'id' => '10_20'], $map['selectedSegment']);
     }
 
     public function testDispatchAreaOriginUsesCatchmentAndKeepsDrawerInFrameUrl(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::new()->asAdmin()->create();
         $client->loginUser($user);
@@ -248,6 +252,7 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
 
     public function testEntireAreaFrameShowsPopulationWhenNoSegmentIsSelected(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::new()->asAdmin()->create();
         $client->loginUser($user);
@@ -413,6 +418,64 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-case-flow-segment-suppressed"]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-group-gender"]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-count"]');
+    }
+
+    /**
+     * #2516: urgency emergency 25 (3 hospitals), inpatient 6 (one hospital), outpatient 12 (3 hospitals). For a user
+     * without own hospitals, inpatient shows "< 3 hospitals" and outpatient is hidden as its complement.
+     */
+    public function testRestrictedViewerSeesSmallCellsHidden(): void
+    {
+        self::mockTime('2026-05-15 10:00:00');
+        $client = self::createClient();
+        $creator = UserFactory::createOne(['username' => 'geo-seg-cells-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'GeoSegCellsState']);
+        $origin = DispatchAreaFactory::createOne(['name' => 'GeoSegCellsOrigin', 'state' => $state]);
+        $this->seedCatalog();
+
+        $rebuilder = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
+        $cases = [
+            'H1' => [[10, AllocationUrgency::EMERGENCY], [4, AllocationUrgency::OUTPATIENT]],
+            'H2' => [[10, AllocationUrgency::EMERGENCY], [4, AllocationUrgency::OUTPATIENT]],
+            'H3' => [[5, AllocationUrgency::EMERGENCY], [6, AllocationUrgency::INPATIENT], [4, AllocationUrgency::OUTPATIENT]],
+        ];
+        foreach ($cases as $name => $groups) {
+            $hospital = HospitalFactory::createOne([
+                'name' => 'GeoSegCells'.$name,
+                'state' => $state,
+                'dispatchArea' => $origin,
+                'owner' => $creator,
+            ]);
+            $import = ImportFactory::createOne(['name' => 'GeoSegCellsImport'.$name, 'hospital' => $hospital, 'createdBy' => $creator]);
+            foreach ($groups as [$count, $urgency]) {
+                AllocationFactory::createMany($count, [
+                    'import' => $import,
+                    'hospital' => $hospital,
+                    'state' => $state,
+                    'dispatchArea' => $origin,
+                    'urgency' => $urgency,
+                    'gender' => AllocationGender::MALE,
+                    'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
+                    'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:15:00'),
+                ]);
+            }
+            $rebuilder->rebuildForImport($import->getId());
+        }
+        $this->refreshStatisticsMaterializedViews();
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/case-flow/segment-profile', [
+            'scope' => 'public',
+            'period' => 'last_12_months',
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $urgencyCells = $crawler->filter('[data-testid="stats-case-flow-segment-group-urgency"] tbody tr td:nth-child(2)')
+            ->each(static fn ($node): string => trim($node->text()));
+        self::assertSame(['25', '< 3 hospitals', 'hidden'], $urgencyCells);
+        $this->assertSelectorExists('[data-testid="stats-cell-suppression-note"]');
+        // Every case is male: the gender table has no small cell with cases.
+        $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-group-gender"] [data-testid="stats-case-flow-segment-cell-hidden"]');
     }
 
     private function seedCatalog(): void

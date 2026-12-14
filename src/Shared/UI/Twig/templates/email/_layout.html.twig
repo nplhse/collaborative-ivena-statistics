@@ -1,0 +1,103 @@
+{#- Shared layout of every email the platform sends (#1991): header with the app name and a link to the
+    site, one white box for the content, and a footer that says why the recipient gets the email.
+
+    Variables:
+      emailFooter  {text: string, settingsUrl: ?string} - text already translated; the link to the matching
+                   notification setting is shown only when settingsUrl is set (emails a user can switch off)
+      greetingName ?string - shown in the greeting; without it the greeting has no name
+      emailTone    ?string - success, info, warning or danger: a colored stripe on the box and a symbol above the
+                   heading. The symbol is a text character in a colored circle, so it shows without loading images.
+    Blocks: preheader, title (document title, also the heading by default), heading, subtitle (optional), greeting,
+            body, action (main button), after_box (optional)
+    Inline styles only: email clients drop most of <style>. Colors and sizes come from the variables below. -#}
+{%- set email_fg = '#3a4859' -%}
+{%- set email_heading = '#232b42' -%}
+{%- set email_muted = '#667382' -%}
+{%- set email_footer_fg = '#8491a1' -%}
+{%- set email_link = '#206bc4' -%}
+{%- set email_box_bg = '#ffffff' -%}
+{%- set email_page_bg = '#f6f7f9' -%}
+{%- set email_border = '#dce0e5' -%}
+{%- set email_width = email_width|default(600) -%}
+{%- set email_tones = {
+    success: {color: '#2fb344', symbol: '&#10003;'},
+    info: {color: '#206bc4', symbol: 'i'},
+    warning: {color: '#f59f00', symbol: '!'},
+    danger: {color: '#d63939', symbol: '&#10005;'},
+} -%}
+{%- set email_tone = email_tones[emailTone|default('')] ?? null -%}
+{%- set email_font = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" -%}
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="{{ app.locale }}">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light"/>
+    <meta name="supported-color-schemes" content="light"/>
+    <meta name="format-detection" content="telephone=no"/>
+    <title>{% block title %}{% endblock %}</title>
+</head>
+<body style="margin:0;padding:0;background-color:{{ email_page_bg }};font-family:{{ email_font }};font-size:15px;line-height:1.6;color:{{ email_fg }};-webkit-font-smoothing:antialiased;">
+<span style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">{% block preheader %}{% endblock %}</span>
+<center role="presentation" style="width:100%;background-color:{{ email_page_bg }};">
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;max-width:{{ email_width }}px;width:100%;border-collapse:collapse;">
+        <tr>
+            <td style="padding:24px 16px 40px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 16px;" data-testid="email-header">
+                    <tr>
+                        <td style="padding:0 4px;font-size:17px;font-weight:700;line-height:1.3;color:{{ email_heading }};">{{ app_title }}</td>
+                        <td align="right" style="padding:0 4px;font-size:13px;white-space:nowrap;">
+                            <a href="{{ url('app_default') }}" style="color:{{ email_muted }};text-decoration:none;">{{ 'email.header.home'|trans({}, 'shared') }}</a>
+                        </td>
+                    </tr>
+                </table>
+                <div style="background:{{ email_box_bg }};border:1px solid {{ email_border }};border-radius:6px;{% if email_tone %}border-top:4px solid {{ email_tone.color }};{% endif %}">
+                    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+                        <tr>
+                            <td align="center" style="padding:32px 24px 0;">
+                                {%- if email_tone %}
+                                    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 16px;border-collapse:collapse;" data-testid="email-tone" data-tone="{{ emailTone }}">
+                                        <tr>
+                                            <td width="56" height="56" align="center" valign="middle" bgcolor="{{ email_tone.color }}" style="width:56px;height:56px;border-radius:28px;background-color:{{ email_tone.color }};color:#ffffff;font-family:Arial,sans-serif;font-size:28px;font-weight:700;line-height:56px;mso-line-height-rule:exactly;">{{ email_tone.symbol|raw }}</td>
+                                        </tr>
+                                    </table>
+                                {%- endif %}
+                                <h1 style="margin:0;text-align:center;font-size:24px;line-height:1.3;color:{{ email_heading }};font-weight:600;">{% block heading %}{{ block('title') }}{% endblock %}</h1>
+                                {%- set email_subtitle = block('subtitle') is defined ? block('subtitle')|trim : '' -%}
+                                {%- if email_subtitle is not empty %}
+                                    <p style="margin:8px 0 0;text-align:center;color:{{ email_muted }};">{{ email_subtitle|raw }}</p>
+                                {%- endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:24px;">
+                                {% block greeting %}
+                                    <p style="margin:0 0 12px;">
+                                        {%- if greetingName|default(null) is not empty -%}
+                                            {{ 'email.greeting.named'|trans({name: greetingName}, 'shared') }}
+                                        {%- else -%}
+                                            {{ 'email.greeting.anonymous'|trans({}, 'shared') }}
+                                        {%- endif -%}
+                                    </p>
+                                {% endblock %}
+                                {% block body %}{% endblock %}
+                                {% block action %}{% endblock %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                {% block after_box %}{% endblock %}
+                {% if emailFooter is defined and emailFooter is not null %}
+                    <div style="text-align:center;margin-top:20px;padding:0 8px;font-size:12px;line-height:1.5;color:{{ email_footer_fg }};" data-testid="email-footer">
+                        {{ emailFooter.text }}
+                        {%- if emailFooter.settingsUrl|default(null) is not empty %}
+                            <br/><a href="{{ emailFooter.settingsUrl }}" style="color:{{ email_link }};text-decoration:none;" data-testid="email-footer-settings">{{ 'email.footer.manage_notification'|trans({}, 'shared') }}</a>
+                        {%- endif %}
+                    </div>
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+</center>
+</body>
+</html>

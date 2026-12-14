@@ -34,9 +34,9 @@ final readonly class HospitalPopulationChartPayloadFactory
 
     /**
      * @return array{
-     *     allocationByTier: array{categories: list<string>, series: list<array{name: string, data: list<int>}>},
-     *     allocationBySize: array{categories: list<string>, series: list<array{name: string, data: list<int>}>},
-     *     allocationByLocation: array{categories: list<string>, series: list<array{name: string, data: list<int>}>}
+     *     allocationByTier: array{categories: list<string>, series: list<array{name: string, data: list<int|null>}>, suppressedLabels: list<string|null>},
+     *     allocationBySize: array{categories: list<string>, series: list<array{name: string, data: list<int|null>}>, suppressedLabels: list<string|null>},
+     *     allocationByLocation: array{categories: list<string>, series: list<array{name: string, data: list<int|null>}>, suppressedLabels: list<string|null>}
      * }
      */
     public function createAllocations(HospitalPopulationAllocationsResult $result): array
@@ -51,25 +51,21 @@ final readonly class HospitalPopulationChartPayloadFactory
     }
 
     /**
+     * Hidden groups (#2519) carry null and their text in the parallel list `suppressedLabels`.
+     *
      * @param list<AllocationGroupStats> $rows
      *
-     * @return array{categories: list<string>, series: list<array{name: string, data: list<int>}>}
+     * @return array{categories: list<string>, series: list<array{name: string, data: list<int|null>}>, suppressedLabels: list<string|null>}
      */
     private function buildGroupedBarPayload(array $rows, string $label): array
     {
-        if ([] === $rows) {
-            return [
-                'categories' => [],
-                'series' => [['name' => $label, 'data' => []]],
-            ];
-        }
-
         return [
             'categories' => array_map(static fn (AllocationGroupStats $row): string => $row->label, $rows),
             'series' => [[
                 'name' => $label,
-                'data' => array_map(static fn (AllocationGroupStats $row): int => $row->totalAllocations, $rows),
+                'data' => array_map(static fn (AllocationGroupStats $row): ?int => $row->totalAllocations, $rows),
             ]],
+            'suppressedLabels' => array_map(static fn (AllocationGroupStats $row): ?string => $row->suppressionLabel, $rows),
         ];
     }
 

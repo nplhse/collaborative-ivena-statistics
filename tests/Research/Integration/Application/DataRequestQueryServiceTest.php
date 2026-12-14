@@ -17,13 +17,15 @@ use App\Research\Domain\Enum\TimelineEventType;
 use App\Research\Domain\Enum\VoteChoice;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Administrators manage the export queries of an approved request (ADR 045): several queries, each with its own
- * versions, check and dry run.
+ * Administrators manage the export queries of an approved request (ADR 045): each query with its own versions, checked
+ * by the real QueryGuard when saved, and a dry run on the real export connection. Who may manage is in
+ * DataRequestAccessTest, the rules of names and versions in DataRequestQueryTest.
  */
 #[ResetDatabase]
 final class DataRequestQueryServiceTest extends KernelTestCase
@@ -33,65 +35,129 @@ final class DataRequestQueryServiceTest extends KernelTestCase
     private const string ALLOWED = 'SELECT count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
     private const string BLOCKED = 'SELECT h.name, array_agg(DISTINCT h.id) AS _hospital_ids FROM hospital h GROUP BY h.name';
 
-    public function testAnAdministratorAddsSeveralQueriesAndRevisesOne(): void
+    /**
+     * Steps of a Board member on a query of an approved request.
+     *
+     * @return iterable<string, array{\Closure(DataRequestQueryService, User, DataRequestQuery): void}>
+     */
+    public static function stepsOfABoardMember(): iterable
+    {
+        yield 'add' => [static function (DataRequestQueryService $queries, User $member, DataRequestQuery $query): void {
+            $queries->add($member, $query->getRequest(), 'x', 'X.', QueryKind::Aggregated, self::ALLOWED);
+        }];
+        yield 'revise' => [static function (DataRequestQueryService $queries, User $member, DataRequestQuery $query): void {
+            $queries->revise($member, $query, 'X.', self::ALLOWED);
+        }];
+        yield 'dry run' => [static function (DataRequestQueryService $queries, User $member, DataRequestQuery $query): void {
+            $queries->dryRun($member, $query);
+        }];
+    }
+
+    public function testAnAdministratorAddsAQueryThatPassesTheCheck(): void
+    {
+        $request = $this->approved();
+
+        $this->queries()->add(UserFactory::new()->asAdmin()->create(), $request, ' total ', 'All allocations.', QueryKind::Aggregated, self::ALLOWED);
+
+        self::assertTrue($this->query($request, 'total')->getCurrentVersion()->passesCheck());
+    }
+
+    public function testAQueryOnABlockedColumnIsSavedButFailsTheCheck(): void
+    {
+        $request = $this->approved();
+
+        $this->queries()->add(UserFactory::new()->asAdmin()->create(), $request, 'names', 'Hospital names.', QueryKind::Aggregated, self::BLOCKED);
+
+        self::assertFalse($this->query($request, 'names')->getCurrentVersion()->passesCheck());
+    }
+
+    public function testAQueryNameIsUsedOnlyOnce(): void
     {
         $admin = UserFactory::new()->asAdmin()->create();
         $request = $this->approved();
+        $this->queries()->add($admin, $request, 'total', 'All allocations.', QueryKind::Aggregated, self::ALLOWED);
 
-        $this->queries()->add($admin, $request, ' total ', 'All allocations.', QueryKind::Aggregated, self::ALLOWED);
-        $this->queries()->add($admin, $request, 'names', 'Hospital names.', QueryKind::Aggregated, self::BLOCKED);
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::QUERY_INVALID));
 
-        $total = $this->query($request, 'total');
-        $names = $this->query($request, 'names');
-        self::assertCount(2, $request->getQueries());
-        self::assertTrue($total->getCurrentVersion()->passesCheck());
-        self::assertFalse($names->getCurrentVersion()->passesCheck());
+        $this->queries()->add($admin, $request, 'total', 'Again.', QueryKind::Aggregated, self::ALLOWED);
+    }
+
+    public function testARevisionWithoutSqlIsRefused(): void
+    {
+        [$admin, $total] = $this->total();
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::QUERY_INVALID));
+
+        $this->queries()->revise($admin, $total, 'X.', ' ');
+    }
+
+    public function testTheSameSqlWithAnotherDescriptionIsNoNewVersion(): void
+    {
+        [$admin, $total] = $this->total();
 
         $this->queries()->revise($admin, $total, 'Only the description changes.', self::ALLOWED);
-        self::assertCount(1, $total->getVersions(), 'the same SQL is no new version');
+
+        self::assertCount(1, $total->getVersions());
         self::assertSame('Only the description changes.', $total->getDescription());
+    }
+
+    public function testChangedSqlIsANewCheckedVersionInTheTimeline(): void
+    {
+        [$admin, $total] = $this->total();
 
         $this->queries()->revise($admin, $total, 'All allocations.', self::ALLOWED.' HAVING count(*) > 0');
+
         self::assertCount(2, $total->getVersions());
         self::assertTrue($total->getCurrentVersion()->passesCheck());
+        $saved = array_filter($total->getRequest()->getEvents(), static fn (DataRequestEvent $event): bool => TimelineEventType::QuerySaved === $event->getType());
+        self::assertCount(2, $saved, 'the added query and its new version');
+    }
 
-        $saved = array_filter($request->getEvents(), static fn (DataRequestEvent $event): bool => TimelineEventType::QuerySaved === $event->getType());
-        self::assertCount(3, $saved, 'two added queries and one new version');
+    public function testADryRunRecordsTheRows(): void
+    {
+        [$admin, $total] = $this->total();
+
+        $this->queries()->dryRun($admin, $total);
+
+        self::assertSame(1, $total->getCurrentVersion()->getDryRun()['rows'] ?? null, 'one total row, no allocations in the fixture');
     }
 
     public function testADryRunNeedsAPassingCheck(): void
     {
         $admin = UserFactory::new()->asAdmin()->create();
         $request = $this->approved();
-        $this->queries()->add($admin, $request, 'total', 'All allocations.', QueryKind::Aggregated, self::ALLOWED);
         $this->queries()->add($admin, $request, 'names', 'Hospital names.', QueryKind::Aggregated, self::BLOCKED);
 
-        $this->queries()->dryRun($admin, $this->query($request, 'total'));
-        self::assertSame(1, $this->query($request, 'total')->getCurrentVersion()->getDryRun()['rows'] ?? null, 'one total row, no allocations in the fixture');
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::QUERY_CHECK_FAILED));
 
-        self::assertSame(DataRequestRefused::QUERY_CHECK_FAILED, $this->refusal(fn () => $this->queries()->dryRun($admin, $this->query($request, 'names'))));
-        self::assertNull($this->query($request, 'names')->getCurrentVersion()->getDryRun());
+        $this->queries()->dryRun($admin, $this->query($request, 'names'));
     }
 
-    public function testOnlyAdministratorsManageQueriesOfApprovedRequestsAndInvalidOnesAreRefused(): void
+    /**
+     * @param \Closure(DataRequestQueryService, User, DataRequestQuery): void $step
+     */
+    #[DataProvider('stepsOfABoardMember')]
+    public function testOnlyAdministratorsManageQueries(\Closure $step): void
+    {
+        [, $total] = $this->total();
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ALLOWED));
+
+        $step($this->queries(), UserFactory::new()->asBoardMember()->create(), $total);
+    }
+
+    /**
+     * An administrator and the checked query "total" of an approved request.
+     *
+     * @return array{User, DataRequestQuery}
+     */
+    private function total(): array
     {
         $admin = UserFactory::new()->asAdmin()->create();
         $request = $this->approved();
         $this->queries()->add($admin, $request, 'total', 'All allocations.', QueryKind::Aggregated, self::ALLOWED);
-        $total = $this->query($request, 'total');
 
-        $member = UserFactory::new()->asBoardMember()->create();
-        self::assertFalse($this->queries()->canManage($member, $request));
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->queries()->add($member, $request, 'x', 'X.', QueryKind::Aggregated, self::ALLOWED)));
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->queries()->revise($member, $total, 'X.', self::ALLOWED)));
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->queries()->dryRun($member, $total)));
-
-        $submitted = $this->submitted(UserFactory::new()->asParticipant()->create());
-        self::assertFalse($this->queries()->canManage($admin, $submitted), 'no queries before the approval');
-
-        self::assertSame(DataRequestRefused::QUERY_INVALID, $this->refusal(fn () => $this->queries()->add($admin, $request, 'total', 'Again.', QueryKind::Aggregated, self::ALLOWED)));
-        self::assertSame(DataRequestRefused::QUERY_INVALID, $this->refusal(fn () => $this->queries()->revise($admin, $total, ' ', self::ALLOWED)));
-        self::assertSame(DataRequestRefused::QUERY_INVALID, $this->refusal(fn () => $this->queries()->revise($admin, $total, 'X.', ' ')));
+        return [$admin, $this->query($request, 'total')];
     }
 
     private function query(DataRequest $request, string $name): DataRequestQuery
@@ -102,17 +168,6 @@ final class DataRequestQueryServiceTest extends KernelTestCase
         return $query;
     }
 
-    private function refusal(callable $step): string
-    {
-        try {
-            $step();
-        } catch (DataRequestRefused $refused) {
-            return $refused->reason;
-        }
-
-        self::fail('The step was not refused.');
-    }
-
     private function approved(): DataRequest
     {
         $request = $this->submitted(UserFactory::new()->asParticipant()->create());
@@ -120,7 +175,6 @@ final class DataRequestQueryServiceTest extends KernelTestCase
         $review = self::getContainer()->get(DataRequestReviewService::class);
         $review->openRound($member, $request);
         $review->castVote($member, $request, VoteChoice::Approve, null);
-        self::assertSame('approved', $request->getStatus()->value);
 
         return $request;
     }

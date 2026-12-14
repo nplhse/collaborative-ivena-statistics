@@ -10,7 +10,7 @@ use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocation;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocationApplier;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\Allocation\Doubles\InMemoryHospitalLocationWriter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Uuid;
@@ -34,17 +34,17 @@ final class PreparedLocationApplierTest extends TestCase
     {
         $isochroneStore = $this->createMock(HospitalIsochroneStoreInterface::class);
         $isochroneStore->expects(self::never())->method('writeForHospital');
-        $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::never())->method('flush');
+        $writer = new InMemoryHospitalLocationWriter();
 
-        $report = $this->applier($isochroneStore, $entityManager)->run('musterstadt', $hospital, apply: true, force: true);
+        $report = $this->applier($isochroneStore, $writer)->run('musterstadt', $hospital, apply: true, force: true);
 
         self::assertFalse($report->success);
         self::assertStringContainsString('needs a federal state and a public id', (string) $report->error);
         self::assertNull($hospital->getLatitude());
+        self::assertSame([], $writer->writes);
     }
 
-    private function applier(HospitalIsochroneStoreInterface $isochroneStore, EntityManagerInterface $entityManager): PreparedLocationApplier
+    private function applier(HospitalIsochroneStoreInterface $isochroneStore, InMemoryHospitalLocationWriter $writer): PreparedLocationApplier
     {
         $store = new InMemoryPreparedLocationStore();
         $store->save(new PreparedLocation(
@@ -62,6 +62,6 @@ final class PreparedLocationApplierTest extends TestCase
             preparedAt: new \DateTimeImmutable('2026-10-28T12:00:00+00:00'),
         ));
 
-        return new PreparedLocationApplier($store, $isochroneStore, $entityManager);
+        return new PreparedLocationApplier($store, $isochroneStore, $writer);
     }
 }

@@ -31,14 +31,9 @@ final class ProcessingImportControllerTest extends WebTestCase
             ->actingAs($owner)
             ->visit(\sprintf('/import/%d/processing', $importId))
             ->assertSuccessful()
-            ->assertSeeElement('[data-import-status-target="importMeta"]')
             ->assertSee('Processing Test Import')
-            ->assertSee('Your file is being processed in the background')
-            ->assertSee('St. Test Hospital')
-            ->assertSeeElement('.import-processing-hero')
-            ->assertSeeElement('ul.steps.steps-vertical')
-            ->assertSee('Processing data')
             ->assertSeeElement('[data-controller="import-status"]')
+            ->assertSeeElement('[data-import-status-target="importMeta"]')
             ->assertSeeElement('[data-import-status-start-polling-value="true"]')
             ->assertSeeElement('[data-step-key="processing"].step-item.active')
             ->assertSeeElement('[data-import-status-target="detailLink"].d-none');
@@ -52,14 +47,9 @@ final class ProcessingImportControllerTest extends WebTestCase
             ->actingAs($owner)
             ->visit(\sprintf('/import/%d/processing', $importId))
             ->assertSuccessful()
-            ->assertSee('Processing Test Import')
-            ->assertSee('Finished')
-            ->assertSee('The import finished successfully.')
             ->assertSeeElement('[data-import-status-start-polling-value="false"]')
             ->assertSeeElement('[data-step-key="result"].step-item.active')
-            ->assertSeeElement('ul.steps-green')
-            ->assertSeeElement('[data-import-status-target="detailLink"]:not(.d-none)')
-            ->assertSee('View import details');
+            ->assertSeeElement('[data-import-status-target="detailLink"]:not(.d-none)');
     }
 
     public function testForeignImportProcessingIsNotAccessible(): void

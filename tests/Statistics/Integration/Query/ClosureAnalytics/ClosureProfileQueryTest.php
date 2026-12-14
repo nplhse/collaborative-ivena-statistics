@@ -21,6 +21,7 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
+use App\Statistics\ClosureAnalytics\Application\ClosureEventAssignmentPopulation;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCoursePoint;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileDepartment;
@@ -29,18 +30,21 @@ use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileView;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileTableQuery;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeMetricKind;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventAllocationQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
 use App\Tests\Statistics\Support\ClosureVolumeHourRows;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureProfileQueryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testConfigurationsDurationsSpecialitiesAndPeriodStayDistinct(): void
@@ -61,6 +65,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $both, $seed, $seed['specialityB'], $seed['departmentB'], '2026-05-04 08:00:00', '2026-05-04 09:00:00', 'unit-a');
         $this->insertInterval($connection, $outside, $seed, $seed['specialityA'], $seed['departmentA'], '2025-03-01 10:00:00', '2025-03-01 11:00:00', 'unit-a');
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $same = $profiles->linksForEvent($short, $seed['hospitalId']);
         $sameOtherUnit = $profiles->linksForEvent($long, $seed['hospitalId']);
@@ -133,6 +138,32 @@ final class ClosureProfileQueryTest extends KernelTestCase
         );
     }
 
+    /**
+     * #2080: "now" is 2026-06-01. One closure in 2026 and two with wrong dates in 2027, which the heatmap shows as
+     * future and empty. The 2027 counts must not set the scale, so 2026 is the peak (intensity 1.0, not 0.5).
+     */
+    public function testFutureYearsDoNotSetTheCoverageHeatmapScale(): void
+    {
+        self::mockTime('2026-06-01 12:00:00');
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        foreach (['2026-05-01', '2027-02-01', '2027-03-01'] as $index => $day) {
+            $event = $this->insertEvent($connection, $seed['hospitalId'], $day.' 10:00:00', $day.' 11:00:00');
+            $this->insertInterval($connection, $event, $seed, $seed['specialityA'], $seed['departmentA'], $day.' 10:00:00', $day.' 11:00:00', 'unit-'.$index);
+        }
+        $this->rebuildProjection((int) $seed['importId']);
+        $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2028-01-01');
+
+        $view = self::getContainer()->get(ClosureProfileQuery::class)
+            ->view($criteria->withProfile(ClosureProfileRef::speciality($seed['hospitalId'], $seed['specialityA'])), ClosureVolumeStratum::All);
+
+        self::assertInstanceOf(ClosureProfileView::class, $view);
+        $cells = array_column(array_merge(...$view->coverage->yearHeatmap), null, 'year');
+        self::assertSame([1, 1.0], [$cells[2026]['count'], $cells[2026]['intensity']]);
+        self::assertSame([true, 0, 0.0], [$cells[2027]['future'], $cells[2027]['count'], $cells[2027]['intensity']]);
+    }
+
     public function testBidirectionalUnitMatchHidesGroupFromOverviewAndEventLinksWithCriteria(): void
     {
         self::bootKernel();
@@ -147,6 +178,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $mixedUnit, $seed, $seed['specialityA'], $seed['departmentA'], '2026-07-03 10:00:00', '2026-07-03 11:00:00', 'unit-only');
         $this->insertInterval($connection, $mixedUnit, $seed, $seed['specialityB'], $seed['departmentB'], '2026-07-03 10:00:00', '2026-07-03 10:30:00', 'unit-other');
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
         $homogeneousKey = $profiles->linksForEvent($first, $seed['hospitalId'])->groupKey;
@@ -184,6 +216,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $hidden, $seed, $seed['specialityA'], $seed['departmentA'], '2026-08-03 10:00:00', '2026-08-03 11:00:00', 'unit-only');
         $this->insertInterval($connection, $hidden, $seed, $seed['specialityB'], $seed['departmentB'], '2026-08-03 10:00:00', '2026-08-03 10:30:00', 'unit-only');
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
         $rows = $profiles->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', ''));
@@ -235,6 +268,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertVolume($connection, $overlapA, $seed, $seed['specialityB'], '2026-06-20 10:00:00', '2026-06-20 11:00:00', 2, 1, 'reliable', '2026-06-20 08:00:00', true);
         $this->insertVolume($connection, $overlapB, $seed, $seed['specialityB'], '2026-06-20 10:00:00', '2026-06-20 11:00:00', 8, 1, 'reliable', '2026-06-20 09:00:00', true);
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
         $rateKey = (string) $profiles->linksForEvent($rates[0], $seed['hospitalId'])->groupKey;
@@ -251,14 +285,13 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $typical = $this->point($rated, 0);
         self::assertSame(4, $typical->eventCount);
         self::assertFalse($typical->lineSuppressed);
-        self::assertEqualsWithDelta(2.5, (float) $typical->observedMedian, 0.01);
         self::assertEqualsWithDelta(2.5, (float) $typical->observedMean, 0.01);
         self::assertSame(4, $rated->usableEventCount);
 
         $slice = $this->point($partialView, 0);
         self::assertSame(1, $slice->eventCount);
         self::assertTrue($slice->lineSuppressed);
-        self::assertEqualsWithDelta(3.0, (float) $slice->observedMedian, 0.01);
+        self::assertEqualsWithDelta(3.0, (float) $slice->observedMean, 0.01);
         self::assertTrue($slice->memberBoundary);
 
         self::assertTrue($overlap->phase->hoursReused);
@@ -279,6 +312,108 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertCount(\count(ClosureVolumeStratum::choices()), $phaseBreakdown);
     }
 
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2: string, 3: list<string>, 4: array{int, int, int}}>
+     */
+    public static function oneEventPhases(): iterable
+    {
+        // Allocations 30 minutes on either side of each bound. Before #1020 the profile read created_at as UTC
+        // against the wall-clock bounds, which moved every allocation by the UTC offset into an earlier phase.
+        yield 'summer (UTC+2)' => ['2026-06-15 10:00:00', '2026-06-15 12:00:00', '2026-06', ['03:30', '09:30', '10:30', '11:30', '12:30', '13:30'], [1, 2, 2]];
+        yield 'winter (UTC+1)' => ['2026-01-15 10:00:00', '2026-01-15 12:00:00', '2026-01', ['09:30', '10:30', '11:30', '12:30', '18:30'], [1, 2, 1]];
+    }
+
+    /**
+     * @param list<string>         $times
+     * @param array{int, int, int} $expected before, during, after
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('oneEventPhases')]
+    public function testOneEventProfilePhaseBreakdownMatchesTheEventPage(string $start, string $end, string $month, array $times, array $expected): void
+    {
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        $eventId = $this->insertEvent($connection, $seed['hospitalId'], $start, $end);
+        $this->insertInterval($connection, $eventId, $seed, $seed['specialityA'], $seed['departmentA'], $start, $end, 'unit-phase');
+        $day = substr($start, 0, 10);
+        foreach ($times as $time) {
+            $this->insertAllocation($seed, $day.' '.$time.':00');
+        }
+
+        $this->rebuildProjection((int) $seed['importId']);
+        $profiles = self::getContainer()->get(ClosureProfileQuery::class);
+        $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
+        $from = new \DateTimeImmutable($month.'-01');
+        $criteria = $this->criteria($seed['hospitalId'], $from->format('Y-m-d'), $from->modify('+1 month')->format('Y-m-d'))
+            ->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key));
+        $profile = $profiles->assignmentPhaseBreakdown($criteria)[0];
+
+        $berlin = new \DateTimeZone('Europe/Berlin');
+        $event = self::getContainer()->get(ClosureEventAllocationQuery::class)->phaseBreakdown(
+            $eventId,
+            $seed['hospitalId'],
+            new \DateTimeImmutable($start, $berlin),
+            new \DateTimeImmutable($end, $berlin),
+            ClosureEventAssignmentPopulation::Speciality,
+        )[0];
+
+        self::assertSame(ClosureVolumeStratum::All, $profile->stratum);
+        self::assertSame(1, $profile->evaluableEvents);
+        self::assertSame($expected, [$event->before, $event->during, $event->after]);
+        self::assertSame($expected, [$profile->beforeTotal, $profile->duringTotal, $profile->afterTotal]);
+    }
+
+    /**
+     * #1842: June is covered by an allocation import. Event 1 (10 June) has 2 / 4 / 2 allocations before, during and
+     * after; event 2 (20 June) has none, a real 0 / 0 / 0; event 3 (15 July, not covered) has one allocation and is
+     * missing data. Evaluable: 2 events, totals 2 / 4 / 2, means 1 / 2 / 1.
+     * Without a derived export period the old rule applies: events with at least one allocation (1 and 3).
+     *
+     * @return iterable<string, array{?string, int, array{int, int, int}, array{float, float, float}}>
+     */
+    public static function coveredPhaseEvents(): iterable
+    {
+        yield 'export period covers June' => ['derived', 2, [2, 4, 2], [1.0, 2.0, 1.0]];
+        yield 'no export period' => [null, 2, [2, 5, 2], [1.0, 2.5, 1.0]];
+    }
+
+    /**
+     * @param array{int, int, int}       $totals
+     * @param array{float, float, float} $means
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('coveredPhaseEvents')]
+    public function testPhaseBreakdownCountsCoveredEventsWithoutAllocations(?string $periodSource, int $evaluable, array $totals, array $means): void
+    {
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE import SET type = 'Allocation', status = 'Completed', export_starts_at = '2026-06-01 00:00:00', export_ends_at = '2026-07-01 00:00:00', export_period_source = :source WHERE id = :id",
+            ['source' => $periodSource, 'id' => $seed['importId']],
+        );
+        $events = [];
+        foreach (['2026-06-10', '2026-06-20', '2026-07-15'] as $day) {
+            $events[] = $eventId = $this->insertEvent($connection, $seed['hospitalId'], $day.' 10:00:00', $day.' 12:00:00');
+            $this->insertInterval($connection, $eventId, $seed, $seed['specialityA'], $seed['departmentA'], $day.' 10:00:00', $day.' 12:00:00', 'unit-covered');
+        }
+        foreach (['08:00', '09:30', '10:15', '10:30', '11:00', '11:30', '12:15', '13:00'] as $time) {
+            $this->insertAllocation($seed, '2026-06-10 '.$time.':00');
+        }
+        $this->insertAllocation($seed, '2026-07-15 11:00:00');
+
+        $this->rebuildProjection((int) $seed['importId']);
+        $profiles = self::getContainer()->get(ClosureProfileQuery::class);
+        $key = (string) $profiles->linksForEvent($events[0], $seed['hospitalId'])->groupKey;
+        $criteria = $this->criteria($seed['hospitalId'], '2026-06-01', '2026-08-01')
+            ->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key));
+        $all = $profiles->assignmentPhaseBreakdown($criteria)[0];
+
+        self::assertSame(
+            [$evaluable, $totals, $means],
+            [$all->evaluableEvents, [$all->beforeTotal, $all->duringTotal, $all->afterTotal], [$all->beforeMean, $all->duringMean, $all->afterMean]],
+        );
+    }
+
     public function testCombinedSeriesCountsAssignmentsOncePerEventSlice(): void
     {
         self::bootKernel();
@@ -290,6 +425,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertVolume($connection, $eventId, $seed, $seed['specialityA'], '2026-07-01 10:00:00', '2026-07-01 11:00:00', 2, 1, 'reliable', '2026-07-01 08:00:00', true);
         $this->insertVolume($connection, $eventId, $seed, $seed['specialityB'], '2026-07-01 10:00:00', '2026-07-01 11:00:00', 2, 1, 'reliable', '2026-07-01 08:00:00', true);
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
         $view = $profiles->view(
@@ -304,7 +440,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
             }
         }
         self::assertNotNull($combined);
-        self::assertEqualsWithDelta(4.0, (float) $this->pointFrom($combined->points, 0)->observedMedian, 0.01);
+        self::assertEqualsWithDelta(4.0, (float) $this->pointFrom($combined->points, 0)->observedMean, 0.01);
         self::assertSame(1, $view->eventCount);
     }
 
@@ -317,6 +453,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $eventId, $seed, $seed['specialityA'], $seed['departmentA'], '2026-07-01 10:00:00', '2026-07-01 11:00:00', 'unit-window');
         $this->insertVolume($connection, $eventId, $seed, $seed['specialityA'], '2026-07-01 10:00:00', '2026-07-01 11:00:00', 2, 1, 'reliable', '2026-07-01 08:00:00', true);
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
         $view = $profiles->view(
@@ -419,6 +556,27 @@ SQL, [
         $connection->insert('closure_analysis_care_level', [
             'analysis_interval_id' => $intervalId,
             'care_level' => 'emergency',
+        ]);
+    }
+
+    /**
+     * @param array{hospitalId: int, importId: int, specialityA: int, departmentA: int} $seed
+     */
+    private function insertAllocation(array $seed, string $createdAt): void
+    {
+        $hospital = HospitalFactory::find($seed['hospitalId']);
+        AllocationFactory::createOne([
+            'state' => $hospital->getState(),
+            'dispatchArea' => $hospital->getDispatchArea(),
+            'urgency' => AllocationUrgency::EMERGENCY,
+            'arrivalAt' => new \DateTimeImmutable($createdAt),
+            'departmentWasClosed' => false,
+            'import' => ImportFactory::find($seed['importId']),
+            'hospital' => $hospital,
+            'speciality' => SpecialityFactory::find($seed['specialityA']),
+            'department' => DepartmentFactory::find($seed['departmentA']),
+            'createdAt' => new \DateTimeImmutable($createdAt),
+            'indicationNormalized' => IndicationNormalizedFactory::random(),
         ]);
     }
 
@@ -530,5 +688,16 @@ SQL, [
             }
         }
         self::fail('Missing course offset '.$offset);
+    }
+
+    /**
+     * Closure Analytics counts only allocations in the projection (#1790).
+     */
+    private function rebuildProjection(int ...$importIds): void
+    {
+        $rebuilder = self::getContainer()->get(\App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface::class);
+        foreach ($importIds as $importId) {
+            $rebuilder->rebuildForImport($importId);
+        }
     }
 }

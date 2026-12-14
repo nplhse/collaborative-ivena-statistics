@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Research\Application\Export;
 
 /**
- * What an export query may read (ADR 045). The list lives in code and changes only by pull request. The check with
- * EXPLAIN is a plausibility check, not an enforced limit; #1636 makes the limit technical.
+ * What an export query may read (ADR 045). The list lives in code and changes only by pull request. The database
+ * enforces it with column privileges of the export role (`app:research:grant-export-access`, #1636, ADR 049); the
+ * check with EXPLAIN is the second line of defence and the only one for the internal-only columns.
  */
 final class ExportAllowlist
 {

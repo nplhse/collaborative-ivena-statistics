@@ -155,7 +155,7 @@ final class PageRepositoryQueryTest extends KernelTestCase
         self::assertNull($this->repo->findOneWithPublishedTranslationByKey(PageKey::Faq));
     }
 
-    public function testPageCanExistWithoutKey(): void
+    public function testFindByKeyIgnoresPagesWithoutKey(): void
     {
         PageFactory::createOne([
             'slug' => 'generic-page',
@@ -164,6 +164,8 @@ final class PageRepositoryQueryTest extends KernelTestCase
             'status' => PageTranslation::STATUS_PUBLISHED,
         ]);
 
-        self::assertNull($this->repo->findOneWithPublishedTranslationByKey(PageKey::About));
+        $page = $this->repo->findOneWithPublishedTranslationByKey(PageKey::About);
+
+        self::assertNull($page);
     }
 }

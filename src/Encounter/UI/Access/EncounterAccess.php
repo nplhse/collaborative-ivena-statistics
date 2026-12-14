@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Encounter\UI\Access;
 
+use App\Allocation\Application\Contracts\HospitalLookupInterface;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Application\Contract\EncounterCaseHospitalsReaderInterface;
@@ -12,7 +13,6 @@ use App\Encounter\Contract\Access\EncounterAccessInterface;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -26,7 +26,7 @@ final readonly class EncounterAccess implements EncounterAccessInterface
 {
     public function __construct(
         private Security $security,
-        private EntityManagerInterface $entityManager,
+        private HospitalLookupInterface $hospitalLookup,
         private EncounterAccessGrantRepositoryInterface $grants,
         private EncounterCaseHospitalsReaderInterface $hospitals,
     ) {
@@ -35,7 +35,7 @@ final readonly class EncounterAccess implements EncounterAccessInterface
     #[\Override]
     public function canViewCases(int $hospitalId): bool
     {
-        $hospital = $this->entityManager->find(Hospital::class, $hospitalId);
+        $hospital = $this->hospitalLookup->findById($hospitalId);
 
         return $hospital instanceof Hospital && $this->security->isGranted(EncounterAttribute::VIEW_CASES, $hospital);
     }

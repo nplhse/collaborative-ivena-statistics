@@ -13,6 +13,7 @@ final readonly class OverviewSliceData
      * @param array<array-key, int>                                    $transportTypeBucketCounts keyed by projection code as string
      * @param list<array{weekday:int,dayTimeBucketCode:int,count:int}> $dayTimeHeatmapCells
      * @param list<array{weekday:int,shiftBucketCode:int,count:int}>   $shiftHeatmapCells
+     * @param array<string, list<int>>                                 $hospitalsByCell           hospitals behind each cell (#1858)
      */
     public function __construct(
         public array $monthlyRows,
@@ -21,6 +22,7 @@ final readonly class OverviewSliceData
         public array $transportTypeBucketCounts,
         public array $dayTimeHeatmapCells,
         public array $shiftHeatmapCells,
+        public array $hospitalsByCell = [],
     ) {
     }
 

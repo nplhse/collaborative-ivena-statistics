@@ -14,11 +14,13 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
+#[Group('materialized-view')]
 final class ComparisonScopeResolverDefaultComparisonCohortTest extends KernelTestCase
 {
     use Factories;

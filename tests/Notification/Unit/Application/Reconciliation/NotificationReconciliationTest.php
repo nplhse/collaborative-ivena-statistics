@@ -7,52 +7,93 @@ namespace App\Tests\Notification\Unit\Application\Reconciliation;
 use App\Notification\Application\Contract\NotificationReconcilerInterface;
 use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Reconciliation\NotificationReconciliation;
+use App\Tests\Notification\Doubles\CountingResumer;
+use App\Tests\Notification\Doubles\RecordingReconciler;
 use App\Tests\Support\Notification\Type\InAppTestNotification;
 use App\Tests\Support\Notification\Type\ToastTestNotification;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
+/**
+ * The clock stands at 2026-10-22 12:00:00 UTC; both registered test types keep their deduplication keys for
+ * seven days, so a catch-up may start at 2026-10-15 12:00:00 at the earliest.
+ */
 final class NotificationReconciliationTest extends TestCase
 {
-    public function testRecentRunCoversTheLast24HoursOfEveryReconciler(): void
+    public function testRecentRunSumsWhatEveryReconcilerPublished(): void
     {
-        $first = new RecordingReconciler(2);
-        $second = new RecordingReconciler(3);
+        $reconciliation = $this->reconciliation([new RecordingReconciler(2), new RecordingReconciler(3)]);
 
-        $published = $this->reconciliation([$first, $second])->reconcileRecent();
+        $published = $reconciliation->reconcileRecent();
 
         self::assertSame(5, $published);
+    }
+
+    public function testRecentRunAsksEveryReconcilerForTheLast24Hours(): void
+    {
+        $first = new RecordingReconciler(0);
+        $second = new RecordingReconciler(0);
+
+        $this->reconciliation([$first, $second])->reconcileRecent();
+
         self::assertSame([['2026-10-21 12:00:00', '2026-10-22 12:00:00']], $first->ranges);
         self::assertSame($first->ranges, $second->ranges);
     }
 
     public function testRejectsEmptyRanges(): void
     {
+        $reconciliation = $this->reconciliation([]);
+
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('must be before its end');
 
-        $this->reconciliation([])->reconcile(new \DateTimeImmutable('2026-10-22 10:00:00'), new \DateTimeImmutable('2026-10-22 10:00:00'));
+        $reconciliation->reconcile($this->utc('2026-10-22 10:00:00'), $this->utc('2026-10-22 10:00:00'));
     }
 
-    public function testRejectsRangesBeyondTheShortestDeduplicationPeriod(): void
+    public function testTheEarliestStartIsTheShortestDeduplicationPeriodBack(): void
+    {
+        $reconciliation = $this->reconciliation([]);
+
+        $earliest = $reconciliation->earliestAllowedStart();
+
+        self::assertSame('2026-10-15 12:00:00', $earliest->format('Y-m-d H:i:s'));
+    }
+
+    public function testARangeStartingAtTheEarliestStartIsAllowed(): void
+    {
+        $reconciler = new RecordingReconciler(1);
+
+        $published = $this->reconciliation([$reconciler])->reconcile($this->utc('2026-10-15 12:00:00'), $this->utc('2026-10-16 12:00:00'));
+
+        self::assertSame(1, $published);
+    }
+
+    public function testRejectsRangesStartingBeforeTheEarliestStart(): void
     {
         $reconciliation = $this->reconciliation([new RecordingReconciler(0)]);
-
-        self::assertSame('2026-10-15 12:00:00', $reconciliation->earliestAllowedStart()->format('Y-m-d H:i:s'));
-        $utc = new \DateTimeZone('UTC');
-        self::assertSame(0, $reconciliation->reconcile(new \DateTimeImmutable('2026-10-15 12:00:00', $utc), new \DateTimeImmutable('2026-10-16 12:00:00', $utc)));
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('may not start before 2026-10-15 12:00:00');
 
-        $reconciliation->reconcile(new \DateTimeImmutable('2026-10-15 11:59:59', $utc), new \DateTimeImmutable('2026-10-16 12:00:00', $utc));
+        $reconciliation->reconcile($this->utc('2026-10-15 11:59:59'), $this->utc('2026-10-16 12:00:00'));
     }
 
     public function testWithoutRegisteredTypesOnlyTheRegularWindowIsAllowed(): void
     {
         $reconciliation = new NotificationReconciliation([], new NotificationRegistry(), new MockClock('2026-10-22 12:00:00'), new CountingResumer(0));
 
-        self::assertSame('2026-10-21 12:00:00', $reconciliation->earliestAllowedStart()->format('Y-m-d H:i:s'));
+        $earliest = $reconciliation->earliestAllowedStart();
+
+        self::assertSame('2026-10-21 12:00:00', $earliest->format('Y-m-d H:i:s'));
+    }
+
+    public function testPendingDeliveriesAreResumedOutsideAnyRange(): void
+    {
+        $reconciliation = $this->reconciliation([]);
+
+        $resumed = $reconciliation->resumePendingDeliveries();
+
+        self::assertSame(4, $resumed);
     }
 
     /**
@@ -68,38 +109,8 @@ final class NotificationReconciliationTest extends TestCase
         );
     }
 
-    public function testPendingDeliveriesAreResumedOutsideAnyRange(): void
+    private function utc(string $time): \DateTimeImmutable
     {
-        self::assertSame(4, $this->reconciliation([])->resumePendingDeliveries());
-    }
-}
-
-final class RecordingReconciler implements NotificationReconcilerInterface
-{
-    /** @var list<array{string, string}> */
-    public array $ranges = [];
-
-    public function __construct(private readonly int $published)
-    {
-    }
-
-    public function reconcile(\DateTimeImmutable $from, \DateTimeImmutable $to): int
-    {
-        $this->ranges[] = [$from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')];
-
-        return $this->published;
-    }
-}
-
-final readonly class CountingResumer implements \App\Notification\Application\Contract\PendingDeliveryResumerInterface
-{
-    public function __construct(private int $resumed)
-    {
-    }
-
-    #[\Override]
-    public function resume(): int
-    {
-        return $this->resumed;
+        return new \DateTimeImmutable($time, new \DateTimeZone('UTC'));
     }
 }

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
@@ -58,5 +59,6 @@ export default class extends Controller {
 
         this.instance = new ApexCharts(this.chartTarget, options);
         this.instance.render().catch((err) => console.error('[analysis-chart]', err));
+        registerExportableChart(this.chartTarget, this.instance);
     }
 }

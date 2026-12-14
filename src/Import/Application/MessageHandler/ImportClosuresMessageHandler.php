@@ -31,6 +31,7 @@ use App\Import\Application\Service\ImportPreviousRunCleanupService;
 use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Application\Service\ImportRunErrorClassifier;
 use App\Import\Application\Service\ImportRunLifecycle;
+use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportRunStatus;
@@ -38,6 +39,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\Service\ImportEvaluation;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
@@ -70,11 +72,13 @@ final readonly class ImportClosuresMessageHandler
         private ClosureHospitalGuard $hospitalGuard,
         private ClosureRebuildRequestInterface $closureRebuildScheduler,
         private ImportRunLifecycle $runLifecycle,
+        private ImportFileStructureGuard $structureGuard,
         private ImportRunCommitGuard $commitGuard,
         private ImportExportPeriodDeriver $exportPeriodDeriver,
         private ImportDataCoverageCalculator $dataCoverageCalculator,
         private ImportRunTelemetryInterface $telemetry,
         private ImportHospitalOverride $hospitalOverride,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -100,7 +104,7 @@ final readonly class ImportClosuresMessageHandler
 
     public function run(Import $import, RowReaderInterface $reader, RejectWriterInterface $writer, ClosureHospitalProfile $profile): ImportSummary
     {
-        $started = \microtime(true);
+        $started = $this->durations->start();
         $summary = ImportSummary::empty();
 
         try {
@@ -164,10 +168,19 @@ final readonly class ImportClosuresMessageHandler
             return;
         }
 
+        // #1005: a layout the importer does not understand ends the run before any row is mapped. The same read puts
+        // the format profile of the file on the import (#1993); a passing run writes it with markAsRunning() below.
+        $unsupported = $this->structureGuard->failUnsupported($context, $source, ImportType::CLOSURE, $import);
+        if (null !== $unsupported) {
+            $this->telemetry->end($unsupported ? ImportRunStatus::Failed->value : ImportRunStatus::Superseded->value);
+
+            return;
+        }
+
         $hospitalId = $import->getHospital()?->getId();
         \assert(\is_int($hospitalId));
 
-        $started = \microtime(true);
+        $started = $this->durations->start();
         $cleanedPreviousRun = false;
         $status = ImportRunStatus::Failed->value;
         $error = null;
@@ -288,6 +301,16 @@ final readonly class ImportClosuresMessageHandler
         $source = $this->resolveSourceFile($import);
         if ($source instanceof ImportRunReasonCode) {
             $reason = $source->describe();
+            $this->markFailed($import, $reason);
+            $this->dispatchImportOutcome($importId, $reason);
+
+            return;
+        }
+
+        // #1005 / #2337: the same structure check as a run, before the rows of an earlier run are removed. It also
+        // puts the format profile on the import (#1993), which markAsRunning() below writes when the file passes.
+        if ($this->structureGuard->failUnsupportedWithoutRun($source, ImportType::CLOSURE, $import)) {
+            $reason = ImportRunReasonCode::FormatUnsupported->describe();
             $this->markFailed($import, $reason);
             $this->dispatchImportOutcome($importId, $reason);
 
@@ -436,9 +459,9 @@ final readonly class ImportClosuresMessageHandler
         return $em;
     }
 
-    private function runtimeSince(float $started): int
+    private function runtimeSince(int $started): int
     {
-        return (int) \round((\microtime(true) - $started) * 1000.0);
+        return $this->durations->elapsedMilliseconds($started);
     }
 
     private function hospitalProfile(Import $import, int $hospitalId, string $filePath): ClosureHospitalProfile

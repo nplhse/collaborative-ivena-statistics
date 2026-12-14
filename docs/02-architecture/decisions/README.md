@@ -29,7 +29,7 @@ Each ADR includes:
 | [011](011-collaborative-explore-allocation-visibility.md) | Collaborative Explore allocation visibility (corrected: free text, #1548) | superseded by 044 |
 | [012](012-explore-data-catalog.md) | Explore data catalog | accepted |
 | [013](013-page-multilingual-content.md) | Multilingual CMS page content via PageTranslation | accepted |
-| [014](014-persisted-user-activity-projection.md) | Persistierte User-Activity-Projektion | accepted |
+| [014](014-persisted-user-activity-projection.md) | Persisted user activity projection | accepted |
 | [015](015-closure-volume-metrics-and-reference-window.md) | Closure volume metrics, symmetric reference window, and incremental rebuild | accepted |
 | [016](016-notification-system.md) | Multi-channel notification system with declarative definitions and user preferences | accepted |
 | [017](017-storage-monitoring.md) | Storage monitoring with daily measurements, capacity levels and admin alerts | accepted |
@@ -44,8 +44,8 @@ Each ADR includes:
 | [026](026-encounter-data-context-and-exchange-format.md) | Encounter data context, source profiles and canonical exchange format (amended: ADR 037) | accepted |
 | [027](027-encounter-pseudonym-key.md) | Hospital-held pseudonym key with key generations | accepted |
 | [028](028-encounter-access-grants.md) | Encounter access grants independent of hospital permissions | accepted |
-| [029](029-encounter-import-lifecycle.md) | Encounter import lifecycle: one visit, one owning import (amended: ADR 037) | accepted |
-| [030](030-encounter-allocation-matching.md) | Matching ED visits with IVENA allocations (amended: matcher 1.2.0, ADR 037) | accepted |
+| [029](029-encounter-import-lifecycle.md) | Encounter import lifecycle: one visit, one owning import (amended: ADR 037, ADR 050) | accepted |
+| [030](030-encounter-allocation-matching.md) | Matching ED visits with IVENA allocations (amended: matcher 1.2.0, ADR 037, ADR 050) | accepted |
 | [031](031-tools-section-and-tool-registry.md) | Tools section and tool registry (amended: topics #1201, data export #1633) | accepted |
 | [032](032-mts-catalog-as-maintained-data.md) | MTS catalog as maintained data | accepted |
 | [033](033-learning-plausibility-table.md) | Learning plausibility table for PZC and MTS diagram | accepted |
@@ -62,6 +62,12 @@ Each ADR includes:
 | [044](044-explore-restricted-to-own-hospitals.md) | Explore restricted to the viewer's own hospitals | accepted |
 | [045](045-data-extract-requests.md) | Data extract requests with Board vote, admin SQL and time-limited export | accepted |
 | [046](046-maintenance-mode-by-flag-file.md) | Maintenance mode by a shared flag file | accepted |
+| [047](047-inline-style-attributes-allowed-by-csp.md) | Inline style attributes stay allowed by the Content Security Policy | accepted |
+| [048](048-dedicated-key-for-persistent-hashes.md) | Dedicated key for persistent hashes | accepted |
+| [049](049-column-privileges-for-the-export-role.md) | Column privileges for the export role | accepted |
+| [050](050-carry-over-of-match-decisions-on-reprocess.md) | Carry over match decisions when an import is reprocessed | accepted |
+| [051](051-chosen-submission-rhythm.md) | Chosen submission rhythm per hospital instead of the derived upload cycle | accepted |
+| [052](052-account-removal-by-pseudonymisation-in-place.md) | Account removal by pseudonymisation in place, and removal of a hospital's data | accepted |
 
 ## Template
 

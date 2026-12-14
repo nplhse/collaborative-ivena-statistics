@@ -23,6 +23,9 @@ final readonly class DataQualityReport
         public SubgroupSupportResult $subgroupSupport,
         public AllocationVolumeResult $allocationVolume,
         public array $dimensions,
+        public DataFreshnessResult $freshness,
+        /** Median, sufficient share and histogram describe single hospitals: administrators only (#1860). */
+        public bool $showsHospitalVolumes = true,
     ) {
     }
 }

@@ -4,6 +4,8 @@
 
 Amended by [ADR 037](037-encounter-case-hub-and-schema-plugins.md): ownership applies per record of a schema; deleting an import removes only its records, and an import whose encounters carry records of other imports is refused.
 
+Amended by [ADR 050](050-carry-over-of-match-decisions-on-reprocess.md): on an `ed_visit` reprocess, a visit whose fingerprint changed takes over the old encounter when it is the only replacement within its `case_key`; its confirmed links become proposals marked "previously confirmed".
+
 ## Context
 
 Hospitals export encounter data by period. Exports overlap, and one file can mix visits that are
@@ -63,7 +65,9 @@ and their decisions), then reconciles by fingerprint: a visit still in the file 
 IVENA assignment and ED matching history and gets the file's values; visits no longer in the file are
 removed; new rows are inserted. A failed run commits nothing, so the last successful run stays complete. A
 changed fingerprint input still makes a new visit (with a new encounter); the old encounter keeps its
-assignment. Schemas without reconciliation are removed and written again in the same transaction.
+assignment. *Amended by ADR 050:* when exactly one visit of a `case_key` leaves the file and exactly one new
+visit with that `case_key` arrives, the new visit takes over the old encounter and its confirmed links become
+proposals marked "previously confirmed"; otherwise the old encounter releases its assignment. Schemas without reconciliation are removed and written again in the same transaction.
 
 ### Deletion
 
@@ -87,11 +91,13 @@ created by B disappear.
 - Corrections in later exports are ignored; adopting them requires deleting the owning import and
   importing again (which removes its links and decisions)
 - Reprocessing, like deletion, removes the links and review decisions of the import's visits; they are
-  rebuilt only by matching (automatic links) or by people (decisions)
+  rebuilt only by matching (automatic links) or by people (decisions). *Amended by #1300 and ADR 050:* a
+  reprocess keeps them for visits still in the file, and offers confirmed links of a visit whose fingerprint
+  changed again as proposals when the visit is the only replacement within its `case_key`
 - Deleting an import can remove visits that a later overlapping export also contained; that export
   must be reprocessed to restore them
 - A changed fingerprint input (for example an ED admission time entered later) makes the same visit
-  look new; #1045 measures how often this happens
+  look new; #1045 measures how often this happens (ADR 050 limits the loss of review work on a reprocess)
 
 ## Alternatives
 

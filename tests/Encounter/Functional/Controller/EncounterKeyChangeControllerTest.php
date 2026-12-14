@@ -8,6 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,9 +40,10 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
         $this->hospital = $this->hospital($this->owner);
     }
 
-    public function testOwnerChangesTheKeyAfterTypingTheHospitalName(): void
+    public function testPageExplainsTheOptionsAndAsksForTheHospitalName(): void
     {
         $this->client->loginUser($this->owner);
+
         $crawler = $this->client->request(Request::METHOD_GET, $this->url());
 
         self::assertResponseIsSuccessful();
@@ -56,16 +58,35 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
         self::assertSame((string) $this->hospital->getName(), $controller->attr('data-encounter-key-change-hospital-name-value'));
         self::assertStringContainsString('only upload new periods', (string) $controller->attr('data-encounter-key-change-keep-message-value'));
         self::assertSelectorExists('a[href="'.$this->url().'"]');
+    }
 
-        $form = $crawler->filter('form[name="encounter_key_change"]')->form();
-        $form['encounter_key_change[option]'] = 'keep';
+    /**
+     * @return iterable<string, array{'owner'|'administrator', string, string}>
+     */
+    public static function keyChanges(): iterable
+    {
+        yield 'owner keeps the encounters' => ['owner', 'keep', 'Your existing encounters have been kept.'];
+        yield 'administrator deletes the encounters' => ['administrator', 'delete', 'Your existing encounters are being deleted.'];
+    }
+
+    /**
+     * @param 'owner'|'administrator' $user
+     */
+    #[DataProvider('keyChanges')]
+    public function testTheKeyIsChangedAfterTypingTheHospitalName(string $user, string $option, string $message): void
+    {
+        $users = ['owner' => $this->owner, 'administrator' => $this->admin()];
+        $this->client->loginUser($users[$user]);
+        $form = $this->client->request(Request::METHOD_GET, $this->url())->filter('form[name="encounter_key_change"]')->form();
+        $form['encounter_key_change[option]'] = $option;
         $form['encounter_key_change[confirmName]'] = (string) $this->hospital->getName();
+
         $this->client->submit($form);
 
         self::assertResponseRedirects($this->url());
         self::assertSame(['key_generation' => 2, 'key_change_in_progress' => false], $this->keyState());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('body', 'The key has been changed. Your existing encounters have been kept.');
+        self::assertSelectorTextContains('.alert-success', 'The key has been changed. '.$message);
     }
 
     public function testHospitalNameInTheHintIsEmphasisedAndEscaped(): void
@@ -100,34 +121,28 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
         self::assertNull($this->keyState());
     }
 
-    public function testAdministratorCanChangeTheKey(): void
+    /**
+     * @return iterable<string, array{string, array<string, mixed>}>
+     */
+    public static function keyChangeRequests(): iterable
     {
-        $this->client->loginUser($this->admin());
-        $crawler = $this->client->request(Request::METHOD_GET, $this->url());
-        self::assertResponseIsSuccessful();
-
-        $form = $crawler->filter('form[name="encounter_key_change"]')->form();
-        $form['encounter_key_change[option]'] = 'delete';
-        $form['encounter_key_change[confirmName]'] = (string) $this->hospital->getName();
-        $this->client->submit($form);
-
-        self::assertResponseRedirects($this->url());
-        self::assertSame(['key_generation' => 2, 'key_change_in_progress' => false], $this->keyState());
+        yield 'page' => [Request::METHOD_GET, []];
+        yield 'form' => [Request::METHOD_POST, ['encounter_key_change' => ['option' => 'delete']]];
     }
 
-    public function testUserWithEveryEncounterGrantCannotChangeTheKey(): void
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    #[DataProvider('keyChangeRequests')]
+    public function testUserWithEveryEncounterGrantCannotChangeTheKey(string $method, array $parameters): void
     {
         $uploader = $this->user();
         $this->hospitalGrant($this->hospital, $uploader);
         $this->encounterGrant($this->hospital, $uploader, [EncounterGrantAction::Upload, EncounterGrantAction::Review]);
-
         $this->client->loginUser($uploader);
-        $this->client->request(Request::METHOD_GET, $this->url());
-        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
 
-        $this->client->request(Request::METHOD_POST, $this->url(), [
-            'encounter_key_change' => ['option' => 'delete', 'confirmName' => (string) $this->hospital->getName()],
-        ]);
+        $this->client->request($method, $this->url(), $parameters);
+
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
         self::assertNull($this->keyState());
     }

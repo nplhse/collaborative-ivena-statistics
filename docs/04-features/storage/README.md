@@ -39,7 +39,7 @@ Every item has a category (what) and a location (where):
 |---|---|
 | Database | PostgreSQL database |
 | Imports | `var/imports`, `var/import_rejects` |
-| Media | `var/media` and `var/demo/media` ([media storage](../content/media-storage.md)); until v0.4 also the old upload directories `public/uploads/media` and `public/uploads/demo` |
+| Media | `var/media` and `var/demo/media` ([media storage](../content/media-storage.md)) |
 | Application | source, `vendor/`, `public/build` / `public/assets`, `node_modules/`, `.git/` |
 | Temporary | `var/cache`, `var/log`, other `var/` content |
 | Other | geodata (`var/geo`), demo files (`var/demo`), `.env.local`, `.dep`, unused shared paths, unclassified files |
@@ -74,7 +74,7 @@ The first three thresholds are configurable (`app.storage.thresholds.*`, see [co
 | Trigger | What happens |
 |---|---|
 | Scheduler, daily 03:30 Europe/Berlin | `MeasureStorageMessage` (queue `async_priority_low`) → measure, store the day's row, dispatch `StorageMeasured` |
-| `php bin/console app:storage:analyze --persist` | the same, by hand; add `--no-notify` to skip `StorageMeasured` (no alert, no report) |
+| `php bin/console app:storage:analyze --apply` | the same, by hand; add `--no-notify` to skip `StorageMeasured` (no alert, no report) |
 | `php bin/console app:storage:analyze` | dry run: measure and print, nothing is stored |
 
 A second run on the same day replaces that day's row. The lock `storage-measurement` keeps the job and the command from walking the disk at the same time; a scheduled run that finds the lock held is skipped. No HTTP request ever walks the filesystem: dashboard, Disk Usage page and health read the stored rows.
@@ -85,15 +85,15 @@ A second run on the same day replaces that day's row. The lock `storage-measurem
 php bin/console app:storage:analyze            # dry run, tables by category and location
 php bin/console app:storage:analyze -v         # also every contributor with status and hints
 php bin/console app:storage:analyze --format=json
-php bin/console app:storage:analyze --persist  # store today's row and announce it
+php bin/console app:storage:analyze --apply    # store today's row and announce it
 ```
 
-Exit code `1` when files or database could not be measured, `2` for invalid options (unknown format, `--no-notify` without `--persist`) and `1` while another measurement holds the lock.
+Exit code `1` when files or database could not be measured, `2` for invalid options (unknown format, `--no-notify` without `--apply`) and `1` while another measurement holds the lock.
 
 ## Admin backend
 
 - **Dashboard card:** one compact card with a segmented bar of the six categories, total usage, capacity with its source, remaining capacity, level and measurement time (with a hint when it is stale). It reads only the latest measurement and shows an empty state before the first one.
-- **Disk Usage page** (`/admin/operations/storage`, route `app_admin_dashboard_operations_storage`, menu *System → Disk usage*): KPIs, segmented bar, category table with contributors and changes over 7 and 30 days, location table (each previous release, shared directory, leftovers), capacity card that keeps budget and filesystem apart, the largest database tables (read live) and a history chart (7 / 30 / 90 / 365 days, stacked by category, capacity as reference line). Imports and Media link to their admin lists.
+- **Disk Usage page** (`/admin/operations/storage`, route `app_admin_dashboard_operations_storage`, menu *System → Monitoring → Disk usage*): KPIs, segmented bar, category table with contributors and changes over 7 and 30 days, location table (each previous release, shared directory, leftovers), capacity card that keeps budget and filesystem apart, the largest database tables (read live) and a history chart (7 / 30 / 90 / 365 days, stacked by category, capacity as reference line). Imports and Media link to their admin lists.
 - **Health card:** a storage item with usage, capacity, remaining percentage, level and measurement time, linking to the Disk Usage page. See [health-check.md](../../05-operations/health-check.md).
 
 ## Notifications
@@ -119,7 +119,7 @@ The daily report (key `storage.daily_report:{measured_on}`) contains usage, capa
 
 | Symptom | Check |
 |---|---|
-| Health `stale` or `unavailable` | Is the Messenger worker consuming `scheduler_default` and `async_priority_low`? Run `app:storage:analyze --persist` once. |
+| Health `stale` or `unavailable` | Is the Messenger worker consuming `scheduler_default` and `async_priority_low`? Run `app:storage:analyze --apply` once. |
 | Level `unknown` | Is `STORAGE_BUDGET_BYTES` set? Did files or database fail (`app:storage:analyze -v` lists failures)? |
 | Old releases are large | Look for `leftover_in_release` on the Disk Usage page; lower Deployer's `keep_releases` or remove the leftover directories by hand. |
 | Usage differs from the hosting quota | Expected: the quota counts the whole account (mail, other apps), the measurement only the deploy path and the database. |

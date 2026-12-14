@@ -10,8 +10,8 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Tests\Statistics\Support\LoadsLazyFrames;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
-use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
@@ -25,8 +25,8 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 {
+    use LoadsLazyFrames;
     use Factories;
-    use InteractsWithAuthenticatedUser;
     use RebuildsClosureAnalysis;
 
     public function testParticipantSeesOnlyAssignedHospitalsAcrossQueriesExportsAndDirectIds(): void
@@ -37,13 +37,14 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $own = $this->seedClosure($owner, 'Own Closure Hospital', 'own-group');
         $foreign = $this->seedClosure($other, 'Foreign Closure Hospital', 'foreign-group');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         self::assertStringContainsString('scope=hospital', (string) $client->getRequest()->getUri());
         self::assertStringContainsString('hospital='.$own['hospitalId'], (string) $client->getRequest()->getUri());
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdowns"]', 'Own Closure Hospital');
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/duration?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/duration?scope=public&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="stats-closure-tab-duration"].active');
         $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', '2 h');
@@ -58,6 +59,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=state:1&period=year&year=2026');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         self::assertStringNotContainsString('scope=public', (string) $client->getRequest()->getUri());
         self::assertStringNotContainsString('scope=state', (string) $client->getRequest()->getUri());
         self::assertStringContainsString('period=year', (string) $client->getRequest()->getUri());
@@ -65,20 +67,22 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$foreign['hospitalId'].'&period=month&year=2026&month=5');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         self::assertStringContainsString('hospital='.$own['hospitalId'], (string) $client->getRequest()->getUri());
         self::assertStringContainsString('period=month', (string) $client->getRequest()->getUri());
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
 
         $client->request(Request::METHOD_GET, sprintf(
-            '/statistics/closure-analytics?scope=my_hospitals&closureHospitals[]=%d&closureHospitals[]=%d&closureHospitalsSubmitted=1&period=all_time',
+            '/statistics/closure-analytics?scope=my_hospitals&closureHospitals[]=%d&closureHospitals[]=%d&closureHospitalsSubmitted=1&period=all',
             $own['hospitalId'],
             $foreign['hospitalId'],
         ));
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdowns"]', 'Own Closure Hospital');
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
         $client->request(Request::METHOD_GET, sprintf(
-            '/statistics/closure-analytics/duration?scope=my_hospitals&closureHospitals[]=%d&closureHospitals[]=%d&closureHospitalsSubmitted=1&period=all_time',
+            '/statistics/closure-analytics/duration?scope=my_hospitals&closureHospitals[]=%d&closureHospitals[]=%d&closureHospitalsSubmitted=1&period=all',
             $own['hospitalId'],
             $foreign['hospitalId'],
         ));
@@ -86,8 +90,9 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', '2 h');
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-load"]', 'Foreign Closure Hospital');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=my_hospitals&closureHospitalsSubmitted=1&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=my_hospitals&closureHospitalsSubmitted=1&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="stats-closure-empty"]');
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
 
@@ -95,21 +100,21 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $this->assertResponseStatusCodeSame(404);
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/events/'.$foreign['eventId']);
         $this->assertResponseStatusCodeSame(404);
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/details?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/details?scope=public&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline/frame?scope=public&period=all_time&timeline_grain=year');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=year');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorNotExists('[data-testid="stats-closure-duration-pauses"]');
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/export.csv?scope=public&period=all_time&columns=hospital');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/export.csv?scope=public&period=all&columns=hospital');
         $this->assertResponseIsSuccessful();
         $csv = (string) $client->getInternalResponse()->getContent();
         self::assertStringContainsString('Own Closure Hospital', $csv);
         self::assertStringNotContainsString('Foreign Closure Hospital', $csv);
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/export.csv?scope=hospital&hospital='.$foreign['hospitalId'].'&period=all_time&columns=hospital');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/export.csv?scope=hospital&hospital='.$foreign['hospitalId'].'&period=all&columns=hospital');
         $this->assertResponseIsSuccessful();
         self::assertStringNotContainsString('Foreign Closure Hospital', (string) $client->getInternalResponse()->getContent());
     }
@@ -121,8 +126,9 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $first = $this->seedClosure($owner, 'Closure Hospital A', 'group-a');
         $second = $this->seedClosure($owner, 'Closure Hospital B', 'group-b');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=my_hospitals&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=my_hospitals&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('body', 'Closure Hospital A');
         $this->assertSelectorTextContains('body', 'Closure Hospital B');
         $this->assertSelectorNotExists('[data-testid="stats-analysis-context-scope-group"]');
@@ -134,17 +140,19 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-analysis-context-hospitals"][multiple]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-period"]');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$first['hospitalId'].'&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$first['hospitalId'].'&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('body', 'Closure Hospital A');
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-breakdowns"]', 'Closure Hospital B');
 
         $client->request(Request::METHOD_GET, sprintf(
-            '/statistics/closure-analytics?scope=my_hospitals&closureHospitals[]=%d&closureHospitals[]=%d&closureHospitalsSubmitted=1&period=all_time',
+            '/statistics/closure-analytics?scope=my_hospitals&closureHospitals[]=%d&closureHospitals[]=%d&closureHospitalsSubmitted=1&period=all',
             $first['hospitalId'],
             $second['hospitalId'],
         ));
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('body', 'Closure Hospital A');
         $this->assertSelectorTextContains('body', 'Closure Hospital B');
     }
@@ -156,18 +164,19 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $other = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT]]);
         $this->seedClosure($other, 'Hidden Closure Hospital', 'hidden-group');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-no-hospitals"]');
         $this->assertSelectorTextNotContains('body', 'Hidden Closure Hospital');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline?scope=public&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"]');
         $this->assertSelectorTextNotContains('body', 'Hidden Closure Hospital');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/events?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/events?scope=public&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"]');
         $this->assertSelectorTextNotContains('body', 'Hidden Closure Hospital');
@@ -177,9 +186,9 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
     {
         $client = self::createClient();
         $this->login($client, [UserRole::USER]);
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseStatusCodeSame(403);
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/export.csv?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/export.csv?scope=public&period=all');
         $this->assertResponseStatusCodeSame(403);
 
         $owner = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT]]);
@@ -187,8 +196,9 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $second = $this->seedClosure($owner, 'Admin Visible Hospital B', 'admin-b');
         $this->login($client, [UserRole::USER, UserRole::ADMIN]);
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         self::assertStringContainsString('scope=my_hospitals', (string) $client->getRequest()->getUri());
         $this->assertSelectorTextContains('body', 'Admin Visible Hospital A');
         $this->assertSelectorTextContains('body', 'Admin Visible Hospital B');
@@ -198,11 +208,12 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-context-hospitals"] option[value="hospital:'.$second['hospitalId'].'"]');
         $this->assertSelectorNotExists('[data-testid="stats-analysis-context-scope-group"] option[value="public"]');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$second['hospitalId'].'&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$second['hospitalId'].'&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('body', 'Admin Visible Hospital B');
 
-        $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="stats-analysis-context-scope-group"] option[value="public"]');
         self::assertNotSame($first['hospitalId'], $second['hospitalId']);

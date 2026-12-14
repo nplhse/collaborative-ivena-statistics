@@ -31,16 +31,18 @@ final readonly class BoxPlotStats
     }
 
     /**
+     * Without minimum and maximum (hidden single hospitals' values, #1859) the whiskers end at the quartiles.
+     *
      * @return list<float>
      */
     public function apexValues(): array
     {
         return [
-            $this->minimum ?? 0.0,
+            $this->minimum ?? $this->p25 ?? 0.0,
             $this->p25 ?? 0.0,
             $this->median ?? 0.0,
             $this->p75 ?? 0.0,
-            $this->maximum ?? 0.0,
+            $this->maximum ?? $this->p75 ?? 0.0,
         ];
     }
 }

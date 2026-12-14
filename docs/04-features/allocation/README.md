@@ -13,3 +13,4 @@
 | [orientation-map.md](orientation-map.md) | Explore orientation map (pins, isochrones, Hessen polygons) |
 | [explore-filter-reference-cache.md](explore-filter-reference-cache.md) | Cached reference data for Explore filter dropdowns |
 | [indication-normalization.md](indication-normalization.md) | Raw indication review and backfill |
+| [free-text-evaluation.md](free-text-evaluation.md) | Aggregate-only evaluation of the IVENA free text (`notes`) on the production mirror |

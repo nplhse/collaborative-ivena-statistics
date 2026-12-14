@@ -22,6 +22,9 @@ final class UserUsernameConstraints
      */
     public const string DIGITS_ONLY_PATTERN = '/^\d+$/';
 
+    /** Reserved for removed accounts (`deleted-<id>`, ADR 052), so nobody can pose as one. */
+    public const string RESERVED_PREFIX_PATTERN = '/^deleted-/i';
+
     /**
      * @return list<NotBlank|Length|Regex>
      */
@@ -39,6 +42,11 @@ final class UserUsernameConstraints
                 message: 'validation.username.digits_only',
                 match: false,
             ),
+            new Regex(
+                pattern: self::RESERVED_PREFIX_PATTERN,
+                message: 'validation.username.reserved',
+                match: false,
+            ),
         ];
     }
 
@@ -50,24 +58,5 @@ final class UserUsernameConstraints
         $trimmed = preg_replace('/^[\pZ\p{Cc}]+|[\pZ\p{Cc}]+$/u', '', $username);
 
         return $trimmed ?? $username;
-    }
-
-    public static function proposeNormalized(string $username): string
-    {
-        $trimmed = self::trim($username);
-        $replaced = preg_replace('/[\s\p{Z}]+/u', '-', $trimmed);
-
-        return $replaced ?? $trimmed;
-    }
-
-    public static function isValid(string $username): bool
-    {
-        $length = mb_strlen($username);
-        if ($length < self::MIN_LENGTH || $length > self::MAX_LENGTH) {
-            return false;
-        }
-
-        return 1 === preg_match(self::PATTERN, $username)
-            && 1 !== preg_match(self::DIGITS_ONLY_PATTERN, $username);
     }
 }

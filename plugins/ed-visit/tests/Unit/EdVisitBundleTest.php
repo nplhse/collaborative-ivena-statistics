@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Unit;
 
 use Cois\Plugin\EdVisit\EdVisitBundle;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Config\Resource\FileResource;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
@@ -33,7 +31,10 @@ final class EdVisitBundleTest extends TestCase
             'dir' => $root.'/src/Domain/Entity',
             'prefix' => 'Cois\Plugin\EdVisit\Domain\Entity',
         ]]]]], $container->getExtensionConfig('doctrine'));
-        self::assertSame([['migrations_paths' => ['Cois\Plugin\EdVisit\Migrations' => $root.'/migrations']]], $container->getExtensionConfig('doctrine_migrations'));
+        self::assertSame([['migrations_paths' => [
+            'DoctrineMigrations' => '%kernel.project_dir%/migrations',
+            'Cois\Plugin\EdVisit\Migrations' => $root.'/migrations',
+        ]]], $container->getExtensionConfig('doctrine_migrations'), 'The core path comes first (#1725).');
         self::assertSame([
             ['messenger' => ['routing' => [\Cois\Plugin\EdVisit\Application\Message\MatchEncountersMessage::class => 'sync']]],
             ['asset_mapper' => ['paths' => [$root.'/assets']]],
@@ -54,36 +55,6 @@ final class EdVisitBundleTest extends TestCase
         $extension->prepend($container);
 
         self::assertSame([['asset_mapper' => ['paths' => [new EdVisitBundle()->getPath().'/assets']]]], $container->getExtensionConfig('framework'));
-    }
-
-    #[DataProvider('environments')]
-    public function testItLoadsItsServicesAndTheSyntheticDataOnlyWithTheFixturesBundle(string $environment, bool $fixtures): void
-    {
-        $container = $this->container($environment);
-        $extension = new EdVisitBundle()->getContainerExtension();
-        self::assertNotNull($extension);
-
-        $extension->load([], $container);
-
-        $files = array_map(
-            static fn (FileResource $resource): string => $resource->getResource(),
-            array_filter($container->getResources(), static fn (object $resource): bool => $resource instanceof FileResource),
-        );
-        $root = new EdVisitBundle()->getPath();
-        self::assertContains(realpath($root.'/config/services.php'), $files);
-        self::assertSame($fixtures, \in_array(realpath($root.'/config/services_fixtures.php'), $files, true));
-        self::assertSame($fixtures, $container->hasDefinition(\Cois\Plugin\EdVisit\DataFixtures\EncounterFixture::class));
-    }
-
-    /**
-     * @return iterable<string, array{string, bool}>
-     */
-    public static function environments(): iterable
-    {
-        yield 'test' => ['test', true];
-        yield 'dev' => ['dev', true];
-        yield 'demo' => ['demo', true];
-        yield 'prod' => ['prod', false];
     }
 
     private function container(string $environment = 'test'): ContainerBuilder

@@ -11,13 +11,22 @@ use PHPUnit\Framework\TestCase;
 
 final class InsightDimensionKeyTest extends TestCase
 {
-    public function testRouteRequirementListsEverySlug(): void
+    /**
+     * @return iterable<string, array{InsightDimensionKey}>
+     */
+    public static function dimensionKeys(): iterable
+    {
+        foreach (InsightDimensionKey::cases() as $case) {
+            yield $case->value => [$case];
+        }
+    }
+
+    #[DataProvider('dimensionKeys')]
+    public function testRouteRequirementListsEverySlug(InsightDimensionKey $key): void
     {
         $requirement = InsightDimensionKey::routeRequirement();
 
-        foreach (InsightDimensionKey::cases() as $case) {
-            self::assertStringContainsString($case->value, $requirement);
-        }
+        self::assertStringContainsString($key->value, $requirement);
     }
 
     #[DataProvider('mappingCases')]

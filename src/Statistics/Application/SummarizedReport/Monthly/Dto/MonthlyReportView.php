@@ -19,7 +19,8 @@ final readonly class MonthlyReportView
      * @param array{
      *     chartType: string,
      *     labels: list<string>,
-     *     counts: list<int>,
+     *     counts: list<int|null>,
+     *     suppressedLabels?: list<string|null>,
      *     valueLabel?: string,
      *     xAxisLabel?: string,
      *     yAxisLabel?: string
@@ -31,11 +32,11 @@ final readonly class MonthlyReportView
         public int $month,
         public bool $hasData,
         public int $allocationCount,
-        public float $withPhysicianPercent,
+        public ?float $withPhysicianPercent,
         public ?float $withPhysicianMomPercent,
         public ?float $meanTransportMinutes,
         public ?float $meanTransportMomMinutes,
-        public float $resusPercent,
+        public ?float $resusPercent,
         public ?float $resusMomPercent,
         public array $urgencySegments,
         public array $genderSegments,
@@ -58,6 +59,10 @@ final readonly class MonthlyReportView
         public bool $hasSourceData = false,
         public bool $canImport = false,
         public array $allocationTrend = [],
+        /** Texts shown instead of hidden figures (#1858). */
+        public ?string $allocationCountSuppressionLabel = null,
+        public ?string $withPhysicianSuppressionLabel = null,
+        public ?string $resusSuppressionLabel = null,
     ) {
     }
 }

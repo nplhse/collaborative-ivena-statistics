@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Allocation\Unit\Application\Explore\Catalog;
 
+use App\Allocation\Application\DTO\CatalogGlossaryTerm;
 use App\Allocation\Application\Explore\Catalog\CatalogGlossaryFactory;
 use App\Allocation\Application\Explore\Catalog\CatalogGlossarySlug;
 use PHPUnit\Framework\TestCase;
@@ -35,21 +36,19 @@ final class CatalogGlossaryFactoryTest extends TestCase
         self::assertSame('catalog.action.view_hospitals', $basic->actionLabelKey);
     }
 
-    public function testClinicalIndicatorsIncludeResourcesAndFeatures(): void
+    public function testClinicalIndicatorsIncludeResourcesWithFilters(): void
     {
         $page = new CatalogGlossaryFactory()->create(CatalogGlossarySlug::ClinicalIndicators);
 
         self::assertCount(2, $page->sections);
         self::assertSame('resus', $page->sections[0]->terms[0]->code);
         self::assertSame(['requiresResus' => 1], $page->sections[0]->terms[0]->filterParams);
+    }
 
-        $withPhysician = null;
-        foreach ($page->sections[1]->terms as $term) {
-            if ('with_physician' === $term->code) {
-                $withPhysician = $term;
-                break;
-            }
-        }
+    public function testClinicalIndicatorFeatureWithPhysicianHasNoFilter(): void
+    {
+        $page = new CatalogGlossaryFactory()->create(CatalogGlossarySlug::ClinicalIndicators);
+        $withPhysician = array_find($page->sections[1]->terms, static fn (CatalogGlossaryTerm $term): bool => 'with_physician' === $term->code);
 
         self::assertNotNull($withPhysician);
         self::assertFalse($withPhysician->hasFilter());

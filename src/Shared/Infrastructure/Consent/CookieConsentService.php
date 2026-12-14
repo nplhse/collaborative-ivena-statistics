@@ -35,10 +35,12 @@ final readonly class CookieConsentService
 
     public function resolveForRequest(Request $request, ?User $user): CookieConsent
     {
-        $subjectId = $this->resolveSubjectId($request);
+        $subjectId = $this->subjectIdFromCookie($request);
+        // Without the cookie the subject is new: a lookup could never find a row, so none is made (#1685).
+        $consent = null === $subjectId ? null : $this->repository->findOneBySubjectId($subjectId);
+        $subjectId ??= bin2hex(random_bytes(16));
         $request->attributes->set('cookie_consent_subject_id', $subjectId);
 
-        $consent = $this->repository->findOneBySubjectId($subjectId);
         if ($consent instanceof CookieConsent) {
             return $consent;
         }
@@ -91,6 +93,29 @@ final readonly class CookieConsentService
         return $this->hasAnalyticsConsent($consent) && $consent->getPreferences()['performance'];
     }
 
+    /**
+     * Consent to error and performance measurement in the browser (#974): the performance option, given under the
+     * consent texts that name the browser (v3), while Sentry is used.
+     */
+    public function hasBrowserMonitoringConsent(CookieConsent $consent): bool
+    {
+        return $this->monitoring->isEnabled()
+            && $consent->isDecidedUnderCurrentVersion()
+            && $this->hasPerformanceConsent($consent);
+    }
+
+    /**
+     * A performance consent given under older texts (v1, v2) did not cover the browser: those users are asked again
+     * while Sentry is used (#974). Everyone else keeps their choice; until the new decision, the browser sends
+     * nothing.
+     */
+    public function needsRenewal(CookieConsent $consent): bool
+    {
+        return $this->monitoring->isEnabled()
+            && $this->hasPerformanceConsent($consent)
+            && !$consent->isDecidedUnderCurrentVersion();
+    }
+
     /** @psalm-suppress PossiblyUnusedMethod */
     public function buildSubjectCookie(Request $request, CookieConsent $consent): Cookie
     {
@@ -110,6 +135,8 @@ final readonly class CookieConsentService
     /**
      * @return array{
      *   decided: bool,
+     *   renewal: bool,
+     *   browserMonitoring: bool,
      *   preferences: array{essential: bool, analytics: bool, performance: bool},
      *   consentVersion: string,
      *   monitoring: array{enabled: bool, location: string|null}
@@ -117,8 +144,13 @@ final readonly class CookieConsentService
      */
     public function describe(CookieConsent $consent): array
     {
+        $renewal = $this->needsRenewal($consent);
+
         return [
-            'decided' => $consent->getDecidedAt() instanceof \DateTimeImmutable,
+            // A decision that needs renewal counts as open, so the banner asks again.
+            'decided' => $consent->getDecidedAt() instanceof \DateTimeImmutable && !$renewal,
+            'renewal' => $renewal,
+            'browserMonitoring' => $this->hasBrowserMonitoringConsent($consent),
             'preferences' => $consent->getPreferences(),
             'consentVersion' => $consent->getConsentVersion(),
             'monitoring' => [
@@ -128,13 +160,10 @@ final readonly class CookieConsentService
         ];
     }
 
-    private function resolveSubjectId(Request $request): string
+    private function subjectIdFromCookie(Request $request): ?string
     {
         $cookieValue = $request->cookies->get($this->subjectCookieName());
-        if (\is_string($cookieValue) && '' !== trim($cookieValue)) {
-            return trim($cookieValue);
-        }
 
-        return bin2hex(random_bytes(16));
+        return \is_string($cookieValue) && '' !== trim($cookieValue) ? trim($cookieValue) : null;
     }
 }

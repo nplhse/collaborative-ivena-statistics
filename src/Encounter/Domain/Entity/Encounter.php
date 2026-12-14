@@ -28,6 +28,7 @@ use Symfony\Component\Clock\Clock;
 #[ORM\UniqueConstraint(name: 'uniq_encounter_allocation', fields: ['allocation'])]
 #[ORM\Index(name: 'idx_encounter_case_key', fields: ['hospital', 'keyGeneration', 'caseKey'])]
 #[ORM\Index(name: 'idx_encounter_hospital_anchor', fields: ['hospital', 'anchorAt'])]
+#[ORM\Index(name: 'idx_encounter_allocation_assigned_by', columns: ['allocation_assigned_by_id'])]
 class Encounter
 {
     private const string HEX_HMAC_PATTERN = '/^[0-9a-f]{64}$/';
@@ -88,8 +89,9 @@ class Encounter
             throw new \InvalidArgumentException('The case key must be a lowercase hex HMAC-SHA256 value.');
         }
 
-        if ($age < 1 || $age > 99) {
-            throw new \InvalidArgumentException(sprintf('Age must be 1–99 as in IVENA, got %d.', $age));
+        // As the source documents it, not IVENA's 1–99 (#1981): 0 for infants, older than 99 kept, 130 against typos.
+        if ($age < 0 || $age > 130) {
+            throw new \InvalidArgumentException(sprintf('Age must be 0–130, got %d.', $age));
         }
 
         $this->hospital = $hospital;

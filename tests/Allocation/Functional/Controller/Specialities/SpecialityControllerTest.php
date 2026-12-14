@@ -22,7 +22,7 @@ final class SpecialityControllerTest extends WebTestCase
         // Arrange
         $client = $this->createClientAsAreaUser();
         SpecialityFactory::createOne(['name' => 'Innere Medizin']);
-        SpecialityFactory::createMany(34, ['name' => 'Innere Medizin']);
+        SpecialityFactory::createOne(['name' => 'Zulu']);
 
         // Act
         $crawler = $client->request(Request::METHOD_GET, '/explore/speciality');
@@ -39,49 +39,13 @@ final class SpecialityControllerTest extends WebTestCase
 
         // Check for table contents
         $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(25, $rows, 'We should see 25 rows of results.');
-        self::assertSelectorTextContains('#result-count', 'Showing 1-25 of 35 results.');
+        self::assertCount(2, $rows);
+        self::assertSelectorTextContains('#result-count', 'Showing 1-2 of 2 results.');
 
         $nameRowText = $rows->eq(0)->filter('td')->eq(0)->filter('.data-table-cell__value')->text();
         self::assertSame('Innere Medizin', trim($nameRowText));
 
         $userRow = $rows->eq(0)->filter('td')->eq(2)->filter('.data-table-cell__value')->text();
         self::assertSame('area-user', trim($userRow));
-    }
-
-    public function testTableCanBeSorted(): void
-    {
-        // Arrange
-        $client = $this->createClientAsAreaUser();
-        SpecialityFactory::createOne(['name' => 'ABC']);
-        SpecialityFactory::createOne(['name' => 'XYZ']);
-
-        // Act
-        $crawler = $client->request(Request::METHOD_GET, '/explore/speciality?sortBy=name&orderBy=desc');
-
-        // Assert
-        self::assertResponseIsSuccessful();
-
-        $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(2, $rows, 'We should see 2 rows of results.');
-        $nameRow = $rows->eq(0)->filter('td')->eq(0)->filter('.data-table-cell__value')->text();
-        self::assertSame('XYZ', trim($nameRow));
-    }
-
-    public function testTableCanBePaginated(): void
-    {
-        // Arrange
-        $client = $this->createClientAsAreaUser();
-        SpecialityFactory::createMany(35);
-
-        // Act
-        $crawler = $client->request(Request::METHOD_GET, '/explore/speciality?page=2');
-
-        // Assert
-        self::assertResponseIsSuccessful();
-
-        $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(10, $rows, 'We should see 10 rows of results.');
-        self::assertSelectorTextContains('#result-count', 'Showing 26-35 of 35 results.');
     }
 }

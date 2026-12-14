@@ -4,19 +4,34 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\Security;
 
+use App\Shared\Application\Privacy\KeyedHash;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
+use App\User\Application\Contract\LoginFailureRecorderInterface;
+use App\User\Domain\Enum\LoginFailureKind;
+use App\User\Infrastructure\Security\AccountLock\AccountLockedException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 
-/** @psalm-suppress UnusedClass */
+/**
+ * Logs every failed sign-in and records it for the daily counters (#1487).
+ *
+ * @psalm-suppress UnusedClass
+ */
 final readonly class LoginFailureSubscriber
 {
     public function __construct(
         #[\Symfony\Component\DependencyInjection\Attribute\Autowire(service: 'monolog.logger.security')]
         private LoggerInterface $logger,
+        private LoginFailureRecorderInterface $recorder,
+        private KeyedHash $keyedHash,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -25,13 +40,28 @@ final readonly class LoginFailureSubscriber
     {
         $request = $event->getRequest();
         $username = $this->resolveAttemptedUsername($request, $event->getPassport());
+        $exception = $event->getException();
 
         $this->logger->warning('security.login.failure', [
-            'username_hash' => '' !== $username ? hash('sha256', mb_strtolower($username)) : null,
-            'ip' => $request->getClientIp(),
+            'username_hash' => '' !== $username ? $this->keyedHash->of('identifier', mb_strtolower($username)) : null,
+            'client_ip_hash' => $this->keyedHash->ofIp($request->getClientIp()),
             'user_agent' => $request->headers->get('User-Agent'),
-            'exception' => $event->getException()::class,
+            'exception' => $exception::class,
         ]);
+
+        $refused = $exception instanceof TooManyLoginAttemptsAuthenticationException || $exception instanceof AccountLockedException;
+        // The reason only (#974): never the username or whether the account exists.
+        $this->metrics?->count(MetricCatalog::SECURITY_LOGIN_FAILED, ['reason' => match (true) {
+            $exception instanceof TooManyLoginAttemptsAuthenticationException => 'throttled',
+            $exception instanceof AccountLockedException => 'locked',
+            $exception instanceof BadCredentialsException => 'invalid_credentials',
+            default => 'other',
+        }]);
+        $this->recorder->record(
+            $refused ? LoginFailureKind::Refused : LoginFailureKind::Failure,
+            '' !== $username ? $username : null,
+            $request->getClientIp(),
+        );
     }
 
     private function resolveAttemptedUsername(Request $request, ?Passport $passport): string

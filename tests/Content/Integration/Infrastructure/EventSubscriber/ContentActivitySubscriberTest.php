@@ -15,21 +15,38 @@ use App\User\Infrastructure\Repository\UserActivityRepository;
 
 final class ContentActivitySubscriberTest extends DatabaseKernelTestCase
 {
-    public function testPublishAndCommentWriteActivityAndRetryIsDeduplicated(): void
+    public function testPublishingWritesAnActivity(): void
     {
         $user = UserFactory::createOne();
-        $userId = $user->getId();
-        self::assertNotNull($userId);
+        $subscriber = $this->subscriber();
 
-        $subscriber = new ContentActivitySubscriber(
-            self::getContainer()->get(UserActivityRecorderInterface::class),
-        );
-        $publishedAt = new \DateTimeImmutable('2026-07-12 10:00:00');
-        $event = new PostPublished($userId, 88, 'Neue Möglichkeiten', 'neue-moeglichkeiten', $publishedAt);
-        $subscriber->onPostPublished($event);
-        $subscriber->onPostPublished($event);
+        $subscriber->onPostPublished($this->published((int) $user->getId()));
+
+        $rows = self::getContainer()->get(UserActivityRepository::class)->findBy(['user' => $user], ['id' => 'ASC']);
+        self::assertCount(1, $rows);
+        self::assertSame(UserActivityType::POST_PUBLISHED, $rows[0]->getType());
+        self::assertSame('Neue Möglichkeiten', $rows[0]->getMetadata()['title'] ?? null);
+    }
+
+    public function testARetriedPublishIsDeduplicated(): void
+    {
+        $user = UserFactory::createOne();
+        $subscriber = $this->subscriber();
+        $subscriber->onPostPublished($this->published((int) $user->getId()));
+
+        $subscriber->onPostPublished($this->published((int) $user->getId()));
+
+        $rows = self::getContainer()->get(UserActivityRepository::class)->findBy(['user' => $user], ['id' => 'ASC']);
+        self::assertCount(1, $rows);
+    }
+
+    public function testACommentWritesAnActivity(): void
+    {
+        $user = UserFactory::createOne();
+        $subscriber = $this->subscriber();
+
         $subscriber->onCommentCreated(new CommentCreated(
-            userId: $userId,
+            userId: (int) $user->getId(),
             commentId: 9,
             postTitle: 'Neue Möglichkeiten',
             postSlug: 'neue-moeglichkeiten',
@@ -38,22 +55,16 @@ final class ContentActivitySubscriberTest extends DatabaseKernelTestCase
         ));
 
         $rows = self::getContainer()->get(UserActivityRepository::class)->findBy(['user' => $user], ['id' => 'ASC']);
-        self::assertCount(2, $rows);
-        self::assertSame(UserActivityType::POST_PUBLISHED, $rows[0]->getType());
-        self::assertSame('Neue Möglichkeiten', $rows[0]->getMetadata()['title'] ?? null);
-        self::assertSame(UserActivityType::COMMENT_CREATED, $rows[1]->getType());
-        self::assertSame('Kurzer Ausschnitt', $rows[1]->getMetadata()['excerpt'] ?? null);
+        self::assertCount(1, $rows);
+        self::assertSame(UserActivityType::COMMENT_CREATED, $rows[0]->getType());
+        self::assertSame('Kurzer Ausschnitt', $rows[0]->getMetadata()['excerpt'] ?? null);
     }
 
     public function testRescheduledPublishUpdatesOccurredAtWithoutDuplicate(): void
     {
         $user = UserFactory::createOne();
-        $userId = $user->getId();
-        self::assertNotNull($userId);
-
-        $subscriber = new ContentActivitySubscriber(
-            self::getContainer()->get(UserActivityRecorderInterface::class),
-        );
+        $userId = (int) $user->getId();
+        $subscriber = $this->subscriber();
         $subscriber->onPostPublished(new PostPublished(
             $userId,
             19,
@@ -61,6 +72,7 @@ final class ContentActivitySubscriberTest extends DatabaseKernelTestCase
             'geplant',
             new \DateTimeImmutable('2026-09-03 10:42:00'),
         ));
+
         $subscriber->onPostPublished(new PostPublished(
             $userId,
             19,
@@ -75,5 +87,15 @@ final class ContentActivitySubscriberTest extends DatabaseKernelTestCase
         self::assertEquals(new \DateTimeImmutable('2026-09-02 11:00:00'), $rows[0]->getOccurredAt());
         self::assertSame('Die Entstehungsgeschichte des Projekts', $rows[0]->getMetadata()['title'] ?? null);
         self::assertSame('die-entstehungsgeschichte-des-projekts', $rows[0]->getMetadata()['slug'] ?? null);
+    }
+
+    private function subscriber(): ContentActivitySubscriber
+    {
+        return new ContentActivitySubscriber(self::getContainer()->get(UserActivityRecorderInterface::class));
+    }
+
+    private function published(int $userId): PostPublished
+    {
+        return new PostPublished($userId, 88, 'Neue Möglichkeiten', 'neue-moeglichkeiten', new \DateTimeImmutable('2026-07-12 10:00:00'));
     }
 }

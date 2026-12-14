@@ -43,16 +43,15 @@ See [console-commands.md](console-commands.md) for the full list and conventions
 | `app:statistics:rebuild-projection` | Rebuild allocation statistics projection |
 | `app:statistics:deduplicate-projection` | Remove duplicate projection/allocation rows |
 | `app:allocation:backfill-indications` | Repair normalized indication fields on allocations |
-| `app:hospital:backfill-participating-since` | Fill participating-since timestamps for currently participating hospitals |
-| `app:allocation:audit-indication-review` | Health check for indication review data |
+| `app:check:indication-review` | Consistency check of the indication review data |
 | `app:kpi:aggregate` | Aggregate daily KPI metrics |
-| `app:reminder:preview` | Preview monthly submission reminder email |
-| `app:content:analyze-page-images` | Analyze and migrate CMS page images |
-| `app:env:check` | Validate deployment environment |
+| `app:reminder:send` | Show or send the monthly submission reminder email |
+| `app:check:environment` | Validate deployment environment |
+| `app:check:health` | Application health checks of `/health` on the console |
 | `app:user:create` | Create a user from the CLI (first admin after production setup) |
-| `app:user:promote-admin` | Grant `ROLE_ADMIN` to an existing user by username |
-| `app:user:demote-admin` | Remove `ROLE_ADMIN` from an existing user by username |
-| `app:user:delete` | Delete an existing user by username |
+| `app:user:promote-admin` | Grant `ROLE_ADMIN` to an existing user by ID |
+| `app:user:demote-admin` | Remove `ROLE_ADMIN` from an existing user by ID |
+| `app:user:delete` | Delete an existing user by ID |
 | `doctrine:fixtures:load --group=dev` | Load full local demo dataset (`make reset` also runs the closure rebuild and view refresh) |
 | `app:generate:imports` | Add a synthetic month for existing hospitals (dev/test) |
 | `app:demo:csv` | Write a synthetic month as IVENA CSV files for the demo upload (#791) |

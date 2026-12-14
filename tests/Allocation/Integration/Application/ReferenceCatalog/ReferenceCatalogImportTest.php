@@ -30,6 +30,7 @@ use App\Tests\Support\ReferenceCatalog\ReferenceCatalogPackageData as Data;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
@@ -219,7 +220,8 @@ final class ReferenceCatalogImportTest extends KernelTestCase
         self::assertSame(0, $plan->counts['hospital']['create']);
     }
 
-    public function testAPlanWithConflictsIsNeverWritten(): void
+    #[DataProvider('applierStepProvider')]
+    public function testAPlanWithConflictsIsNeverWritten(string $step): void
     {
         self::bootKernel();
         $user = UserFactory::createOne();
@@ -227,16 +229,22 @@ final class ReferenceCatalogImportTest extends KernelTestCase
         $plan = $this->plan(Data::complete());
         self::assertNotSame([], $plan->conflicts);
 
-        foreach ([fn () => $this->applier()->apply($plan, $user), fn () => $this->applier()->write($plan, $user)] as $attempt) {
-            try {
-                $attempt();
-                self::fail('A plan with conflicts must be refused.');
-            } catch (\LogicException $exception) {
-                self::assertStringContainsString('conflicts', $exception->getMessage());
-            }
+        try {
+            'apply' === $step ? $this->applier()->apply($plan, $user) : $this->applier()->write($plan, $user);
+            self::fail('A plan with conflicts must be refused.');
+        } catch (\LogicException $exception) {
+            self::assertStringContainsString('conflicts', $exception->getMessage());
         }
 
         self::assertSame(1, $this->em()->getRepository(State::class)->count([]));
+    }
+
+    /**
+     * @return array<string, array{step: string}>
+     */
+    public static function applierStepProvider(): array
+    {
+        return ['apply' => ['step' => 'apply'], 'write' => ['step' => 'write']];
     }
 
     public function testAnEmptyPlanLeavesTheCacheAlone(): void

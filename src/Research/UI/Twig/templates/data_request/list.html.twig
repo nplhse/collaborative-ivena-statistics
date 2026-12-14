@@ -3,27 +3,26 @@
 {% block title %}{{ 'data_request.title.list'|trans({}, 'research') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: 'my_requests.title', path: path('app_my_requests'), label_domain: 'shared' },
-                { label: 'data_request.title.list', label_domain: 'research' }
-            ]"
-        />
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col-12 col-md">
-                    <h2 class="page-title">{{ 'data_request.title.list'|trans({}, 'research') }}</h2>
-                    <div class="text-body-secondary mt-1">{{ 'data_request.intro'|trans({}, 'research') }}</div>
-                </div>
-                <div class="col-12 col-md-auto ms-md-auto">
-                    <a class="btn btn-primary" href="{{ path('app_data_requests_new') }}" data-testid="data-request-new">
-                        <twig:ux:icon name="tabler:plus" width="1em" height="1em" />&nbsp;{{ 'data_request.action.new'|trans({}, 'research') }}
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:PageHeader
+        :title="'data_request.title.list'|trans({}, 'research')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('my_requests.title', {}, 'shared'), path: path('app_my_requests') },
+                    { label: t('data_request.title.list', {}, 'research') }
+                ]"
+            />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-body-secondary mt-1">{{ 'data_request.intro'|trans({}, 'research') }}</div>
+        </twig:block>
+        <twig:block name="primaryActions">
+            <a class="btn btn-primary" href="{{ path('app_data_requests_new') }}" data-testid="data-request-new">
+                <twig:ux:icon name="tabler:plus" width="1em" height="1em" />&nbsp;{{ 'data_request.action.new'|trans({}, 'research') }}
+            </a>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
@@ -54,7 +53,7 @@
                             <tr data-testid="data-request-row">
                                 <td><a href="{{ path('app_data_requests_show', {publicId: dataRequest.publicIdString}) }}">{{ version.title }}</a></td>
                                 <td class="text-body-secondary">{{ version.institution }}</td>
-                                <td class="text-body-secondary">{{ dataRequest.requester ? dataRequest.requester.username : 'data_request.deleted_account'|trans({}, 'research') }}</td>
+                                <td class="text-body-secondary">{{ dataRequest.requester and not is_removed_user(dataRequest.requester.username) ? dataRequest.requester.username : 'data_request.deleted_account'|trans({}, 'research') }}</td>
                                 <td class="text-body-secondary">{{ dataRequest.submittedAt ? dataRequest.submittedAt|format_date('medium') : '–' }}</td>
                                 <td>{{ include('@Research/data_request/_status_badge.html.twig') }}</td>
                             </tr>

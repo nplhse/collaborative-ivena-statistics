@@ -8,7 +8,28 @@ The frontend uses Symfony Asset Mapper, Stimulus, Turbo, and Live Components. Th
 - Config: `config/packages/asset_mapper.yaml` — path `assets/`, `missing_import_mode: strict` (prod: `warn`)
 - Import map: `importmap.php` — registers Stimulus, Turbo, Live Component, ApexCharts, Leaflet, Turf, `es-module-shims` (self-hosted import-map polyfill), and other dependencies
 
-Additional entrypoints: `admin-kpi`, `admin-page-form`, `admin-trix-media`, `error-page`.
+Additional entrypoints: `admin-kpi`, `admin-page-form`, `error-page`.
+
+`assets/admin-trix-blocks.js` is not an entrypoint but a classic script that the page and blog post CRUD controllers add
+with `addJsFile()` (#1665). It makes the Trix editor store plain blocks as `<p>` and keep `<h2>`, `<h3>` and `<h4>`
+from pasted or existing HTML. Enter in a plain paragraph starts a new `<p>` (Trix would add a `<br>` inside the same
+paragraph); Shift+Enter keeps inserting a line break. The editor offers no heading button: headlines that structure a
+page belong in headline blocks, and `<h1>` stays out because the page title is the page's `<h1>`.
+`assets/styles/admin/trix-content.css`, added with `addCssFile()`, styles headings and paragraph spacing inside the
+editor, so a new paragraph and a line break look different.
+
+Image snippets of the media library (`MediaImageFigureHtmlBuilder`, `figure.page-content-image`) would lose their
+figure, link, lightbox, alt text and size, because Trix rebuilds an `<img>` as its own attachment. The script turns
+them into Trix content attachments that carry the original snippet (content type `application/vnd.cois.media-figure`):
+stored snippets before the editor loads them, and pasted ones in a capture-phase `paste` listener, since the media
+library copies the snippet as plain text (#2078). Trix shows such an attachment as a block it does not edit. On save,
+`MediaFigureAttachmentUnwrapper` (Content) puts the snippet back before `PageContentSanitizer` and
+`PostContentSanitizer` sanitize, as a top-level `<figure>` without the empty paragraphs the HTML parser leaves.
+
+Trix configuration has to run from a classic script in `<head>`: the editors start while the page is parsed, before
+entrypoint modules run, so a `trix-before-initialize` listener in a module comes too late. The Enter handling wraps
+`editor.composition.insertLineBreak`, an internal of the Trix version EasyAdmin bundles (2.1); check it after
+EasyAdmin updates.
 
 ### ApexCharts
 
@@ -30,6 +51,13 @@ Chart colours for the two colour schemes are set globally, not per chart (#1278)
 - The PNG export of analysis charts always uses the light colours.
 - ApexCharts' own `--apx-fore` and `--apx-grid` tokens are not used: ApexCharts copies them into SVG attributes, where `light-dark()` does not work.
 
+#### Labels in tooltips and legends
+
+ApexCharts writes the tooltip title, series names in the tooltip and legend texts as markup; axis labels are plain SVG text. Leaflet does the same with tooltip strings. Labels can be free text, such as hospital names, so escape them where they become markup (#2514):
+
+- Leaflet tooltips pass names through `escapeHtml()` from [`assets/js/geo-map/escapeHtml.js`](../../assets/js/geo-map/escapeHtml.js).
+- Analysis charts set `tooltip.x.formatter`, `tooltip.y.title.formatter` and `legend.formatter` from [`assets/lib/escaped-chart-labels.js`](../../assets/lib/escaped-chart-labels.js). Categories and series names in the options stay unescaped, so axis labels do not show `&amp;`.
+
 #### Single points in line charts
 
 Line and area charts draw no markers, only the line. With a single point (for example one month in the selected period) there is no line, so every line and area chart takes `markers` from [`assets/lib/chart-markers.js`](../../assets/lib/chart-markers.js): `lineMarkers(pointCount, markers)` returns a visible marker for exactly one point and the chart's own options otherwise (#1284). `seriesPointCount(series)` counts the points of charts without a shared category list.
@@ -48,13 +76,14 @@ Custom controllers live in `assets/controllers/*_controller.js`. Examples:
 | Controller | Area |
 |------------|------|
 | `dashboard-charts` | Statistics dashboards |
-| `geo-map`, `case-flow-charts`, `case-flow-map` | Geographic / case flow (shared Leaflet kernel in `assets/js/geo-map/`; tiles come from `<meta name="map-tiles">` in the base layout, see `MAP_TILE_URL`) |
+| `geo-map`, `case-flow-charts` | Geographic / case flow (shared Leaflet kernel in `assets/js/geo-map/`; tiles come from `<meta name="map-tiles">` in the base layout, see `MAP_TILE_URL`) |
 | `hospital-population-charts`, `hospital-population-map` | Hospital population |
 | `benchmarking-charts` | Benchmarking |
 | `analysis-chart`, `generic-analysis-chart` | Analysis views |
 | `encounter-overview-chart` | Bar and box plot charts of the encounter overview; suppressed counts arrive as `null` and are not drawn |
 | `catalog-orientation-map` | Explore allocation/hospital orientation map (Leaflet, Turf) |
 | `result-count-mirror` | Copies DataTable `#result-count` into the page header after Turbo frame loads |
+| `data-table-search` | Keeps a DataTable search field inside a reloading Turbo frame in step with the list (#954) |
 | `bulk-selection` | Row selection, count and toolbar for DataTable bulk actions and the notification inbox |
 | `geo-map`, `isochrone-origin-map` | Statistics hospital-scope travel-time isochrone heatmap (Leaflet, Turf); widgets use `geo-map` |
 
@@ -116,8 +145,10 @@ bin/console ux:icons:import tabler:user-plus
 `bin/console ux:icons:lock` finds names written in templates, but not names that come from PHP (presenters, enums,
 view models) and reach the template as a variable. Import those by name. `IconFilesTest`
 (`tests/Shared/Unit/UI/`) scans `src/`, `templates/`, `config/` and `assets/` for icon names and fails if an SVG is
-missing. In the test env, on-demand Iconify is off (`config/packages/ux_icons.yaml`), so a missing icon also fails
-the rendering test instead of calling the network.
+missing. On-demand Iconify is off in every environment (`config/packages/ux_icons.yaml`): the app renders committed
+SVGs only, so import a new icon before you use it. A missing icon fails rendering (and the tests) instead of calling
+the network, and `asset-map:compile`, which warms the icon cache, works without access to `api.iconify.design`
+(#2353).
 
 ## Explanatory texts on admin pages
 
@@ -129,6 +160,21 @@ state. Warnings, empty states, confirmation dialogs and form field help are not 
 Put a short explanation that is still useful into a tooltip on an info icon next to the label:
 `{{ include('@Admin/_info_tooltip.html.twig', {text: 'key'|trans({}, 'domain')}) }}`. For an EasyAdmin action use
 `setHtmlAttributes(['title' => new TranslatableMessage(...)])`. Definitions and background belong in `docs/`.
+
+## Small screens
+
+Rules from the mobile review (#954) that apply to every page, in addition to the `PageHeader`, `SectionNav` and
+`Breadcrumbs` rules in [twig-components.md](twig-components.md):
+
+- `min-w-0` is a project utility in `assets/styles/app.css` (`min-width: 0`); Bootstrap and Tabler do not ship it. Put it
+  on a flex or grid child that holds `text-truncate` or long text, otherwise the child keeps its content width and the
+  row overflows.
+- Below 992 px rows with `g-4`/`gx-4` (and `g-5`/`gx-5`) get a 1rem horizontal gutter, so they fit the container's
+  side padding.
+- The pagination theme (`@Shared/pagination/theme.html.twig`) shows only the arrows for previous and next below 576 px;
+  the links keep their accessible names.
+- Card headers and button rows that can hold a title and actions use `flex-wrap` with a `gap`, so the actions move
+  below the title instead of past the screen edge.
 
 ## Print layout
 

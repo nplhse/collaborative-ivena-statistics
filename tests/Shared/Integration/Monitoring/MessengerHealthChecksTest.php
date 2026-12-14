@@ -15,6 +15,7 @@ use App\Shared\Infrastructure\Monitoring\Health\MessengerStalledHealthCheck;
 use App\Shared\Infrastructure\Monitoring\Health\ScheduledJobsHealthCheck;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -31,74 +32,194 @@ final class MessengerHealthChecksTest extends KernelTestCase
         $this->migratedAt('-90 days');
     }
 
-    public function testTheBacklogFollowsTheOldestReadyMessage(): void
+    public function testAnEmptyQueueHasNoBacklog(): void
     {
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->backlog()), 'an empty queue is healthy');
+        $check = $this->backlog();
 
+        $outcome = $this->outcome($check);
+
+        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
+    }
+
+    public function testDelayedMessagesAndTheFailureQueueDoNotCountAsBacklog(): void
+    {
         $this->queued('low', '-20 minutes');
         $this->queued('mail', '-3 hours', availableAt: '+5 minutes');
         $this->queued('failed', '-2 days');
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->backlog()), 'delayed messages and the failure queue do not count');
 
-        $this->queued('high', '-45 minutes');
-        self::assertSame([HealthCheckStatus::Degraded, 'oldest message waits 45 min (high)'], $this->outcome($this->backlog()));
+        $outcome = $this->outcome($this->backlog());
 
-        $this->queued('low', '-3 hours');
-        self::assertSame([HealthCheckStatus::Unhealthy, 'oldest message waits 180 min (low)'], $this->outcome($this->backlog()));
+        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
     }
 
-    public function testProcessingIsStalledOnlyWithOldReadyMessagesAndNoRecentAttempt(): void
+    public function testABacklogOverTheWarningLimitIsDegraded(): void
     {
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->stalled()), 'an idle worker with an empty queue is fine');
+        $this->queued('low', '-20 minutes');
+        $this->queued('mail', '-3 hours', availableAt: '+5 minutes');
+        $this->queued('failed', '-2 days');
+        $this->queued('high', '-45 minutes');
 
+        $outcome = $this->outcome($this->backlog());
+
+        self::assertSame([HealthCheckStatus::Degraded, 'oldest message waits 45 min (high)'], $outcome);
+    }
+
+    public function testABacklogOverTheCriticalLimitIsUnhealthy(): void
+    {
+        $this->queued('low', '-20 minutes');
+        $this->queued('mail', '-3 hours', availableAt: '+5 minutes');
+        $this->queued('failed', '-2 days');
+        $this->queued('high', '-45 minutes');
+        $this->queued('low', '-3 hours');
+
+        $outcome = $this->outcome($this->backlog());
+
+        self::assertSame([HealthCheckStatus::Unhealthy, 'oldest message waits 180 min (low)'], $outcome);
+    }
+
+    public function testAnIdleWorkerWithAnEmptyQueueIsNotStalled(): void
+    {
+        $check = $this->stalled();
+
+        $outcome = $this->outcome($check);
+
+        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
+    }
+
+    public function testAMessageYoungerThanTheLimitIsNotStalledYet(): void
+    {
         $this->queued('low', '-10 minutes');
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->stalled()), 'a message younger than the limit is not stalled yet');
 
+        $outcome = $this->outcome($this->stalled());
+
+        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
+    }
+
+    public function testOldReadyMessagesWithoutAnyHandlingAreStalled(): void
+    {
+        $this->queued('low', '-10 minutes');
         $this->queued('low', '-40 minutes');
         $this->queued('high', '-20 minutes');
-        self::assertSame([HealthCheckStatus::Unhealthy, '3 message(s) waiting, no handling recorded'], $this->outcome($this->stalled()));
 
-        $this->activity('-30 minutes');
-        self::assertSame([HealthCheckStatus::Unhealthy, '3 message(s) waiting, no handling for 30 min'], $this->outcome($this->stalled()));
+        $outcome = $this->outcome($this->stalled());
 
-        $this->activity('-2 minutes');
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->stalled()), 'a worker that is busy is not stalled');
+        self::assertSame([HealthCheckStatus::Unhealthy, '3 message(s) waiting, no handling recorded'], $outcome);
     }
 
-    public function testTheRetryRateNeedsEnoughAttempts(): void
+    public function testOldReadyMessagesWithoutARecentAttemptAreStalled(): void
+    {
+        $this->queued('low', '-10 minutes');
+        $this->queued('low', '-40 minutes');
+        $this->queued('high', '-20 minutes');
+        $this->activity('-30 minutes');
+
+        $outcome = $this->outcome($this->stalled());
+
+        self::assertSame([HealthCheckStatus::Unhealthy, '3 message(s) waiting, no handling for 30 min'], $outcome);
+    }
+
+    public function testAWorkerThatIsBusyIsNotStalled(): void
+    {
+        $this->queued('low', '-10 minutes');
+        $this->queued('low', '-40 minutes');
+        $this->queued('high', '-20 minutes');
+        $this->activity('-30 minutes');
+        $this->activity('-2 minutes');
+
+        $outcome = $this->outcome($this->stalled());
+
+        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
+    }
+
+    public function testTenAttemptsAreTooFewToJudgeTheRetryRate(): void
     {
         $this->metric('-2 hours', attempts: 10, retried: 5);
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->retries()), 'ten attempts are too few to judge');
 
-        $this->metric('-30 hours', attempts: 100, retried: 50);
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->retries()), 'only the last 24 hours count');
+        $outcome = $this->outcome($this->retries());
 
-        $this->metric('-5 hours', attempts: 30, retried: 1);
-        self::assertSame([HealthCheckStatus::Degraded, 'retry rate 15.0 % (6 of 40 attempts in 24 h)'], $this->outcome($this->retries()));
+        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
     }
 
-    public function testScheduledJobsAreOverdueAfterTheirIntervalAndUnhealthyAfterTwice(): void
+    public function testOnlyTheLast24HoursCountForTheRetryRate(): void
     {
-        $config = new JobRunThresholdConfig([
-            'hourly_job' => ['slow_seconds' => null, 'long_seconds' => null, 'memory_mb' => null, 'overdue_after_minutes' => 120],
-            'daily_job' => ['slow_seconds' => null, 'long_seconds' => null, 'memory_mb' => null, 'overdue_after_minutes' => 1500],
-            'no_interval' => ['slow_seconds' => 10, 'long_seconds' => 20, 'memory_mb' => null],
-        ]);
+        $this->metric('-2 hours', attempts: 10, retried: 5);
+        $this->metric('-30 hours', attempts: 100, retried: 50);
 
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->jobs($config)), 'no run log yet: nothing is overdue');
+        $outcome = $this->outcome($this->retries());
 
+        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
+    }
+
+    public function testARetryRateOverTheLimitIsDegraded(): void
+    {
+        $this->metric('-2 hours', attempts: 10, retried: 5);
+        $this->metric('-30 hours', attempts: 100, retried: 50);
+        $this->metric('-5 hours', attempts: 30, retried: 1);
+
+        $outcome = $this->outcome($this->retries());
+
+        self::assertSame([HealthCheckStatus::Degraded, 'retry rate 15.0 % (6 of 40 attempts in 24 h)'], $outcome);
+    }
+
+    public function testWithoutARunLogNoJobIsOverdue(): void
+    {
+        $check = $this->jobs($this->scheduledJobsConfig());
+
+        $outcome = $this->outcome($check);
+
+        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
+    }
+
+    public function testAJobThatNeverRanCountsFromTheStartOfTheRunLog(): void
+    {
         $this->finishedRun('hourly_job', 'succeeded', '-30 minutes');
         $this->finishedRun('no_interval', 'failed', '-30 days');
-        self::assertSame([HealthCheckStatus::Unhealthy, 'overdue: daily_job (720 h)'], $this->outcome($this->jobs($config)), 'a job that never ran counts from the start of the run log');
 
-        $this->finishedRun('daily_job', 'skipped', '-26 hours');
-        self::assertSame([HealthCheckStatus::Degraded, 'overdue: daily_job (26 h)'], $this->outcome($this->jobs($config)), 'a skipped run proves the job ran');
+        $outcome = $this->outcome($this->jobs($this->scheduledJobsConfig()));
 
-        $this->finishedRun('daily_job', 'failed', '-1 hour');
-        self::assertSame([HealthCheckStatus::Degraded, 'last run failed: daily_job'], $this->outcome($this->jobs($config)));
+        self::assertSame([HealthCheckStatus::Unhealthy, 'overdue: daily_job (720 h)'], $outcome);
     }
 
-    public function testAJobAddedByARecentDeployCountsFromTheLastMigration(): void
+    public function testASkippedRunProvesTheJobRan(): void
+    {
+        $this->finishedRun('hourly_job', 'succeeded', '-30 minutes');
+        $this->finishedRun('no_interval', 'failed', '-30 days');
+        $this->finishedRun('daily_job', 'skipped', '-26 hours');
+
+        $outcome = $this->outcome($this->jobs($this->scheduledJobsConfig()));
+
+        self::assertSame([HealthCheckStatus::Degraded, 'overdue: daily_job (26 h)'], $outcome);
+    }
+
+    public function testAFailedLastRunIsDegraded(): void
+    {
+        $this->finishedRun('hourly_job', 'succeeded', '-30 minutes');
+        $this->finishedRun('no_interval', 'failed', '-30 days');
+        $this->finishedRun('daily_job', 'skipped', '-26 hours');
+        $this->finishedRun('daily_job', 'failed', '-1 hour');
+
+        $outcome = $this->outcome($this->jobs($this->scheduledJobsConfig()));
+
+        self::assertSame([HealthCheckStatus::Degraded, 'last run failed: daily_job'], $outcome);
+    }
+
+    /**
+     * label => [last migration, status, value].
+     *
+     * @return array<string, array{string, HealthCheckStatus, string}>
+     */
+    public static function deploys(): array
+    {
+        return [
+            'deployed 2 h ago: within the daily interval' => ['-2 hours', HealthCheckStatus::Healthy, 'ok'],
+            'one interval after the deploy' => ['-26 hours', HealthCheckStatus::Degraded, 'overdue: new_job (26 h)'],
+            'more than twice the interval after the deploy' => ['-51 hours', HealthCheckStatus::Unhealthy, 'overdue: new_job (51 h)'],
+            'a migration before the run log started does not count' => ['-40 days', HealthCheckStatus::Unhealthy, 'overdue: new_job (720 h)'],
+        ];
+    }
+
+    #[DataProvider('deploys')]
+    public function testAJobAddedByARecentDeployCountsFromTheLastMigration(string $migratedAt, HealthCheckStatus $status, string $value): void
     {
         $config = new JobRunThresholdConfig([
             'old_job' => ['slow_seconds' => null, 'long_seconds' => null, 'memory_mb' => null, 'overdue_after_minutes' => 120],
@@ -107,18 +228,11 @@ final class MessengerHealthChecksTest extends KernelTestCase
         // The run log starts 30 days ago; old_job ran recently, new_job never ran.
         $this->finishedRun('old_job', 'succeeded', '-30 days');
         $this->finishedRun('old_job', 'succeeded', '-30 minutes');
+        $this->migratedAt($migratedAt);
 
-        $this->migratedAt('-2 hours');
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->jobs($config)), 'deployed 2 h ago: within the daily interval');
+        $outcome = $this->outcome($this->jobs($config));
 
-        $this->migratedAt('-26 hours');
-        self::assertSame([HealthCheckStatus::Degraded, 'overdue: new_job (26 h)'], $this->outcome($this->jobs($config)), 'one interval after the deploy');
-
-        $this->migratedAt('-51 hours');
-        self::assertSame([HealthCheckStatus::Unhealthy, 'overdue: new_job (51 h)'], $this->outcome($this->jobs($config)), 'more than twice the interval after the deploy');
-
-        $this->migratedAt('-40 days');
-        self::assertSame([HealthCheckStatus::Unhealthy, 'overdue: new_job (720 h)'], $this->outcome($this->jobs($config)), 'a migration before the run log started does not count');
+        self::assertSame([$status, $value], $outcome);
     }
 
     public function testTheLastMigrationIsReadFromTheMigrationsTable(): void
@@ -128,16 +242,26 @@ final class MessengerHealthChecksTest extends KernelTestCase
         self::assertEquals($this->at('-3 hours'), $this->query()->lastMigrationAt());
     }
 
+    public function testWithoutTheMigrationsTableNoMigrationIsKnown(): void
+    {
+        $this->hideTheMigrationsTable();
+
+        $lastMigration = $this->query()->lastMigrationAt();
+
+        self::assertNull($lastMigration);
+    }
+
     public function testWithoutTheMigrationsTableTheJobsCountFromTheRunLog(): void
     {
-        // DDL is transactional in PostgreSQL, so the rollback after the test restores the table.
-        $this->connection()->executeStatement('ALTER TABLE doctrine_migration_versions RENAME TO doctrine_migration_versions_hidden');
+        $this->hideTheMigrationsTable();
         $this->finishedRun('old_job', 'succeeded', '-30 hours');
-
-        self::assertNull($this->query()->lastMigrationAt());
-        self::assertSame([HealthCheckStatus::Degraded, 'overdue: new_job (30 h)'], $this->outcome($this->jobs(new JobRunThresholdConfig([
+        $config = new JobRunThresholdConfig([
             'new_job' => ['slow_seconds' => null, 'long_seconds' => null, 'memory_mb' => null, 'overdue_after_minutes' => 1500],
-        ]))));
+        ]);
+
+        $outcome = $this->outcome($this->jobs($config));
+
+        self::assertSame([HealthCheckStatus::Degraded, 'overdue: new_job (30 h)'], $outcome);
     }
 
     public function testEnoughAttemptsWithFewRetriesAreHealthy(): void
@@ -150,25 +274,32 @@ final class MessengerHealthChecksTest extends KernelTestCase
     public function testWithoutAnyJobIntervalTheJobsAreNotChecked(): void
     {
         $this->finishedRun('some_job', 'failed', '-10 days');
-
-        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $this->outcome($this->jobs(new JobRunThresholdConfig([
+        $config = new JobRunThresholdConfig([
             'some_job' => ['slow_seconds' => 10, 'long_seconds' => 20, 'memory_mb' => null],
-        ]))));
-        self::assertSame([], $this->query()->lastFinishedRuns([]));
+        ]);
+
+        $outcome = $this->outcome($this->jobs($config));
+
+        self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
+    }
+
+    public function testNoJobsHaveNoLastFinishedRuns(): void
+    {
+        $this->finishedRun('some_job', 'failed', '-10 days');
+
+        $runs = $this->query()->lastFinishedRuns([]);
+
+        self::assertSame([], $runs);
     }
 
     public function testLongJobListsAreShortened(): void
     {
-        $intervals = [];
-        foreach (['a_job', 'b_job', 'c_job', 'd_job', 'e_job'] as $job) {
-            $intervals[$job] = ['slow_seconds' => null, 'long_seconds' => null, 'memory_mb' => null, 'overdue_after_minutes' => 60];
-        }
+        $config = $this->hourlyJobs(['a_job', 'b_job', 'c_job', 'd_job', 'e_job']);
         $this->finishedRun('other', 'succeeded', '-90 minutes');
 
-        self::assertSame(
-            [HealthCheckStatus::Degraded, 'overdue: a_job (91 min), b_job (91 min), c_job (91 min) +2'],
-            $this->outcome($this->jobs(new JobRunThresholdConfig($intervals))),
-        );
+        $outcome = $this->outcome($this->jobs($config));
+
+        self::assertSame([HealthCheckStatus::Degraded, 'overdue: a_job (91 min), b_job (91 min), c_job (91 min) +2'], $outcome);
     }
 
     public function testTheChecksAreWiredAndKeepTheirStatusInTheReport(): void
@@ -193,6 +324,35 @@ final class MessengerHealthChecksTest extends KernelTestCase
         $result = $check->check();
 
         return [$result->status, $result->value];
+    }
+
+    /** An hourly and a daily job with an expected interval, and one job without. */
+    private function scheduledJobsConfig(): JobRunThresholdConfig
+    {
+        return new JobRunThresholdConfig([
+            'hourly_job' => ['slow_seconds' => null, 'long_seconds' => null, 'memory_mb' => null, 'overdue_after_minutes' => 120],
+            'daily_job' => ['slow_seconds' => null, 'long_seconds' => null, 'memory_mb' => null, 'overdue_after_minutes' => 1500],
+            'no_interval' => ['slow_seconds' => 10, 'long_seconds' => 20, 'memory_mb' => null],
+        ]);
+    }
+
+    /**
+     * @param list<string> $jobs
+     */
+    private function hourlyJobs(array $jobs): JobRunThresholdConfig
+    {
+        $intervals = [];
+        foreach ($jobs as $job) {
+            $intervals[$job] = ['slow_seconds' => null, 'long_seconds' => null, 'memory_mb' => null, 'overdue_after_minutes' => 60];
+        }
+
+        return new JobRunThresholdConfig($intervals);
+    }
+
+    /** DDL is transactional in PostgreSQL, so the rollback after the test restores the table. */
+    private function hideTheMigrationsTable(): void
+    {
+        $this->connection()->executeStatement('ALTER TABLE doctrine_migration_versions RENAME TO doctrine_migration_versions_hidden');
     }
 
     private function backlog(): MessengerBacklogHealthCheck

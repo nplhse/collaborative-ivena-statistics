@@ -1,5 +1,5 @@
 {% if row.careLevel %}
-    {{ ('stats.closure.care_level.' ~ row.careLevel)|trans({}, 'statistics') }}
+    {{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: row.careLevel}) }}
 {% else %}
     —
 {% endif %}

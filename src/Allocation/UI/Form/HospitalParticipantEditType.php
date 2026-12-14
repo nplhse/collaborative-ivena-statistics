@@ -12,7 +12,6 @@ use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -83,10 +82,6 @@ final class HospitalParticipantEditType extends AbstractType
                     new Assert\NotNull(),
                     new Assert\Positive(),
                 ],
-            ])
-            ->add('isParticipating', CheckboxType::class, [
-                'label' => 'label.is_participating',
-                'required' => false,
             ]);
     }
 

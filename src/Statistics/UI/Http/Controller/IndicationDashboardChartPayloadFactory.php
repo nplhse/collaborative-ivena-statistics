@@ -21,6 +21,7 @@ final readonly class IndicationDashboardChartPayloadFactory
             'timeSeries' => [
                 'labels' => $result->timeSeries->labels,
                 'values' => $result->timeSeries->values,
+                'suppressedLabels' => $result->timeSeries->suppressedLabels,
             ],
             'heatmapDayTime' => $this->heatmapPayload($result->dayTimeHeatmap),
             'heatmapShift' => $this->heatmapPayload($result->shiftHeatmap),
@@ -28,7 +29,7 @@ final readonly class IndicationDashboardChartPayloadFactory
     }
 
     /**
-     * @return array{rowLabels:list<string>,columnLabels:list<string>,matrix:list<list<int>>,max:int}
+     * @return array{rowLabels:list<string>,columnLabels:list<string>,matrix:list<list<int|null>>,max:int,suppressedLabels:list<list<string|null>>}
      */
     private function heatmapPayload(IndicationHeatmapData $heatmap): array
     {
@@ -37,6 +38,7 @@ final readonly class IndicationDashboardChartPayloadFactory
             'columnLabels' => $heatmap->columnLabels,
             'matrix' => $heatmap->matrix,
             'max' => $heatmap->maxCount,
+            'suppressedLabels' => $heatmap->suppressedLabels,
         ];
     }
 }

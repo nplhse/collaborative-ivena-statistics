@@ -12,11 +12,18 @@ use App\Encounter\UI\Navigation\SchemaExploreEntryForwarder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 
+/**
+ * Explore tiles of the schema plugins go to the case group of the Explore overview.
+ */
 final class SchemaExploreEntryForwarderTest extends TestCase
 {
     public function testWithoutSchemaTilesNothingIsForwarded(): void
     {
-        self::assertSame([], new SchemaExploreEntryForwarder([])->exploreEntries());
+        $forwarder = new SchemaExploreEntryForwarder([]);
+
+        $entries = $forwarder->exploreEntries();
+
+        self::assertSame([], $entries);
     }
 
     public function testSchemaTilesGoToTheCaseGroupAfterTheVisitListForCaseViewers(): void

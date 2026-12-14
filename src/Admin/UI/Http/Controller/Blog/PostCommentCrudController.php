@@ -14,8 +14,10 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractCrudController<PostComment>
@@ -23,6 +25,12 @@ use Symfony\Component\Translation\TranslatableMessage;
 #[IsGranted('ROLE_ADMIN')]
 final class PostCommentCrudController extends AbstractCrudController
 {
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+        private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
+    ) {
+    }
+
     #[\Override]
     public static function getEntityFqcn(): string
     {
@@ -36,15 +44,23 @@ final class PostCommentCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('label.blog.comment', domain: 'content'))
             ->setEntityLabelInPlural(new TranslatableMessage('label.blog.comments', domain: 'content'))
             ->setSearchFields(['id', 'content', 'author.username', 'post.title'])
-            ->setDefaultSort(['createdAt' => 'DESC']);
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]
     public function configureActions(Actions $actions): Actions
     {
+        // Editing stays disabled; a redaction on request is its own action without audit copies (ADR 052, section 6).
+        $redact = Action::new('redact', new TranslatableMessage('admin.blog_comment.action.redact', domain: 'admin'), 'fas fa-eraser')
+            ->linkToUrl(fn (PostComment $comment): string => $this->adminUrlGenerator
+                ->unsetAll()
+                ->setRoute(PostCommentRedactionController::ROUTE, ['id' => $comment->getId()])
+                ->generateUrl());
+
         return $actions
             ->disable(Action::NEW, Action::EDIT, Action::BATCH_DELETE)
-            ->add(Crud::PAGE_INDEX, Action::DETAIL);
+            ->add(Crud::PAGE_INDEX, Action::DETAIL)
+            ->add(Crud::PAGE_DETAIL, $redact);
     }
 
     #[\Override]
@@ -52,7 +68,10 @@ final class PostCommentCrudController extends AbstractCrudController
     {
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.identity', domain: 'admin'));
         yield AssociationField::new('post', 'label.post')->setDisabled();
-        yield AssociationField::new('author', 'label.author')->setDisabled();
+        // The author's account was deleted; the comment stays (#1676, #2303).
+        yield AssociationField::new('author', 'label.author')
+            ->formatValue(fn (mixed $value): mixed => $value ?? $this->translator->trans('blog.comments.deleted_author', [], 'content'))
+            ->setDisabled();
         yield AssociationField::new('parent', 'label.parent')->setDisabled()->onlyOnDetail();
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.content', domain: 'admin'));
@@ -61,5 +80,6 @@ final class PostCommentCrudController extends AbstractCrudController
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.metadata', domain: 'admin'));
         yield IdField::new('id')->onlyOnDetail();
         yield DateTimeField::new('createdAt', 'label.created')->setFormat('dd.MM.yy HH:mm')->hideOnForm();
+        yield DateTimeField::new('redactedAt', new TranslatableMessage('admin.blog_comment.redacted_at', domain: 'admin'))->setFormat('dd.MM.yy HH:mm')->onlyOnDetail();
     }
 }

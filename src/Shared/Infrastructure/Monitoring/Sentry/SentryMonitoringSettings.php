@@ -36,6 +36,14 @@ final readonly class SentryMonitoringSettings
     }
 
     /**
+     * The DSN while Sentry is used. Its key is public by design: the browser SDK needs it (#974).
+     */
+    public function dsn(): ?string
+    {
+        return $this->isEnabled() ? trim((string) $this->dsn) : null;
+    }
+
+    /**
      * @return self::LOCATION_*|null null when Sentry is not used
      */
     public function location(): ?string

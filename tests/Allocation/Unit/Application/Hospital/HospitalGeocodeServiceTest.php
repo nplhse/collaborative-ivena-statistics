@@ -15,7 +15,7 @@ use App\Allocation\Application\Hospital\HospitalGeoScope;
 use App\Allocation\Application\Hospital\HospitalGeoScopeResolver;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\Allocation\Doubles\InMemoryHospitalLocationWriter;
 use PHPUnit\Framework\TestCase;
 
 final class HospitalGeocodeServiceTest extends TestCase
@@ -48,13 +48,12 @@ final class HospitalGeocodeServiceTest extends TestCase
         $client = $this->createMock(HospitalGeocodeClientInterface::class);
         $client->method('hasApiKey')->willReturn(true);
         $client->expects(self::never())->method('geocodeAddress');
-        $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::never())->method('flush');
+        $writer = new InMemoryHospitalLocationWriter();
 
         $report = $this->service(
             hospitals: [$withCoords, $withoutCoords, $missingAddress],
             client: $client,
-            entityManager: $entityManager,
+            writer: $writer,
         )->run($this->scope(), apply: false, force: false, delayMs: 0);
 
         self::assertTrue($report->success);
@@ -67,6 +66,7 @@ final class HospitalGeocodeServiceTest extends TestCase
         self::assertSame('geocode', $report->rows[1][4]);
         self::assertSame('missing-address', $report->rows[2][4]);
         self::assertSame('Hessen', $report->scopeLabel);
+        self::assertSame([], $writer->writes, 'a dry run writes nothing');
     }
 
     public function testApplyWritesCoordinatesWithForce(): void
@@ -85,13 +85,12 @@ final class HospitalGeocodeServiceTest extends TestCase
             label: 'Mönchebergstraße 41-43, 34125 Kassel',
             layer: 'address',
         )));
-        $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::once())->method('flush');
+        $writer = new InMemoryHospitalLocationWriter();
 
         $report = $this->service(
             hospitals: [$hospital],
             client: $client,
-            entityManager: $entityManager,
+            writer: $writer,
         )->run($this->scope(), apply: true, force: true, delayMs: 0);
 
         self::assertTrue($report->success);
@@ -99,6 +98,7 @@ final class HospitalGeocodeServiceTest extends TestCase
         self::assertSame('geocode', $report->rows[0][4]);
         self::assertSame(51.3224, $hospital->getLatitude());
         self::assertSame(9.5081, $hospital->getLongitude());
+        self::assertSame([['Katharinen Kassel']], $writer->writes);
     }
 
     public function testApplyRecordsUnusableMatchWithoutWriting(): void
@@ -107,15 +107,15 @@ final class HospitalGeocodeServiceTest extends TestCase
         $client = $this->createStub(HospitalGeocodeClientInterface::class);
         $client->method('hasApiKey')->willReturn(true);
         $client->method('geocodeAddress')->willReturn(HospitalGeocodeOutcome::unusableMatch());
-        $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::never())->method('flush');
+        $writer = new InMemoryHospitalLocationWriter();
 
-        $report = $this->service(hospitals: [$hospital], client: $client, entityManager: $entityManager)
+        $report = $this->service(hospitals: [$hospital], client: $client, writer: $writer)
             ->run($this->scope(), apply: true, force: false, delayMs: 0);
 
         self::assertSame(1, $report->unusableMatch);
         self::assertSame(0, $report->written);
         self::assertNull($hospital->getLatitude());
+        self::assertSame([], $writer->writes);
     }
 
     public function testApplyRecordsFailedRequestWithoutWriting(): void
@@ -124,16 +124,16 @@ final class HospitalGeocodeServiceTest extends TestCase
         $client = $this->createStub(HospitalGeocodeClientInterface::class);
         $client->method('hasApiKey')->willReturn(true);
         $client->method('geocodeAddress')->willReturn(HospitalGeocodeOutcome::failed());
-        $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::never())->method('flush');
+        $writer = new InMemoryHospitalLocationWriter();
 
-        $report = $this->service(hospitals: [$hospital], client: $client, entityManager: $entityManager)
+        $report = $this->service(hospitals: [$hospital], client: $client, writer: $writer)
             ->run($this->scope(), apply: true, force: false, delayMs: 0);
 
         self::assertSame(1, $report->failed);
         self::assertSame(0, $report->written);
         self::assertSame('failed', $report->rows[0][4]);
         self::assertNull($hospital->getLatitude());
+        self::assertSame([], $writer->writes);
     }
 
     public function testRateLimitRetriesOnceThenAbortsAfterFlushingWrittenCoordinates(): void
@@ -153,10 +153,9 @@ final class HospitalGeocodeServiceTest extends TestCase
                 HospitalGeocodeOutcome::rateLimited(1),
                 HospitalGeocodeOutcome::rateLimited(1),
             );
-        $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::once())->method('flush');
+        $writer = new InMemoryHospitalLocationWriter();
 
-        $report = $this->service(hospitals: [$first, $second], client: $client, entityManager: $entityManager)
+        $report = $this->service(hospitals: [$first, $second], client: $client, writer: $writer)
             ->run($this->scope(), apply: true, force: false, delayMs: 0);
 
         self::assertTrue($report->rateLimited);
@@ -164,6 +163,7 @@ final class HospitalGeocodeServiceTest extends TestCase
         self::assertSame(51.3224, $first->getLatitude());
         self::assertNull($second->getLatitude());
         self::assertSame('rate-limited', $report->rows[1][4]);
+        self::assertSame([['Erste']], $writer->writes, 'the coordinates found before the abort are saved');
     }
 
     public function testRateLimitRetryCanRecoverAndContinue(): void
@@ -181,16 +181,16 @@ final class HospitalGeocodeServiceTest extends TestCase
                     layer: 'address',
                 )),
             );
-        $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::once())->method('flush');
+        $writer = new InMemoryHospitalLocationWriter();
 
-        $report = $this->service(hospitals: [$hospital], client: $client, entityManager: $entityManager)
+        $report = $this->service(hospitals: [$hospital], client: $client, writer: $writer)
             ->run($this->scope(), apply: true, force: false, delayMs: 0);
 
         self::assertFalse($report->rateLimited);
         self::assertSame(1, $report->written);
         self::assertSame(51.3224, $hospital->getLatitude());
         self::assertSame('geocode', $report->rows[0][4]);
+        self::assertSame([['Ohne Koordinaten']], $writer->writes);
     }
 
     /**
@@ -200,7 +200,7 @@ final class HospitalGeocodeServiceTest extends TestCase
         bool $unknownScope = false,
         array $hospitals = [],
         ?HospitalGeocodeClientInterface $client = null,
-        ?EntityManagerInterface $entityManager = null,
+        ?InMemoryHospitalLocationWriter $writer = null,
     ): HospitalGeocodeService {
         $stateLookup = $this->createStub(StateLookupInterface::class);
         $stateLookup->method('findById')->willReturn($unknownScope ? null : new State()->setName('Hessen'));
@@ -214,7 +214,7 @@ final class HospitalGeocodeServiceTest extends TestCase
                 $stateLookup,
             ),
             $client ?? $this->createStub(HospitalGeocodeClientInterface::class),
-            $entityManager ?? $this->createStub(EntityManagerInterface::class),
+            $writer ?? new InMemoryHospitalLocationWriter(),
         );
     }
 

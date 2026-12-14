@@ -36,12 +36,22 @@ final class MyHospitalsFindingTranslationTest extends KernelTestCase
         self::assertSame($expected, $this->translate($locale, $type, $amount));
     }
 
-    public function testEveryTypeHasAnEnglishAndGermanMessage(): void
+    #[DataProvider('typeProvider')]
+    public function testEveryTypeHasAMessage(string $locale, DataStatusFindingType $type): void
+    {
+        $message = $this->translate($locale, $type->value, 2);
+
+        self::assertNotSame('my_hospitals.finding.'.$type->value, $message);
+    }
+
+    /**
+     * @return iterable<string, array{locale: string, type: DataStatusFindingType}>
+     */
+    public static function typeProvider(): iterable
     {
         foreach (['en', 'de'] as $locale) {
             foreach (DataStatusFindingType::cases() as $type) {
-                $key = 'my_hospitals.finding.'.$type->value;
-                self::assertNotSame($key, $this->translate($locale, $type->value, 2), \sprintf('%s is missing in %s.', $key, $locale));
+                yield $locale.' '.$type->value => ['locale' => $locale, 'type' => $type];
             }
         }
     }

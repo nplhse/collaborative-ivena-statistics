@@ -7,9 +7,16 @@
     >
     {% endif %}
     <div class="card data-table-card">
-        {% if this.shouldShowHeader %}
+        {% set searchHtml %}{% if not withheld %}{% block search %}{% endblock %}{% endif %}{% endset %}
+        {% if this.shouldShowHeader or searchHtml|trim is not empty %}
             <div class="card-header data-table-header{% if this.bulkEnabled %} data-table-header--bulk{% endif %}" data-testid="data-table-header">
                 {% if title %}<h3 class="card-title">{{ title }}</h3>{% endif %}
+                {% if searchHtml|trim is not empty %}
+                    {# The list's search field sits at the start of its own header, next to sorting and columns (#954). #}
+                    <div class="data-table-search" data-testid="data-table-search">
+                        {{ searchHtml|raw }}
+                    </div>
+                {% endif %}
                 {% if this.bulkEnabled %}
                     {{ include('@Shared/components/data_table/_bulk_selection.html.twig') }}
                 {% endif %}
@@ -19,10 +26,10 @@
                             {% if this.bulkEnabled %}
                                 {{ include('@Shared/components/data_table/_bulk_actions.html.twig') }}
                             {% endif %}
-                            {% block toolbar %}{% endblock %}
+                            {% if not withheld %}{% block toolbar %}{% endblock %}{% endif %}
                             {% if this.shouldShowSortMenu or this.shouldShowColumnVisibility %}
                                 <div
-                                    class="btn-group btn-group-sm"
+                                    class="btn-group"
                                     role="group"
                                     aria-label="{{ 'label.data_table.configure'|trans({}, 'shared') }}"
                                     data-testid="data-table-configure"
@@ -61,7 +68,10 @@
                 </div>
             {% endif %}
 
-            {% if this.declarative %}
+            {% if withheld %}
+                <twig:Placeholder shape="table" :columns="this.withheldColumnCount" :rows="5" class="py-1" data-testid="data-table-withheld" />
+                <span class="visually-hidden">{{ 'label.data_table.withheld'|trans({}, 'shared') }}</span>
+            {% elseif this.declarative %}
                 {% set emptyActions %}{% block empty_actions %}{% endblock %}{% endset %}
                 {{ include('@Shared/components/data_table/_table.html.twig', {emptyActions: emptyActions}) }}
             {% else %}
@@ -71,7 +81,7 @@
 
         {% if this.shouldShowFooter %}
             {{ include('@Shared/components/data_table/_footer.html.twig') }}
-        {% elseif paginator is not null %}
+        {% elseif paginator is not null and not withheld %}
             <div id="result-count" class="visually-hidden" aria-hidden="true">
                 {{ include('@Shared/components/data_table/_result_count.html.twig') }}
             </div>

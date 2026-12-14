@@ -135,7 +135,7 @@
       </trans-unit>
       <trans-unit id="2suWc6O" resname="label.import.new">
         <source>label.import.new</source>
-        <target>Create new Import</target>
+        <target>New import</target>
       </trans-unit>
       <trans-unit id="impHelpFileEn" resname="label.import.helpFile">
         <source>label.import.helpFile</source>
@@ -235,7 +235,7 @@
       </trans-unit>
       <trans-unit id="u4I7D4_" resname="title.import.new">
         <source>title.import.new</source>
-        <target>Create new Import</target>
+        <target>New import</target>
       </trans-unit>
       <trans-unit id="tBRiow3" resname="title.import.show">
         <source>title.import.show</source>
@@ -776,6 +776,14 @@
       <trans-unit id="impBriStSupersededEn" resname="import.batch_run_item.status.superseded">
         <source>import.batch_run_item.status.superseded</source>
         <target>Superseded</target>
+      </trans-unit>
+      <trans-unit id="impFltRejReason01" resname="label.import.filter.reject_reason">
+        <source>label.import.filter.reject_reason</source>
+        <target>Rejection reason</target>
+      </trans-unit>
+      <trans-unit id="importRawDataRemoved01" resname="import.raw_data.removed">
+        <source>import.raw_data.removed</source>
+        <target>Source file and rejected rows removed on {date} (kept for {unit, select, D {{amount, plural, one {# day} other {# days}}} W {{amount, plural, one {# week} other {# weeks}}} Y {{amount, plural, one {# year} other {# years}}} other {{amount, plural, one {# month} other {# months}}}}).</target>
       </trans-unit>
     </body>
   </file>

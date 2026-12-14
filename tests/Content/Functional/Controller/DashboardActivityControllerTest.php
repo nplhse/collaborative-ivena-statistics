@@ -16,11 +16,15 @@ use App\User\Domain\Enum\UserActivityType;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The activity preview on the dashboard. Which activities it contains and how posts are previewed is covered by
+ * ProjectActivityQueryTest and DoctrinePublishedPostPreviewMapTest; the sentences by ActivitySentenceTest and the
+ * relative time by RelativeTimestampFormatterTest.
+ */
 #[ResetDatabase]
 final class DashboardActivityControllerTest extends WebTestCase
 {
@@ -46,51 +50,47 @@ final class DashboardActivityControllerTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
-    public function testShowsCommunityTypesAndHidesLinksForRoleUser(): void
+    public function testARoleUserSeesNoProfileOrHospitalLinks(): void
     {
         $client = self::createClient();
-        $viewer = UserFactory::createOne(['username' => 'activity-viewer']);
         $actor = UserFactory::createOne(['username' => 'activity-actor']);
         $actorId = $actor->getId();
         self::assertNotNull($actorId);
+        $this->record($actor, UserActivityType::POST_PUBLISHED, new \DateTimeImmutable('2026-05-01 12:00:00'), UserActivityDeduplicationKey::postPublished($actorId, 1), ['title' => 'Hello Post']);
+        $this->record($actor, UserActivityType::HOSPITAL_ASSOCIATED, new \DateTimeImmutable('2026-05-03 12:00:00'), UserActivityDeduplicationKey::hospitalAssociated($actorId, 1, 1), [
+            'hospitalName' => 'Plain Clinic',
+            'hospitalPublicId' => 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        ]);
+        $client->loginUser(UserFactory::createOne(['username' => 'activity-viewer']));
 
-        $this->record(
-            $actor,
-            UserActivityType::POST_PUBLISHED,
-            new \DateTimeImmutable('2026-05-01 12:00:00'),
-            UserActivityDeduplicationKey::postPublished($actorId, 1),
-            ['title' => 'Hello Post', 'slug' => 'hello-post'],
-        );
-        $this->record(
-            $actor,
-            UserActivityType::HOSPITAL_ASSOCIATED,
-            new \DateTimeImmutable('2026-05-03 12:00:00'),
-            UserActivityDeduplicationKey::hospitalAssociated($actorId, 1, 1),
-            [
-                'hospitalName' => 'Plain Clinic',
-                'hospitalPublicId' => 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-            ],
-        );
-        $this->record(
-            $actor,
-            UserActivityType::HOSPITAL_DISASSOCIATED,
-            new \DateTimeImmutable('2026-05-02 12:00:00'),
-            UserActivityDeduplicationKey::hospitalDisassociated($actorId, 1, 1),
-            ['hospitalName' => 'Hidden Clinic'],
-        );
-
-        $client->loginUser($viewer);
-        $crawler = $client->request(Request::METHOD_GET, '/dashboard/activity');
+        $client->request(Request::METHOD_GET, '/dashboard/activity');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="dashboard-activity-item"][data-activity-type="post_published"]');
-        self::assertSelectorTextContains('body', 'activity-actor');
-        self::assertSelectorTextContains('body', 'Hello Post');
+        self::assertSelectorCount(2, '[data-testid="dashboard-activity-item"]');
         self::assertSelectorTextContains('body', 'Plain Clinic');
         self::assertSelectorNotExists('[data-testid="dashboard-activity-item"] a[href^="/explore/user/"]', 'the feed does not link to profiles');
         self::assertSelectorNotExists('a[href^="/explore/hospital/"]');
-        self::assertSelectorTextNotContains('body', 'Hidden Clinic');
-        $this->assertRelativeTimestampMarkup($crawler, 'dashboard-activity-item');
+    }
+
+    public function testAnActivityShowsItsTimeAsAnAccessibleRelativeTimestamp(): void
+    {
+        $client = self::createClient();
+        $actor = UserFactory::createOne();
+        $actorId = $actor->getId();
+        self::assertNotNull($actorId);
+        $this->record($actor, UserActivityType::JOINED, new \DateTimeImmutable('2026-05-01 12:00:00'), UserActivityDeduplicationKey::joined($actorId));
+        $client->loginUser(UserFactory::createOne());
+
+        $crawler = $client->request(Request::METHOD_GET, '/dashboard/activity');
+
+        self::assertResponseIsSuccessful();
+        $time = $crawler->filter('[data-testid="dashboard-activity-item"] time');
+        self::assertSame('2026-05-01T12:00:00+02:00', $time->attr('datetime'));
+        self::assertNotEmpty($time->attr('title'));
+        self::assertSame('0', $time->attr('tabindex'));
+        self::assertNotEmpty($time->attr('aria-describedby'));
+        self::assertDoesNotMatchRegularExpression('/^\d{2}\.\d{2}\.\d{4}$/', trim($time->text()));
+        self::assertSelectorExists('[data-testid="dashboard-activity-item"] .visually-hidden');
     }
 
     public function testParticipantSeesProfileLinksAndPreviewWithoutPagination(): void
@@ -173,178 +173,58 @@ final class DashboardActivityControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Linked Clinic');
     }
 
-    public function testRendersRemainingCommunityTypesWithoutOptionalLinks(): void
+    public function testACommentShowsItsExcerpt(): void
     {
         $client = self::createClient();
-        $viewer = UserFactory::createOne(['username' => 'activity-types-viewer']);
-        $actor = UserFactory::createOne(['username' => 'activity-types-actor']);
+        $actor = UserFactory::createOne();
         $actorId = $actor->getId();
         self::assertNotNull($actorId);
+        $this->record($actor, UserActivityType::COMMENT_CREATED, new \DateTimeImmutable('2026-08-03 09:00:00'), UserActivityDeduplicationKey::commentCreated($actorId, 11), ['postTitle' => 'Commented Post', 'excerpt' => 'Nice work']);
+        $client->loginUser(UserFactory::createOne());
 
-        $this->record(
-            $actor,
-            UserActivityType::FIRST_IMPORT,
-            new \DateTimeImmutable('2026-08-01 09:00:00'),
-            UserActivityDeduplicationKey::importMilestone($actorId, 1),
-            ['milestone' => 1, 'hospitalName' => 'First Clinic'],
-        );
-        $this->record(
-            $actor,
-            UserActivityType::IMPORT_MILESTONE,
-            new \DateTimeImmutable('2026-08-02 09:00:00'),
-            UserActivityDeduplicationKey::importMilestone($actorId, 5),
-            ['milestone' => 5, 'hospitalName' => 'First Clinic'],
-        );
-        $this->record(
-            $actor,
-            UserActivityType::COMMENT_CREATED,
-            new \DateTimeImmutable('2026-08-03 09:00:00'),
-            UserActivityDeduplicationKey::commentCreated($actorId, 11),
-            ['postTitle' => 'Untitled Comment Post', 'excerpt' => 'Nice work'],
-        );
-        $this->record(
-            $actor,
-            UserActivityType::POST_PUBLISHED,
-            new \DateTimeImmutable('2026-08-04 09:00:00'),
-            UserActivityDeduplicationKey::postPublished($actorId, 12),
-            ['title' => 'Draft Headline'],
-        );
-
-        $client->loginUser($viewer);
         $client->request(Request::METHOD_GET, '/dashboard/activity');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="dashboard-activity-item"][data-activity-type="first_import"]');
-        self::assertSelectorExists('[data-testid="dashboard-activity-item"][data-activity-type="import_milestone"]');
-        self::assertSelectorExists('[data-testid="dashboard-activity-item"][data-activity-type="comment_created"]');
-        self::assertSelectorExists('[data-testid="dashboard-activity-item"][data-activity-type="post_published"]');
-        self::assertSelectorTextContains('body', 'for the first time');
-        self::assertSelectorTextContains('body', 'has completed 5 data imports in total');
-        self::assertSelectorTextContains('body', 'commented on');
-        self::assertSelectorTextContains('body', 'Untitled Comment Post');
-        self::assertSelectorTextContains('body', 'Nice work');
-        self::assertSelectorTextContains('body', 'Draft Headline');
-        self::assertSelectorNotExists('a[href^="/blog/"]');
-        self::assertSelectorNotExists('a[href^="/explore/hospital/"]');
+        self::assertSelectorTextContains('[data-testid="dashboard-activity-item"][data-activity-type="comment_created"]', 'Nice work');
     }
 
-    public function testPostPublishedPreviewShowsSanitizedLiveContentAndHidesUnpublished(): void
+    public function testAPostWithoutSlugIsNotLinked(): void
     {
         $client = self::createClient();
-        $viewer = UserFactory::createOne(['username' => 'activity-preview-viewer']);
-        $actor = UserFactory::createOne(['username' => 'activity-preview-actor']);
+        $actor = UserFactory::createOne();
         $actorId = $actor->getId();
         self::assertNotNull($actorId);
+        $this->record($actor, UserActivityType::POST_PUBLISHED, new \DateTimeImmutable('2026-08-04 09:00:00'), UserActivityDeduplicationKey::postPublished($actorId, 12), ['title' => 'Draft Headline']);
+        $client->loginUser(UserFactory::createOne());
 
+        $client->request(Request::METHOD_GET, '/dashboard/activity');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="dashboard-activity-item"]', 'Draft Headline');
+        self::assertSelectorNotExists('a[href^="/blog/"]');
+    }
+
+    public function testAPublishedPostShowsItsPreviewAndLink(): void
+    {
+        $client = self::createClient();
+        $actor = UserFactory::createOne();
+        $actorId = $actor->getId();
+        self::assertNotNull($actorId);
         PostFactory::createOne([
             'createdBy' => $actor,
-            'title' => 'Hello Post',
             'slug' => 'hello-post',
-            'content' => '<p>Preview paragraph</p><script>alert(1)</script><p>Rest</p>',
+            'content' => '<p>Preview paragraph</p><p>Rest</p>',
             'status' => PostStatus::PUBLISHED,
             'publishedAt' => new \DateTimeImmutable('2026-05-01 12:00:00'),
         ]);
-        PostFactory::createOne([
-            'createdBy' => $actor,
-            'title' => 'Draft Headline',
-            'slug' => 'draft-headline',
-            'content' => '<p>Secret draft body</p>',
-            'status' => PostStatus::DRAFT,
-            'publishedAt' => null,
-        ]);
-        PostFactory::createOne([
-            'createdBy' => $actor,
-            'title' => 'Empty Live',
-            'slug' => 'empty-live',
-            'content' => '',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('2026-05-02 12:00:00'),
-        ]);
+        $this->record($actor, UserActivityType::POST_PUBLISHED, new \DateTimeImmutable('2026-05-01 12:00:00'), UserActivityDeduplicationKey::postPublished($actorId, 101), ['title' => 'Hello Post', 'slug' => 'hello-post']);
+        $client->loginUser(UserFactory::createOne());
 
-        $this->record(
-            $actor,
-            UserActivityType::POST_PUBLISHED,
-            new \DateTimeImmutable('2026-05-01 12:00:00'),
-            UserActivityDeduplicationKey::postPublished($actorId, 101),
-            ['title' => 'Hello Post', 'slug' => 'hello-post'],
-        );
-        $this->record(
-            $actor,
-            UserActivityType::POST_PUBLISHED,
-            new \DateTimeImmutable('2026-05-02 12:00:00'),
-            UserActivityDeduplicationKey::postPublished($actorId, 102),
-            ['title' => 'Draft Headline', 'slug' => 'draft-headline'],
-        );
-        $this->record(
-            $actor,
-            UserActivityType::POST_PUBLISHED,
-            new \DateTimeImmutable('2026-05-03 12:00:00'),
-            UserActivityDeduplicationKey::postPublished($actorId, 103),
-            ['title' => 'Empty Live', 'slug' => 'empty-live'],
-        );
-
-        $client->loginUser($viewer);
-        $crawler = $client->request(Request::METHOD_GET, '/dashboard/activity');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="activity-post-preview"]');
-        self::assertSelectorTextContains('[data-testid="activity-post-preview"]', 'Preview paragraph');
-        self::assertSelectorTextNotContains('body', 'Secret draft body');
-        self::assertSelectorTextNotContains('body', 'Rest');
-        self::assertStringNotContainsString('<script>', $client->getResponse()->getContent() ?: '');
-        self::assertSelectorExists('a[href="/blog/hello-post"]');
-        self::assertCount(1, $crawler->filter('[data-testid="activity-post-preview"]'));
-    }
-
-    public function testHidesScheduledBlogPostUntilPublicationDate(): void
-    {
-        $client = self::createClient();
-        $viewer = UserFactory::createOne(['username' => 'activity-scheduled-viewer']);
-        $actor = UserFactory::createOne(['username' => 'activity-scheduled-actor']);
-        $actorId = $actor->getId();
-        self::assertNotNull($actorId);
-
-        PostFactory::createOne([
-            'createdBy' => $actor,
-            'title' => 'Live Dashboard Post',
-            'slug' => 'live-dashboard-post',
-            'content' => '<p>Already public</p>',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-        ]);
-        PostFactory::createOne([
-            'createdBy' => $actor,
-            'title' => 'Scheduled Dashboard Post',
-            'slug' => 'scheduled-dashboard-post',
-            'content' => '<p>Not public yet</p>',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('+1 day'),
-        ]);
-
-        $this->record(
-            $actor,
-            UserActivityType::POST_PUBLISHED,
-            new \DateTimeImmutable('-1 hour'),
-            UserActivityDeduplicationKey::postPublished($actorId, 401),
-            ['title' => 'Live Dashboard Post', 'slug' => 'live-dashboard-post'],
-        );
-        $this->record(
-            $actor,
-            UserActivityType::POST_PUBLISHED,
-            new \DateTimeImmutable('+1 day'),
-            UserActivityDeduplicationKey::postPublished($actorId, 402),
-            ['title' => 'Scheduled Dashboard Post', 'slug' => 'scheduled-dashboard-post'],
-        );
-
-        $client->loginUser($viewer);
         $client->request(Request::METHOD_GET, '/dashboard/activity');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Live Dashboard Post');
-        self::assertSelectorExists('a[href="/blog/live-dashboard-post"]');
-        self::assertSelectorTextNotContains('body', 'Scheduled Dashboard Post');
-        self::assertSelectorTextNotContains('body', 'Not public yet');
-        self::assertSelectorNotExists('a[href="/blog/scheduled-dashboard-post"]');
+        self::assertSelectorTextSame('[data-testid="activity-post-preview"]', 'Preview paragraph');
+        self::assertSelectorExists('a[href="/blog/hello-post"]');
     }
 
     public function testFeedFailureRendersErrorInsideTheFrame(): void
@@ -369,41 +249,6 @@ final class DashboardActivityControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="dashboard-activity-error"]');
         self::assertSelectorTextContains('body', 'Activity could not be loaded.');
-    }
-
-    public function testRecentActivityUsesJustNowLabel(): void
-    {
-        $client = self::createClient();
-        $viewer = UserFactory::createOne(['username' => 'activity-just-now-viewer']);
-        $actor = UserFactory::createOne(['username' => 'activity-just-now-actor']);
-        $actorId = $actor->getId();
-        self::assertNotNull($actorId);
-
-        $this->record(
-            $actor,
-            UserActivityType::POST_PUBLISHED,
-            new \DateTimeImmutable('-20 seconds'),
-            UserActivityDeduplicationKey::postPublished($actorId, 201),
-            ['title' => 'Just Now Post', 'slug' => 'just-now-post'],
-        );
-
-        $client->loginUser($viewer);
-        $client->request(Request::METHOD_GET, '/dashboard/activity');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="dashboard-activity-item"] time', 'just now');
-    }
-
-    private function assertRelativeTimestampMarkup(Crawler $crawler, string $itemTestId): void
-    {
-        $time = $crawler->filter(sprintf('[data-testid="%s"] time', $itemTestId))->first();
-        self::assertGreaterThan(0, $time->count());
-        self::assertNotEmpty($time->attr('datetime'));
-        self::assertNotEmpty($time->attr('title'));
-        self::assertSame('0', $time->attr('tabindex'));
-        self::assertNotEmpty($time->attr('aria-describedby'));
-        self::assertDoesNotMatchRegularExpression('/^\d{2}\.\d{2}\.\d{4}$/', trim($time->text()));
-        self::assertGreaterThan(0, $crawler->filter(sprintf('[data-testid="%s"] .visually-hidden', $itemTestId))->count());
     }
 
     /**

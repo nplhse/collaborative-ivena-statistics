@@ -38,7 +38,7 @@ final class SavedExplorerViewCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.saved_explorer_view.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.saved_explorer_view.entity.plural', domain: 'admin'))
             ->setSearchFields(['slug', 'title', 'category'])
-            ->setDefaultSort(['updatedAt' => 'DESC']);
+            ->setDefaultSort(['updatedAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

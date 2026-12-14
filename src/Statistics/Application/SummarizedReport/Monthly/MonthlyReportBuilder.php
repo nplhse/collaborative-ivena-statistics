@@ -9,6 +9,10 @@ use App\Allocation\Domain\Entity\Occasion;
 use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Kpi\Infrastructure\Repository\KpiDailyRepository;
+use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -18,16 +22,20 @@ use App\Statistics\Application\Insights\HospitalInsight;
 use App\Statistics\Application\Insights\HospitalInsightSelector;
 use App\Statistics\Application\Overview\OverviewPeriodComparisonService;
 use App\Statistics\Application\StatisticsPeriodResolver;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Application\StatisticsSourceDataProbe;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportClosedDepartmentView;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportSegment;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportTopRow;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportView;
+use App\Statistics\Application\SummarizedReport\ReportPopulation;
 use App\Statistics\Application\TopDiagnosesQuery;
 use App\Statistics\Application\TopEntityQuery;
 use App\Statistics\Benchmarking\Application\BenchmarkCriteriaFactory;
 use App\Statistics\Benchmarking\Application\BenchmarkReportService;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkDistribution;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkDistributionBucket;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentShareMath;
@@ -36,7 +44,6 @@ use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDe
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
 use App\Statistics\Infrastructure\Query\ProjectionTimeSeriesQuery;
-use App\Statistics\UI\Http\Navigation\StatisticsQueryKeys;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -76,6 +83,7 @@ final readonly class MonthlyReportBuilder
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,
         private StatisticsSourceDataProbe $sourceDataProbe,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -85,6 +93,7 @@ final readonly class MonthlyReportBuilder
         ?\DateTimeImmutable $referenceDate = null,
         ?int $year = null,
         ?int $month = null,
+        ?CellSuppressionContext $cells = null,
     ): MonthlyReportView {
         $period = $this->periodResolver->resolve($referenceDate, $year, $month);
         $periodLabel = $this->formatMonthYear($period['year'], $period['month'], $locale);
@@ -92,12 +101,10 @@ final readonly class MonthlyReportBuilder
         $monthFilter = $this->filterForMonth($context->filter, $period['year'], $period['month']);
         $monthContext = new StatisticsContext($context->user, $monthFilter, drawerFilter: $context->drawerFilter);
 
-        $scopeCriteria = $this->scopeResolver->resolveCriteria($monthContext);
-        $bounds = StatisticsPeriodResolver::resolve($monthFilter);
-        // Every number of the report follows the filter drawer, numerators and denominators alike (#1039).
-        $drawerFilter = $context->drawerFilter instanceof StatisticsDrawerFilter && $context->drawerFilter->isActive()
-            ? $context->drawerFilter
-            : null;
+        $population = $this->population($context, $referenceDate, $year, $month);
+        $scopeCriteria = $population->scope;
+        $bounds = $population->period;
+        $drawerFilter = $population->drawer;
         $overviewMetrics = ($this->overviewMetricsQuery)(
             OverviewQueryCriteria::fromPeriodBounds(
                 $bounds,
@@ -109,6 +116,34 @@ final readonly class MonthlyReportBuilder
 
         $allocationCount = $overviewMetrics->scopedTotal;
         $hasData = $allocationCount > 0;
+
+        // #1858: small cells are hidden from restricted viewers; changes against another month are left out when
+        // either month's cell is hidden.
+        $cells = $cells instanceof CellSuppressionContext && $cells->isActive() ? $cells : null;
+        $current = $cells?->with($overviewMetrics->hospitalsByCell);
+        $previousOverviewMetrics = ($this->overviewMetricsQuery)(
+            new OverviewQueryCriteria(
+                $period['previousMonthStart'],
+                $period['previousMonthEndExclusive'],
+                $scopeCriteria->hospitalIds,
+                $scopeCriteria->dispatchAreaId,
+                drawerFilter: $drawerFilter,
+            ),
+        );
+        $previous = $cells?->with($previousOverviewMetrics->hospitalsByCell);
+        $totalHidden = $current?->reason('scoped_total', $allocationCount);
+        $previousTotalHidden = $previous?->reason('scoped_total', $previousOverviewMetrics->scopedTotal);
+        $yearAgoTotalHidden = null;
+        if ($cells instanceof CellSuppressionContext && $hasData) {
+            $yearAgoMetrics = ($this->overviewMetricsQuery)(new OverviewQueryCriteria(
+                $period['yearAgoMonthStart'],
+                $period['yearAgoMonthEndExclusive'],
+                $scopeCriteria->hospitalIds,
+                $scopeCriteria->dispatchAreaId,
+                drawerFilter: $drawerFilter,
+            ));
+            $yearAgoTotalHidden = $cells->with($yearAgoMetrics->hospitalsByCell)->reason('scoped_total', $yearAgoMetrics->scopedTotal);
+        }
 
         $previousCount = $this->timeSeriesQuery->countCreatedInPeriod(
             $period['previousMonthStart'],
@@ -125,37 +160,47 @@ final readonly class MonthlyReportBuilder
             $scopeCriteria->dispatchAreaId,
         );
 
-        $mom = $hasData
+        $mom = $hasData && !$totalHidden instanceof CellSuppressionReason && !$previousTotalHidden instanceof CellSuppressionReason
             ? OverviewPeriodComparisonService::relativePercentChange($allocationCount, $previousCount)
             : null;
-        $yoy = $hasData
+        $yoy = $hasData && !$totalHidden instanceof CellSuppressionReason && !$yearAgoTotalHidden instanceof CellSuppressionReason
             ? OverviewPeriodComparisonService::relativePercentChange($allocationCount, $yearAgoCount)
             : null;
+        $physicianHidden = $current?->reason('with_physician', $overviewMetrics->withPhysician);
+        $resusHidden = $current?->reason('resus', $overviewMetrics->resus);
 
+        // #1788: a month without allocations has no share, not 0 %.
         $withPhysicianPercent = $hasData
             ? round(100 * $overviewMetrics->withPhysician / $allocationCount, 1)
-            : 0.0;
+            : null;
         $resusPercent = $hasData
             ? round(100 * $overviewMetrics->resus / $allocationCount, 1)
-            : 0.0;
+            : null;
 
         $topDiagnoses = $hasData ? $this->mapTopRows(
             array_map(
                 static fn (array $row): array => [
                     'label' => $row['label'],
                     'count' => $row['count'],
+                    'hospitalIds' => $row['hospitalIds'],
                 ],
-                $this->topDiagnosesQuery->fetch($monthContext, self::TOP_LIMIT, $allocationCount)['rows'],
+                $this->topDiagnosesQuery->fetch($monthContext, self::TOP_LIMIT + 1, $allocationCount)['rows'],
             ),
             $allocationCount,
+            $locale,
+            $cells,
         ) : [];
         $topOccasions = $hasData ? $this->mapTopRows(
-            $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT, 'occasionId', Occasion::class, $allocationCount)['rows'],
+            $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT + 1, 'occasionId', Occasion::class, $allocationCount)['rows'],
             $allocationCount,
+            $locale,
+            $cells,
         ) : [];
         $topDepartments = $hasData ? $this->mapTopRows(
-            $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT, 'departmentId', Department::class, $allocationCount)['rows'],
+            $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT + 1, 'departmentId', Department::class, $allocationCount)['rows'],
             $allocationCount,
+            $locale,
+            $cells,
         ) : [];
 
         $previousMonthLabel = $this->formatMonthYear(
@@ -169,6 +214,7 @@ final readonly class MonthlyReportBuilder
             $period['month'],
             $period['navigationPreviousYear'],
             $period['navigationPreviousMonth'],
+            $drawerFilter,
         );
         $insights = $hasData
             ? $this->buildInsights(
@@ -182,6 +228,7 @@ final readonly class MonthlyReportBuilder
                 $benchmarkingUrl,
                 $locale,
                 $drawerFilter,
+                $cells,
             )
             : [];
 
@@ -191,21 +238,14 @@ final readonly class MonthlyReportBuilder
         $resusMomPercent = null;
         $meanTransportMomMinutes = null;
         if ($hasData) {
-            $previousOverviewMetrics = ($this->overviewMetricsQuery)(
-                new OverviewQueryCriteria(
-                    $period['previousMonthStart'],
-                    $period['previousMonthEndExclusive'],
-                    $scopeCriteria->hospitalIds,
-                    $scopeCriteria->dispatchAreaId,
-                    drawerFilter: $drawerFilter,
-                ),
-            );
             $urgencySegments = $this->urgencySegments(
                 $overviewMetrics->urgencyCounts,
                 $allocationCount,
                 $previousOverviewMetrics->urgencyCounts,
                 $previousOverviewMetrics->scopedTotal,
                 $locale,
+                $current,
+                $previous,
             );
             $genderSegments = $this->genderSegments(
                 $overviewMetrics->genderCounts,
@@ -213,9 +253,11 @@ final readonly class MonthlyReportBuilder
                 $previousOverviewMetrics->genderCounts,
                 $previousOverviewMetrics->scopedTotal,
                 $locale,
+                $current,
+                $previous,
             );
 
-            if ($previousOverviewMetrics->scopedTotal > 0) {
+            if ($previousOverviewMetrics->scopedTotal > 0 && null !== $withPhysicianPercent && null !== $resusPercent) {
                 $previousWithPhysicianPercent = round(
                     100 * $previousOverviewMetrics->withPhysician / $previousOverviewMetrics->scopedTotal,
                     1,
@@ -224,8 +266,12 @@ final readonly class MonthlyReportBuilder
                     100 * $previousOverviewMetrics->resus / $previousOverviewMetrics->scopedTotal,
                     1,
                 );
-                $withPhysicianMomPercent = round($withPhysicianPercent - $previousWithPhysicianPercent, 1);
-                $resusMomPercent = round($resusPercent - $previousResusPercent, 1);
+                $withPhysicianMomPercent = !$physicianHidden instanceof CellSuppressionReason && !$previous?->reason('with_physician', $previousOverviewMetrics->withPhysician) instanceof CellSuppressionReason
+                    ? round($withPhysicianPercent - $previousWithPhysicianPercent, 1)
+                    : null;
+                $resusMomPercent = !$resusHidden instanceof CellSuppressionReason && !$previous?->reason('resus', $previousOverviewMetrics->resus) instanceof CellSuppressionReason
+                    ? round($resusPercent - $previousResusPercent, 1)
+                    : null;
             }
 
             if (
@@ -239,7 +285,11 @@ final readonly class MonthlyReportBuilder
             }
         }
 
-        $dashboardParams = $this->periodQueryParams($monthFilter, $period['year'], $period['month']);
+        // #1041: the overview and the closed-department page read the drawer, so their links keep the report's filter.
+        $dashboardParams = [
+            ...$this->periodQueryParams($monthFilter, $period['year'], $period['month']),
+            ...($drawerFilter?->toQueryParams() ?? []),
+        ];
         $dashboardUrl = $this->urlGenerator->generate('app_stats_dashboard', $dashboardParams);
         $closedDepartmentDetailUrl = $this->urlGenerator->generate(
             'app_stats_closed_department_assignments',
@@ -255,6 +305,7 @@ final readonly class MonthlyReportBuilder
                 $closedDepartmentDetailUrl,
                 $locale,
                 $drawerFilter,
+                $cells,
             )
             : MonthlyReportClosedDepartmentView::empty($closedDepartmentDetailUrl);
 
@@ -284,6 +335,7 @@ final readonly class MonthlyReportBuilder
                 $locale,
                 $drawerFilter,
                 $scopeCriteria->dispatchAreaId,
+                $cells,
             ),
             importCreateUrl: $this->urlGenerator->generate('app_import_new'),
             dashboardUrl: $dashboardUrl,
@@ -300,8 +352,11 @@ final readonly class MonthlyReportBuilder
             hasSourceData: $this->sourceDataProbe->hasSourceData($context->user, $monthFilter),
             canImport: $this->sourceDataProbe->canImport($context->user),
             allocationTrend: $hasData
-                ? $this->buildAllocationTrend($period['monthStart'], $period['monthEndExclusive'], $scopeCriteria->hospitalIds, $scopeCriteria->dispatchAreaId, $drawerFilter, $locale)
+                ? $this->buildAllocationTrend($period['monthStart'], $period['monthEndExclusive'], $scopeCriteria->hospitalIds, $scopeCriteria->dispatchAreaId, $drawerFilter, $locale, $cells)
                 : [],
+            allocationCountSuppressionLabel: $this->label($totalHidden),
+            withPhysicianSuppressionLabel: $this->label($physicianHidden),
+            resusSuppressionLabel: $this->label($resusHidden),
         );
     }
 
@@ -322,6 +377,7 @@ final readonly class MonthlyReportBuilder
         ?int $dispatchAreaId,
         ?StatisticsDrawerFilter $drawerFilter,
         string $locale,
+        ?CellSuppressionContext $cells = null,
     ): array {
         $firstMonth = $monthStart->modify(sprintf('-%d months', self::TREND_MONTHS - 1));
         $counts = [];
@@ -338,6 +394,22 @@ final readonly class MonthlyReportBuilder
 
             $formatted = \IntlDateFormatter::formatObject($month, 'LLL yyyy', $locale);
             $trend[] = ['label' => false !== $formatted ? $formatted : $month->format('Y-m'), 'value' => $count];
+        }
+
+        // #1858: the months add up, so they are one partition; a sparkline cannot show a gap, so it is left out when
+        // a month is hidden.
+        if ($cells instanceof CellSuppressionContext) {
+            $monthCells = [];
+            foreach ($counts as $key => $count) {
+                $monthCells['month.'.$key] = $count;
+            }
+            $hospitals = [];
+            foreach ($this->timeSeriesQuery->hospitalsByDateInPeriod($firstMonth, $monthEndExclusive, $hospitalIds, false, $dispatchAreaId, $drawerFilter) as $key => $ids) {
+                $hospitals['month.'.$key] = $ids;
+            }
+            if ([] !== $cells->with($hospitals)->partition($monthCells)) {
+                return [];
+            }
         }
 
         return \count($trend) >= 2 ? $trend : [];
@@ -375,6 +447,7 @@ final readonly class MonthlyReportBuilder
         string $benchmarkingUrl,
         string $locale,
         ?StatisticsDrawerFilter $drawerFilter,
+        ?CellSuppressionContext $cells = null,
     ): array {
         $previousFilter = $this->filterForMonth(
             $monthFilter,
@@ -384,16 +457,28 @@ final readonly class MonthlyReportBuilder
         $selfReport = $this->benchmarkReportService->buildForOverview(
             $this->benchmarkCriteriaFactory->create($monthContext, $previousFilter),
             $drawerFilter,
+            $cells,
         );
 
+        // #1858: an insight compares two months; it is left out when either month's cell is hidden.
+        $comparable = static fn (?BenchmarkMetric $metric): bool => $metric instanceof BenchmarkMetric
+            && null === $metric->primarySuppressionLabel
+            && null === $metric->comparisonSuppressionLabel;
         $physicianMetric = $this->findMetric($selfReport->kpiMetrics, BenchmarkMetricKey::WithPhysician);
         $resusMetric = $this->findMetric($selfReport->kpiMetrics, BenchmarkMetricKey::Resus);
+        $indicationMix = new BenchmarkDistribution(
+            $selfReport->indicationMix->dimension,
+            array_values(array_filter(
+                $selfReport->indicationMix->buckets,
+                static fn (BenchmarkDistributionBucket $bucket): bool => null === $bucket->primarySuppressionLabel && null === $bucket->comparisonSuppressionLabel,
+            )),
+        );
 
         return $this->insightSelector->select(
             $mom,
             $yoy,
-            array_values(array_filter([$physicianMetric, $resusMetric])),
-            $selfReport->indicationMix,
+            array_values(array_filter([$physicianMetric, $resusMetric], static fn (?BenchmarkMetric $metric): bool => $metric instanceof BenchmarkMetric && $comparable($metric))),
+            $indicationMix,
             $this->rejectionRateDelta(
                 $monthFilter->hospitalId,
                 $period['monthStart'],
@@ -459,8 +544,10 @@ final readonly class MonthlyReportBuilder
         int $month,
         int $previousYear,
         int $previousMonth,
+        ?StatisticsDrawerFilter $drawerFilter,
     ): string {
-        $params = $this->periodQueryParams($filter, $year, $month);
+        // #1041: Benchmarking applies the drawer to both sides, so the link keeps the report's filter.
+        $params = [...$this->periodQueryParams($filter, $year, $month), ...($drawerFilter?->toQueryParams() ?? [])];
         $params[StatisticsQueryKeys::COMPARISON_SCOPE] = $filter->scope->value;
         $params[StatisticsQueryKeys::COMPARISON_PERIOD] = StatisticsFilterPeriod::Month->value;
         $params[StatisticsQueryKeys::COMPARISON_YEAR] = $previousYear;
@@ -499,6 +586,29 @@ final readonly class MonthlyReportBuilder
         ], static fn (mixed $value): bool => null !== $value && '' !== $value);
     }
 
+    /**
+     * The month, scope and drawer every figure of the report counts over.
+     */
+    public function population(
+        StatisticsContext $context,
+        ?\DateTimeImmutable $referenceDate = null,
+        ?int $year = null,
+        ?int $month = null,
+    ): ReportPopulation {
+        $period = $this->periodResolver->resolve($referenceDate, $year, $month);
+        $monthFilter = $this->filterForMonth($context->filter, $period['year'], $period['month']);
+        $monthContext = new StatisticsContext($context->user, $monthFilter, drawerFilter: $context->drawerFilter);
+
+        return new ReportPopulation(
+            $this->scopeResolver->resolveCriteria($monthContext),
+            StatisticsPeriodResolver::resolve($monthFilter),
+            // Every number of the report follows the filter drawer, numerators and denominators alike (#1039).
+            $context->drawerFilter instanceof StatisticsDrawerFilter && $context->drawerFilter->isActive()
+                ? $context->drawerFilter
+                : null,
+        );
+    }
+
     private function filterForMonth(StatisticsFilter $filter, int $year, int $month): StatisticsFilter
     {
         return new StatisticsFilter(
@@ -525,6 +635,7 @@ final readonly class MonthlyReportBuilder
         string $detailUrl,
         string $locale,
         ?StatisticsDrawerFilter $drawerFilter,
+        ?CellSuppressionContext $cells = null,
     ): MonthlyReportClosedDepartmentView {
         $metrics = $this->closedDepartmentMetricsQuery->fetch($monthStart, $monthEndExclusive, $scopeCriteria, $drawerFilter);
         $previousMetrics = $this->closedDepartmentMetricsQuery->fetchKpis(
@@ -534,16 +645,26 @@ final readonly class MonthlyReportBuilder
             $drawerFilter,
         );
 
+        // #1858: a hidden count of closed-department assignments hides its share, its change and the number of
+        // departments with it.
+        $current = $cells?->with($this->closedDepartmentMetricsQuery->hospitalsByCell($monthStart, $monthEndExclusive, $scopeCriteria, $drawerFilter));
+        $closedHidden = $current?->reason('closed', $metrics->closedCount);
+        if ($closedHidden instanceof CellSuppressionReason) {
+            return new MonthlyReportClosedDepartmentView(0, null, null, 0, $metrics->totalDepartmentCount, [], $detailUrl, $this->label($closedHidden));
+        }
+        $previousHidden = $cells?->with($this->closedDepartmentMetricsQuery->hospitalsByCell($previousMonthStart, $previousMonthEndExclusive, $scopeCriteria, $drawerFilter))
+            ->reason('closed', $previousMetrics->closedCount);
+
         return new MonthlyReportClosedDepartmentView(
             $metrics->closedCount,
             ClosedDepartmentShareMath::percent($metrics->closedCount, $metrics->totalCount),
-            OverviewPeriodComparisonService::relativePercentChange(
+            $previousHidden instanceof CellSuppressionReason ? null : OverviewPeriodComparisonService::relativePercentChange(
                 $metrics->closedCount,
                 $previousMetrics->closedCount,
             ),
             $metrics->closedDepartmentCount,
             $metrics->totalDepartmentCount,
-            $this->closedUrgencySegments($metrics, $locale),
+            $this->closedUrgencySegments($metrics, $locale, $current),
             $detailUrl,
         );
     }
@@ -551,7 +672,7 @@ final readonly class MonthlyReportBuilder
     /**
      * @return list<MonthlyReportSegment>
      */
-    private function closedUrgencySegments(ClosedDepartmentMetricsRow $metrics, string $locale): array
+    private function closedUrgencySegments(ClosedDepartmentMetricsRow $metrics, string $locale, ?CellSuppressionContext $cells = null): array
     {
         if ($metrics->closedCount <= 0) {
             return [];
@@ -567,26 +688,57 @@ final readonly class MonthlyReportBuilder
             [],
             0,
             $locale,
+            $cells,
+            null,
+            'closed.urgency.',
         );
     }
 
     /**
-     * @param list<array{label: string, count: int, entityId?: ?int, publicId?: ?string}> $rows
+     * @param list<array{label: string, count: int, entityId?: ?int, publicId?: ?string, hospitalIds?: list<int>}> $rows up to TOP_LIMIT + 1 rows; the extra row is never shown
      *
      * @return list<MonthlyReportTopRow>
      */
-    private function mapTopRows(array $rows, int $total): array
+    private function mapTopRows(array $rows, int $total, string $locale, ?CellSuppressionContext $cells = null): array
     {
+        // #1858: a complete list (no value beyond the limit, also when it fills the limit exactly) shows every value,
+        // so its rows add up and get a complement.
+        $complete = \count($rows) <= self::TOP_LIMIT;
+        $rows = \array_slice($rows, 0, self::TOP_LIMIT);
+        $hidden = [];
+        if ($cells instanceof CellSuppressionContext) {
+            $cases = [];
+            $hospitals = [];
+            foreach ($rows as $index => $row) {
+                $cases['row.'.$index] = $row['count'];
+                $hospitals['row.'.$index] = $row['hospitalIds'] ?? [];
+            }
+            $context = $cells->with($hospitals);
+            if ($complete) {
+                $hidden = $context->partition($cases);
+            } else {
+                foreach ($cases as $key => $count) {
+                    $reason = $context->reason($key, $count);
+                    if ($reason instanceof CellSuppressionReason) {
+                        $hidden[$key] = $reason;
+                    }
+                }
+            }
+        }
+
         $mapped = [];
         $rank = 1;
-        foreach ($rows as $row) {
+        foreach ($rows as $index => $row) {
+            $reason = $hidden['row.'.$index] ?? null;
             $share = $total > 0 ? round(100 * $row['count'] / $total, 1) : 0.0;
-            $mapped[] = new MonthlyReportTopRow(
-                $rank,
-                $row['label'],
-                $row['count'],
-                sprintf('%.1f%%', $share),
-            );
+            $mapped[] = $reason instanceof CellSuppressionReason
+                ? new MonthlyReportTopRow($rank, $row['label'], 0, '—', $this->label($reason))
+                : new MonthlyReportTopRow(
+                    $rank,
+                    $row['label'],
+                    $row['count'],
+                    LocaleNumberFormat::percent($share, 1, $locale),
+                );
             ++$rank;
         }
 
@@ -605,16 +757,23 @@ final readonly class MonthlyReportBuilder
         array $previousUrgencyCounts,
         int $previousTotal,
         string $locale,
+        ?CellSuppressionContext $current = null,
+        ?CellSuppressionContext $previous = null,
+        string $keyPrefix = 'urgency.',
     ): array {
+        $hidden = $this->hiddenSegments($current, $urgencyCounts, $keyPrefix, array_map(static fn (AllocationUrgency $case): int => $case->value, AllocationUrgency::cases()));
+        $previousHidden = $this->hiddenSegments($previous, $previousUrgencyCounts, $keyPrefix, array_map(static fn (AllocationUrgency $case): int => $case->value, AllocationUrgency::cases()));
         $segments = [];
         foreach (AllocationUrgency::cases() as $case) {
             $segments[] = $this->distributionSegment(
-                $this->translator->trans($case->label(), [], 'messages', $locale),
+                $this->translator->trans('stats.closed_department.urgency.sk'.$case->value, [], 'statistics', $locale),
                 $urgencyCounts[$case->value] ?? 0,
                 $total,
                 $previousUrgencyCounts[$case->value] ?? 0,
                 $previousTotal,
                 self::URGENCY_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                $hidden[$keyPrefix.$case->value] ?? null,
+                isset($previousHidden[$keyPrefix.$case->value]),
             );
         }
 
@@ -633,7 +792,12 @@ final readonly class MonthlyReportBuilder
         array $previousGenderCounts,
         int $previousTotal,
         string $locale,
+        ?CellSuppressionContext $current = null,
+        ?CellSuppressionContext $previous = null,
     ): array {
+        $keys = array_map(static fn (AllocationGender $case): string => $case->value, AllocationGender::cases());
+        $hidden = $this->hiddenSegments($current, $genderCounts, 'gender.', $keys);
+        $previousHidden = $this->hiddenSegments($previous, $previousGenderCounts, 'gender.', $keys);
         $segments = [];
         foreach (AllocationGender::cases() as $case) {
             $segments[] = $this->distributionSegment(
@@ -643,10 +807,34 @@ final readonly class MonthlyReportBuilder
                 $previousGenderCounts[$case->value] ?? 0,
                 $previousTotal,
                 self::GENDER_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                $hidden['gender.'.$case->value] ?? null,
+                isset($previousHidden['gender.'.$case->value]),
             );
         }
 
         return $segments;
+    }
+
+    /**
+     * #1858: the segments of a month add up to its total, so they are one partition.
+     *
+     * @param array<int|string, int> $counts
+     * @param list<int|string>       $keys
+     *
+     * @return array<string, CellSuppressionReason>
+     */
+    private function hiddenSegments(?CellSuppressionContext $cells, array $counts, string $prefix, array $keys): array
+    {
+        if (!$cells instanceof CellSuppressionContext) {
+            return [];
+        }
+
+        $cases = [];
+        foreach ($keys as $key) {
+            $cases[$prefix.$key] = $counts[$key] ?? 0;
+        }
+
+        return $cells->partition($cases);
     }
 
     private function distributionSegment(
@@ -656,9 +844,15 @@ final readonly class MonthlyReportBuilder
         int $previousCount,
         int $previousTotal,
         string $barClass,
+        ?CellSuppressionReason $hidden = null,
+        bool $previousHidden = false,
     ): MonthlyReportSegment {
+        if ($hidden instanceof CellSuppressionReason) {
+            return new MonthlyReportSegment($label, 0, 0.0, $barClass, null, $this->label($hidden));
+        }
+
         $percent = $total > 0 ? round(100 * $count / $total, 1) : 0.0;
-        $previousPercent = $previousTotal > 0
+        $previousPercent = $previousTotal > 0 && !$previousHidden
             ? round(100 * $previousCount / $previousTotal, 1)
             : null;
 
@@ -671,13 +865,19 @@ final readonly class MonthlyReportBuilder
         );
     }
 
+    private function label(?CellSuppressionReason $reason): ?string
+    {
+        return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($reason) : null;
+    }
+
     /**
      * @param list<int>|null $hospitalIds
      *
      * @return array{
      *     chartType: string,
      *     labels: list<string>,
-     *     counts: list<int>,
+     *     counts: list<int|null>,
+     *     suppressedLabels: list<string|null>,
      *     valueLabel: string,
      *     xAxisLabel: string,
      *     yAxisLabel: string
@@ -690,15 +890,32 @@ final readonly class MonthlyReportBuilder
         string $locale,
         ?StatisticsDrawerFilter $drawerFilter,
         ?int $dispatchAreaId,
+        ?CellSuppressionContext $cells = null,
     ): array {
         $byDay = $this->timeSeriesQuery->countByDayInPeriod($monthStart, $monthEndExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId);
+        // #1858: the days add up to the month, so they are one partition; hidden days are gaps.
+        $hidden = [];
+        if ($cells instanceof CellSuppressionContext) {
+            $dayCells = [];
+            foreach ($byDay as $key => $count) {
+                $dayCells['day.'.$key] = $count;
+            }
+            $hospitals = [];
+            foreach ($this->timeSeriesQuery->hospitalsByDateInPeriod($monthStart, $monthEndExclusive, $hospitalIds, true, $dispatchAreaId, $drawerFilter) as $key => $ids) {
+                $hospitals['day.'.$key] = $ids;
+            }
+            $hidden = $cells->with($hospitals)->partition($dayCells);
+        }
         $labels = [];
         $counts = [];
+        $suppressedLabels = [];
         $cursor = $monthStart;
         while ($cursor < $monthEndExclusive) {
             $key = $cursor->format('Y-m-d');
             $labels[] = $cursor->format('j');
-            $counts[] = $byDay[$key] ?? 0;
+            $reason = $hidden['day.'.$key] ?? null;
+            $counts[] = $reason instanceof CellSuppressionReason ? null : ($byDay[$key] ?? 0);
+            $suppressedLabels[] = $this->label($reason);
             $cursor = $cursor->modify('+1 day');
         }
 
@@ -719,6 +936,7 @@ final readonly class MonthlyReportBuilder
             'chartType' => 'bar',
             'labels' => $labels,
             'counts' => $counts,
+            'suppressedLabels' => [] === $hidden ? [] : $suppressedLabels,
             'valueLabel' => $allocationsLabel,
             'xAxisLabel' => $dayLabel,
             'yAxisLabel' => $allocationsLabel,

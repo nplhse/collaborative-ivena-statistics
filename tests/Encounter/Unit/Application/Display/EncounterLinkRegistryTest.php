@@ -8,11 +8,18 @@ use App\Encounter\Application\Display\EncounterLinkRegistry;
 use App\Encounter\Contract\Display\EncounterLinkProviderInterface;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Links of encounters to their schema's detail page: the first provider with a link wins.
+ */
 final class EncounterLinkRegistryTest extends TestCase
 {
     public function testWithoutProvidersNoEncounterHasALink(): void
     {
-        self::assertSame([], new EncounterLinkRegistry([])->forEncounters([1, 2]));
+        $registry = new EncounterLinkRegistry([]);
+
+        $links = $registry->forEncounters([1, 2]);
+
+        self::assertSame([], $links);
     }
 
     public function testTheFirstLinkWinsAndLaterProvidersAreAskedOnlyForTheRest(): void
@@ -21,7 +28,9 @@ final class EncounterLinkRegistryTest extends TestCase
         $asked = new \ArrayObject();
         $registry = new EncounterLinkRegistry([$this->provider([1 => '/a/1', 2 => '/a/2']), $this->provider([2 => '/b/2', 3 => '/b/3'], $asked)]);
 
-        self::assertSame([1 => '/a/1', 2 => '/a/2', 3 => '/b/3'], $registry->forEncounters([1, 2, 3, 4]));
+        $links = $registry->forEncounters([1, 2, 3, 4]);
+
+        self::assertSame([1 => '/a/1', 2 => '/a/2', 3 => '/b/3'], $links);
         self::assertSame([[3, 4]], $asked->getArrayCopy());
     }
 
@@ -29,7 +38,9 @@ final class EncounterLinkRegistryTest extends TestCase
     {
         /** @var \ArrayObject<int, list<int>> $asked */
         $asked = new \ArrayObject();
-        new EncounterLinkRegistry([$this->provider([1 => '/a/1']), $this->provider([], $asked)])->forEncounters([1]);
+        $registry = new EncounterLinkRegistry([$this->provider([1 => '/a/1']), $this->provider([], $asked)]);
+
+        $registry->forEncounters([1]);
 
         self::assertCount(0, $asked);
     }

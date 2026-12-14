@@ -115,6 +115,57 @@ final class OverviewTopEntitiesBatchQueryTest extends KernelTestCase
     }
 
     /**
+     * #1789: entries with the same name stay separate rows (2 and 1, not one row with 3); equal indication names get
+     * their code, catalogues without a code show the name twice.
+     */
+    public function testGroupsByEntryNotByName(): void
+    {
+        self::bootKernel();
+
+        $user = UserFactory::createOne(['username' => 'top-batch-dup-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'TopBatchDupState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'TopBatchDupDispatch', 'state' => $state]);
+        $hospital = HospitalFactory::createOne(['name' => 'TopBatchDupHospital', 'state' => $state, 'dispatchArea' => $dispatchArea]);
+        $import = ImportFactory::createOne(['name' => 'TopBatchDupImport', 'hospital' => $hospital, 'createdBy' => $user]);
+
+        $specialityA = SpecialityFactory::createOne(['name' => 'Duplicate speciality']);
+        $specialityB = SpecialityFactory::createOne(['name' => 'Duplicate speciality']);
+        $secondaryA = IndicationNormalizedFactory::createOne(['name' => 'Duplicate diagnosis', 'code' => 901]);
+        $secondaryB = IndicationNormalizedFactory::createOne(['name' => 'Duplicate diagnosis', 'code' => 902]);
+        $indication = IndicationNormalizedFactory::createOne(['name' => 'TopBatchDupPrimary', 'code' => 100]);
+        DepartmentFactory::createOne(['name' => 'TopBatchDupDept']);
+        AssignmentFactory::createOne(['name' => 'TopBatchDupAssign']);
+        OccasionFactory::createOne(['name' => 'TopBatchDupOcc']);
+        InfectionFactory::createOne(['name' => 'TopBatchDupInf']);
+        IndicationRawFactory::createOne(['name' => 'TopBatchDupRaw', 'code' => 912_352]);
+
+        $defaults = [
+            'import' => $import,
+            'hospital' => $hospital,
+            'state' => $state,
+            'dispatchArea' => $dispatchArea,
+            'indicationNormalized' => $indication,
+            'createdAt' => new \DateTimeImmutable('2025-06-15 10:00:00'),
+        ];
+        AllocationFactory::createOne(array_merge($defaults, ['speciality' => $specialityA, 'secondaryIndicationNormalized' => $secondaryA]));
+        AllocationFactory::createOne(array_merge($defaults, ['speciality' => $specialityA, 'secondaryIndicationNormalized' => $secondaryA]));
+        AllocationFactory::createOne(array_merge($defaults, ['speciality' => $specialityB, 'secondaryIndicationNormalized' => $secondaryB]));
+
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+
+        $bounds = StatisticsPeriodResolver::resolve(new StatisticsFilter(StatisticsFilterScope::Hospital, $hospital->getId(), null, StatisticsFilterPeriod::Month, 2025, 6));
+        $result = self::getContainer()->get(OverviewTopEntitiesBatchQuery::class)(OverviewQueryCriteria::fromPeriodBounds($bounds, [$hospital->getId()]), 5);
+
+        $rows = static fn (string $dimension): array => array_map(
+            static fn (array $row): array => [$row['label'], $row['count']],
+            array_values(array_filter($result[$dimension], static fn (array $row): bool => OverviewTopEntitiesBatchQuery::PRESENCE_TOTAL_LABEL !== $row['label'])),
+        );
+
+        self::assertSame([['Duplicate speciality', 2], ['Duplicate speciality', 1]], $rows(OverviewTopEntitiesBatchQuery::DIMENSION_SPECIALITY));
+        self::assertSame([['Duplicate diagnosis (901)', 2], ['Duplicate diagnosis (902)', 1]], $rows(OverviewTopEntitiesBatchQuery::DIMENSION_SECONDARY_DIAGNOSIS));
+    }
+
+    /**
      * @param list<array{label: string, count: int}> $rows
      */
     private function presenceTotal(array $rows): ?int

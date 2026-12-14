@@ -75,7 +75,8 @@
                 <form method="post" action="{{ path('app_data_requests_comment', {publicId: dataRequest.publicIdString}) }}" data-testid="data-request-comment-form">
                     <input type="hidden" name="_token" value="{{ csrf_token('data_request_comment_' ~ dataRequest.publicIdString) }}">
                     <label class="form-label" for="data-request-comment-body">{{ 'data_request.comment.new'|trans({}, 'research') }}</label>
-                    <textarea id="data-request-comment-body" name="body" class="form-control mb-2" rows="3" required maxlength="5000"></textarea>
+                    <textarea id="data-request-comment-body" name="body" class="form-control mb-1" rows="3" required maxlength="5000" aria-describedby="data-request-comment-hint"></textarea>
+                    <div id="data-request-comment-hint" class="form-text mb-2">{{ 'data_request.contact_details_hint'|trans({}, 'research') }}</div>
                     {{ include('@Research/data_request/_comment_visibility.html.twig', {levels: newLevels, fieldId: 'comment'}) }}
                     <button type="submit" class="btn btn-primary" data-testid="data-request-comment-submit">{{ 'data_request.comment.submit'|trans({}, 'research') }}</button>
                 </form>

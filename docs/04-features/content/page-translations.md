@@ -14,9 +14,9 @@ URLs remain `/{path}` (no locale prefix). Paths are unique across all locales.
 
 | Setting | Default | Notes |
 |---|---|---|
-| `APP_CONTENT_DEFAULT_LOCALE` / `app.content.default_locale` | `en` | Fallback locale for nav/key resolution. Set `de` in production when German is the primary content locale. |
+| `APP_CONTENT_DEFAULT_LOCALE` / `app.content.default_locale` | `en` | Language of a page shown when it has no published translation in the visitor's language. Set `de` where pages are written in German first. |
 
-Independent of Symfony UI `default_locale`.
+Independent of the interface language (Symfony `default_locale`), which exists in full in English and German.
 
 ## Admin
 

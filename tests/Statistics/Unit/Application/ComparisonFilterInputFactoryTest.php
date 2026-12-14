@@ -242,6 +242,6 @@ final class ComparisonFilterInputFactoryTest extends TestCase
      */
     private function queryBag(array $parameters): InputBag
     {
-        return (new Request($parameters))->query;
+        return new Request($parameters)->query;
     }
 }

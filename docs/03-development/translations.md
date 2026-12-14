@@ -17,7 +17,7 @@ Symfony native translation with XLIFF files under `translations/`. No custom wra
 | `engagement` | Monthly submission reminders | `engagement+intl-icu.{en,de}.xlf` |
 | `research` | Data extract requests (ADR 045) | `research+intl-icu.{en,de}.xlf` |
 | `admin` | Custom admin dashboard (not EasyAdmin bundle defaults) | `admin+intl-icu.{en,de}.xlf` |
-| `shared` | Cookies, locale switcher, global navigation links | `shared+intl-icu.{en,de}.xlf` |
+| `shared` | Cookies, locale switcher, global navigation links, shared email layout (`email.*`) | `shared+intl-icu.{en,de}.xlf` |
 | `validators` | Validation messages | `validators.{en,de}.xlf` |
 | `errors` | Error pages | `errors+intl-icu.{en,de}.xlf` |
 | `security` | Login/security errors | `security.{en,de}.xlf` |
@@ -67,9 +67,39 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 ### Twig components and breadcrumbs
 
-- Pass translation **keys** as `label` and set `label_domain` when not `messages`.
-- Pass **plain text** (hospital names, pre-resolved scope labels) with `translatable: false`, or rely on `Breadcrumbs` auto-detection (non-key strings without `.` prefix).
+- Breadcrumb labels are either a translatable object or plain text (#1141). Pass a translation key with Symfony's `t()` function and its domain: `{ label: t('title.state.list', {}, 'allocation'), path: … }`. Pass names and other text that is not a key (hospital names, dates, an already translated heading) as a plain string: `{ label: hospital.name }`. The component translates `t()` labels with their own parameters and domain and prints strings as they are; it never guesses whether a string is a key. In PHP, use `new TranslatableMessage('key', [], 'domain')`.
 - Accordion section titles in templates: translate in Twig with an explicit domain rather than relying on the form’s `translation_domain`.
+
+### Numbers
+
+Numbers shown to people follow the reader's locale: DE `1.234` / `15,9%`, EN `1,234` / `15.9%` (#1242, #1608, #2003).
+Only the separators change; digits and rounding stay the same.
+
+- **Twig:** `value|format_number({fraction_digit: 1, rounding_mode: 'halfup'})`. Without `rounding_mode: 'halfup'`,
+  `NumberFormatter` rounds half-even and `2,45` would become `2,4`. Use `max_fraction_digit` only where trailing zeros
+  are dropped on purpose.
+- **PHP** (pre-built texts, labels in view models): `App\Shared\Application\Locale\LocaleNumberFormat::decimal()` /
+  `::percent()` with the locale of the request or translator.
+- `format_number` prints a value that rounds to zero from below as `-0,0`. For signed differences, round first:
+  `(delta|round(1) + 0)|format_number(…)`; `LocaleNumberFormat` handles this itself.
+- `format_number(null)` raises a deprecation; guard nullable values (`x is null ? '—' : …` or `(x ?? 0)`).
+- Do not use `number_format(…, ',', '.')` for text people read. Machine-readable values (data attributes, chart
+  data, CSV exports) keep a fixed format such as `number_format(x, 6, '.', '')`.
+
+### Request locale
+
+`LocaleResolver` picks the locale of a request in this order (`LocaleResolverTest`):
+
+1. the locale stored in the signed-in user's account (`User::$locale`, set in the account settings or by the language
+   switch while signed in),
+2. the `APP_LOCALE` cookie (written by the language switch, for guests and signed-in users),
+3. `Accept-Language` (German for any `de*` tag), otherwise English.
+
+`LocaleRequestSubscriber` applies it in two steps: before Symfony's locale listeners it resolves the cookie and
+`Accept-Language`; right after the firewall, which loads the signed-in user from the session, it applies the stored
+account locale and switches the translator with it (#2443). So the account locale also holds on a new browser without
+the cookie. Code without a request (e-mails, notifications, the feedback reply) uses the account locale directly
+(`LocaleResolver::resolveForUser()` or `User::getLocale()`).
 
 ### Do not translate (domain terms)
 
@@ -123,7 +153,7 @@ Use this table when adding a new key. When in doubt, prefer the **feature domain
 | Feedback widget | `feedback` | `feedback.*` |
 | Monthly submission reminders | `engagement` | `monthly_reminder.*`, `engagement.*` |
 | Custom admin dashboard (non–EasyAdmin) | `admin` | `kpi.*`, `admin.*` |
-| Cookies, locale switcher, global nav links | `shared` | `cookie.*`, `locale.*`, `link.*`, `menu.*` |
+| Cookies, locale switcher, global nav links, shared email layout | `shared` | `cookie.*`, `locale.*`, `link.*`, `menu.*`, `email.*` |
 | Validation messages (Symfony Validator) | `validators` | constraint messages |
 | HTTP error pages | `errors` | `error.*` |
 | Authentication / security errors | `security` | Symfony Security catalogue |
@@ -142,7 +172,7 @@ Use this table when adding a new key. When in doubt, prefer the **feature domain
 | Hospital edit enums (tier, location, size) | `allocation` | — | `choice_translation_domain => 'allocation'` |
 | Hospital edit relations (state, dispatch area) | — | — | Entity names: `choice_translation_domain => false` |
 | Allocation list filter drawer | `messages` / `statistics` | — | Entity option **values** rendered as `{{ entity.name }}` in Twig, not via form translator |
-| Breadcrumbs | auto or explicit `label_domain` | — | Keys like `title.blog` → `content`; plain hospital names → `translatable: false` |
+| Breadcrumbs | domain inside `t()` | — | `{ label: t('title.blog', {}, 'content') }`; plain hospital names as plain strings |
 
 ### Prefix → domain quick reference
 
@@ -172,6 +202,25 @@ When a prefix could belong to two domains, choose the domain of the **controller
 6. German texts name the people who administer the platform with the gender colon: "Administrator:in",
    "ein:e Administrator:in", "Administrator:innen". Do not write "die Administration" for them; that word is
    only the name of the area (for example the notification category). Other roles are not gendered yet.
+7. German texts name the owner of a hospital (the hospital's `owner`) neutrally (#1764): in running text
+   "die verantwortliche Person", adapted grammatically ("die verantwortliche
+   Person des Krankenhauses", "der bisherigen verantwortlichen Person"); in short labels, badges and filter
+   names "Verantwortlich" ("Alle Verantwortlichen" for the plural). The ownership itself is "die Verantwortung für
+   das Krankenhaus" ("Verantwortung übertragen", #2182). Do not write "Inhaber", "Eigentümer", "Eigentümerschaft",
+   "Besitzer" or their gendered pairs for this role. In texts about hospitals and their access, do not
+   use "verantwortlich" for other roles or tasks, so the badge stays unambiguous; write "zuständig" instead
+   ("Zuständig für die Datenlieferung", #2184). The research area keeps its own "verantwortliche Personen" of a project.
+8. German texts address the reader formally with "Sie", "Ihr", "Ihnen", in the public pages as well as in
+   the admin area: "Wählen Sie eine Rangliste", "Ihr Profil", "Bitte versuchen Sie es erneut." Never use "du",
+   "dich", "dein…" or informal imperatives such as "Wähle" or "Prüfe". Short instructions may use the
+   infinitive instead ("Bitte erneut versuchen."). `make lint-trans-address` (part of `make lint`) fails on
+   informal pronouns in `*.de.xlf`; informal imperatives without a pronoun are not detected, so check them
+   in review.
+9. German texts say "Krankenhaus" / "Krankenhäuser", as the main navigation does ("Meine Krankenhäuser"), also in
+   compounds ("Zielkrankenhaus", "Krankenhauszuordnung", "Krankenhausleitung", "krankenhausweit"), in the admin area
+   and in the data preparation tool (#1991, #2183). Do not write "Klinik" / "Kliniken" for a hospital. Exceptions: the
+   research area keeps "Kliniken" on purpose, and names and imported data stay as they are ("Klinikum Musterstadt",
+   IVENA catalogue texts, column names of exports). "klinisch" is a different word and stays.
 
 ## Usage examples
 

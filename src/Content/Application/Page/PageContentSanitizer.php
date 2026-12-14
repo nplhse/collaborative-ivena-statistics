@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Content\Application\Page;
 
+use App\Content\Application\Media\MediaFigureAttachmentUnwrapper;
 use App\Content\Domain\Enum\PageContentBlockType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
@@ -14,6 +15,7 @@ final readonly class PageContentSanitizer
     public function __construct(
         #[Autowire(service: 'html_sanitizer.sanitizer.page_richtext')]
         private HtmlSanitizerInterface $pageRichtextSanitizer,
+        private MediaFigureAttachmentUnwrapper $mediaFigureAttachmentUnwrapper,
     ) {
     }
 
@@ -59,7 +61,7 @@ final readonly class PageContentSanitizer
     {
         $data = is_array($block['data'] ?? null) ? $block['data'] : [];
         $html = (string) ($data[$field] ?? '');
-        $data[$field] = $this->pageRichtextSanitizer->sanitize($html);
+        $data[$field] = $this->sanitizeHtml($html);
         $block['data'] = $data;
 
         return $block;
@@ -82,7 +84,7 @@ final readonly class PageContentSanitizer
             }
 
             $html = (string) ($item['html'] ?? '');
-            $item['html'] = $this->pageRichtextSanitizer->sanitize($html);
+            $item['html'] = $this->sanitizeHtml($html);
             $sanitizedItems[] = $item;
         }
 
@@ -90,5 +92,10 @@ final readonly class PageContentSanitizer
         $block['data'] = $data;
 
         return $block;
+    }
+
+    private function sanitizeHtml(string $html): string
+    {
+        return $this->pageRichtextSanitizer->sanitize($this->mediaFigureAttachmentUnwrapper->unwrap($html));
     }
 }

@@ -64,11 +64,37 @@ final class ValidateReferenceCatalogCommandTest extends KernelTestCase
         self::assertStringContainsString('states[0].name', $display);
     }
 
+    public function testReadsCatalogJsonInTheReferenceDirectoryByDefault(): void
+    {
+        $tester = $this->tester();
+        $this->file = $this->defaultPackagePath();
+        $this->writePackage(ReferenceCatalogPackageData::complete());
+
+        $exitCode = $tester->execute([]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString($this->file.'isavalid', (string) preg_replace('/\s+/', '', $tester->getDisplay()));
+    }
+
     public function testMissingFileFails(): void
     {
         $exitCode = $this->tester()->execute(['--source' => $this->file]);
 
         self::assertSame(Command::FAILURE, $exitCode);
+    }
+
+    /**
+     * The default package path (#2267): catalog.json in app.backup.reference_dir.
+     */
+    private function defaultPackagePath(): string
+    {
+        $referenceDir = self::getContainer()->getParameter('app.backup.reference_dir');
+        self::assertIsString($referenceDir);
+        if (!is_dir($referenceDir)) {
+            mkdir($referenceDir, 0o777, true);
+        }
+
+        return $referenceDir.'/catalog.json';
     }
 
     private function tester(): CommandTester

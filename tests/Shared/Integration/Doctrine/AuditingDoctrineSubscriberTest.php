@@ -39,7 +39,7 @@ final class AuditingDoctrineSubscriberTest extends KernelTestCase
 
     public function testPersistAuditedStateCreatesCreateAuditEntry(): void
     {
-        $user = UserFactory::createOne(['username' => 'audit-state-'.bin2hex(random_bytes(6))]);
+        $user = UserFactory::createOne(['username' => 'audit-state']);
         $this->loginAs($user);
 
         $before = $this->countAuditEntries(State::class, 'create');
@@ -61,7 +61,7 @@ final class AuditingDoctrineSubscriberTest extends KernelTestCase
 
     public function testBeginIntentBeforeFlushAddsMetadataToAuditEntry(): void
     {
-        $user = UserFactory::createOne(['username' => 'audit-intent-'.bin2hex(random_bytes(6))]);
+        $user = UserFactory::createOne(['username' => 'audit-intent']);
         $this->loginAs($user);
 
         $this->auditContext->beginIntent('test.intent.example', ['foo' => 'bar']);
@@ -86,7 +86,7 @@ final class AuditingDoctrineSubscriberTest extends KernelTestCase
     {
         $before = $this->countAuditEntries(User::class, 'create');
 
-        UserFactory::createOne(['username' => 'audit-user-pw-'.bin2hex(random_bytes(6))]);
+        UserFactory::createOne(['username' => 'audit-user-pw']);
 
         self::assertSame($before + 1, $this->countAuditEntries(User::class, 'create'));
 
@@ -98,19 +98,15 @@ final class AuditingDoctrineSubscriberTest extends KernelTestCase
 
     public function testUserPasswordChangeMasksValuesInAuditUpdate(): void
     {
-        $proxy = UserFactory::createOne(['username' => 'audit-user-upd-'.bin2hex(random_bytes(6))]);
+        $proxy = UserFactory::createOne(['username' => 'audit-user-upd']);
         $this->loginAs($proxy);
-
-        $user = $this->em->getRepository(User::class)->find($proxy->getId());
-        self::assertInstanceOf(User::class, $user);
-
-        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
-        $user->setPassword($hasher->hashPassword($user, 'new-secret-password'));
-
+        $user = $this->managedUser($proxy);
+        $user->setPassword(self::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, 'new-secret-password'));
         $before = $this->countAuditEntries(User::class, 'update');
-        $this->em->flush();
-        self::assertSame($before + 1, $this->countAuditEntries(User::class, 'update'));
 
+        $this->em->flush();
+
+        self::assertSame($before + 1, $this->countAuditEntries(User::class, 'update'));
         $entry = $this->findLatestAudit(User::class, 'update');
         self::assertNotNull($entry);
         self::assertArrayHasKey('password', $entry->getChanges());
@@ -120,7 +116,7 @@ final class AuditingDoctrineSubscriberTest extends KernelTestCase
 
     public function testUpdateAuditedEntityCreatesUpdateAuditEntry(): void
     {
-        $user = UserFactory::createOne(['username' => 'audit-state-upd-'.bin2hex(random_bytes(6))]);
+        $user = UserFactory::createOne(['username' => 'audit-state-upd']);
         $this->loginAs($user);
 
         $state = new State();
@@ -141,7 +137,7 @@ final class AuditingDoctrineSubscriberTest extends KernelTestCase
 
     public function testDeleteAuditedEntityCreatesDeleteAuditEntry(): void
     {
-        $user = UserFactory::createOne(['username' => 'audit-state-del-'.bin2hex(random_bytes(6))]);
+        $user = UserFactory::createOne(['username' => 'audit-state-del']);
         $this->loginAs($user);
 
         $state = new State();
@@ -164,7 +160,7 @@ final class AuditingDoctrineSubscriberTest extends KernelTestCase
 
     public function testEntryCarriesCorrelationAndDerivedColumns(): void
     {
-        $user = UserFactory::createOne(['username' => 'audit-corr-'.bin2hex(random_bytes(6))]);
+        $user = UserFactory::createOne(['username' => 'audit-corr']);
         $this->loginAs($user);
 
         $sessionRef = '0193a4b2-6f1e-4c55-9d3e-2a1b0c9d8e7f';
@@ -196,7 +192,7 @@ final class AuditingDoctrineSubscriberTest extends KernelTestCase
 
     public function testEntryWithoutSessionHasNoSessionRef(): void
     {
-        $user = UserFactory::createOne(['username' => 'audit-nosession-'.bin2hex(random_bytes(6))]);
+        $user = UserFactory::createOne(['username' => 'audit-nosession']);
         $this->loginAs($user);
 
         $state = new State();
@@ -230,13 +226,21 @@ final class AuditingDoctrineSubscriberTest extends KernelTestCase
 
     private function loginAs(object $user): void
     {
-        $id = $user->getId();
+        $user = $this->managedUser($user);
+
+        $tokenStorage = self::getContainer()->get('security.token_storage');
+        $tokenStorage->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+    }
+
+    /** The entity managed by the test's entity manager behind a Foundry proxy. */
+    private function managedUser(object $proxy): User
+    {
+        $id = $proxy->getId();
         self::assertNotNull($id);
         $user = $this->em->getRepository(User::class)->find($id);
         self::assertInstanceOf(User::class, $user);
 
-        $tokenStorage = self::getContainer()->get('security.token_storage');
-        $tokenStorage->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+        return $user;
     }
 
     private function countAuditEntries(string $entityClass, string $action): int

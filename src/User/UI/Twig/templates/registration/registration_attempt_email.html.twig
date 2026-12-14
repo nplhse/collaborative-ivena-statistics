@@ -1,0 +1,26 @@
+{#- Sent instead of a second account when someone registers with an address that already has one (#1991 layout).
+    It cannot be switched off. -#}
+{% extends '@Shared/email/_layout.html.twig' %}
+{% import '@Shared/email/_macros.html.twig' as email_ui %}
+
+{% set emailTone = 'warning' %}
+{% set greetingName = username %}
+{% set emailFooter = {text: 'email.footer.reason.registration_attempt'|trans({app: app_title}, 'user'), settingsUrl: null} %}
+
+{% block title %}{{ 'email.registration_attempt.title'|trans({}, 'user') }}{% endblock %}
+
+{% block heading %}{{ 'email.registration_attempt.heading'|trans({}, 'user') }}{% endblock %}
+
+{% block preheader %}{{ 'email.registration_attempt.preheader'|trans({}, 'user') }}{% endblock %}
+
+{% block body %}
+    <p style="margin:0;">{{ 'email.registration_attempt.intro'|trans({app: app_title}, 'user') }}</p>
+    {{ email_ui.highlight('email.registration_attempt.username_label'|trans({}, 'user'), username) }}
+    <p style="margin:16px 0 0;">{{ 'email.registration_attempt.existing_account'|trans({}, 'user') }}</p>
+    <p style="margin:16px 0 0;">{{ 'email.registration_attempt.not_you'|trans({}, 'user') }}</p>
+{% endblock %}
+
+{% block action %}
+    {{ email_ui.button(passwordResetUrl, 'email.registration_attempt.cta'|trans({}, 'user')) }}
+    {{ email_ui.secondary_link(loginUrl, 'email.registration_attempt.login'|trans({}, 'user')) }}
+{% endblock %}

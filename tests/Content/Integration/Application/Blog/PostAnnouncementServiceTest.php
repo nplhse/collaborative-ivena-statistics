@@ -12,6 +12,8 @@ use App\Content\Infrastructure\Factory\PostFactory;
 use App\Content\Infrastructure\Notification\PostAnnouncementNotification;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -62,7 +64,7 @@ final class PostAnnouncementServiceTest extends KernelTestCase
             'preference_key' => PostAnnouncementNotification::TYPE,
             'channel' => 'email',
             'enabled' => false,
-        ], ['enabled' => \Doctrine\DBAL\ParameterType::BOOLEAN]);
+        ], ['enabled' => ParameterType::BOOLEAN]);
 
         $this->service()->announce($post);
 
@@ -71,37 +73,64 @@ final class PostAnnouncementServiceTest extends KernelTestCase
         self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM notification WHERE type = ? AND recipient_id = ? AND in_app_visible = true', [PostAnnouncementNotification::TYPE, $withoutEmail->getId()]));
     }
 
-    public function testAPostIsAnnouncedOnlyOnce(): void
+    public function testASecondAnnouncementIsRefused(): void
     {
         $post = $this->publishedPost();
         $this->service()->announce($post);
-        $count = \count($this->recipientIds());
+
+        $this->expectException(PostCannotBeAnnouncedException::class);
+
+        $this->service()->announce($post);
+    }
+
+    /**
+     * @return iterable<string, array{PostStatus, string}>
+     */
+    public static function postsThatAreNotVisible(): iterable
+    {
+        yield 'draft' => [PostStatus::DRAFT, '2026-11-20 09:00:00'];
+        yield 'published in the future' => [PostStatus::PUBLISHED, '2026-11-23 09:00:00'];
+    }
+
+    #[DataProvider('postsThatAreNotVisible')]
+    public function testAPostThatIsNotVisibleCannotBeAnnounced(PostStatus $status, string $publishedAt): void
+    {
+        $post = PostFactory::createOne(['status' => $status, 'publishedAt' => new \DateTimeImmutable($publishedAt)]);
+
+        $this->expectException(PostCannotBeAnnouncedException::class);
+
+        $this->service()->announce($post);
+    }
+
+    public function testARefusedAnnouncementSendsNothing(): void
+    {
+        $post = PostFactory::createOne(['status' => PostStatus::DRAFT, 'publishedAt' => new \DateTimeImmutable('2026-11-20 09:00:00')]);
+        UserFactory::createOne();
 
         try {
             $this->service()->announce($post);
-            self::fail('A second announcement must be refused.');
+            self::fail('A draft must not be announced.');
         } catch (PostCannotBeAnnouncedException) {
         }
 
-        self::assertCount($count, $this->recipientIds());
+        self::assertNull($post->getAnnouncedAt());
+        self::assertSame([], $this->recipientIds());
     }
 
-    public function testDraftsAndFuturePostsCannotBeAnnounced(): void
+    public function testARefusedSecondAnnouncementSendsNoMoreNotifications(): void
     {
-        foreach ([
-            PostFactory::createOne(['status' => PostStatus::DRAFT, 'publishedAt' => new \DateTimeImmutable('2026-11-20 09:00:00')]),
-            PostFactory::createOne(['status' => PostStatus::PUBLISHED, 'publishedAt' => new \DateTimeImmutable('2026-11-23 09:00:00')]),
-        ] as $post) {
-            try {
-                $this->service()->announce($post);
-                self::fail('Only a visible published post can be announced.');
-            } catch (PostCannotBeAnnouncedException) {
-            }
+        UserFactory::createOne();
+        $post = $this->publishedPost();
+        $this->service()->announce($post);
+        $recipients = $this->recipientIds();
 
-            self::assertNull($post->getAnnouncedAt());
+        try {
+            $this->service()->announce($post);
+            self::fail('A post must be announced only once.');
+        } catch (PostCannotBeAnnouncedException) {
         }
 
-        self::assertSame([], $this->recipientIds());
+        self::assertSame($recipients, $this->recipientIds());
     }
 
     private function publishedPost(): Post

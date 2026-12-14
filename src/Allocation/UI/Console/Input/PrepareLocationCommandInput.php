@@ -36,18 +36,15 @@ final class PrepareLocationCommandInput
     #[Option(description: 'Longitude of a manual pin (skips geocoding)', name: 'lng')]
     public ?string $longitude = null;
 
-    #[Option(description: 'Copy coordinates and isochrones of an existing hospital (Doctrine ID)', name: 'from-hospital-id')]
+    #[Option(description: 'Copy coordinates and isochrones of an existing hospital (ID)', name: 'from-hospital')]
     #[Assert\Positive]
     public ?int $hospitalId = null;
 
-    #[Option(description: 'Preview without calling OpenRouteService (default)', name: 'dry-run')]
-    public bool $dryRun = false;
-
-    #[Option(description: 'Call OpenRouteService if needed and store the location', name: 'apply')]
+    #[Option(description: 'Call OpenRouteService if needed and store the location; without it the command only previews', name: 'apply')]
     public bool $apply = false;
 
-    #[Option(description: 'Replace an existing prepared location with the same slug', name: 'force')]
-    public bool $force = false;
+    #[Option(description: 'Replace an existing prepared location with the same slug', name: 'overwrite')]
+    public bool $overwrite = false;
 
     #[Option(description: 'Pause between OpenRouteService requests in milliseconds (default: 3500)', name: 'delay-ms')]
     public int $delayMs = 3500;

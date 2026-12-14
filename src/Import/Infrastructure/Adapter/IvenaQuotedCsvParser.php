@@ -28,17 +28,20 @@ final class IvenaQuotedCsvParser
             return [null];
         }
 
-        $startsQuoted = str_starts_with($line, $enclosure);
-
-        if ($startsQuoted) {
-            $lenient = $this->parseLenientQuoted($line, $delimiter, $enclosure);
-            if (null !== $lenient && (null === $expectedColumnCount || \count($lenient) === $expectedColumnCount)) {
-                return $lenient;
-            }
+        $lenient = $this->parseLenientQuoted($line, $delimiter, $enclosure);
+        if (null !== $lenient && null !== $expectedColumnCount && \count($lenient) === $expectedColumnCount) {
+            return $lenient;
         }
 
         /** @var list<string|null> $rfc */
         $rfc = str_getcsv($line, $delimiter, $enclosure, $escape);
+
+        // Without an expected column count (the header line, read before the count is known) the quoted-field split
+        // only fits a line that quotes every cell: it must end with the enclosure and must not lose columns against the
+        // RFC parse, so a mixed line such as `"A";"B";C;` or `"A";B;C` keeps its columns (#2034).
+        if (null !== $lenient && null === $expectedColumnCount && str_ends_with($line, $enclosure) && \count($lenient) >= \count($rfc)) {
+            return $lenient;
+        }
 
         return $this->stringify($rfc);
     }

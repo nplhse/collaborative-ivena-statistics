@@ -9,11 +9,9 @@ final readonly class ClosureProfileCoursePoint
     public function __construct(
         public int $offset,
         public int $eventCount,
-        public ?float $observedMedian,
         public ?float $observedQ1,
         public ?float $observedQ3,
         public ?float $observedMean,
-        public ?float $expectedMedian,
         public ?float $expectedMean,
         public float $reliableShare,
         public bool $influenced,

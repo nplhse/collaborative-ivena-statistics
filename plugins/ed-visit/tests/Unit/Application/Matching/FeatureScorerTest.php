@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
 use App\Encounter\Domain\Enum\Sex;
-use App\Tests\Encounter\Unit\Application\Matching\MatchingTestData;
 use Cois\Plugin\EdVisit\Application\Matching\FeatureScorer;
 use Cois\Plugin\EdVisit\Application\Matching\MatchWeights;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
@@ -97,6 +96,24 @@ final class FeatureScorerTest extends TestCase
     public function testAgePoints(int $visitAge, int $expected): void
     {
         self::assertSame($expected, new FeatureScorer()->score(self::allocation(1, age: 70), self::visit(1, age: $visitAge), 0)['age']);
+    }
+
+    /**
+     * IVENA records at most 99, the ED visit keeps older ages (#1981): they compare as 99.
+     *
+     * @return iterable<string, array{int, int, int}>
+     */
+    public static function agesAbove99(): iterable
+    {
+        yield '103 against IVENA 99' => [99, 103, 2];
+        yield '130 against IVENA 99' => [99, 130, 2];
+        yield '100 against IVENA 98' => [98, 100, 1];
+    }
+
+    #[DataProvider('agesAbove99')]
+    public function testAgesAbove99CompareAs99(int $allocationAge, int $visitAge, int $expected): void
+    {
+        self::assertSame($expected, new FeatureScorer()->score(self::allocation(1, age: $allocationAge), self::visit(1, age: $visitAge), 0)['age']);
     }
 
     /**

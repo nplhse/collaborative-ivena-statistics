@@ -11,7 +11,6 @@ use App\Storage\Application\Contract\FileArchiverInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Process\Process;
 
 /**
  * Packs one file component with the system tar (ADR 038, "Files").
@@ -30,14 +29,15 @@ final readonly class TarFileArchiver implements FileArchiverInterface
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
+        #[Autowire(param: 'app.backup.tool_timeout')]
+        private int $toolTimeout = BackupProcess::DEFAULT_TIMEOUT,
     ) {
     }
 
     #[\Override]
     public function preflight(): void
     {
-        $process = new Process(['tar', '--version'], $this->projectDir);
-        $process->run();
+        $process = BackupProcess::run(BackupProcess::create(['tar', '--version'], $this->projectDir, BackupProcess::SHORT_TIMEOUT), 'tar --version');
         if (!$process->isSuccessful()) {
             throw new BackupFailed('tar could not be run.', 'Install tar (GNU tar or bsdtar) on PATH.');
         }
@@ -66,9 +66,7 @@ final readonly class TarFileArchiver implements FileArchiverInterface
 
         try {
             // COPYFILE_DISABLE keeps bsdtar on macOS from adding "._" metadata entries that are not in the list.
-            $process = new Process(['tar', '-czf', $archiveFile, '-C', $root, '-T', $listFile], $this->projectDir, ['COPYFILE_DISABLE' => '1']);
-            $process->setTimeout(null);
-            $process->run();
+            $process = BackupProcess::run(BackupProcess::create(['tar', '-czf', $archiveFile, '-C', $root, '-T', $listFile], $this->projectDir, $this->toolTimeout, ['COPYFILE_DISABLE' => '1']), 'tar');
             if (!$process->isSuccessful()) {
                 throw new BackupFailed(sprintf('tar failed for %s with exit code %d: %s', $source->component->value, (int) $process->getExitCode(), mb_substr(trim($process->getErrorOutput()), 0, 500)), 'Check the permissions of the directory and that no process changes its files during the backup.');
             }

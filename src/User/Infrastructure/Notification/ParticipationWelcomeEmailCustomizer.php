@@ -48,7 +48,7 @@ final readonly class ParticipationWelcomeEmailCustomizer implements Notification
         $content->subject = $this->translator->trans('email.welcome.title', ['app' => $this->mailConfig->appName], 'user', $content->locale);
         $content->htmlTemplate = '@User/participation/welcome_email.html.twig';
         $content->context = [
-            'greetingName' => $recipient->getUserIdentifier(),
+            ...$content->context,
             'dashboardUrl' => $this->urlGenerator->generate('app_default', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'nextSteps' => $nextSteps,
         ];

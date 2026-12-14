@@ -19,7 +19,6 @@ final class AdminMenuTranslationTest extends WebTestCase
         'Back to frontend',
         'Management',
         'Hospital Access',
-        'Onboarding steps',
         'Allocations',
         'Assignments',
         'Dispatch Areas',
@@ -32,52 +31,60 @@ final class AdminMenuTranslationTest extends WebTestCase
         'Import batch items',
         'Explorer views',
         'Cookie consents',
+        'Configuration',
         'Failed messages',
-        'Monthly reminders',
+        'Import reminders',
+    ];
+
+    private const array GERMAN_LABELS = [
+        'Zurück zur Anwendung',
+        'Verwaltung',
+        'Zugriffsberechtigungen',
+        'Zuweisungen',
+        'Zuweisungstypen',
+        'Leitstellenbereiche',
+        'MANV-Fälle',
+        'Fachrichtungen',
+        'Abgelehnte Importzeilen',
+        'Stapelläufe',
+        'Stapelpositionen',
+        'Explorer-Ansichten',
+        'Inhalte',
+        'Fehlgeschlagene Nachrichten',
+        'Erinnerungen an Datenimport',
+        'Überwachung',
+        'Konfiguration',
     ];
 
     public function testMenuIsGermanForAGermanAdmin(): void
     {
         $menu = $this->menuText('de');
 
-        foreach ([
-            'Zurück zur Anwendung',
-            'Verwaltung',
-            'Zugriffsberechtigungen',
-            'Zuweisungen',
-            'Zuweisungstypen',
-            'Leitstellenbereiche',
-            'MANV-Fälle',
-            'Fachrichtungen',
-            'Abgelehnte Importzeilen',
-            'Stapelläufe',
-            'Stapelpositionen',
-            'Explorer-Ansichten',
-            'Inhalte',
-            'Fehlgeschlagene Nachrichten',
-            'Monatliche Erinnerungen',
-        ] as $label) {
-            self::assertStringContainsString($label, $menu);
-        }
-
-        foreach (self::ENGLISH_ONLY_LABELS as $label) {
-            self::assertStringNotContainsString($label, $menu);
-        }
+        self::assertSame(
+            [self::GERMAN_LABELS, []],
+            [$this->labelsIn($menu, self::GERMAN_LABELS), $this->labelsIn($menu, self::ENGLISH_ONLY_LABELS)],
+        );
     }
 
     public function testMenuStaysEnglishForAnEnglishAdmin(): void
     {
-        $menu = $this->menuText('en');
+        self::assertSame(self::ENGLISH_ONLY_LABELS, $this->labelsIn($this->menuText('en'), self::ENGLISH_ONLY_LABELS));
+    }
 
-        foreach (self::ENGLISH_ONLY_LABELS as $label) {
-            self::assertStringContainsString($label, $menu);
-        }
+    /**
+     * @param list<string> $labels
+     *
+     * @return list<string>
+     */
+    private function labelsIn(string $menu, array $labels): array
+    {
+        return array_values(array_filter($labels, static fn (string $label): bool => str_contains($menu, $label)));
     }
 
     private function menuText(string $locale): string
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => $locale]));
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'menu-admin', 'locale' => $locale]));
 
         $crawler = $client->request(Request::METHOD_GET, '/admin');
         self::assertResponseIsSuccessful();

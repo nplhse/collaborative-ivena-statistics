@@ -1,0 +1,74 @@
+{#
+    In-page section navigation (#954): tabs or a grouped list from `breakpoint` upward, below it a dropdown that names
+    the active entry. Both are rendered; only the visible one carries the test ids.
+#}
+{% macro link_attrs(item) %}{% for name, value in item.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}{% endmacro %}
+{% macro badge(item, withTestId) %}{% if item.badge is defined and item.badge is not null %}<span class="badge rounded-pill analytics-library-tab-count ms-1"{% if withTestId and item.badgeTestId is defined %} data-testid="{{ item.badgeTestId }}"{% endif %}>{{ item.badge }}</span>{% endif %}{% endmacro %}
+{% set collapses = this.collapses %}
+{% set bp = this.breakpoint %}
+<nav{{ attributes.defaults({class: 'section-nav'}) }} aria-label="{{ label }}"{% if testId %} data-testid="{{ testId }}"{% endif %}>
+    <div class="{{ collapses ? 'd-none d-' ~ bp ~ '-block' }}">
+        {% if variant == 'list' %}
+            {% if card %}<div class="card mb-0"><div class="card-body">{% endif %}
+            {% for group in this.groups %}
+                {% if group.title %}
+                    <div class="subheader mb-2{{ loop.first ? '' : ' mt-4' }}">{{ group.title }}</div>
+                {% endif %}
+                <div class="list-group list-group-transparent{{ loop.last ? '' : ' mb-2' }}">
+                    {% for item in group.items %}
+                        <a class="list-group-item list-group-item-action d-flex align-items-center{{ item.active|default(false) ? ' active' }}"
+                           href="{{ item.url }}"
+                           {% if item.active|default(false) %}aria-current="page"{% endif %}
+                           {% if item.testId is defined %}data-testid="{{ item.testId }}"{% endif %}{{ _self.link_attrs(item) }}>
+                            {{ item.label }}{{ _self.badge(item, true) }}
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            {% if card %}</div></div>{% endif %}
+        {% else %}
+            <ul class="nav nav-tabs{{ navClass ? ' ' ~ navClass }}">
+                {% for item in items %}
+                    <li class="nav-item">
+                        <a class="nav-link{{ item.active|default(false) ? ' active' }}"
+                           href="{{ item.url }}"
+                           {% if item.active|default(false) %}aria-current="page"{% endif %}
+                           {% if item.testId is defined %}data-testid="{{ item.testId }}"{% endif %}{{ _self.link_attrs(item) }}>
+                            {{ item.label }}{{ _self.badge(item, true) }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+
+    {% if collapses %}
+        {% set active = this.activeItem %}
+        <div class="dropdown d-{{ bp }}-none section-nav__dropdown">
+            {% if caption %}<div class="subheader mb-2" aria-hidden="true">{{ caption }}</div>{% endif %}
+            <button type="button"
+                    class="btn w-100 dropdown-toggle section-nav__toggle"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                <span class="visually-hidden">{{ label }}: </span>
+                <span class="section-nav__current">{{ active ? active.label : label }}{% if active %}{{ _self.badge(active, false) }}{% endif %}</span>
+            </button>
+            <div class="dropdown-menu w-100 section-nav__menu">
+                {% set menuGroups = this.groups %}
+                {% for group in menuGroups %}
+                    {% if group.title and menuGroups|length > 1 and not (loop.first and group.title == caption) %}
+                        {% if not loop.first %}<div class="dropdown-divider"></div>{% endif %}
+                        <h6 class="dropdown-header">{{ group.title }}</h6>
+                    {% endif %}
+                    {% for item in group.items %}
+                        <a class="dropdown-item{{ item.active|default(false) ? ' active' }}"
+                           href="{{ item.url }}"
+                           {% if item.active|default(false) %}aria-current="page"{% endif %}{{ _self.link_attrs(item) }}>
+                            {{ item.label }}{{ _self.badge(item, false) }}
+                        </a>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</nav>

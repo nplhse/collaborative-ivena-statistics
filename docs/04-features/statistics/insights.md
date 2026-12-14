@@ -51,7 +51,7 @@ Tagged providers implement `InsightDimensionProviderInterface` (`#[Autoconfigure
 
 `InsightSubject` carries dimension, id, label, optional code/publicId, and an `InsightPopulationFilter` (`column` + id list, whitelist in `ALLOWED_COLUMNS`). Metrics and slice queries accept `array|InsightPopulationFilter` and emit `column IN (:ids)` plus baseline `(column IS NULL OR column NOT IN (:ids))`.
 
-`IndicationInsightEngine` can disable tautological insight ids per provider (infection dimension disables `infectious`). Drawer/overlay filters stay unused; all rankings and detail numbers use the same scope/period resolution as the rest of Statistics.
+`IndicationInsightEngine` can disable tautological insight ids per provider (infection dimension disables `infectious`). Every Insights page reads the filter drawer (#1041); a page about one value does not offer the drawer field of its own dimension. Rankings and detail numbers use the same scope, period and drawer resolution as the rest of Statistics ([statistics-filter-and-scope.md](statistics-filter-and-scope.md#age-group-filter)).
 
 Hospital-scope detail pages embed the isochrone origin map below Age groups. The widget receives `dimension` + `id`, colours travel-time rings by the subject population, and offers the Case Flow origin choropleth as an off-by-default layer. See [isochrone-origin-heatmap.md](isochrone-origin-heatmap.md).
 

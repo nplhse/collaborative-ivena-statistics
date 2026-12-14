@@ -34,13 +34,14 @@ final readonly class TopIndicationGroupsQuery
             $scopeCriteria->hospitalIds,
             $limit,
             $scopeCriteria->dispatchAreaId,
+            $context->drawerFilter,
         );
 
         $total = $this->timeSeriesQuery->countCreatedInPeriod(
             $bounds->from,
             $bounds->toExclusive,
             $scopeCriteria->hospitalIds,
-            null,
+            $context->drawerFilter,
             $scopeCriteria->dispatchAreaId,
         );
 

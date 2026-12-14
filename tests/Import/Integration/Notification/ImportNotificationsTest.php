@@ -24,6 +24,8 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -32,29 +34,30 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  */
 final class ImportNotificationsTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     private ImportRunLifecycle $lifecycle;
     private Connection $connection;
 
     protected function setUp(): void
     {
+        self::mockTime('2026-03-15 10:00:00');
         self::bootKernel();
         $this->lifecycle = self::getContainer()->get(ImportRunLifecycle::class);
         $this->connection = self::getContainer()->get(Connection::class);
     }
 
-    public function testUploadNotifiesCreatorAndOwnerAndRecordsTheFirstImportOnce(): void
+    public function testUploadNotifiesCreatorAndOwnerAndRecordsTheFirstImport(): void
     {
         $creator = UserFactory::createOne();
         $owner = UserFactory::createOne();
         $importId = $this->createImport($creator, $owner, 'Januar');
-
         $run = $this->lifecycle->register($importId, ImportRunTrigger::Upload, $creator->getId());
+
         $this->finish($importId, $run, new ImportRunOutcome(ImportRunStatus::Partial, 1200, 1180, 20));
 
-        $creatorTypes = $this->types($creator);
-        self::assertSame(['import.completed', 'user.first_import'], $creatorTypes);
+        self::assertSame(['import.completed', 'user.first_import'], $this->types($creator));
         self::assertSame(['import.completed'], $this->types($owner));
-
         $row = $this->connection->fetchAssociative("SELECT * FROM notification WHERE recipient_id = ? AND type = 'import.completed'", [$creator->getId()]);
         self::assertIsArray($row);
         self::assertSame(
@@ -65,11 +68,19 @@ final class ImportNotificationsTest extends DatabaseKernelTestCase
         self::assertSame('app_import_show', $row['action_route']);
         self::assertSame(['id' => $importId], json_decode((string) $row['action_parameters'], true));
         self::assertNotNull($row['toast_pending_until']);
+    }
 
+    public function testSecondRunNotifiesAgainButRecordsTheFirstImportOnce(): void
+    {
+        $creator = UserFactory::createOne();
+        $importId = $this->createImport($creator, UserFactory::createOne(), 'Januar');
+        $first = $this->lifecycle->register($importId, ImportRunTrigger::Upload, $creator->getId());
+        $this->finish($importId, $first, new ImportRunOutcome(ImportRunStatus::Partial, 1200, 1180, 20));
         $second = $this->lifecycle->register($importId, ImportRunTrigger::Upload, $creator->getId());
+
         $this->finish($importId, $second, new ImportRunOutcome(ImportRunStatus::Completed, 10, 10, 0));
 
-        self::assertSame(['import.completed', 'import.completed', 'user.first_import'], $this->types($creator), 'a second run notifies again, the milestone does not');
+        self::assertSame(['import.completed', 'import.completed', 'user.first_import'], $this->types($creator));
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM user_import_milestone WHERE user_id = ?', [$creator->getId()]));
     }
 
@@ -77,8 +88,8 @@ final class ImportNotificationsTest extends DatabaseKernelTestCase
     {
         $creator = UserFactory::createOne();
         $importId = $this->createImport($creator, $creator, 'Februar');
-
         $run = $this->lifecycle->register($importId, ImportRunTrigger::Upload, $creator->getId());
+
         $this->finish($importId, $run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
 
         self::assertSame(['import.completed', 'user.first_import'], $this->types($creator));
@@ -88,12 +99,13 @@ final class ImportNotificationsTest extends DatabaseKernelTestCase
     {
         $creator = UserFactory::createOne();
         $importId = $this->createImport($creator, UserFactory::createOne(), 'März');
-
         $run = $this->lifecycle->register($importId, ImportRunTrigger::Upload, $creator->getId());
         $context = $this->lifecycle->start(new ImportAllocationsMessage($importId, $run->getId()->toRfc4122()));
         self::assertInstanceOf(ImportRunContext::class, $context);
-        self::assertTrue($this->lifecycle->fail($context, ImportRunReasonCode::NoRows));
 
+        $failed = $this->lifecycle->fail($context, ImportRunReasonCode::NoRows);
+
+        self::assertTrue($failed);
         self::assertSame(['import.failed'], $this->types($creator));
         $parameters = json_decode((string) $this->connection->fetchOne('SELECT parameters FROM notification WHERE recipient_id = ?', [$creator->getId()]), true);
         self::assertIsArray($parameters);
@@ -108,8 +120,8 @@ final class ImportNotificationsTest extends DatabaseKernelTestCase
         $owner = UserFactory::createOne();
         $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
         $importId = $this->createImport($creator, $owner, 'April');
-
         $run = $this->lifecycle->register($importId, ImportRunTrigger::Console, $admin->getId());
+
         $this->finish($importId, $run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
 
         self::assertSame(['import.completed'], $this->types($admin));
@@ -122,71 +134,114 @@ final class ImportNotificationsTest extends DatabaseKernelTestCase
         $creator = UserFactory::createOne();
         $owner = UserFactory::createOne();
         $importId = $this->createImport($creator, $owner, 'Juni');
-
         $run = $this->lifecycle->register($importId, ImportRunTrigger::Reprocess, $owner->getId());
+
         $this->finish($importId, $run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
 
         self::assertSame(['import.completed'], $this->types($owner));
         self::assertSame(['user.first_import'], $this->types($creator), 'the creator only gets the milestone');
     }
 
-    public function testConsoleRunWithoutInitiatorAndBatchRunsNotifyNobody(): void
+    public function testConsoleRunWithoutInitiatorNotifiesNobody(): void
     {
         $creator = UserFactory::createOne();
         $owner = UserFactory::createOne();
         $importId = $this->createImport($creator, $owner, 'Mai');
+        $run = $this->lifecycle->register($importId, ImportRunTrigger::Console);
 
-        $console = $this->lifecycle->register($importId, ImportRunTrigger::Console);
-        $this->finish($importId, $console, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
-        $batch = $this->lifecycle->register($importId, ImportRunTrigger::BatchRequeue, $owner->getId());
-        $this->finish($importId, $batch, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
+        $this->finish($importId, $run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
 
-        self::assertSame(['user.first_import'], $this->types($creator));
+        self::assertSame(['user.first_import'], $this->types($creator), 'the creator only gets the milestone');
         self::assertSame([], $this->types($owner));
     }
 
-    public function testEventsWithoutKnownRunAreIgnored(): void
+    public function testBatchRunNotifiesNobody(): void
+    {
+        $creator = UserFactory::createOne();
+        $owner = UserFactory::createOne();
+        $importId = $this->createImport($creator, $owner, 'Mai');
+        $run = $this->lifecycle->register($importId, ImportRunTrigger::BatchRequeue, $owner->getId());
+
+        $this->finish($importId, $run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
+
+        self::assertSame(['user.first_import'], $this->types($creator), 'the creator only gets the milestone');
+        self::assertSame([], $this->types($owner));
+    }
+
+    #[DataProvider('eventsWithoutKnownRun')]
+    public function testEventsWithoutKnownRunAreIgnored(object $event): void
     {
         $dispatcher = self::getContainer()->get(EventDispatcherInterface::class);
 
-        $dispatcher->dispatch(new ImportCompleted(1));
-        $dispatcher->dispatch(new ImportFailed(1, null, 'not-a-uuid'));
-        $dispatcher->dispatch(new ImportCompleted(1, '0192f0c3-0000-7000-8000-000000000000'));
-        $dispatcher->dispatch(new ImportMilestoneReached(999_999));
+        $dispatcher->dispatch($event);
 
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM notification'));
+    }
+
+    /**
+     * @return iterable<string, array{object}>
+     */
+    public static function eventsWithoutKnownRun(): iterable
+    {
+        yield 'completed without run id' => [new ImportCompleted(1)];
+        yield 'failed with an invalid run id' => [new ImportFailed(1, null, 'not-a-uuid')];
+        yield 'completed with an unknown run id' => [new ImportCompleted(1, '0192f0c3-0000-7000-8000-000000000000')];
+        yield 'milestone of an unknown milestone id' => [new ImportMilestoneReached(999_999)];
     }
 
     public function testReconciliationRepublishesLostOutcomesButNotBackfilledMilestones(): void
     {
         $creator = UserFactory::createOne();
         $owner = UserFactory::createOne();
-        $importId = $this->createImport($creator, $owner, 'Juni');
-        $run = $this->lifecycle->register($importId, ImportRunTrigger::Upload, $creator->getId());
-        $this->finish($importId, $run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
-
         $backfilled = UserFactory::createOne();
-        $this->connection->executeStatement(
-            "INSERT INTO user_import_milestone (user_id, milestone_type, import_run_id, achieved_at) VALUES (?, 'first_import', NULL, NOW())",
-            [$backfilled->getId()],
-        );
-
-        // Simulate notifications lost between commit and publish.
-        $this->connection->executeStatement('DELETE FROM notification');
-        $this->connection->executeStatement('DELETE FROM notification_deduplication');
-
+        $this->finishedRunWithLostNotifications($creator, $owner, $backfilled);
         $reconciler = self::getContainer()->get(ImportNotificationReconciler::class);
-        $from = new \DateTimeImmutable('-1 hour');
-        $to = new \DateTimeImmutable('+1 hour');
 
-        self::assertSame(2, $reconciler->reconcile($from, $to), 'one run and one recorded milestone');
+        $published = $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
+
+        self::assertSame(2, $published, 'one run and one recorded milestone');
         self::assertSame(['import.completed', 'user.first_import'], $this->types($creator));
         self::assertSame(['import.completed'], $this->types($owner));
         self::assertSame([], $this->types($backfilled));
+    }
 
-        $reconciler->reconcile($from, $to);
-        self::assertSame(['import.completed', 'user.first_import'], $this->types($creator), 'a second reconciliation creates no duplicates');
-        self::assertSame(0, $reconciler->reconcile(new \DateTimeImmutable('-3 days'), new \DateTimeImmutable('-2 days')));
+    public function testSecondReconciliationCreatesNoDuplicates(): void
+    {
+        $creator = UserFactory::createOne();
+        $this->finishedRunWithLostNotifications($creator, UserFactory::createOne(), UserFactory::createOne());
+        $reconciler = self::getContainer()->get(ImportNotificationReconciler::class);
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
+
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
+
+        self::assertSame(['import.completed', 'user.first_import'], $this->types($creator));
+    }
+
+    public function testReconciliationLeavesOutcomesOutsideTheRangeAlone(): void
+    {
+        $this->finishedRunWithLostNotifications(UserFactory::createOne(), UserFactory::createOne(), UserFactory::createOne());
+        $reconciler = self::getContainer()->get(ImportNotificationReconciler::class);
+
+        $published = $reconciler->reconcile(new \DateTimeImmutable('2026-03-12 10:00:00'), new \DateTimeImmutable('2026-03-13 10:00:00'));
+
+        self::assertSame(0, $published);
+    }
+
+    /**
+     * A finished upload run and a milestone from the migration backfill (no run), whose notifications
+     * got lost between commit and publish.
+     */
+    private function finishedRunWithLostNotifications(User $creator, User $owner, User $backfilled): void
+    {
+        $importId = $this->createImport($creator, $owner, 'Juni');
+        $run = $this->lifecycle->register($importId, ImportRunTrigger::Upload, $creator->getId());
+        $this->finish($importId, $run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
+        $this->connection->executeStatement(
+            "INSERT INTO user_import_milestone (user_id, milestone_type, import_run_id, achieved_at) VALUES (?, 'first_import', NULL, '2026-03-15 10:00:00')",
+            [$backfilled->getId()],
+        );
+        $this->connection->executeStatement('DELETE FROM notification');
+        $this->connection->executeStatement('DELETE FROM notification_deduplication');
     }
 
     private function finish(int $importId, ImportRun $run, ImportRunOutcome $outcome): void

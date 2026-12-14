@@ -7,8 +7,12 @@ namespace App\Statistics\Application;
 use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Statistics\AnalysisExplorer\Application\ExplorerLegacyAnalyticsViewMapper;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\HospitalSummaryData;
 use App\Statistics\Application\DTO\StatisticsContext;
+use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticWidget;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
 use App\Statistics\Application\DTO\StatisticWidgetType;
@@ -46,49 +50,58 @@ final readonly class HospitalSummaryProvider
         private HospitalSummaryQuery $hospitalSummaryQuery,
         private WidgetPayloadNormalizer $widgetPayloadNormalizer,
         private ExplorerLegacyAnalyticsViewMapper $legacyViewMapper,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
     /**
      * @return list<StatisticWidget>
      */
-    public function build(StatisticsContext $context, OverviewDashboardMetricsResult $metrics): array
+    public function build(StatisticsContext $context, OverviewDashboardMetricsResult $metrics, ?CellSuppressionContext $cells = null): array
     {
         $data = $this->hospitalSummaryQuery->summarize($context, $metrics);
 
         return [
-            $this->summaryDeckWidget($data),
+            $this->summaryDeckWidget($data, $cells),
         ];
     }
 
-    private function summaryDeckWidget(HospitalSummaryData $data): StatisticWidget
+    private function summaryDeckWidget(HospitalSummaryData $data, ?CellSuppressionContext $cells): StatisticWidget
     {
-        $total = $data->totalAllocationsInPeriod;
         $user = $data->userHospitalsAllocationsInPeriod;
-        $percent = $total > 0 ? round(100 * $user / $total, 1) : 0.0;
+        $totalHidden = $cells?->reason('scoped_total', $user);
 
+        // #1858: the gender and urgency cells each add up to the total.
+        $genderCases = [];
+        foreach (AllocationGender::cases() as $case) {
+            $genderCases['gender.'.$case->value] = $data->genderCounts[$case->value] ?? 0;
+        }
+        $genderHidden = $cells?->partition($genderCases) ?? [];
         $genderSegments = [];
         foreach (AllocationGender::cases() as $case) {
-            $count = $data->genderCounts[$case->value] ?? 0;
-            $sharePercent = $user > 0 ? round(100 * $count / $user, 1) : 0.0;
-            $genderSegments[] = [
-                'barClass' => self::GENDER_BAR_CLASSES[$case->value] ?? 'bg-secondary',
-                'labelTranslationKey' => $case->label(),
-                'count' => $count,
-                'percent' => $sharePercent,
-            ];
+            $genderSegments[] = $this->segment(
+                self::GENDER_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                $case->label(),
+                $data->genderCounts[$case->value] ?? 0,
+                $user,
+                $genderHidden['gender.'.$case->value] ?? null,
+            );
         }
 
+        $urgencyCases = [];
+        foreach (AllocationUrgency::cases() as $case) {
+            $urgencyCases['urgency.'.$case->value] = $data->urgencyCounts[$case->value] ?? 0;
+        }
+        $urgencyHidden = $cells?->partition($urgencyCases) ?? [];
         $urgencySegments = [];
         foreach (AllocationUrgency::cases() as $case) {
-            $count = $data->urgencyCounts[$case->value] ?? 0;
-            $sharePercent = $user > 0 ? round(100 * $count / $user, 1) : 0.0;
-            $urgencySegments[] = [
-                'barClass' => self::URGENCY_BAR_CLASSES[$case->value] ?? 'bg-secondary',
-                'labelTranslationKey' => self::URGENCY_SHORT_LABEL_KEYS[$case->value] ?? $case->label(),
-                'count' => $count,
-                'percent' => $sharePercent,
-            ];
+            $urgencySegments[] = $this->segment(
+                self::URGENCY_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                self::URGENCY_SHORT_LABEL_KEYS[$case->value] ?? $case->label(),
+                $data->urgencyCounts[$case->value] ?? 0,
+                $user,
+                $urgencyHidden['urgency.'.$case->value] ?? null,
+            );
         }
 
         return new StatisticWidget(
@@ -98,9 +111,7 @@ final readonly class HospitalSummaryProvider
                 [
                     'subheaderTranslationKey' => 'stats.overview.hospital_summary.kpi_subheader',
                     'value' => $user,
-                    'mutedTranslationKey' => 'stats.overview.hospital_summary.kpi_subline',
-                    'totalCount' => $total,
-                    'percent' => $percent,
+                    'suppressionLabel' => $totalHidden instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($totalHidden) : null,
                 ],
                 [
                     'titleTranslationKey' => 'stats.overview.hospital_summary.gender_card_title',
@@ -123,7 +134,7 @@ final readonly class HospitalSummaryProvider
                             'app_stats_analysis_explorer_view',
                             [
                                 'view' => $this->legacyViewMapper->slugForLegacyViewKey('urgency_by_month'),
-                                'period' => 'all_time',
+                                'period' => StatisticsFilterPeriod::AllTime->value,
                             ],
                             self::ANALYTICS_REMOVE_KEYS,
                         ),
@@ -132,5 +143,29 @@ final readonly class HospitalSummaryProvider
                 ['showUnscopedHint' => false],
             )),
         );
+    }
+
+    /**
+     * @return array{barClass: string, labelTranslationKey: string, count: int, percent: float, suppressionLabel: ?string}
+     */
+    private function segment(string $barClass, string $labelTranslationKey, int $count, int $total, ?CellSuppressionReason $hidden): array
+    {
+        if ($hidden instanceof CellSuppressionReason) {
+            return [
+                'barClass' => $barClass,
+                'labelTranslationKey' => $labelTranslationKey,
+                'count' => 0,
+                'percent' => 0.0,
+                'suppressionLabel' => $this->cellSuppressionLabel->label($hidden),
+            ];
+        }
+
+        return [
+            'barClass' => $barClass,
+            'labelTranslationKey' => $labelTranslationKey,
+            'count' => $count,
+            'percent' => $total > 0 ? round(100 * $count / $total, 1) : 0.0,
+            'suppressionLabel' => null,
+        ];
     }
 }

@@ -6,8 +6,8 @@
         <div class="container-xl">
             <twig:Breadcrumbs
                 :items="[
-                    { label: 'title.import.index', path: path('app_import_index') },
-                    { label: 'title.import.new' }
+                    { label: t('title.import.index', {}, 'import'), path: path('app_import_index') },
+                    { label: t('title.import.new', {}, 'import') }
                 ]"
             />
 

@@ -19,22 +19,9 @@ framework:
                 allow_safe_elements: true
                 allow_relative_links: true
                 allow_relative_medias: true
-                allow_elements:
-                    - p
-                    - br
-                    - h2
-                    - h3
-                    - h4
-                    - strong
-                    - em
-                    - ul
-                    - ol
-                    - li
-                    - a
-                    - blockquote
-                    - img
-                    - figure
-                    - figcaption
+                # allow_safe_elements already allows the elements and attributes of the editor (p, headings, lists,
+                # links, images, figures). allow_elements and allow_attributes are maps (element: [attributes],
+                # attribute: [elements]) and only add what it lacks (#1827).
                 allow_attributes:
                     data-fslightbox:
                         - a
@@ -42,15 +29,6 @@ framework:
                         - figure
                         - a
                         - img
-                    a:
-                        - href
-                        - title
-                        - target
-                        - rel
-                    img:
-                        - src
-                        - alt
-                        - loading
                 force_attributes:
                     a:
                         rel: 'noopener noreferrer'

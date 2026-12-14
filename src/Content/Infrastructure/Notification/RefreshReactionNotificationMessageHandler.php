@@ -8,7 +8,6 @@ use App\Content\Application\Contract\ReactionTargetProviderInterface;
 use App\Content\Application\Message\RefreshReactionNotificationMessage;
 use App\Content\Application\Reaction\ReactionNotificationTarget;
 use App\Content\Application\Reaction\ReactionTargetRegistry;
-use App\Content\Domain\Enum\ReactionType;
 use App\Notification\Application\Contract\GroupedNotificationWriterInterface;
 use App\Notification\Application\Publishing\NotificationAction;
 use App\Notification\Application\Publishing\NotificationRequest;
@@ -26,8 +25,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 #[AsMessageHandler]
 final readonly class RefreshReactionNotificationMessageHandler
 {
-    private const int NAMED_ACTORS = 2;
-
     public function __construct(
         private Connection $connection,
         private ReactionTargetRegistry $targets,
@@ -190,7 +187,7 @@ final readonly class RefreshReactionNotificationMessageHandler
             'SELECT u.id, COALESCE(NULLIF(TRIM(u.display_name), \'\'), u.username) AS name
              FROM reaction r INNER JOIN "user" u ON u.id = r.user_id
              WHERE r.target_type = :type AND r.target_id = :id AND r.id > :floor AND r.user_id <> :owner AND u.is_enabled = TRUE
-             ORDER BY r.id DESC LIMIT '.self::NAMED_ACTORS,
+             ORDER BY r.id DESC LIMIT '.ReactionNotificationParameters::NAMED_ACTORS,
             [...$key, 'floor' => $floor, 'owner' => $ownerId],
         );
 
@@ -204,28 +201,7 @@ final readonly class RefreshReactionNotificationMessageHandler
      */
     private function parameters(RefreshReactionNotificationMessage $message, ReactionNotificationTarget $target, array $group): array
     {
-        $breakdown = [];
-        foreach (ReactionType::cases() as $type) {
-            if (isset($group['byType'][$type->value])) {
-                $breakdown[] = $type->emoji().' '.$group['byType'][$type->value];
-            }
-        }
-
-        return [
-            'targetType' => $message->targetType->value,
-            'title' => $target->title ?? '',
-            'count' => $group['count'],
-            'breakdown' => implode(' ', $breakdown),
-            'actors' => match (true) {
-                1 === $group['count'] => 'one',
-                2 === $group['count'] => 'two',
-                default => 'many',
-            },
-            'firstActor' => $group['actors'][0]['name'] ?? null,
-            'secondActor' => $group['actors'][1]['name'] ?? null,
-            'others' => max(0, $group['count'] - self::NAMED_ACTORS),
-            'actorIds' => ','.implode(',', array_column($group['actors'], 'id')).',',
-        ];
+        return ReactionNotificationParameters::of($message->targetType, $target->title, $group['count'], $group['byType'], $group['actors']);
     }
 
     /**

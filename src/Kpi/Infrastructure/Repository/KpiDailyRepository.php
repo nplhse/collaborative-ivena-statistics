@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Kpi\Infrastructure\Repository;
 
+use App\Kpi\Application\Contract\RecentlyImportingHospitalsReaderInterface;
 use App\Kpi\Domain\Entity\KpiDaily;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -13,7 +14,7 @@ use Psr\Clock\ClockInterface;
 /**
  * @extends ServiceEntityRepository<KpiDaily>
  */
-final class KpiDailyRepository extends ServiceEntityRepository
+final class KpiDailyRepository extends ServiceEntityRepository implements RecentlyImportingHospitalsReaderInterface
 {
     private const string TIMEZONE = 'Europe/Berlin';
 
@@ -35,18 +36,27 @@ final class KpiDailyRepository extends ServiceEntityRepository
             ->execute();
     }
 
-    public function countActiveHospitalsLast30Days(): int
+    /**
+     * @return list<int>
+     */
+    #[\Override]
+    public function participatingHospitalIdsWithSuccessfulImportLast30Days(): array
     {
-        $from = $this->dateDaysAgo(30);
+        /** @var list<int|string> $ids */
+        $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            <<<'SQL'
+                SELECT DISTINCT k.hospital_id
+                FROM kpi_daily k
+                INNER JOIN hospital h ON h.id = k.hospital_id
+                WHERE h.is_participating = true
+                  AND k.successful_imports_count > 0
+                  AND k.date >= :from
+                ORDER BY k.hospital_id
+                SQL,
+            ['from' => $this->dateDaysAgo(30)->format('Y-m-d')],
+        );
 
-        return (int) $this->createQueryBuilder('k')
-            ->select('COUNT(DISTINCT IDENTITY(k.hospital))')
-            ->where('k.hospital IS NOT NULL')
-            ->andWhere('k.date >= :from')
-            ->andWhere('k.successfulImportsCount > 0')
-            ->setParameter('from', $from, Types::DATE_IMMUTABLE)
-            ->getQuery()
-            ->getSingleScalarResult();
+        return array_map(intval(...), $ids);
     }
 
     /**
@@ -76,25 +86,6 @@ final class KpiDailyRepository extends ServiceEntityRepository
             'recordsTotal' => (int) ($row['records_total'] ?? 0),
             'recordsRejected' => (int) ($row['records_rejected'] ?? 0),
         ];
-    }
-
-    /**
-     * Hospitals that participate today and had at least one successful import in the period.
-     */
-    public function countActiveParticipatingHospitalsInRange(\DateTimeImmutable $from, \DateTimeImmutable $toExclusive): int
-    {
-        return (int) $this->getEntityManager()->getConnection()->fetchOne(
-            <<<'SQL'
-                SELECT COUNT(DISTINCT k.hospital_id)
-                FROM kpi_daily k
-                INNER JOIN hospital h ON h.id = k.hospital_id
-                WHERE h.is_participating = true
-                  AND k.successful_imports_count > 0
-                  AND k.date >= :from
-                  AND k.date < :to
-                SQL,
-            ['from' => $from->format('Y-m-d'), 'to' => $toExclusive->format('Y-m-d')],
-        );
     }
 
     public function countParticipatingHospitals(): int
@@ -132,10 +123,13 @@ final class KpiDailyRepository extends ServiceEntityRepository
         ], $rows);
     }
 
-    public static function calculateRejectionRate(int $rejected, int $total): float
+    /**
+     * Share of rejected records in percent; null without records, so a period without data shows no rate (#1962).
+     */
+    public static function calculateRejectionRate(int $rejected, int $total): ?float
     {
         if ($total <= 0) {
-            return 0.0;
+            return null;
         }
 
         return round(((float) $rejected / (float) $total) * 100.0, 2);
@@ -162,12 +156,7 @@ final class KpiDailyRepository extends ServiceEntityRepository
             return null;
         }
 
-        $total = (int) ($row['recordsTotal'] ?? 0);
-        if ($total <= 0) {
-            return null;
-        }
-
-        return self::calculateRejectionRate((int) ($row['recordsRejected'] ?? 0), $total);
+        return self::calculateRejectionRate((int) ($row['recordsRejected'] ?? 0), (int) ($row['recordsTotal'] ?? 0));
     }
 
     private function dateDaysAgo(int $days): \DateTimeImmutable

@@ -128,6 +128,25 @@ final class ReferenceCatalogRestoreTest extends KernelTestCase
         self::assertSame('projection', $blockers[0]->kind);
     }
 
+    public function testATableThatDoesNotExistIsNotCounted(): void
+    {
+        self::bootKernel();
+        // Older installations lack some projection tables; the drop is rolled back with the test transaction.
+        $this->connection()->executeStatement('DROP TABLE closure_rebuild_request');
+
+        self::assertSame([], $this->inspector()->blockers());
+    }
+
+    public function testWithoutAQueueTableNoQueueIsBusy(): void
+    {
+        self::bootKernel();
+        $this->connection()->executeStatement('DROP TABLE messenger_messages');
+        /** @var CatalogMaintenanceGuard $guard */
+        $guard = self::getContainer()->get(CatalogMaintenanceGuard::class);
+
+        self::assertSame([], $guard->busyQueues());
+    }
+
     public function testAFailureLeavesTheOldCatalogInPlace(): void
     {
         self::bootKernel();

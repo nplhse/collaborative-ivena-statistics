@@ -12,7 +12,8 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Without prod, no CSP header is sent. The prod header itself is checked by bin/check-prod-csp in the CI job
- * "Prod kernel smoke", which builds the prod container anyway (#1343).
+ * "Prod kernel smoke", which builds the prod container anyway (#1343). That the explore and statistics pages load
+ * is checked in `ListAllocationsAccessTest` (Allocation) and `ExploreStatisticsAccessControlTest`.
  */
 #[ResetDatabase]
 final class ContentSecurityPolicyTest extends WebTestCase
@@ -29,18 +30,5 @@ final class ContentSecurityPolicyTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNull($client->getResponse()->headers->get('Content-Security-Policy-Report-Only'));
         self::assertNull($client->getResponse()->headers->get('Content-Security-Policy'));
-    }
-
-    public function testExploreAllocationAndStatisticsLoad(): void
-    {
-        $client = self::createClient();
-        $this->loginAsParticipant($client);
-
-        $client->request(Request::METHOD_GET, '/explore/allocation');
-        self::assertResponseIsSuccessful();
-
-        $this->loginAsRoleUser($client);
-        $client->request(Request::METHOD_GET, '/statistics/');
-        self::assertResponseIsSuccessful();
     }
 }

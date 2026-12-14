@@ -13,6 +13,8 @@ use App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository;
 use App\Shared\Application\Locale\SupportedLocales;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Doctrine\SortDirections;
+use App\User\Application\AdministrativeUser\AdministrativeUserService;
+use App\User\Application\AdministrativeUser\UserNotDeletableException;
 use App\User\Application\Event\UserBecameParticipant;
 use App\User\Application\Event\UserRegistered;
 use App\User\Domain\Entity\User;
@@ -36,7 +38,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\BatchActionDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
-use EasyCorp\Bundle\EasyAdminBundle\Exception\EntityRemoveException;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
@@ -46,6 +47,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\BooleanFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\NullFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Type\ComparisonType;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -90,6 +92,7 @@ final class UserCrudController extends AbstractCrudController
         private readonly UserIdsWithEffectiveRoleQuery $userIdsWithEffectiveRole,
         private readonly TwoFactorReset $twoFactorReset,
         private readonly TermsAcceptanceLabelFormatter $termsAcceptanceLabels,
+        private readonly AdministrativeUserService $administrativeUsers,
     ) {
     }
 
@@ -117,6 +120,11 @@ final class UserCrudController extends AbstractCrudController
     public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder
     {
         $queryBuilder = parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters);
+
+        // Removed accounts (ADR 052) are listed only with the filter "Removed account".
+        if (!\array_key_exists('deletedAt', $searchDto->getAppliedFilters() ?? [])) {
+            $queryBuilder->andWhere(\sprintf('%s.deletedAt IS NULL', $queryBuilder->getRootAliases()[0]));
+        }
 
         /** @var list<OrderBy> $orderByParts */
         $orderByParts = $queryBuilder->getDQLPart('orderBy');
@@ -146,6 +154,10 @@ final class UserCrudController extends AbstractCrudController
             ->add(DateTimeFilter::new('createdAt', new TranslatableMessage('admin.user.field.created_at', domain: 'admin')))
             // From version 1.0 users sign in with their email only (#1355, #1356): find accounts to follow up.
             ->add(BooleanFilter::new('isVerified', new TranslatableMessage('admin.user.field.is_verified', domain: 'admin')))
+            ->add(NullFilter::new('deletedAt', new TranslatableMessage('admin.user.filter.removed', domain: 'admin'))->setChoiceLabels(
+                new TranslatableMessage('admin.user.filter.removed.no', domain: 'admin'),
+                new TranslatableMessage('admin.user.filter.removed.yes', domain: 'admin'),
+            ))
             ->add(IdSetFilter::new(
                 'participantPermissions',
                 new TranslatableMessage('admin.user.filter.participant_permissions', domain: 'admin'),
@@ -163,12 +175,29 @@ final class UserCrudController extends AbstractCrudController
             ->add(Crud::PAGE_INDEX, $this->createImpersonateAction())
             ->add(Crud::PAGE_DETAIL, $this->createImpersonateAction())
             ->add(Crud::PAGE_DETAIL, $this->createAccessGrantsAction())
+            ->add(Crud::PAGE_DETAIL, $this->createOnboardingAction())
             ->add(Crud::PAGE_DETAIL, $this->createResetTwoFactorAction())
+            ->add(Crud::PAGE_DETAIL, $this->createRemoveAccountAction())
             ->add(Crud::PAGE_EDIT, Action::INDEX)
             ->add(Crud::PAGE_EDIT, Action::DELETE)
-            ->update(Crud::PAGE_INDEX, Action::DELETE, $this->withUserDeleteVisibility(...))
+            // A removed account (ADR 052) is not edited again: that could bring personal values back.
+            ->update(Crud::PAGE_INDEX, Action::EDIT, static fn (Action $action): Action => $action->displayIf(static fn (User $user): bool => !$user->isDeleted()))
+            ->update(Crud::PAGE_DETAIL, Action::EDIT, static fn (Action $action): Action => $action->displayIf(static fn (User $user): bool => !$user->isDeleted()))
+            // The hard delete needs the account's history (ADR 052, section 7), so it is offered on one account only.
+            ->remove(Crud::PAGE_INDEX, Action::DELETE)
             ->update(Crud::PAGE_DETAIL, Action::DELETE, $this->withUserDeleteVisibility(...))
             ->update(Crud::PAGE_EDIT, Action::DELETE, $this->withUserDeleteVisibility(...));
+    }
+
+    #[\Override]
+    public function edit(AdminContext $context): KeyValueStore|Response
+    {
+        $entityInstance = $context->getEntity()->getInstance();
+        if ($entityInstance instanceof User && $entityInstance->isDeleted()) {
+            throw $this->createAccessDeniedException('A removed account is not edited (ADR 052).');
+        }
+
+        return parent::edit($context);
     }
 
     #[\Override]
@@ -197,11 +226,34 @@ final class UserCrudController extends AbstractCrudController
             return $this->redirectBlockedUserDelete();
         }
 
+        if ([] !== $this->administrativeUsers->history($entityInstance)) {
+            $this->addFlash('danger', new TranslatableMessage('flash.admin.user.delete.has_history', domain: 'admin'));
+
+            return $this->redirect($this->adminUrlGenerator
+                ->unsetAll()
+                ->setController(self::class)
+                ->setAction(Action::DETAIL)
+                ->setEntityId($entityInstance->getId())
+                ->generateUrl());
+        }
+
         try {
             return parent::delete($context);
-        } catch (EntityRemoveException) {
+        } catch (UserNotDeletableException) {
             return $this->redirectBlockedUserDelete();
         }
+    }
+
+    /**
+     * The hard delete goes through the same service as `app:user:delete`, which also erases what the account left in
+     * other tables and in the audit log (ADR 052, section 7).
+     *
+     * @param User $entityInstance
+     */
+    #[\Override]
+    public function deleteEntity(EntityManagerInterface $entityManager, object $entityInstance): void
+    {
+        $this->administrativeUsers->delete($entityInstance);
     }
 
     #[\Override]
@@ -225,7 +277,8 @@ final class UserCrudController extends AbstractCrudController
             return false;
         }
 
-        return $user->getHospitals()->isEmpty();
+        // Accounts with history are removed by pseudonymisation, not deleted (ADR 052, section 7).
+        return $user->getHospitals()->isEmpty() && [] === $this->administrativeUsers->history($user);
     }
 
     private function isCurrentUser(User $user): bool
@@ -272,6 +325,20 @@ final class UserCrudController extends AbstractCrudController
                 ->set(EA::FILTERS, ['participantPermissions' => '0'])
                 ->set(EA::SORT, ['createdAt' => 'DESC'])
                 ->generateUrl());
+    }
+
+    /**
+     * The account's onboarding steps and What's new records (#2476).
+     */
+    private function createOnboardingAction(): Action
+    {
+        return Action::new(
+            'onboarding',
+            new TranslatableMessage('admin.user.action.onboarding', domain: 'admin'),
+            'fas fa-shoe-prints',
+        )
+            ->linkToRoute('app_admin_dashboard_users_onboarding_detail', static fn (User $user): array => ['id' => $user->getId()])
+            ->displayIf(static fn (User $user): bool => !$user->isDeleted());
     }
 
     private function createAccessGrantsAction(): Action
@@ -339,6 +406,25 @@ final class UserCrudController extends AbstractCrudController
                 'admin',
             ))
             ->displayIf(fn (User $user): bool => $user->isTotpAuthenticationEnabled() && !$this->isCurrentUser($user));
+    }
+
+    /**
+     * Opens the confirmation page of the account removal (ADR 052). Not for the own account: administrators remove it in
+     * their account settings.
+     */
+    private function createRemoveAccountAction(): Action
+    {
+        return Action::new(
+            'removeAccount',
+            new TranslatableMessage('admin.user.action.remove_account', domain: 'admin'),
+            'fas fa-user-slash',
+        )
+            ->linkToUrl(fn (User $user): string => $this->adminUrlGenerator
+                ->unsetAll()
+                ->setRoute(AccountRemovalController::ROUTE, ['id' => $user->getId()])
+                ->generateUrl())
+            ->addCssClass('text-danger')
+            ->displayIf(fn (User $user): bool => !$user->isDeleted() && !$this->isCurrentUser($user));
     }
 
     private function createImpersonateAction(): Action
@@ -416,6 +502,8 @@ final class UserCrudController extends AbstractCrudController
                 array_map(static fn (string $role): TranslatableMessage => new TranslatableMessage('admin.user.role.'.strtolower(substr($role, 5)), domain: 'admin'), self::ROLES),
             ))
             ->allowMultipleChoices()
+            // roles is a JSON column, which PostgreSQL cannot order (#1714).
+            ->setSortable(false)
             ->renderAsBadges([
                 UserRole::ADMIN => 'danger',
                 UserRole::PARTICIPANT => 'warning',

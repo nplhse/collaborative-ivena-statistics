@@ -21,31 +21,32 @@ php bin/console app:import:start 42
 
 `app:import:start` loads the import and dispatches the workflow for its type (`Allocation` or `Closure`).
 
-Both commands accept `--notify-user=<username>`. The user is stored as the run initiator; without the option, the run has no initiator. An unknown username exits with `2`.
+Both commands accept `--notify-user=<user id>`. The user is stored as the run initiator; without the option, the run has no initiator. A value that is no ID, or an ID without user, exits with `2`.
 
 Exit codes: `0` = dispatched, `1` = import/creator not found, missing type, or dispatch error, `2` = invalid arguments.
 
 ### Batch requeue
 
-Dry-run (no DB checkpoints, no messages):
+Without `--apply` the command only lists the imports it would dispatch (no DB checkpoints, no messages):
 
 ```bash
-php bin/console app:import:requeue-all --dry-run
+php bin/console app:import:requeue-all
+php bin/console app:import:requeue-all --apply
 ```
 
-Filtered runs:
+Filtered runs (`--import` is repeatable and also takes a comma-separated list):
 
 ```bash
-php bin/console app:import:requeue-all --from-id=10 --limit=5
-php bin/console app:import:requeue-all --only-id=42
-php bin/console app:import:requeue-all --only-ids=42,43,44
+php bin/console app:import:requeue-all --from-id=10 --limit=5 --apply
+php bin/console app:import:requeue-all --import=42 --apply
+php bin/console app:import:requeue-all --import=42,43,44 --apply
 ```
 
 Resume after interruption (OOM, SIGTERM, server restart):
 
 ```bash
-php bin/console app:import:requeue-all --resume
-php bin/console app:import:requeue-all --run-id=3
+php bin/console app:import:requeue-all --resume --apply
+php bin/console app:import:requeue-all --run-id=3 --apply
 ```
 
 ### Exit codes (`app:import:requeue-all`)
@@ -58,7 +59,7 @@ php bin/console app:import:requeue-all --run-id=3
 
 ### Automatic restart loop
 
-Use the wrapper script to retry on exit `1` until all imports are queued.
+Use the wrapper script to retry on exit `1` until all imports are queued. It runs the command with `--resume --apply`.
 Exit `2` stops the loop (e.g. permanent dispatch failure or max retries):
 
 ```bash
@@ -99,13 +100,18 @@ When an import is processed again (`runCount > 0`), or a run is redelivered afte
 - `allocation` and `mci_case` rows for that import
 - `assessment` records that were linked to those allocations (IDs collected before allocations are removed)
 - rows other contexts stored for the import (`ImportDataRemoverInterface`, for example the encounters it created
-  and the encounter links of its allocations)
+  and the encounter links of its allocations), after the rerun participants (`ImportRerunParticipantInterface`)
+  kept what they restore after the run
 
-> **Hospitals with encounter data:** reprocessing or requeueing an allocation import removes the IVENA
-> links and the manual review decisions of its allocations. The matcher links the new allocations again
-> automatically; manual decisions have to be made again
-> ([ADR 030](../../02-architecture/decisions/030-encounter-allocation-matching.md#runs)). The pages and
-> commands do not warn about this, because Import does not depend on Encounter.
+> **Hospitals with encounter data:** before the previous run's data is removed, the
+> [rerun participants](../../02-architecture/extension-points.md#import-rerun-participants) keep what they need. The
+> ED visit plugin keeps the manual IVENA link decisions (confirmed, rejected) and the match validation items of the
+> import's allocations and restores them after the next successful run for the new allocation with the same key
+> (hospital, IVENA case id hash, event data); the matcher recreates the automatic links
+> ([ADR 050](../../02-architecture/decisions/050-carry-over-of-match-decisions-on-reprocess.md),
+> [encounter README](../encounter/README.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
+> are dropped; the import page shows how many were restored, dropped or ambiguous to people who may review the
+> hospital's matches. Deleting an import still removes everything.
 
 The `import` record and source CSV file are kept; only import-scoped result data is removed. Shared reference data (specialities, departments, indication catalog entries, etc.) is not deleted.
 

@@ -16,6 +16,8 @@ use App\Notification\Application\Publishing\NotificationRequest;
 use App\Notification\Domain\Enum\NotificationAccessScope;
 use App\Notification\Domain\Enum\NotificationChannel;
 use App\Notification\Infrastructure\Delivery\NotificationDeliveryQueue;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\DBAL\Connection;
@@ -68,6 +70,7 @@ final readonly class DbalNotificationPublisher implements NotificationPublisherI
         private NotificationDeliveryQueue $deliveryQueue,
         private NotificationVisibilityResolver $visibilityResolver,
         private UserRepository $userRepository,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -81,6 +84,7 @@ final readonly class DbalNotificationPublisher implements NotificationPublisherI
             try {
                 $this->publishForRecipient($request, $definition, $recipientId);
             } catch (\Throwable $exception) {
+                $this->metrics?->count(MetricCatalog::NOTIFICATION_PUBLISH_FAILED);
                 $this->logger->error('notification.publish_failed', [
                     'type' => $request->type,
                     'recipient_id' => $recipientId,

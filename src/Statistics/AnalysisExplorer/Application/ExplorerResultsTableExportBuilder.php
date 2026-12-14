@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisTotals;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
@@ -41,6 +42,27 @@ final readonly class ExplorerResultsTableExportBuilder
             TableLayout::MatrixMetricsAsRows => $this->buildMatrixMetricsAsRowsDocument($viewConfig, $result),
             default => $this->buildMatrixDocument($viewConfig, $result),
         };
+    }
+
+    /**
+     * A result withheld by the comparison rule (#1859): the header of an empty result, so no bucket label of the
+     * withheld result reaches the file, and one notice row instead of figures, like the top lists (#1857).
+     */
+    public function buildWithheld(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): TabularExportDocument
+    {
+        $document = $this->build($viewConfig, new AnalysisRunResult(
+            title: $result->title,
+            metricKeys: $result->metricKeys,
+            visualMetricKey: $result->visualMetricKey,
+            rowAxis: $result->rowAxis,
+            columnAxis: $result->columnAxis,
+            rows: [],
+            totals: new AnalysisTotals([]),
+        ));
+        $notice = array_fill(0, \count($document->headers), null);
+        $notice[0] = $this->translator->trans('stats.comparison_withheld.export_notice', [], 'statistics');
+
+        return new TabularExportDocument($document->headers, [$notice]);
     }
 
     private function buildFlatDocument(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): TabularExportDocument
@@ -86,11 +108,13 @@ final readonly class ExplorerResultsTableExportBuilder
                     continue;
                 }
 
-                $cells[] = $row->valueFor($metricKey);
+                // Hidden cells (#1859) carry the same text as the table and no share.
+                $suppressed = $result->suppressedLabel($row->bucket, $row->seriesKey, $metricKey);
+                $cells[] = $suppressed ?? $row->valueFor($metricKey);
                 if ($showPercent && $this->summabilityPolicy->supportsPercentShare($metricKey)) {
-                    $cells[] = $showsSeriesShare
+                    $cells[] = null !== $suppressed ? null : ($showsSeriesShare
                         ? ($metricKey === $countMetric ? $row->valueFor(AnalysisMetricKey::PercentOfSeries) : null)
-                        : $this->resolveFlatPercentShare($row, $metricKey, $result, $countMetric);
+                        : $this->resolveFlatPercentShare($row, $metricKey, $result, $countMetric));
                 }
             }
             $rows[] = $cells;
@@ -107,7 +131,7 @@ final readonly class ExplorerResultsTableExportBuilder
                     continue;
                 }
 
-                $footer[] = $result->totalFor($metricKey);
+                $footer[] = $result->grandTotalSuppressedLabel($metricKey) ?? $result->totalFor($metricKey);
                 if ($showPercent && $this->summabilityPolicy->supportsPercentShare($metricKey)) {
                     // Shares within each group add up per group; there is no share over all groups.
                     $footer[] = $showsSeriesShare ? null : 100.0;
@@ -145,8 +169,9 @@ final readonly class ExplorerResultsTableExportBuilder
             if ($hasSeries) {
                 $cells[] = $row->seriesLabel ?? '';
             }
+            $suppressed = $result->suppressedLabel($row->bucket, $row->seriesKey);
             foreach ($tableColumns as $column) {
-                $cells[] = $this->rawBoxPlotColumnValue($column, $row->boxPlot);
+                $cells[] = $suppressed ?? $this->rawBoxPlotColumnValue($column, $row->boxPlot);
             }
             $rows[] = $cells;
         }
@@ -217,22 +242,27 @@ final readonly class ExplorerResultsTableExportBuilder
             $columnValues = [];
             foreach ($matrix->orderedColumnKeys as $colKey) {
                 $value = $this->rawMatrixValue($matrix, $rowKey, $colKey, $visualMetricKey);
-                $columnValues[] = $value;
+                $columnValues[] = [$colKey, $value];
                 if ($summable) {
                     $rowTotal += null === $value ? 0.0 : (float) $value;
                 }
             }
+            // With hidden cells (#1859) the row total comes from before the suppression.
+            $storedRowTotal = $result->totals->byRow[$rowKey][$visualMetricKey->value] ?? null;
+            $rowTotal = null === $storedRowTotal ? $rowTotal : (float) $storedRowTotal;
+            $rowTotalLabel = $result->suppressedLabel($rowKey, AnalysisRunResult::TOTAL, $visualMetricKey);
 
-            foreach ($columnValues as $value) {
-                $cells[] = $value;
+            foreach ($columnValues as [$colKey, $value]) {
+                $suppressed = $result->suppressedLabel($rowKey, $colKey, $visualMetricKey);
+                $cells[] = $suppressed ?? $value;
                 if ($showPercent) {
-                    $cells[] = $this->percentHelper->percentOfRow($value, $rowTotal);
+                    $cells[] = null !== $suppressed || null !== $rowTotalLabel ? null : $this->percentHelper->percentOfRow($value, $rowTotal);
                 }
             }
 
-            $cells[] = $summable ? $rowTotal : null;
+            $cells[] = $rowTotalLabel ?? ($summable ? $rowTotal : null);
             if ($showPercent) {
-                $cells[] = $this->percentHelper->percentOfTotal($rowTotal, $grandTotal);
+                $cells[] = null !== $rowTotalLabel ? null : $this->percentHelper->percentOfTotal($rowTotal, $grandTotal);
             }
             $rows[] = $cells;
         }
@@ -240,18 +270,15 @@ final readonly class ExplorerResultsTableExportBuilder
         $footerRows = [];
         if ([] !== $matrix->orderedRowKeys) {
             $footer = [$this->totalLabel()];
-            $columnGrandTotal = 0.0;
             foreach ($matrix->orderedColumnKeys as $colKey) {
                 $columnTotal = $result->totals->byColumn[$colKey][$visualMetricKey->value] ?? null;
-                $footer[] = $columnTotal;
-                if ($summable) {
-                    $columnGrandTotal += null === $columnTotal ? 0.0 : (float) $columnTotal;
-                }
+                $columnTotalLabel = $result->suppressedLabel(AnalysisRunResult::TOTAL, $colKey, $visualMetricKey);
+                $footer[] = $columnTotalLabel ?? $columnTotal;
                 if ($showPercent) {
-                    $footer[] = $this->percentHelper->percentOfTotal($columnTotal, $grandTotal);
+                    $footer[] = null !== $columnTotalLabel ? null : $this->percentHelper->percentOfTotal($columnTotal, $grandTotal);
                 }
             }
-            $footer[] = $summable ? $columnGrandTotal : null;
+            $footer[] = $result->grandTotalSuppressedLabel($visualMetricKey) ?? $grandTotal;
             if ($showPercent) {
                 $footer[] = 100.0;
             }
@@ -294,14 +321,17 @@ final readonly class ExplorerResultsTableExportBuilder
                 $columnValues = [];
                 foreach ($matrix->orderedColumnKeys as $colKey) {
                     $value = $this->rawMatrixValue($matrix, $rowKey, $colKey, $metricKey);
-                    $columnValues[] = $value;
+                    $columnValues[] = [$colKey, $value];
                     $rowTotal += null === $value ? 0.0 : (float) $value;
                 }
+                $storedRowTotal = $result->totals->byRow[$rowKey][$metricKey->value] ?? null;
+                $rowTotal = null === $storedRowTotal ? $rowTotal : (float) $storedRowTotal;
 
-                foreach ($columnValues as $value) {
-                    $cells[] = $value;
+                foreach ($columnValues as [$colKey, $value]) {
+                    $suppressed = $result->suppressedLabel($rowKey, $colKey, $metricKey);
+                    $cells[] = $suppressed ?? $value;
                     if ($showPercent) {
-                        $cells[] = $this->summabilityPolicy->supportsPercentShare($metricKey)
+                        $cells[] = null === $suppressed && $this->summabilityPolicy->supportsPercentShare($metricKey)
                             ? $this->percentHelper->percentOfRow($value, $rowTotal)
                             : null;
                     }

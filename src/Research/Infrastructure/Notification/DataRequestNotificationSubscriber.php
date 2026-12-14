@@ -7,6 +7,7 @@ namespace App\Research\Infrastructure\Notification;
 use App\Notification\Application\Contract\NotificationPublisherInterface;
 use App\Notification\Application\Publishing\NotificationAction;
 use App\Notification\Application\Publishing\NotificationRequest;
+use App\Research\Application\DataRequest\DataRequestAccess;
 use App\Research\Application\Event\DataRequestChanged;
 use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Entity\DataRequestComment;
@@ -51,6 +52,7 @@ final readonly class DataRequestNotificationSubscriber
         private UserRepository $users,
         private AdminNotificationRecipientResolverInterface $adminRecipients,
         private NotificationPublisherInterface $publisher,
+        private DataRequestAccess $access,
     ) {
     }
 
@@ -245,9 +247,9 @@ final readonly class DataRequestNotificationSubscriber
     private function boardMemberIds(DataRequest $request): array
     {
         $ids = [];
-        foreach ($this->users->findEnabledVerifiedUsersWithRoles([UserRole::BOARD_MEMBER]) as $member) {
+        foreach ($this->access->excludableMembers($request, $this->users->findEnabledVerifiedUsersWithRoles([UserRole::BOARD_MEMBER])) as $member) {
             $id = $member->getId();
-            if (null !== $id && !$request->isRequestedBy($member) && !$request->isExcluded($member)) {
+            if (null !== $id) {
                 $ids[] = $id;
             }
         }
@@ -277,7 +279,7 @@ final readonly class DataRequestNotificationSubscriber
         foreach ($people as $person) {
             $id = $person?->getId();
             if ($person instanceof User && null !== $id && $person->isEnabled() && !$request->isRequestedBy($person) && !$request->isExcluded($person)
-                && [] !== array_intersect([UserRole::BOARD_MEMBER, UserRole::ADMIN], $person->getRoles())) {
+                && ($this->access->isBoardMember($person) || $this->access->isAdmin($person))) {
                 $ids[] = $id;
             }
         }

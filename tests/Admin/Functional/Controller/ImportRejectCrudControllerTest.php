@@ -7,10 +7,12 @@ namespace App\Tests\Admin\Functional\Controller;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Import\Domain\Entity\ImportReject;
 use App\Import\Infrastructure\Factory\ImportFactory;
-use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -20,33 +22,23 @@ final class ImportRejectCrudControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testAdminCanOpenImportRejectDetailWithoutCodeEditorOrInlineScript(): void
+    private KernelBrowser $client;
+
+    #[\Override]
+    protected function setUp(): void
     {
-        $client = self::createClient();
+        $this->client = self::createClient();
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'reject-admin']));
+    }
 
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create(['username' => 'reject-admin-'.bin2hex(random_bytes(4))]);
+    public function testTheDetailShowsTheRowAsJsonWithACopyButtonAndWithoutCodeEditorOrInlineScript(): void
+    {
+        $reject = $this->reject(['createdAt: This value should not be blank.'], ['fachgebiet' => 'Innere Medizin', 'line' => 12]);
 
-        $import = ImportFactory::createOne([
-            'createdBy' => $admin,
-            'hospital' => HospitalFactory::createOne(),
-        ]);
-
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $reject = new ImportReject();
-        $reject->setImport($import);
-        $reject->setLineNumber(12);
-        $reject->setMessages(['createdAt: This value should not be blank.']);
-        $reject->setRow(['fachgebiet' => 'Innere Medizin', 'line' => 12]);
-        $em->persist($reject);
-        $em->flush();
-
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, '/admin/import-reject/'.$reject->getId());
+        $this->client->request(Request::METHOD_GET, '/admin/import-reject/'.$reject->getId());
 
         self::assertResponseIsSuccessful();
-        $html = (string) $client->getResponse()->getContent();
+        $html = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('ea-json-pre', $html);
         self::assertStringContainsString('data-controller="copy-to-clipboard"', $html);
         self::assertStringContainsString('Innere Medizin', $html);
@@ -54,129 +46,102 @@ final class ImportRejectCrudControllerTest extends WebTestCase
         self::assertStringNotContainsString("document.getElementById('copy-json-btn')", $html);
     }
 
-    public function testAdminCanOpenImportRejectIndexWithoutSearch(): void
+    #[DataProvider('searches')]
+    public function testTheSearchMatchesTheImportNameAndTheMessages(?string $query, bool $found): void
     {
-        $client = self::createClient();
-        $fixture = $this->createSearchFixture();
+        $this->reject(['reject-msg-token: missing field'], ['line' => 21], 'Import Nord');
 
-        $client->loginUser($fixture['admin']);
-        $client->request(Request::METHOD_GET, '/admin/import-reject');
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/import-reject', null === $query ? [] : ['query' => $query]);
 
         self::assertResponseIsSuccessful();
-        $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString($fixture['importName'], $html);
-        self::assertStringContainsString($fixture['messageToken'], $html);
-    }
-
-    public function testAdminSearchFindsRejectByMessagesJsonText(): void
-    {
-        $client = self::createClient();
-        $fixture = $this->createSearchFixture();
-
-        $client->loginUser($fixture['admin']);
-        $client->request(Request::METHOD_GET, '/admin/import-reject', [
-            'query' => $fixture['messageToken'],
-        ]);
-
-        self::assertResponseIsSuccessful();
-        $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString($fixture['importName'], $html);
-        self::assertStringContainsString($fixture['messageToken'], $html);
-    }
-
-    public function testAdminSearchFindsRejectByImportName(): void
-    {
-        $client = self::createClient();
-        $fixture = $this->createSearchFixture();
-
-        $client->loginUser($fixture['admin']);
-        $client->request(Request::METHOD_GET, '/admin/import-reject', [
-            'query' => $fixture['importName'],
-        ]);
-
-        self::assertResponseIsSuccessful();
-        $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString($fixture['importName'], $html);
-    }
-
-    public function testAdminSearchWithNoMatchesDoesNotError(): void
-    {
-        $client = self::createClient();
-        $fixture = $this->createSearchFixture();
-
-        $client->loginUser($fixture['admin']);
-        $client->request(Request::METHOD_GET, '/admin/import-reject', [
-            'query' => 'no-such-reject-token-'.bin2hex(random_bytes(4)),
-        ]);
-
-        self::assertResponseIsSuccessful();
-        $html = (string) $client->getResponse()->getContent();
-        self::assertStringNotContainsString($fixture['importName'], $html);
+        self::assertSame($found, str_contains($crawler->filter('tbody')->text(), 'Import Nord'));
     }
 
     /**
-     * @return array{admin: User, importName: string, messageToken: string}
+     * @return iterable<string, array{?string, bool}>
      */
-    private function createSearchFixture(): array
+    public static function searches(): iterable
     {
-        $suffix = bin2hex(random_bytes(4));
-        $importName = 'reject-import-'.$suffix;
-        $messageToken = 'reject-msg-'.$suffix;
-        $hospitalName = 'reject-hospital-'.$suffix;
+        yield 'no search' => [null, true];
+        yield 'text of a message' => ['REJECT-MSG-TOKEN', true];
+        yield 'import name' => ['Import Nord', true];
+        yield 'no match' => ['no-such-reject-token', false];
+    }
 
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create(['username' => 'reject-search-admin-'.$suffix]);
+    /**
+     * @param list<mixed> $messages
+     */
+    #[DataProvider('messagesWithoutCategories')]
+    public function testTheMessageColumnCountsMessagesWithoutCategory(array $messages, string $expected): void
+    {
+        $this->reject($messages, ['line' => 1]);
 
-        $import = ImportFactory::createOne([
-            'name' => $importName,
-            'createdBy' => $admin,
-            'hospital' => HospitalFactory::createOne(['name' => $hospitalName]),
-        ]);
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/import-reject');
 
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $reject = new ImportReject();
-        $reject->setImport($import);
-        $reject->setLineNumber(21);
-        $reject->setMessages([$messageToken.': missing field']);
-        $reject->setRow(['line' => 21]);
-        $em->persist($reject);
-        $em->flush();
+        self::assertContains($expected, $crawler->filter('tbody tr td')->each(static fn (Crawler $cell): string => trim($cell->text())));
+    }
 
-        return [
-            'admin' => $admin,
-            'importName' => $importName,
-            'messageToken' => $messageToken,
-        ];
+    /**
+     * @return iterable<string, array{list<mixed>, string}>
+     */
+    public static function messagesWithoutCategories(): iterable
+    {
+        yield 'no message' => [[], 'No messages'];
+        yield 'only empty or nested messages' => [['  ', ['nested']], '2 errors'];
+    }
+
+    public function testTheMessageColumnShowsUpToFourDistinctCategoriesAndCountsTheRest(): void
+    {
+        $this->reject([
+            'createdAt: This value should not be blank.',
+            'age | out of range',
+            'Unknown department code',
+            'createdAt: Invalid date.',
+            'gender: unknown',
+            'speciality: unknown',
+        ], ['line' => 1]);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/import-reject');
+
+        self::assertSame(
+            ['createdAt', 'age', 'Unknown', 'gender', '+1'],
+            $crawler->filter('tbody tr .badge')->each(static fn (Crawler $badge): string => trim($badge->text())),
+        );
     }
 
     public function testRejectDetailShowsUploadedMarkupAsText(): void
     {
-        $client = self::createClient();
-        $admin = UserFactory::new()->asAdmin()->create(['username' => 'reject-xss-'.bin2hex(random_bytes(4))]);
-        $import = ImportFactory::createOne([
-            'createdBy' => $admin,
-            'hospital' => HospitalFactory::createOne(['name' => 'Klinik <i>kursiv</i>']),
-        ]);
+        $reject = $this->reject(['createdAt: This value should not be blank.'], ['fachgebiet' => '<b id="injected">fett</b>'], 'Import Süd', 'Klinik <i>kursiv</i>');
 
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $reject = new ImportReject();
-        $reject->setImport($import);
-        $reject->setLineNumber(3);
-        $reject->setMessages(['createdAt: This value should not be blank.']);
-        $reject->setRow(['fachgebiet' => '<b id="injected">fett</b>']);
-        $em->persist($reject);
-        $em->flush();
-
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import-reject/'.$reject->getId());
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/import-reject/'.$reject->getId());
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#injected'));
-        $html = (string) $client->getResponse()->getContent();
+        $html = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('Klinik <i>kursiv</i>', $html, 'the hospital name is not rendered as markup');
         self::assertStringContainsString('Klinik &lt;i&gt;kursiv&lt;/i&gt;', $html);
         self::assertStringContainsString('<b id=\"injected\">fett</b>', $crawler->filter('.ea-json-pre')->text());
         self::assertStringContainsString('&lt;b id=\\&quot;injected\\&quot;&gt;fett&lt;/b&gt;', $html);
+    }
+
+    /**
+     * @param list<mixed>          $messages
+     * @param array<string, mixed> $row
+     */
+    private function reject(array $messages, array $row, string $importName = 'Import Ost', string $hospitalName = 'Klinikum Ost'): ImportReject
+    {
+        $reject = new ImportReject();
+        $reject->setImport(ImportFactory::createOne([
+            'name' => $importName,
+            'hospital' => HospitalFactory::createOne(['name' => $hospitalName]),
+        ]));
+        $reject->setLineNumber(12);
+        $reject->setMessages($messages);
+        $reject->setRow($row);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($reject);
+        $entityManager->flush();
+
+        return $reject;
     }
 }

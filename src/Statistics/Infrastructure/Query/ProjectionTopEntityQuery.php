@@ -6,6 +6,7 @@ namespace App\Statistics\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
+use App\Statistics\Infrastructure\Query\Privacy\EntityHospitalIds;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Uid\Uuid;
@@ -16,13 +17,14 @@ final readonly class ProjectionTopEntityQuery
         private EntityManagerInterface $entityManager,
         private ProjectionFilterApplier $filterApplier,
         private ProjectionDrawerFilterApplier $drawerFilterApplier,
+        private ProjectionResultCache $cache,
     ) {
     }
 
     /**
      * @param list<int>|null $hospitalIds
      *
-     * @return list<array{label:string,count:int,entityId:?int,publicId:?string}>
+     * @return list<array{label:string,count:int,entityId:?int,publicId:?string,hospitalIds:list<int>}>
      */
     public function fetchTopAggregates(
         ?\DateTimeImmutable $from,
@@ -34,6 +36,36 @@ final readonly class ProjectionTopEntityQuery
         ?StatisticsDrawerFilter $drawerFilter = null,
         ?int $dispatchAreaId = null,
         bool $requireJoinedEntity = false,
+    ): array {
+        if (!class_exists($entityFqcn)) {
+            throw new \InvalidArgumentException(sprintf('Unknown entity class "%s".', $entityFqcn));
+        }
+
+        // #2317: the label comes from the joined entity's table, so its writes also make new keys.
+        return $this->cache->get(
+            'top_entity_aggregates',
+            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $limit, $projectionJoinProperty, $entityFqcn, $drawerFilter, $dispatchAreaId, $requireJoinedEntity],
+            fn (): array => $this->computeTopAggregates($from, $toExclusive, $hospitalIds, $limit, $projectionJoinProperty, $entityFqcn, $drawerFilter, $dispatchAreaId, $requireJoinedEntity),
+            [$this->entityManager->getClassMetadata($entityFqcn)->getTableName()],
+        );
+    }
+
+    /**
+     * @param list<int>|null $hospitalIds
+     * @param class-string   $entityFqcn
+     *
+     * @return list<array{label:string,count:int,entityId:?int,publicId:?string,hospitalIds:list<int>}>
+     */
+    private function computeTopAggregates(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        ?array $hospitalIds,
+        int $limit,
+        string $projectionJoinProperty,
+        string $entityFqcn,
+        ?StatisticsDrawerFilter $drawerFilter,
+        ?int $dispatchAreaId,
+        bool $requireJoinedEntity,
     ): array {
         $qb = $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId);
         if ($requireJoinedEntity) {
@@ -53,7 +85,7 @@ final readonly class ProjectionTopEntityQuery
         /** @var list<array{entityId:int|string|null,publicId:Uuid|string|null,label:string,cnt:numeric-string|int}> $rows */
         $rows = $qb->getQuery()->getArrayResult();
 
-        return array_map(
+        $ranked = array_map(
             static function (array $row): array {
                 $entityId = $row['entityId'] ?? null;
                 $publicId = $row['publicId'] ?? null;
@@ -71,6 +103,17 @@ final readonly class ProjectionTopEntityQuery
                 ];
             },
             $rows,
+        );
+
+        $hospitalIdsByEntity = EntityHospitalIds::fetch(
+            $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId),
+            $projectionJoinProperty,
+            array_column($ranked, 'entityId'),
+        );
+
+        return array_map(
+            static fn (array $row): array => $row + ['hospitalIds' => $hospitalIdsByEntity[(string) $row['entityId']] ?? []],
+            $ranked,
         );
     }
 

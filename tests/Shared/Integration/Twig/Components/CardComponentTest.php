@@ -127,7 +127,7 @@ final class CardComponentTest extends KernelTestCase
         self::assertGreaterThan(1, substr_count($html, 'class="card'));
     }
 
-    public function testHrefRendersAnAnchorAndOmitsTheLinkClassWithoutHref(): void
+    public function testHrefRendersAnAnchor(): void
     {
         $linked = (string) $this->renderTwigComponent('Card', [
             'href' => '/explore/allocation',
@@ -139,7 +139,10 @@ final class CardComponentTest extends KernelTestCase
         self::assertStringContainsString('card card-link h-100 text-reset text-decoration-none', $linked);
         self::assertStringContainsString('href="/explore/allocation"', $linked);
         self::assertStringContainsString('data-testid="dashboard-metric-allocations"', $linked);
+    }
 
+    public function testABlankHrefRendersAPlainCardWithoutTheLinkClass(): void
+    {
         $plain = (string) $this->renderTwigComponent('Card', [
             'href' => '   ',
         ], '<p>Ohne Link</p>');

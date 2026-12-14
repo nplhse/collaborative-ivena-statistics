@@ -8,7 +8,6 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterInput;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
-use App\Statistics\UI\Http\Navigation\StatisticsQueryKeys;
 use Symfony\Component\HttpFoundation\InputBag;
 
 final class ComparisonFilterInputFactory
@@ -35,9 +34,10 @@ final class ComparisonFilterInputFactory
         );
 
         $period = StatisticsFilterPeriod::tryFrom($query->getString(StatisticsQueryKeys::COMPARISON_PERIOD)) ?? $primaryFilter->period;
-        $year = $query->has(StatisticsQueryKeys::COMPARISON_YEAR) ? $query->getInt(StatisticsQueryKeys::COMPARISON_YEAR) : $primaryFilter->referenceYear;
-        $month = $query->has(StatisticsQueryKeys::COMPARISON_MONTH) ? $query->getInt(StatisticsQueryKeys::COMPARISON_MONTH) : $primaryFilter->referenceMonth;
-        $quarter = $query->has(StatisticsQueryKeys::COMPARISON_QUARTER) ? $query->getInt(StatisticsQueryKeys::COMPARISON_QUARTER) : $primaryFilter->referenceQuarter;
+        // #1796: an invalid comparison year, month or quarter is treated like a missing one.
+        $year = StatisticsQueryValue::int($query, StatisticsQueryKeys::COMPARISON_YEAR) ?? $primaryFilter->referenceYear;
+        $month = StatisticsQueryValue::int($query, StatisticsQueryKeys::COMPARISON_MONTH) ?? $primaryFilter->referenceMonth;
+        $quarter = StatisticsQueryValue::int($query, StatisticsQueryKeys::COMPARISON_QUARTER) ?? $primaryFilter->referenceQuarter;
 
         if (StatisticsFilterScope::Public === $normalizedScope) {
             return new StatisticsFilterInput(

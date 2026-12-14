@@ -122,7 +122,27 @@ Among participating hospitals, how many have enough allocation rows to stabilise
 | MEDIUM | 50 % – 79 % |
 | HIGH | ≥ 80 % |
 
-The drawer shows mean/median/percentile statistics, a histogram (buckets 0–24, 25–99, 100–249, 250+), and hospitals below the threshold.
+The drawer shows the total allocations, the participating hospitals and the mean per hospital. Administrators also see the median, the share of hospitals with a sufficient volume (x / N) and the histogram of hospitals per volume band (0–24, 25–99, 100–249, 250+); in a small scope these describe single hospitals, so other viewers do not get them, also not in the dimension summary or the explanation (#1860, #2009, `DataQualityReport::$showsHospitalVolumes`).
+
+## Data up to date (hint, not scored)
+
+Besides the four dimensions, the drawer says whether the hospitals with data in the period have data up to its end
+(#578). A hospital whose last export ends mid-month still counts as covered, yet the figures for the end of the period
+miss its cases. This hint does **not** enter the overall level or the badge, and it changes no figure.
+
+| Input | Definition |
+|---|---|
+| Hospitals | Hospitals with at least one allocation in scope + period. The indication filter is ignored, so a rare indication does not make every hospital look out of date |
+| Last day with data | The later of the end of the hospital's export periods (completed or partial allocation imports; an export ending exactly at midnight does not cover that day) and its last allocation in the projection, also after the period (`DataQualityHospitalLastDataDayQuery`) |
+| Reference day | Finished period (its end lies before or on today): the period's last day, for every hospital. Period that reaches today (running month, last 12 months, all time): the end of the period before last of the hospital's [submission rhythm](../allocation/my-hospitals.md#submission-rhythm) (ADR 051). Monthly and without a chosen rhythm: the last day of the month before last (on 29 November or 3 December: 30 September or 31 October). Quarterly: the last day of the quarter before last (on 6 December 2026: 30 June 2026). Yearly: the last day of the year before last (on 6 December 2026: 31 December 2024). A hospital imports a month, quarter or year after it has ended, so the last one may still be missing, the one before it may not. Calendar months also cover their different lengths |
+
+A hospital is listed when its last day with data lies before its reference day. The drawer shows one summary line under
+the overall explanation and, when hospitals are listed, a "Data up to date" panel with each hospital's last day,
+oldest first. When all hospitals with data share one reference day (a finished period, or only monthly hospitals and
+hospitals without a chosen rhythm), the summary and the panel name that day. In a period that reaches today with
+quarterly or yearly hospitals, the summary speaks of the period before last of each hospital's import rhythm, the panel
+names the reference day per rhythm, and each listed hospital shows its rhythm next to its last day
+(`DataFreshnessResult::followsRhythms()`).
 
 ## Overall level
 
@@ -148,6 +168,7 @@ Namespace: `App\Statistics\DataQuality\`
 |---|---|
 | Thresholds | `DataQualityThresholds.php` |
 | Dimension calculators | `CoverageDataQualityCalculator`, `RepresentativenessDataQualityCalculator`, `SubgroupSupportDataQualityCalculator`, `AllocationVolumeDataQualityCalculator` |
+| Data up to date (hint) | `DataFreshnessCalculator`, `Infrastructure/Query/DataQualityHospitalLastDataDayQuery.php` |
 | Overall score + cap | `DataQualityScoreCalculator` |
 | Orchestration | `Application/DataQualityReportService.php` |
 | Population by scope | `Application/DataQualityPopulationResolver.php` |
@@ -176,8 +197,9 @@ There is no runtime configuration or admin UI for thresholds yet.
 
 | Type | Location |
 |---|---|
-| Unit | `tests/Statistics/Unit/DataQuality/` — calculators, cap rules, population resolver, SQL filter |
-| Functional | `IndicationDashboardControllerTest`, `DashboardControllerWidgetsTest`, `IndicationInsightsIndexControllerTest` — assert `data-testid="stats-data-quality-indicator"`; overview also asserts `data-controller="data-quality-indicator"` |
+| Unit | `tests/Statistics/Unit/DataQuality/` — calculators (including the data-up-to-date reference day), cap rules, population resolver, SQL filter |
+| Integration | `tests/Statistics/Integration/DataQuality/DataQualityHospitalLastDataDayQueryTest.php` — last day with data from export periods and allocations |
+| Functional | `IndicationDashboardControllerTest`, `DashboardControllerWidgetsTest`, `IndicationInsightsIndexControllerTest` — assert `data-testid="stats-data-quality-indicator"`; overview also asserts `data-controller="data-quality-indicator"`. `DataQualityDrawerFreshnessTest` renders the data-up-to-date summary and list |
 
 ## Related documentation
 

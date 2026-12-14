@@ -23,8 +23,8 @@
     <twig:PageHeader :title="'encounter.visit_list.title'|trans({}, d)" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.explore', path: path('app_explore_index') },
-                { label: 'encounter.visit_list.title', label_domain: 'encounter', translatable: true }
+                { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+                { label: t('encounter.visit_list.title', {}, 'encounter') }
             ]" />
         </twig:block>
         <twig:block name="context">
@@ -33,7 +33,7 @@
             {% endif %}
             {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
         </twig:block>
-        <twig:block name="actions">
+        <twig:block name="trailingActions">
             {% if hospitals|length > 1 %}
                 <div class="dropdown" data-testid="encounter-visit-list-hospital-switch">
                     <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -47,6 +47,8 @@
                     </div>
                 </div>
             {% endif %}
+        </twig:block>
+        <twig:block name="actions">
             <twig:FilterDrawerTrigger
                 drawerId="encounter-visit-filters"
                 :activeCount="filter.activeCount"

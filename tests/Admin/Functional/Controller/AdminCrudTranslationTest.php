@@ -34,7 +34,6 @@ use App\Import\Domain\Entity\ImportBatchRun;
 use App\Import\Domain\Entity\ImportBatchRunItem;
 use App\Import\Domain\Entity\ImportReject;
 use App\Import\Infrastructure\Factory\ImportFactory;
-use App\Onboarding\Infrastructure\Factory\UserOnboardingStepFactory;
 use App\Shared\Domain\Entity\CookieConsent;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\User\Domain\Factory\UserFactory;
@@ -94,7 +93,7 @@ final class AdminCrudTranslationTest extends WebTestCase
         yield 'indication group' => ['indication-group', static fn (): object => IndicationGroupFactory::createOne(), 'Indikationsgruppen', 'Indikationsgruppe'];
         yield 'allocation' => ['allocation', static fn (): object => self::withReferenceData(static fn (): object => AllocationFactory::createOne()), 'Zuweisungen', 'Zuweisung'];
         yield 'mci case' => ['mci-case', static fn (): object => self::withReferenceData(static fn (): object => MciCaseFactory::createOne()), 'MANV-Fälle', 'MANV-Fall'];
-        yield 'hospital' => ['hospital', static fn (): object => HospitalFactory::createOne(), 'Kliniken', 'Klinik'];
+        yield 'hospital' => ['hospital', static fn (): object => HospitalFactory::createOne(), 'Krankenhäuser', 'Krankenhaus'];
         yield 'hospital access grant' => ['hospital-access-grant', static fn (): object => HospitalAccessGrantFactory::createOne(), 'Zugriffsberechtigungen', 'Zugriffsberechtigung'];
         yield 'import' => ['import', static fn (): object => self::withReferenceData(static fn (): object => ImportFactory::createOne()), 'Importe', 'Import'];
         yield 'import reject' => ['import-reject', self::importReject(...), 'Abgelehnte Importzeilen', 'Abgelehnte Importzeile'];
@@ -102,9 +101,8 @@ final class AdminCrudTranslationTest extends WebTestCase
         yield 'import batch run item' => ['import-batch-run-item', self::batchRunItem(...), 'Stapelpositionen', 'Stapelposition'];
         yield 'feedback' => ['feedback', self::feedback(...), 'Feedback', 'Feedback'];
         yield 'cookie consent' => ['cookie-consent', static fn (): object => self::persist(new CookieConsent('subject-1')), 'Cookie-Einwilligungen', 'Cookie-Einwilligung'];
-        yield 'monthly reminder dispatch' => ['monthly-reminder-dispatch', self::reminderDispatch(...), 'Monatliche Erinnerungsversände', 'Monatliche Erinnerung'];
+        yield 'monthly reminder dispatch' => ['monthly-reminder-dispatch', self::reminderDispatch(...), 'Versände der Erinnerung an Datenimport', 'Erinnerung an Datenimport'];
         yield 'user' => ['user', static fn (): object => UserFactory::createOne(), 'Benutzer', 'Benutzer'];
-        yield 'user onboarding step' => ['user-onboarding-step', static fn (): object => UserOnboardingStepFactory::createOne(), 'Onboarding-Schritte', 'Onboarding-Schritt'];
         yield 'saved explorer view' => ['saved-explorer-view', static fn (): object => self::persist(new SavedExplorerView('translation-view', 'Translation view', 'allocations', ['metric' => 'count'], 'Description', true)), 'Explorer-Ansichten', 'Explorer-Ansicht'];
         yield 'media' => ['media', static fn (): object => MediaFactory::createOne(), 'Medienbibliothek', 'Mediendatei'];
         yield 'indication normalized' => ['indication-normalized', static fn (): object => IndicationNormalizedFactory::createOne(), 'Indikationen (normalisiert)', 'Indikation (normalisiert)'];
@@ -189,9 +187,7 @@ final class AdminCrudTranslationTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $values = implode(' | ', $crawler->filter('.field-value')->each(static fn ($value): string => trim($value->text())));
-        foreach ($expected as $label) {
-            self::assertStringContainsString($label, $values, $slug);
-        }
+        self::assertSame($expected, array_values(array_filter($expected, static fn (string $label): bool => str_contains($values, $label))), $values);
     }
 
     /**
@@ -237,7 +233,7 @@ final class AdminCrudTranslationTest extends WebTestCase
             '2026-10',
             MonthlyReminderTrigger::Admin->value,
             new \DateTimeImmutable('2026-11-01 08:00:00'),
-            recipientEmail: 'owner@example.test',
+            recipientId: 1,
         ));
     }
 
@@ -284,9 +280,7 @@ final class AdminCrudTranslationTest extends WebTestCase
     private function assertNoEnglishLabel(array $labels, string $page): void
     {
         self::assertNotSame([], $labels, $page.' shows labels');
-        foreach ($labels as $label) {
-            self::assertNotContains($label, self::ENGLISH_LABELS, $page.': '.implode(' | ', $labels));
-        }
+        self::assertSame([], array_values(array_intersect($labels, self::ENGLISH_LABELS)), $page.': '.implode(' | ', $labels));
     }
 
     private function germanAdmin(): KernelBrowser
@@ -294,7 +288,7 @@ final class AdminCrudTranslationTest extends WebTestCase
         // One request per test: loginUser() fills the token storage only for the next request, and the locale listener
         // reads the user from it before the firewall runs.
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'german-admin', 'locale' => 'de']));
 
         return $client;
     }

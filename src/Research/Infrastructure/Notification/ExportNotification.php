@@ -27,4 +27,13 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class ExportNotification extends AppNotification
 {
     public const string TYPE = 'research.export';
+
+    /**
+     * A release or a ready export is a success; a deadline that ends soon is a warning.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return \in_array($parameters['kind'] ?? null, ['released', 'provided'], true) ? 'success' : 'warning';
+    }
 }

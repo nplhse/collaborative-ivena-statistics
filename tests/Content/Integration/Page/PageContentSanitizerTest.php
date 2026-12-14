@@ -4,155 +4,74 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Integration\Page;
 
+use App\Content\Application\Media\MediaFigureAttachmentUnwrapper;
+use App\Content\Application\Media\MediaImageFigureHtmlBuilder;
 use App\Content\Application\Page\PageContentSanitizer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
+/**
+ * Proves the `page_richtext` sanitizer configuration (config/packages/framework.yaml) behind the page content; which
+ * blocks and fields are sanitized is covered by {@see \App\Tests\Content\Unit\Application\Page\PageContentSanitizerTest}.
+ */
 final class PageContentSanitizerTest extends KernelTestCase
 {
+    private PageContentSanitizer $sanitizer;
+
+    #[\Override]
     protected function setUp(): void
     {
         self::bootKernel();
+        $this->sanitizer = self::getContainer()->get(PageContentSanitizer::class);
     }
 
-    public function testSanitizerKeepsTrixStyleMarkupAllowedByConfig(): void
+    public function testKeepsTheMarkupTheEditorAndMediaSnippetsProduce(): void
     {
-        $sut = self::getContainer()->get(PageContentSanitizer::class);
+        $raw = "<p>Absatz</p>\n<h2>Überschrift</h2>\n<ul><li>Punkt</li></ul>"
+            .'<div>Zeile mit <strong>Fett</strong></div>'
+            .'<p>Start <a href="/help">here</a></p>'
+            .'<a href="/uploads/media/sample.png" data-fslightbox="content-gallery"><img src="/uploads/media/sample.png" alt="Sample"></a>';
 
-        $raw = <<<'HTML'
-<p>Absatz</p>
-<h2>Überschrift</h2>
-<ul><li>Punkt</li></ul>
-HTML;
+        $content = $this->sanitizer->sanitize([['type' => 'richtext', 'data' => ['html' => $raw]]]);
 
-        $out = $sut->sanitize([['type' => 'richtext', 'data' => ['html' => $raw]]]);
-        $html = (string) ($out[0]['data']['html'] ?? '');
-
-        self::assertStringContainsString('<p>', $html);
-        self::assertStringContainsString('Absatz', $html);
+        $html = (string) $content[0]['data']['html'];
+        self::assertStringContainsString('<p>Absatz</p>', $html);
         self::assertStringContainsString('<h2>', $html);
-    }
-
-    public function testSanitizerPreservesDivBlocksUsedByTrix(): void
-    {
-        $sut = self::getContainer()->get(PageContentSanitizer::class);
-
-        $raw = '<div>Zeile mit <strong>Fett</strong></div>';
-
-        $out = $sut->sanitize([['type' => 'richtext', 'data' => ['html' => $raw]]]);
-        $html = (string) ($out[0]['data']['html'] ?? '');
-
-        self::assertStringContainsString('Fett', $html);
+        self::assertStringContainsString('<li>Punkt</li>', $html);
         self::assertStringContainsString('<div>', $html);
-    }
-
-    public function testSanitizerKeepsImageTagsFromMediaSnippets(): void
-    {
-        $sut = self::getContainer()->get(PageContentSanitizer::class);
-
-        $raw = '<p>Text</p><img src="/uploads/media/sample.png" alt="Sample">';
-
-        $out = $sut->sanitize([['type' => 'richtext', 'data' => ['html' => $raw]]]);
-        $html = (string) ($out[0]['data']['html'] ?? '');
-
-        self::assertStringContainsString('<img', $html);
-        self::assertStringContainsString('/uploads/media/sample.png', $html);
-        self::assertStringContainsString('alt="Sample"', $html);
-    }
-
-    public function testSanitizerKeepsLightboxWrappedImageTagsFromMediaSnippets(): void
-    {
-        $sut = self::getContainer()->get(PageContentSanitizer::class);
-
-        $raw = '<p>Text</p><a href="/uploads/media/sample.png" data-fslightbox="content-gallery"><img src="/uploads/media/sample.png" alt="Sample"></a>';
-
-        $out = $sut->sanitize([['type' => 'richtext', 'data' => ['html' => $raw]]]);
-        $html = (string) ($out[0]['data']['html'] ?? '');
-
+        self::assertStringContainsString('<strong>Fett</strong>', $html);
+        self::assertStringContainsString('href="/help"', $html);
         self::assertStringContainsString('data-fslightbox="content-gallery"', $html);
         self::assertStringContainsString('<img', $html);
-        self::assertStringContainsString('/uploads/media/sample.png', $html);
+        self::assertStringContainsString('src="/uploads/media/sample.png"', $html);
         self::assertStringContainsString('alt="Sample"', $html);
     }
 
-    public function testSanitizerSanitizesHighlightHtml(): void
+    public function testStoresAMediaSnippetFromTheEditorAsTheOriginalFigure(): void
     {
-        $sut = self::getContainer()->get(PageContentSanitizer::class);
+        $snippet = new MediaImageFigureHtmlBuilder()->build('/uploads/media/sample.png', 'Sample & co', 'md', 'left', 800, 600);
+        $json = json_encode(['content' => $snippet, 'contentType' => MediaFigureAttachmentUnwrapper::CONTENT_TYPE], JSON_THROW_ON_ERROR);
+        $attachment = '<figure data-trix-attachment="'.htmlspecialchars($json, ENT_QUOTES | ENT_HTML5).'" data-trix-content-type="'
+            .MediaFigureAttachmentUnwrapper::CONTENT_TYPE.'" class="attachment attachment--content">'
+            .'<figure class="rendered"><img src="/uploads/media/sample.png"></figure><figcaption class="attachment__caption"></figcaption></figure>';
 
-        $raw = '<p>Notice</p><script>alert(1)</script>';
+        $content = $this->sanitizer->sanitize([['type' => 'richtext', 'data' => ['html' => '<p>Before</p><p>'.$attachment.'</p><p>After</p>']]]);
 
-        $out = $sut->sanitize([['type' => 'highlight', 'data' => ['html' => $raw]]]);
-        $html = (string) ($out[0]['data']['html'] ?? '');
+        self::assertSame(
+            '<p>Before</p>'
+            .'<figure class="card card-sm page-content-image page-content-image--size-md mb-0 page-content-image--float-left float-start me-3 mb-3">'
+            .'<a href="/uploads/media/sample.png" data-fslightbox="content-gallery" class="d-block page-content-image__link" rel="noopener noreferrer">'
+            .'<img class="card-img-top" src="/uploads/media/sample.png" alt="Sample &amp; co" width="800" height="600" loading="lazy" /></a></figure>'
+            .'<p>After</p>',
+            $content[0]['data']['html'],
+        );
+    }
 
+    public function testRemovesScripts(): void
+    {
+        $content = $this->sanitizer->sanitize([['type' => 'richtext', 'data' => ['html' => '<p>Notice</p><script>alert(1)</script>']]]);
+
+        $html = (string) $content[0]['data']['html'];
         self::assertStringContainsString('Notice', $html);
-        self::assertStringNotContainsString('<script>', $html);
-    }
-
-    public function testSanitizerSanitizesAccordionItemHtml(): void
-    {
-        $sut = self::getContainer()->get(PageContentSanitizer::class);
-
-        $raw = '<p>Answer</p><script>alert(1)</script>';
-
-        $out = $sut->sanitize([
-            [
-                'type' => 'accordion',
-                'data' => [
-                    'items' => [
-                        ['title' => 'Q', 'html' => $raw],
-                    ],
-                ],
-            ],
-        ]);
-
-        $html = (string) ($out[0]['data']['items'][0]['html'] ?? '');
-
-        self::assertStringContainsString('Answer', $html);
-        self::assertStringNotContainsString('<script>', $html);
-    }
-
-    public function testSanitizerSkipsInvalidAccordionItems(): void
-    {
-        $sut = self::getContainer()->get(PageContentSanitizer::class);
-
-        $out = $sut->sanitize([
-            [
-                'type' => 'accordion',
-                'data' => [
-                    'items' => [
-                        'invalid-item',
-                        ['title' => 'Q', 'html' => '<p>Answer</p>'],
-                    ],
-                ],
-            ],
-        ]);
-
-        self::assertCount(1, $out[0]['data']['items']);
-        self::assertSame('Answer', strip_tags((string) $out[0]['data']['items'][0]['html']));
-    }
-
-    public function testSanitizerPassesThroughNonHtmlBlocks(): void
-    {
-        $sut = self::getContainer()->get(PageContentSanitizer::class);
-
-        $block = [
-            'type' => 'headline',
-            'data' => ['text' => 'Title', 'level' => 'h2'],
-        ];
-
-        self::assertSame([$block], $sut->sanitize([$block]));
-    }
-
-    public function testSanitizerCleansTheTextOfEveryCard(): void
-    {
-        $sut = self::getContainer()->get(PageContentSanitizer::class);
-
-        $out = $sut->sanitize([['type' => 'cards', 'data' => ['items' => [
-            ['title' => 'Staff', 'html' => '<p>Start <a href="/help">here</a><script>alert(1)</script></p>'],
-        ]]]]);
-        $item = $out[0]['data']['items'][0] ?? [];
-
-        self::assertSame('Staff', $item['title'] ?? null);
-        self::assertStringContainsString('href="/help"', (string) ($item['html'] ?? ''));
-        self::assertStringNotContainsString('script', (string) ($item['html'] ?? ''));
+        self::assertStringNotContainsString('script', $html);
     }
 }

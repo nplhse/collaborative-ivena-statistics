@@ -8,6 +8,6 @@ use Symfony\Component\Console\Attribute\Option;
 
 final class ValidateReferenceCatalogInput
 {
-    #[Option(description: 'Path to the reference catalog package (JSON)')]
-    public string $source = 'var/reference/catalog.json';
+    #[Option(description: 'Path to the reference catalog package (JSON) (default: catalog.json in app.backup.reference_dir, var/reference)')]
+    public ?string $source = null;
 }

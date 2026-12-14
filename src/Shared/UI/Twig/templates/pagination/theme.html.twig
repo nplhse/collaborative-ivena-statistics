@@ -2,10 +2,11 @@
 
 {% block previous_label %}
     <twig:ux:icon name="tabler:chevron-left" width="1em" height="1em" />
-    {{ 'Previous'|trans({}, 'UXPaginationBundle') }}
+    {# Phones: arrow only; the link keeps its aria-label "Previous page" (#954). #}
+    <span class="d-none d-sm-inline">{{ 'Previous'|trans({}, 'UXPaginationBundle') }}</span>
 {% endblock %}
 
 {% block next_label %}
-    {{ 'Next'|trans({}, 'UXPaginationBundle') }}
+    <span class="d-none d-sm-inline">{{ 'Next'|trans({}, 'UXPaginationBundle') }}</span>
     <twig:ux:icon name="tabler:chevron-right" width="1em" height="1em" />
 {% endblock %}

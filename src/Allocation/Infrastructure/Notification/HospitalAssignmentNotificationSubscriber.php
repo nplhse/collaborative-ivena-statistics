@@ -54,7 +54,8 @@ final readonly class HospitalAssignmentNotificationSubscriber
             recipientUserIds: $recipientIds,
             deduplicationKey: \sprintf('%s:%s', AdminHospitalAssignmentRequestedNotification::TYPE, $event->requestPublicId),
             parameters: [
-                'username' => (string) $request->getRequester()->getUsername(),
+                // The requester's name is read when the notification is shown (ADR 052, section 10).
+                NotificationRequest::SUBJECT_USER_ID => (int) $request->getRequester()->getId(),
                 'hospitalName' => $this->hospitalName($request),
                 'reason' => $request->getReason()->value,
             ],
@@ -93,7 +94,8 @@ final readonly class HospitalAssignmentNotificationSubscriber
                 deduplicationKey: \sprintf('%s:%d:%d', HospitalOwnershipTransferredNotification::TYPE, $event->requestId, $event->previousOwnerId),
                 parameters: [
                     'hospitalName' => $this->hospitalName($request),
-                    'newOwner' => (string) $request->getRequester()->getUsername(),
+                    // The new owner's name is read when the notification is shown (ADR 052, section 10).
+                    NotificationRequest::SUBJECT_USER_ID => (int) $request->getRequester()->getId(),
                     'access' => (string) $request->getPreviousOwnerAccess()?->value,
                 ],
                 action: new NotificationAction(self::MY_HOSPITALS_ROUTE),

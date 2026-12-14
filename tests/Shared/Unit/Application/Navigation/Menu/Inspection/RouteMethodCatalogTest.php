@@ -57,6 +57,7 @@ final class RouteMethodCatalogTest extends TestCase
     public function testWithDebugAChangedRoutingResourceRebuildsTheList(): void
     {
         $this->catalog(debug: true)->all();
+        // File modification time, compared by the config cache with the file system clock, not the application clock.
         touch($this->dir.'/routes.php', time() + 10);
 
         $this->catalog(debug: true)->all();

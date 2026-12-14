@@ -28,6 +28,8 @@ The October 2026 benchmark (hospital 40, 822 events) showed that materializing h
 
 **Reference window.** Symmetric: `[event_start − 4 weeks, event_start)` and `[event_end, event_end + 4 weeks)`. The event extent, including gaps between its segments, is excluded. Context hours (±6 h) remain part of the reference. Weekday/hour matching, the day-time bucket fallback and the minimum of four reference slots are unchanged. Reference windows are never snapped to calendar days or weeks; shared time blocks are a data-loading detail only.
 
+**Hospital denominator (#1013).** The share of expected hospital volume counts a hospital only for the time it has closure data: the selected period intersected with its closure import coverage, cut to now. Hospitals without closure data stay out of the denominator. Its expected volume uses the same window per calendar month, `[month_start − 4 weeks, month_start)` and `[month_end, month_end + 4 weeks)`, with the month itself excluded and hours after now left out. One reference before the period start would be empty at the start of the data (no value for "all time") and would ignore volume changes over the years.
+
 **Provisional results.** An event is `provisional` while allocation coverage (`awaiting_allocations`) or closure coverage (`awaiting_closures`) does not reach `event_end + 4 weeks`. It becomes final automatically once both do. Provisional events are included in statistics with a marker and a filter.
 
 **Coverage.** Export periods are derived conservatively and stored in `import.export_starts_at` / `export_ends_at` with `export_period_source` (`derived` | `manual`):
@@ -35,6 +37,7 @@ The October 2026 benchmark (hospital 40, 822 events) showed that materializing h
 - Allocation imports cover whole days from the first to the last allocation.
 - Closure imports cover whole days from the first start to the last end. They are extended to calendar-month boundaries only when a plausibility rule holds; monthly exports are not assumed.
 - Administrators can override the period.
+- When periods are united into coverage, a gap between two imports of the same type that contains a month start and lasts at most three calendar days counts as covered (#1019). Without it, quiet days at the edge of monthly exports kept events provisional for good. The limit bounds the possible over-estimate; it can be tuned once real exports show how long such edges are.
 
 Under-estimated coverage only keeps events provisional longer. Over-estimated coverage could finalize events with missing blocking data.
 

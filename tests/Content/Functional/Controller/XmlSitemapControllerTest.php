@@ -6,23 +6,23 @@ namespace App\Tests\Content\Functional\Controller;
 
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
-use App\Content\Domain\Enum\PostStatus;
 use App\Content\Infrastructure\Factory\PageFactory;
-use App\Content\Infrastructure\Factory\PostFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The XML sitemap is delivered to guests. Which pages and posts it lists is covered by XmlSitemapProviderTest.
+ */
 #[ResetDatabase]
 final class XmlSitemapControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testGuestCanViewXmlSitemapWithPublicContentOnly(): void
+    public function testGuestGetsTheXmlSitemap(): void
     {
         $client = self::createClient();
-
         PageFactory::createOne([
             'slug' => 'xml-public-page',
             'path' => '/xml-public-page',
@@ -30,39 +30,12 @@ final class XmlSitemapControllerTest extends WebTestCase
             'visibility' => Page::VISIBILITY_PUBLIC,
         ]);
 
-        PageFactory::createOne([
-            'slug' => 'xml-auth-page',
-            'path' => '/xml-auth-page',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_AUTHENTICATED,
-        ]);
-
-        PostFactory::createOne([
-            'slug' => 'xml-visible-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-        ]);
-
-        PostFactory::createOne([
-            'slug' => 'xml-future-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('+2 days'),
-        ]);
-
         $client->request(Request::METHOD_GET, '/sitemap.xml');
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('content-type', 'application/xml; charset=UTF-8');
-
         $content = (string) $client->getResponse()->getContent();
-
         self::assertStringContainsString('<urlset', $content);
-        self::assertStringContainsString('/blog', $content);
-        self::assertStringContainsString('/xml-public-page', $content);
-        self::assertStringContainsString('/blog/xml-visible-post', $content);
-        self::assertStringNotContainsString('/xml-auth-page', $content);
-        self::assertStringNotContainsString('/blog/xml-future-post', $content);
-        self::assertStringNotContainsString('/login', $content);
-        self::assertStringNotContainsString('/statistics', $content);
+        self::assertStringContainsString('<loc>http://localhost/xml-public-page</loc>', $content);
     }
 }

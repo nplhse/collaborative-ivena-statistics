@@ -37,11 +37,11 @@ final readonly class CreateBackupCommand
     public function __invoke(
         SymfonyStyle $io,
         InputInterface $input,
-        #[Option(description: 'Directory that receives the backup (default: BACKUP_DIR or var/backups)')]
-        ?string $targetDir = null,
+        #[Option(description: 'Directory that receives the backup (default: BACKUP_DIR or var/backups)', name: 'output-dir')]
+        ?string $outputDir = null,
     ): int {
         try {
-            $plan = $this->creator->plan($targetDir ?? $this->defaultDirectory);
+            $plan = $this->creator->plan($outputDir ?? $this->defaultDirectory);
         } catch (BackupFailed $failure) {
             return $this->fail($io, $failure, false);
         }

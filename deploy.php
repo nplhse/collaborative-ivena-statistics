@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Deployer;
 
 require 'recipe/symfony.php';
@@ -33,7 +35,7 @@ task('deploy:uberspace:webroot', function () {
     foreach ($linkNames as $linkName) {
         $linkPath = $deployPath.'/'.$linkName;
         $before = trim(run('if [ -L '.escapeshellarg($linkPath).' ]; then readlink '.escapeshellarg($linkPath).'; elif [ -e '.escapeshellarg($linkPath).' ]; then echo directory; else echo missing; fi'));
-        if ($before === 'current/public') {
+        if ('current/public' === $before) {
             continue;
         }
 
@@ -51,8 +53,7 @@ add('shared_dirs', [
     // Reference catalog packages (ADR 020): an export must survive the next deploy.
     'var/reference',
     'var/geo/hospital-isochrones',
-    // Media storage (ADR 039). shared/public/uploads/media of older releases stays until v0.4: the previous release
-    // still serves it, and media:migrate-storage copies from it.
+    // Media storage (ADR 039).
     'var/media',
     // Archives of data extract exports (ADR 045): downloadable for seven days, across deploys.
     'var/research/exports',
@@ -155,6 +156,13 @@ task('maintenance:report-after-failure', function () {
     warning('The deploy failed and the maintenance mode stays on. Fix and deploy again, or switch it off: dep maintenance:off');
 });
 
+// Column privileges of the export role (#1636, ADR 049): after the migrations, so that new tables and columns stay
+// closed and allowlist changes apply. Without RESEARCH_DATABASE_URL the command does nothing.
+desc('Limit the export role of data extract requests to the allowlisted columns');
+task('research:grant-export-access', function () {
+    run('cd {{release_or_current_path}} && {{bin/console}} app:research:grant-export-access --apply {{console_options}}');
+});
+
 desc('Reset OPcache after deploy');
 task('deploy:cache:opcache', function () {
     if (test('command -v uberspace >/dev/null 2>&1')) {
@@ -166,6 +174,66 @@ task('deploy:cache:opcache', function () {
     invoke('cachetool:clear:opcache');
 });
 
+/*
+ * Sentry release and deploy (#974, docs/05-operations/upgrading.md): after a successful deploy, the release gets
+ * its commit and a deploy with start and end time, so Sentry can tell which deploy brought an issue. Runs on the
+ * machine that deploys, with the token from its environment; the token never reaches the server. Without
+ * SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT the task does nothing, and a failure only warns: marking a release
+ * never fails a deploy.
+ */
+desc('Remember when the deploy started, for the Sentry deploy');
+task('sentry:deploy-started', function () {
+    set('sentry_deploy_started', date(DATE_ATOM));
+});
+
+desc('Mark the release and the deploy in Sentry');
+task('sentry:release', function () {
+    $org = (string) getenv('SENTRY_ORG');
+    $project = (string) getenv('SENTRY_PROJECT');
+    if ('' === (string) getenv('SENTRY_AUTH_TOKEN') || '' === $org || '' === $project) {
+        info('Sentry release skipped: set SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT on the deploying machine.');
+
+        return;
+    }
+
+    try {
+        $sharedEnv = static fn (string $name): string => trim(run(sprintf(
+            "grep -E '^%s=' {{deploy_path}}/shared/.env.local 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d \"\\\"'\" || true",
+            $name,
+        )));
+        // The release the application reports: SENTRY_RELEASE, else App\Kernel::APP_VERSION (config/packages/sentry.yaml).
+        $version = $sharedEnv('SENTRY_RELEASE');
+        if ('' === $version) {
+            $version = trim(run("cd {{release_or_current_path}} && grep -oE \"APP_VERSION = '[^']+'\" src/Kernel.php | cut -d\"'\" -f2"));
+        }
+        $environment = $sharedEnv('SENTRY_ENVIRONMENT') ?: 'prod';
+        $commit = trim(run('cd {{release_or_current_path}} && cat REVISION 2>/dev/null || true'));
+        $repository = preg_replace('#^https://github\.com/|\.git$#', '', (string) get('repository'));
+
+        $api = rtrim((string) (getenv('SENTRY_URL') ?: 'https://sentry.io'), '/').'/api/0/organizations/'.rawurlencode($org);
+        $post = static fn (string $url, array $body): string => runLocally(sprintf(
+            'curl --silent --show-error --fail-with-body --max-time 20 -X POST -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" -H "Content-Type: application/json" --data %s %s',
+            escapeshellarg(json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
+            escapeshellarg($url),
+        ));
+
+        $release = ['version' => $version, 'projects' => [$project]];
+        if ('' !== $commit) {
+            // Needs the GitHub integration of the Sentry organization for this repository.
+            $release['refs'] = [['repository' => $repository, 'commit' => $commit]];
+        }
+        $post($api.'/releases/', $release);
+        $post($api.'/releases/'.rawurlencode($version).'/deploys/', [
+            'environment' => $environment,
+            'dateStarted' => get('sentry_deploy_started', date(DATE_ATOM)),
+            'dateFinished' => date(DATE_ATOM),
+        ]);
+        info(sprintf('Sentry: release %s deployed to %s.', $version, $environment));
+    } catch (\Throwable $e) {
+        warning('Sentry release not marked: '.$e->getMessage());
+    }
+});
+
 // Attach tasks from recipes& contrib to default workflow
 after('deploy:symlink', 'deploy:uberspace:webroot');
 after('deploy:uberspace:webroot', 'deploy:cache:opcache');
@@ -173,42 +241,12 @@ after('deploy:uberspace:webroot', 'deploy:cache:opcache');
 before('deploy:publish', 'database:migrate');
 before('database:migrate', 'messenger:stop');
 before('database:migrate', 'maintenance:on');
+after('database:migrate', 'research:grant-export-access');
 after('deploy:publish', 'messenger:restart');
 after('deploy:publish', 'maintenance:off-after-deploy');
+after('deploy:info', 'sentry:deploy-started');
+after('deploy:publish', 'sentry:release');
 
 after('deploy:failed', 'messenger:restart-after-failure');
 after('deploy:failed', 'maintenance:report-after-failure');
 after('deploy:failed', 'deploy:unlock');
-
-desc('Move media files from the old upload directory into the media storage (ADR 039)');
-task('media:migrate-storage', function () {
-    run('cd {{release_or_current_path}} && {{bin/console}} app:media:migrate-storage --legacy-dir={{deploy_path}}/shared/public/uploads/media {{console_options}}');
-});
-
-// Before the switch, so the new release starts with every file in the storage. It copies and leaves the old
-// directory alone, so `dep rollback` keeps working; a failure stops the deploy before the switch.
-after('database:migrate', 'media:migrate-storage');
-
-desc('Take over the legacy district geography and verify it (#1406, ADR 041; removed by #1519)');
-task('geo:import-legacy-districts', function () {
-    run('cd {{release_or_current_path}} && {{bin/console}} app:geo:import-legacy-districts {{console_options}} && {{bin/console}} app:geo:import-legacy-districts --verify {{console_options}}');
-});
-
-// Before the switch: if the verification fails, the deploy stops and the previous release keeps its maps. The new
-// tables are additive, so the previous release is not affected and the task can run again.
-after('media:migrate-storage', 'geo:import-legacy-districts');
-
-// Not part of every deploy: once old URLs in content point to /media, the previous release cannot show those
-// images any more. Run it after the release is accepted (upgrade guide, v0.2.x → v0.3).
-desc('Replace old /uploads/media URLs in posts and pages with the URLs of the moved media (ADR 039)');
-task('media:rewrite-content-urls', function () {
-    run('cd {{current_path}} && {{bin/console}} app:media:rewrite-content-urls --apply {{console_options}}');
-});
-
-set('content_analyze_page_images_options', '--backfill-dimensions --migrate-size');
-
-desc('Analyze page images, backfill media dimensions, and migrate layout sizes on the server');
-task('content:analyze-page-images', function () {
-    $options = get('content_analyze_page_images_options');
-    run('cd {{current_path}} && {{bin/console}} app:content:analyze-page-images '.$options.' {{console_options}}');
-});

@@ -70,6 +70,11 @@ final class CaseFlowPrivacySuppressor
     }
 
     /**
+     * Map cells for origins with at least MIN_CASES_PER_CELL cases. Smaller origins are left out, so the map shows
+     * them like an area without cases: naming them would let the "Other" bar of the origin distribution, or the
+     * share missing from 100 %, be traced back to a single origin (#1767). Shares stay against the total of all
+     * origin rows.
+     *
      * @param list<CaseFlowOriginRow> $rows
      *
      * @return list<CaseFlowMapFeature>
@@ -82,14 +87,17 @@ final class CaseFlowPrivacySuppressor
 
         $features = [];
         foreach ($rows as $row) {
-            $suppressed = $row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL;
+            if ($row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL) {
+                continue;
+            }
+
             $features[] = new CaseFlowMapFeature(
                 $row->dispatchAreaId,
                 $row->originName,
                 $geoKeyResolver($row->dispatchAreaId, $row->originName),
-                $suppressed ? 0 : $row->caseCount,
-                $suppressed ? 0.0 : round(((float) $row->caseCount / (float) $totalCases) * 100.0, 1),
-                $suppressed,
+                $row->caseCount,
+                round(((float) $row->caseCount / (float) $totalCases) * 100.0, 1),
+                false,
             );
         }
 
@@ -144,22 +152,33 @@ final class CaseFlowPrivacySuppressor
      */
     public function suppressDestinationPools(array $rows, array $labelKeysByPoolKey): array
     {
-        $slices = [];
-        $suppressedCount = 0;
-        $suppressedHospitals = 0;
-
+        $visible = [];
+        $suppressed = [];
         foreach ($rows as $row) {
-            $poolKey = '' === $row->poolKey ? 'unknown' : $row->poolKey;
-            $visible = $row->caseCount >= CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL
-                && $row->hospitalCount >= CaseFlowPrivacyPolicy::MIN_HOSPITALS_PER_DESTINATION_POOL;
+            if ($row->caseCount >= CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL
+                && $row->hospitalCount >= CaseFlowPrivacyPolicy::MIN_HOSPITALS_PER_DESTINATION_POOL) {
+                $visible[] = $row;
+            } else {
+                $suppressed[] = $row;
+            }
+        }
 
-            if (!$visible) {
-                $suppressedCount += $row->caseCount;
-                $suppressedHospitals = max($suppressedHospitals, $row->hospitalCount);
+        // The merged pool must pass the same rule itself (#1860): its count is also the total minus the shown pools.
+        // While it does not, the smallest shown pool joins it. Pools are disjoint (tier, location and size are
+        // hospital attributes), so their hospital counts add up.
+        usort($visible, static fn (CaseFlowDestinationPoolRow $a, CaseFlowDestinationPoolRow $b): int => $a->caseCount <=> $b->caseCount);
+        while ([] !== $suppressed && [] !== $visible && !$this->passes($suppressed)) {
+            $suppressed[] = array_shift($visible);
+        }
 
+        $shownKeys = array_map(static fn (CaseFlowDestinationPoolRow $row): string => $row->poolKey, $visible);
+        $slices = [];
+        foreach ($rows as $row) {
+            if (!\in_array($row->poolKey, $shownKeys, true)) {
                 continue;
             }
 
+            $poolKey = '' === $row->poolKey ? 'unknown' : $row->poolKey;
             $slices[] = new CaseFlowDestinationPoolSlice(
                 $poolKey,
                 $labelKeysByPoolKey[$poolKey] ?? 'stats.case_flow.pool.unknown',
@@ -169,12 +188,13 @@ final class CaseFlowPrivacySuppressor
             );
         }
 
+        $suppressedCount = array_sum(array_map(static fn (CaseFlowDestinationPoolRow $row): int => $row->caseCount, $suppressed));
         if ($suppressedCount > 0) {
             $slices[] = new CaseFlowDestinationPoolSlice(
                 CaseFlowPrivacyPolicy::SUPPRESSED_POOL_KEY,
                 'stats.case_flow.pool.suppressed',
                 $suppressedCount,
-                $suppressedHospitals,
+                array_sum(array_map(static fn (CaseFlowDestinationPoolRow $row): int => $row->hospitalCount, $suppressed)),
                 true,
             );
         }
@@ -183,12 +203,36 @@ final class CaseFlowPrivacySuppressor
     }
 
     /**
-     * @param list<GeographicDestinationHospitalRow> $rows
+     * @param list<CaseFlowDestinationPoolRow> $rows
+     */
+    private function passes(array $rows): bool
+    {
+        $cases = array_sum(array_map(static fn (CaseFlowDestinationPoolRow $row): int => $row->caseCount, $rows));
+        $hospitals = array_sum(array_map(static fn (CaseFlowDestinationPoolRow $row): int => $row->hospitalCount, $rows));
+
+        return 0 === $cases
+            || ($cases >= CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL && $hospitals >= CaseFlowPrivacyPolicy::MIN_HOSPITALS_PER_DESTINATION_POOL);
+    }
+
+    /**
+     * Destination pins (#2516, ADR 044): a pin names a single hospital, so its count and share are shown only for the
+     * viewer's own hospitals (with the Statistics permission) and to administrators; these pins come from the filtered
+     * rows and need at least MIN_CASES_PER_CELL cases. For a restricted viewer, every other hospital gets a pin with
+     * name and location only when it is a possible destination of the scope ($candidates, read without period, drawer
+     * filter or cases), so a pin does not tell whether the hospital had any case in the selection. Those pins come
+     * after the numbered ones, ordered by name, so their order does not rank them either. Hospitals without
+     * coordinates get no pin; the omitted counts of a restricted viewer only count own hospitals.
+     *
+     * @param list<GeographicDestinationHospitalRow> $rows           destinations of the filtered population
+     * @param list<int>|null                         $ownHospitalIds the viewer's own hospitals; null for administrators
+     * @param list<GeographicDestinationHospitalRow> $candidates     possible destinations of the scope (for restricted viewers)
      */
     public function suppressDestinationHospitals(
         array $rows,
         int $totalCases,
+        ?array $ownHospitalIds,
         ?int $selectedDispatchAreaId = null,
+        array $candidates = [],
     ): GeographicHospitalPinSet {
         if ($totalCases <= 0) {
             return new GeographicHospitalPinSet([]);
@@ -198,10 +242,14 @@ final class CaseFlowPrivacySuppressor
         $omittedInside = 0;
         $omittedOutside = 0;
         foreach ($rows as $row) {
-            $inside = null === $selectedDispatchAreaId || $row->hospitalDispatchAreaId === $selectedDispatchAreaId;
+            if (null !== $ownHospitalIds && !\in_array($row->hospitalId, $ownHospitalIds, true)) {
+                continue;
+            }
+
+            $inside = $this->isInside($row, $selectedDispatchAreaId);
             $lat = $row->lat;
             $lng = $row->lng;
-            if ($row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL || null === $lat || null === $lng) {
+            if (null === $lat || null === $lng || $row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL) {
                 if ($inside) {
                     ++$omittedInside;
                 } else {
@@ -225,6 +273,38 @@ final class CaseFlowPrivacySuppressor
             );
         }
 
-        return new GeographicHospitalPinSet($pins, $omittedInside, $omittedOutside);
+        $pinsWithoutFigures = [];
+        if (null !== $ownHospitalIds) {
+            foreach ($candidates as $candidate) {
+                if (\in_array($candidate->hospitalId, $ownHospitalIds, true) || null === $candidate->lat || null === $candidate->lng) {
+                    continue;
+                }
+
+                $pinsWithoutFigures[] = new GeographicHospitalPin(
+                    $candidate->hospitalId,
+                    $candidate->name,
+                    $candidate->lat,
+                    $candidate->lng,
+                    null,
+                    null,
+                    $candidate->tierCode,
+                    $candidate->locationCode,
+                    false,
+                    $this->isInside($candidate, $selectedDispatchAreaId),
+                );
+            }
+        }
+
+        usort(
+            $pinsWithoutFigures,
+            static fn (GeographicHospitalPin $a, GeographicHospitalPin $b): int => [$a->name, $a->hospitalId] <=> [$b->name, $b->hospitalId],
+        );
+
+        return new GeographicHospitalPinSet([...$pins, ...$pinsWithoutFigures], $omittedInside, $omittedOutside);
+    }
+
+    private function isInside(GeographicDestinationHospitalRow $row, ?int $selectedDispatchAreaId): bool
+    {
+        return null === $selectedDispatchAreaId || $row->hospitalDispatchAreaId === $selectedDispatchAreaId;
     }
 }

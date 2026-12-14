@@ -105,4 +105,31 @@ final class SavedExplorerViewRepositoryTest extends KernelTestCase
         self::assertContains('allocations-weekday-by-day-time-heatmap', $slugs);
         self::assertContains('beds-distribution-by-location', $slugs);
     }
+
+    /**
+     * With slugs the seeder syncs only those views; a second call with another slug adds it next to the first.
+     */
+    public function testSeederSyncsOnlyTheNamedViews(): void
+    {
+        $first = $this->seeder->sync(['allocations-over-time', 'hospitals-by-tier']);
+        $second = $this->seeder->sync(['allocations-over-time', 'gender-distribution']);
+
+        self::assertSame(2, $first->created);
+        self::assertSame(1, $second->created);
+        self::assertSame(1, $second->skipped);
+        $slugs = array_map(static fn (SavedExplorerView $view): ?string => $view->getSlug(), $this->repository->findAllSystemViewsOrdered());
+        self::assertEqualsCanonicalizing(['allocations-over-time', 'hospitals-by-tier', 'gender-distribution'], $slugs);
+    }
+
+    public function testSeederRejectsAnUnknownSlugBeforeWriting(): void
+    {
+        try {
+            $this->seeder->sync(['allocations-over-time', 'no-such-view']);
+            self::fail('An unknown slug must be rejected.');
+        } catch (\InvalidArgumentException $exception) {
+            self::assertSame('Unknown explorer system view(s): no-such-view.', $exception->getMessage());
+        }
+
+        self::assertSame([], $this->repository->findAllSystemViewsOrdered());
+    }
 }

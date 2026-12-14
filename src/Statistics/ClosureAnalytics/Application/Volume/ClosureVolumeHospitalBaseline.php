@@ -6,7 +6,8 @@ namespace App\Statistics\ClosureAnalytics\Application\Volume;
 
 /**
  * Expected and observed hospital volume for a period, using the same reference rules as a closure.
- * The reference ends at the period start, so later closures do not enter the denominator.
+ * Every calendar month of the period gets its own reference: the configured weeks before the month start and after
+ * the month end (ADR 015, #1013), never later than now. The month itself stays out of its reference, like an event.
  */
 final readonly class ClosureVolumeHospitalBaseline
 {
@@ -44,7 +45,6 @@ final readonly class ClosureVolumeHospitalBaseline
         $urgencies = null === $urgencyCode ? [1, 2, 3] : [$urgencyCode];
         $storage = $stratum->storageStratum();
         $hourlyByUrgency = [];
-        $ratesByUrgency = [];
         $expectedByUrgency = [];
         $observedByUrgency = [];
         foreach ($urgencies as $urgency) {
@@ -55,12 +55,12 @@ final readonly class ClosureVolumeHospitalBaseline
                     $hourly[substr($key, \strlen($prefix))] = $count;
                 }
             }
-            $slots = $this->calendar->build($from, $this->config->window->totalWeeks(), $hourly, $coveredDays, []);
             $hourlyByUrgency[$urgency] = $hourly;
-            $ratesByUrgency[$urgency] = $this->ratesForSlots($slots);
             $expectedByUrgency[$urgency] = 0.0;
             $observedByUrgency[$urgency] = 0.0;
         }
+        /** @var array<string, array<int, array<string, ClosureVolumeRate>>> $ratesByMonth */
+        $ratesByMonth = [];
         $expectedKnown = false;
         $observedKnown = false;
         $partial = false;
@@ -68,10 +68,12 @@ final readonly class ClosureVolumeHospitalBaseline
         // One pass over the period: a period of several years has tens of thousands of hours.
         foreach (ClosureVolumeClock::buckets($from, $to) as $bucket) {
             $rateKey = $bucket->weekday.'|'.$bucket->hour;
+            $month = $bucket->start->format('Y-m');
+            $ratesByMonth[$month] ??= $this->monthRates($bucket->start, $urgencies, $hourlyByUrgency, $coveredDays, $now);
             $covered = isset($coveredDays[$bucket->start->format('Y-m-d')]);
             $hourKey = $bucket->start->format('Y-m-d H:00:00');
             foreach ($urgencies as $urgency) {
-                $value = $ratesByUrgency[$urgency][$rateKey]->expectedForSeconds($bucket->seconds);
+                $value = $ratesByMonth[$month][$urgency][$rateKey]->expectedForSeconds($bucket->seconds);
                 if (null === $value) {
                     $partial = true;
                 } else {
@@ -92,6 +94,41 @@ final readonly class ClosureVolumeHospitalBaseline
             'observed' => $observedKnown ? array_sum($observedByUrgency) : null,
             'partial' => $partial,
         ];
+    }
+
+    /**
+     * Rates per urgency for the calendar month that contains $at.
+     *
+     * @param list<int>                      $urgencies
+     * @param array<int, array<string, int>> $hourlyByUrgency
+     * @param array<string, true>            $coveredDays
+     *
+     * @return array<int, array<string, ClosureVolumeRate>>
+     */
+    private function monthRates(\DateTimeImmutable $at, array $urgencies, array $hourlyByUrgency, array $coveredDays, \DateTimeImmutable $now): array
+    {
+        $monthStart = $at->modify('first day of this month')->setTime(0, 0);
+        $monthEnd = $monthStart->modify('+1 month');
+        $window = $this->config->window;
+        $rates = [];
+        foreach ($urgencies as $urgency) {
+            $hourly = $hourlyByUrgency[$urgency];
+            $slots = $window->weeksBefore > 0
+                ? $this->calendar->build($monthStart, $window->weeksBefore, $hourly, $coveredDays, [])
+                : [];
+            if ($window->weeksAfter > 0 && $monthEnd < $now) {
+                $after = $this->calendar->build($monthEnd->modify(sprintf('+%d weeks', $window->weeksAfter)), $window->weeksAfter, $hourly, $coveredDays, []);
+                foreach ($after as $slot) {
+                    // Hours that have not ended yet are not a zero.
+                    if ($slot->hourStart->modify('+1 hour') <= $now) {
+                        $slots[] = $slot;
+                    }
+                }
+            }
+            $rates[$urgency] = $this->ratesForSlots($slots);
+        }
+
+        return $rates;
     }
 
     /**

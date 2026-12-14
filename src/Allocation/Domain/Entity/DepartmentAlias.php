@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Domain\Entity;
 
-use App\Allocation\Application\ReferenceCatalog\ReferenceNameKey;
+use App\Allocation\Domain\ReferenceNameKey;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -13,6 +13,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'department_alias')]
 #[ORM\UniqueConstraint(name: 'uniq_department_alias_normalized_name', columns: ['normalized_name'])]
+#[ORM\Index(name: 'idx_department_alias_department', columns: ['department_id'])]
 class DepartmentAlias
 {
     #[ORM\Id]

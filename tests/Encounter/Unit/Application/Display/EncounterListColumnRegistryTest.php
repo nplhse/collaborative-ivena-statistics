@@ -5,31 +5,78 @@ declare(strict_types=1);
 namespace App\Tests\Encounter\Unit\Application\Display;
 
 use App\Encounter\Application\Display\EncounterListColumnRegistry;
-use App\Encounter\Contract\Display\EncounterListColumn;
+use App\Tests\Encounter\Doubles\RecordingListColumnProvider;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Encounter list columns of all schemas: each provider answers only for its own requested columns. Column key
+ * format: tests/Encounter/Unit/Contract/Display/EncounterListColumnTest.php.
+ */
 final class EncounterListColumnRegistryTest extends TestCase
 {
-    public function testEachProviderIsAskedOnceForItsOwnRequestedColumns(): void
+    public function testAProviderIsAskedOnceForItsOwnRequestedColumns(): void
     {
         $triage = $this->provider(['triage_category', 'triage_diagram']);
+        $registry = new EncounterListColumnRegistry([$triage, $this->provider(['stay_ward'])]);
+
+        $registry->cells([7, 8], ['triage_diagram', 'unknown', 'triage_category', 'triage_category']);
+
+        self::assertSame(['triage_diagram', 'triage_category'], $triage->asked);
+    }
+
+    public function testAProviderWithoutARequestedColumnIsNotAsked(): void
+    {
         $stay = $this->provider(['stay_ward']);
-        $registry = new EncounterListColumnRegistry([$triage, $stay]);
+        $registry = new EncounterListColumnRegistry([$this->provider(['triage_category', 'triage_diagram']), $stay]);
+
+        $registry->cells([7, 8], ['triage_diagram', 'unknown', 'triage_category', 'triage_category']);
+
+        self::assertNull($stay->asked, 'A provider without a requested column is not asked.');
+    }
+
+    public function testCellsAreKeyedByTheKnownRequestedColumnsInRequestOrder(): void
+    {
+        $registry = new EncounterListColumnRegistry([$this->provider(['triage_category', 'triage_diagram']), $this->provider(['stay_ward'])]);
 
         $cells = $registry->cells([7, 8], ['triage_diagram', 'unknown', 'triage_category', 'triage_category']);
 
-        self::assertSame(['triage_diagram', 'triage_category'], $triage->asked);
-        self::assertNull($stay->asked, 'A provider without a requested column is not asked.');
         self::assertSame(['triage_diagram', 'triage_category'], array_keys($cells));
+    }
+
+    public function testCellsOfAColumnAreKeyedByEncounter(): void
+    {
+        $registry = new EncounterListColumnRegistry([$this->provider(['triage_category', 'triage_diagram'])]);
+
+        $cells = $registry->cells([7, 8], ['triage_category']);
+
         self::assertSame([7, 8], array_keys($cells['triage_category']));
-        self::assertSame(['triage_category', 'triage_diagram', 'stay_ward'], array_keys($registry->columns()));
+    }
+
+    public function testColumnsOfAllProvidersAreListedInProviderOrder(): void
+    {
+        $registry = new EncounterListColumnRegistry([$this->provider(['triage_category', 'triage_diagram']), $this->provider(['stay_ward'])]);
+
+        $columns = $registry->columns();
+
+        self::assertSame(['triage_category', 'triage_diagram', 'stay_ward'], array_keys($columns));
+    }
+
+    public function testNoEncountersGiveNoCells(): void
+    {
+        $registry = new EncounterListColumnRegistry([$this->provider(['triage_category'])]);
+
+        $cells = $registry->cells([], ['triage_category']);
+
+        self::assertSame([], $cells);
     }
 
     public function testNoEncountersAskNoProvider(): void
     {
         $provider = $this->provider(['triage_category']);
+        $registry = new EncounterListColumnRegistry([$provider]);
 
-        self::assertSame([], new EncounterListColumnRegistry([$provider])->cells([], ['triage_category']));
+        $registry->cells([], ['triage_category']);
+
         self::assertNull($provider->asked);
     }
 
@@ -38,13 +85,6 @@ final class EncounterListColumnRegistryTest extends TestCase
         $this->expectException(\LogicException::class);
 
         new EncounterListColumnRegistry([$this->provider(['triage_category']), $this->provider(['triage_category'])]);
-    }
-
-    public function testColumnKeysMustBeSimple(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        new EncounterListColumn('Triage-Category', 'label', 'encounter');
     }
 
     /**

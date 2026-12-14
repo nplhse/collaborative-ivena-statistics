@@ -11,6 +11,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Tests\Support\Import\RefusingImportDataRemover;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -18,24 +19,53 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Deleting a single import. The owner deleting an import from its page is told by `DeleteImportStoryTest`.
+ */
 #[ResetDatabase]
 final class DeleteImportControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testHospitalOwnerCanDeleteImportViaModal(): void
+    protected function tearDown(): void
+    {
+        RefusingImportDataRemover::reset();
+        parent::tearDown();
+    }
+
+    /**
+     * DeleteImportStoryTest walks the same flow; this keeps the controller's success branch covered by tests/Import.
+     */
+    public function testOwnerDeletesTheImportAndReturnsToTheList(): void
     {
         $client = self::createClient();
         [$owner, $importId] = $this->createImportForOwner();
-
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
-        self::assertResponseIsSuccessful();
 
         $client->submit($crawler->filter('#import-delete-modal form')->form());
-        self::assertResponseRedirects('/import');
 
+        self::assertResponseRedirects('/import');
         self::assertNull(self::getContainer()->get(ImportRepository::class)->find($importId));
+    }
+
+    /**
+     * #2037: a data remover refuses the deletion; the owner returns to the import page with the reason.
+     */
+    public function testARefusedDeletionKeepsTheImportAndShowsTheReason(): void
+    {
+        $client = self::createClient();
+        [$owner, $importId] = $this->createImportForOwner();
+        RefusingImportDataRemover::refuse($importId);
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
+
+        $client->submit($crawler->filter('#import-delete-modal form')->form());
+
+        self::assertResponseRedirects('/import/'.$importId);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger, .alert-error, [role="alert"]', RefusingImportDataRemover::REASON);
+        self::assertNotNull(self::getContainer()->get(ImportRepository::class)->find($importId));
     }
 
     public function testForeignParticipantCannotDeleteImport(): void
@@ -65,8 +95,6 @@ final class DeleteImportControllerTest extends WebTestCase
         [$owner, $importId] = $this->createImportForOwner();
 
         $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/import/'.$importId);
-        self::assertResponseIsSuccessful();
 
         $client->request(
             Request::METHOD_POST,
@@ -75,6 +103,7 @@ final class DeleteImportControllerTest extends WebTestCase
         );
 
         self::assertResponseStatusCodeSame(403);
+        self::assertNotNull(self::getContainer()->get(ImportRepository::class)->find($importId));
     }
 
     public function testRunningImportShowsDisabledDeleteButton(): void
@@ -87,20 +116,7 @@ final class DeleteImportControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('button.btn-outline-danger[disabled]');
-        self::assertNotNull(self::getContainer()->get(ImportRepository::class)->find($importId));
-    }
-
-    public function testShowPageDisplaysDeleteButtonForOwner(): void
-    {
-        $client = self::createClient();
-        [$owner, $importId] = $this->createImportForOwner();
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/import/'.$importId);
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#import-delete-modal');
-        self::assertSelectorTextContains('body', 'Delete import');
+        self::assertSelectorNotExists('#import-delete-modal');
     }
 
     /**

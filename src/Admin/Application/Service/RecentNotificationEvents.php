@@ -53,16 +53,12 @@ final readonly class RecentNotificationEvents
         $userIds = [];
         $hospitalIds = [];
         foreach ($rows as $row) {
-            switch ($row['intent']) {
-                case AuditEntry::INTENT_IMPORT_RUN_FAILED:
-                    $importIds[] = $this->importId($row);
-                    break;
-                case AuditEntry::INTENT_USER_REGISTERED:
-                    $userIds[] = $this->userId($row);
-                    break;
-                case AuditEntry::INTENT_HOSPITAL_REMINDER_FAILED:
-                    $hospitalIds[] = $this->intOrNull($row['intentMetadata']['hospital_id'] ?? null);
-                    break;
+            if (AuditEntry::INTENT_IMPORT_RUN_FAILED === $row['intent']) {
+                $importIds[] = $this->importId($row);
+            } elseif (AuditEntry::INTENT_USER_REGISTERED === $row['intent']) {
+                $userIds[] = $this->userId($row);
+            } elseif (AuditEntry::INTENT_HOSPITAL_REMINDER_FAILED === $row['intent']) {
+                $hospitalIds[] = $this->intOrNull($row['intentMetadata']['hospital_id'] ?? null);
             }
         }
 
@@ -138,6 +134,7 @@ final readonly class RecentNotificationEvents
             subjectId: null === $hospitalId ? null : (string) $hospitalId,
             reasonCode: MonthlyReminderFailureAuditLogger::reasonCode($row['intentMetadata']['reason'] ?? null),
             reportingPeriod: false === $reportingPeriod ? null : $reportingPeriod,
+            reportingPeriodLabel: $this->periodLabel($period),
         );
     }
 
@@ -239,5 +236,22 @@ final readonly class RecentNotificationEvents
         }
 
         return $names;
+    }
+
+    /**
+     * Quarter or year of a reminder for a quarterly or yearly rhythm (`2026-Q2` → `Q2 2026`, `2025`, #2101); null for
+     * a month, which the template formats as a date.
+     */
+    private function periodLabel(mixed $period): ?string
+    {
+        if (!\is_string($period)) {
+            return null;
+        }
+
+        if (1 === preg_match('/^(\d{4})-(Q[1-4])$/', $period, $quarter)) {
+            return $quarter[2].' '.$quarter[1];
+        }
+
+        return 1 === preg_match('/^\d{4}$/', $period) ? $period : null;
     }
 }

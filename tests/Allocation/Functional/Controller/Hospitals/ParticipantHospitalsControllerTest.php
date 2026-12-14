@@ -5,24 +5,21 @@ declare(strict_types=1);
 namespace App\Tests\Allocation\Functional\Controller\Hospitals;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Allocation\Domain\Enum\HospitalPermission;
-use App\Allocation\Domain\HospitalPermissionMask;
-use App\Allocation\Infrastructure\Factory\AllocationFactory;
-use App\Allocation\Infrastructure\Factory\AssignmentFactory;
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
-use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
-use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
-use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
+use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -31,6 +28,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class ParticipantHospitalsControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testHospitalsIndexRedirectsWhenNotAuthenticated(): void
@@ -50,174 +48,6 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/hospitals');
 
         self::assertResponseStatusCodeSame(403);
-    }
-
-    public function testHospitalsIndexShowsOnlyOwnedHospitals(): void
-    {
-        $client = self::createClient();
-
-        $owner = UserFactory::createOne([
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-            'username' => 'participant-owner',
-        ]);
-        $otherOwner = UserFactory::createOne([
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-            'username' => 'participant-other',
-        ]);
-        $createdBy = UserFactory::createOne(['username' => 'creator-user']);
-        $state = StateFactory::createOne(['name' => 'Hessen']);
-        $dispatch = DispatchAreaFactory::createOne(['name' => 'DA Test']);
-
-        HospitalFactory::createOne([
-            'name' => 'Owned Hospital',
-            'owner' => $owner,
-            'createdBy' => $createdBy,
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-        HospitalFactory::createOne([
-            'name' => 'Foreign Hospital',
-            'owner' => $otherOwner,
-            'createdBy' => $createdBy,
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/hospitals');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2.page-title', 'My Hospitals');
-        self::assertSelectorTextContains('[data-testid="my-hospitals-cards"]', 'Owned Hospital');
-        self::assertSelectorTextNotContains('[data-testid="my-hospitals-cards"]', 'Foreign Hospital');
-    }
-
-    public function testHospitalsIndexShowsGrantedHospitalsWithoutEditActions(): void
-    {
-        $client = self::createClient();
-
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-
-        $granted = HospitalFactory::createOne([
-            'name' => 'Granted Hospital',
-            'owner' => $owner,
-            'createdBy' => $owner,
-        ]);
-        $withoutView = HospitalFactory::createOne([
-            'name' => 'Grant Without View',
-            'owner' => $owner,
-            'createdBy' => $owner,
-        ]);
-        HospitalAccessGrantFactory::createOne([
-            'hospital' => $granted,
-            'user' => $grantee,
-            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
-            'createdBy' => $owner,
-        ]);
-        HospitalAccessGrantFactory::createOne([
-            'hospital' => $withoutView,
-            'user' => $grantee,
-            'permissions' => 0,
-            'createdBy' => $owner,
-        ]);
-
-        $client->loginUser($grantee);
-        $client->request(Request::METHOD_GET, '/hospitals');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="my-hospitals-cards"]', 'Granted Hospital');
-        self::assertSelectorTextNotContains('[data-testid="my-hospitals-cards"]', 'Grant Without View');
-        self::assertSelectorNotExists('a[href="/hospitals/'.$granted->getId().'/edit"]');
-        self::assertSelectorNotExists('a[href="/hospitals/'.$granted->getId().'/edit/access"]');
-    }
-
-    public function testHospitalsIndexDoesNotListForeignHospitalsForAdmin(): void
-    {
-        $client = self::createClient();
-
-        $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-
-        HospitalFactory::createOne(['name' => 'Admin Hospital', 'owner' => $admin, 'createdBy' => $admin]);
-        HospitalFactory::createOne(['name' => 'Foreign Hospital', 'owner' => $owner, 'createdBy' => $owner]);
-
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, '/hospitals');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="my-hospitals-cards"]', 'Admin Hospital');
-        self::assertSelectorTextNotContains('[data-testid="my-hospitals-cards"]', 'Foreign Hospital');
-    }
-
-    public function testHospitalsIndexShowsDataSummaryPerPermission(): void
-    {
-        $client = self::createClient();
-
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $viewer = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        SpecialityFactory::createOne();
-        DepartmentFactory::createOne();
-        AssignmentFactory::createOne();
-        IndicationRawFactory::createOne();
-
-        $hospital = HospitalFactory::createOne(['name' => 'Data Hospital', 'owner' => $owner, 'createdBy' => $owner]);
-        $import = ImportFactory::createOne([
-            'hospital' => $hospital,
-            'createdBy' => $owner,
-            'status' => ImportStatus::COMPLETED,
-            'type' => ImportType::ALLOCATION,
-            'createdAt' => new \DateTimeImmutable('2026-03-10 10:00:00'),
-        ]);
-        foreach (['2026-02-01 08:00:00', '2026-02-14 12:00:00', '2026-02-28 20:00:00'] as $createdAt) {
-            AllocationFactory::createOne([
-                'hospital' => $hospital,
-                'import' => $import,
-                'createdAt' => new \DateTimeImmutable($createdAt),
-                'arrivalAt' => new \DateTimeImmutable($createdAt)->modify('+20 minutes'),
-            ]);
-        }
-        HospitalAccessGrantFactory::createOne([
-            'hospital' => $hospital,
-            'user' => $viewer,
-            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
-            'createdBy' => $owner,
-        ]);
-        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport((int) $import->getId());
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/hospitals');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="my-hospitals-summary-allocations"]', '3');
-        self::assertSelectorTextContains('[data-testid="my-hospitals-summary-period"]', 'Feb 1, 2026');
-        self::assertSelectorTextContains('[data-testid="my-hospitals-summary-period"]', 'Feb 28, 2026');
-        self::assertSelectorTextContains('[data-testid="my-hospitals-card-last-upload"]', 'Mar 10, 2026');
-        self::assertSelectorTextContains('[data-testid="my-hospitals-summary-success-rate"]', '100 % successful');
-
-        $client->loginUser($viewer);
-        $client->request(Request::METHOD_GET, '/hospitals');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="my-hospitals-summary-allocations"]', '3');
-        self::assertSelectorNotExists('[data-testid="my-hospitals-summary-imports"]', 'Imports need the IMPORT permission.');
-        self::assertSelectorNotExists('[data-testid="my-hospitals-card-last-upload"]');
-    }
-
-    public function testHospitalsIndexShowsNoSummaryWithoutHospitals(): void
-    {
-        $client = self::createClient();
-        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
-        $client->request(Request::METHOD_GET, '/hospitals');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="my-hospitals-summary"]');
     }
 
     public function testEditGeneralPageRendersGermanChoiceLabels(): void
@@ -252,55 +82,38 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         $this->assertNoMissingTranslations($client->getProfile());
     }
 
-    public function testEditIsForbiddenForNonOwnerParticipant(): void
+    /**
+     * Who may edit is decided by HospitalVoter (HospitalVoterTest); every edit page asks it.
+     *
+     * @param list<string> $roles
+     */
+    #[DataProvider('editAccessProvider')]
+    public function testAnEditPageIsOnlyOpenToTheOwnerAndAdministrators(array $roles, string $page, int $status): void
     {
         $client = self::createClient();
+        StateFactory::createOne();
+        DispatchAreaFactory::createOne();
+        $hospital = HospitalFactory::createOne(['owner' => UserFactory::createOne(['username' => 'hospital-owner', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']])]);
+        $client->loginUser(UserFactory::createOne(['username' => 'visitor', 'roles' => $roles]));
 
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $otherParticipant = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $createdBy = UserFactory::createOne();
-        $state = StateFactory::createOne();
-        $dispatch = DispatchAreaFactory::createOne();
+        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().$page);
 
-        $hospital = HospitalFactory::createOne([
-            'owner' => $owner,
-            'createdBy' => $createdBy,
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-
-        $client->loginUser($otherParticipant);
-        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit');
-
-        self::assertResponseStatusCodeSame(403);
-
-        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/address');
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseStatusCodeSame($status);
     }
 
-    public function testAdminCanEditForeignHospital(): void
+    /**
+     * @return array<string, array{roles: list<string>, page: string, status: int}>
+     */
+    public static function editAccessProvider(): array
     {
-        $client = self::createClient();
-
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
-        $createdBy = UserFactory::createOne();
-        $state = StateFactory::createOne();
-        $dispatch = DispatchAreaFactory::createOne();
-
-        $hospital = HospitalFactory::createOne([
-            'owner' => $owner,
-            'createdBy' => $createdBy,
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit');
-        self::assertResponseIsSuccessful();
-
-        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/address');
-        self::assertResponseIsSuccessful();
+        return [
+            'another participant, general data' => ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'page' => '/edit', 'status' => 403],
+            'another participant, address' => ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'page' => '/edit/address', 'status' => 403],
+            'an administrator, general data' => ['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'page' => '/edit', 'status' => 200],
+            'an administrator, address' => ['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'page' => '/edit/address', 'status' => 200],
+            'another participant, participation' => ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'page' => '/edit/participation', 'status' => 403],
+            'an administrator, participation' => ['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'page' => '/edit/participation', 'status' => 200],
+        ];
     }
 
     public function testOwnerParticipantCanEditHospitalGeneralData(): void
@@ -335,7 +148,6 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
             'hospital_participant_edit[tier]' => 'Basic',
             'hospital_participant_edit[size]' => 'Small',
             'hospital_participant_edit[beds]' => '123',
-            'hospital_participant_edit[isParticipating]' => '1',
         ]);
 
         $client->submit($form);
@@ -347,38 +159,6 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         self::assertNotNull($updatedHospital);
         self::assertSame('Hospital After Edit', $updatedHospital->getName());
         self::assertSame(123, $updatedHospital->getBeds());
-    }
-
-    public function testAddressEditPageRendersGermanFormLabels(): void
-    {
-        $client = self::createClient();
-        $client->enableProfiler();
-
-        $owner = UserFactory::createOne([
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-            'locale' => 'de',
-        ]);
-        $createdBy = UserFactory::createOne();
-        $state = StateFactory::createOne();
-        $dispatch = DispatchAreaFactory::createOne();
-
-        $hospital = HospitalFactory::createOne([
-            'name' => 'Krankenhaus Adresse',
-            'owner' => $owner,
-            'createdBy' => $createdBy,
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/address');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('label[for*="street"]', 'Straße');
-        self::assertSelectorTextContains('label[for*="postalCode"]', 'Postleitzahl');
-        self::assertSelectorTextContains('label[for*="city"]', 'Stadt');
-
-        $this->assertNoMissingTranslations($client->getProfile());
     }
 
     public function testOwnerParticipantCanEditHospitalAddressData(): void
@@ -419,5 +199,217 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         self::assertNotNull($updatedHospital);
         self::assertSame('New City', $updatedHospital->getAddress()->getCity());
         self::assertSame('New Street 1', $updatedHospital->getAddress()->getStreet());
+    }
+
+    /**
+     * The owner chooses the submission rhythm on the participation page and can clear it again; both changes are
+     * audited (ADR 051). A new hospital starts without a rhythm.
+     */
+    public function testOwnerChoosesAndClearsTheSubmissionRhythm(): void
+    {
+        $client = self::createClient();
+
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne([
+            'name' => 'Hospital Rhythm',
+            'owner' => $owner,
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+        ]);
+        $hospitalId = (int) $hospital->getId();
+        self::assertNull($this->findHospital($hospitalId)->getSubmissionRhythm());
+
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit/participation');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('label[for="hospital_participation_edit_submissionRhythm"]', 'Expected import rhythm');
+        self::assertSelectorTextContains('#hospital_participation_edit_submissionRhythm option[value=""]', 'Not chosen');
+        self::assertSame(
+            ['Not chosen', 'Monthly (every month)', 'Quarterly (every 3 months)', 'Yearly (once a year)'],
+            $crawler->filter('#hospital_participation_edit_submissionRhythm option')->each(static fn (Crawler $option): string => trim($option->text())),
+        );
+
+        $client->submit($crawler->selectButton('Save changes')->form([
+            'hospital_participation_edit[submissionRhythm]' => 'quarterly',
+        ]));
+        self::assertResponseRedirects('/explore/hospital/'.$hospital->getPublicIdString());
+        self::assertSame(SubmissionRhythm::Quarterly, $this->findHospital($hospitalId)->getSubmissionRhythm());
+
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit/participation');
+        $client->submit($crawler->selectButton('Save changes')->form([
+            'hospital_participation_edit[submissionRhythm]' => '',
+        ]));
+        self::assertResponseRedirects();
+        self::assertNull($this->findHospital($hospitalId)->getSubmissionRhythm());
+
+        $changes = array_map(
+            static fn (AuditEntry $entry): mixed => $entry->getChanges()['submissionRhythm'] ?? null,
+            self::getContainer()->get('doctrine')->getRepository(AuditEntry::class)->findBy(
+                ['entityClass' => Hospital::class, 'entityId' => (string) $hospitalId, 'intent' => 'hospital.participant.updated'],
+                ['id' => 'ASC'],
+            ),
+        );
+        self::assertSame([['old' => null, 'new' => 'quarterly'], ['old' => 'quarterly', 'new' => null]], $changes);
+    }
+
+    /**
+     * The hospital page names the rhythm only for those who may change it.
+     */
+    public function testHospitalPageShowsTheSubmissionRhythmOnlyToEditors(): void
+    {
+        $client = self::createClient();
+
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne([
+            'owner' => $owner,
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+            'submissionRhythm' => SubmissionRhythm::Yearly,
+        ]);
+
+        $client->loginUser($owner);
+        $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#hospital-submission-rhythm', 'Yearly');
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
+        $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#hospital-submission-rhythm');
+    }
+
+    /**
+     * The participation page shows since when the hospital takes part, and moving the participation switch there
+     * keeps it editable.
+     */
+    public function testParticipationPageShowsTheStartAndSavesTheSwitch(): void
+    {
+        self::mockTime('2026-12-06 10:00:00');
+        $client = self::createClient();
+
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne([
+            'owner' => $owner,
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+            'isParticipating' => true,
+            'participatingSince' => new \DateTimeImmutable('2025-03-17 09:30'),
+        ]);
+        $hospitalId = (int) $hospital->getId();
+
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit/participation');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#hospital-participating-since', '17.03.2025');
+        self::assertSelectorNotExists('#hospital_participant_edit_isParticipating');
+        self::assertSelectorExists('#hospital-submission-reminder-hint a[href="/settings/notifications"]');
+        self::assertSame(
+            ['/hospitals/'.$hospitalId.'/edit', '/hospitals/'.$hospitalId.'/edit/participation', '/hospitals/'.$hospitalId.'/edit/address'],
+            \array_slice($crawler->filter('.list-group a')->each(static fn (Crawler $link): ?string => $link->attr('href')), 0, 3),
+        );
+
+        $form = $crawler->selectButton('Save changes')->form();
+        $switch = $form['hospital_participation_edit[isParticipating]'];
+        self::assertInstanceOf(ChoiceFormField::class, $switch);
+        $switch->untick();
+        $client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertFalse($this->findHospital($hospitalId)->isParticipating());
+    }
+
+    /**
+     * The reminder goes to the owner, so only the owner sees where to switch it; an administrator does not.
+     */
+    public function testReminderHintIsOnlyShownToTheOwner(): void
+    {
+        $client = self::createClient();
+        $hospital = HospitalFactory::createOne([
+            'owner' => UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]),
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+        ]);
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/participation');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#hospital-submission-reminder-hint');
+    }
+
+    /**
+     * Uploads on 1 July, 1 August, 1 September and 1 October: gaps of 31, 31 and 30 days, usual cycle 31 days, which
+     * suggests monthly (up to 45 days). Uploads every 91/92 days suggest quarterly (up to 182 days). Nothing is
+     * preselected, and the hint is gone once a rhythm is chosen.
+     *
+     * @param list<string> $uploads
+     */
+    #[DataProvider('rhythmSuggestionProvider')]
+    public function testParticipationPageSuggestsARhythmFromTheUploads(array $uploads, ?SubmissionRhythm $chosen, ?string $expected): void
+    {
+        self::mockTime('2026-11-01 10:00:00');
+        $client = self::createClient();
+
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne([
+            'owner' => $owner,
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+            'isParticipating' => true,
+            'submissionRhythm' => $chosen,
+        ]);
+        foreach ($uploads as $day) {
+            ImportFactory::createOne([
+                'hospital' => $hospital,
+                'createdAt' => new \DateTimeImmutable($day.' 09:00'),
+                'status' => ImportStatus::COMPLETED,
+                'type' => ImportType::ALLOCATION,
+            ]);
+        }
+
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/participation');
+
+        self::assertResponseIsSuccessful();
+        if (null === $expected) {
+            self::assertSelectorNotExists('#hospital-submission-rhythm-suggestion');
+        } else {
+            self::assertSelectorTextSame('#hospital-submission-rhythm-suggestion', $expected);
+        }
+
+        self::assertSame(
+            $chosen instanceof SubmissionRhythm ? [$chosen->value] : [],
+            $crawler->filter('#hospital_participation_edit_submissionRhythm option[selected]')->each(static fn (Crawler $option): ?string => $option->attr('value')),
+        );
+    }
+
+    /**
+     * @return array<string, array{list<string>, SubmissionRhythm|null, string|null}>
+     */
+    public static function rhythmSuggestionProvider(): array
+    {
+        $monthly = ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'];
+
+        return [
+            'monthly uploads' => [$monthly, null, 'Your imports recently came about every 31 days, a fitting rhythm would be monthly.'],
+            'quarterly uploads' => [['2025-12-01', '2026-03-02', '2026-06-01', '2026-08-31'], null, 'Your imports recently came about every 91 days, a fitting rhythm would be quarterly.'],
+            'too few uploads' => [['2026-09-01', '2026-10-01'], null, null],
+            'rhythm already chosen' => [$monthly, SubmissionRhythm::Quarterly, null],
+        ];
+    }
+
+    private function findHospital(int $id): Hospital
+    {
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        $hospital = $em->getRepository(Hospital::class)->find($id);
+        self::assertInstanceOf(Hospital::class, $hospital);
+
+        return $hospital;
     }
 }

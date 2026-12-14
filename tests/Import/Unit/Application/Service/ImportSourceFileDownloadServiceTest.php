@@ -54,7 +54,23 @@ final class ImportSourceFileDownloadServiceTest extends TestCase
         self::assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
         self::assertStringContainsString('My Import File.csv', (string) $response->headers->get('Content-Disposition'));
         self::assertSame('text/csv', $response->headers->get('Content-Type'));
+        // The original file holds IVENA free text and must not stay in a browser cache (#1814).
+        self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
         self::assertSame(realpath($absolutePath), $response->getFile()->getPathname());
+    }
+
+    /** #1591: synthetic imports stored the extension as ".csv"; the name must not end in "..csv". */
+    public function testCreateDownloadResponseIgnoresALeadingDotOfTheStoredExtension(): void
+    {
+        $relativePath = 'var/imports/synthetic.csv';
+        new Filesystem()->dumpFile(Path::join($this->projectDir, $relativePath), "a;b;c\n");
+
+        $import = $this->createImport($relativePath, 'IVENA allocations 2026-10', '.csv', 'text/csv');
+
+        $response = $this->service->createDownloadResponse($import);
+
+        self::assertStringContainsString('IVENA allocations 2026-10.csv', (string) $response->headers->get('Content-Disposition'));
+        self::assertStringNotContainsString('..csv', (string) $response->headers->get('Content-Disposition'));
     }
 
     public function testCreateDownloadResponseThrowsWhenPathOutsideImportsBase(): void

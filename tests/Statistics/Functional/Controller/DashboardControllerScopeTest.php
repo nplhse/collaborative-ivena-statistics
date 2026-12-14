@@ -4,9 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Functional\Controller;
 
+use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Allocation\Domain\HospitalPermissionMask;
+use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
+use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 
+#[Group('materialized-view')]
 final class DashboardControllerScopeTest extends DashboardControllerTestCase
 {
     public function testStatisticsOverviewAcceptsScopeAndPeriodQueryParameters(): void
@@ -24,6 +33,22 @@ final class DashboardControllerScopeTest extends DashboardControllerTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-scope-group"] option[value="public"][selected]');
         $this->assertSelectorNotExists('[data-testid="stats-scope-primary"]');
+    }
+
+    /** #1609: the browser title follows the locale instead of a hard-coded "Overview". */
+    public function testPageTitleIsTranslated(): void
+    {
+        $client = $this->createClientAsRoleUser();
+        $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=last_12_months');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('title', 'Overview –');
+
+        $client->followRedirects(true);
+        $client->request(Request::METHOD_GET, '/locale/switch/de?_target_path=/statistics/?scope=public&period=last_12_months');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('title', 'Übersicht –');
     }
 
     public function testHospitalCohortWithTooFewHospitalsRedirectsToPublic(): void
@@ -80,6 +105,33 @@ final class DashboardControllerScopeTest extends DashboardControllerTestCase
         $this->assertResponseStatusCodeSame(302);
         $location = (string) $client->getResponse()->headers->get('Location');
         $this->assertStringContainsString('scope=public', $location);
+    }
+
+    /**
+     * The one HTTP check for hospital statistics access: a grant without STATISTICS must not open the hospital scope.
+     * The permission cases themselves are covered in StatisticsFilterFactoryAccessTest.
+     */
+    public function testHospitalScopeWithoutStatisticsGrantRedirectsToPublic(): void
+    {
+        $client = self::createClient();
+        $client->followRedirects(false);
+        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        StateFactory::createOne();
+        DispatchAreaFactory::createOne();
+        $hospital = HospitalFactory::createOne(['owner' => UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']])]);
+        HospitalAccessGrantFactory::createOne([
+            'hospital' => $hospital,
+            'user' => $grantee,
+            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
+        ]);
+        $client->loginUser($grantee);
+
+        $client->request(Request::METHOD_GET, sprintf('/statistics/?scope=hospital:%d&period=last_12_months', $hospital->getId()));
+
+        $this->assertResponseStatusCodeSame(302);
+        $location = (string) $client->getResponse()->headers->get('Location');
+        $this->assertStringContainsString('scope=public', $location);
+        $this->assertStringNotContainsString('hospital', $location);
     }
 
     public function testScopeSidebarShowsHospitalCohortGroup(): void

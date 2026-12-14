@@ -86,6 +86,7 @@ final class ShowMatchReviewController extends AbstractController
             'hospital' => $hospital,
             'context' => $context,
             'tabs' => $tabs,
+            'progress' => $this->review->progress($hospitalId, $period),
             'statuses' => [MatchStatus::AutoAccepted, MatchStatus::Confirmed, MatchStatus::Rejected],
             'paginator' => $this->paginator->fromCallbacks($slice, $count)->perPage($limit)->paginate(max(1, $request->query->getInt('page', 1))),
         ]);

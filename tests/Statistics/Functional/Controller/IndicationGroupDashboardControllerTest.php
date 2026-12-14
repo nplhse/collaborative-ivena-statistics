@@ -24,16 +24,19 @@ use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterfac
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationGroupDashboardControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testGroupDashboardRendersAggregatedData(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $fixture = $this->seedGroupDashboardFixture($client);
 
@@ -65,7 +68,7 @@ final class IndicationGroupDashboardControllerTest extends WebTestCase
         );
         self::assertStringContainsString('Group Member A', $memberLinks->first()->text());
         self::assertStringContainsString('2', $crawler->filter('[data-testid="stats-indication-group-members"]')->text());
-        self::assertStringContainsString('66,7%', $crawler->filter('[data-testid="stats-indication-group-members"]')->text());
+        self::assertStringContainsString('66.7%', $crawler->filter('[data-testid="stats-indication-group-members"]')->text());
 
         self::assertSelectorExists('[data-testid="stats-indication-group-compare-launch-modal"][data-controller="insight-compare-picker"] .modal-dialog.modal-lg.modal-dialog-scrollable');
         self::assertSelectorExists('[data-testid="stats-insights-compare-reference-a"] .stats-compare-side-a .avatar');
@@ -77,6 +80,7 @@ final class IndicationGroupDashboardControllerTest extends WebTestCase
 
     public function testGroupMembersListShowsExpandControlWhenMoreThanThreeMembers(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::createOne(['username' => 'indication-group-expand-'.bin2hex(random_bytes(4))]);
         $client->loginUser($user);

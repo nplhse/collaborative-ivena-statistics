@@ -14,7 +14,7 @@
         {% if action.requiresConfirmation %}
             <button
                 type="button"
-                class="btn btn-sm btn-{{ action.variant }}"
+                class="btn btn-{{ action.variant }}"
                 data-bs-toggle="modal"
                 data-bs-target="#{{ bulkId }}-confirm-{{ action.name }}"
                 data-testid="data-table-bulk-action-{{ action.name }}"
@@ -24,7 +24,7 @@
                 type="submit"
                 name="bulk_action"
                 value="{{ action.name }}"
-                class="btn btn-sm btn-{{ action.variant }}"
+                class="btn btn-{{ action.variant }}"
                 data-testid="data-table-bulk-action-{{ action.name }}"
             >
         {% endif %}

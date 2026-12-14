@@ -19,28 +19,36 @@ final class DataTablePreferenceQueryStateTest extends TestCase
         self::assertNull($state->pageSize);
     }
 
-    public function testParsesPresentationOnlyAndRejectsArrayInput(): void
+    public function testParsesPresentationOnly(): void
     {
-        $state = DataTablePreferenceQueryState::fromRequest(Request::create('/table', 'GET', [
+        $request = Request::create('/table', 'GET', [
             'columns' => 'reason,start,reason,unknown',
             'columnOrder' => 'reason,start',
             'limit' => '50',
             'scope' => 'hospital',
             'period' => 'year',
-        ]));
+        ]);
+
+        $state = DataTablePreferenceQueryState::fromRequest($request);
 
         self::assertSame(['reason', 'start', 'unknown'], $state->visibleColumns);
         self::assertSame(['reason', 'start'], $state->columnOrder);
         self::assertSame(50, $state->pageSize);
+    }
 
-        $invalid = DataTablePreferenceQueryState::fromRequest(Request::create('/table', 'GET', [
+    public function testRejectsArrayInput(): void
+    {
+        $request = Request::create('/table', 'GET', [
             'columns' => ['reason'],
             'columnOrder' => ['reason'],
             'limit' => ['50'],
-        ]));
-        self::assertSame([], $invalid->visibleColumns);
-        self::assertSame([], $invalid->columnOrder);
-        self::assertNull($invalid->pageSize);
+        ]);
+
+        $state = DataTablePreferenceQueryState::fromRequest($request);
+
+        self::assertSame([], $state->visibleColumns);
+        self::assertSame([], $state->columnOrder);
+        self::assertNull($state->pageSize);
     }
 
     public function testReadsCustomQueryKeys(): void

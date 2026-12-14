@@ -97,14 +97,14 @@ final class EncounterImportRunTelemetryTest extends KernelTestCase
         self::assertInstanceOf(ImportRunContext::class, $context);
         $import = $this->entityManager()->find(Import::class, $importId);
         self::assertInstanceOf(Import::class, $import);
-
         // The handler's attempt ended with a retryable error, e.g. a lost database connection.
         $telemetry = self::getContainer()->get(ImportRunTelemetryInterface::class);
         $telemetry->begin($context, $import);
         $telemetry->end(ImportRunTelemetryInterface::STATUS_RETRYING, new \RuntimeException('connection lost'));
+        $subscriber = self::getContainer()->get(ImportRunRetriesExhaustedSubscriber::class);
+        self::assertInstanceOf(ImportRunRetriesExhaustedSubscriber::class, $subscriber);
 
-        self::getContainer()->get(ImportRunRetriesExhaustedSubscriber::class)
-            ->onMessageFailed(new WorkerMessageFailedEvent(new Envelope($message), 'async_priority_high', new \RuntimeException('connection lost')));
+        $subscriber->onMessageFailed(new WorkerMessageFailedEvent(new Envelope($message), 'async_priority_high', new \RuntimeException('connection lost')));
 
         self::assertSame('failed', $this->connection()->fetchOne('SELECT status FROM import_run WHERE id = ?', [$context->runId->toRfc4122()]));
         self::assertSame(

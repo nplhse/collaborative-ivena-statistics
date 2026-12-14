@@ -19,25 +19,46 @@ use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Allocation\Infrastructure\Query\AllocationImportIdsQuery;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
 use App\Statistics\UI\Console\Command\RebuildAllocationStatsProjectionCommand;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
+#[Group('materialized-view')]
 final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
 {
     use Factories;
+
+    public function testWithoutApplyTheProjectionIsLeftAsItIs(): void
+    {
+        self::bootKernel();
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'INSERT INTO allocation_stats_projection (id, import_id, hospital_id, state_id, dispatch_area_id, speciality_id, department_id, occasion_id, assignment_id, infection_id, indication_normalized_id, created_at, arrival_at, created_year, created_quarter, created_month, created_week, created_day, created_weekday, created_hour, day_time_bucket_code, shift_bucket_code, transport_time_minutes, age, gender_code, urgency_code, transport_type_code, requires_resus, requires_cathlab, is_cpr, is_ventilated, is_work_accident, is_with_physician) VALUES (999999, 999999, 1, 1, 1, 1, 1, NULL, 1, NULL, NULL, NOW(), NOW(), 2025, 1, 1, 1, 1, 1, 1, 1, 1, 10, 10, 1, 1, 1, false, false, false, false, false, false)',
+        );
+        $tester = new CommandTester(self::getContainer()->get(RebuildAllocationStatsProjectionCommand::class));
+
+        $exitCode = $tester->execute([]);
+
+        self::assertSame(0, $exitCode);
+        self::assertStringContainsString('rebuild it from 0 import(s) with allocations', (string) preg_replace('/\s+(?:!\s+)?/', ' ', $tester->getDisplay()));
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM allocation_stats_projection'));
+    }
 
     #[Test]
     public function commandTruncatesAndRebuildsProjectionFromAllocations(): void
@@ -68,7 +89,7 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
         /** @var RebuildAllocationStatsProjectionCommand $command */
         $command = self::getContainer()->get(RebuildAllocationStatsProjectionCommand::class);
         $tester = new CommandTester($command);
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
         $tester->assertCommandIsSuccessful();
         self::assertSame(0, $exitCode);
 
@@ -109,7 +130,7 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
         /** @var RebuildAllocationStatsProjectionCommand $command */
         $command = self::getContainer()->get(RebuildAllocationStatsProjectionCommand::class);
         $tester = new CommandTester($command);
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
         $tester->assertCommandIsSuccessful();
 
         self::assertSame(0, $exitCode);
@@ -134,7 +155,7 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
 
         $tester = new CommandTester($this->command(refresher: $refresher));
 
-        self::assertSame(Command::FAILURE, $tester->execute([]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--apply' => true]));
         self::assertStringContainsString('Refresh failed.', $tester->getDisplay());
         $run = self::getContainer()->get(Connection::class)->fetchAssociative("SELECT status, error_class FROM job_run WHERE job = 'allocation_projection_full_rebuild'");
         self::assertSame(['status' => 'failed', 'error_class' => \RuntimeException::class], $run);
@@ -150,7 +171,7 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
 
         $tester = new CommandTester($this->command(rebuilder: $rebuilder));
 
-        self::assertSame(Command::FAILURE, $tester->execute([]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--apply' => true]));
         self::assertStringContainsString('Projection rebuild failed: rebuild broke', $tester->getDisplay());
         $run = self::getContainer()->get(Connection::class)->fetchAssociative("SELECT status, error_class, error_message FROM job_run WHERE job = 'allocation_projection_full_rebuild'");
         self::assertSame(['status' => 'failed', 'error_class' => \LogicException::class, 'error_message' => 'rebuild broke'], $run);
@@ -174,11 +195,12 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
         $container = self::getContainer();
 
         return new RebuildAllocationStatsProjectionCommand(
-            $container->get(Connection::class),
-            $container->get(EntityManagerInterface::class),
+            $container->get(AllocationImportIdsQuery::class),
             $rebuilder ?? $container->get(AllocationStatsProjectionRebuildInterface::class),
             $refresher ?? $container->get(MaterializedViewRefresherInterface::class),
             $container->get(AllocationProjectionRunTelemetryInterface::class),
+            $container->get(DurationClockInterface::class),
+            $container->get(MessageBusInterface::class),
         );
     }
 
@@ -208,7 +230,7 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
         /** @var RebuildAllocationStatsProjectionCommand $command */
         $command = self::getContainer()->get(RebuildAllocationStatsProjectionCommand::class);
         $tester = new CommandTester($command);
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
         $tester->assertCommandIsSuccessful();
         self::assertSame(0, $exitCode);
 

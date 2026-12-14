@@ -25,6 +25,8 @@ final readonly class RecentNotificationEventDto
         public ?string $reasonCode = null,
         /** First day of the reporting month of a reminder. */
         public ?\DateTimeImmutable $reportingPeriod = null,
+        /** Quarter or year (`Q2 2026`, `2025`) when the reminder was not monthly. */
+        public ?string $reportingPeriodLabel = null,
     ) {
     }
 }

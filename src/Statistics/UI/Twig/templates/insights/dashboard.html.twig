@@ -14,38 +14,42 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <div class="d-flex align-items-start justify-content-between gap-3">
+    <twig:PageHeader
+        :pretitle="provider.labelTranslationKey|trans({}, 'statistics')"
+        :title="dashboard.header.indicationName"
+        pretitleTestId="stats-indication-heading-subtitle"
+        :titleTestId="isGroup ? 'stats-indication-group-heading-title' : 'stats-indication-heading-title'"
+    >
+        <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.statistics', path: path('app_stats_dashboard') },
-                { label: 'link.stats.insights', path: path('app_stats_insights') },
-                { label: provider.labelTranslationKey, path: path('app_stats_insights_dimension', {dimension: isGroup ? 'indications' : dimensionKey.value}) },
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('link.stats.insights', {}, 'shared'), path: path('app_stats_insights') },
+                { label: t(provider.labelTranslationKey, {}, 'statistics'), path: path('app_stats_insights_dimension', {dimension: isGroup ? 'indications' : dimensionKey.value}) },
                 { label: dashboard.header.indicationName }
             ]" />
-
-            <div class="flex-shrink-0 d-print-none mt-2">
-                {{ include('@Statistics/_data_quality_indicator.html.twig') }}
-            </div>
-        </div>
-
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col min-w-0">
-                    <div class="page-pretitle" data-testid="stats-indication-heading-subtitle">
-                        {{ provider.labelTranslationKey|trans({}, 'statistics') }}
-                    </div>
-                    <h2 class="page-title mb-0" data-testid="{{ isGroup ? 'stats-indication-group-heading-title' : 'stats-indication-heading-title' }}">
-                        {{ dashboard.header.indicationName }}
-                    </h2>
-                </div>
-                {{ include('@Statistics/_header_controls.html.twig') }}
-            </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="meta">
+            {{ include('@Statistics/_data_quality_indicator.html.twig') }}
+        </twig:block>
+        <twig:block name="actions">
+            {{ include('@Statistics/_header_primary_actions.html.twig', {statsShowFilterDrawer: true}) }}
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {{ include('@Statistics/_header_secondary_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="utilityActions">
+            {{ include('@Statistics/_header_utility_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig') }}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_active_badges.html.twig') }}
 
     {% if memberRows is defined and memberRows is not empty %}
         <div class="card mb-3 d-print-none" data-testid="stats-indication-group-members-card">
@@ -68,13 +72,7 @@
         </div>
     {% endif %}
 
-    <div data-controller="indication-dashboard-charts"
-         data-indication-dashboard-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}"
-         data-indication-dashboard-charts-cases-label-value="{{ 'stats.chart.series.cases'|trans({}, 'statistics') }}">
-
-        {{ include('@Statistics/indication_dashboard/_summary_deck.html.twig') }}
-        {{ include('@Statistics/indication_dashboard/_dashboard_charts.html.twig') }}
-    </div>
+    {{ include('@Statistics/indication_dashboard/_content.html.twig') }}
 
     {% if statsShowCompareLaunchButton|default(false) and comparePicker is not null %}
         {{ include('@Statistics/insights/_compare_modal.html.twig', {

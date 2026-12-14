@@ -14,6 +14,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The header and sidebar layout per viewer. Which header pages each viewer gets is covered by
+ * PageNavigationProviderTest and ContentNavigationProviderTest.
+ */
 #[ResetDatabase]
 final class HeaderNavigationTest extends WebTestCase
 {
@@ -36,7 +40,7 @@ final class HeaderNavigationTest extends WebTestCase
         $this->assertLocaleSwitcherPlacement();
     }
 
-    public function testAuthenticatedUserSeesOnlyFaqInHeaderNavigation(): void
+    public function testAuthenticatedUserSeesHeaderPagesAndUserMenu(): void
     {
         $client = self::createClient();
         $this->createHeaderNavigationPages();
@@ -49,8 +53,6 @@ final class HeaderNavigationTest extends WebTestCase
         self::assertCount(1, $client->getCrawler()->filter('#navbar-menu'));
         self::assertSelectorExists('[data-testid="sidebar-statistics"]');
         self::assertSelectorNotExists('[data-testid="sidebar-explore"]');
-        self::assertSelectorNotExists('#navbar-menu a[href="/nav-about"]');
-        self::assertSelectorNotExists('#navbar-menu a[href="/nav-features"]');
         self::assertSelectorExists('#navbar-menu a[href="/nav-faq"]');
         self::assertSelectorExists('[aria-label="Open user menu"][data-bs-display="static"]');
         self::assertSelectorNotExists('#navbar-menu [aria-label="Open user menu"]');

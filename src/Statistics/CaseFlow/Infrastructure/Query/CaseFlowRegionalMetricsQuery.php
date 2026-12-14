@@ -9,15 +9,21 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\AllocationStatsHospitalTierProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowRegionalMetricsRow;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 final readonly class CaseFlowRegionalMetricsQuery
 {
     public function __construct(
         private Connection $connection,
+        private ProjectionResultCache $cache,
     ) {
     }
 
+    /**
+     * Cached until the projection or a hospital changes (#2346); the period is keyed by its first and last projection
+     * row. The query joins `hospital` (dispatch area of the destination), so its writes make new keys too.
+     */
     public function fetch(
         ?\DateTimeImmutable $from,
         ?\DateTimeImmutable $toExclusive,
@@ -29,6 +35,21 @@ final readonly class CaseFlowRegionalMetricsQuery
             return new CaseFlowRegionalMetricsRow(0, 0, 0, 0, null, null);
         }
 
+        return $this->cache->get(
+            'case_flow_regional_metrics',
+            [$this->cache->periodKey($from, $toExclusive), $scope, $originStateId, $drawerFilter],
+            fn (): CaseFlowRegionalMetricsRow => $this->compute($from, $toExclusive, $scope, $originStateId, $drawerFilter),
+            ['hospital'],
+        );
+    }
+
+    private function compute(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        ?int $originStateId,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): CaseFlowRegionalMetricsRow {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
             $from,
             $toExclusive,

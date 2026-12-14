@@ -9,6 +9,7 @@ use App\Engagement\Application\Dto\MonthlyReminderTrigger;
 use App\Engagement\Application\Message\SendMonthlySubmissionRemindersMessage;
 use App\Engagement\Application\MonthlyReminderDispatchGuard;
 use App\Engagement\Application\MonthlyReminderSender;
+use App\Engagement\Application\ReminderPeriodResolver;
 use App\Shared\Application\JobRun\CurrentJobRunInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -21,10 +22,14 @@ final readonly class SendMonthlySubmissionRemindersMessageHandler
     private const string LOCK_KEY = 'monthly-submission-reminder';
     private const string TIMEZONE = 'Europe/Berlin';
 
+    /** Skip reason of a hospital whose rhythm has no reminder this month; job run metric `skipped_not_due_for_rhythm`. */
+    private const string NOT_DUE_FOR_RHYTHM = 'monthly_reminder.error.not_due_for_rhythm';
+
     public function __construct(
         private HospitalRepository $hospitalRepository,
         private MonthlyReminderSender $reminderSender,
         private MonthlyReminderDispatchGuard $dispatchGuard,
+        private ReminderPeriodResolver $periodResolver,
         private LockFactory $lockFactory,
         private LoggerInterface $logger,
         private CurrentJobRunInterface $jobRun,
@@ -60,6 +65,14 @@ final readonly class SendMonthlySubmissionRemindersMessageHandler
             $skipReasons = [];
 
             foreach ($hospitals as $hospital) {
+                // Quarterly hospitals only in January, April, July and October, yearly ones in January (#2101).
+                if (!$this->periodResolver->isDueInMonth($hospital->getSubmissionRhythm(), $referenceDate)) {
+                    ++$skipped;
+                    $skipReasons[self::NOT_DUE_FOR_RHYTHM] = ($skipReasons[self::NOT_DUE_FOR_RHYTHM] ?? 0) + 1;
+
+                    continue;
+                }
+
                 $errors = $this->reminderSender->sendForHospital(
                     $hospital,
                     MonthlyReminderTrigger::Scheduler,

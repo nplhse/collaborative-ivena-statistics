@@ -7,6 +7,7 @@ namespace App\Tests\Admin\Functional\Controller;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -26,17 +27,18 @@ final class NavigationInspectorControllerTest extends WebTestCase
         $crawler = $this->adminClient()->request(Request::METHOD_GET, self::URL);
 
         self::assertResponseIsSuccessful();
-        foreach (['primary', 'footer', 'statistics', 'explore'] as $menu) {
-            self::assertSelectorExists('[data-testid="nav-inspector-menu-'.$menu.'"]');
-        }
+        self::assertSame(
+            ['nav-inspector-menu-primary', 'nav-inspector-menu-footer', 'nav-inspector-menu-statistics', 'nav-inspector-menu-explore'],
+            $crawler->filter('[data-testid^="nav-inspector-menu-"]')->each(static fn (Crawler $menu): string => (string) $menu->attr('data-testid')),
+        );
         self::assertSelectorTextContains('[data-testid="nav-inspector-warnings"]', 'No problems found in any menu.');
         self::assertSelectorExists('[data-testid="nav-inspector-menu-statistics"] [data-nav-inspector-item="insights-dimension-occasions"]');
         self::assertSelectorExists('[data-nav-inspector-unclaimed="statistics"]');
         self::assertGreaterThan(0, $crawler->filter('#main-menu a[href*="/admin/operations/navigation"]')->count(), 'The System menu links to the page.');
 
         // Labels inside EasyAdmin components do not inherit trans_default_domain; they must still be translated.
-        self::assertSame(['Check', 'Reset'], $crawler->filter('[data-testid="nav-inspector-form"] .btn')->each(static fn ($button): string => trim($button->text())));
-        self::assertSame(['All', 'Only deviations'], $crawler->filter('[data-testid="nav-inspector-menu-primary"] [data-navigation-inspector-target="scope"]')->each(static fn ($button): string => trim($button->text())));
+        self::assertSame(['Check', 'Reset'], $crawler->filter('[data-testid="nav-inspector-form"] .btn')->each(static fn (Crawler $button): string => trim($button->text())));
+        self::assertSame(['All', 'Only deviations'], $crawler->filter('[data-testid="nav-inspector-menu-primary"] [data-navigation-inspector-target="scope"]')->each(static fn (Crawler $button): string => trim($button->text())));
     }
 
     public function testHiddenEntriesAreShownWithTheirReason(): void
@@ -96,7 +98,7 @@ final class NavigationInspectorControllerTest extends WebTestCase
     public function testOnlyAdminsHaveAccess(): void
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asParticipant()->create());
+        $client->loginUser(UserFactory::new()->asParticipant()->create(['username' => 'participant']));
 
         $client->request(Request::METHOD_GET, self::URL);
 
@@ -106,7 +108,7 @@ final class NavigationInspectorControllerTest extends WebTestCase
     private function adminClient(): KernelBrowser
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create());
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'navigation-admin']));
 
         return $client;
     }

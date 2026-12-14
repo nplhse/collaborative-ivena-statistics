@@ -26,6 +26,21 @@ final readonly class ClosureTemporalQuery
     {
     }
 
+    /**
+     * Whether {@see fetchMetrics()} would count at least one closure (`closureCount > 0`), without computing the
+     * metrics (#1195). It reads the same `valid_closures` of {@see ClosureTemporalSql::base()}; PostgreSQL leaves out
+     * the coverage CTEs that only the metrics need and stops at the first closure.
+     */
+    public function hasClosures(ClosureAnalyticsCriteria $criteria): bool
+    {
+        [$base, $params, $types] = ClosureTemporalSql::base($criteria);
+
+        return (bool) $this->connection->fetchOne(<<<SQL
+WITH {$base}
+SELECT EXISTS (SELECT 1 FROM valid_closures)
+SQL, $params, $types);
+    }
+
     public function fetchMetrics(ClosureAnalyticsCriteria $criteria): ClosureTimeMetrics
     {
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);

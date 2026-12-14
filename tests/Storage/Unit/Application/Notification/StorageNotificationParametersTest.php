@@ -6,6 +6,7 @@ namespace App\Tests\Storage\Unit\Application\Notification;
 
 use App\Storage\Application\Notification\CapacityLevelChange;
 use App\Storage\Application\Notification\StorageNotificationParameters;
+use App\Storage\Domain\Entity\StorageMeasurement;
 use App\Storage\Domain\Enum\CapacityLevel;
 use App\Storage\Domain\Enum\CapacitySource;
 use App\Storage\Domain\Enum\MeasurementItemStatus;
@@ -14,6 +15,7 @@ use App\Storage\Domain\Enum\StorageCategory;
 use App\Storage\Domain\Enum\StorageLocation;
 use App\Storage\Domain\ValueObject\StorageMeasurementItem;
 use App\Tests\Support\Storage\StorageMeasurementBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class StorageNotificationParametersTest extends TestCase
@@ -23,8 +25,9 @@ final class StorageNotificationParametersTest extends TestCase
     public function testAlertNamesTheChangeAndTheRemainingCapacity(): void
     {
         $measurement = StorageMeasurementBuilder::create(usedBytes: 950 * self::MB, level: CapacityLevel::Warning, capacityBytes: 1000 * self::MB);
-        $change = CapacityLevelChange::between(CapacityLevel::Notice, CapacityLevel::Warning);
-        self::assertNotNull($change);
+        $change = $this->change(CapacityLevel::Notice, CapacityLevel::Warning);
+
+        $parameters = StorageNotificationParameters::alert($measurement, $change);
 
         self::assertSame([
             'direction' => 'escalated',
@@ -38,7 +41,7 @@ final class StorageNotificationParametersTest extends TestCase
             'usedPercent' => 95.0,
             'remaining' => '50.0 MB',
             'remainingPercent' => 5.0,
-        ], StorageNotificationParameters::alert($measurement, $change));
+        ], $parameters);
     }
 
     public function testAlertOnTheFilesystemComparesItsWholeUsage(): void
@@ -51,8 +54,7 @@ final class StorageNotificationParametersTest extends TestCase
             filesystemTotalBytes: 100 * self::MB,
             filesystemFreeBytes: self::MB / 2,
         );
-        $change = CapacityLevelChange::between(CapacityLevel::Exceeded, CapacityLevel::Critical);
-        self::assertNotNull($change);
+        $change = $this->change(CapacityLevel::Exceeded, CapacityLevel::Critical);
 
         $parameters = StorageNotificationParameters::alert($measurement, $change);
 
@@ -72,6 +74,8 @@ final class StorageNotificationParametersTest extends TestCase
             new StorageMeasurementItem(StorageLocation::Project, StorageCategory::Imports, 'var_imports', 100 * self::MB),
             new StorageMeasurementItem(StorageLocation::Project, StorageCategory::Media, 'media', 40 * self::MB),
         ]);
+
+        $parameters = StorageNotificationParameters::report($measurement, $previous);
 
         self::assertSame([
             'measuredOn' => '2026-10-25',
@@ -99,7 +103,7 @@ final class StorageNotificationParametersTest extends TestCase
             'previousReleases' => null,
             'previousReleasesSize' => null,
             'shared' => null,
-        ], StorageNotificationParameters::report($measurement, $previous));
+        ], $parameters);
     }
 
     public function testReportInDeployerModeAddsPreviousReleasesAndSharedTotals(): void
@@ -125,27 +129,35 @@ final class StorageNotificationParametersTest extends TestCase
 
     public function testReportWithoutPreviousMeasurementHasNoChange(): void
     {
-        $parameters = StorageNotificationParameters::report(StorageMeasurementBuilder::create(), null);
+        $measurement = StorageMeasurementBuilder::create();
+
+        $parameters = StorageNotificationParameters::report($measurement, null);
 
         self::assertSame('unknown', $parameters['changeDirection']);
         self::assertNull($parameters['change']);
         self::assertNull($parameters['daysSincePrevious']);
     }
 
-    public function testReportComparesWithAnOlderMeasurementAndShowsDecreasesAndStandstill(): void
+    /**
+     * @return iterable<string, array{StorageMeasurement, string, string|null, int|null}>
+     */
+    public static function previousMeasurements(): iterable
+    {
+        yield 'decrease since an older day' => [StorageMeasurementBuilder::create(day: '2026-10-21', usedBytes: 800), 'down', '300 B', 4];
+        yield 'standstill' => [StorageMeasurementBuilder::create(day: '2026-10-24', usedBytes: 500), 'none', '0 B', 1];
+        yield 'failed before' => [StorageMeasurementBuilder::create(day: '2026-10-24', usedBytes: null, level: CapacityLevel::Unknown), 'unknown', null, null];
+    }
+
+    #[DataProvider('previousMeasurements')]
+    public function testReportComparesWithThePreviousMeasurement(StorageMeasurement $previous, string $direction, ?string $change, ?int $days): void
     {
         $measurement = StorageMeasurementBuilder::create(usedBytes: 500);
 
-        $lower = StorageNotificationParameters::report($measurement, StorageMeasurementBuilder::create(day: '2026-10-21', usedBytes: 800));
-        self::assertSame('down', $lower['changeDirection']);
-        self::assertSame('300 B', $lower['change']);
-        self::assertSame(4, $lower['daysSincePrevious']);
+        $parameters = StorageNotificationParameters::report($measurement, $previous);
 
-        $same = StorageNotificationParameters::report($measurement, StorageMeasurementBuilder::create(day: '2026-10-24', usedBytes: 500));
-        self::assertSame('none', $same['changeDirection']);
-
-        $failedBefore = StorageNotificationParameters::report($measurement, StorageMeasurementBuilder::create(day: '2026-10-24', usedBytes: null, level: CapacityLevel::Unknown));
-        self::assertSame('unknown', $failedBefore['changeDirection']);
+        self::assertSame($direction, $parameters['changeDirection']);
+        self::assertSame($change, $parameters['change']);
+        self::assertSame($days, $parameters['daysSincePrevious']);
     }
 
     public function testReportOfAnIncompleteMeasurementSaysSo(): void
@@ -154,7 +166,9 @@ final class StorageNotificationParametersTest extends TestCase
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', null, MeasurementItemStatus::Failed),
         ]);
 
-        $parameters = StorageNotificationParameters::report($measurement, StorageMeasurementBuilder::create(day: '2026-10-24'));
+        $previous = StorageMeasurementBuilder::create(day: '2026-10-24');
+
+        $parameters = StorageNotificationParameters::report($measurement, $previous);
 
         self::assertSame('unavailable', $parameters['usage']);
         self::assertNull($parameters['used']);
@@ -168,14 +182,18 @@ final class StorageNotificationParametersTest extends TestCase
 
     public function testReportWithoutReference(): void
     {
-        $parameters = StorageNotificationParameters::report(
-            StorageMeasurementBuilder::create(level: CapacityLevel::Unknown, source: CapacitySource::None, capacityBytes: null),
-            null,
-        );
+        $measurement = StorageMeasurementBuilder::create(level: CapacityLevel::Unknown, source: CapacitySource::None, capacityBytes: null);
+
+        $parameters = StorageNotificationParameters::report($measurement, null);
 
         self::assertSame('none', $parameters['capacitySource']);
         self::assertSame('none', $parameters['reference']);
         self::assertNull($parameters['capacity']);
         self::assertNull($parameters['usedPercent']);
+    }
+
+    private function change(CapacityLevel $from, CapacityLevel $to): CapacityLevelChange
+    {
+        return CapacityLevelChange::between($from, $to) ?? throw new \LogicException('The levels must differ.');
     }
 }

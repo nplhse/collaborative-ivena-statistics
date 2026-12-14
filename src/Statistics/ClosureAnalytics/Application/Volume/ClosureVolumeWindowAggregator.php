@@ -27,7 +27,7 @@ final readonly class ClosureVolumeWindowAggregator
             $results[] = $this->window(
                 'pre_'.$hours,
                 $drafts,
-                $startsAt->modify(sprintf('-%d hours', $hours)),
+                ClosureVolumeClock::hoursBefore($startsAt, $hours),
                 $startsAt,
                 $applicable,
                 false,
@@ -42,7 +42,7 @@ final readonly class ClosureVolumeWindowAggregator
                     'post_'.$hours,
                     $drafts,
                     $endsAt,
-                    $endsAt->modify(sprintf('+%d hours', $hours)),
+                    ClosureVolumeClock::hoursAfter($endsAt, $hours),
                     $applicable,
                     false,
                 );

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\UI\Http\Presenter;
 
+use App\Import\Application\DTO\ImportDetailSection;
 use App\Import\Application\DTO\ImportTypeDetailSection;
 use App\Import\UI\Http\Presenter\Coverage\ImportCoverageView;
 
@@ -11,7 +12,8 @@ use App\Import\UI\Http\Presenter\Coverage\ImportCoverageView;
 final readonly class ImportDetailView
 {
     /**
-     * @param list<ImportDetailAction> $recordActions
+     * @param list<ImportDetailAction>  $recordActions
+     * @param list<ImportDetailSection> $sections
      */
     public function __construct(
         public string $typeLabel,
@@ -27,6 +29,8 @@ final readonly class ImportDetailView
          * Encounter imports skip known visits, so they show only the number of duplicates (#1418).
          */
         public bool $showsDeduplicationBreakdown = false,
+        /** Sections of other contexts (`import.detail_section`), for imports of any type. */
+        public array $sections = [],
     ) {
     }
 }

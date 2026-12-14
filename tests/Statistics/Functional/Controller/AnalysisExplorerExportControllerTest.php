@@ -29,6 +29,7 @@ use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -37,6 +38,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AnalysisExplorerExportControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use DeniesRateLimiter;
     use Factories;
     use InteractsWithAuthenticatedUser;
@@ -85,6 +87,35 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         self::assertStringContainsString('.csv', $disposition);
     }
 
+    public function testAWithheldResultShowsThePlaceholderAndExportsOnlyTheHeaderAndANotice(): void
+    {
+        // The last twelve months have to reach the allocation of 2026-08-10.
+        self::mockTime('2026-09-15 10:00:00');
+        // One contributing hospital fails the comparison rule for a non-admin viewer (#1859).
+        $client = $this->createClientAsRoleUser();
+        $this->seedProjectionWithAllocation();
+
+        $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
+        $this->assertResponseIsSuccessful();
+        $html = (string) $client->getResponse()->getContent();
+        $title = static fn (string $locale): string => self::getContainer()->get('translator')->trans('stats.comparison_withheld.title', [], 'statistics', $locale);
+        self::assertSame(2, substr_count($html, $title('en')) + substr_count($html, $title('de')), 'Chart card and table.');
+
+        $filter = new StatisticsFilter(
+            scope: StatisticsFilterScope::Public,
+            hospitalId: null,
+            cohortType: null,
+            period: StatisticsFilterPeriod::Last12Months,
+        );
+        $state = self::getContainer()->get(ExplorerConfigMapper::class)
+            ->toStateArray(self::getContainer()->get(DefaultAnalysisViewFactory::class)->createDefault($filter));
+        $lines = preg_split('/\R/', trim($this->stripBom($this->exportCsv($client, $state))));
+        self::assertIsArray($lines);
+
+        self::assertCount(2, $lines);
+        self::assertMatchesRegularExpression('/too few hospitals|zu wenige Krankenhäuser/i', $lines[1]);
+    }
+
     public function testExportRejectsInvalidCsrfToken(): void
     {
         $client = $this->createClientAsRoleUser();
@@ -99,6 +130,28 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         );
 
         self::assertResponseStatusCodeSame(400);
+    }
+
+    /**
+     * #1796: a tampered state with an unknown metric or data source answers 422 without naming the value, not 500.
+     */
+    public function testExportRejectsATamperedStateWithoutNamingTheValue(): void
+    {
+        $client = $this->createClientAsRoleUser();
+        $this->seedProjectionWithAllocation();
+        $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
+
+        foreach ([['query' => ['visualMetric' => 'evil_metric']], ['dataSource' => 'evil_source']] as $tamper) {
+            $state = array_replace_recursive($this->analysisState(), $tamper);
+            $client->request(
+                Request::METHOD_POST,
+                '/statistics/analysis/explorer/export/table.csv?scope=public&period=last_12_months',
+                ['_token' => $this->csrfToken($client, 'explorer_export_csv'), 'appliedConfigState' => json_encode($state, \JSON_THROW_ON_ERROR)],
+            );
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertStringNotContainsString('evil', (string) $client->getResponse()->getContent());
+        }
     }
 
     public function testExportIsRateLimited(): void
@@ -130,57 +183,6 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_TOO_MANY_REQUESTS);
     }
 
-    public function testExportRespectsPeriodRestriction(): void
-    {
-        $client = $this->createAdminExplorerClient();
-        $this->seedDiverseProjection();
-
-        $yearCsv = $this->exportCsv($client, $this->analysisState([
-            'period' => ['type' => 'year', 'year' => 2024, 'quarter' => null, 'month' => null],
-        ]));
-        $allTimeCsv = $this->exportCsv($client, $this->analysisState([
-            'period' => ['type' => 'all_time', 'year' => null, 'quarter' => null, 'month' => null],
-        ]));
-
-        self::assertSame(3, $this->csvFooterTotal($yearCsv));
-        self::assertSame(5, $this->csvFooterTotal($allTimeCsv));
-    }
-
-    public function testExportRespectsHospitalScope(): void
-    {
-        $client = $this->createAdminExplorerClient();
-        $seed = $this->seedDiverseProjection();
-
-        $hospitalCsv = $this->exportCsv($client, $this->analysisState([
-            'scope' => ['group' => 'my_hospitals', 'detail' => (string) $seed['hospitalAId']],
-        ]));
-        $publicCsv = $this->exportCsv($client, $this->analysisState([
-            'scope' => ['group' => 'public', 'detail' => null],
-        ]));
-
-        self::assertSame(4, $this->csvFooterTotal($hospitalCsv));
-        self::assertSame(5, $this->csvFooterTotal($publicCsv));
-    }
-
-    public function testExportRespectsAnalysisFilters(): void
-    {
-        $client = $this->createAdminExplorerClient();
-        $this->seedDiverseProjection();
-
-        $filteredCsv = $this->exportCsv($client, $this->analysisState([
-            'filters' => [
-                ['dimensionKey' => 'urgency', 'operator' => 'equals', 'value' => AllocationUrgency::EMERGENCY->value],
-            ],
-        ]));
-        $unfilteredCsv = $this->exportCsv($client, $this->analysisState([
-            'filters' => [],
-        ]));
-
-        self::assertSame(4, $this->csvFooterTotal($filteredCsv));
-        self::assertSame(5, $this->csvFooterTotal($unfilteredCsv));
-        self::assertLessThan($this->csvFooterTotal($unfilteredCsv), $this->csvFooterTotal($filteredCsv));
-    }
-
     public function testExportRespectsGroupingDimension(): void
     {
         $client = $this->createAdminExplorerClient();
@@ -198,6 +200,12 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         self::assertSame(5, $this->csvFooterTotal($genderCsv));
     }
 
+    /**
+     * The export reads scope, period and filters from the posted state. Hospital A in 2024 with urgency "emergency"
+     * is 1 of the 5 cases; without the scope it would be 2, without the period 3, without the filter 2. Each
+     * part is checked on its own lower down: filters in ExplorerAllocationQueryMapperTest, the period in
+     * ExplorerAnalysisQueryFactoryTest, the scope in AnalysisExecutionTest.
+     */
     public function testExportRespectsCombinedScopePeriodAndFilter(): void
     {
         $client = $this->createAdminExplorerClient();
@@ -212,9 +220,11 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         ]));
 
         self::assertSame(1, $this->csvFooterTotal($csv));
-        self::assertNotSame(5, $this->csvFooterTotal($csv));
     }
 
+    /**
+     * The URL of every export says public and the last 12 months; the posted state (hospital A, 2024: 2 cases) wins.
+     */
     public function testExportIgnoresUrlScopeAndPeriodOverlay(): void
     {
         $client = $this->createAdminExplorerClient();
@@ -407,7 +417,7 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         $user = UserFactory::createOne(['username' => 'analysis-explorer-export-test']);
         $state = StateFactory::createOne(['name' => 'Explorer Export State', 'createdBy' => $user]);
         $dispatchArea = DispatchAreaFactory::createOne(['name' => 'Explorer Export Dispatch']);
-        $hospital = HospitalFactory::createOne(['name' => 'Explorer Export Hospital']);
+        $hospital = HospitalFactory::createOne(['name' => 'Explorer Export Hospital', 'owner' => $user, 'createdBy' => $user]);
         $import = ImportFactory::createOne(['name' => 'Explorer Export Import', 'hospital' => $hospital, 'createdBy' => $user]);
         SpecialityFactory::createOne(['name' => 'Explorer Export Speciality']);
         DepartmentFactory::createOne(['name' => 'Explorer Export Department']);

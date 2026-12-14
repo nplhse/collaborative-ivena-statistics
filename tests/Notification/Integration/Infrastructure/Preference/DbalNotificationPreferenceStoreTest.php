@@ -27,39 +27,61 @@ final class DbalNotificationPreferenceStoreTest extends DatabaseKernelTestCase
         $this->store = new DbalNotificationPreferenceStore($this->connection);
     }
 
-    public function testSavesUpdatesAndRemovesOverrides(): void
+    public function testSavedOverridesAreLoadedAgain(): void
     {
         $userId = $this->createUserId();
-
         $this->store->save($userId, [
             new NotificationPreferenceChange(NotificationPreferenceScope::Category, 'imports', NotificationChannel::Email, true),
             new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Toast, false),
         ]);
 
         $set = $this->store->load($userId);
-        self::assertTrue($set->get(NotificationPreferenceScope::Category, 'imports', NotificationChannel::Email));
-        self::assertFalse($set->get(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Toast));
-        self::assertNull($set->get(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Email));
 
-        $this->store->save($userId, [
-            new NotificationPreferenceChange(NotificationPreferenceScope::Category, 'imports', NotificationChannel::Email, false),
-            new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Toast, null),
-        ]);
+        self::assertSame(
+            [true, false, null],
+            [
+                $set->get(NotificationPreferenceScope::Category, 'imports', NotificationChannel::Email),
+                $set->get(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Toast),
+                $set->get(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Email),
+            ],
+        );
+    }
 
-        $set = $this->store->load($userId);
-        self::assertFalse($set->get(NotificationPreferenceScope::Category, 'imports', NotificationChannel::Email));
-        self::assertNull($set->get(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Toast));
+    public function testSavingAgainUpdatesTheStoredOverride(): void
+    {
+        $userId = $this->createUserId();
+        $this->store->save($userId, [new NotificationPreferenceChange(NotificationPreferenceScope::Category, 'imports', NotificationChannel::Email, true)]);
+
+        $this->store->save($userId, [new NotificationPreferenceChange(NotificationPreferenceScope::Category, 'imports', NotificationChannel::Email, false)]);
+
+        self::assertFalse($this->store->load($userId)->get(NotificationPreferenceScope::Category, 'imports', NotificationChannel::Email));
         self::assertSame(1, $this->countRows($userId));
     }
 
-    public function testRemovingAMissingOverrideAndSavingNothingAreNoOps(): void
+    public function testAChangeWithoutValueRemovesTheOverride(): void
+    {
+        $userId = $this->createUserId();
+        $this->store->save($userId, [new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Toast, false)]);
+
+        $this->store->save($userId, [new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Toast, null)]);
+
+        self::assertSame(0, $this->countRows($userId));
+    }
+
+    public function testRemovingAMissingOverrideIsANoOp(): void
+    {
+        $userId = $this->createUserId();
+
+        $this->store->save($userId, [new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Email, null)]);
+
+        self::assertSame(0, $this->countRows($userId));
+    }
+
+    public function testSavingNothingIsANoOp(): void
     {
         $userId = $this->createUserId();
 
         $this->store->save($userId, []);
-        $this->store->save($userId, [
-            new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Email, null),
-        ]);
 
         self::assertSame(0, $this->countRows($userId));
     }
@@ -108,9 +130,10 @@ final class DbalNotificationPreferenceStoreTest extends DatabaseKernelTestCase
 
         $overrides = $this->store->overridesFor($userId, $this->definition(ToastTestNotification::class));
 
-        foreach (NotificationChannel::cases() as $channel) {
-            self::assertNull($overrides->forType($channel));
-        }
+        self::assertSame(
+            [null, null, null],
+            [$overrides->forType(NotificationChannel::InApp), $overrides->forType(NotificationChannel::Email), $overrides->forType(NotificationChannel::Toast)],
+        );
     }
 
     public function testOverridesAreDeletedWithTheUser(): void

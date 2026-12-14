@@ -1,0 +1,4 @@
+{# Scope and period selector (#954): last in the header row, after the secondary actions; always visible. #}
+{% if not statsHideScopeControls|default(false) and statsAnalysisContext|default(null) %}
+    {{ component('Statistics:AnalysisContext', {context: statsAnalysisContext}) }}
+{% endif %}

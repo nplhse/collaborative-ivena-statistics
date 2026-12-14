@@ -28,4 +28,13 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class AdminEncounterKeyChangedNotification extends AppNotification
 {
     public const string TYPE = 'admin.encounter_key_changed';
+
+    /**
+     * A warning when the existing encounter data is deleted, otherwise information.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'delete' === ($parameters['option'] ?? null) ? 'warning' : 'info';
+    }
 }

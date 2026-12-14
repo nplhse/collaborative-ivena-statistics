@@ -369,9 +369,9 @@
         <source>blog.meta.author</source>
         <target>Author:</target>
       </trans-unit>
-      <trans-unit id="blog0065" resname="blog.meta.unknown_author">
-        <source>blog.meta.unknown_author</source>
-        <target>Unknown author</target>
+      <trans-unit id="blogPostDelAut" resname="blog.meta.deleted_author">
+        <source>blog.meta.deleted_author</source>
+        <target>Deleted user</target>
       </trans-unit>
       <trans-unit id="blog0066" resname="blog.meta.tags">
         <source>blog.meta.tags</source>
@@ -388,6 +388,10 @@
       <trans-unit id="blog0006" resname="blog.comments.title">
         <source>blog.comments.title</source>
         <target>Comments</target>
+      </trans-unit>
+      <trans-unit id="blogDelAut" resname="blog.comments.deleted_author">
+        <source>blog.comments.deleted_author</source>
+        <target>Deleted user</target>
       </trans-unit>
       <trans-unit id="blog0007" resname="blog.comments.placeholder">
         <source>blog.comments.placeholder</source>
@@ -1015,7 +1019,7 @@
       </trans-unit>
       <trans-unit id="media021" resname="help.page.image_url_legacy">
         <source>help.page.image_url_legacy</source>
-        <target>Optional if a library image is selected. Relative paths such as /uploads/media/… are supported.</target>
+        <target>Optional if a library image is selected. Relative paths such as /media/… are supported.</target>
       </trans-unit>
       <trans-unit id="media022" resname="label.cta_link_type">
         <source>label.cta_link_type</source>

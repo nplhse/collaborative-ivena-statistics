@@ -14,7 +14,7 @@ final readonly class AnalyticsRawRetentionService
     /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private Connection $connection,
-        #[Autowire(param: 'analytics.raw_retention_days')]
+        #[Autowire(param: 'app.analytics.raw_retention_days')]
         private int $retentionDays,
     ) {
     }
@@ -114,16 +114,12 @@ final readonly class AnalyticsRawRetentionService
         );
     }
 
+    /**
+     * pdo_pgsql returns the counts read here as int. Any other value (a numeric string from another driver, null or
+     * false) is read as a number where possible and as 0 otherwise, so a page never fails on a driver type (#1934).
+     */
     private function toInt(mixed $value): int
     {
-        if (\is_int($value)) {
-            return $value;
-        }
-
-        if (\is_string($value) && is_numeric($value)) {
-            return (int) $value;
-        }
-
-        return 0;
+        return is_numeric($value) ? (int) $value : 0;
     }
 }

@@ -91,7 +91,7 @@ final class ProjectionDrawerFilterApplierTest extends TestCase
     public function testAppliesRemainingClinicalFlagsAndInfectionId(): void
     {
         $qb = $this->createQueryBuilderMock();
-        $qb->expects(self::exactly(8))
+        $qb->expects(self::exactly(7))
             ->method('andWhere')
             ->willReturnCallback(function (string $condition) use ($qb): QueryBuilder {
                 static $calls = 0;
@@ -102,8 +102,7 @@ final class ProjectionDrawerFilterApplierTest extends TestCase
                     3 => self::assertSame('p.isCpr = :drawerIsCpr', $condition),
                     4 => self::assertSame('p.isPregnant = :drawerIsPregnant', $condition),
                     5 => self::assertSame('p.isWorkAccident = :drawerIsWorkAccident', $condition),
-                    6 => self::assertSame('p.infectionId IS NULL', $condition),
-                    7 => self::assertSame('p.infectionId = :drawerInfectionId', $condition),
+                    6 => self::assertSame('p.infectionId = :drawerInfectionId', $condition),
                     default => self::fail('Unexpected andWhere call'),
                 };
 
@@ -120,6 +119,27 @@ final class ProjectionDrawerFilterApplierTest extends TestCase
             isCpr: false,
             isPregnant: true,
             isWorkAccident: false,
+            infection: 42,
+        ));
+    }
+
+    /**
+     * #2043: "not infectious" and infection 42 together used to add both conditions and match nothing. The concrete
+     * infection wins, so the population is narrowed to the cases with infection 42.
+     */
+    public function testConcreteInfectionWinsOverInfectiousFlag(): void
+    {
+        $qb = $this->createQueryBuilderMock();
+        $qb->expects(self::once())
+            ->method('andWhere')
+            ->with('p.infectionId = :drawerInfectionId')
+            ->willReturnSelf();
+        $qb->expects(self::once())
+            ->method('setParameter')
+            ->with('drawerInfectionId', 42)
+            ->willReturnSelf();
+
+        $this->applier->apply($qb, new StatisticsDrawerFilter(
             isInfectious: false,
             infection: 42,
         ));

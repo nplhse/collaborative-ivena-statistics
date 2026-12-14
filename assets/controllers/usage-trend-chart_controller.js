@@ -1,13 +1,15 @@
 import { Controller } from '@hotwired/stimulus';
 import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
 import { applyChartNonce, loadApexCharts } from '../lib/load-apexcharts.js';
+import { needsOwnMauAxis, usageTrendYAxes } from '../lib/usage-trend-axes.js';
 
 const COLORS = ['#206bc4', '#2fb344', '#ae3ec9'];
 const SERIES = ['dau', 'wau', 'mau'];
 
 /**
  * Daily, weekly and monthly users per day on the admin dashboard (#1322). Days without a counted value are null
- * and leave a gap; a value without neighbours gets its own marker so it stays visible.
+ * and leave a gap; a value without neighbours gets its own marker so it stays visible. When MAU outgrows DAU and WAU,
+ * it gets its own axis on the right (#2112).
  */
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -50,10 +52,16 @@ export default class extends Controller {
         const data = this.chartValue;
         const labels = data.labels ?? [];
         const names = this.labelsValue ?? {};
+        const seriesNames = Object.fromEntries(
+            SERIES.map((key) => [key, names[key] ?? key.toUpperCase()]),
+        );
         const series = SERIES.map((key) => ({
-            name: names[key] ?? key.toUpperCase(),
+            name: seriesNames[key],
             data: data[key] ?? [],
         }));
+        const ownMauAxis = needsOwnMauAxis(data);
+        const formatCount = (value) => Math.round(value).toLocaleString();
+        const mauLegend = `${seriesNames.mau} (${names.rightAxis ?? 'right axis'})`;
 
         return {
             chart: {
@@ -74,12 +82,17 @@ export default class extends Controller {
                 tickAmount: 15,
                 labels: { rotate: -45, hideOverlappingLabels: true, style: { fontSize: '11px' } },
             },
-            yaxis: {
-                min: 0,
-                forceNiceScale: true,
-                labels: { formatter: (value) => Math.round(value).toLocaleString() },
+            yaxis: usageTrendYAxes(data, seriesNames, formatCount),
+            legend: {
+                show: true,
+                position: 'top',
+                horizontalAlign: 'right',
+                fontSize: '12px',
+                // Keep the series order: grouped by axis, ApexCharts would list WAU first.
+                clusterGroupedSeries: false,
+                // The legend names the axis of MAU while it has its own; the tooltip keeps the plain names.
+                formatter: (name) => (ownMauAxis && name === seriesNames.mau ? mauLegend : name),
             },
-            legend: { show: true, position: 'top', horizontalAlign: 'right', fontSize: '12px' },
             grid: { strokeDashArray: 4 },
             tooltip: {
                 shared: true,

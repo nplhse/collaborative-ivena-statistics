@@ -84,7 +84,8 @@ final class ProjectionDrawerFilterSql
             $params['drawer_is_work_accident'] = $filter->isWorkAccident;
         }
 
-        if (null !== $filter->isInfectious) {
+        // A concrete infection wins over the infectious flag, as in StatisticsDrawerFilter::toQueryParams() (#2043).
+        if (null !== $filter->isInfectious && null === $filter->infection) {
             $conditions[] = $filter->isInfectious
                 ? sprintf('%sinfection_id IS NOT NULL', $prefix)
                 : sprintf('%sinfection_id IS NULL', $prefix);

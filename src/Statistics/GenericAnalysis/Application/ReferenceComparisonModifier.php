@@ -60,6 +60,7 @@ final readonly class ReferenceComparisonModifier
             dataSource: $query->dataSource,
             hospitalPopulationMode: $query->hospitalPopulationMode,
             referenceHospitalIds: array_values(array_unique($query->referenceHospitalIds)),
+            excludedHospitalIds: $query->excludedHospitalIds,
         );
     }
 }

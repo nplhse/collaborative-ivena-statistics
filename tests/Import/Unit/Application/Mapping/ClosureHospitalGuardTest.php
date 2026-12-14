@@ -114,7 +114,7 @@ final class ClosureHospitalGuardTest extends TestCase
         $this->guard->assertRow($profile, 'Klinikum Beispiel');
     }
 
-    public function testMultipleNamesKeepOnlyTheExactSelectedHospital(): void
+    public function testMultipleNamesInTheFileAreListedInTheProfile(): void
     {
         $names = [
             1 => 'Klinikum Beispiel',
@@ -126,40 +126,109 @@ final class ClosureHospitalGuardTest extends TestCase
             ['krankenhaus_kurzname' => 'Andere Klinik'],
             ['krankenhaus_kurzname' => ''],
         ];
+
         $profile = $this->guard->profile(1, $names, $this->guard->distinctShortNames($rows));
 
         self::assertTrue($profile->multiple);
         self::assertSame(['Klinikum Beispiel', 'Andere Klinik'], $profile->distinctDisplays);
-        $this->guard->assertRow($profile, 'Klinikum Beispiel');
+    }
 
+    public function testMultipleNamesKeepRowsOfTheExactSelectedHospital(): void
+    {
+        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
+
+        $this->expectNotToPerformAssertions();
+
+        $this->guard->assertRow($profile, 'Klinikum Beispiel');
+    }
+
+    public function testMultipleNamesRejectRowsOfAnotherCatalogHospital(): void
+    {
+        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Klinikum Weststadt']);
+
+        $this->expectException(ImportException::class);
+        $this->expectExceptionMessageMatches('/"klinikum  weststadt", which matches "Klinikum Weststadt" rather than the selected hospital "Klinikum Beispiel".*Split the file/');
         try {
-            $this->guard->assertRow($profile, 'Andere Klinik');
-            self::fail('Expected a mismatch for the other hospital.');
+            $this->guard->assertRow($profile, 'klinikum  weststadt');
         } catch (ImportException $e) {
             self::assertSame('HOSPITAL_MISMATCH', $e->getCodeStr());
-            self::assertStringContainsString('Andere Klinik', $e->getMessage());
-            self::assertStringContainsString('Split the file', $e->getMessage());
+            throw $e;
         }
     }
 
-    public function testMultipleNamesThatMissTheSelectedCatalogNameRejectEveryRow(): void
+    public function testMultipleNamesKeepRowsWhoseNameIsNoCatalogHospital(): void
+    {
+        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
+
+        $this->expectNotToPerformAssertions();
+
+        $this->guard->assertRow($profile, 'Andere Klinik');
+    }
+
+    public function testMultipleNamesKeepRowsWhoseNameIsShared(): void
+    {
+        $profile = $this->guard->profile(3, [1 => 'Klinikum Beispiel', 2 => 'Klinikum Beispiel', 3 => 'Gewähltes Haus'], ['Gewähltes Haus', 'Klinikum Beispiel']);
+
+        $this->expectNotToPerformAssertions();
+
+        $this->guard->assertRow($profile, 'Klinikum Beispiel');
+    }
+
+    public function testMultipleNamesKeepRowsWithoutAName(): void
+    {
+        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
+
+        $this->expectNotToPerformAssertions();
+
+        $this->guard->assertRow($profile, '  ');
+        $this->guard->assertRow($profile, null);
+    }
+
+    public function testMultipleNamesThatMissTheSelectedCatalogNameAreListedInTheProfile(): void
     {
         $names = [
             7 => 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt',
             9 => 'Klinikum Weststadt',
         ];
+
         $profile = $this->guard->profile(7, $names, ['Universitätsklinikum Südstadt', 'Klinikum Weststadt']);
 
         self::assertTrue($profile->multiple);
+    }
 
-        foreach (['Universitätsklinikum Südstadt', 'Klinikum Weststadt'] as $shortName) {
-            try {
-                $this->guard->assertRow($profile, $shortName);
-                self::fail('Expected a mismatch for '.$shortName);
-            } catch (ImportException $e) {
-                self::assertSame('HOSPITAL_MISMATCH', $e->getCodeStr());
-                self::assertStringContainsString('Split the file', $e->getMessage());
-            }
+    /**
+     * IVENA export of GPR Klinikum Rüsselsheim (#2491): the short names differ from the catalog name, and the file has
+     * more than one of them. Rows that name no other catalog hospital stay with the selected hospital.
+     */
+    public function testMultipleNamesThatMissTheSelectedCatalogNameKeepTheSelectedHospitalsRows(): void
+    {
+        $names = [
+            7 => 'GPR Klinikum Rüsselsheim',
+            9 => 'Klinikum Weststadt',
+        ];
+        $profile = $this->guard->profile(7, $names, ['GPR Rüsselsheim', 'GPR Klinikum Rüsselsheim am Main']);
+
+        $this->expectNotToPerformAssertions();
+
+        $this->guard->assertRow($profile, 'GPR Rüsselsheim');
+        $this->guard->assertRow($profile, 'GPR Klinikum Rüsselsheim am Main');
+    }
+
+    public function testMultipleNamesThatMissTheSelectedCatalogNameStillRejectAnotherCatalogHospital(): void
+    {
+        $names = [
+            7 => 'GPR Klinikum Rüsselsheim',
+            9 => 'Klinikum Weststadt',
+        ];
+        $profile = $this->guard->profile(7, $names, ['GPR Rüsselsheim', 'Klinikum Weststadt']);
+
+        $this->expectException(ImportException::class);
+        $this->expectExceptionMessage('Split the file');
+        try {
+            $this->guard->assertRow($profile, 'Klinikum Weststadt');
+        } catch (ImportException $e) {
+            self::assertSame('HOSPITAL_MISMATCH', $e->getCodeStr());
+            throw $e;
         }
     }
 

@@ -46,23 +46,16 @@ The 30-day delta is **platform growth** (records added to the project), not the 
 
 For `ROLE_PARTICIPANT`, the hospitals card links to Explore with `participating=1` so the list matches the KPI total. The dashboard next-steps tile “View all Hospitals” stays unfiltered.
 
-#### Backfill (`app:hospital:backfill-participating-since`)
-
-Existing participating hospitals with a null `participatingSince` can be filled once. Default is a dry-run preview; `--apply` writes. Candidates are only `is_participating = true` and `participating_since IS NULL`.
-
-| Priority | Source | Used when |
-|---|---|---|
-| 1 | Earliest `audit_log` evidence | Hospital `create` with `isParticipating.new = true`, or `update` `false → true` |
-| 2 | First successful import | `MIN(import.created_at)` where status is `Completed` or `Partial` |
-| 3 | Leave null | No automatic `created_at` (catalog age is not participation start). Set the EasyAdmin field by hand. |
-
-Audit of the flag exists only since the `audit_log` table (~March 2026). Earlier joins therefore fall through to the first successful import or stay empty. Reconstructed timestamps are written with SQL so the backfill does not bump `updated_at` or add audit rows.
+Hospitals that were participating before the column existed were filled once from audit evidence or their first
+successful import (v0.2-beta); the one-time command was removed in v0.4-beta (#953).
 
 The column can later support “new participating hospitals per month” and a cumulative first-join series without another schema change. A true stock series (“how many were participating on date X”) would also need leave dates and is out of scope.
 
 User, hospital, and import counts run **live** on each dashboard request (small tables).
 
-Allocation counts are the expensive path. They are stored in `cache.app` under `dashboard.allocation_counts` with a **1 hour TTL**. A cache miss runs the two projection counts once; later requests in that hour do not touch `allocation_stats_projection`. There is no scheduler job and no dedicated cache pool.
+The "last 30 days" window starts at now − 30 days, rounded down to the full hour in Europe/Berlin (#1829). All four deltas use the same start, so the cached allocation delta never lags behind the other three.
+
+Allocation counts are the expensive path. They are stored in `cache.app` under `dashboard.allocation_counts.<window start as Unix timestamp>` with a **1 hour TTL**. A cache miss runs the two projection counts once; later requests with the same window start do not touch `allocation_stats_projection`. When the window start moves to the next hour, the key changes and the counts are computed again. There is no scheduler job and no dedicated cache pool.
 
 A delta of `0` is omitted from the card. Positive deltas keep the compact `+ N last 30 days` form.
 

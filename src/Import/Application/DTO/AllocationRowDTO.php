@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App\Import\Application\DTO;
 
-use App\Import\Domain\Validation\Constraints\ArrivalNotBeforeCreation;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[ArrivalNotBeforeCreation(
-    createdAtField: 'createdAt',
-    arrivalAtField: 'arrivalAt',
-    format: 'd.m.Y H:i',
-    message: 'arrivalAt cannot be before createdAt'
-)]
+/**
+ * An arrival before the allocation time is accepted (#1980): the allocation is imported, its transport time counts as
+ * missing in the statistics (#1787). MCI rows accept it as well (`MciCaseRowDTO`).
+ */
 final class AllocationRowDTO
 {
     #[Assert\NotBlank]
@@ -33,9 +30,10 @@ final class AllocationRowDTO
     #[Assert\Choice(choices: ['M', 'F', 'X'])]
     public ?string $gender = null;
 
+    /** 0 = infants under one year (#127). */
     #[Assert\NotNull]
     #[Assert\Type('integer')]
-    #[Assert\Range(min: 1, max: 99)]
+    #[Assert\Range(min: 0, max: 99)]
     public ?int $age = null;
 
     #[Assert\NotNull]
@@ -73,7 +71,7 @@ final class AllocationRowDTO
     #[Assert\Choice(choices: ['G', 'A'], message: 'Unknown transport')]
     public ?string $transportType = null;
 
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'import.reject.pzc_missing')]
     #[Assert\Type('integer')]
     #[Assert\Range(min: 1, max: 3)]
     public ?int $urgency = null;
@@ -81,7 +79,7 @@ final class AllocationRowDTO
     #[Assert\NotBlank]
     public ?string $speciality = null;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'import.reject.department_missing')]
     public ?string $department = null;
 
     #[Assert\NotNull]
@@ -97,12 +95,12 @@ final class AllocationRowDTO
 
     public ?string $infection = null;
 
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'import.reject.pzc_missing')]
     #[Assert\Type('integer')]
     #[Assert\Range(min: 100, max: 999)]
     public ?int $indicationCode = null;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'import.reject.indication_missing')]
     public ?string $indication = null;
 
     /** Optional; linked only when both code and text are present (see IndicationCreationStrategy). */

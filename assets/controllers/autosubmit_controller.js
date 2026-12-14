@@ -18,9 +18,19 @@ export default class extends Controller {
     }
 
     disconnect() {
-        this._initGeneration = (this._initGeneration ?? 0) + 1;
-        this.debouncedSubmit?.clear?.();
-        this.debouncedSubmit = null;
+        // Turbo moves a kept (`data-turbo-permanent`) form into new frame content: it takes the form out while it
+        // renders and puts it back right after, and Stimulus disconnects and reconnects this controller. Drop a
+        // pending submit only when the form is still gone a moment later (#954).
+        clearTimeout(this._disconnectTimer);
+        this._disconnectTimer = setTimeout(() => {
+            if (this.element.isConnected) {
+                return;
+            }
+
+            this._initGeneration = (this._initGeneration ?? 0) + 1;
+            this.debouncedSubmit?.clear?.();
+            this.debouncedSubmit = null;
+        }, 0);
     }
 
     submit() {

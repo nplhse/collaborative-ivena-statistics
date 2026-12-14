@@ -19,7 +19,8 @@ final readonly class DashboardMetricsService
 {
     private const string TIMEZONE = 'Europe/Berlin';
 
-    private const string CACHE_KEY = 'dashboard.allocation_counts';
+    /** Followed by the window start as a Unix timestamp, so the cached delta always matches the other deltas. */
+    private const string CACHE_KEY_PREFIX = 'dashboard.allocation_counts.';
 
     private const int CACHE_TTL_SECONDS = 3600;
 
@@ -59,7 +60,8 @@ final readonly class DashboardMetricsService
             ),
             new DashboardMetric(
                 key: 'users',
-                value: $this->userRepository->count(),
+                // Removed accounts (ADR 052) keep their row but are no users any more (#2420).
+                value: $this->userRepository->countNotRemoved(),
                 deltaLast30Days: $this->userRepository->countCreatedSince($since),
                 icon: 'tabler:users',
                 labelTranslationKey: 'dashboard.metrics.users',
@@ -78,7 +80,7 @@ final readonly class DashboardMetricsService
 
     private function allocationCounts(\DateTimeImmutable $since): PlatformAllocationCounts
     {
-        $cached = $this->cache->get(self::CACHE_KEY, function (ItemInterface $item) use ($since): PlatformAllocationCounts {
+        $cached = $this->cache->get(self::CACHE_KEY_PREFIX.$since->getTimestamp(), function (ItemInterface $item) use ($since): PlatformAllocationCounts {
             $item->expiresAfter(self::CACHE_TTL_SECONDS);
 
             return ($this->allocationCountsQuery)($since);
@@ -91,8 +93,17 @@ final readonly class DashboardMetricsService
         return $cached;
     }
 
+    /**
+     * Now − 30 days, rounded down to the full hour in Europe/Berlin (#1829). All four deltas use this start, and it
+     * is part of the cache key of the allocation counts, so a cached delta never lags behind the other three.
+     * Europe/Berlin is a whole number of hours off UTC, so rounding the timestamp down to the hour is the full hour
+     * there too, also in the repeated hour when daylight saving time ends.
+     */
     private function since30Days(): \DateTimeImmutable
     {
-        return $this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE))->modify('-30 days');
+        $since = $this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE))->modify('-30 days');
+        $timestamp = $since->getTimestamp();
+
+        return $since->setTimestamp($timestamp - ($timestamp % 3600));
     }
 }

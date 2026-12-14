@@ -46,7 +46,8 @@ password; `/login/confirm` (re-authentication) always asks for it.
   password login. A mail goes only to enabled, verified, opted-in non-admin accounts, always to the stored address.
   Every request ends on `/login/link/sent` with the same text, so the form reveals nothing about accounts.
 - **Rate limits:** `login_link_request` (5 per 15 minutes per IP) and `login_link_request_identifier` (3 per 15
-  minutes per entered identifier, hashed). Exceeding one sends nothing and logs `security.login_link.rate_limited`.
+  minutes per entered identifier, hashed). Exceeding one sends nothing and logs `security.login_link.rate_limited`
+  with keyed hashes of the lower-cased identifier and of the client IP (`KeyedHash`, #2017, #2016).
 - **Link:** Symfony's `login_link` in the `main` firewall: `lifetime: 900` (15 minutes,
   `LoginLinkController::LIFETIME_MINUTES` for the texts), `max_uses: 1` (used links in `cache.app`),
   `signature_properties: [email, password, loginLinkAllowed]`. Changing the email or the password, switching the
@@ -73,13 +74,20 @@ Users can protect their account with a six-digit code from an authenticator app 
 - **Not asked** for remember-me sessions (the cookie is set only after the code), on `/login/confirm`
   (`SkipOnPasswordConfirmationCondition`; it never confirms a sign-in that still waits for its code, #1689) and when an
   administrator impersonates a user.
-- **Wrong codes** count towards `login_throttling` and are logged as `security.login.failure` with
-  `InvalidTwoFactorCodeException`. A code is accepted once (`code_reuse_cache`); `leeway: 10` seconds.
+- **Wrong codes** are limited per account by `two_factor_code` (5 per 15 minutes, sliding window,
+  `TwoFactorFailureThrottlingListener`, #1691): every code on `/2fa/check` takes a token before it is checked, and
+  only an accepted code resets the limit. A password login or a login link does not, and a new IP or session does
+  not help either. They also count towards `login_throttling` ([Throttling](#throttling)) and are logged as
+  `security.login.failure` with `InvalidTwoFactorCodeException` (or `TooManyLoginAttemptsAuthenticationException`
+  once a limit is reached). Someone who knows the password can therefore block the code form of that account for
+  up to 15 minutes; the account owner then waits or uses the same limit after it expires. A code is accepted once
+  (`code_reuse_cache`); `leeway: 10` seconds.
 - **Setup:** `/settings/two-factor` (needs `IS_AUTHENTICATED_FULLY`) shows a QR code and the key; the first code
   switches it on. Several devices scan the same QR code; setting it up again creates a new secret. The pending secret
   stays in the session (encrypted) until the code is confirmed.
 - **Backup codes:** ten codes of ten letters (`BackupCodeGenerator`), shown once after switching on or renewing, stored
-  as password hashes (`user.backup_code_hashes`). Each works once on the code form.
+  as password hashes (`user.backup_code_hashes`). Each works once, on the code form or to confirm an
+  [account removal](account-removal.md) or a hospital data removal together with the right password (#2528).
 - **Changes** (renew backup codes, switch off) need a current code or a backup code, a CSRF token and stay within
   `two_factor_settings_code` (5 per 15 minutes per user). Audit intents: `user.settings.two_factor_enabled`,
   `user.settings.two_factor_backup_codes_renewed`, `user.settings.two_factor_disabled`.
@@ -97,12 +105,34 @@ Users can protect their account with a six-digit code from an authenticator app 
   requests that sign in through the remember-me cookie, and an administrator without it who impersonates a user is
   sent out of the impersonation first (#1689).
 - **Reset:** administrators reset it for other accounts on the user's detail page in EasyAdmin (POST with CSRF token,
-  `IS_AUTHENTICATED_FULLY`); for the last administrator an operator runs `app:user:reset-two-factor <username>`.
+  `IS_AUTHENTICATED_FULLY`); for the last administrator an operator runs `app:user:reset-two-factor <user id>`.
   `TwoFactorReset` switches it off, writes the audit intent `user.two_factor.reset_by_admin` or
   `user.two_factor.reset_by_console` and sends the notification `security.two_factor_reset` with a mandatory email.
 - **Availability:** offered only with a valid `APP_TWO_FACTOR_KEY` (64 hex characters) and never in the demo
   (`TwoFactorAvailability`). If accounts use it and the key is missing or wrong, codes fail and only backup codes work;
   the `two_factor` health check reports it ([health-check.md](../../05-operations/health-check.md)).
+
+## Registration
+
+Self-registration on `/register` does not reveal whether an email address already has an account (#936, decision in
+the issue). Usernames are public in Explore, so a taken username is still shown as a form error
+(`validation.registration.username_taken`, `RegistrationIdentityGuard::isUsernameTaken()`).
+
+- **New address:** the account is created unverified and gets the verification mail; the visitor is sent to
+  `/register/check-email`.
+- **Address of an existing account** (compared lower-cased): no account is created and the visitor gets the same
+  redirect to `/register/check-email`. `ExistingAccountRegistrationNotifier` mails the existing account instead
+  (`@User/registration/registration_attempt_email.html.twig`): someone tried to register with this address, its
+  username, a link to the password reset and to the login, and the confirmation that nothing was changed. The password is hashed in both cases so the answer time
+  stays similar; both mails go through `async_mail`.
+- **Flooding:** at most one such mail per account within 24 hours (`registration_attempt_notice`); further attempts
+  get the same answer, no mail, and a `security.registration.existing_email_notice_limited` log entry. The
+  `register` limit (5 per hour per IP) applies first.
+- **Race:** if another registration takes the address between the check and the flush, the unique constraint is
+  answered the same way; a taken username shows the username error.
+- Blocked email domains (`RegistrationEmailSuppressionPolicy`) are answered with the same redirect and send nothing.
+- Accounts created by administrators (EasyAdmin, `app:user:create`) still report a taken username or email
+  (`isIdentityTaken()`).
 
 ## Terms of use acceptance
 
@@ -153,6 +183,34 @@ confirmed. Sign-in also requires a cookie-consent decision.
 `login_throttling` in `config/packages/security.yaml` allows 5 failed attempts per 15 minutes per IP and identifier
 (Symfony's default limiter, which keys on the `UserBadge` identifier). Because emails are resolved to the username
 first, a username and the email of the same account share one limit. Unknown identifiers are limited on the raw input.
+A successful password login resets this limiter, so two-factor codes have their own per-account limit
+`two_factor_code` ([Two-factor authentication](#two-factor-authentication)). Codes in the two-factor settings use
+`two_factor_settings_code` (5 per 15 minutes per user).
+
+## Account lock
+
+`login_throttling` does not stop many IPs from guessing one account. `AccountLock` (#1762) therefore counts wrong
+passwords per account across all IPs in `login_account_failure` (sliding window, 20 per hour). The 20th locks the
+account for three hours (`AccountLock::LOCK_DURATION`, column `user.login_locked_until`):
+
+- `AccountLockListener` refuses sign-ins with the password form and the login link while the account is locked, before
+  the password is checked, with the same "Invalid credentials." as a wrong password, so the form does not reveal the
+  account or the lock. Password confirmation of a signed-in user and two-factor codes are not affected.
+- Only a wrong password for an enabled, verified account counts. Unknown identifiers, CSRF errors, throttling and
+  refusals for disabled or unverified accounts do not, and failures during a lock neither extend it nor count.
+- The lock ends on its own after three hours, or when the owner resets the password (`ResetPasswordController`, audit
+  intent `user.password_reset_completed` with `login_lock_lifted`), or when an administrator lifts it on the page
+  *Sign-in security* (`AccountLock::unlock()`, audit intent `user.login.account_unlocked`, see below).
+- Locking writes the audit intent `user.login.account_locked` (`DoctrineAccountLockWriter`), logs `security.login.account_locked` (user id only) and
+  tells the owner once per lock with the notification `security.account_locked` (in-app and a mandatory email), which
+  points to the password reset.
+
+The lock is **off by default** (`app.security.account_lock.enabled: false` in `config/packages/app.yaml`,
+[configuration](../../06-reference/configuration.md)).
+Off, wrong passwords are counted the same way, but reaching the threshold only logs
+`security.login.account_lock_threshold_reached` (user id only, `security` channel) and starts counting again: nothing is
+locked, nobody is told and no audit entry is written. This shows how often such attacks happen before sign-ins are
+refused. An existing `login_locked_until` is ignored while the lock is off. The test environment switches it on.
 
 ## Sessions and re-authentication
 
@@ -166,13 +224,53 @@ first, a username and the email of the same account share one limit. Unknown ide
 ## Logging
 
 `LoginFailureSubscriber` logs every failed sign-in as `security.login.failure` to the `security` channel, with a
-SHA-256 hash of the lower-cased identifier, the IP, the user agent and the exception class. Successful sign-ins are not
-logged. An aggregated view for administrators is planned in #1487.
+keyed hash of the lower-cased identifier (`KeyedHash`, purpose `identifier`, #2017), a keyed hash of the client IP
+(`client_ip_hash`, `KeyedHash::ofIp()`, #2016), the user agent and the exception class. The raw IP is not logged;
+entries of the same address can still be grouped by the hash. Successful sign-ins are not logged. These entries are not sent to Sentry (#1577).
+
+## Failed sign-in counters
+
+Failed sign-ins are also counted in the database (#1487), so operators can see attacks without reading logs.
+
+- **Single failures:** `LoginFailureRecorder` writes one row to `login_failure_event` for every failed sign-in
+  (`LoginFailureSubscriber`) and for the account lock (`AccountLock`). The kind is `failure` (wrong credentials, unknown
+  identifier and other refusals), `refused` (stopped by `login_throttling` or a locked account before the password was
+  checked), `lock_threshold` (threshold reached while the lock is off) or `account_locked`. Identifier (trimmed, lower
+  case) and IP are stored only as HMAC-SHA256 with `kernel.secret`: equal values can be counted, but not read back.
+  They stay on `APP_SECRET` (not `APP_HASH_KEY`, ADR 048), because they are kept only 30 days.
+  The user agent is not stored. A failed write is logged as `security.login.failure_record_failed` and does not change
+  the answer of the sign-in.
+- **Daily counts:** the scheduler job `login_failure_aggregation` (daily 02:25,
+  [messenger-monitoring.md](../../05-operations/messenger-monitoring.md#scheduler-jobs-in-the-run-log)) folds every
+  finished Europe/Berlin day into one row of `login_failure_daily`: failures, refused attempts, lock thresholds, locks,
+  distinct identifiers and IPs, and the two maxima "IPs per identifier" and "identifiers per IP". Attempts are failures
+  plus refused attempts; the distinct counts and maxima look at attempts only. A day without failures gets a row with
+  zeros. The job writes yesterday again on every run and catches up days after the last row, at most as far back as
+  single failures are kept. The first counted day can be incomplete, from the time of the deployment.
+- **Patterns:** a day is flagged when one identifier was tried from at least 10 IPs
+  (`LoginFailureDaily::MANY_IPS_PER_IDENTIFIER`) or one IP tried at least 10 identifiers
+  (`LoginFailureDaily::MANY_IDENTIFIERS_PER_IP`).
+- **Retention:** the same job deletes single failures after 30 days (`LoginFailureDaily::EVENT_RETENTION_DAYS`) and
+  daily rows after one year (`LoginFailureDaily::DAILY_RETENTION_DAYS`).
+- **Admin view:** the admin dashboard shows a card with the attempts of the last 30 finished days as bars (flagged days
+  in red, days without a daily row are not counted), the number of flagged days and of accounts locked right now
+  (`LoginFailureTrend`). It links to *System → Sign-in security* (`/admin/operations/sign-in-security`,
+  `SignInSecurityController`): whether the lock is on, today's counts read live from the single failures, the accounts
+  locked right now with *Lift lock* (POST with CSRF), and the daily rows of the last 30 days with the flagged maxima.
+  The column *Locks* adds locks and thresholds reached while the lock is off.
+- **Admin notification:** for every flagged day the job writes, it sends `admin.login_failure_pattern` to the
+  administrators (in-app and email; each admin can switch the email off in the settings). The deduplication key is
+  the day, and the key is kept 40 days, so a day written again is not announced twice.
 
 ## Tests
 
 `tests/User/Functional/Controller/SecurityControllerTest.php` covers username and email login, the generic errors and
 the shared throttling; `LoginLinkTest` covers the login link (opt-in, same answer for every request, rate limit,
 confirmation page, single use, invalidation, consent); `TwoFactorLoginTest`, `TwoFactorSettingsTest`,
-`TwoFactorObligationAndResetTest`, `SignInGatesTest` and `ResetTwoFactorCommandTest` cover the second factor; `RememberMeLoginTest` and `ConfirmPasswordControllerTest` cover
+`TwoFactorObligationAndResetTest`, `SignInGatesTest` and `ResetTwoFactorCommandTest` cover the second factor;
+`AccountLockTest` (unit: counting, duration, expiry, clearing; functional: the form counts, a locked account is refused, the
+password reset lifts the lock) and `AccountLockListenerTest` (which sign-ins are refused and which failures count) cover
+the account lock; `LoginFailureDayQueryTest` (SQL of the daily counts), `LoginFailureDailyTest` (patterns, which days a
+run writes), `LoginFailureAggregationTest` (one run with retention) and the contract tests of
+`LoginFailureRecorderInterface` and `AccountLockWriterInterface` (fakes in `tests/User/Doubles/`) cover the counters; `LoginFailureTrendTest`, `LoginFailureOverviewQueryTest` and `SignInSecurityControllerTest` (Admin) cover the admin view; `RegistrationControllerTest` covers the registration answers for new and existing addresses; `RememberMeLoginTest` and `ConfirmPasswordControllerTest` cover
 sessions and re-authentication.

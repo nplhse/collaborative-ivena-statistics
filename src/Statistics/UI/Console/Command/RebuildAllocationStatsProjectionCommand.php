@@ -4,47 +4,65 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Console\Command;
 
+use App\Allocation\Infrastructure\Query\AllocationImportIdsQuery;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
+use App\Statistics\Application\Message\WarmBenchmarkingCache;
+use App\Statistics\Application\Message\WarmCaseFlowCache;
 use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
-use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsCommand(
     name: 'app:statistics:rebuild-projection',
-    description: 'Rebuild allocation_stats_projection from existing allocations.',
+    description: 'Rebuild allocation_stats_projection from existing allocations (preview unless --apply).',
 )]
 final readonly class RebuildAllocationStatsProjectionCommand
 {
     private const int GC_EVERY_N_IMPORTS = 25;
 
     public function __construct(
-        private Connection $connection,
-        private EntityManagerInterface $entityManager,
+        private AllocationImportIdsQuery $importIds,
         private AllocationStatsProjectionRebuildInterface $rebuilder,
         private MaterializedViewRefresherInterface $materializedViewRefresher,
         private AllocationProjectionRunTelemetryInterface $telemetry,
+        private DurationClockInterface $durations,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
-    public function __invoke(SymfonyStyle $io, OutputInterface $output): int
-    {
+    public function __invoke(
+        SymfonyStyle $io,
+        OutputInterface $output,
+        #[Option(description: 'Truncate and rebuild the projection; without it the command only counts the imports it would rebuild')]
+        bool $apply = false,
+    ): int {
+        if (!$apply) {
+            $io->note(sprintf(
+                'Dry run: would truncate allocation_stats_projection, rebuild it from %d import(s) with allocations and refresh the overview materialized views. Nothing was changed. Re-run with --apply to rebuild.',
+                \count($this->importIds->importIdsWithAllocations()),
+            ));
+
+            return Command::SUCCESS;
+        }
+
         $io->title('Rebuilding allocation_stats_projection');
 
-        $startedAt = microtime(true);
+        $started = $this->durations->start();
         $this->telemetry->begin(null, 'console');
 
         try {
-            $this->telemetry->measure('projection.truncate', $this->truncateProjectionTable(...));
+            $this->telemetry->measure('projection.truncate', $this->rebuilder->truncate(...));
             $io->writeln('<info>Projection table truncated.</info>');
 
-            $importIds = $this->fetchImportIdsFromAllocations();
+            $importIds = $this->importIds->importIdsWithAllocations();
             if ([] === $importIds) {
                 $io->writeln('<info>No allocations found. Refreshing materialized views for empty projection.</info>');
                 $this->refreshOverviewMaterializedViews($io);
@@ -86,8 +104,11 @@ final readonly class RebuildAllocationStatsProjectionCommand
             return Command::FAILURE;
         }
         $this->telemetry->end();
+        // Warm the benchmarking and Case Flow default views for the new projection in the worker (#2327, #2346).
+        $this->messageBus->dispatch(new WarmBenchmarkingCache());
+        $this->messageBus->dispatch(new WarmCaseFlowCache());
 
-        $durationSeconds = microtime(true) - $startedAt;
+        $durationSeconds = $this->durations->elapsedSeconds($started);
         $io->success(sprintf(
             'Projection rebuild finished. Imports processed: %d (%.2fs).',
             \count($importIds),
@@ -95,24 +116,6 @@ final readonly class RebuildAllocationStatsProjectionCommand
         ));
 
         return Command::SUCCESS;
-    }
-
-    private function truncateProjectionTable(): void
-    {
-        $this->connection->executeStatement('TRUNCATE allocation_stats_projection RESTART IDENTITY');
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function fetchImportIdsFromAllocations(): array
-    {
-        /** @var list<int|string> $rows */
-        $rows = $this->entityManager
-            ->getConnection()
-            ->fetchFirstColumn('SELECT DISTINCT import_id FROM allocation ORDER BY import_id ASC');
-
-        return array_map(static fn (int|string $value): int => (int) $value, $rows);
     }
 
     private function refreshOverviewMaterializedViews(SymfonyStyle $io): bool

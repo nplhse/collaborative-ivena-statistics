@@ -34,6 +34,7 @@ import { escapeHtml } from '../js/geo-map/escapeHtml.js';
 
 const DEFAULT_CENTER = [51.1, 10.4];
 const DEFAULT_ZOOM = 6;
+const UNCOUNTED_DESTINATION_PIN_SIZE = 22;
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -42,6 +43,7 @@ export default class extends Controller {
         geoUrl: { type: String, default: '' },
         casesLabel: { type: String, default: 'Allocations' },
         shareLabel: { type: String, default: 'Share' },
+        fewCasesLabel: { type: String, default: 'no or fewer than 10 allocations' },
         insideLabel: { type: String, default: 'Inside dispatch area' },
         outsideLabel: { type: String, default: 'Outside dispatch area' },
         frameSelector: {
@@ -211,6 +213,7 @@ export default class extends Controller {
                                 values,
                                 this.casesLabelValue,
                                 this.shareLabelValue,
+                                this.fewCasesLabelValue,
                             ),
                             { sticky: true },
                         );
@@ -293,8 +296,10 @@ export default class extends Controller {
     renderDestinationPins(context) {
         const hospitals = this.payloadValue?.destinationHospitals ?? [];
         const visible = hospitals.filter((hospital) => !hospital.suppressed);
+        // #2516: pins of hospitals the viewer does not own carry no count; they get one size and no figures.
         const maxCount = visible.reduce(
-            (max, hospital) => Math.max(max, Number(hospital.caseCount) || 0),
+            (max, hospital) =>
+                typeof hospital.caseCount === 'number' ? Math.max(max, hospital.caseCount) : max,
             0,
         );
         context.pinLayer = L.layerGroup().addTo(context.map);
@@ -313,7 +318,10 @@ export default class extends Controller {
                             ? outflowPinColor()
                             : destinationPinColor(hospital.tierCode),
                     className: 'geo-map-pin',
-                    size: destinationPinSize(hospital.caseCount, maxCount),
+                    size:
+                        typeof hospital.caseCount === 'number'
+                            ? destinationPinSize(hospital.caseCount, maxCount)
+                            : UNCOUNTED_DESTINATION_PIN_SIZE,
                 }),
             });
             pin.bindTooltip(this.destinationTooltip(hospital), { sticky: true });
@@ -344,7 +352,9 @@ export default class extends Controller {
 
     destinationTooltip(hospital) {
         const lines = [`<strong>${escapeHtml(hospital.name ?? '')}</strong>`];
-        lines.push(`${escapeHtml(this.casesLabelValue)}: ${hospital.caseCount}`);
+        if (typeof hospital.caseCount === 'number') {
+            lines.push(`${escapeHtml(this.casesLabelValue)}: ${hospital.caseCount}`);
+        }
         if (typeof hospital.sharePercent === 'number') {
             lines.push(`${escapeHtml(this.shareLabelValue)}: ${hospital.sharePercent}%`);
         }
@@ -617,7 +627,13 @@ export default class extends Controller {
             );
             layer.unbindTooltip();
             layer.bindTooltip(
-                choroplethTooltip(feature, values, this.casesLabelValue, this.shareLabelValue),
+                choroplethTooltip(
+                    feature,
+                    values,
+                    this.casesLabelValue,
+                    this.shareLabelValue,
+                    this.fewCasesLabelValue,
+                ),
                 { sticky: true },
             );
         });

@@ -1,0 +1,24 @@
+{# Failing mapping checks of the review worklist as one compact line; the details open on demand (#1402). #}
+{% if qualityWarnings is not empty %}
+    {% set fails = qualityWarnings|filter(warning => warning.isFail)|length %}
+    <twig:Alert :type="fails > 0 ? 'danger' : 'warning'" data-testid="indication-review-quality-warnings">
+        <details>
+            <summary>
+                {{ 'indication.review.quality_warnings'|trans({count: qualityWarnings|length}, 'allocation') }}
+                <span class="text-secondary ms-1">{{ 'indication.review.quality_warnings_details'|trans({}, 'allocation') }}</span>
+            </summary>
+            <ul class="list-unstyled mt-2 mb-0">
+                {% for warning in qualityWarnings %}
+                    <li class="mt-1" data-testid="indication-review-quality-warning">
+                        <span class="badge {{ warning.isFail ? 'bg-danger-lt' : 'bg-warning-lt' }} me-1">{{ warning.isFail ? 'FAIL' : 'WARN' }}</span>
+                        {{ warning.labelKey|trans({count: warning.count}, 'allocation') }}
+                        <span class="text-secondary">({{ warning.count }})</span>
+                        {% if warning.hintKey %}
+                            <div class="text-secondary small">{{ warning.hintKey|trans({}, 'allocation') }}</div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </details>
+    </twig:Alert>
+{% endif %}

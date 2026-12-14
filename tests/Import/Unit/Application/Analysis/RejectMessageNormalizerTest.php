@@ -29,6 +29,17 @@ final class RejectMessageNormalizerTest extends TestCase
         self::assertSame('createdAt: This value should not be blank.', $result['reason']);
     }
 
+    public function testMissingSourceValueMessageMarksTheValueAsEmpty(): void
+    {
+        $result = $this->normalizer->normalize(
+            'department: The row names no department, and none can be derived from its speciality.',
+            ['fachbereich' => ''],
+        );
+
+        self::assertSame('department', $result['field']);
+        self::assertSame('(empty)', $result['rejected_value']);
+    }
+
     public function testRefNotFoundExtractsFieldAndQuotedValue(): void
     {
         $message = 'REF_NOT_FOUND | Reference not found for "speciality" | field=speciality | value="Innere Medizin"';
@@ -37,6 +48,26 @@ final class RejectMessageNormalizerTest extends TestCase
 
         self::assertSame('speciality', $result['field']);
         self::assertSame('Innere Medizin', $result['rejected_value']);
+    }
+
+    public function testFieldWithSpacesIsReadUpToTheNextSeparator(): void
+    {
+        $message = 'REF_NOT_FOUND | Reference not found for "state for dispatchArea" | field=state for dispatchArea | value="RD Nord"';
+
+        $result = $this->normalizer->normalize($message, []);
+
+        self::assertSame('state for dispatchArea', $result['field']);
+        self::assertSame('RD Nord', $result['rejected_value']);
+    }
+
+    public function testValueWithQuotesAndPipesIsReadUpToTheLastQuote(): void
+    {
+        $message = 'REF_NOT_FOUND | Reference not found for "occasion" | field=occasion | value="A | "B""';
+
+        $result = $this->normalizer->normalize($message, []);
+
+        self::assertSame('occasion', $result['field']);
+        self::assertSame('A | "B"', $result['rejected_value']);
     }
 
     public function testRowKeyResolvedFromDtoFieldMap(): void

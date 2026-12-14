@@ -16,7 +16,8 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerQueryKeys;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\DTO\StatisticsFilter;
-use App\Statistics\UI\Http\Navigation\StatisticsQueryKeys;
+use App\Statistics\Application\IndicationDashboard\DTO\IndicationDistributionRow;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -37,6 +38,18 @@ final class EmbeddedAnalysisChart
     public string $linkTestId = 'stats-cross-nav-overview-age-groups';
 
     public string $explorerSlug = 'age-group-distribution';
+
+    /** Withheld comparison (#1876): the analysis is not executed and the card shows a chart placeholder. */
+    public bool $withheld = false;
+
+    /**
+     * Counts of the embedding page (#1041). When given, the card draws these rows instead of running the analysis;
+     * the link still opens the explorer. The overview always passes them: the explorer cannot express every drawer
+     * filter, and the page rows carry the small-cell rule (#1858).
+     *
+     * @var list<IndicationDistributionRow>|null
+     */
+    public ?array $rows = null;
 
     /** @var array{hasChart: bool, chartSpecs: array<string, mixed>, defaultChartType: string, explorerUrl: string}|null */
     private ?array $view = null;
@@ -68,12 +81,17 @@ final class EmbeddedAnalysisChart
             'hasChart' => $execution->hasChart,
             'chartSpecs' => $execution->chartSpecs,
             'defaultChartType' => $execution->defaultChartType,
-            'explorerUrl' => $this->urlGenerator->generate('app_stats_analysis_explorer_view', [
-                'view' => $this->explorerSlug,
-                ExplorerQueryKeys::USE_PAGE_SCOPE => '1',
-                ...$this->filterQueryParams($this->statisticsFilter),
-            ]),
+            'explorerUrl' => $this->explorerUrl(),
         ];
+    }
+
+    public function explorerUrl(): string
+    {
+        return $this->urlGenerator->generate('app_stats_analysis_explorer_view', [
+            'view' => $this->explorerSlug,
+            ExplorerQueryKeys::USE_PAGE_SCOPE => '1',
+            ...$this->filterQueryParams($this->statisticsFilter),
+        ]);
     }
 
     private function config(): AnalysisViewConfig

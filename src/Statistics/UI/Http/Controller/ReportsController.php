@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller;
 
+use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsContextFactory;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\SummarizedReport\Exception\UnknownReportTypeException;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportView;
 use App\Statistics\Application\SummarizedReport\ReportTypeInterface;
 use App\Statistics\Application\SummarizedReport\ReportTypeRegistry;
+use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
-use App\Statistics\UI\Http\Navigation\StatisticsQueryKeys;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +40,7 @@ final class ReportsController extends AbstractController
         private readonly StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
+        private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
     ) {
     }
 
@@ -48,19 +51,18 @@ final class ReportsController extends AbstractController
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
         if ($request->query->has('type')) {
-            $type = (string) $request->query->get('type');
+            $type = $request->query->get('type');
             $query = $request->query->all();
             unset($query['type']);
 
-            return $this->redirectToRoute('app_stats_reports_show', ['type' => $type] + $query);
+            // #1796: an unknown report type is dropped silently; the report list is shown.
+            return \is_string($type) && $this->reportTypeRegistry->get($type) instanceof ReportTypeInterface
+                ? $this->redirectToRoute('app_stats_reports_show', ['type' => $type] + $query)
+                : $this->redirectToRoute('app_stats_reports', $query);
         }
 
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_reports', $publicRedirect['query']);
         }
 
@@ -111,10 +113,6 @@ final class ReportsController extends AbstractController
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_reports_show', ['type' => $type] + $publicRedirect['query']);
         }
 
@@ -140,10 +138,11 @@ final class ReportsController extends AbstractController
         }
 
         try {
-            $buildResult = $reportType->build($context, $request->getLocale(), [
+            $buildOptions = [
                 'year' => $request->query->get('year'),
                 'month' => $request->query->get('month'),
-            ]);
+            ];
+            $buildResult = $reportType->build($context, $request->getLocale(), $buildOptions);
         } catch (UnknownReportTypeException $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
@@ -182,6 +181,15 @@ final class ReportsController extends AbstractController
             'app_stats_reports_show',
             [
                 'reportsPage' => $reportsPage,
+                'comparisonWithheld' => $buildResult->comparisonWithheld,
+                'comparisonWidenUrl' => $buildResult->comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
+                    $request,
+                    'app_stats_reports_show',
+                    $context,
+                    static fn (StatisticsContext $candidate): bool => $reportType->isComparisonWithheld($candidate, $buildOptions),
+                    // The monthly report is bound to its month: only the scope widens.
+                    widenPeriod: !$isMonthly,
+                ) : null,
                 'statisticsHeadingPeriod' => $headingPeriod,
                 'statsShowFilterDrawer' => $showFilterDrawer,
                 'statsFilterDrawer' => $statsFilterDrawer,

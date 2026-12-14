@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\IndicationDashboard;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
 use Doctrine\DBAL\ArrayParameterType;
 
 /**
@@ -20,6 +22,7 @@ final class IndicationDashboardSqlFilter
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         string $tableAlias = '',
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): array {
         $prefix = '' === $tableAlias ? '' : $tableAlias.'.';
         $conditions = ['1 = 1'];
@@ -65,6 +68,13 @@ final class IndicationDashboardSqlFilter
             $conditions[] = sprintf('%shospital_tier_code IN (:tier_codes)', $prefix);
             $params['tier_codes'] = $tierCodes;
             $types['tier_codes'] = ArrayParameterType::INTEGER;
+        }
+
+        // #1041: the page's filter drawer narrows every case of the scope alike.
+        if ($drawerFilter instanceof StatisticsDrawerFilter && $drawerFilter->isActive()) {
+            [$drawerConditions, $drawerParams] = new ProjectionDrawerFilterSql()->apply($drawerFilter, $tableAlias);
+            array_push($conditions, ...$drawerConditions);
+            $params = [...$params, ...$drawerParams];
         }
 
         return [implode(' AND ', $conditions), $params, $types];

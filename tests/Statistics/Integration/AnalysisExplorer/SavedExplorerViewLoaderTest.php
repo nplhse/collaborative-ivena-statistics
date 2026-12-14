@@ -31,7 +31,7 @@ final class SavedExplorerViewLoaderTest extends KernelTestCase
         $container = self::getContainer();
         $this->loader = $container->get(SavedExplorerViewLoader::class);
         $this->repository = $container->get(SavedExplorerViewRepository::class);
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time', 'allocations-by-year', 'gender-over-time', 'hospitals-by-tier', 'urgency-distribution');
     }
 
     public function testLoadBySlugReturnsSavedConfig(): void
@@ -251,6 +251,48 @@ final class SavedExplorerViewLoaderTest extends KernelTestCase
         $result = $this->loader->load('legacy-without-filters', $this->publicFilter(), $owner);
 
         self::assertFalse($result->notFound);
+        self::assertSame([], $result->state['query']['filters'] ?? []);
+    }
+
+    /**
+     * Explorer filters never come from URL input (#2047): an unknown filter dimension in a stored view makes the
+     * mapper throw, and the loader answers with the default analysis and the invalid-config notice.
+     */
+    public function testUnknownFilterDimensionUsesFallbackWithWarning(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $view = new SavedExplorerView(
+            slug: 'unknown-filter-dimension',
+            title: 'Unknown filter dimension',
+            category: 'Test',
+            configJson: [
+                'schemaVersion' => 3,
+                'dataSource' => 'allocations',
+                'query' => [
+                    'scope' => ['group' => 'public', 'detail' => null],
+                    'period' => ['type' => 'last_12_months', 'year' => null, 'quarter' => null, 'month' => null],
+                    'metrics' => ['allocation_count'],
+                    'visualMetric' => 'allocation_count',
+                    'rows' => ['dimension' => 'urgency', 'grain' => 'total'],
+                    'filters' => [
+                        ['dimensionKey' => 'no_such_dimension', 'operator' => 'equals', 'value' => 1],
+                    ],
+                ],
+                'presentation' => ['mode' => 'chart', 'chartType' => 'bar'],
+                'title' => 'Allocations by urgency',
+            ],
+            isSystem: false,
+        );
+        $view->setCreatedBy($owner);
+        $this->repository->save($view);
+
+        $result = $this->loader->load('unknown-filter-dimension', $this->publicFilter(), $owner);
+
+        self::assertFalse($result->notFound);
+        self::assertTrue($result->usedFallback);
+        self::assertSame(['stats.analysis_explorer.saved_view.invalid_config'], $result->warnings);
+        self::assertSame($view, $result->view);
+        self::assertSame('time', $result->state['query']['rows']['dimension'] ?? null, 'the default analysis, not the stored urgency view');
         self::assertSame([], $result->state['query']['filters'] ?? []);
     }
 

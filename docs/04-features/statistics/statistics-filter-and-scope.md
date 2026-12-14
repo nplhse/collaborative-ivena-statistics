@@ -27,20 +27,20 @@ Hospital and dispatch area are orthogonal: destination hospital ≠ origin dispa
 
 ## Periods
 
-`StatisticsFilterPeriod`: `last_12_months`, `all_time`, `year`, `quarter`, `month`.
+`StatisticsFilterPeriod`: `last_12_months`, `all`, `year`, `quarter`, `month`.
 
 - `last_12_months`: rolling window from the first day of the month eleven months before the current one (`StatisticsPeriod::overviewPeriodStart()`), no upper bound. Example: on 2026-11-11 it starts at 2025-12-01 00:00.
-- `all_time`: whole history, no lower and no upper bound.
+- `all`: whole history, no lower and no upper bound (`all_time` until v0.3, see below).
 
-### Identifier `all` (transition, #1017)
+### Identifiers `all` and `all_time` (#1017, #1035)
 
-Up to v0.3 the identifier `all` meant the rolling 12-month window, which contradicted its name. It was renamed to `last_12_months`; labels and numbers did not change.
+Up to v0.3 the identifier `all` meant the rolling 12-month window, which contradicted its name, and the whole history was `all_time`.
 
-- **v0.3 (transition):** `LegacyAllPeriodRedirectSubscriber` redirects GET requests to statistics controllers with `period=all` or `comparison_period=all` to the same URL with `last_12_months` (302), so old bookmarks and e-mail links show the same numbers. `all` is not an enum value; inside the application it is never produced, and an unknown value falls back to the default (`last_12_months`).
-- **Saved explorer views** that stored `all` were rewritten to `last_12_months` by migration `Version20261111214028`.
-- **v0.4-beta:** the redirect is removed and `all` becomes the identifier for the whole history (the value of `StatisticsFilterPeriod::AllTime`).
+- **v0.3:** `all` was renamed to `last_12_months` (#1017); old `period=all` links were redirected to `last_12_months`, and migration `Version20261111214028` rewrote saved explorer views.
+- **v0.4-beta:** `all` is the whole history (the value of `StatisticsFilterPeriod::AllTime`, #1035). Old links with `period=all` therefore show the whole history instead of the last 12 months. Saved explorer views that stored `all_time` were rewritten to `all` by migration `Version20261127070034`.
+- **Transition until v1.0:** `LegacyAllTimePeriodRedirectSubscriber` redirects GET requests to statistics pages (controllers of the Statistics context and pages under `/statistics/`) with `period=all_time` or `comparison_period=all_time` to the same URL with `all` (301), so old bookmarks, e-mail links and links in CMS content show the same numbers. `all_time` is not an enum value; inside the application it is never produced.
 
-Period is only the query window (`[from, toExclusive)` via `StatisticsPeriodResolver`). Time-series charts use a separate bucket size from `TimeSeriesGrainResolver` (`year`/`quarter`/`last_12_months`/`all_time` → month, `month` → day) and `TimeSeriesAxisFiller`:
+Period is only the query window (`[from, toExclusive)` via `StatisticsPeriodResolver`). Time-series charts use a separate bucket size from `TimeSeriesGrainResolver` (`year`/`quarter`/`last_12_months`/`all` → month, `month` → day) and `TimeSeriesAxisFiller`:
 
 - Monthly series omit the in-progress calendar month, even if it already has rows.
 - Daily series (month period) include today and leave later days off the axis; past days without cases stay `0`.
@@ -60,9 +60,9 @@ Admins can still select `my_hospitals` explicitly via `?scope=my_hospitals`.
 
 ## Default period (no `period` query parameter)
 
-`StatisticsFilterInputFactory` defaults to `last_12_months` (rolling 12 months from `StatisticsPeriod::overviewPeriodStart()`). Explicit `?period=all_time` remains the full-history window. Invalid period strings fall back to `last_12_months` in `StatisticsFilterFactory::parsePeriod()`.
+`StatisticsFilterInputFactory` defaults to `last_12_months` (rolling 12 months from `StatisticsPeriod::overviewPeriodStart()`). Explicit `?period=all` is the full-history window. Invalid period strings fall back to `last_12_months` in `StatisticsFilterFactory::parsePeriod()`.
 
-Overview (`GET /statistics/`) is the exception: `OverviewDefaultPeriodResolver` uses `last_12_months` only when at least 7 months in that window have data; otherwise it keeps `all_time`. When the resolver chooses `last_12_months` and the URL has no `period`, `DashboardController` redirects to `?period=last_12_months`.
+Overview (`GET /statistics/`) is the exception: `OverviewDefaultPeriodResolver` uses `last_12_months` only when at least 7 months in that window have data; otherwise it keeps `all`. When the resolver chooses `last_12_months` and the URL has no `period`, `DashboardController` redirects to `?period=last_12_months`. When it keeps `all`, the page URL stays without `period`, but the lazy frames of the page (self-benchmark, top reports, data quality drawer, isochrone origin map) get `period=all`, so they count the same window as the page (#1785).
 
 ## Resolution and fallbacks
 
@@ -71,14 +71,207 @@ Overview (`GET /statistics/`) is the exception: `OverviewDefaultPeriodResolver` 
 - Anonymous users → `public`
 - Missing hospital ID → `my_hospitals`
 - No hospital access → `my_hospitals` or `public`
-- Cohort with fewer than 3 hospitals → `public` with notice `cohort_too_small`
-- State/dispatch area with fewer than 3 hospitals → `public` with `state_invalid` / `dispatch_area_invalid`
+- Cohort with fewer than 3 hospitals → `public`
+- Unknown state/dispatch area, or one with fewer than 3 hospitals → `public`
+
+These fallbacks redirect silently (#1796): no notice tells the viewer that a state, dispatch area or cohort exists but
+is too small. `StatisticsFilter::$notice` still records the reason for tests and code, it is not shown.
 
 The minimum of 3 hospitals is `ScopePrivacyPolicy::MIN_HOSPITALS`. With two hospitals, a participant who knows the figures of their own hospital could subtract them from the scope total and get those of the other one (#934). The scope choices in the filter only offer states, dispatch areas and cohorts that reach the minimum, and Case Flow uses the same minimum for destination pools.
 
-Dispatch-area eligibility uses distinct hospitals that appear with that origin `dispatch_area_id` (count MV). Filtering then uses `dispatch_area_id = :id` on `allocation_stats_projection` via `StatisticsScopeCriteria.dispatchAreaId`.
+Dispatch-area eligibility uses distinct hospitals that appear with that origin `dispatch_area_id` (count MV). Filtering then uses `dispatch_area_id = :id` on `allocation_stats_projection` via `StatisticsScopeCriteria.dispatchAreaId`. Case Flow reads a dispatch area
+differently (related assignments and catchment, see [case-flow.md](case-flow.md#dispatch-area-population-this-page-only)),
+so it checks its own populations again (#2516, below).
 
-The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own). See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
+### Invalid filter values (#1796)
+
+An invalid or unknown filter value in a statistics request is treated as an accident: it is dropped silently and the
+page shows its default for that filter. There is no error message, no "unsupported" state and nothing in the response
+that tells a caller which values exist.
+
+- Text and enum values fall back to their defaults (`period`, `scope`, `cohort`, drawer filters, `comparison_*`, report
+  type, Insights compare selection, isochrone `dimension`).
+- Contradicting drawer values: a concrete `infection` wins over the infectious flag. `StatisticsDrawerFilterFactory`
+  derives the presence from `infection` when it is set, `StatisticsDrawerFilter::toQueryParams()` drops the flag, and
+  `ProjectionDrawerFilterApplier` / `ProjectionDrawerFilterSql` ignore `isInfectious` next to an `infection`, so the
+  cases with that infection are counted instead of none (#2043).
+- Numbers and yes/no flags are read with `StatisticsQueryValue` (`page`, `limit`, `comparison_year|month|quarter`,
+  `closedCount`, `assignmentLimit`, `usePageScope`); an invalid number counts as missing, never as "400 Bad Request".
+- A value Symfony cannot read as text, such as `?period[]=x`, would end in "400 Bad Request". On statistics pages
+  `InvalidQueryValueRedirectSubscriber` sends the request again without its non-text values instead.
+- Analysis Explorer: a `guide` link with unknown or unusable values opens the standard analysis without a notice.
+  Validation notices of the edit form name no submitted value ("This breakdown is not available for this analysis.").
+- Not filter values, and therefore not covered: an unknown or inaccessible entity (event, profile, saved view, Insights
+  subject) or an unknown path segment answers 404 or 403 as before.
+- Named exceptions: the CSV export of the Analysis Explorer answers a tampered `appliedConfigState` with 422 and a
+  generic text, because a download cannot show a default; saved views whose stored configuration is broken or belongs
+  to another data source keep their notice, because it concerns the viewer's stored data, not a request value.
+
+### Comparison rule after all filters (#1857)
+
+The scope minimum above is counted over all time without filters. Each cross-hospital result is checked again
+**after all filters and the period** (`ComparisonPrivacyGate`, rule in `ComparisonPrivacyRule`, input from
+`CasesPerHospitalQuery` on `allocation_stats_projection` with the page's scope, period, drawer and, for Insights,
+the subject's population). For a viewer who is not an administrator, a result is shown when:
+
+1. it contains only the viewer's own hospitals (hospitals with the Statistics permission), which have no minimum; or
+2. at least 3 hospitals contribute cases (`MIN_HOSPITALS`), at least 2 of them foreign (`MIN_FOREIGN_HOSPITALS`), and
+   after removing the viewer's own hospitals the largest remaining hospital holds at most 85 % of the remaining cases
+   (`MAX_FOREIGN_HOSPITAL_SHARE`).
+
+Otherwise the page renders the placeholder state (`comparisonWithheld`, [twig-components.md](../../03-development/twig-components.md#placeholder)):
+layout and titles stay, figures, chart payloads and lazy frames are not rendered. The rule does not change
+populations, numerators or denominators, only whether a result is shown. Administrators are exempt.
+
+Pages that apply it:
+
+- Overview (and its self-benchmark and top-reports frames), Insights dashboards, the monthly report and the transport
+  time profile.
+- Insights compare and Benchmarking: each side is checked with its own scope, period, drawer (#1041) and population;
+  if one side fails, the whole comparison is withheld.
+- Insights lists (overview cards and the value list of a dimension): each list is checked like a top list, on the
+  cases with a value in the dimension's column after scope, period and drawer (`InsightValueDirectoryService::isWithheld()`).
+  A withheld list renders a placeholder; the overview shows one notice for all its lists.
+- Top lists, also in comparison mode (each side): the check uses the list's scope, period and drawer. Lists over a
+  joined entity (infections, secondary diagnoses, secondary transports) only count cases where that entity is set, so
+  the check counts the same cases (`TopListDefinitionInterface::requiredProjectionColumn()`). The CSV export of a
+  withheld list keeps its header and carries one notice row instead of figures; the page hides the export action.
+- Closed-department assignments and their frames: both the assignments to closed departments and all assignments in
+  scope (shares, closed versus regular) must pass (`ClosedDepartmentComparisonCheck`), both after the drawer filter.
+  Frames called directly return an empty frame.
+- Case Flow in every scope (#2516, #2529, `CaseFlowComparisonCheck`, input from `CaseFlowCasesPerHospitalQuery` with
+  the Case Flow conditions): the population the page shows must pass after period and drawer filter. In state scope
+  that is the cases originating in the state; in dispatch-area scope both populations of the page, the related
+  assignments and the catchment (hospitals located in the dispatch area), must pass. The dispatch-area choice list
+  counts the hospitals that received cases from the dispatch area, which can be more than the catchment holds. A
+  single own hospital and my hospitals contain only own hospitals and always pass, as on the other pages. A withheld
+  page shows the notice without figures, map or lazy frames; the segment-profile frame called directly returns an
+  empty frame. There is no **Widen selection** link.
+- The Analysis Explorer, its saved and public views and its CSV export (#1859): every result is checked on its own
+  population after scope, period, analysis filters and the reference comparison (`ExplorerComparisonGate`, see
+  [analysis-explorer.md](analysis-explorer.md#comparison-rule-1859)). The hospitals data source counts each hospital
+  once. A withheld result shows the empty state `withheld`; the CSV keeps its header and carries one notice row.
+
+**Scope choices (#1857, step 3).** For a viewer who is not an administrator, a state, dispatch area or cohort is only
+blocked, in the choice lists and from the URL, when its cases of the last 12 months
+(`StatisticsPeriod::overviewPeriodStart()`) fail the same rule for this viewer; a scope without cases in that window is
+not blocked, its older periods are checked per result (`ScopeChoiceEligibility`, input from `ScopeCasesPerHospitalQuery`: one grouped
+query per level, run only for the level a request needs and kept for the request). The all-time minimum of three
+hospitals above still applies on top. A scope from the URL that is not offered falls back to all hospitals with the
+same silent fallback as above. The choice lists of all forms (page menus,
+comparison dialogs, benchmarking, Analysis Explorer) come from `StatisticsFilterFormChoiceProvider` and follow
+automatically. Scopes dominated by one hospital drop out on purpose: their results would mostly reflect that hospital
+and allow conclusions about its figures.
+
+The notice of a withheld result offers two actions. **Widen selection** links to the smallest wider choice that
+passes the rule (`ComparisonWideningLadder`, link from `ComparisonWidenUrlBuilder`): the period widens month →
+quarter → year → all time (the last 12 months → all time), the scope hospital or dispatch area → its state → all
+hospitals (state, cohort and own hospitals → all hospitals). Candidates are tried by the number of steps, the period
+first on a tie; drawer filters and the population stay. The monthly report widens only the scope, because it is bound
+to its month. Comparison pages and top lists in comparison mode do not offer it, because two selections cannot be
+widened as one. When no candidate passes (for example because of drawer filters), the action is not shown. **Adjust
+filters** opens the filter drawer on pages that have one.
+
+### Small cells (#1858)
+
+A result that passes the comparison rule can still contain single cells that are too small. For a viewer who is not
+an administrator, each cell (one count of a list, table or distribution) is checked on its own
+(`CellSuppression`, viewer side `CellSuppressionViewer`, constants in `ScopePrivacyPolicy`):
+
+- fewer than 3 contributing hospitals, or fewer than 2 foreign ones: the cell shows "< 3 hospitals"
+  (`MIN_HOSPITALS_PER_CELL`); this reason wins over the next one;
+- fewer than 10 cases: the cell shows "< 10" (`MIN_CASES_PER_CELL`, also used by Case Flow);
+- cells that contain only the viewer's own hospitals, and empty cells, are always shown.
+
+Shares, deltas and share bars of a hidden cell are hidden too; ranks stay. When the cells of a list add up to its
+total (the list shows every value, also when it fills the limit exactly: lists fetch one row more than the limit and
+show at most the limit), the hidden cells together are the total minus the shown cells. So they are checked together
+by the same rule, with their cases added up and their hospitals united (#2517); while they fail it, the smallest shown
+cell with foreign hospitals is hidden as well and shows "hidden" (secondary suppression). A single hidden cell always
+gets such a complement, because subtraction would recover it. Totals stay exact. A table with hidden cells explains
+the texts below it; the CSV export
+writes the same texts. Populations, numerators, denominators and totals do not change, only how small cells are shown.
+
+Queries deliver the hospitals behind each cell, so the query results stay independent of the viewer. They group by
+hospital first and aggregate the ids without `DISTINCT` (`HospitalIdList`), or read them in a second query for the
+ranked values only (`EntityHospitalIds`): a `DISTINCT` aggregate sorts every row and costs seconds on the whole
+projection. A cell with cases but no known hospitals is hidden (fail closed).
+
+Pages that apply it so far:
+
+- Top lists (table, comparison mode, CSV export) and the top-list cards of the overview.
+- Overview and Insights dashboards: case count, gender and urgency segments, resources and clinical features (each a
+  single cell, they overlap), transport type, transport time and age groups (partitions), the time series (a
+  partition: hidden points are gaps, the moving average uses the shown points only), the weekday heatmaps (a
+  partition: hidden cells are drawn empty, the tooltip shows the text, the colour scale ignores them) and the
+  indication sidebar of the overview. Chart payloads carry `null` instead of the count and the text in a parallel
+  `suppressedLabels` list. The page explains the texts once below its content (`stats_cells_suppressed()`).
+- Insights highlights compare a subject count with a baseline count (scope minus subject); a highlight is left out
+  when either cell is hidden, because the shown rates would give the count away.
+- The overview age-group card always draws the page counts, which carry the rule; it no longer runs the
+  generic analysis.
+
+- Benchmarking, Insights compare and the self-benchmark frame of the overview (`BenchmarkCellSuppressor`, applied to
+  the finished report, side by side): the case count of each side, the KPI tiles (total and cases per day, the rates
+  of physician, resuscitation bay, cath lab, 80+, night and weekend as single cells; medians and means have no
+  count), distributions and heatmaps as partitions of each side (shares, not counts, are shown, but a share and the
+  shown total give the count away), the indication mix (single cells, the list is cut by thresholds), resources and
+  clinical features (single cells). Differences, ratios and the heatmap delta of a hidden cell are left out, and so
+  are insights that compare it. The hospitals of each side are read only for restricted viewers
+  (`DualSideHospitals`).
+
+- The indication group member list: the members add up to the group total, so they are one partition; the compare
+  presets "largest" and "smallest member" skip hidden members, which would otherwise be ranked.
+- The monthly report: allocation count, gender and urgency (partitions), the physician and resuscitation-bay rates
+  (single cells), the top 5 lists (a partition when they list every value), the daily chart (a partition, hidden
+  days are gaps), the closed-department section (a hidden count hides its share, its change and the number of
+  departments; its urgency segments are a partition) and the insights. A change against the previous month or the
+  same month a year ago (relative change, percentage points) is left out when either month's cell is hidden. The
+  sparkline of the allocation tile cannot show a gap, so it is left out when one of its months is hidden.
+
+- The transport time profile: the case counts of the buckets are one partition, and a hidden bucket hides its
+  whole column, because its rows would add up to the hidden count; gender, urgency and transport mode are partitions
+  per bucket; the rates and the top 5 rankings are single cells (a hidden ranking keeps its entity and hides its
+  share). Charts leave hidden buckets out; insights skip hidden cells and need every bucket for an overall rate. The
+  former "small sample" marking stays for cells that are shown.
+- The closed-department assignments page and its frames: the closed count (a hidden count hides its share and the
+  number of departments), the time series and the weekday heatmap (partitions of the closed count), the rankings
+  (single cells; the full list of a named card is a partition) and the details closed versus regular (gender and
+  urgency are partitions of each side, resources and clinical features single cells; the difference is left out when
+  either side is hidden). The hospitals come from `ClosedDepartmentMetricsQuery::hospitalsByCell()` and
+  `ClosedDepartmentSliceQuery::closedHospitalsByCell()`, read only for restricted viewers.
+- The Analysis Explorer and its CSV export (#1859, `ExplorerCellSuppressor`): the result's cells and the row, column
+  and grand totals; a matrix hides complements per row and per column until stable; clinical resources and features
+  are single cells. Rates with a numerator < 10 are hidden on their own. The hospitals data source and per-hospital box
+  plots apply only the hospital rule, never show minimum or maximum, and end whiskers at the quartiles. See
+  [analysis-explorer.md](analysis-explorer.md#small-cells-1859).
+- Hospital Population, Allocations tab (#2519, `AllocationBasisSummaryCalculator`): the groups by size, tier and
+  location (bar charts) and the cells of the cross tables location × tier and size × tier count allocations of whole
+  hospitals over all time, so only the hospital rule applies, as for the hospitals data source of the Analysis
+  Explorer. The groups of a dimension with the total, and every row and every column of a cross table with the group
+  it adds up to, are partitions (`CellSuppression::partitions()`, repeated until stable). A hidden group or cell shows
+  the text instead of its total, share, hospital count, mean and median; there is no "other" bucket. Chart payloads
+  carry `null` and the text in `suppressedLabels`. The Participation, Coverage and Beds tabs count hospitals and their
+  master data, not allocations, and are not affected.
+
+- The Case Flow segment profile (#2516): the segment total is a single cell (a hidden total shows the suppressed
+  state); urgency, gender and age groups are partitions of the segment side and of the reference side; resources and
+  clinical features are single cells (a case can have several). A hidden cell hides its share, its bar and the delta.
+  The hospitals come from `GeographicSegmentDistributionQuery::hospitalsByCell()`, read only for restricted viewers.
+
+- Case Flow destination pins (#2516): a pin names one hospital, so its count and share are shown only for the
+  viewer's own hospitals and to administrators; other pins keep name and location and are drawn for every
+  participating hospital that can be a destination in the scope, independent of period, drawer filter and cases,
+  ordered by name.
+
+The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
+for their own hospitals.
+
+The overview metrics are read grouped by hospital and added up, so the hospitals behind them come at no extra scan;
+the Insights metrics read them in two extra grouped scans (scope and subject) for restricted viewers only; the
+Insights baseline hospitals are those whose scope count exceeds their subject count.
+
+The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own), and after period and filters at least 3 hospitals with cases among "other hospitals" (#1859). For non-admins the viewer's other own hospitals are left out of the comparison entirely. See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
 
 ## Comparison scope
 
@@ -99,12 +292,28 @@ compares the scope with itself in the previous period of the same length.
 | `last_12_months` | rolling window until now | the 12 months before, same span (start one year earlier) |
 | `year` / `quarter` / `month`, complete | the whole period | the whole previous year / quarter / month |
 | `year` / `quarter` / `month`, running | from the start until now | the same span from the start of the previous period, e.g. 1–13 November against 1–13 October; never past the start of the primary period |
-| `all_time` | the whole history | none: the tiles show only the value, the insights card stays hidden |
+| `all` | the whole history | none: the tiles show only the value, the insights card stays hidden |
 
 Cases per day divide by the days of each side, so a running period is not diluted by the days still to come.
 The insights card needs at least 100 allocations in the period **and** in the comparison period; the general
 benchmark minimum of 500 comparison cases does not apply here. The tiles keep their own minimum of 20 cases for
 ratios. A caption under the tiles names the comparison period.
+
+## Transport time (#1787)
+
+A transport time is the duration from `created_at` to `arrival_at`. It is **valid** when both timestamps exist and the
+arrival is not before the creation; 0 minutes is valid. A negative duration counts as missing everywhere:
+
+- Mean, median and percentiles (Overview, Benchmarking, Case Flow, Insights compare, indication dashboard, Closed
+  Departments, Analysis Explorer metrics) use `StatisticsTransportTimeSql`, which returns `NULL` for invalid
+  durations, so the aggregates leave them out.
+- The projection column `allocation_stats_projection.transport_time_minutes` (rounded minutes) is `NULL` for the same
+  rows, also when the negative duration would round to 0. Time buckets, isochrone bands and Case Flow geographic
+  segments count these rows as `unknown`.
+
+Case counts are not affected: an allocation without a valid transport time still counts as a case. Allocations
+whose arrival lies before the allocation time (entered in IVENA after the patient arrived) are imported with both
+times as recorded since #1980, so they are such cases: they count in every case number, but not in the transport time.
 
 ## Age group filter
 
@@ -118,29 +327,46 @@ The filter drawer and the Analysis Explorer share one age-group filter: URL key 
 | *(empty)* | All / Alle | No age restriction; cases without age are counted |
 | `under_18` | Children & adolescents (under 18) / Kinder & Jugendliche (unter 18) | `age IS NOT NULL AND age < 18` |
 | `adults` | Adults (18 and over) / Erwachsene (ab 18) | `age IS NOT NULL AND age >= 18` |
-| `over_80` | 80 and older / 80 und älter | `age >= 80` |
-| `0_17`, `18_29` … `90_99` | Age buckets of `StatisticsAgeGroupBucketSql` | `age` between the bounds |
+| `over_65` | Seniors (65 and over) / Senior:innen (ab 65) | `age >= 65` |
+| `over_80` | Oldest old (80 and over) / Hochbetagte (ab 80) | `age >= 80` |
+
+The filter offers named groups only (#1799). The age buckets `0_17`, `18_29` … `90_99` of
+`StatisticsAgeGroupBucketSql` are the Explorer `age_group` dimension (rows, columns) and the age distributions
+on other pages, not filter values; until v0.4-beta the filter offered them too.
 
 The adult threshold is 18 (#181): a patient aged 18 counts as an adult. The age buckets follow it: the
-Explorer `age_group` dimension, the filter and Benchmarking, Insights, Overview and Case Flow all use
+Explorer `age_group` dimension and the age distributions of Benchmarking, Insights, Overview and Case Flow all use
 `StatisticsAgeGroupBucketSql` (`0_17`, `18_29`, `30_39`, …), so 18-year-olds are in `18_29` everywhere (#1040).
 
-**Pre-#1040 keys (deprecated).** Until #1040 the Explorer used `0_18` and `19_29`. Links that still
-carry them are read as `0_17` and `18_29` (`StatisticsAgeGroupFilter::normalizeKey()`, applied to the
-URL, the Explorer assistant and stored Explorer filters); migration `Version20261113144614` rewrote
-saved views. The mapping is removed in v0.4-beta.
+**Pre-#1040 keys.** Until #1040 the Explorer used `0_18` and `19_29`; migration `Version20261113144614`
+rewrote saved views. Since v0.4-beta (#1125) these keys are no longer mapped and behave like any
+unknown age-group value.
+
+**Unknown values.** Only the values in the table above are age groups
+(`StatisticsAgeGroupFilter::isKnown()`). Every other value, including the age buckets, the pre-#1040 keys and
+the Explorer's `unknown` bucket, sets no age restriction on every surface (#1724): the drawer drops it, so the filter is
+not active; the Explorer drops it from URLs, saved views and the assistant; and the Explorer queries treat a
+stored unknown value as no condition. Until v0.4-beta the Explorer compared the bucket key instead and
+showed no cases.
 
 **Missing age.** Cases without a recorded age cannot be assigned to an age group, so every
 age-group value excludes them, from numerator and denominator alike. They only count when no age
 group is selected. There is no "unknown" option. The drawer and the Explorer show this as a hint
 under the age-group field. Today the import rejects rows without an age (`AllocationRowDTO`, range
-1–99), but `allocation_stats_projection.age` is nullable, so the rule is part of the filter
+0–99), but `allocation_stats_projection.age` is nullable, so the rule is part of the filter
 definition and covered by tests.
+
+**Age distributions (#1795).** The same rule holds for every age-group distribution: the Overview
+(age chart), the indication dashboard, Benchmarking and Insights compare (per
+side), Case Flow geographic segments (segment and reference) and the Analysis Explorer. Cases
+without an age are left out of numerator and denominator alike, so the shares are shares of the
+cases with an age and add up to 100 %. No distribution shows an "unknown" bucket. The median age
+ignores them as well.
 
 **Where it applies.** Every query on Top Lists (including CSV export; the comparison side gets the
 same filter), Case Flow (the public baseline used for insights stays unfiltered) and the Analysis
 Explorer (including export; dropped when `age_group` is a row or column axis) and the monthly report
-(see below). Overview, Benchmarking and Insights (including Compare) do not read `age_group`.
+(see below), the Overview, Benchmarking, Insights and Closed department assignments (see below).
 
 **Monthly report.** Every drawer filter, not only `age_group`, applies to every number of the report
 (#1039): the allocation count, the shares, the urgency and gender distributions, the mean transport time,
@@ -151,8 +377,49 @@ month and the same month a year ago. Numerator and denominator are both filtered
 list refer to the filtered count. Only the rejection rate insight (hospital scope, `kpi_daily`) stays
 unfiltered: it counts rejected import rows, which never become allocations and have no urgency, age or other
 drawer field. While a drawer filter is active, the insight carries a short note that it applies to all
-imported rows (`HospitalInsight::$note`). The links to Dashboard and Benchmarking keep scope and period only,
-because those pages have no drawer.
+imported rows (`HospitalInsight::$note`). The links to the Overview, Benchmarking and Closed department assignments
+keep scope, period and the drawer filter (`StatisticsDrawerFilter::toQueryParams()`), because those pages apply it
+too.
+
+**Overview.** Since #1041 the Overview has the filter drawer, and every drawer filter applies to every number on
+it: the summary tiles, the distributions, the charts (time series, heatmaps, transport), the resources and clinical
+features, the top indications, the top-reports frame, both sides of the
+self-benchmark frame and the isochrone origin map. Numerator and denominator are both filtered, so shares refer to
+the filtered count. The comparison rule (#1857) is checked on the filtered cases: a filter that leaves too few
+hospitals withholds the figures. The age-group card normally runs the Explorer analysis; the Explorer cannot express
+every drawer filter, so while a filter is active the card draws the Overview's own age-group counts instead (same
+buckets, same population as the tiles), and its link still opens the Explorer with scope and period. The map
+endpoint applies the drawer keys of its URL.
+
+**Benchmarking.** Since #1041 Benchmarking has the filter drawer, and it applies to both sides alike (there is no
+separate filter per side): the case counts in the selection card, the KPI tiles with their medians and ratios, all
+distributions, the heatmaps, the indication mix and the insights (`BenchmarkAggregationProvider::aggregate()`).
+Numerator and denominator are both filtered. The minimum case counts (100 on side A, 500 on side B, 20 for ratios)
+are checked on the filtered counts, so a narrow filter shows the low-data notice sooner. The selection dialog keeps
+the drawer keys when the sides change. The comparison rule (#1857) checks each side on the filtered cases.
+
+**Insights.** Since #1041 every Insights page has the filter drawer: the overview, the value list of a dimension, the
+dashboard of one value and the comparison of two values.
+
+- Dashboard: the drawer narrows the subject and the baseline (the other cases of the scope) alike, so every share,
+  ratio, median and automatic insight compares filtered cases with filtered cases. Group member rows and the isochrone
+  map with its origin layer are filtered too.
+- Compare: one drawer filter for both sides.
+- Lists: counts, shares and the frequency order refer to the filtered cases; the share's denominator is the filtered
+  count of cases with a value in the dimension (indication groups: all filtered cases).
+- A page about one value of a dimension does not offer the drawer field of that dimension
+  (`InsightDimensionKey::coveredDrawerKeys()`): specialities hide *Speciality*, departments hide *Department*,
+  infections hide *Infection*. The same applies to the value list of that dimension and, in Compare, to both
+  subjects. Such a key in the URL sets no filter and is not counted. The overview shows several dimensions and hides
+  nothing.
+
+**Closed department assignments.** Since #1041 the page has the filter drawer, and every drawer filter applies to
+every number on it: the KPI tiles, the time series and heatmap, the ranking cards, the dispatch area card, the closed
+versus regular details and the isochrone origin map. The filter narrows the assignments to closed departments and
+all assignments in scope alike, so shares (closed of all) refer to filtered cases on both sides. The page does not
+offer *Department was closed* (`ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS`): it shows closed
+assignments by definition, and the key in the URL sets no filter. The links to the allocation list in Explore keep
+scope, period and *Department was closed* only, because the list does not offer every drawer field.
 
 ## Sidebar links
 
@@ -186,10 +453,12 @@ whole filter state except comparison parameters and the page number stays
 - `src/Statistics/Application/StatisticsScopeResolver.php`
 - `src/Statistics/Application/DTO/StatisticsScopeCriteria.php`
 - `src/Statistics/Application/ComparisonScopeResolver.php`
+- `src/Statistics/Application/CellSuppression/` (small cells, #1858)
 - `src/Statistics/Application/DTO/StatisticsFilterScope.php`
 
 ## Related
 
+- [correctness-checklist.md](correctness-checklist.md)
 - [permission-model.md](../../02-architecture/permission-model.md)
 - [projection-and-materialized-views.md](projection-and-materialized-views.md)
 - [overview-dashboard-performance.md](overview-dashboard-performance.md)

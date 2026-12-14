@@ -170,12 +170,12 @@ final readonly class TransportTimeProfileAssembler
             ],
             'gender' => $this->percentStackedSpec(
                 $labels,
-                $this->genderSeries($slice, $volume, $buckets, $locale),
+                $this->withNoCasesLabels($this->genderSeries($slice, $volume, $buckets, $locale), $volume, $buckets, $locale),
                 $axisLabel,
             ),
             'urgency' => $this->percentStackedSpec(
                 $labels,
-                $this->urgencySeries($slice, $volume, $buckets, $locale),
+                $this->withNoCasesLabels($this->urgencySeries($slice, $volume, $buckets, $locale), $volume, $buckets, $locale),
                 $axisLabel,
             ),
         ];
@@ -211,6 +211,10 @@ final readonly class TransportTimeProfileAssembler
                 }
                 $percents = [];
                 foreach ($row->cells as $bucket => $cell) {
+                    // #1858: a hidden cell has no share and takes no part in insights.
+                    if (null !== $cell->suppressionLabel) {
+                        continue;
+                    }
                     $percents[$bucket] = $cell->percent ?? 0.0;
                 }
 
@@ -414,6 +418,12 @@ final readonly class TransportTimeProfileAssembler
         $cells = [];
         foreach ($buckets as $bucket) {
             $n = $volume[$bucket];
+            // #2006: a bucket without cases has no share, so no deviation and no heat colour either.
+            if (0 === $n) {
+                $cells[$bucket] = new TransportTimeProfileCell($n, false);
+                continue;
+            }
+
             $count = $countsByBucket[$bucket] ?? 0;
             $percent = TransportTimeProfileMath::percent($count, $n);
             $delta = TransportTimeProfileMath::deltaPp($percent, $overallPercent);
@@ -580,8 +590,8 @@ final readonly class TransportTimeProfileAssembler
     }
 
     /**
-     * @param list<string>                                 $labels
-     * @param list<array{name: string, data: list<float>}> $series
+     * @param list<string>                                                                            $labels
+     * @param list<array{name: string, data: list<float|null>, suppressedLabels?: list<string|null>}> $series
      *
      * @return array<string, mixed>
      */
@@ -602,7 +612,7 @@ final readonly class TransportTimeProfileAssembler
      * @param array<string, int> $volume
      * @param list<string>       $buckets
      *
-     * @return list<array{name: string, data: list<float>}>
+     * @return list<array{name: string, data: list<float|null>}>
      */
     private function genderSeries(
         TransportTimeProfileSliceData $slice,
@@ -633,7 +643,7 @@ final readonly class TransportTimeProfileAssembler
      * @param array<string, int> $volume
      * @param list<string>       $buckets
      *
-     * @return list<array{name: string, data: list<float>}>
+     * @return list<array{name: string, data: list<float|null>}>
      */
     private function urgencySeries(
         TransportTimeProfileSliceData $slice,
@@ -661,15 +671,37 @@ final readonly class TransportTimeProfileAssembler
      * @param array<string, int> $volume
      * @param list<string>       $buckets
      *
-     * @return list<float>
+     * @return list<float|null>
      */
     private function percentSeries(array $counts, array $volume, array $buckets): array
     {
         $data = [];
         foreach ($buckets as $bucket) {
-            $data[] = TransportTimeProfileMath::percent($counts[$bucket] ?? 0, $volume[$bucket]);
+            // #2156: a bucket without cases has no share, not 0 %.
+            $data[] = 0 === $volume[$bucket] ? null : TransportTimeProfileMath::percent($counts[$bucket] ?? 0, $volume[$bucket]);
         }
 
         return $data;
+    }
+
+    /**
+     * The chart turns a point without value into 0 unless it carries a label (#1858). A bucket without cases keeps
+     * its null share and names "No cases" in the tooltip instead (#2156).
+     *
+     * @param list<array{name: string, data: list<float|null>}> $series
+     * @param array<string, int>                                $volume
+     * @param list<string>                                      $buckets
+     *
+     * @return list<array{name: string, data: list<float|null>, suppressedLabels?: list<string|null>}>
+     */
+    private function withNoCasesLabels(array $series, array $volume, array $buckets, string $locale): array
+    {
+        $noCases = $this->translator->trans('stats.reports.transport_time_profile.chart.no_cases', [], 'statistics', $locale);
+        $labels = array_map(static fn (string $bucket): ?string => 0 === $volume[$bucket] ? $noCases : null, $buckets);
+        if ([] === array_filter($labels)) {
+            return $series;
+        }
+
+        return array_map(static fn (array $entry): array => $entry + ['suppressedLabels' => $labels], $series);
     }
 }

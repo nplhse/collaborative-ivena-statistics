@@ -14,7 +14,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:import:discard-failed-rows',
-    description: 'Report rows left by failed imports and, with --force, remove them. Does not reprocess imports.',
+    description: 'Report rows left by failed imports and, with --apply, remove them. Does not reprocess imports.',
 )]
 final readonly class DiscardFailedImportRowsCommand
 {
@@ -24,12 +24,12 @@ final readonly class DiscardFailedImportRowsCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Remove the rows; without it nothing is changed', name: 'force')]
-        bool $force = false,
+        #[Option(description: 'Remove the rows; without it nothing is changed')]
+        bool $apply = false,
     ): int {
         $io->title('Rows of failed imports');
-        if (!$force) {
-            $io->note('Dry run: nothing is changed. Use --force to remove the rows marked "discard".');
+        if (!$apply) {
+            $io->note('Dry run: nothing is changed. Re-run with --apply to remove the rows marked "discard".');
         }
 
         $candidates = $this->discarder->candidates();
@@ -42,14 +42,14 @@ final readonly class DiscardFailedImportRowsCommand
         $this->renderCandidates($io, $candidates);
         $this->renderHospitalsLeaving($io, $candidates);
 
-        if ($force) {
+        if ($apply) {
             $discarded = $this->discarder->discard($candidates);
             $io->writeln(\sprintf('Removed the rows of %d import(s).', \count($discarded)));
         }
 
         $this->renderReprocessing($io, $candidates);
 
-        $io->success($force ? 'Finished.' : 'Dry run finished.');
+        $io->success($apply ? 'Finished.' : 'Dry run finished.');
 
         return Command::SUCCESS;
     }

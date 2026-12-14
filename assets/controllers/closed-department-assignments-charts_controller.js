@@ -1,11 +1,16 @@
 import { Controller } from '@hotwired/stimulus';
+import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
-import { buildHeatmapSeries } from '../lib/build-heatmap-series.js';
+import {
+    buildHeatmapSeries,
+    heatmapColumnIndexFromSeriesIndex,
+} from '../lib/build-heatmap-series.js';
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { lineMarkers } from '../lib/chart-markers.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
+import { pointTooltip } from '../lib/suppressed-cells.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -106,9 +111,13 @@ export default class extends Controller {
         }
 
         const labels = series.labels ?? [];
+        // #1858: hidden points are gaps (null) and their tooltip shows the text.
+        const suppressedLabels = series.suppressedLabels ?? [];
         const values =
             this.seriesModeValue === 'share'
-                ? (series.shares ?? []).map((value) => (value === null ? 0 : value))
+                ? (series.shares ?? []).map((value, index) =>
+                      value === null && !suppressedLabels[index] ? 0 : value,
+                  )
                 : (series.counts ?? []);
         const isShare = this.seriesModeValue === 'share';
 
@@ -136,8 +145,13 @@ export default class extends Controller {
                     formatter: (value) => formatChartMonthLabel(value),
                 },
                 y: {
-                    formatter: (value) =>
-                        isShare ? `${Number(value).toFixed(1)}%` : Math.round(value).toString(),
+                    formatter: (value, { dataPointIndex } = {}) => {
+                        if (suppressedLabels[dataPointIndex]) {
+                            return suppressedLabels[dataPointIndex];
+                        }
+
+                        return isShare ? `${Number(value).toFixed(1)}%` : pointTooltip(value, null);
+                    },
                 },
             },
             stroke: { curve: 'smooth', width: 3 },
@@ -156,6 +170,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(this.timeSeriesChartTarget, chart);
         this.timeSeriesInstance = chart;
         this.instances.push(chart);
     }
@@ -211,6 +226,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(this.transportChartTarget, chart);
         this.instances.push(chart);
     }
 
@@ -227,6 +243,7 @@ export default class extends Controller {
         const rowLabels = heatmap.rowLabels ?? [];
         const columnLabels = heatmap.columnLabels ?? [];
         const matrix = heatmap.matrix ?? [];
+        const heatmapSuppressedLabels = heatmap.suppressedLabels ?? [];
         if (!rowLabels.length || !columnLabels.length) {
             return;
         }
@@ -257,9 +274,22 @@ export default class extends Controller {
             legend: { show: false },
             series,
             xaxis: { type: 'category' },
+            tooltip: {
+                y: {
+                    // #1858: a hidden cell is drawn empty and its tooltip shows the text.
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
+                        pointTooltip(
+                            value,
+                            heatmapSuppressedLabels[dataPointIndex]?.[
+                                heatmapColumnIndexFromSeriesIndex(seriesIndex, columnLabels.length)
+                            ],
+                        ),
+                },
+            },
         });
 
         chart.render();
+        registerExportableChart(this.heatmapChartTarget, chart);
         this.heatmapInstance = chart;
     }
 }

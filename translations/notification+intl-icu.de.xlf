@@ -23,7 +23,7 @@
       </trans-unit>
       <trans-unit id="NtfB6E533FC" resname="engagement.monthly_reminder.label">
         <source>engagement.monthly_reminder.label</source>
-        <target>Monatliche Erinnerung an die Datenlieferung</target>
+        <target>Erinnerung an Datenimport</target>
       </trans-unit>
       <trans-unit id="NtfDBB956CA" resname="engagement.monthly_reminder.title">
         <source>engagement.monthly_reminder.title</source>
@@ -31,15 +31,23 @@
       </trans-unit>
       <trans-unit id="Ntf944D8F20" resname="engagement.monthly_reminder.message">
         <source>engagement.monthly_reminder.message</source>
-        <target>Bitte laden Sie die Zuweisungen für {period, date, ::MMMMyyyy} hoch.</target>
+        <target>Bitte laden Sie die Zuweisungen für {periodUnit, select, quarter {{period, date, ::QQQQyyyy}} year {{period, date, ::yyyy}} other {{period, date, ::MMMMyyyy}}} hoch.</target>
       </trans-unit>
       <trans-unit id="NtfE7985812" resname="notification.email.action">
         <source>notification.email.action</source>
         <target>Öffnen</target>
       </trans-unit>
-      <trans-unit id="NtfD84C7C14" resname="notification.email.inbox">
-        <source>notification.email.inbox</source>
-        <target>Alle Benachrichtigungen</target>
+      <trans-unit id="2650b29a28" resname="notification.email.footer.reason">
+        <source>notification.email.footer.reason</source>
+        <target>Dies ist eine automatische Benachrichtigung von {app}, weil „{label}“ in Ihren Einstellungen eingeschaltet ist.</target>
+      </trans-unit>
+      <trans-unit id="bf468c622a" resname="notification.email.footer.account">
+        <source>notification.email.footer.account</source>
+        <target>Dies ist eine automatische Benachrichtigung von {app} zu Ihrem Konto.</target>
+      </trans-unit>
+      <trans-unit id="edb89b8f96" resname="notification.email.footer.generic">
+        <source>notification.email.footer.generic</source>
+        <target>Dies ist eine automatische Benachrichtigung von {app}.</target>
       </trans-unit>
       <trans-unit id="Ntf72CD762A" resname="import.batch_finished.title">
         <source>import.batch_finished.title</source>
@@ -75,7 +83,7 @@
       </trans-unit>
       <trans-unit id="Ntf5CF406A2" resname="import.failed.message">
         <source>import.failed.message</source>
-        <target>{hospitalName}: {reason, select, missing_creator {Der Import hat keinen Ersteller.} missing_hospital {Der Import ist keiner Klinik zugeordnet.} missing_import_permission {Der Ersteller darf für diese Klinik nicht mehr importieren.} missing_closure_role {Der Ersteller darf keine Abmeldungen importieren.} type_mismatch {Der Dateityp passt nicht zum Importtyp.} missing_file_path {Die Importdatei fehlt.} invalid_file_path {Die Importdatei konnte nicht gelesen werden.} file_not_found {Die Importdatei wurde nicht gefunden.} invalid_file {Die Datei hat die Prüfung nicht bestanden.} no_rows {Die Datei enthält keine Zeilen.} rejection_ratio_exceeded {Zu viele Zeilen wurden abgelehnt.} retries_exhausted {Die Verarbeitung ist mehrfach fehlgeschlagen und wurde abgebrochen.} other {Der Import konnte nicht verarbeitet werden.}}</target>
+        <target>{hospitalName}: {reason, select, missing_creator {Der Import hat keine anlegende Person.} missing_hospital {Der Import ist keinem Krankenhaus zugeordnet.} missing_import_permission {Die anlegende Person darf für dieses Krankenhaus nicht mehr importieren.} missing_closure_role {Die anlegende Person darf keine Abmeldungen importieren.} type_mismatch {Der Dateityp passt nicht zum Importtyp.} missing_file_path {Die Importdatei fehlt.} invalid_file_path {Die Importdatei konnte nicht gelesen werden.} file_not_found {Die Importdatei wurde nicht gefunden.} format_unsupported {Der Aufbau der Datei wird vom Import nicht verstanden.} invalid_file {Die Datei hat die Prüfung nicht bestanden.} no_rows {Die Datei enthält keine Zeilen.} rejection_ratio_exceeded {Zu viele Zeilen wurden abgelehnt.} retries_exhausted {Die Verarbeitung ist mehrfach fehlgeschlagen und wurde abgebrochen.} other {Der Import konnte nicht verarbeitet werden.}}</target>
       </trans-unit>
       <trans-unit id="Ntf09EA4B2F" resname="generation.completed.title">
         <source>generation.completed.title</source>
@@ -243,11 +251,11 @@
       </trans-unit>
       <trans-unit id="NtfE5BBDA0A" resname="notification.redacted.message">
         <source>notification.redacted.message</source>
-        <target>Sie haben keinen Zugriff mehr auf die Klinik, um die es in dieser Benachrichtigung ging.</target>
+        <target>Sie haben keinen Zugriff mehr auf das Krankenhaus, um das es in dieser Benachrichtigung ging.</target>
       </trans-unit>
       <trans-unit id="NtfCF01A719" resname="notification.redacted.title">
         <source>notification.redacted.title</source>
-        <target>Benachrichtigung zu einer Klinik</target>
+        <target>Benachrichtigung zu einem Krankenhaus</target>
       </trans-unit>
       <trans-unit id="NtfB8613ED5" resname="notification.title">
         <source>notification.title</source>
@@ -375,11 +383,7 @@
       </trans-unit>
       <trans-unit id="Ntf870A2E86" resname="admin.import_failed.message">
         <source>admin.import_failed.message</source>
-        <target>{hospitalName}: {reason, select, missing_creator {Der Import hat keinen Ersteller.} missing_hospital {Der Import ist keiner Klinik zugeordnet.} missing_import_permission {Der Ersteller darf für diese Klinik nicht mehr importieren.} missing_closure_role {Der Ersteller darf keine Abmeldungen importieren.} type_mismatch {Der Dateityp passt nicht zum Importtyp.} missing_file_path {Die Importdatei fehlt.} invalid_file_path {Die Importdatei konnte nicht gelesen werden.} file_not_found {Die Importdatei wurde nicht gefunden.} invalid_file {Die Datei hat die Prüfung nicht bestanden.} no_rows {Die Datei enthält keine Zeilen.} rejection_ratio_exceeded {Zu viele Zeilen wurden abgelehnt.} processing_error {Die Verarbeitung ist fehlgeschlagen.} retries_exhausted {Die Verarbeitung ist mehrfach fehlgeschlagen und wurde abgebrochen.} other {Der Import konnte nicht verarbeitet werden.}}</target>
-      </trans-unit>
-      <trans-unit id="Ntf1474BAF4" resname="admin.import_failed.reason">
-        <source>admin.import_failed.reason</source>
-        <target>{reason, select, missing_creator {Der Import hat keinen Ersteller.} missing_hospital {Der Import ist keiner Klinik zugeordnet.} missing_import_permission {Der Ersteller darf für diese Klinik nicht mehr importieren.} missing_closure_role {Der Ersteller darf keine Abmeldungen importieren.} type_mismatch {Der Dateityp passt nicht zum Importtyp.} missing_file_path {Die Importdatei fehlt.} invalid_file_path {Die Importdatei konnte nicht gelesen werden.} file_not_found {Die Importdatei wurde nicht gefunden.} invalid_file {Die Datei hat die Prüfung nicht bestanden.} no_rows {Die Datei enthält keine Zeilen.} rejection_ratio_exceeded {Zu viele Zeilen wurden abgelehnt.} processing_error {Die Verarbeitung ist fehlgeschlagen.} retries_exhausted {Die Verarbeitung ist mehrfach fehlgeschlagen und wurde abgebrochen.} other {Der Import konnte nicht verarbeitet werden.}}</target>
+        <target>{hospitalName}: {reason, select, missing_creator {Der Import hat keine anlegende Person.} missing_hospital {Der Import ist keinem Krankenhaus zugeordnet.} missing_import_permission {Die anlegende Person darf für dieses Krankenhaus nicht mehr importieren.} missing_closure_role {Die anlegende Person darf keine Abmeldungen importieren.} type_mismatch {Der Dateityp passt nicht zum Importtyp.} missing_file_path {Die Importdatei fehlt.} invalid_file_path {Die Importdatei konnte nicht gelesen werden.} file_not_found {Die Importdatei wurde nicht gefunden.} format_unsupported {Der Aufbau der Datei wird vom Import nicht verstanden.} invalid_file {Die Datei hat die Prüfung nicht bestanden.} no_rows {Die Datei enthält keine Zeilen.} rejection_ratio_exceeded {Zu viele Zeilen wurden abgelehnt.} processing_error {Die Verarbeitung ist fehlgeschlagen.} retries_exhausted {Die Verarbeitung ist mehrfach fehlgeschlagen und wurde abgebrochen.} other {Der Import konnte nicht verarbeitet werden.}}</target>
       </trans-unit>
       <trans-unit id="Ntf3429DD8A" resname="admin.import_failed.label">
         <source>admin.import_failed.label</source>
@@ -459,7 +463,7 @@
       </trans-unit>
       <trans-unit id="NtfF667FE99" resname="storage.capacity_alert.message">
         <source>storage.capacity_alert.message</source>
-        <target>{direction, select, escalated {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gestiegen.} resolved {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ wieder auf „normal“ gesunken.} other {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gesunken.}} {reference, select, budget {{usedPercent, number} % des konfigurierten Budgets sind belegt ({comparedUsed} von {capacity}), {remaining} verbleiben.} filesystem {{usedPercent, number} % des Dateisystems sind belegt ({comparedUsed} von {capacity}), {remaining} sind frei.} other {Die verbleibende Kapazität ist unbekannt.}}{direction, select, escalated {{to, select, critical { Bitte prüfe die Speichernutzung und gib bald Platz frei.} exceeded { Bitte prüfe die Speichernutzung und gib jetzt Platz frei.} other {}}} other {}}</target>
+        <target>{direction, select, escalated {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gestiegen.} resolved {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ wieder auf „normal“ gesunken.} other {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gesunken.}} {reference, select, budget {{usedPercent, number} % des konfigurierten Budgets sind belegt ({comparedUsed} von {capacity}), {remaining} verbleiben.} filesystem {{usedPercent, number} % des Dateisystems sind belegt ({comparedUsed} von {capacity}), {remaining} sind frei.} other {Die verbleibende Kapazität ist unbekannt.}}{direction, select, escalated {{to, select, critical { Bitte prüfen Sie die Speichernutzung und geben Sie bald Platz frei.} exceeded { Bitte prüfen Sie die Speichernutzung und geben Sie jetzt Platz frei.} other {}}} other {}}</target>
       </trans-unit>
       <trans-unit id="Ntf67F67CC9" resname="storage.capacity_alert.label">
         <source>storage.capacity_alert.label</source>
@@ -479,7 +483,7 @@
       </trans-unit>
       <trans-unit id="NtfC546F82C" resname="storage.email.action">
         <source>storage.email.action</source>
-        <target>Speichernutzung öffnen</target>
+        <target>Speicherbelegung öffnen</target>
       </trans-unit>
       <trans-unit id="NtfD4F76DB5" resname="storage.email.level">
         <source>storage.email.level</source>
@@ -575,23 +579,95 @@
       </trans-unit>
       <trans-unit id="NtfMediaIntegrityMessageDe" resname="admin.media_integrity_problem.message">
         <source>admin.media_integrity_problem.message</source>
-        <target>Die Prüfung der Mediendateien hat {missing, plural, =0 {keine fehlende Datei} one {eine fehlende Datei} other {# fehlende Dateien}} und {damaged, plural, =0 {keine beschädigte Datei} one {eine beschädigte Datei} other {# beschädigte Dateien}} gefunden. Seiten und Beiträge, die sie verwenden, zeigen defekte Bilder oder Links. Führen Sie auf dem Server app:media:check aus, um die betroffenen Dateien zu sehen, und stellen Sie sie aus einem Backup wieder her.</target>
+        <target>Die Prüfung der Mediendateien hat {missing, plural, =0 {keine fehlende Datei} one {eine fehlende Datei} other {# fehlende Dateien}} und {damaged, plural, =0 {keine beschädigte Datei} one {eine beschädigte Datei} other {# beschädigte Dateien}} gefunden. Seiten und Beiträge, die sie verwenden, zeigen defekte Bilder oder Links. Führen Sie auf dem Server app:media:verify aus, um die betroffenen Dateien zu sehen, und stellen Sie sie aus einem Backup wieder her.</target>
       </trans-unit>
       <trans-unit id="NtfMediaIntegrityLabelDe" resname="admin.media_integrity_problem.label">
         <source>admin.media_integrity_problem.label</source>
         <target>Fehlende oder beschädigte Mediendateien</target>
       </trans-unit>
+      <trans-unit id="fc8aeb7026" resname="hospital_assignment.decided.email.heading">
+        <source>hospital_assignment.decided.email.heading</source>
+        <target>{decision, select, approved {Ihr Antrag wurde angenommen} other {Ihr Antrag wurde abgelehnt}}</target>
+      </trans-unit>
+      <trans-unit id="0b3c7cf36f" resname="hospital_assignment.decided.email.message">
+        <source>hospital_assignment.decided.email.message</source>
+        <target>{decision, select, approved {{outcome, select, ownership {ein:e Administrator:in hat Ihren Zuordnungsantrag angenommen. Sie sind ab sofort die verantwortliche Person dieses Krankenhauses:} other {ein:e Administrator:in hat Ihren Zuordnungsantrag angenommen. Sie haben ab sofort Zugang zu diesem Krankenhaus:}}} other {ein:e Administrator:in hat Ihren Zuordnungsantrag für dieses Krankenhaus abgelehnt:}}</target>
+      </trans-unit>
+      <trans-unit id="a6083d2d4e" resname="hospital_assignment.decided.email.note">
+        <source>hospital_assignment.decided.email.note</source>
+        <target>{decision, select, approved {Unter „Meine Krankenhäuser“ sehen Sie Ihre Krankenhäuser und was Sie dort bearbeiten können.} other {Unter „Meine Zuordnungsanträge“ sehen Sie die Begründung, falls eine angegeben wurde, und können einen neuen Antrag stellen.}}</target>
+      </trans-unit>
+      <trans-unit id="299c8ea7b6" resname="hospital_assignment.decided.email.action">
+        <source>hospital_assignment.decided.email.action</source>
+        <target>{decision, select, approved {Meine Krankenhäuser öffnen} other {Meine Zuordnungsanträge ansehen}}</target>
+      </trans-unit>
+      <trans-unit id="9da9deba4e" resname="hospital_assignment.ownership_transferred.email.heading">
+        <source>hospital_assignment.ownership_transferred.email.heading</source>
+        <target>Die Verantwortung wurde übertragen</target>
+      </trans-unit>
+      <trans-unit id="4038887c9c" resname="hospital_assignment.ownership_transferred.email.message">
+        <source>hospital_assignment.ownership_transferred.email.message</source>
+        <target>ein:e Administrator:in hat {username} zur verantwortlichen Person dieses Krankenhauses gemacht:</target>
+      </trans-unit>
+      <trans-unit id="2f0b0f6db0" resname="hospital_assignment.ownership_transferred.email.note">
+        <source>hospital_assignment.ownership_transferred.email.note</source>
+        <target>{access, select, keep_full_access {Sie behalten vollen Zugang. Das Krankenhaus finden Sie weiterhin unter „Meine Krankenhäuser“.} other {Sie haben keinen Zugang mehr zu diesem Krankenhaus. Wenn das nicht abgesprochen war, wenden Sie sich bitte an ein:e Administrator:in.}}</target>
+      </trans-unit>
+      <trans-unit id="61124eff01" resname="hospital_assignment.ownership_transferred.email.action">
+        <source>hospital_assignment.ownership_transferred.email.action</source>
+        <target>Meine Krankenhäuser öffnen</target>
+      </trans-unit>
+      <trans-unit id="61c342e839" resname="hospital_assignment.decided.email.highlight_label">
+        <source>hospital_assignment.decided.email.highlight_label</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="ae37ea2312" resname="hospital_assignment.decided.email.highlight">
+        <source>hospital_assignment.decided.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="31299d468d" resname="hospital_assignment.ownership_transferred.email.highlight_label">
+        <source>hospital_assignment.ownership_transferred.email.highlight_label</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="1be390804b" resname="hospital_assignment.ownership_transferred.email.highlight">
+        <source>hospital_assignment.ownership_transferred.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="f077fad62e" resname="admin.hospital_assignment_requested.email.heading">
+        <source>admin.hospital_assignment_requested.email.heading</source>
+        <target>Neuer Zuordnungsantrag</target>
+      </trans-unit>
+      <trans-unit id="18fae2de87" resname="admin.hospital_assignment_requested.email.message">
+        <source>admin.hospital_assignment_requested.email.message</source>
+        <target>{username} möchte diesem Krankenhaus zugeordnet werden:</target>
+      </trans-unit>
+      <trans-unit id="a0b5bac9b9" resname="admin.hospital_assignment_requested.email.highlight_label">
+        <source>admin.hospital_assignment_requested.email.highlight_label</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="d3ae5e120e" resname="admin.hospital_assignment_requested.email.highlight">
+        <source>admin.hospital_assignment_requested.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="70f70caeff" resname="admin.hospital_assignment_requested.email.note">
+        <source>admin.hospital_assignment_requested.email.note</source>
+        <target>Angegebener Grund: {reason, select, ed_leadership {Leitung der Notaufnahme} hospital_management {Krankenhausleitung} data_submission {Datenlieferung} other {sonstiger Grund}}. Prüfen Sie den Antrag, um ihn anzunehmen oder abzulehnen.</target>
+      </trans-unit>
+      <trans-unit id="c8c5dab9f3" resname="admin.hospital_assignment_requested.email.action">
+        <source>admin.hospital_assignment_requested.email.action</source>
+        <target>Antrag prüfen</target>
+      </trans-unit>
       <trans-unit id="NtfHarDeAdminHospitalAssignmentRequestedTitle" resname="admin.hospital_assignment_requested.title">
         <source>admin.hospital_assignment_requested.title</source>
-        <target>Klinikzuordnung beantragt: {hospitalName}</target>
+        <target>Neuer Zuordnungsantrag: {hospitalName}</target>
       </trans-unit>
       <trans-unit id="NtfHarDeAdminHospitalAssignmentRequestedMessage" resname="admin.hospital_assignment_requested.message">
         <source>admin.hospital_assignment_requested.message</source>
-        <target>{username} beantragt die Zuordnung zu {hospitalName} ({reason, select, ed_leadership {Leitung der Notaufnahme} hospital_management {Klinikleitung} data_submission {Datenlieferung} other {sonstiger Grund}}). Prüfen Sie den Antrag, um ihn anzunehmen oder abzulehnen.</target>
+        <target>{username} beantragt die Zuordnung zu {hospitalName} ({reason, select, ed_leadership {Leitung der Notaufnahme} hospital_management {Krankenhausleitung} data_submission {Datenlieferung} other {sonstiger Grund}}). Prüfen Sie den Antrag, um ihn anzunehmen oder abzulehnen.</target>
       </trans-unit>
       <trans-unit id="NtfHarDeAdminHospitalAssignmentRequestedLabel" resname="admin.hospital_assignment_requested.label">
         <source>admin.hospital_assignment_requested.label</source>
-        <target>Anträge auf Klinikzuordnung</target>
+        <target>Neue Zuordnungsanträge</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentDecidedTitle" resname="hospital_assignment.decided.title">
         <source>hospital_assignment.decided.title</source>
@@ -599,7 +675,7 @@
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentDecidedMessage" resname="hospital_assignment.decided.message">
         <source>hospital_assignment.decided.message</source>
-        <target>{decision, select, approved {{outcome, select, ownership {Sie sind jetzt Eigentümerin oder Eigentümer von {hospitalName}.} other {Sie haben jetzt Zugang zu {hospitalName}.}}} other {Ein:e Administrator:in hat Ihren Antrag für {hospitalName} abgelehnt. Ihre Anträge zeigen die Begründung, falls eine angegeben wurde.}}</target>
+        <target>{decision, select, approved {{outcome, select, ownership {Sie sind jetzt die verantwortliche Person von {hospitalName}.} other {Sie haben jetzt Zugang zu {hospitalName}.}}} other {Ein:e Administrator:in hat Ihren Antrag für {hospitalName} abgelehnt. Ihre Anträge zeigen die Begründung, falls eine angegeben wurde.}}</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentDecidedLabel" resname="hospital_assignment.decided.label">
         <source>hospital_assignment.decided.label</source>
@@ -607,15 +683,15 @@
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredTitle" resname="hospital_assignment.ownership_transferred.title">
         <source>hospital_assignment.ownership_transferred.title</source>
-        <target>Eigentümerschaft von {hospitalName} wurde übertragen</target>
+        <target>Verantwortung für {hospitalName} wurde übertragen</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredMessage" resname="hospital_assignment.ownership_transferred.message">
         <source>hospital_assignment.ownership_transferred.message</source>
-        <target>Ein:e Administrator:in hat {newOwner} zur Eigentümerschaft von {hospitalName} gemacht. {access, select, keep_full_access {Sie behalten vollen Zugang zur Klinik.} other {Sie haben keinen Zugang mehr zur Klinik.}}</target>
+        <target>Ein:e Administrator:in hat {username} zur verantwortlichen Person von {hospitalName} gemacht. {access, select, keep_full_access {Sie behalten vollen Zugang zum Krankenhaus.} other {Sie haben keinen Zugang mehr zum Krankenhaus.}}</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredLabel" resname="hospital_assignment.ownership_transferred.label">
         <source>hospital_assignment.ownership_transferred.label</source>
-        <target>Übertragungen meiner Kliniken</target>
+        <target>Übertragungen meiner Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="NtfReactLabelDe" resname="content.reaction_received.label">
         <source>content.reaction_received.label</source>
@@ -652,6 +728,438 @@
       <trans-unit id="NtfTwoFactorResetLabel" resname="security.two_factor_reset.label">
         <source>security.two_factor_reset.label</source>
         <target>Zwei-Faktor-Authentifizierung zurückgesetzt</target>
+      </trans-unit>
+      <trans-unit id="NtfAccountLockedTitle" resname="security.account_locked.title">
+        <source>security.account_locked.title</source>
+        <target>Die Anmeldung an Ihrem Konto wurde gesperrt</target>
+      </trans-unit>
+      <trans-unit id="fed2a3b19f" resname="security.account_locked.message">
+        <source>security.account_locked.message</source>
+        <target>Für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Die Anmeldung mit Passwort oder Login-Link ist für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt. Wenn Sie das nicht waren, setzen Sie Ihr Passwort zurück; das hebt die Sperre auch auf.</target>
+      </trans-unit>
+      <trans-unit id="NtfAccountLockedLabel" resname="security.account_locked.label">
+        <source>security.account_locked.label</source>
+        <target>Konto gesperrt</target>
+      </trans-unit>
+      <trans-unit id="Ntf6E6620A4" resname="admin.login_failure_pattern.title">
+        <source>admin.login_failure_pattern.title</source>
+        <target>Auffällige fehlgeschlagene Anmeldungen am {date, date, ::yMMMd}</target>
+      </trans-unit>
+      <trans-unit id="Ntf8B2BEF11" resname="admin.login_failure_pattern.message">
+        <source>admin.login_failure_pattern.message</source>
+        <target>{failures} fehlgeschlagene Anmeldungen. Ein Benutzername wurde von bis zu {maxIps} IPs versucht, eine IP hat bis zu {maxIdentifiers} Benutzernamen versucht.</target>
+      </trans-unit>
+      <trans-unit id="Ntf33D61C79" resname="admin.login_failure_pattern.label">
+        <source>admin.login_failure_pattern.label</source>
+        <target>Auffällige fehlgeschlagene Anmeldungen</target>
+      </trans-unit>
+      <trans-unit id="340f9a40e7" resname="import.completed.email.heading">
+        <source>import.completed.email.heading</source>
+        <target>Import abgeschlossen</target>
+      </trans-unit>
+      <trans-unit id="25b2b737e9" resname="import.completed.email.message">
+        <source>import.completed.email.message</source>
+        <target>Ihr Import wurde verarbeitet:</target>
+      </trans-unit>
+      <trans-unit id="8ae40e441f" resname="import.completed.email.highlight_label">
+        <source>import.completed.email.highlight_label</source>
+        <target>Import</target>
+      </trans-unit>
+      <trans-unit id="a9ba354a03" resname="import.completed.email.highlight">
+        <source>import.completed.email.highlight</source>
+        <target>{importName}</target>
+      </trans-unit>
+      <trans-unit id="e42c4b6616" resname="import.completed.email.highlight_details">
+        <source>import.completed.email.highlight_details</source>
+        <target>{hospitalName} · {rowsOk, number} von {rowsTotal, number} Zeilen übernommen</target>
+      </trans-unit>
+      <trans-unit id="d4ec03d28c" resname="import.completed.email.note">
+        <source>import.completed.email.note</source>
+        <target>{rowsRejected, plural, =0 {Die Daten stehen ab sofort in den Auswertungen zur Verfügung.} one {# Zeile wurde abgelehnt. In der Importansicht sehen Sie, welche und warum.} other {# Zeilen wurden abgelehnt. In der Importansicht sehen Sie, welche und warum.}}</target>
+      </trans-unit>
+      <trans-unit id="a98db5dce8" resname="import.completed.email.action">
+        <source>import.completed.email.action</source>
+        <target>Import ansehen</target>
+      </trans-unit>
+      <trans-unit id="7f406a35ce" resname="import.failed.email.heading">
+        <source>import.failed.email.heading</source>
+        <target>Import fehlgeschlagen</target>
+      </trans-unit>
+      <trans-unit id="af4c5565d0" resname="import.failed.email.message">
+        <source>import.failed.email.message</source>
+        <target>Ihr Import konnte nicht verarbeitet werden:</target>
+      </trans-unit>
+      <trans-unit id="b4bfa02095" resname="import.failed.email.highlight_label">
+        <source>import.failed.email.highlight_label</source>
+        <target>Import</target>
+      </trans-unit>
+      <trans-unit id="84b9bfb6b3" resname="import.failed.email.highlight">
+        <source>import.failed.email.highlight</source>
+        <target>{importName}</target>
+      </trans-unit>
+      <trans-unit id="4ef2e19323" resname="import.failed.email.highlight_details">
+        <source>import.failed.email.highlight_details</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="3289755954" resname="import.failed.email.note">
+        <source>import.failed.email.note</source>
+        <target>{reason, select, missing_creator {Der Import hat keine anlegende Person.} missing_hospital {Der Import ist keinem Krankenhaus zugeordnet.} missing_import_permission {Die anlegende Person darf für dieses Krankenhaus nicht mehr importieren.} missing_closure_role {Die anlegende Person darf keine Abmeldungen importieren.} type_mismatch {Der Dateityp passt nicht zum Importtyp.} missing_file_path {Die Importdatei fehlt.} invalid_file_path {Die Importdatei konnte nicht gelesen werden.} file_not_found {Die Importdatei wurde nicht gefunden.} format_unsupported {Der Aufbau der Datei wird vom Import nicht verstanden.} invalid_file {Die Datei hat die Prüfung nicht bestanden.} no_rows {Die Datei enthält keine Zeilen.} rejection_ratio_exceeded {Zu viele Zeilen wurden abgelehnt.} processing_error {Die Verarbeitung ist fehlgeschlagen.} retries_exhausted {Die Verarbeitung ist mehrfach fehlgeschlagen und wurde abgebrochen.} other {Der Import konnte nicht verarbeitet werden.}} In der Importansicht sehen Sie die Einzelheiten.</target>
+      </trans-unit>
+      <trans-unit id="c2ed1b9616" resname="import.failed.email.action">
+        <source>import.failed.email.action</source>
+        <target>Import ansehen</target>
+      </trans-unit>
+      <trans-unit id="6941783ba5" resname="admin.import_failed.email.heading">
+        <source>admin.import_failed.email.heading</source>
+        <target>Import fehlgeschlagen</target>
+      </trans-unit>
+      <trans-unit id="9a87e2bb5c" resname="admin.import_failed.email.message">
+        <source>admin.import_failed.email.message</source>
+        <target>ein Import ist fehlgeschlagen:</target>
+      </trans-unit>
+      <trans-unit id="39bae07cd8" resname="admin.import_failed.email.highlight_label">
+        <source>admin.import_failed.email.highlight_label</source>
+        <target>Import</target>
+      </trans-unit>
+      <trans-unit id="04a8f1e641" resname="admin.import_failed.email.highlight">
+        <source>admin.import_failed.email.highlight</source>
+        <target>{importName}</target>
+      </trans-unit>
+      <trans-unit id="53119b9b6a" resname="admin.import_failed.email.highlight_details">
+        <source>admin.import_failed.email.highlight_details</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="a0abf95b58" resname="admin.import_failed.email.note">
+        <source>admin.import_failed.email.note</source>
+        <target>{reason, select, missing_creator {Der Import hat keine anlegende Person.} missing_hospital {Der Import ist keinem Krankenhaus zugeordnet.} missing_import_permission {Die anlegende Person darf für dieses Krankenhaus nicht mehr importieren.} missing_closure_role {Die anlegende Person darf keine Abmeldungen importieren.} type_mismatch {Der Dateityp passt nicht zum Importtyp.} missing_file_path {Die Importdatei fehlt.} invalid_file_path {Die Importdatei konnte nicht gelesen werden.} file_not_found {Die Importdatei wurde nicht gefunden.} format_unsupported {Der Aufbau der Datei wird vom Import nicht verstanden.} invalid_file {Die Datei hat die Prüfung nicht bestanden.} no_rows {Die Datei enthält keine Zeilen.} rejection_ratio_exceeded {Zu viele Zeilen wurden abgelehnt.} processing_error {Die Verarbeitung ist fehlgeschlagen.} retries_exhausted {Die Verarbeitung ist mehrfach fehlgeschlagen und wurde abgebrochen.} other {Der Import konnte nicht verarbeitet werden.}} In der Importansicht sehen Sie die Einzelheiten.</target>
+      </trans-unit>
+      <trans-unit id="c90484de11" resname="admin.import_failed.email.action">
+        <source>admin.import_failed.email.action</source>
+        <target>Import ansehen</target>
+      </trans-unit>
+      <trans-unit id="2668bbdfb4" resname="import.batch_finished.email.heading">
+        <source>import.batch_finished.email.heading</source>
+        <target>Importe verarbeitet</target>
+      </trans-unit>
+      <trans-unit id="666b62b97c" resname="import.batch_finished.email.message">
+        <source>import.batch_finished.email.message</source>
+        <target>die erneute Verarbeitung mehrerer Importe ist abgeschlossen:</target>
+      </trans-unit>
+      <trans-unit id="f0cd2422c0" resname="import.batch_finished.email.highlight_label">
+        <source>import.batch_finished.email.highlight_label</source>
+        <target>Importe</target>
+      </trans-unit>
+      <trans-unit id="3a0c391201" resname="import.batch_finished.email.highlight">
+        <source>import.batch_finished.email.highlight</source>
+        <target>{total, plural, one {# Import} other {# Importe}}</target>
+      </trans-unit>
+      <trans-unit id="ad1b678465" resname="import.batch_finished.email.highlight_details">
+        <source>import.batch_finished.email.highlight_details</source>
+        <target>{completed, number} abgeschlossen · {partial, number} mit abgelehnten Zeilen · {failed, number} fehlgeschlagen · {superseded, number} ersetzt</target>
+      </trans-unit>
+      <trans-unit id="8c1bffe90f" resname="import.batch_finished.email.note">
+        <source>import.batch_finished.email.note</source>
+        <target>Die Daten stehen ab sofort in den Auswertungen zur Verfügung.</target>
+      </trans-unit>
+      <trans-unit id="992a098510" resname="import.batch_finished.email.action">
+        <source>import.batch_finished.email.action</source>
+        <target>Importe ansehen</target>
+      </trans-unit>
+      <trans-unit id="5f5d8a3263" resname="import.batch_failed.email.heading">
+        <source>import.batch_failed.email.heading</source>
+        <target>Importe mit Fehlern verarbeitet</target>
+      </trans-unit>
+      <trans-unit id="f645d2a3fb" resname="import.batch_failed.email.message">
+        <source>import.batch_failed.email.message</source>
+        <target>die erneute Verarbeitung mehrerer Importe ist abgeschlossen, aber nicht alle sind gelungen:</target>
+      </trans-unit>
+      <trans-unit id="fac97ba624" resname="import.batch_failed.email.highlight_label">
+        <source>import.batch_failed.email.highlight_label</source>
+        <target>Importe</target>
+      </trans-unit>
+      <trans-unit id="598e124d5b" resname="import.batch_failed.email.highlight">
+        <source>import.batch_failed.email.highlight</source>
+        <target>{total, plural, one {# Import} other {# Importe}}</target>
+      </trans-unit>
+      <trans-unit id="062bbd04f8" resname="import.batch_failed.email.highlight_details">
+        <source>import.batch_failed.email.highlight_details</source>
+        <target>{completed, number} abgeschlossen · {partial, number} mit abgelehnten Zeilen · {failed, number} fehlgeschlagen · {superseded, number} ersetzt</target>
+      </trans-unit>
+      <trans-unit id="8b9d66ef1e" resname="import.batch_failed.email.note">
+        <source>import.batch_failed.email.note</source>
+        <target>{failed, plural, one {# Import benötigt} other {# Importe benötigen}} Ihre Aufmerksamkeit. Die Importliste zeigt die Importe dieses Laufs.</target>
+      </trans-unit>
+      <trans-unit id="1e8aa64226" resname="import.batch_failed.email.action">
+        <source>import.batch_failed.email.action</source>
+        <target>Importe ansehen</target>
+      </trans-unit>
+      <trans-unit id="34affe4ddc" resname="import.bulk_deleted.email.heading">
+        <source>import.bulk_deleted.email.heading</source>
+        <target>Importe gelöscht</target>
+      </trans-unit>
+      <trans-unit id="80db183682" resname="import.bulk_deleted.email.message">
+        <source>import.bulk_deleted.email.message</source>
+        <target>das Löschen mehrerer Importe ist abgeschlossen:</target>
+      </trans-unit>
+      <trans-unit id="5979927c9c" resname="import.bulk_deleted.email.highlight_label">
+        <source>import.bulk_deleted.email.highlight_label</source>
+        <target>Gelöscht</target>
+      </trans-unit>
+      <trans-unit id="ed6d629af7" resname="import.bulk_deleted.email.highlight">
+        <source>import.bulk_deleted.email.highlight</source>
+        <target>{deleted, plural, one {# Import} other {# Importe}}</target>
+      </trans-unit>
+      <trans-unit id="fd9dc6c335" resname="import.bulk_deleted.email.highlight_details">
+        <source>import.bulk_deleted.email.highlight_details</source>
+        <target>{skipped, plural, =0 {} other {# übersprungen}}</target>
+      </trans-unit>
+      <trans-unit id="d447f8e5d9" resname="import.bulk_deleted.email.note">
+        <source>import.bulk_deleted.email.note</source>
+        <target>{skipped, plural, =0 {Die ausgewählten Importe wurden mit ihren Daten entfernt.} other {Übersprungen werden Importe, die gerade verarbeitet wurden oder nicht mehr gelöscht werden durften.}}</target>
+      </trans-unit>
+      <trans-unit id="5bfb2c4a66" resname="import.bulk_deleted.email.action">
+        <source>import.bulk_deleted.email.action</source>
+        <target>Zur Importliste</target>
+      </trans-unit>
+      <trans-unit id="4495d645f4" resname="import.bulk_delete_failed.email.heading">
+        <source>import.bulk_delete_failed.email.heading</source>
+        <target>Nicht alle Importe gelöscht</target>
+      </trans-unit>
+      <trans-unit id="6c05218f92" resname="import.bulk_delete_failed.email.message">
+        <source>import.bulk_delete_failed.email.message</source>
+        <target>beim Löschen mehrerer Importe sind Fehler aufgetreten:</target>
+      </trans-unit>
+      <trans-unit id="2b82476a9d" resname="import.bulk_delete_failed.email.highlight_label">
+        <source>import.bulk_delete_failed.email.highlight_label</source>
+        <target>Gelöscht</target>
+      </trans-unit>
+      <trans-unit id="5c4271d643" resname="import.bulk_delete_failed.email.highlight">
+        <source>import.bulk_delete_failed.email.highlight</source>
+        <target>{deleted, number} von {total, plural, one {# Import} other {# Importen}}</target>
+      </trans-unit>
+      <trans-unit id="5acb83fc48" resname="import.bulk_delete_failed.email.highlight_details">
+        <source>import.bulk_delete_failed.email.highlight_details</source>
+        <target>{failed, plural, one {# konnte} other {# konnten}} nicht gelöscht werden{skipped, plural, =0 {} other {, # übersprungen}}</target>
+      </trans-unit>
+      <trans-unit id="eaf74d3341" resname="import.bulk_delete_failed.email.note">
+        <source>import.bulk_delete_failed.email.note</source>
+        <target>Die nicht gelöschten Importe stehen weiterhin in der Importliste.</target>
+      </trans-unit>
+      <trans-unit id="a50a9d8f81" resname="import.bulk_delete_failed.email.action">
+        <source>import.bulk_delete_failed.email.action</source>
+        <target>Zur Importliste</target>
+      </trans-unit>
+      <trans-unit id="c08147288d" resname="security.account_locked.email.heading">
+        <source>security.account_locked.email.heading</source>
+        <target>Konto vorübergehend gesperrt</target>
+      </trans-unit>
+      <trans-unit id="84573a0ba5" resname="security.account_locked.email.message">
+        <source>security.account_locked.email.message</source>
+        <target>für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Zum Schutz ist die Anmeldung mit Passwort oder Anmeldelink jetzt für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt.</target>
+      </trans-unit>
+      <trans-unit id="ff99f4f2b5" resname="security.account_locked.email.note">
+        <source>security.account_locked.email.note</source>
+        <target>Wenn Sie das nicht waren, setzen Sie Ihr Passwort zurück. Das hebt die Sperre sofort auf.</target>
+      </trans-unit>
+      <trans-unit id="7221fb7c0d" resname="security.account_locked.email.action">
+        <source>security.account_locked.email.action</source>
+        <target>Passwort zurücksetzen</target>
+      </trans-unit>
+      <trans-unit id="bd3a64e369" resname="security.two_factor_reset.email.heading">
+        <source>security.two_factor_reset.email.heading</source>
+        <target>Zwei-Faktor-Authentifizierung zurückgesetzt</target>
+      </trans-unit>
+      <trans-unit id="29c1693cea" resname="security.two_factor_reset.email.message">
+        <source>security.two_factor_reset.email.message</source>
+        <target>die Zwei-Faktor-Authentifizierung Ihres Kontos wurde zurückgesetzt. Bei der Anmeldung wird kein Code aus einer Authenticator-App mehr abgefragt.</target>
+      </trans-unit>
+      <trans-unit id="e25ee1d06d" resname="security.two_factor_reset.email.note">
+        <source>security.two_factor_reset.email.note</source>
+        <target>Wenn Sie das nicht veranlasst haben, ändern Sie Ihr Passwort und wenden Sie sich an ein:e Administrator:in. In Ihren Einstellungen können Sie die Zwei-Faktor-Authentifizierung wieder einrichten.</target>
+      </trans-unit>
+      <trans-unit id="d03d817038" resname="security.two_factor_reset.email.action">
+        <source>security.two_factor_reset.email.action</source>
+        <target>Zwei-Faktor-Authentifizierung einrichten</target>
+      </trans-unit>
+      <trans-unit id="0b917c7d8b" resname="admin.login_failure_pattern.email.heading">
+        <source>admin.login_failure_pattern.email.heading</source>
+        <target>Auffällige Anmeldeversuche</target>
+      </trans-unit>
+      <trans-unit id="da70c0ea22" resname="admin.login_failure_pattern.email.message">
+        <source>admin.login_failure_pattern.email.message</source>
+        <target>die tägliche Auswertung hat einen Tag mit auffällig vielen fehlgeschlagenen Anmeldungen gefunden:</target>
+      </trans-unit>
+      <trans-unit id="e876aae2d5" resname="admin.login_failure_pattern.email.highlight_label">
+        <source>admin.login_failure_pattern.email.highlight_label</source>
+        <target>{date, date, ::yMMMd}</target>
+      </trans-unit>
+      <trans-unit id="99a437fbb2" resname="admin.login_failure_pattern.email.highlight">
+        <source>admin.login_failure_pattern.email.highlight</source>
+        <target>{failures, plural, one {# fehlgeschlagene Anmeldung} other {# fehlgeschlagene Anmeldungen}}</target>
+      </trans-unit>
+      <trans-unit id="6f87843afb" resname="admin.login_failure_pattern.email.highlight_details">
+        <source>admin.login_failure_pattern.email.highlight_details</source>
+        <target>Bis zu {maxIps} IPs je Benutzername · bis zu {maxIdentifiers} Benutzernamen je IP</target>
+      </trans-unit>
+      <trans-unit id="659ca906f4" resname="admin.login_failure_pattern.email.note">
+        <source>admin.login_failure_pattern.email.note</source>
+        <target>Unter „Anmeldesicherheit“ in der Administration sehen Sie die Einzelheiten.</target>
+      </trans-unit>
+      <trans-unit id="0764614c3d" resname="admin.login_failure_pattern.email.action">
+        <source>admin.login_failure_pattern.email.action</source>
+        <target>Anmeldesicherheit ansehen</target>
+      </trans-unit>
+      <trans-unit id="3b4c96fbf3" resname="storage.capacity_alert.email.message">
+        <source>storage.capacity_alert.email.message</source>
+        <target>{direction, select, escalated {die Speicherstufe ist gestiegen. Die aktuellen Werte:} resolved {die Speichernutzung ist wieder im normalen Bereich. Die aktuellen Werte:} other {die Speicherstufe ist gesunken. Die aktuellen Werte:}}</target>
+      </trans-unit>
+      <trans-unit id="28dae9a2b8" resname="storage.capacity_alert.email.note">
+        <source>storage.capacity_alert.email.note</source>
+        <target>{direction, select, escalated {{to, select, critical {Bitte prüfen Sie die Speichernutzung und geben Sie bald Platz frei.} exceeded {Bitte prüfen Sie die Speichernutzung und geben Sie jetzt Platz frei.} other {Unter „Speicherbelegung“ sehen Sie, was den Platz belegt.}}} other {Unter „Speicherbelegung“ sehen Sie, was den Platz belegt.}}</target>
+      </trans-unit>
+      <trans-unit id="73efeaf111" resname="storage.daily_report.email.heading">
+        <source>storage.daily_report.email.heading</source>
+        <target>Täglicher Speicherbericht</target>
+      </trans-unit>
+      <trans-unit id="dc6da0cb51" resname="storage.daily_report.email.message">
+        <source>storage.daily_report.email.message</source>
+        <target>hier ist der Stand des Speichers von heute:</target>
+      </trans-unit>
+      <trans-unit id="bb8c4a00d1" resname="storage.daily_report.email.note">
+        <source>storage.daily_report.email.note</source>
+        <target>Unter „Speicherbelegung“ sehen Sie den Verlauf und die einzelnen Kategorien.</target>
+      </trans-unit>
+      <trans-unit id="22667aa40d" resname="announcement.post.email.heading">
+        <source>announcement.post.email.heading</source>
+        <target>Neue Ankündigung</target>
+      </trans-unit>
+      <trans-unit id="c1b022c6d0" resname="announcement.post.email.message">
+        <source>announcement.post.email.message</source>
+        <target>es gibt eine neue Ankündigung im Blog:</target>
+      </trans-unit>
+      <trans-unit id="4b6ccf86b6" resname="announcement.post.email.highlight_label">
+        <source>announcement.post.email.highlight_label</source>
+        <target>Ankündigung</target>
+      </trans-unit>
+      <trans-unit id="f548144209" resname="announcement.post.email.highlight">
+        <source>announcement.post.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="2c86203c3c" resname="announcement.post.email.action">
+        <source>announcement.post.email.action</source>
+        <target>Ankündigung lesen</target>
+      </trans-unit>
+      <trans-unit id="6af9504dbd" resname="admin.media_integrity_problem.email.heading">
+        <source>admin.media_integrity_problem.email.heading</source>
+        <target>Probleme mit Mediendateien</target>
+      </trans-unit>
+      <trans-unit id="9377bb1c55" resname="admin.media_integrity_problem.email.message">
+        <source>admin.media_integrity_problem.email.message</source>
+        <target>die tägliche Prüfung der Mediendateien hat Probleme gefunden:</target>
+      </trans-unit>
+      <trans-unit id="ac7424529a" resname="admin.media_integrity_problem.email.highlight_label">
+        <source>admin.media_integrity_problem.email.highlight_label</source>
+        <target>Ergebnis der Prüfung</target>
+      </trans-unit>
+      <trans-unit id="9e362163f8" resname="admin.media_integrity_problem.email.highlight">
+        <source>admin.media_integrity_problem.email.highlight</source>
+        <target>{missing, plural, one {# fehlende Datei} other {# fehlende Dateien}} · {damaged, plural, one {# beschädigte Datei} other {# beschädigte Dateien}}</target>
+      </trans-unit>
+      <trans-unit id="d6259e9ee7" resname="admin.media_integrity_problem.email.note">
+        <source>admin.media_integrity_problem.email.note</source>
+        <target>Seiten und Beiträge, die diese Dateien verwenden, zeigen defekte Bilder oder Links. Führen Sie auf dem Server app:media:verify aus, um die betroffenen Dateien zu sehen, und stellen Sie sie aus einem Backup wieder her.</target>
+      </trans-unit>
+      <trans-unit id="02ee8f7cb9" resname="admin.media_integrity_problem.email.action">
+        <source>admin.media_integrity_problem.email.action</source>
+        <target>Mediathek öffnen</target>
+      </trans-unit>
+      <trans-unit id="16e90604ff" resname="admin.encounter_key_changed.email.heading">
+        <source>admin.encounter_key_changed.email.heading</source>
+        <target>Pseudonymschlüssel gewechselt</target>
+      </trans-unit>
+      <trans-unit id="7005a6cfc9" resname="admin.encounter_key_changed.email.message">
+        <source>admin.encounter_key_changed.email.message</source>
+        <target>{username} hat den Pseudonymschlüssel der Behandlungsdaten dieses Krankenhauses gewechselt:</target>
+      </trans-unit>
+      <trans-unit id="377ef024b4" resname="admin.encounter_key_changed.email.highlight_label">
+        <source>admin.encounter_key_changed.email.highlight_label</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="dae71e7b4b" resname="admin.encounter_key_changed.email.highlight">
+        <source>admin.encounter_key_changed.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="da88f734c3" resname="admin.encounter_key_changed.email.highlight_details">
+        <source>admin.encounter_key_changed.email.highlight_details</source>
+        <target>Schlüsselgeneration {generation}</target>
+      </trans-unit>
+      <trans-unit id="5682997028" resname="admin.encounter_key_changed.email.note">
+        <source>admin.encounter_key_changed.email.note</source>
+        <target>{option, select, delete {Die vorhandenen Behandlungsdaten werden gelöscht.} other {Die vorhandenen Behandlungsdaten wurden behalten.}}</target>
+      </trans-unit>
+      <trans-unit id="2afedf3f3f" resname="admin.encounter_key_changed.email.action">
+        <source>admin.encounter_key_changed.email.action</source>
+        <target>Schlüsselwechsel ansehen</target>
+      </trans-unit>
+      <trans-unit id="3448807d0f" resname="admin.feedback_quarantine_summary.email.heading">
+        <source>admin.feedback_quarantine_summary.email.heading</source>
+        <target>Feedback in Quarantäne</target>
+      </trans-unit>
+      <trans-unit id="095032c41e" resname="admin.feedback_quarantine_summary.email.message">
+        <source>admin.feedback_quarantine_summary.email.message</source>
+        <target>seit der letzten Zusammenfassung wurde Feedback mit Spamverdacht in die Quarantäne verschoben:</target>
+      </trans-unit>
+      <trans-unit id="b0e679403d" resname="admin.feedback_quarantine_summary.email.highlight_label">
+        <source>admin.feedback_quarantine_summary.email.highlight_label</source>
+        <target>Neu in Quarantäne</target>
+      </trans-unit>
+      <trans-unit id="1659b64e8b" resname="admin.feedback_quarantine_summary.email.highlight">
+        <source>admin.feedback_quarantine_summary.email.highlight</source>
+        <target>{count, plural, one {# Feedback} other {# Feedbacks}}</target>
+      </trans-unit>
+      <trans-unit id="ee85275c2d" resname="admin.feedback_quarantine_summary.email.highlight_details">
+        <source>admin.feedback_quarantine_summary.email.highlight_details</source>
+        <target>{total, plural, one {# Eintrag} other {# Einträge}} in der Quarantäne</target>
+      </trans-unit>
+      <trans-unit id="3a1265bca0" resname="admin.feedback_quarantine_summary.email.note">
+        <source>admin.feedback_quarantine_summary.email.note</source>
+        <target>In der Quarantäne können Sie die Einträge prüfen.</target>
+      </trans-unit>
+      <trans-unit id="5c62a90db7" resname="admin.feedback_quarantine_summary.email.action">
+        <source>admin.feedback_quarantine_summary.email.action</source>
+        <target>Quarantäne öffnen</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished01De" resname="hospital_data_removal.finished.title">
+        <source>hospital_data_removal.finished.title</source>
+        <target>{outcome, select, completed {Die Daten von {hospitalName} wurden entfernt} other {Die Löschung der Daten von {hospitalName} ist fehlgeschlagen}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished02De" resname="hospital_data_removal.finished.message">
+        <source>hospital_data_removal.finished.message</source>
+        <target>{outcome, select, completed {Alle Schritte der von Ihnen gestarteten Löschung sind abgeschlossen.} other {Ein Schritt der von Ihnen gestarteten Löschung ist fehlgeschlagen. Die Administration kann sie erneut starten.}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished03De" resname="hospital_data_removal.finished.label">
+        <source>hospital_data_removal.finished.label</source>
+        <target>Von mir gestartete Löschungen von Krankenhausdaten</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished04De" resname="hospital_data_removal.finished.email.heading">
+        <source>hospital_data_removal.finished.email.heading</source>
+        <target>{outcome, select, completed {Krankenhausdaten entfernt} other {Löschung der Krankenhausdaten fehlgeschlagen}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished05De" resname="hospital_data_removal.finished.email.message">
+        <source>hospital_data_removal.finished.email.message</source>
+        <target>{outcome, select, completed {Alle Schritte der von Ihnen gestarteten Löschung sind für dieses Krankenhaus abgeschlossen:} other {Ein Schritt der von Ihnen gestarteten Löschung ist für dieses Krankenhaus fehlgeschlagen:}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished06De" resname="hospital_data_removal.finished.email.highlight_label">
+        <source>hospital_data_removal.finished.email.highlight_label</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished07De" resname="hospital_data_removal.finished.email.highlight">
+        <source>hospital_data_removal.finished.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished08De" resname="hospital_data_removal.finished.email.action">
+        <source>hospital_data_removal.finished.email.action</source>
+        <target>Löschung anzeigen</target>
       </trans-unit>
     </body>
   </file>

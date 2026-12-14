@@ -301,9 +301,13 @@
         <source>statistics.distribution.age.under_18</source>
         <target>Children &amp; adolescents (under 18)</target>
       </trans-unit>
+      <trans-unit id="statsAgeOv65" resname="statistics.distribution.age.over_65">
+        <source>statistics.distribution.age.over_65</source>
+        <target>Seniors (65 and over)</target>
+      </trans-unit>
       <trans-unit id="statsAgeOv80" resname="statistics.distribution.age.over_80">
         <source>statistics.distribution.age.over_80</source>
-        <target>80 and older</target>
+        <target>Oldest old (80 and over)</target>
       </trans-unit>
       <trans-unit id="NyeAvsM" resname="statistics.distribution.age.unknown">
         <source>statistics.distribution.age.unknown</source>
@@ -945,8 +949,8 @@
         <source>stats.filter.period.last_12_months</source>
         <target>Last 12 months</target>
       </trans-unit>
-      <trans-unit id="statsFlt06b" resname="stats.filter.period.all_time">
-        <source>stats.filter.period.all_time</source>
+      <trans-unit id="statsFlt06b" resname="stats.filter.period.all">
+        <source>stats.filter.period.all</source>
         <target>All time</target>
       </trans-unit>
       <trans-unit id="statsFlt07" resname="stats.filter.period.year">
@@ -1513,6 +1517,10 @@
         <source>stats.overview.pretitle</source>
         <target>Statistics</target>
       </trans-unit>
+      <trans-unit id="statsOvTitleEn" resname="stats.overview.title">
+        <source>stats.overview.title</source>
+        <target>Overview</target>
+      </trans-unit>
       <trans-unit id="statsOvSbLoad01" resname="stats.overview.self_benchmark.loading">
         <source>stats.overview.self_benchmark.loading</source>
         <target>Loading key metrics…</target>
@@ -1604,186 +1612,6 @@
       <trans-unit id="statsNavAg" resname="stats.nav.overview_age_groups_to_analysis">
         <source>stats.nav.overview_age_groups_to_analysis</source>
         <target>Open age analysis</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx01" resname="stats.overview.executive.section.kpis">
-        <source>stats.overview.executive.section.kpis</source>
-        <target>Additional KPIs</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx01b" resname="stats.overview.executive.pretitle">
-        <source>stats.overview.executive.pretitle</source>
-        <target>Executive dashboard</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx02" resname="stats.overview.executive.section.key_findings">
-        <source>stats.overview.executive.section.key_findings</source>
-        <target>Key findings</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx03" resname="stats.overview.executive.section.indications">
-        <source>stats.overview.executive.section.indications</source>
-        <target>Indication overview</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx04" resname="stats.overview.executive.section.indication_mix">
-        <source>stats.overview.executive.section.indication_mix</source>
-        <target>Indication mix</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx05" resname="stats.overview.executive.section.benchmark">
-        <source>stats.overview.executive.section.benchmark</source>
-        <target>Benchmark summary</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx06" resname="stats.overview.executive.section.deviations">
-        <source>stats.overview.executive.section.deviations</source>
-        <target>Largest deviations</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx07" resname="stats.overview.executive.section.population">
-        <source>stats.overview.executive.section.population</source>
-        <target>Population &amp; patient profile</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx08" resname="stats.overview.executive.section.trends">
-        <source>stats.overview.executive.section.trends</source>
-        <target>Trends</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx09" resname="stats.overview.executive.kpi.total_cases">
-        <source>stats.overview.executive.kpi.total_cases</source>
-        <target>Total cases</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx10" resname="stats.overview.executive.kpi.cases_per_day">
-        <source>stats.overview.executive.kpi.cases_per_day</source>
-        <target>Cases per day</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx10b" resname="stats.overview.executive.kpi.current_short">
-        <source>stats.overview.executive.kpi.current_short</source>
-        <target>Period</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx10c" resname="stats.overview.executive.kpi.base_short">
-        <source>stats.overview.executive.kpi.base_short</source>
-        <target>Base</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx11" resname="stats.overview.executive.kpi.cases_per_day_hint">
-        <source>stats.overview.executive.kpi.cases_per_day_hint</source>
-        <target>Based on selected period length</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx12" resname="stats.overview.executive.kpi.median_age">
-        <source>stats.overview.executive.kpi.median_age</source>
-        <target>Median age</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx12b" resname="stats.overview.executive.kpi.age_80_plus">
-        <source>stats.overview.executive.kpi.age_80_plus</source>
-        <target>Age 80+</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx13" resname="stats.overview.executive.kpi.night_share">
-        <source>stats.overview.executive.kpi.night_share</source>
-        <target>Night shift share</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx14" resname="stats.overview.executive.kpi.weekend_share">
-        <source>stats.overview.executive.kpi.weekend_share</source>
-        <target>Weekend share</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx15" resname="stats.overview.executive.kpi.physician_rate">
-        <source>stats.overview.executive.kpi.physician_rate</source>
-        <target>Physician escort rate</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx16" resname="stats.overview.executive.kpi.median_transport">
-        <source>stats.overview.executive.kpi.median_transport</source>
-        <target>Median transport time</target>
-      </trans-unit>
-      <trans-unit id="statsOvExMeanTransport" resname="stats.overview.executive.kpi.mean_transport">
-        <source>stats.overview.executive.kpi.mean_transport</source>
-        <target>Mean transport time</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx17" resname="stats.overview.executive.kpi.data_completeness">
-        <source>stats.overview.executive.kpi.data_completeness</source>
-        <target>Data completeness score</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx18" resname="stats.overview.executive.benchmark.status.above">
-        <source>stats.overview.executive.benchmark.status.above</source>
-        <target>Above baseline</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx19" resname="stats.overview.executive.benchmark.status.within">
-        <source>stats.overview.executive.benchmark.status.within</source>
-        <target>Within baseline</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx20" resname="stats.overview.executive.benchmark.status.below">
-        <source>stats.overview.executive.benchmark.status.below</source>
-        <target>Below baseline</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx21" resname="stats.overview.executive.benchmark.insufficient">
-        <source>stats.overview.executive.benchmark.insufficient</source>
-        <target>Not enough cases for a reliable baseline comparison.</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx22" resname="stats.overview.executive.benchmark.link">
-        <source>stats.overview.executive.benchmark.link</source>
-        <target>Details in Benchmarking</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx23" resname="stats.overview.executive.benchmark.positive">
-        <source>stats.overview.executive.benchmark.positive</source>
-        <target>Top positive deviations</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx24" resname="stats.overview.executive.benchmark.negative">
-        <source>stats.overview.executive.benchmark.negative</source>
-        <target>Top negative deviations</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx25" resname="stats.overview.executive.population.gender">
-        <source>stats.overview.executive.population.gender</source>
-        <target>Sex distribution</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx26" resname="stats.overview.executive.population.urgency">
-        <source>stats.overview.executive.population.urgency</source>
-        <target>Urgency distribution</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx27" resname="stats.overview.executive.population.age">
-        <source>stats.overview.executive.population.age</source>
-        <target>Age distribution</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx28" resname="stats.overview.executive.trends.case_volume">
-        <source>stats.overview.executive.trends.case_volume</source>
-        <target>Case volume over time</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx29" resname="stats.overview.executive.trends.indications">
-        <source>stats.overview.executive.trends.indications</source>
-        <target>Major indication trends</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx30" resname="stats.overview.executive.trends.seasonal_hint">
-        <source>stats.overview.executive.trends.seasonal_hint</source>
-        <target>Longer periods may reveal seasonal patterns.</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx31" resname="stats.overview.executive.indication.trend">
-        <source>stats.overview.executive.indication.trend</source>
-        <target>Trend</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx32" resname="stats.overview.executive.indication.other">
-        <source>stats.overview.executive.indication.other</source>
-        <target>Other</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx33" resname="stats.overview.executive.indication.link">
-        <source>stats.overview.executive.indication.link</source>
-        <target>All indications</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx34" resname="stats.overview.executive.finding.volume_pop">
-        <source>stats.overview.executive.finding.volume_pop</source>
-        <target>Case volume changed by {percent} compared to the previous period.</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx35" resname="stats.overview.executive.finding.indication_pop">
-        <source>stats.overview.executive.finding.indication_pop</source>
-        <target>{indication} cases changed by {percent} compared to the previous period.</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx36" resname="stats.overview.executive.finding.link.overview">
-        <source>stats.overview.executive.finding.link.overview</source>
-        <target>View overview</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx37" resname="stats.overview.executive.finding.link.indication">
-        <source>stats.overview.executive.finding.link.indication</source>
-        <target>Open indication</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx38" resname="stats.overview.executive.finding.link.benchmarking">
-        <source>stats.overview.executive.finding.link.benchmarking</source>
-        <target>Open benchmarking</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx39" resname="stats.overview.executive.finding.link.data_quality">
-        <source>stats.overview.executive.finding.link.data_quality</source>
-        <target>View data quality</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx40" resname="stats.overview.executive.finding.empty">
-        <source>stats.overview.executive.finding.empty</source>
-        <target>No notable findings for the current selection.</target>
       </trans-unit>
       <trans-unit id="statsGa01" resname="stats.generic_analysis.preset_label">
         <source>stats.generic_analysis.preset_label</source>
@@ -2757,6 +2585,10 @@
         <source>stats.benchmark.heatmap.mode.shift</source>
         <target>Shift</target>
       </trans-unit>
+      <trans-unit id="statsBmExport01" resname="stats.benchmark.export_context">
+        <source>stats.benchmark.export_context</source>
+        <target>{primary} vs. {comparison}</target>
+      </trans-unit>
       <trans-unit id="statsBm10j" resname="stats.benchmark.case_distribution.help">
         <source>stats.benchmark.case_distribution.help</source>
         <target>Colors show the relative share difference between scopes (Δ in %), not absolute case counts. Red indicates that primary is higher, while green indicates that primary is lower than comparison.</target>
@@ -3169,6 +3001,10 @@
         <source>stats.case_flow.section.origin_distribution</source>
         <target>Case origins</target>
       </trans-unit>
+      <trans-unit id="CaseFlowOriginOther" resname="stats.case_flow.origin.other">
+        <source>stats.case_flow.origin.other</source>
+        <target>Other</target>
+      </trans-unit>
       <trans-unit id="statsPf16" resname="stats.case_flow.section.destination_tier">
         <source>stats.case_flow.section.destination_tier</source>
         <target>Destination by tier</target>
@@ -3207,7 +3043,7 @@
       </trans-unit>
       <trans-unit id="statsPf24" resname="stats.case_flow.map.legend_hint">
         <source>stats.case_flow.map.legend_hint</source>
-        <target>Gray areas indicate suppressed values due to small case counts.</target>
+        <target>Gray areas: no or fewer than {min} allocations.</target>
       </trans-unit>
       <trans-unit id="statsPf25" resname="stats.case_flow.tier.basic">
         <source>stats.case_flow.tier.basic</source>
@@ -3455,15 +3291,15 @@
       </trans-unit>
       <trans-unit id="statsCda41" resname="stats.closed_department.urgency.sk1">
         <source>stats.closed_department.urgency.sk1</source>
-        <target>SK1</target>
+        <target>Emergency care (SK1)</target>
       </trans-unit>
       <trans-unit id="statsCda42" resname="stats.closed_department.urgency.sk2">
         <source>stats.closed_department.urgency.sk2</source>
-        <target>SK2</target>
+        <target>Inpatient care (SK2)</target>
       </trans-unit>
       <trans-unit id="statsCda43" resname="stats.closed_department.urgency.sk3">
         <source>stats.closed_department.urgency.sk3</source>
-        <target>SK3</target>
+        <target>Outpatient care (SK3)</target>
       </trans-unit>
       <trans-unit id="statsCda44" resname="stats.closed_department.label.unknown">
         <source>stats.closed_department.label.unknown</source>
@@ -3484,6 +3320,50 @@
       <trans-unit id="statsEv04" resname="stats.data_quality.level.high">
         <source>stats.data_quality.level.high</source>
         <target>High</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh0" resname="stats.data_quality.freshness.label">
+        <source>stats.data_quality.freshness.label</source>
+        <target>Data up to date</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh1" resname="stats.data_quality.freshness.summary_ok">
+        <source>stats.data_quality.freshness.summary_ok</source>
+        <target>All {total, plural, one {# hospital} other {# hospitals}} with data in the period {total, plural, one {has} other {have}} data up to {day}.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh2" resname="stats.data_quality.freshness.summary_stale">
+        <source>stats.data_quality.freshness.summary_stale</source>
+        <target>{stale, plural, one {# of {total} hospitals with data in the period has} other {# of {total} hospitals with data in the period have}} no data up to {day}. Figures for the end of the period may be too low.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh3" resname="stats.data_quality.drawer.freshness_title">
+        <source>stats.data_quality.drawer.freshness_title</source>
+        <target>Data up to date</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh4" resname="stats.data_quality.freshness.help_finished">
+        <source>stats.data_quality.freshness.help_finished</source>
+        <target>Hospitals with data in the period whose data stop before its last day, {day}. Their uploads for the end of the period are missing so far.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh5" resname="stats.data_quality.freshness.help_running">
+        <source>stats.data_quality.freshness.help_running</source>
+        <target>The period reaches today. Hospitals often upload the previous month in the first days of the next one, so it may still be missing. Listed are hospitals with data in the period whose data stop before the end of the month before last, {day}.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh6" resname="stats.data_quality.freshness.data_until">
+        <source>stats.data_quality.freshness.data_until</source>
+        <target>data up to {day}</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR0En" resname="stats.data_quality.freshness.summary_rhythm_ok">
+        <source>stats.data_quality.freshness.summary_rhythm_ok</source>
+        <target>All {total, plural, one {# hospital} other {# hospitals}} with data in the period {total, plural, one {has} other {have}} data up to the end of the month, quarter or year before last of {total, plural, one {its} other {their}} import rhythm.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR1En" resname="stats.data_quality.freshness.summary_rhythm_stale">
+        <source>stats.data_quality.freshness.summary_rhythm_stale</source>
+        <target>{stale, plural, one {# of {total} hospitals with data in the period has} other {# of {total} hospitals with data in the period have}} no data up to the end of the month, quarter or year before last of their import rhythm. Figures for the end of the period may be too low.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR2En" resname="stats.data_quality.freshness.help_running_rhythm">
+        <source>stats.data_quality.freshness.help_running_rhythm</source>
+        <target>The period reaches today. Hospitals import a month, quarter or year after it has ended, depending on their import rhythm, so the last one may still be missing. Listed are hospitals with data in the period whose data stop before the end of the one before last: monthly {monthly}, quarterly {quarterly}, yearly {yearly}. Without a chosen rhythm, monthly applies.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR3En" resname="stats.data_quality.freshness.rhythm">
+        <source>stats.data_quality.freshness.rhythm</source>
+        <target>{rhythm, select, quarterly {quarterly} yearly {yearly} other {monthly}}</target>
       </trans-unit>
       <trans-unit id="statsEv05" resname="stats.data_quality.drawer.title">
         <source>stats.data_quality.drawer.title</source>
@@ -3604,6 +3484,10 @@
       <trans-unit id="statsEv34" resname="stats.data_quality.explanation.low_allocation_volume">
         <source>stats.data_quality.explanation.low_allocation_volume</source>
         <target>Deployment statistics are limited interpretable because many hospitals have too few cases ({share}% with ≥ {threshold}).</target>
+      </trans-unit>
+      <trans-unit id="statsDqLowVolNoShareEN" resname="stats.data_quality.explanation.low_allocation_volume_without_share">
+        <source>stats.data_quality.explanation.low_allocation_volume_without_share</source>
+        <target>Deployment statistics are limited interpretable because many hospitals have too few cases.</target>
       </trans-unit>
       <trans-unit id="statsEv35" resname="stats.data_quality.drawer.representativeness_title">
         <source>stats.data_quality.drawer.representativeness_title</source>
@@ -4415,15 +4299,15 @@
       </trans-unit>
       <trans-unit id="statsAex44" resname="stats.analysis_explorer.validation.unsupported_dimension">
         <source>stats.analysis_explorer.validation.unsupported_dimension</source>
-        <target>Unsupported dimension "{dimension}".</target>
+        <target>This breakdown is not available for this analysis.</target>
       </trans-unit>
       <trans-unit id="statsAex45" resname="stats.analysis_explorer.validation.unsupported_metric">
         <source>stats.analysis_explorer.validation.unsupported_metric</source>
-        <target>Unsupported metric "{metric}".</target>
+        <target>This metric is not available for this analysis.</target>
       </trans-unit>
       <trans-unit id="statsAex46" resname="stats.analysis_explorer.validation.unsupported_chart">
         <source>stats.analysis_explorer.validation.unsupported_chart</source>
-        <target>Unsupported chart type "{chart}".</target>
+        <target>This chart type is not available for this analysis.</target>
       </trans-unit>
       <trans-unit id="statsAex47" resname="stats.analysis_explorer.validation.unsupported_grain">
         <source>stats.analysis_explorer.validation.unsupported_grain</source>
@@ -4800,6 +4684,10 @@
       <trans-unit id="statsAex96" resname="stats.analysis_explorer.description.breakdown_total">
         <source>stats.analysis_explorer.description.breakdown_total</source>
         <target>Allocation counts grouped by {dimension}.</target>
+      </trans-unit>
+      <trans-unit id="statsAex167" resname="stats.analysis_explorer.description.hospitals_breakdown_total">
+        <source>stats.analysis_explorer.description.hospitals_breakdown_total</source>
+        <target>Hospitals grouped by {dimension}.</target>
       </trans-unit>
       <trans-unit id="statsAex97" resname="stats.analysis_explorer.dimension.age_group">
         <source>stats.analysis_explorer.dimension.age_group</source>
@@ -5877,6 +5765,10 @@
         <source>stats.reports.transport_time_profile.chart.axis</source>
         <target>Transport time</target>
       </trans-unit>
+      <trans-unit id="statsTtp62" resname="stats.reports.transport_time_profile.chart.no_cases">
+        <source>stats.reports.transport_time_profile.chart.no_cases</source>
+        <target>No cases</target>
+      </trans-unit>
       <trans-unit id="statsTtp14" resname="stats.reports.transport_time_profile.print">
         <source>stats.reports.transport_time_profile.print</source>
         <target>Print</target>
@@ -6249,6 +6141,10 @@
         <source>stats.isochrone_origin_map.share</source>
         <target>Share</target>
       </trans-unit>
+      <trans-unit id="statsIsoMap12" resname="stats.isochrone_origin_map.few_cases">
+        <source>stats.isochrone_origin_map.few_cases</source>
+        <target>no or fewer than {min} allocations</target>
+      </trans-unit>
       <trans-unit id="statsIsoMap06" resname="stats.isochrone_origin_map.legend.fewer">
         <source>stats.isochrone_origin_map.legend.fewer</source>
         <target>Fewer allocations</target>
@@ -6372,6 +6268,10 @@
       <trans-unit id="GeoFlow28" resname="stats.case_flow.map.omitted_inside">
         <source>stats.case_flow.map.omitted_inside</source>
         <target>{count, plural, one {# further hospital in the district is hidden (n &lt; 10 or missing coordinates).} other {# further hospitals in the district are hidden (n &lt; 10 or missing coordinates).}}</target>
+      </trans-unit>
+      <trans-unit id="GeoFlow39" resname="stats.case_flow.map.pin.figures_own_only">
+        <source>stats.case_flow.map.pin.figures_own_only</source>
+        <target>Case numbers of single hospitals are shown only for the hospitals you have the statistics permission for.</target>
       </trans-unit>
       <trans-unit id="GeoFlow29" resname="stats.case_flow.section.hospital_flow">
         <source>stats.case_flow.section.hospital_flow</source>
@@ -6745,10 +6645,6 @@
         <source>stats.insights.compare.submit</source>
         <target>Compare</target>
       </trans-unit>
-      <trans-unit id="StatsInsCmp09" resname="stats.insights.compare.error.missing_selection">
-        <source>stats.insights.compare.error.missing_selection</source>
-        <target>Please select two Insight objects to compare.</target>
-      </trans-unit>
       <trans-unit id="StatsInsCmp10" resname="stats.insights.compare.error.same_subject">
         <source>stats.insights.compare.error.same_subject</source>
         <target>Please select two different objects or change scope or period for B.</target>
@@ -6981,10 +6877,6 @@
         <source>stats.analysis_explorer.assistant.invalid</source>
         <target>This combination is not available.</target>
       </trans-unit>
-      <trans-unit id="statsAexAs23" resname="stats.analysis_explorer.assistant.invalid_config">
-        <source>stats.analysis_explorer.assistant.invalid_config</source>
-        <target>This combination cannot be opened. The explorer shows the standard analysis instead.</target>
-      </trans-unit>
       <trans-unit id="statsAexAs24" resname="stats.analysis_explorer.assistant.goal.time_series.title">
         <source>stats.analysis_explorer.assistant.goal.time_series.title</source>
         <target>Development over time</target>
@@ -7167,10 +7059,14 @@
       <trans-unit id="statsClosure23" resname="stats.closure.interval.end"><source>stats.closure.interval.end</source><target>End</target></trans-unit>
       <trans-unit id="statsClosure24" resname="stats.closure.interval.group_id"><source>stats.closure.interval.group_id</source><target>IVENA group ID</target></trans-unit>
       <trans-unit id="statsClosure25" resname="stats.closure.interval.back"><source>stats.closure.interval.back</source><target>Back to analytics</target></trans-unit>
-      <trans-unit id="statsClosure26" resname="stats.closure.care_level.emergency"><source>stats.closure.care_level.emergency</source><target>SK1</target></trans-unit>
-      <trans-unit id="statsClosure27" resname="stats.closure.care_level.inpatient"><source>stats.closure.care_level.inpatient</source><target>SK2</target></trans-unit>
-      <trans-unit id="statsClosure28" resname="stats.closure.care_level.outpatient"><source>stats.closure.care_level.outpatient</source><target>SK3</target></trans-unit>
+      <trans-unit id="statsClosure26" resname="stats.closure.care_level.emergency"><source>stats.closure.care_level.emergency</source><target>Emergency care (SK1)</target></trans-unit>
+      <trans-unit id="statsClosure27" resname="stats.closure.care_level.inpatient"><source>stats.closure.care_level.inpatient</source><target>Inpatient care (SK2)</target></trans-unit>
+      <trans-unit id="statsClosure28" resname="stats.closure.care_level.outpatient"><source>stats.closure.care_level.outpatient</source><target>Outpatient care (SK3)</target></trans-unit>
       <trans-unit id="statsClosure29" resname="stats.closure.care_level.other"><source>stats.closure.care_level.other</source><target>Other</target></trans-unit>
+      <trans-unit id="statsClosureCareLevelShortEmergencyEn" resname="stats.closure.care_level_short.emergency"><source>stats.closure.care_level_short.emergency</source><target>SK1</target></trans-unit>
+      <trans-unit id="statsClosureCareLevelShortInpatientEn" resname="stats.closure.care_level_short.inpatient"><source>stats.closure.care_level_short.inpatient</source><target>SK2</target></trans-unit>
+      <trans-unit id="statsClosureCareLevelShortOutpatientEn" resname="stats.closure.care_level_short.outpatient"><source>stats.closure.care_level_short.outpatient</source><target>SK3</target></trans-unit>
+      <trans-unit id="statsClosureCareLevelShortOtherEn" resname="stats.closure.care_level_short.other"><source>stats.closure.care_level_short.other</source><target>Other</target></trans-unit>
       <trans-unit id="statsClosure30" resname="stats.closure.reason.emergency_department_overload"><source>stats.closure.reason.emergency_department_overload</source><target>Emergency department overload</target></trans-unit>
       <trans-unit id="statsClosure31" resname="stats.closure.reason.no_bed_capacity"><source>stats.closure.reason.no_bed_capacity</source><target>No bed capacity</target></trans-unit>
       <trans-unit id="statsClosure32" resname="stats.closure.reason.technical_fault"><source>stats.closure.reason.technical_fault</source><target>Technical fault</target></trans-unit>
@@ -7188,7 +7084,9 @@
       <trans-unit id="statsClosure42" resname="stats.closure.coverage.estimated"><source>stats.closure.coverage.estimated</source><target>Observation time is estimated.</target></trans-unit>
       <trans-unit id="statsClosure43" resname="stats.closure.coverage.description"><source>stats.closure.coverage.description</source><target>{observed} observed; {unobserved} not observed in the selected calendar window. Based on the earliest start and latest end of each import.</target></trans-unit>
       <trans-unit id="statsClosure44" resname="stats.closure.heatmap.title"><source>stats.closure.heatmap.title</source><target>Closure duration by weekday and time of day</target></trans-unit>
-      <trans-unit id="statsClosure45" resname="stats.closure.heatmap.help"><source>stats.closure.heatmap.help</source><target>Colour: actual closure duration in the respective cell.</target></trans-unit>
+      <trans-unit id="statsClosure45" resname="stats.closure.heatmap.help"><source>stats.closure.heatmap.help</source><target>Colour: closure duration of the cell compared with the other cells (quintiles). Lighter means less, darker more.</target></trans-unit>
+      <trans-unit id="statsClosure45l" resname="stats.closure.heatmap.legend.less"><source>stats.closure.heatmap.legend.less</source><target>less</target></trans-unit>
+      <trans-unit id="statsClosure45m" resname="stats.closure.heatmap.legend.more"><source>stats.closure.heatmap.legend.more</source><target>more</target></trans-unit>
       <trans-unit id="statsClosure46" resname="stats.closure.heatmap.weekday.1"><source>stats.closure.heatmap.weekday.1</source><target>Mon</target></trans-unit>
       <trans-unit id="statsClosure47" resname="stats.closure.heatmap.weekday.2"><source>stats.closure.heatmap.weekday.2</source><target>Tue</target></trans-unit>
       <trans-unit id="statsClosure48" resname="stats.closure.heatmap.weekday.3"><source>stats.closure.heatmap.weekday.3</source><target>Wed</target></trans-unit>
@@ -7288,6 +7186,9 @@
       <trans-unit id="statsClosureTimeline10" resname="stats.closure.timeline.breadcrumb.week"><source>stats.closure.timeline.breadcrumb.week</source><target>Weeks</target></trans-unit>
       <trans-unit id="statsClosureTimeline11" resname="stats.closure.timeline.breadcrumb.day"><source>stats.closure.timeline.breadcrumb.day</source><target>Days</target></trans-unit>
       <trans-unit id="statsClosureTimeline12" resname="stats.closure.timeline.breadcrumb.events"><source>stats.closure.timeline.breadcrumb.events</source><target>Events</target></trans-unit>
+      <trans-unit id="statsHospitalPopulationTabsLabel" resname="stats.hospital_population.tabs.label"><source>stats.hospital_population.tabs.label</source><target>Hospital population sections</target></trans-unit>
+      <trans-unit id="statsCaseFlowSegmentTabsLabel" resname="stats.case_flow.segment.tabs.label"><source>stats.case_flow.segment.tabs.label</source><target>Segment profile views</target></trans-unit>
+      <trans-unit id="statsAnalysisExplorerLibraryTabsLabel" resname="stats.analysis_explorer.library.tabs.label"><source>stats.analysis_explorer.library.tabs.label</source><target>Analysis library views</target></trans-unit>
       <trans-unit id="statsClosureTabs01" resname="stats.closure.tabs.label"><source>stats.closure.tabs.label</source><target>Closure analytics sections</target></trans-unit>
       <trans-unit id="statsClosureTabs02" resname="stats.closure.tabs.overview"><source>stats.closure.tabs.overview</source><target>Overview</target></trans-unit>
       <trans-unit id="statsClosureTabsProfilesEn" resname="stats.closure.tabs.profiles"><source>stats.closure.tabs.profiles</source><target>Constellations</target></trans-unit>
@@ -7369,7 +7270,7 @@
       <trans-unit id="statsClosureDuration42" resname="stats.closure.duration_load.column_mean"><source>stats.closure.duration_load.column_mean</source><target>Average</target></trans-unit>
       <trans-unit id="statsClosureDuration43" resname="stats.closure.duration_load.column_maximum"><source>stats.closure.duration_load.column_maximum</source><target>Maximum</target></trans-unit>
       <trans-unit id="statsClosureDuration45" resname="stats.closure.duration_load.group_label"><source>stats.closure.duration_load.group_label</source><target>{name} ({count})</target></trans-unit>
-      <trans-unit id="statsClosureDuration46" resname="stats.closure.duration_load.axis_minutes"><source>stats.closure.duration_load.axis_minutes</source><target>Minutes</target></trans-unit>
+      <trans-unit id="statsClosureDuration46" resname="stats.closure.duration_load.axis_duration"><source>stats.closure.duration_load.axis_duration</source><target>Duration</target></trans-unit>
       <trans-unit id="statsClosureDuration47" resname="stats.closure.duration_load.tooltip_q1"><source>stats.closure.duration_load.tooltip_q1</source><target>First quartile</target></trans-unit>
       <trans-unit id="statsClosureDuration48" resname="stats.closure.duration_load.tooltip_q3"><source>stats.closure.duration_load.tooltip_q3</source><target>Third quartile</target></trans-unit>
       <trans-unit id="statsClosureDuration49" resname="stats.closure.duration_load.tooltip_min"><source>stats.closure.duration_load.tooltip_min</source><target>Minimum</target></trans-unit>
@@ -7389,7 +7290,7 @@
       <trans-unit id="statsClosureVolume09" resname="stats.closure.volume.deviation"><source>stats.closure.volume.deviation</source><target>Deviation</target></trans-unit>
       <trans-unit id="statsClosureVolume10" resname="stats.closure.volume.relative_unavailable"><source>stats.closure.volume.relative_unavailable</source><target>Relative deviation not computable</target></trans-unit>
       <trans-unit id="statsClosureVolume11" resname="stats.closure.volume.share"><source>stats.closure.volume.share</source><target>Share of expected hospital volume</target></trans-unit>
-      <trans-unit id="statsClosureVolume12" resname="stats.closure.volume.share_hint"><source>stats.closure.volume.share_hint</source><target>Expected hospital volume in the period: {hospital}</target></trans-unit>
+      <trans-unit id="statsClosureVolume12" resname="stats.closure.volume.share_hint"><source>stats.closure.volume.share_hint</source><target>Expected hospital volume while closure data exists: {hospital}</target></trans-unit>
       <trans-unit id="statsClosureVolume13" resname="stats.closure.volume.share_unavailable"><source>stats.closure.volume.share_unavailable</source><target>Share not computable</target></trans-unit>
       <trans-unit id="statsClosureVolumeLoading" resname="stats.closure.volume.loading"><source>stats.closure.volume.loading</source><target>Loading volume figures…</target></trans-unit>
       <trans-unit id="statsClosureVolume14" resname="stats.closure.volume.partial"><source>stats.closure.volume.partial</source><target>Part of the time has an insufficient reference or no observation and is left out of the total.</target></trans-unit>
@@ -7434,7 +7335,7 @@
       <trans-unit id="statsClosureProfileCourseEndAxisEn" resname="stats.closure.profile.course.end_axis"><source>stats.closure.profile.course.end_axis</source><target>Hours relative to the end</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseLegendEn" resname="stats.closure.profile.course.legend"><source>stats.closure.profile.course.legend</source><target>Blue background: hours in which the events were closed. The dashed line marks the start or the end.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseHelpPointEn" resname="stats.closure.profile.course.help.point"><source>stats.closure.profile.course.help.point</source><target>Each point is one hour relative to the start or the end, for example −2 h = two hours before.</target></trans-unit>
-      <trans-unit id="statsClosureProfileCourseHelpMedianEn" resname="stats.closure.profile.course.help.median"><source>stats.closure.profile.course.help.median</source><target>Observed and expected are medians across the contributing events, in assignments per hour. Expected is the usual value for the same weekdays and times. Mean is the average of the observed values.</target></trans-unit>
+      <trans-unit id="statsClosureProfileCourseHelpMedianEn" resname="stats.closure.profile.course.help.median"><source>stats.closure.profile.course.help.median</source><target>Observed and expected are means across the contributing events, in assignments per hour; every event counts the same. Expected is the usual value for the same weekdays and times.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseHelpBandEn" resname="stats.closure.profile.course.help.band"><source>stats.closure.profile.course.help.band</source><target>Short closures may already end within the hours shown. The tooltip shows the share of events that were closed in that hour.</target></trans-unit>
       <trans-unit id="statsClosureVolumeClosureBandEn" resname="stats.closure.volume.closure_band"><source>stats.closure.volume.closure_band</source><target>Closure period (this event)</target></trans-unit>
       <trans-unit id="statsClosureVolumeOtherClosureEn" resname="stats.closure.volume.other_closure"><source>stats.closure.volume.other_closure</source><target>Other closure</target></trans-unit>
@@ -7445,7 +7346,7 @@
       <trans-unit id="statsClosureVolumeBarSeriesLeadEn" resname="stats.closure.volume.bar_series.lead"><source>stats.closure.volume.bar_series.lead</source><target>Absolute counts per interval; shock room and cath lab may overlap and are not summed.</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownTitleEn" resname="stats.closure.volume.phase_breakdown.title"><source>stats.closure.volume.phase_breakdown.title</source><target>Breakdown by phase</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownLeadEn" resname="stats.closure.volume.phase_breakdown.lead"><source>stats.closure.volume.phase_breakdown.lead</source><target>Observed assignment counts in the same ±6 hour windows as the course table. Phases differ in length.</target></trans-unit>
-      <trans-unit id="statsClosureVolumePhaseBreakdownProfileLeadEn" resname="stats.closure.volume.phase_breakdown.profile_lead"><source>stats.closure.volume.phase_breakdown.profile_lead</source><target>Totals sum events and may count the same assignment more than once; the per-event average is shown separately.</target></trans-unit>
+      <trans-unit id="statsClosureVolumePhaseBreakdownProfileLeadEn" resname="stats.closure.volume.phase_breakdown.profile_lead"><source>stats.closure.volume.phase_breakdown.profile_lead</source><target>Counts assignments to the department or speciality of the profile; for constellations, to the affected specialities, as in “Speciality (chart logic)” on the event page. Totals sum events and may count the same assignment more than once; the per-event average is shown separately.</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownEvaluableEn" resname="stats.closure.volume.phase_breakdown.evaluable_events"><source>stats.closure.volume.phase_breakdown.evaluable_events</source><target>{count} evaluable events</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownMeanEn" resname="stats.closure.volume.phase_breakdown.mean_per_event"><source>stats.closure.volume.phase_breakdown.mean_per_event</source><target>Avg. {value} per event</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownCategoryEn" resname="stats.closure.volume.phase_breakdown.category"><source>stats.closure.volume.phase_breakdown.category</source><target>Category</target></trans-unit>
@@ -7464,9 +7365,9 @@
       <trans-unit id="statsClosureVolumeDeviationRelAriaEn" resname="stats.closure.volume.deviation.relative.aria"><source>stats.closure.volume.deviation.relative.aria</source><target>{delta} relative deviation</target></trans-unit>
       <trans-unit id="statsClosureVolume31" resname="stats.closure.volume.column.quality"><source>stats.closure.volume.column.quality</source><target>Quality</target></trans-unit>
       <trans-unit id="statsClosureVolume32" resname="stats.closure.volume.stratum.all"><source>stats.closure.volume.stratum.all</source><target>All</target></trans-unit>
-      <trans-unit id="statsClosureVolume33" resname="stats.closure.volume.stratum.sk1"><source>stats.closure.volume.stratum.sk1</source><target>SK 1</target></trans-unit>
-      <trans-unit id="statsClosureVolume34" resname="stats.closure.volume.stratum.sk2"><source>stats.closure.volume.stratum.sk2</source><target>SK 2</target></trans-unit>
-      <trans-unit id="statsClosureVolume35" resname="stats.closure.volume.stratum.sk3"><source>stats.closure.volume.stratum.sk3</source><target>SK 3</target></trans-unit>
+      <trans-unit id="statsClosureVolume33" resname="stats.closure.volume.stratum.sk1"><source>stats.closure.volume.stratum.sk1</source><target>Emergency care (SK1)</target></trans-unit>
+      <trans-unit id="statsClosureVolume34" resname="stats.closure.volume.stratum.sk2"><source>stats.closure.volume.stratum.sk2</source><target>Inpatient care (SK2)</target></trans-unit>
+      <trans-unit id="statsClosureVolume35" resname="stats.closure.volume.stratum.sk3"><source>stats.closure.volume.stratum.sk3</source><target>Outpatient care (SK3)</target></trans-unit>
       <trans-unit id="statsClosureVolume36" resname="stats.closure.volume.stratum.resus"><source>stats.closure.volume.stratum.resus</source><target>Shock room</target></trans-unit>
       <trans-unit id="statsClosureVolume37" resname="stats.closure.volume.stratum.cathlab"><source>stats.closure.volume.stratum.cathlab</source><target>Cardiac catheter</target></trans-unit>
       <trans-unit id="statsClosureVolume40" resname="stats.closure.volume.window.pre_1"><source>stats.closure.volume.window.pre_1</source><target>1 hour before</target></trans-unit>
@@ -7541,7 +7442,7 @@
       <trans-unit id="statsClosureProfile33" resname="stats.closure.profile.course.combined"><source>stats.closure.profile.course.combined</source><target>Combined</target></trans-unit>
       <trans-unit id="statsClosureProfile34" resname="stats.closure.profile.course.suppressed"><source>stats.closure.profile.course.suppressed</source><target>Below four contributing events there is no average line, only the count.</target></trans-unit>
       <trans-unit id="statsClosureProfile65" resname="stats.closure.profile.course.empty.title"><source>stats.closure.profile.course.empty.title</source><target>No typical course yet</target></trans-unit>
-      <trans-unit id="statsClosureProfile66" resname="stats.closure.profile.course.empty.description"><source>stats.closure.profile.course.empty.description</source><target>Expected rates need enough assignments in the eight weeks before each event start, regardless of how many events fall in the period overall. Without that reference history, no course is shown. Import older closure data, widen the period, choose another care level above, or loosen the filters.</target></trans-unit>
+      <trans-unit id="statsClosureProfile66" resname="stats.closure.profile.course.empty.description"><source>stats.closure.profile.course.empty.description</source><target>Expected rates need enough assignments in the four weeks before the start and the four weeks after the end of each event, regardless of how many events fall in the period overall. Without that reference, no course is shown. Import more assignment data, widen the period, choose another care level above, or loosen the filters.</target></trans-unit>
       <trans-unit id="statsClosureProfile67" resname="stats.closure.profile.course.empty.filters"><source>stats.closure.profile.course.empty.filters</source><target>Adjust filters</target></trans-unit>
       <trans-unit id="statsClosureProfile35" resname="stats.closure.profile.course.quality"><source>stats.closure.profile.course.quality</source><target>Share of reliable hours</target></trans-unit>
       <trans-unit id="statsClosureProfile36" resname="stats.closure.profile.course.bounds"><source>stats.closure.profile.course.bounds</source><target>The outer event bounds are not a continuous closure of every member.</target></trans-unit>
@@ -7549,15 +7450,16 @@
       <trans-unit id="statsClosureProfile38" resname="stats.closure.profile.course.influenced"><source>stats.closure.profile.course.influenced</source><target>Influenced</target></trans-unit>
       <trans-unit id="statsClosureProfile39" resname="stats.closure.profile.course.boundary"><source>stats.closure.profile.course.boundary</source><target>Member</target></trans-unit>
       <trans-unit id="statsClosureProfile40" resname="stats.closure.profile.course.contributing"><source>stats.closure.profile.course.contributing</source><target>Contributing events</target></trans-unit>
-      <trans-unit id="statsClosureProfileCourseRateAxisEn" resname="stats.closure.profile.course.rate_axis"><source>stats.closure.profile.course.rate_axis</source><target>Assignments per hour (median)</target></trans-unit>
+      <trans-unit id="statsClosureProfileCourseRateAxisEn" resname="stats.closure.profile.course.rate_axis"><source>stats.closure.profile.course.rate_axis</source><target>Assignments per hour (mean)</target></trans-unit>
       <trans-unit id="statsClosureVolumeBarSeriesAxisEn" resname="stats.closure.volume.bar_series.axis"><source>stats.closure.volume.bar_series.axis</source><target>Absolute counts (optional)</target></trans-unit>
-      <trans-unit id="statsClosureProfile41" resname="stats.closure.profile.course.observed_rate"><source>stats.closure.profile.course.observed_rate</source><target>Observed (median)</target></trans-unit>
-      <trans-unit id="statsClosureProfile42" resname="stats.closure.profile.course.expected_rate"><source>stats.closure.profile.course.expected_rate</source><target>Expected (median)</target></trans-unit>
+      <trans-unit id="statsClosureProfile41" resname="stats.closure.profile.course.observed_rate"><source>stats.closure.profile.course.observed_rate</source><target>Observed (mean)</target></trans-unit>
+      <trans-unit id="statsClosureProfile42" resname="stats.closure.profile.course.expected_rate"><source>stats.closure.profile.course.expected_rate</source><target>Expected (mean)</target></trans-unit>
       <trans-unit id="statsClosureProfile43" resname="stats.closure.profile.phase"><source>stats.closure.profile.phase</source><target>Whole closure</target></trans-unit>
       <trans-unit id="statsClosureProfile44" resname="stats.closure.profile.phase.rate"><source>stats.closure.profile.phase.rate</source><target>Assignments per hour (average, events weighted equally)</target></trans-unit>
       <trans-unit id="statsClosureProfile45" resname="stats.closure.profile.phase.volume"><source>stats.closure.profile.phase.volume</source><target>Total volume</target></trans-unit>
       <trans-unit id="statsClosureProfile46" resname="stats.closure.profile.phase.deviation"><source>stats.closure.profile.phase.deviation</source><target>Deviation from the reference</target></trans-unit>
       <trans-unit id="statsClosureProfile47" resname="stats.closure.profile.phase.reused"><source>stats.closure.profile.phase.reused</source><target>The same hours enter the average of more than one event. The total volume counts each population hour once.</target></trans-unit>
+      <trans-unit id="statsClosureProfilePhaseOppositeSignsEn" resname="stats.closure.profile.phase.opposite_signs"><source>stats.closure.profile.phase.opposite_signs</source><target>The two deviations can have opposite signs: in the average every event counts the same, in the total volume long closures count more.</target></trans-unit>
       <trans-unit id="statsClosureProfile48" resname="stats.closure.profile.heatmap"><source>stats.closure.profile.heatmap</source><target>Weekday and time of the start</target></trans-unit>
       <trans-unit id="statsClosureProfile49" resname="stats.closure.profile.event_group"><source>stats.closure.profile.event_group</source><target>Constellation</target></trans-unit>
       <trans-unit id="statsClosureProfile50" resname="stats.closure.profile.event_speciality"><source>stats.closure.profile.event_speciality</source><target>Speciality profiles</target></trans-unit>
@@ -7855,6 +7757,198 @@
       <trans-unit id="statsAeRefEdit3EN" resname="stats.analysis_explorer.edit.section.reference_comparison">
         <source>stats.analysis_explorer.edit.section.reference_comparison</source>
         <target>Compare with the other hospitals in the scope</target>
+      </trans-unit>
+      <trans-unit id="statsCmpWhTitle01" resname="stats.comparison_withheld.title">
+        <source>stats.comparison_withheld.title</source>
+        <target>Not enough hospitals for this selection</target>
+      </trans-unit>
+      <trans-unit id="statsCmpWhText01" resname="stats.comparison_withheld.text">
+        <source>stats.comparison_withheld.text</source>
+        <target>Too few hospitals contribute to this selection to show figures. Widen the period or the filters.</target>
+      </trans-unit>
+      <trans-unit id="statsCmpWhWiden01" resname="stats.comparison_withheld.widen">
+        <source>stats.comparison_withheld.widen</source>
+        <target>Widen selection</target>
+      </trans-unit>
+      <trans-unit id="statsCmpWhFilter01" resname="stats.comparison_withheld.filters">
+        <source>stats.comparison_withheld.filters</source>
+        <target>Adjust filters</target>
+      </trans-unit>
+      <trans-unit id="statsCmpWhExport01" resname="stats.comparison_withheld.export_notice">
+        <source>stats.comparison_withheld.export_notice</source>
+        <target>Result withheld: too few hospitals contribute to this selection.</target>
+      </trans-unit>
+      <trans-unit id="statsCellSup01" resname="stats.cell_suppression.cases">
+        <source>stats.cell_suppression.cases</source>
+        <target>&lt; {min_cases}</target>
+      </trans-unit>
+      <trans-unit id="statsCellSup02" resname="stats.cell_suppression.hospitals">
+        <source>stats.cell_suppression.hospitals</source>
+        <target>&lt; {min_hospitals} hospitals</target>
+      </trans-unit>
+      <trans-unit id="statsCellSup03" resname="stats.cell_suppression.complementary">
+        <source>stats.cell_suppression.complementary</source>
+        <target>hidden</target>
+      </trans-unit>
+      <trans-unit id="statsCellSup04" resname="stats.cell_suppression.note">
+        <source>stats.cell_suppression.note</source>
+        <target>To protect individual hospitals, values from fewer than {min_cases} cases or fewer than {min_hospitals} hospitals are not shown. Where a single value could be worked out from the total, a second value is hidden as well.</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline1" resname="stats.analysis_explorer.dimension_inline.time">
+        <source>stats.analysis_explorer.dimension_inline.time</source>
+        <target>time</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline2" resname="stats.analysis_explorer.dimension_inline.gender">
+        <source>stats.analysis_explorer.dimension_inline.gender</source>
+        <target>gender</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline3" resname="stats.analysis_explorer.dimension_inline.urgency">
+        <source>stats.analysis_explorer.dimension_inline.urgency</source>
+        <target>urgency</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline4" resname="stats.analysis_explorer.dimension_inline.age_group">
+        <source>stats.analysis_explorer.dimension_inline.age_group</source>
+        <target>age group</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline5" resname="stats.analysis_explorer.dimension_inline.department">
+        <source>stats.analysis_explorer.dimension_inline.department</source>
+        <target>department</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline6" resname="stats.analysis_explorer.dimension_inline.hospital_cohort">
+        <source>stats.analysis_explorer.dimension_inline.hospital_cohort</source>
+        <target>hospital cohort (allocation)</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline7" resname="stats.analysis_explorer.dimension_inline.speciality">
+        <source>stats.analysis_explorer.dimension_inline.speciality</source>
+        <target>speciality</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline8" resname="stats.analysis_explorer.dimension_inline.occasion">
+        <source>stats.analysis_explorer.dimension_inline.occasion</source>
+        <target>occasion</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline9" resname="stats.analysis_explorer.dimension_inline.assignment">
+        <source>stats.analysis_explorer.dimension_inline.assignment</source>
+        <target>assignment type</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline10" resname="stats.analysis_explorer.dimension_inline.indication">
+        <source>stats.analysis_explorer.dimension_inline.indication</source>
+        <target>indication</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline11" resname="stats.analysis_explorer.dimension_inline.secondary_indication">
+        <source>stats.analysis_explorer.dimension_inline.secondary_indication</source>
+        <target>secondary indication</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline12" resname="stats.analysis_explorer.dimension_inline.infection">
+        <source>stats.analysis_explorer.dimension_inline.infection</source>
+        <target>infection</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline13" resname="stats.analysis_explorer.dimension_inline.weekday">
+        <source>stats.analysis_explorer.dimension_inline.weekday</source>
+        <target>weekday</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline14" resname="stats.analysis_explorer.dimension_inline.hour">
+        <source>stats.analysis_explorer.dimension_inline.hour</source>
+        <target>hour</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline15" resname="stats.analysis_explorer.dimension_inline.transport_type">
+        <source>stats.analysis_explorer.dimension_inline.transport_type</source>
+        <target>transport type</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline16" resname="stats.analysis_explorer.dimension_inline.transport_time_bucket">
+        <source>stats.analysis_explorer.dimension_inline.transport_time_bucket</source>
+        <target>transport time (intervals)</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline17" resname="stats.analysis_explorer.dimension_inline.day_time_bucket">
+        <source>stats.analysis_explorer.dimension_inline.day_time_bucket</source>
+        <target>day-time bucket</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline18" resname="stats.analysis_explorer.dimension_inline.shift_bucket">
+        <source>stats.analysis_explorer.dimension_inline.shift_bucket</source>
+        <target>shift bucket</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline19" resname="stats.analysis_explorer.dimension_inline.resus">
+        <source>stats.analysis_explorer.dimension_inline.resus</source>
+        <target>resuscitation room required</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline20" resname="stats.analysis_explorer.dimension_inline.cathlab">
+        <source>stats.analysis_explorer.dimension_inline.cathlab</source>
+        <target>cath lab required</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline21" resname="stats.analysis_explorer.dimension_inline.cpr">
+        <source>stats.analysis_explorer.dimension_inline.cpr</source>
+        <target>CPR performed</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline22" resname="stats.analysis_explorer.dimension_inline.ventilation">
+        <source>stats.analysis_explorer.dimension_inline.ventilation</source>
+        <target>ventilation</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline23" resname="stats.analysis_explorer.dimension_inline.shock">
+        <source>stats.analysis_explorer.dimension_inline.shock</source>
+        <target>shock</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline24" resname="stats.analysis_explorer.dimension_inline.workAccident">
+        <source>stats.analysis_explorer.dimension_inline.workAccident</source>
+        <target>work accident</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline25" resname="stats.analysis_explorer.dimension_inline.pregnancy">
+        <source>stats.analysis_explorer.dimension_inline.pregnancy</source>
+        <target>pregnancy</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline26" resname="stats.analysis_explorer.dimension_inline.with_physician">
+        <source>stats.analysis_explorer.dimension_inline.with_physician</source>
+        <target>physician escort</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline27" resname="stats.analysis_explorer.dimension_inline.clinical_resources">
+        <source>stats.analysis_explorer.dimension_inline.clinical_resources</source>
+        <target>clinical resources</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline28" resname="stats.analysis_explorer.dimension_inline.clinical_features">
+        <source>stats.analysis_explorer.dimension_inline.clinical_features</source>
+        <target>clinical features</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline29" resname="stats.analysis_explorer.dimension_inline.hospital">
+        <source>stats.analysis_explorer.dimension_inline.hospital</source>
+        <target>hospital</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline30" resname="stats.analysis_explorer.dimension_inline.state">
+        <source>stats.analysis_explorer.dimension_inline.state</source>
+        <target>state</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline31" resname="stats.analysis_explorer.dimension_inline.dispatchArea">
+        <source>stats.analysis_explorer.dimension_inline.dispatchArea</source>
+        <target>dispatch area</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline32" resname="stats.analysis_explorer.dimension_inline.hospital_tier">
+        <source>stats.analysis_explorer.dimension_inline.hospital_tier</source>
+        <target>care tier</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline33" resname="stats.analysis_explorer.dimension_inline.hospital_size">
+        <source>stats.analysis_explorer.dimension_inline.hospital_size</source>
+        <target>size</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline34" resname="stats.analysis_explorer.dimension_inline.hospital_location">
+        <source>stats.analysis_explorer.dimension_inline.hospital_location</source>
+        <target>location</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline35" resname="stats.analysis_explorer.dimension_inline.hospital_state">
+        <source>stats.analysis_explorer.dimension_inline.hospital_state</source>
+        <target>state</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline36" resname="stats.analysis_explorer.dimension_inline.hospital_dispatch_area">
+        <source>stats.analysis_explorer.dimension_inline.hospital_dispatch_area</source>
+        <target>dispatch area</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline37" resname="stats.analysis_explorer.dimension_inline.hospital_entity">
+        <source>stats.analysis_explorer.dimension_inline.hospital_entity</source>
+        <target>hospital</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline38" resname="stats.analysis_explorer.dimension_inline.hospital_master_cohort">
+        <source>stats.analysis_explorer.dimension_inline.hospital_master_cohort</source>
+        <target>hospital cohort</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline39" resname="stats.analysis_explorer.dimension_inline.hospital_population_group">
+        <source>stats.analysis_explorer.dimension_inline.hospital_population_group</source>
+        <target>participation group</target>
       </trans-unit>
     </body>
   </file>

@@ -57,6 +57,8 @@ final readonly class DataPrepToolRenderer
         return $this->twig->render('@Encounter/data_prep/tool.html.twig', [
             'release' => $this->release,
             'latest_url' => $this->urlGenerator->generate('app_encounter_data_prep_latest', [], UrlGeneratorInterface::ABSOLUTE_URL),
+            // A link only, opened by the user; the tool itself sends nothing there (#2467).
+            'upload_url' => $this->urlGenerator->generate('app_import_new', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'scripts' => $scripts,
             'schemas' => $this->contributions->schemas(),
             'profiles' => $this->contributions->profiles(),

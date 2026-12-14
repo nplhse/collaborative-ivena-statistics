@@ -18,6 +18,13 @@ Source: CSV or plain-text files (`.csv`, `.txt`) uploaded through the import UI.
 
 Excel files (`.xls`, `.xlsx`) are **not** supported. The importer reads rows via `SplCsvRowReader`; users must export spreadsheet data as CSV first.
 
+The reader accepts UTF-8 (with or without byte order mark) and ISO-8859-1 (`EncodingDetector`), and LF, CRLF or CR
+line endings. A file that ends its lines with CR only (classic Mac, some macOS tools; #2338) is recognised by its first
+line break (`SplCsvStreamFactory::usesCrLineEndings()`, first 8 KB) and read through the stream filter
+`CrLineEndingFilter` after the conversion to UTF-8, which turns every lone CR into LF; a CR at the end of a read chunk
+waits for the next chunk, so a CRLF is never split. Files with LF or CRLF are read unchanged. The filtered stream is
+never rewound, because the filter keeps state between chunks.
+
 ## Who may upload
 
 The upload form (`/import/new`) is only offered to users who can submit it (#1351). `ImportUploadTargets` lists, per import type, the hospitals the user may upload to; the form offers only those hospitals and types, the type field shows only the types allowed for the chosen hospital (Stimulus controller `import-type-fields`), and the controller checks the submitted combination again. A participant without any upload right is sent to the import list with a notice.
@@ -126,7 +133,53 @@ The `Import` entity itself remains audited (status updates and run intents such 
 
 Assessments are created when a CSV row has valid ABCD values (`AllocationAssessmentResolver`). Empty placeholders (`A-`, `B-`, …) skip assessment creation entirely.
 
-To clean up historical import-generated `Assessment` `create` audit entries, see [../../05-operations/audit-log-maintenance.md](../../05-operations/audit-log-maintenance.md).
+Why import-generated assessments are not audited: [../../05-operations/audit-log-maintenance.md](../../05-operations/audit-log-maintenance.md).
+
+## File layout pre-check
+
+Before any row of an allocation or closure import is mapped, `ImportFileStructureCheck` reads the source file once
+(#1005). The reader pads or cuts every record to the header length, so a layout the importer does not understand would
+otherwise turn into thousands of meaningless rejects. The run fails with `format_unsupported` when
+
+- a required column is missing (`ImportFileStructureCheck::requiredHeaders()`; the columns of required values, present
+  in every allocation and closure export on the production mirror), or
+- at least 10 % of the records, and at least 10, have another column count than the header.
+
+Single broken records stay below that threshold and become rejects as before. The check runs like the other
+preconditions (`ImportFileStructureGuard`): before the rows of an earlier run are removed, so a failed reprocess keeps
+them. The facts go into one reject (`FORMAT_UNSUPPORTED | Unsupported file layout | missing columns … | records …
+| header columns … | records with another column count … | first at record …`, records counted with the header as
+record 1), which shows in the reject list of the import. Empty files keep the existing `no_rows` result.
+
+A legacy message without run id ([import-runs.md](import-runs.md#legacy-messages-and-deployment)) runs the same check
+(#2337): the import fails with the same reject before the rows of an earlier run are removed, only without an
+`ImportRun`.
+
+The same read records the [format profile](format-profile.md) of the file on the import (#1993), whether the check
+passes or not.
+
+## Allocation rows: incomplete source values
+
+Some IVENA exports leave fields empty (#127). The allocation mapper and `AllocationRowDTO` handle them as follows:
+
+- **Age 0** is a valid age (infants under one year, mostly paediatrics); the accepted range is 0–99. MCI rows use the
+  same range.
+- **No department, but a speciality:** the row gets the most general department of its speciality
+  (`DepartmentFromSpecialityFallback`): Innere Medizin → Allgemeine Innere Medizin, Neurologie → Neurologie,
+  Kinder- und Jugendmedizin → Kinderheilkunde, Urologie → Urologie, Neurochirurgie → Neurochirurgie,
+  Hals-Nasen-Ohrenheilkunde → Hals-Nasen-Ohrenheilkunde, Psychiatrie und Psychotherapie → Psychiatrie. Surgery and
+  gynaecology/obstetrics are left out on purpose, because their sub-specialities differ too much; such rows stay
+  rejected. In department statistics these cases count towards the general department. MCI rows use the same
+  fallback (#2035); an MCI row whose department cannot be derived is not rejected but keeps no department, because the
+  department is optional for MCI cases.
+- **Arrival before the allocation time** (the allocation was entered after the patient arrived, #1980): the row is
+  imported with both times as recorded, at any distance. Its transport time counts as missing in the statistics
+  ([Transport time](../statistics/statistics-filter-and-scope.md#transport-time-1787)). MCI rows are imported the same
+  way; MCI cases have no transport time statistics.
+- **Still rejected, with a message that names the cause** (`import.reject.*` in the `validators` domain): no valid
+  PZC (urgency and indication code are derived from it), no indication text, and no department that can be derived.
+
+Imports rejected before this change keep their rejects until they are reprocessed ([Reprocessing](#reprocessing)).
 
 ## Order and error handling
 
@@ -149,9 +202,11 @@ When an import is deleted (UI, admin or a [bulk deletion](bulk-actions.md#delete
 - The uploaded source file under `var/imports/...`
 - The reject CSV file, if one was written during processing
 
-A data remover can refuse the deletion (`ImportDeletionRefusedException`), today when records of other
-imports are attached to the encounters the import created
-([encounter README](../encounter/README.md#import)). Nothing is removed then: the import, its data and its
+A data remover can refuse the deletion (`ImportDeletionRefusedException`,
+[extension point](../../02-architecture/extension-points.md#import-data-removers)). No remover of the application refuses today: since
+#1300 encounters that still have records of other imports stay instead
+([encounter README](../encounter/README.md#import)). The refusal paths are covered by a test-only remover
+(`tests/Support/Import/RefusingImportDataRemover`, #2037). Nothing is removed then: the import, its data and its
 files stay, and the reason is shown (import page and administration) or the import is skipped (bulk
 deletion).
 
@@ -161,17 +216,94 @@ File paths are resolved and removed through `ImportFileStorage` (Symfony `Filesy
 
 ## Reprocessing
 
-An existing import can be processed again from its stored source file with **Reprocess import** on the detail page, or with `app:import:start`. Both register a new run; the handler removes the data of the previous run first. Details: [import-runs.md](import-runs.md#reprocessing-from-the-detail-page)
+An existing import can be processed again from its stored source file with **Reprocess import** on the detail page, or with `app:import:start`. Both register a new run; the handler removes the data of the previous run first, after calling the [rerun participants](../../02-architecture/extension-points.md#import-rerun-participants) in the same transaction. Details: [import-runs.md](import-runs.md#reprocessing-from-the-detail-page)
 
-> **Hospitals with encounter data:** reprocessing or requeueing an allocation import removes the IVENA
-> links and the manual review decisions of its allocations. The matcher links the new allocations again
-> automatically; manual decisions have to be made again
-> ([ADR 030](../../02-architecture/decisions/030-encounter-allocation-matching.md#runs)). The pages and
-> commands do not warn about this, because Import does not depend on Encounter.
+> **Hospitals with encounter data:** before the previous run's data is removed, the
+> [rerun participants](../../02-architecture/extension-points.md#import-rerun-participants) keep what they need. The
+> ED visit plugin keeps the manual IVENA link decisions (confirmed, rejected) and the match validation items of the
+> import's allocations and restores them after the next successful run for the new allocation with the same key
+> (hospital, IVENA case id hash, event data); the matcher recreates the automatic links
+> ([ADR 050](../../02-architecture/decisions/050-carry-over-of-match-decisions-on-reprocess.md),
+> [encounter README](../encounter/README.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
+> are dropped; the import page shows how many were restored, dropped or ambiguous to people who may review the
+> hospital's matches. Deleting an import still removes everything.
 
 ## Data coverage
 
 At the end of each run the import stores which days its records cover, shown on the detail page with potential gaps. Details: [data-coverage.md](data-coverage.md)
+
+## Upload cycle check
+
+Hospitals upload at their own pace, so a missing upload cannot be judged by a fixed date (#770). The daily job
+`import_cycle_check` (06:15 Europe/Berlin, `CheckImportCyclesMessage`) derives each participating hospital's usual
+cycle from its own history and reports the hospitals whose next allocation upload is overdue.
+
+- Only completed and partial allocation imports of the last `history_months` count, by upload time
+  (`import.created_at`). Failed or cancelled imports and closure or encounter imports do not.
+- The usual cycle is the median gap between these uploads, rounded to whole days and at least `floor_days`. The
+  median keeps one long pause from stretching the cycle.
+- An upload is overdue when the last one is more than `factor` cycles ago, and never before `minimum_days`.
+- Hospitals that do not participate, or that have fewer than `minimum_imports` uploads in the window, are not judged.
+  A hospital that stopped uploading more than `history_months` ago therefore drops out of the check.
+
+**Chosen import rhythm** (#2101, [ADR 051](../../02-architecture/decisions/051-chosen-submission-rhythm.md)): a
+hospital whose owner or an administrator chose a rhythm (`Hospital::$submissionRhythm`, on the edit page
+*Participation*) is judged by the rhythm's fixed deadlines instead, in days since its last completed or partial
+allocation import, looked up without the window (`ImportCycleReaderInterface::chosenRhythms()`):
+
+| Rhythm | Expected cycle | Delayed after | Late (overdue) after |
+|---|---|---|---|
+| monthly | 30 | 45 | 90 |
+| quarterly | 91 | 120 | 182 |
+| yearly | 365 | 425 | 545 |
+
+It is judged from its first such import on; `minimum_imports` and `history_months` only apply to the derived cycle.
+Without any import it has no assessment. The derived cycle is still computed from the window as the *observed* cycle
+(`ImportCycleAssessment::$observedCycleDays`) and shown in the badge tooltip; it does not change the status. Without a
+chosen rhythm everything above applies unchanged.
+
+Each overdue hospital is logged as `import.cycle_overdue` (warning, `import` channel) with `hospital_id`,
+`days_since_last_import` and `expected_cycle_days` (with a chosen rhythm its expected cycle) only; a Sentry log alert turns it into a notification
+([observability-sentry.md](../../05-operations/observability-sentry.md#alert-rules-sentry-ui)). The job run records
+`hospitals_checked` and `hospitals_overdue`.
+
+The admin hospital list and detail page show the import cycle as a badge (`ImportCycleMonitor`, `ImportCyclePolicy`,
+`ImportCycleStatus`). The list shows the status only (details as a tooltip). The detail page has one row each for the
+badge, the last import ("66 days ago"), the deadlines and where they come from ("From the chosen rhythm: delayed
+after 120 days, late after 182 days" or "From the usual cycle of 31 days: …") and the observed cycle ("about every
+31 days"); without an assessment the badge explains why and the rows show a dash:
+
+| Badge | Colour | When |
+|-------|--------|------|
+| On track | green | Last upload at most `delay_factor` cycles ago (rounded down) |
+| Delayed (n days) | yellow | More than `delay_factor` cycles, up to the overdue limit; admin list only, nothing is logged |
+| Late (n days) | red | Overdue as above; the same hospitals the job logs as `import.cycle_overdue` |
+| No regular cycle | grey | Participating, no chosen rhythm and fewer than `minimum_imports` uploads in the window |
+| No import yet | grey | Participating with a chosen rhythm, but no completed or partial allocation import |
+| — | – | Not participating |
+
+The list can be filtered by this status (`ImportCycleStatusFilter`: on track, delayed, late, or no assessment, which
+keeps participating hospitals without a badge status) and by the chosen rhythm.
+
+The card "Active hospitals" of the admin dashboard and the platform figure of the data import reminder count the
+hospitals on track or delayed, plus hospitals without an assessment that imported successfully in the last 30 days
+([kpi-aggregation.md](../kpi/kpi-aggregation.md#admin-kpi-row), #2111).
+
+Settings under `app.import.cycle` (bundle defaults, override in `config/packages/app.yaml`):
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `factor` | `3` | Overdue after this many usual cycles |
+| `delay_factor` | `1.5` | Shown as delayed after this many usual cycles (admin badge only) |
+| `floor_days` | `7` | Lowest usual cycle, so frequent uploaders are not flagged after a few quiet days |
+| `minimum_days` | `30` | Never overdue before this many days |
+| `minimum_imports` | `4` | Fewer uploads in the window: not judged |
+| `history_months` | `12` | Window the cycle is derived from |
+| `rhythms.<rhythm>.expected_days` / `delayed_after_days` / `overdue_after_days` | see the table above | Fixed deadlines for a chosen rhythm (`monthly`, `quarterly`, `yearly`); `delayed_after_days` must not exceed `overdue_after_days` |
+
+Example: uploads on 1 July, 1 August, 1 September and 1 October have gaps of 31, 31 and 30 days. The usual cycle is
+31 days: the badge shows "On track" up to 46 days after 1 October (1.5 × 31 = 46.5), "Delayed" from 47 days on
+(17 November) and "Late" from 94 days on (3 January), when the job also reports the hospital.
 
 ## Source file download
 
@@ -179,25 +311,28 @@ Administrators and the owner of the import's hospital can download the original 
 
 - Access requires `ImportVoter::DOWNLOAD_SOURCE`. For allocation and closure imports it is granted to `ROLE_ADMIN` and to the hospital owner. It is not granted to the creator of the import or to other users with grants, because source files hold the IVENA free text and the case number in clear. For encounter imports it is granted to users with the encounter grant `UPLOAD` (or `ROLE_ADMIN`) while the file is kept ([encounter README](../encounter/README.md#upload-file-retention)).
 - The download link is shown only when the voter grants access and the file is still stored; otherwise the card says that the original file is no longer stored.
+- Source files and rejected rows are deleted after the raw data retention period (12 months after the upload, `auto_purge` off until v1.0); the card then says when and why, and the import can no longer be reprocessed ([import-raw-data-retention.md](../../05-operations/import-raw-data-retention.md), #1574).
 - Requesting the download of a missing file redirects to the import detail page with the same message.
 - Downloads are recorded with audit intent `import.source_file.downloaded`.
+- The response sends `Cache-Control: private, no-store`, so neither shared caches nor the browser keep a copy, for
+  example on a shared workstation (#1814). The allocation export under Tools sends the same header.
 
 ## Test locally
 
 ```bash
 php bin/console app:import:start <IMPORT_ID>
-php bin/console app:import:requeue-all --dry-run
-php bin/console app:import:requeue-all --resume
+php bin/console app:import:requeue-all              # preview
+php bin/console app:import:requeue-all --resume --apply
 ```
 
 Useful tests:
 - `tests/Import/Integration/...`
 - `tests/Import/Functional/Command/StartImportCommandTest.php`
 - `tests/Import/Functional/Command/RequeueAllImportsCommandTest.php`
-- `tests/Import/Unit/Application/Service/ImportStartDispatcherTest.php`
+- `tests/Import/Integration/Application/Service/ImportStartDispatcherTest.php`
 - `tests/Import/Functional/Controller/DownloadImportSourceFileControllerTest.php` (source file download)
-- `tests/Import/Unit/Service/ImportUploadGuardTest.php`
-- `tests/Import/Integration/Validator/Constraints/ImportSourceFileValidatorTest.php`
+- `tests/Import/Unit/Application/Service/ImportUploadGuardTest.php`
+- `tests/Import/Unit/Domain/Validation/Constraints/ImportSourceFileValidatorTest.php`
 
 ## Reject writer configuration
 

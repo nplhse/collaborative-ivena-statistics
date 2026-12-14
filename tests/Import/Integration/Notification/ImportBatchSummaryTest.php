@@ -32,7 +32,8 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -43,6 +44,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  */
 final class ImportBatchSummaryTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     private ImportRunLifecycle $lifecycle;
     private ImportBatchCompletion $completion;
     private EntityManagerInterface $entityManager;
@@ -50,6 +53,7 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
 
     protected function setUp(): void
     {
+        self::mockTime('2026-03-15 10:00:00');
         self::bootKernel();
         $this->lifecycle = self::getContainer()->get(ImportRunLifecycle::class);
         $this->completion = self::getContainer()->get(ImportBatchCompletion::class);
@@ -57,20 +61,32 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
         $this->connection = self::getContainer()->get(Connection::class);
     }
 
-    public function testLastFinishedItemPublishesTheSummaryOnce(): void
+    public function testNoSummaryWhileAnItemIsOpenAndNoNotificationPerRun(): void
+    {
+        $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
+        $batch = $this->batch($admin, 3);
+        [$first, $second] = $this->dispatchAll($batch, $admin);
+        $this->closeDispatch($batch);
+
+        $this->finish($first, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
+        $this->finish($second, new ImportRunOutcome(ImportRunStatus::Partial, 5, 4, 1));
+
+        self::assertSame([], $this->types($admin));
+    }
+
+    public function testLastFinishedItemPublishesTheSummary(): void
     {
         $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
         $batch = $this->batch($admin, 3);
         [$first, $second, $third] = $this->dispatchAll($batch, $admin);
         $this->closeDispatch($batch);
-
         $this->finish($first, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
         $this->finish($second, new ImportRunOutcome(ImportRunStatus::Partial, 5, 4, 1));
-        self::assertSame([], $this->types($admin), 'no summary while an item is open, no notification per run');
-
         $context = $this->start($third);
-        self::assertTrue($this->lifecycle->fail($context, ImportRunReasonCode::NoRows));
 
+        $failed = $this->lifecycle->fail($context, ImportRunReasonCode::NoRows);
+
+        self::assertTrue($failed);
         // The initiator gets one summary, the high-priority variant because one run failed;
         // as an admin they also get the failed run like every admin.
         self::assertSame(['admin.import_failed', 'import.batch_failed'], $this->types($admin));
@@ -88,23 +104,46 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
             $row['required_role'],
         ]);
         self::assertSame(['completed', 'partial', 'failed'], $this->itemStatuses($batch));
-        self::assertNotNull($this->connection->fetchOne('SELECT processing_finished_at FROM import_batch_run WHERE id = ?', [$batch->getId()]));
+        self::assertSame('2026-03-15 10:00:00', $this->connection->fetchOne('SELECT processing_finished_at FROM import_batch_run WHERE id = ?', [$batch->getId()]));
+    }
 
-        self::assertFalse($this->completion->complete((int) $batch->getId()), 'a finished batch is not finished again');
-        self::assertSame(['admin.import_failed', 'import.batch_failed'], $this->types($admin), 'still one summary');
+    public function testFinishedBatchIsNotFinishedAgain(): void
+    {
+        $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
+        $batch = $this->batch($admin, 1);
+        [$run] = $this->dispatchAll($batch, $admin);
+        $this->closeDispatch($batch);
+        $this->finish($run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
+
+        $completed = $this->completion->complete((int) $batch->getId());
+
+        self::assertFalse($completed);
+        self::assertSame(['import.batch_finished'], $this->types($admin), 'still one summary');
+    }
+
+    public function testNoSummaryWhileTheDispatchPhaseIsOpen(): void
+    {
+        $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
+        $batch = $this->batch($admin, 2);
+        [$first, $second] = $this->dispatchAll($batch, $admin);
+        $this->finish($first, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
+
+        $this->finish($second, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
+
+        self::assertSame([], $this->types($admin));
     }
 
     public function testBatchWhoseItemsFinishedDuringDispatchCompletesWhenTheDispatchCloses(): void
     {
         $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
         $batch = $this->batch($admin, 2);
-        foreach ($this->dispatchAll($batch, $admin) as $run) {
-            $this->finish($run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
-        }
-        self::assertSame([], $this->types($admin), 'the dispatch phase is still open');
+        [$first, $second] = $this->dispatchAll($batch, $admin);
+        $this->finish($first, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
+        $this->finish($second, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
 
-        self::assertTrue($this->closeDispatch($batch));
+        $completed = $this->closeDispatch($batch);
 
+        self::assertTrue($completed);
         self::assertSame(['import.batch_finished'], $this->types($admin));
     }
 
@@ -135,7 +174,6 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
         $importIds = array_map(static fn (ImportBatchRunItem $item): int => $item->getImportId(), $batch->getItems()->toArray());
         $this->entityManager->remove($batch);
         $this->entityManager->flush();
-
         // A worker that is faster than the orchestrator: every run ends while it is being dispatched.
         $bus = $this->createStub(MessageBusInterface::class);
         $bus->method('dispatch')->willReturnCallback(function (object $message): Envelope {
@@ -153,7 +191,7 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
             new ImportAllocationsDispatcher($container->get(ImportRepository::class), $bus, $container->get(TokenStorageInterface::class), $this->lifecycle),
             new ImportRequeueResumeResolver(),
             $this->completion,
-            new NativeClock(),
+            new MockClock('2026-03-15 10:00:00'),
         );
 
         $summary = $orchestrator->run(new ImportRequeueBatchOptions(onlyIds: $importIds, initiatedByUserId: $admin->getId()));
@@ -173,45 +211,67 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
 
         $this->finish($run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
 
-        self::assertNotNull($this->connection->fetchOne('SELECT processing_finished_at FROM import_batch_run WHERE id = ?', [$batch->getId()]));
+        self::assertSame('2026-03-15 10:00:00', $this->connection->fetchOne('SELECT processing_finished_at FROM import_batch_run WHERE id = ?', [$batch->getId()]));
         self::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM notification WHERE type LIKE 'import.%'"));
     }
 
-    public function testReconciliationCompletesStuckBatchesAndRepublishesLostSummaries(): void
+    public function testReconciliationCompletesStuckBatches(): void
     {
         $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
-        $batch = $this->batch($admin, 1);
-        [$run] = $this->dispatchAll($batch, $admin);
-        $this->finish($run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
-
-        // A crash after closing the dispatch phase: the batch is closed but never completed.
-        $this->connection->executeStatement('UPDATE import_batch_run SET status = ?, dispatch_closed_at = NOW() WHERE id = ?', ['finished', $batch->getId()]);
-
+        $this->stuckBatch($admin);
         $reconciler = self::getContainer()->get(ImportNotificationReconciler::class);
-        $from = new \DateTimeImmutable('-1 hour');
-        $to = new \DateTimeImmutable('+1 hour');
 
-        $reconciler->reconcile($from, $to);
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
+
         self::assertSame(['import.batch_finished'], $this->types($admin));
+    }
 
+    public function testReconciliationRepublishesALostSummary(): void
+    {
+        $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
+        $this->stuckBatch($admin);
+        $reconciler = self::getContainer()->get(ImportNotificationReconciler::class);
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
         // Lost between commit and inbox: published again from the batch record.
-        $this->connection->executeStatement('DELETE FROM notification');
-        $this->connection->executeStatement('DELETE FROM notification_deduplication');
-        $reconciler->reconcile($from, $to);
-        $reconciler->reconcile($from, $to);
-        self::assertSame(['import.batch_finished'], $this->types($admin), 'once, however often reconciliation runs');
+        $this->loseNotifications();
 
-        $this->connection->executeStatement('DELETE FROM notification');
-        $this->connection->executeStatement('DELETE FROM notification_deduplication');
-        $reconciler->reconcile(new \DateTimeImmutable('-3 days'), new \DateTimeImmutable('-2 days'));
-        self::assertSame([], $this->types($admin), 'batches outside the range are left alone');
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
+
+        self::assertSame(['import.batch_finished'], $this->types($admin));
+    }
+
+    public function testReconciliationRepublishesALostSummaryOnlyOnce(): void
+    {
+        $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
+        $this->stuckBatch($admin);
+        $reconciler = self::getContainer()->get(ImportNotificationReconciler::class);
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
+        $this->loseNotifications();
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
+
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
+
+        self::assertSame(['import.batch_finished'], $this->types($admin), 'once, however often reconciliation runs');
+    }
+
+    public function testReconciliationLeavesBatchesOutsideTheRangeAlone(): void
+    {
+        $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
+        $this->stuckBatch($admin);
+        $reconciler = self::getContainer()->get(ImportNotificationReconciler::class);
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-15 09:00:00'), new \DateTimeImmutable('2026-03-15 11:00:00'));
+        $this->loseNotifications();
+
+        $reconciler->reconcile(new \DateTimeImmutable('2026-03-12 10:00:00'), new \DateTimeImmutable('2026-03-13 10:00:00'));
+
+        self::assertSame([], $this->types($admin));
     }
 
     public function testCompletionCheckNeedsTheCallersTransaction(): void
     {
         $this->expectException(\LogicException::class);
 
-        $this->completion->completeIfFinished($this->connection, 1, new \DateTimeImmutable());
+        $this->completion->completeIfFinished($this->connection, 1, new \DateTimeImmutable('2026-03-15 10:00:00'));
     }
 
     private function batch(?User $initiator, int $imports): ImportBatchRun
@@ -242,12 +302,10 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
      */
     private function dispatchAll(ImportBatchRun $batch, ?User $initiator): array
     {
-        $runs = [];
-        foreach ($batch->getItems() as $item) {
-            if (ImportBatchRunItemStatus::Pending !== $item->getStatus()) {
-                continue;
-            }
+        $pending = $batch->getItems()->filter(static fn (ImportBatchRunItem $item): bool => ImportBatchRunItemStatus::Pending === $item->getStatus());
 
+        $runs = [];
+        foreach ($pending as $item) {
             $item->markRunning();
             $this->entityManager->flush();
             $runs[] = $this->lifecycle->register($item->getImportId(), ImportRunTrigger::BatchRequeue, $initiator?->getId(), $item);
@@ -259,10 +317,27 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
 
     private function closeDispatch(ImportBatchRun $batch): bool
     {
-        $batch->closeDispatch(new \DateTimeImmutable());
+        $batch->closeDispatch(new \DateTimeImmutable('2026-03-15 10:00:00'));
         $this->entityManager->flush();
 
         return $this->completion->complete((int) $batch->getId());
+    }
+
+    /**
+     * A crash after closing the dispatch phase: the only run finished, the batch is closed but never completed.
+     */
+    private function stuckBatch(User $initiator): void
+    {
+        $batch = $this->batch($initiator, 1);
+        [$run] = $this->dispatchAll($batch, $initiator);
+        $this->finish($run, new ImportRunOutcome(ImportRunStatus::Completed, 5, 5, 0));
+        $this->connection->executeStatement('UPDATE import_batch_run SET status = ?, dispatch_closed_at = ? WHERE id = ?', ['finished', '2026-03-15 10:00:00', $batch->getId()]);
+    }
+
+    private function loseNotifications(): void
+    {
+        $this->connection->executeStatement('DELETE FROM notification');
+        $this->connection->executeStatement('DELETE FROM notification_deduplication');
     }
 
     private function start(ImportRun $run): ImportRunContext

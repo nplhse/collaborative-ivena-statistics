@@ -24,4 +24,10 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class PostAnnouncementNotification extends AppNotification
 {
     public const string TYPE = 'announcement.post';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'info';
+    }
 }

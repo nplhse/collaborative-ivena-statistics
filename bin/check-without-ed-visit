@@ -59,7 +59,11 @@ copy_path() {
 }
 
 step "Copy the checkout to $work"
-(cd "$source" && git ls-files -z --cached --others --exclude-standard) \
+# Tracked files deleted in the working tree are still listed by --cached; skip them (#1953).
+(cd "$source" && git ls-files -z --cached --others --exclude-standard \
+    | while IFS= read -r -d '' file; do
+        if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi
+    done) \
     | (cd "$source" && tar --null -T - -cf -) \
     | (cd "$work" && tar -xf -)
 # Ignored files the run needs: local env files, installed packages and importmap packages.

@@ -39,42 +39,51 @@ final class PageKeyUniqueTest extends KernelTestCase
             'key' => PageKey::Terms,
             'status' => PageTranslation::STATUS_PUBLISHED,
         ]);
+        $duplicate = $this->pageWithKey(PageKey::Terms);
 
-        $duplicate = new Page();
-        $duplicate
-            ->setKey(PageKey::Terms)
-            ->setVisibility(Page::VISIBILITY_PUBLIC);
-
-        $duplicate->addTranslation(
-            new PageTranslation()
-                ->setLocale('en')
-                ->setTitle('Second terms')
-                ->setSlug('terms-second')
-                ->setPath('/legal/terms-second')
-                ->setStatus(PageTranslation::STATUS_PUBLISHED)
-                ->setContent([
-                    [
-                        'type' => 'richtext',
-                        'data' => ['html' => '<p>x</p>'],
-                    ],
-                ]),
-        );
-
-        $this->entityManager->persist($duplicate);
         $violations = $this->validator->validate($duplicate);
 
-        self::assertGreaterThan(0, $violations->count());
+        self::assertCount(1, $violations);
+        self::assertSame('key', $violations[0]->getPropertyPath());
+        self::assertSame('page.validation.key_unique', $violations[0]->getMessageTemplate());
     }
 
-    public function testPageCanExistWithKey(): void
+    public function testAnotherPageKeyIsAccepted(): void
     {
-        $page = PageFactory::createOne([
-            'slug' => 'privacy-page',
-            'path' => '/legal/privacy-policy',
-            'key' => PageKey::Privacy,
+        PageFactory::createOne([
+            'slug' => 'terms-first',
+            'path' => '/legal/terms-first',
+            'key' => PageKey::Terms,
             'status' => PageTranslation::STATUS_PUBLISHED,
         ]);
+        $page = $this->pageWithKey(PageKey::Privacy);
 
-        self::assertSame(PageKey::Privacy, $page->getKey());
+        $violations = $this->validator->validate($page);
+
+        self::assertCount(0, $violations);
+    }
+
+    private function pageWithKey(PageKey $key): Page
+    {
+        $page = new Page()
+            ->setKey($key)
+            ->setVisibility(Page::VISIBILITY_PUBLIC)
+            ->addTranslation(
+                new PageTranslation()
+                    ->setLocale('en')
+                    ->setTitle('Second page')
+                    ->setSlug('second-page')
+                    ->setPath('/legal/second-page')
+                    ->setStatus(PageTranslation::STATUS_PUBLISHED)
+                    ->setContent([
+                        [
+                            'type' => 'richtext',
+                            'data' => ['html' => '<p>x</p>'],
+                        ],
+                    ]),
+            );
+        $this->entityManager->persist($page);
+
+        return $page;
     }
 }

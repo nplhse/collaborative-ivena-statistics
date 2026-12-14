@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\User\Unit\Infrastructure\Security\TwoFactor;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -13,18 +14,38 @@ use Symfony\Component\Yaml\Yaml;
  */
 final class TwoFactorObligationConfigTest extends TestCase
 {
-    public function testTheObligationIsOnByDefaultAndOffInDevDemoAndTest(): void
+    public function testTheObligationIsOnByDefaultAndProdUsesTheBaseValue(): void
+    {
+        $config = $this->config();
+
+        self::assertTrue($this->requiredForAdmins($config['app'] ?? null), 'base value, used in prod');
+        self::assertArrayNotHasKey('when@prod', $config, 'prod must use the base value');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function environmentsWithoutObligation(): iterable
+    {
+        yield 'dev' => ['dev'];
+        yield 'demo' => ['demo'];
+        yield 'test' => ['test'];
+    }
+
+    #[DataProvider('environmentsWithoutObligation')]
+    public function testTheObligationIsOffIn(string $environment): void
+    {
+        $block = $this->config()['when@'.$environment] ?? null;
+
+        self::assertIsArray($block, 'when@'.$environment);
+        self::assertFalse($this->requiredForAdmins($block['app'] ?? null));
+    }
+
+    /** @return array<string, mixed> */
+    private function config(): array
     {
         /** @var array<string, mixed> $config */
         $config = Yaml::parseFile(\dirname(__DIR__, 6).'/config/packages/app.yaml');
 
-        self::assertTrue($this->requiredForAdmins($config['app'] ?? null), 'base value, used in prod');
-        foreach (['dev', 'demo', 'test'] as $environment) {
-            $block = $config['when@'.$environment] ?? null;
-            self::assertIsArray($block, 'when@'.$environment);
-            self::assertFalse($this->requiredForAdmins($block['app'] ?? null), $environment);
-        }
-        self::assertArrayNotHasKey('when@prod', $config, 'prod must use the base value');
+        return $config;
     }
 
     private function requiredForAdmins(mixed $app): mixed

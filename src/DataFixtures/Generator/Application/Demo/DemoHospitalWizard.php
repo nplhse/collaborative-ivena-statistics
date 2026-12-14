@@ -143,7 +143,6 @@ final readonly class DemoHospitalWizard
                 participant: $participant,
                 hospitalId: $hospitalId,
                 hospitalName: (string) $hospital->getName(),
-                hospitalPublicId: (string) $hospital->getPublicId(),
                 ownerName: $owner?->getUserIdentifier(),
                 changes: $changes,
                 plan: $this->datasets->prepare(new DatasetRequest(

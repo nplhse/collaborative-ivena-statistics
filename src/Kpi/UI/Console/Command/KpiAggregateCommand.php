@@ -6,6 +6,7 @@ namespace App\Kpi\UI\Console\Command;
 
 use App\Kpi\Application\Service\KpiAggregationService;
 use App\Kpi\UI\Console\Input\KpiAggregateInput;
+use App\Shared\UI\Console\Input\DayRange;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\MapInput;
@@ -14,11 +15,13 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:kpi:aggregate',
-    description: 'Aggregate daily KPI metrics from import data into kpi_daily (idempotent per day).',
+    description: 'Aggregate daily KPI metrics from import data into kpi_daily (idempotent per day; preview unless --apply).',
 )]
 final readonly class KpiAggregateCommand
 {
     private const string TIMEZONE = 'Europe/Berlin';
+
+    private const int DEFAULT_DAYS = 30;
 
     public function __construct(
         private KpiAggregationService $aggregationService,
@@ -30,24 +33,34 @@ final readonly class KpiAggregateCommand
         SymfonyStyle $io,
         #[MapInput] KpiAggregateInput $input,
     ): int {
-        $tz = new \DateTimeZone(self::TIMEZONE);
+        $yesterday = $this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE))->modify('yesterday');
 
         try {
-            $dates = $this->resolveDates($input, $tz);
+            $range = DayRange::fromOptions($input->from, $input->to, $input->days, self::DEFAULT_DAYS, $yesterday);
         } catch (\InvalidArgumentException $exception) {
             $io->error($exception->getMessage());
 
-            return Command::FAILURE;
+            return Command::INVALID;
+        }
+
+        if (!$input->apply) {
+            $io->note(sprintf(
+                'Dry run: would aggregate %d day(s) (%s) into kpi_daily, replacing their rows. Nothing was written. Re-run with --apply to aggregate.',
+                $range->count(),
+                $range->label(),
+            ));
+
+            return Command::SUCCESS;
         }
 
         $totalRows = 0;
         $daysWithData = 0;
 
-        foreach ($dates as $aggregationDate) {
+        foreach ($range->days as $aggregationDate) {
             try {
                 $count = $this->aggregationService->aggregateForDate($aggregationDate);
             } catch (\Throwable $exception) {
-                $io->error($exception->getMessage());
+                $io->error(sprintf('Aggregation of %s failed: %s', $aggregationDate->format('Y-m-d'), $exception->getMessage()));
 
                 return Command::FAILURE;
             }
@@ -58,13 +71,12 @@ final readonly class KpiAggregateCommand
             }
         }
 
-        $dayCount = \count($dates);
         $summary = sprintf(
-            'KPI aggregation finished: %d row(s) written, %d of %d day(s) with data%s.',
+            'KPI aggregation finished: %d row(s) written, %d of %d day(s) with data (%s).',
             $totalRows,
             $daysWithData,
-            $dayCount,
-            $this->formatPeriodSuffix($dates),
+            $range->count(),
+            $range->label(),
         );
 
         if (0 === $totalRows) {
@@ -74,59 +86,5 @@ final readonly class KpiAggregateCommand
         $io->success($summary);
 
         return Command::SUCCESS;
-    }
-
-    /**
-     * @return list<\DateTimeImmutable>
-     */
-    private function resolveDates(KpiAggregateInput $input, \DateTimeZone $tz): array
-    {
-        if (\is_string($input->date) && '' !== $input->date) {
-            return [$this->parseDate($input->date, $tz)];
-        }
-
-        $days = $input->days;
-        if ($days < 1 || $days > 366) {
-            throw new \InvalidArgumentException('The --days option must be between 1 and 366.');
-        }
-
-        $yesterday = $this->clock->now()->setTimezone($tz)->modify('yesterday');
-        $dates = [];
-        for ($offset = 0; $offset < $days; ++$offset) {
-            $dates[] = $yesterday->sub(new \DateInterval(sprintf('P%dD', $offset)));
-        }
-
-        return array_reverse($dates);
-    }
-
-    /**
-     * @param list<\DateTimeImmutable> $dates
-     */
-    private function formatPeriodSuffix(array $dates): string
-    {
-        if ([] === $dates) {
-            return '';
-        }
-
-        $first = $dates[0]->format('Y-m-d');
-        $last = $dates[\count($dates) - 1]->format('Y-m-d');
-
-        return $first === $last ? sprintf(' (%s)', $first) : sprintf(' (%s … %s)', $first, $last);
-    }
-
-    private function parseDate(string $dateOption, \DateTimeZone $tz): \DateTimeImmutable
-    {
-        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $dateOption, $tz);
-        $errors = \DateTimeImmutable::getLastErrors();
-        if (
-            false === $parsed
-            || ($errors['warning_count'] ?? 0) > 0
-            || ($errors['error_count'] ?? 0) > 0
-            || $parsed->format('Y-m-d') !== $dateOption
-        ) {
-            throw new \InvalidArgumentException(sprintf('Invalid --date "%s". Expected format YYYY-MM-DD.', $dateOption));
-        }
-
-        return $parsed;
     }
 }

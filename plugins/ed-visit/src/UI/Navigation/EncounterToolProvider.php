@@ -26,6 +26,7 @@ final readonly class EncounterToolProvider implements ToolProviderInterface
     public const string VALIDATION = 'encounter_validation';
     public const string PLAUSIBILITY = 'encounter_plausibility';
 
+    /** @psalm-suppress PossiblyUnusedMethod Autowired; the constants are read by the entry pages (#1402). */
     public function __construct(
         private AuthorizationCheckerInterface $authorizationChecker,
     ) {

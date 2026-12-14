@@ -36,7 +36,6 @@ use App\Admin\UI\Http\Controller\JobRun\JobRunCrudController;
 use App\Admin\UI\Http\Controller\MciCase\MciCaseCrudController;
 use App\Admin\UI\Http\Controller\Media\MediaCrudController;
 use App\Admin\UI\Http\Controller\Occasion\OccasionCrudController;
-use App\Admin\UI\Http\Controller\Onboarding\UserOnboardingStepCrudController;
 use App\Admin\UI\Http\Controller\Page\HelpArticleCrudController;
 use App\Admin\UI\Http\Controller\Page\PageCrudController;
 use App\Admin\UI\Http\Controller\Page\PageTranslationCrudController;
@@ -52,6 +51,8 @@ use App\Feedback\Infrastructure\Repository\FeedbackRepository;
 use App\Kpi\Application\DTO\KpiChangeDto;
 use App\Kpi\Application\Service\KpiDashboardService;
 use App\Storage\Application\View\StorageReportService;
+use App\User\Application\LoginFailure\LoginFailureTrend;
+use App\User\Infrastructure\Query\LoginFailureOverviewQuery;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Asset;
@@ -60,6 +61,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -85,6 +87,8 @@ final class DashboardController extends AbstractDashboardController
         private readonly MessengerMonitoringService $messengerMonitoringService,
         private readonly AccessTrendService $accessTrendService,
         private readonly RequestStack $requestStack,
+        private readonly LoginFailureOverviewQuery $loginFailureOverview,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -107,9 +111,12 @@ final class DashboardController extends AbstractDashboardController
             'kpi_periods' => KpiDashboardService::PERIODS,
             'kpi_cards' => $this->kpiDashboardService->getCards($period),
             'kpi_chart' => $this->kpiDashboardService->getChart($period),
+            'kpi_chart_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_import_quality_index', ['period' => $period])->generateUrl(),
             'ops_messenger' => $this->operationalDashboardService->getMessengerStatus($health),
             'ops_storage' => $this->operationalDashboardService->getStorageSummary(),
             'ops_storage_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_storage')->generateUrl(),
+            'ops_sign_in' => $this->signInTrend(),
+            'ops_sign_in_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_sign_in_security_index')->generateUrl(),
             'ops_health' => $health,
             'recent_notifications' => $this->operationalDashboardService->getRecentNotificationEvents(),
         ]);
@@ -257,6 +264,18 @@ final class DashboardController extends AbstractDashboardController
         }
     }
 
+    private function signInTrend(): LoginFailureTrend
+    {
+        $now = $this->clock->now();
+        $today = $now->setTime(0, 0);
+
+        return LoginFailureTrend::build(
+            $this->loginFailureOverview->dailySince($today->modify(\sprintf('-%d days', LoginFailureTrend::DAYS))),
+            \count($this->loginFailureOverview->lockedAccounts($now)),
+            $today,
+        );
+    }
+
     private function redirectToFailedMessagesIndex(): RedirectResponse
     {
         return $this->redirect(
@@ -276,7 +295,7 @@ final class DashboardController extends AbstractDashboardController
     #[\Override]
     public function configureMenuItems(): iterable
     {
-        yield MenuItem::linkToDashboard(new TranslatableMessage('menu.dashboard', domain: 'admin'), 'fa fa-home');
+        yield MenuItem::linkToDashboard(new TranslatableMessage('menu.dashboard', domain: 'admin'), 'fas fa-house');
         yield MenuItem::linkToRoute(new TranslatableMessage('menu.back_to_frontend', domain: 'admin'), 'fas fa-backward-fast', 'app_default');
         yield MenuItem::section(new TranslatableMessage('menu.section.management', domain: 'admin'));
         // Pending hospital assignment requests (#975) show their count on the entry and, collapsed, on the group.
@@ -293,7 +312,8 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(UserCrudController::class, new TranslatableMessage('menu.users.accounts', domain: 'admin'), 'fas fa-user'),
             $assignmentRequestMenu,
             MenuItem::linkTo(HospitalAccessGrantCrudController::class, new TranslatableMessage('menu.users.hospital_access', domain: 'admin'), 'fas fa-key'),
-            MenuItem::linkTo(UserOnboardingStepCrudController::class, new TranslatableMessage('menu.users.onboarding_steps', domain: 'admin'), 'fas fa-shoe-prints'),
+            // Onboarding overview (#2476): participant onboarding and the "What's new for you" card per release.
+            MenuItem::linkToRoute(new TranslatableMessage('menu.users.onboarding', domain: 'admin'), 'fas fa-shoe-prints', 'app_admin_dashboard_users_onboarding_index'),
         ]);
 
         $openFeedbackCount = $this->feedbackRepository->countOpen();
@@ -317,31 +337,34 @@ final class DashboardController extends AbstractDashboardController
         $feedbackMenu->setSubItems([$inboxMenu, $quarantineMenu]);
 
         yield $feedbackMenu;
+        yield MenuItem::linkTo(MonthlyReminderDispatchCrudController::class, new TranslatableMessage('menu.system.monthly_reminders', domain: 'admin'), 'fas fa-envelope');
 
         yield MenuItem::section(new TranslatableMessage('menu.section.data', domain: 'admin'));
-        yield MenuItem::subMenu(new TranslatableMessage('menu.data', domain: 'admin'), 'fas fa-layer-group')->setSubItems([
-            MenuItem::linkTo(AllocationCrudController::class, new TranslatableMessage('menu.data.allocations', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(AssignmentCrudController::class, new TranslatableMessage('menu.data.assignments', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(DepartmentCrudController::class, new TranslatableMessage('menu.data.departments', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(DispatchAreaCrudController::class, new TranslatableMessage('menu.data.dispatch_areas', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(DistrictCrudController::class, new TranslatableMessage('menu.data.districts', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(HospitalCrudController::class, new TranslatableMessage('menu.data.hospitals', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(IndicationNormalizedCrudController::class, new TranslatableMessage('menu.data.indications_normalized', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(IndicationGroupCrudController::class, new TranslatableMessage('menu.data.indication_groups', domain: 'admin'), 'fas fa-object-group'),
-            MenuItem::linkTo(IndicationRawCrudController::class, new TranslatableMessage('menu.data.indications_raw', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(InfectionCrudController::class, new TranslatableMessage('menu.data.infections', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(MciCaseCrudController::class, new TranslatableMessage('menu.data.mci_cases', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(OccasionCrudController::class, new TranslatableMessage('menu.data.occasions', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(SecondaryTransportCrudController::class, new TranslatableMessage('menu.data.secondary_transports', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(SpecialityCrudController::class, new TranslatableMessage('menu.data.specialities', domain: 'admin'), 'fas fa-list'),
-            MenuItem::linkTo(StateCrudController::class, new TranslatableMessage('menu.data.states', domain: 'admin'), 'fas fa-list'),
+        // Order and icons follow the Explore catalog of the application (cases, organisation, structure,
+        // features); the Font Awesome icons match its Tabler icons.
+        yield MenuItem::subMenu(new TranslatableMessage('menu.data', domain: 'admin'), 'fas fa-table-list')->setSubItems([
+            MenuItem::linkTo(AllocationCrudController::class, new TranslatableMessage('menu.data.allocations', domain: 'admin'), 'fas fa-truck-medical'),
+            MenuItem::linkTo(MciCaseCrudController::class, new TranslatableMessage('menu.data.mci_cases', domain: 'admin'), 'fas fa-triangle-exclamation'),
+            MenuItem::linkTo(HospitalCrudController::class, new TranslatableMessage('menu.data.hospitals', domain: 'admin'), 'fas fa-hospital'),
+            MenuItem::linkTo(StateCrudController::class, new TranslatableMessage('menu.data.states', domain: 'admin'), 'fas fa-map'),
+            MenuItem::linkTo(DispatchAreaCrudController::class, new TranslatableMessage('menu.data.dispatch_areas', domain: 'admin'), 'fas fa-location-dot'),
+            MenuItem::linkTo(DistrictCrudController::class, new TranslatableMessage('menu.data.districts', domain: 'admin'), 'fas fa-map-location-dot'),
+            MenuItem::linkTo(SpecialityCrudController::class, new TranslatableMessage('menu.data.specialities', domain: 'admin'), 'fas fa-sitemap'),
+            MenuItem::linkTo(DepartmentCrudController::class, new TranslatableMessage('menu.data.departments', domain: 'admin'), 'fas fa-bed'),
+            MenuItem::linkTo(IndicationNormalizedCrudController::class, new TranslatableMessage('menu.data.indications_normalized', domain: 'admin'), 'fas fa-heart-pulse'),
+            MenuItem::linkTo(IndicationRawCrudController::class, new TranslatableMessage('menu.data.indications_raw', domain: 'admin'), 'fas fa-file-lines'),
+            MenuItem::linkTo(IndicationGroupCrudController::class, new TranslatableMessage('menu.data.indication_groups', domain: 'admin'), 'fas fa-layer-group'),
+            MenuItem::linkTo(AssignmentCrudController::class, new TranslatableMessage('menu.data.assignments', domain: 'admin'), 'fas fa-right-left'),
+            MenuItem::linkTo(InfectionCrudController::class, new TranslatableMessage('menu.data.infections', domain: 'admin'), 'fas fa-virus'),
+            MenuItem::linkTo(OccasionCrudController::class, new TranslatableMessage('menu.data.occasions', domain: 'admin'), 'fas fa-flag'),
+            MenuItem::linkTo(SecondaryTransportCrudController::class, new TranslatableMessage('menu.data.secondary_transports', domain: 'admin'), 'fas fa-helicopter'),
         ]);
         // The ED visit plugin owns these pages; they are linked by route name because no context may use Encounter
         // (deptrac), and only while the plugin is installed (#1300).
         $mtsCatalogItems = array_values(array_filter([
-            'app_admin_dashboard_encounter_mts_diagram_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.diagrams', domain: 'admin'), 'fas fa-sitemap', 'app_admin_dashboard_encounter_mts_diagram_index'),
+            'app_admin_dashboard_encounter_mts_diagram_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.diagrams', domain: 'admin'), 'fas fa-diagram-project', 'app_admin_dashboard_encounter_mts_diagram_index'),
             'app_admin_dashboard_encounter_mts_indicator_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.indicators', domain: 'admin'), 'fas fa-list', 'app_admin_dashboard_encounter_mts_indicator_index'),
-            'app_admin_dashboard_encounter_mts_alias_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.aliases', domain: 'admin'), 'fas fa-right-left', 'app_admin_dashboard_encounter_mts_alias_index'),
+            'app_admin_dashboard_encounter_mts_alias_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.aliases', domain: 'admin'), 'fas fa-clone', 'app_admin_dashboard_encounter_mts_alias_index'),
             'app_admin_dashboard_encounter_mts_assignment_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.assignments', domain: 'admin'), 'fas fa-link', 'app_admin_dashboard_encounter_mts_assignment_index'),
             // Pilot page for administrators and catalog reviewers (ADR 033), outside the back office.
             'app_tools_encounter_plausibility' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.plausibility', domain: 'admin'), 'fas fa-table-cells', 'app_tools_encounter_plausibility'),
@@ -350,11 +373,11 @@ final class DashboardController extends AbstractDashboardController
             yield MenuItem::subMenu(new TranslatableMessage('menu.data.mts_catalog', domain: 'admin'), 'fas fa-stethoscope')->setSubItems($mtsCatalogItems);
         }
 
-        yield MenuItem::subMenu(new TranslatableMessage('menu.imports', domain: 'admin'), 'fa fa-database')->setSubItems([
-            MenuItem::linkTo(ImportCrudController::class, new TranslatableMessage('menu.imports.imports', domain: 'admin'), 'fa fa-database'),
-            MenuItem::linkTo(ImportRejectCrudController::class, new TranslatableMessage('menu.imports.rejects', domain: 'admin'), 'fas fa-triangle-exclamation'),
+        yield MenuItem::subMenu(new TranslatableMessage('menu.imports', domain: 'admin'), 'fas fa-file-import')->setSubItems([
+            MenuItem::linkTo(ImportCrudController::class, new TranslatableMessage('menu.imports.imports', domain: 'admin'), 'fas fa-database'),
+            MenuItem::linkTo(ImportRejectCrudController::class, new TranslatableMessage('menu.imports.rejects', domain: 'admin'), 'fas fa-ban'),
             // EasyAdmin renders two menu levels only, so the batch pages sit directly in this submenu.
-            MenuItem::linkTo(ImportBatchRunCrudController::class, new TranslatableMessage('menu.imports.batch_runs', domain: 'admin'), 'fas fa-layer-group'),
+            MenuItem::linkTo(ImportBatchRunCrudController::class, new TranslatableMessage('menu.imports.batch_runs', domain: 'admin'), 'fas fa-boxes-stacked'),
             MenuItem::linkTo(ImportBatchRunItemCrudController::class, new TranslatableMessage('menu.imports.batch_items', domain: 'admin'), 'fas fa-list-check'),
         ]);
         yield MenuItem::linkTo(SavedExplorerViewCrudController::class, new TranslatableMessage('menu.explorer_views', domain: 'admin'), 'fas fa-chart-bar');
@@ -376,13 +399,19 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkToRoute(new TranslatableMessage('usage_analytics.menu.accesses', domain: 'admin'), 'fas fa-chart-column', 'app_admin_dashboard_operations_usage_analytics_accesses');
 
         yield MenuItem::section(new TranslatableMessage('menu.section.system', domain: 'admin'));
+        yield MenuItem::subMenu(new TranslatableMessage('menu.system.monitoring', domain: 'admin'), 'fas fa-wave-square')->setSubItems([
+            MenuItem::linkToRoute(new TranslatableMessage('ops.messenger.menu', domain: 'admin'), 'fas fa-tower-broadcast', 'app_admin_dashboard_operations_messenger'),
+            MenuItem::linkToRoute(new TranslatableMessage('menu.system.failed_messages', domain: 'admin'), 'fas fa-circle-exclamation', 'app_admin_dashboard_operations_failed_messages'),
+            MenuItem::linkToRoute(new TranslatableMessage('import_quality.menu', domain: 'admin'), 'fas fa-file-circle-exclamation', 'app_admin_dashboard_operations_import_quality_index'),
+            MenuItem::linkTo(JobRunCrudController::class, new TranslatableMessage('admin.job_run.menu', domain: 'admin'), 'fas fa-stopwatch'),
+            MenuItem::linkToRoute(new TranslatableMessage('storage.menu.disk_usage', domain: 'storage'), 'fas fa-hard-drive', 'app_admin_dashboard_operations_storage'),
+            MenuItem::linkToRoute(new TranslatableMessage('sign_in_security.menu', domain: 'admin'), 'fas fa-user-lock', 'app_admin_dashboard_operations_sign_in_security_index'),
+        ]);
+        // The audit timeline is the only log page, so it stays a direct entry instead of a submenu of one.
         yield MenuItem::linkToRoute(new TranslatableMessage('audit.timeline.title', domain: 'admin'), 'fas fa-clipboard-list', 'app_admin_dashboard_audit_timeline');
-        yield MenuItem::linkTo(CookieConsentCrudController::class, new TranslatableMessage('menu.system.cookie_consents', domain: 'admin'), 'fas fa-cookie-bite');
-        yield MenuItem::linkToRoute(new TranslatableMessage('storage.menu.disk_usage', domain: 'storage'), 'fas fa-hard-drive', 'app_admin_dashboard_operations_storage');
-        yield MenuItem::linkToRoute(new TranslatableMessage('ops.messenger.menu', domain: 'admin'), 'fas fa-tower-broadcast', 'app_admin_dashboard_operations_messenger');
-        yield MenuItem::linkToRoute(new TranslatableMessage('menu.system.failed_messages', domain: 'admin'), 'fas fa-triangle-exclamation', 'app_admin_dashboard_operations_failed_messages');
-        yield MenuItem::linkToRoute(new TranslatableMessage('navigation.inspector.menu_label', domain: 'admin'), 'fas fa-sitemap', 'app_admin_dashboard_operations_navigation_index');
-        yield MenuItem::linkTo(JobRunCrudController::class, new TranslatableMessage('admin.job_run.menu', domain: 'admin'), 'fas fa-stopwatch');
-        yield MenuItem::linkTo(MonthlyReminderDispatchCrudController::class, new TranslatableMessage('menu.system.monthly_reminders', domain: 'admin'), 'fas fa-envelope');
+        yield MenuItem::subMenu(new TranslatableMessage('menu.system.configuration', domain: 'admin'), 'fas fa-sliders')->setSubItems([
+            MenuItem::linkToRoute(new TranslatableMessage('navigation.inspector.menu_label', domain: 'admin'), 'fas fa-compass', 'app_admin_dashboard_operations_navigation_index'),
+            MenuItem::linkTo(CookieConsentCrudController::class, new TranslatableMessage('menu.system.cookie_consents', domain: 'admin'), 'fas fa-cookie-bite'),
+        ]);
     }
 }

@@ -31,25 +31,25 @@
             <div class="row justify-content-lg-center">
                 <div class="col-sm-6 col-lg-3">
                     <div class="text-center">
-                        <h2 class="display-5 m-0 fw-bold">{{ userCount|number_format(0, ',', '.') }}</h2>
+                        <h2 class="display-5 m-0 fw-bold">{{ userCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</h2>
                         <p class="text-secondary m-0">{{ 'public.stats.users'|trans({}, 'content') }}</p>
                     </div>
                 </div>
                 <div class="col-sm-6 col-lg-3">
                     <div class="text-center">
-                        <h2 class="display-5 m-0 fw-bold">{{ hospitalCount|number_format(0, ',', '.') }}</h2>
+                        <h2 class="display-5 m-0 fw-bold">{{ hospitalCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</h2>
                         <p class="text-secondary m-0">{{ 'public.stats.hospitals'|trans({}, 'content') }}</p>
                     </div>
                 </div>
                 <div class="col-sm-6 col-lg-3">
                     <div class="text-center">
-                        <h2 class="display-5 m-0 fw-bold">{{ allocationCount|number_format(0, ',', '.') }}</h2>
+                        <h2 class="display-5 m-0 fw-bold">{{ allocationCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</h2>
                         <p class="text-secondary m-0">{{ 'public.stats.allocations'|trans({}, 'content') }}</p>
                     </div>
                 </div>
                 <div class="col-sm-6 col-lg-3">
                     <div class="text-center">
-                        <h2 class="display-5 m-0 fw-bold">{{ importCount|number_format(0, ',', '.') }}</h2>
+                        <h2 class="display-5 m-0 fw-bold">{{ importCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</h2>
                         <p class="text-secondary m-0">{{ 'public.stats.imports'|trans({}, 'content') }}</p>
                     </div>
                 </div>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\PHPStan\Rules;
 
+use App\Shared\Infrastructure\DateTime\HrtimeDurationClock;
 use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
@@ -16,7 +17,8 @@ use PHPStan\Rules\RuleErrorBuilder;
 /**
  * Reports date functions that fall back to the current time: time(), date() without a timestamp,
  * strtotime() with a relative string and no base timestamp, mktime() without a year and date_create() with a relative string.
- * microtime() and hrtime() stay allowed, because they measure durations.
+ * Also reports microtime() and hrtime(): durations are measured through DurationClockInterface, so HrtimeDurationClock
+ * is the only class allowed to call them (ADR 021, "Durations"; #1755).
  *
  * @implements Rule<FuncCall>
  */
@@ -39,6 +41,9 @@ final readonly class NoWallClockFunctionCallRule implements Rule
 
     private const array DATE_CREATE_FUNCTIONS = ['date_create', 'date_create_immutable'];
 
+    /** Clocks for durations; only the production duration clock reads them. */
+    private const array DURATION_FUNCTIONS = ['microtime', 'hrtime'];
+
     public function __construct(
         private ReflectionProvider $reflectionProvider,
     ) {
@@ -60,6 +65,15 @@ final readonly class NoWallClockFunctionCallRule implements Rule
         }
 
         $function = strtolower($this->reflectionProvider->getFunction($node->name, $scope)->getName());
+
+        if (\in_array($function, self::DURATION_FUNCTIONS, true)) {
+            return HrtimeDurationClock::class === $scope->getClassReflection()?->getName()
+                ? []
+                : [RuleErrorBuilder::message(WallClockMessage::durationMessage($function.'()'))
+                    ->identifier(WallClockMessage::IDENTIFIER_DURATION)
+                    ->tip(WallClockMessage::durationTip())
+                    ->build()];
+        }
 
         if (\in_array($function, self::DATE_CREATE_FUNCTIONS, true)) {
             $expression = WallClockArguments::describeFirstDateArgument($node, $scope, 'datetime');

@@ -88,7 +88,7 @@ Implemented in #1047:
   visit_fingerprint)`. The row also stores the fingerprint anchor (`anchor_at`, `anchor_source`:
   first assessment contact, else ED admission, minute precision as exchanged); the matching anchor of
   ADR 030 (ED admission first) is derived from the timestamps and stored with the link (#1053).
-- **Invariants** checked by the entity and, where cheap, by check constraints: age 1–99, key
+- **Invariants** checked by the entity and, where cheap, by check constraints: age 0–130 (#1981), key
   generation ≥ 1, a time anchor exists, care level only with `admitted` or `transferred_external`,
   vitals need a reference when any value is set, `vitals_measured_at` only with
   `admission_measurement`. Plausibility ranges of the file are checked by the import ([Import](#import)).
@@ -111,18 +111,19 @@ Implemented in #1047:
   through the ORM (the key change) are audited; the import's registration of a check value is not.
 - **Schema bundles** (ADR 037, #1274): further schemas come from Symfony bundles
   ([extension point](../../02-architecture/extension-points.md#encounter-schema-bundles)); the test-only bundle
-  `inpatient_stay` proves the mechanism end to end (`tests/Encounter/Functional/Plugin/InpatientStayImportTest.php`).
+  `inpatient_stay` proves the mechanism end to end (`tests/Acceptance/Data/UploadEncounterDataStoryTest.php`, the
+  schema contributions in `tests/Encounter/Functional/Controller/SchemaContributionsControllerTest.php`).
 - **Schemas:** `EncounterDimensionInterface` (tag `encounter.dimension`) with `EdVisitDimension` as
   field contract of `ed_visit` v1
   ([extension point](../../02-architecture/extension-points.md#encounter-schemas)); rows are processed
   by the schema's handler (`EncounterSchemaHandlerInterface`, `EdVisitSchemaHandler` for `ed_visit`,
   [extension point](../../02-architecture/extension-points.md#encounter-schema-handlers), ADR 037).
 
-Example (tested in `EncounterImportLifecycleTest`): import A has visits on 1, 5, 10, 12 and 15 October,
-import B on 10, 12, 15, 20 and 31 October. B inserts the 20th and 31st and counts three duplicates.
-Deleting B leaves A's five visits; deleting A instead leaves only B's two, and B must be reprocessed
-to restore the 10th, 12th and 15th. Reprocessing B removes its two visits and creates them anew
-(new `visit_uid`); A's visits keep theirs.
+Example (tested in the ED visit plugin's `EncounterRepositoryTest` and `EdVisitImportDeletionTest`): import A
+has visits on 1, 5, 10, 12 and 15 October, import B on 10, 12, 15, 20 and 31 October. B inserts the 20th and
+31st and counts three duplicates. Deleting B leaves A's five visits; deleting A instead leaves only B's two, and
+B must be reprocessed to restore the 10th, 12th and 15th. Reprocessing B keeps its unchanged visits (same
+`visit_uid`) and touches no visit of A (`EncounterImportRunTest`, `EncounterReprocessTest`).
 
 ## Import
 
@@ -227,10 +228,14 @@ Suspected duplicates are found again. A run that fails commits nothing: the visi
 rejects and report of the last successful run stay, the run is shown as failed. The same holds for a file
 above the rejection limit of 35 % or without rows: it writes no records and registers no key check value. On
 a first import such a file keeps only its rejects and report (#1551). A changed fingerprint
-input (for example a later documented ED admission) makes a new visit with a new encounter; the old
-encounter keeps its assignment, and the matcher never moves an allocation that is assigned to another
-encounter. Schemas without reconciliation (`inpatient_stay`) are removed and written again in the same
-transaction.
+input (for example a later documented ED admission) is handled by `VisitReplacement` (ADR 050, #2108): when
+exactly one visit of a `case_key` left the file and exactly one new row with that `case_key` is no known visit, the
+new row takes over the old encounter (id, `visit_uid`/URL, records of other schemas) with its new values; its
+confirmed links become proposals marked "previously confirmed", rejected pairs, automatic links and open proposals
+go, and the effective assignment is released ([carry-over](#carry-over-on-reprocess)). With several visits on one
+side of a `case_key` the new rows get new encounters and the old encounters release their assignment at once. Other
+new rows make new visits as before. Schemas without reconciliation (`inpatient_stay`) are removed and written again
+in the same transaction.
 
 **Delete** (`/import/{id}/delete`, `UPLOAD` via `EncounterAttribute::DELETE_IMPORT`): goes through
 `ImportDeletionService` like every import deletion and removes the import's visits with their ED matching
@@ -252,15 +257,38 @@ keep unassigned records in `encounter_pending_assignment`
 ([extension point](../../02-architecture/extension-points.md#encounter-assignments)).
 
 **Assignment conflicts** (ADR 037, #1307): users with the `REVIEW` grant decide each open conflict
-(ambiguous or contradictory) on `/tools/encounter-assignments/{id}`:
+(ambiguous or contradictory) on its detail page `/tools/encounter-assignments/{id}/conflicts/{pendingId}`
+(`app_tools_encounter_assignments_conflict`, #1402); the list `/tools/encounter-assignments/{id}` links each
+conflict there. The detail page has the layout of the other decision pages:
+
+- left: the record (kind of data, import, what the import asked for) compared with the candidate chosen on the
+  right: time (the distance, without a threshold), case key, IVENA allocation (with a link to its case file), age
+  and sex ("same", "different" or "not comparable" when one side lacks the value; on phones each row stacks like the
+  match comparison, #2426), below that the case's list
+  column values and record sections, and the record's further fields;
+- right: the candidates with time, age, sex, reason and a linked allocation; a candidate that is gone cannot be
+  chosen;
+- the decision bar: "Skip" (the next open conflict, nothing saved), "Leave unassigned for now" and "Assign to this
+  case". After a decision the next open conflict opens (the list when none is left); when the state changed, the
+  same conflict shows its current state again.
+
+The record's own values come from the schema (extension point `encounter.pending_record_details`,
+[extension-points.md](../../02-architecture/extension-points.md#encounter-pending-record-details)); without it the
+page compares only what the import asked for. The decisions:
 
 - **Assign to a candidate:** the record is attached to the chosen encounter (through the schema's handler,
   which only attaches a record that is still without encounter) and from then on appears like an
   automatically assigned one, for example in the case file.
 - **Leave unassigned for now:** the conflict is closed without assignment; the record keeps status
   `deferred` with the conflict the reviewer saw and stays eligible for automatic assignment. Deferred
-  records are listed read only in a collapsed section below the conflicts, with reviewer and time; there
+  records are listed read only in the tab "Left unassigned for now" of the list, with reviewer and time; there
   is no action to reopen them.
+
+Above its tabs the list shows the progress of the hospital (#1402): "x of y conflicts decided". Decided are the
+records with a decision in `encounter_assignment_decision` that are not open again (an assigned record's pending row
+is gone, a deferred one has status `deferred`); the total adds the open conflicts. Conflicts the import resolved by
+itself have no decision and do not count (`AssignmentConflictReaderInterface::progressOf()`; example in
+`AssignmentConflictDecisionControllerTest`: 0 of 2, 1 of 2 after an assignment, 2 of 2 after deferring).
 
 Both actions re-check the conflict before deciding: under the encounter hospital lock they reload the
 record and run the assignment again. If the kind or the candidate set (compared as an unordered set)
@@ -292,7 +320,7 @@ report. Nothing is retried while a key change is in progress, nor records of an 
 record or encounter that changed meanwhile (record gone or already attached, encounter deleted) is
 skipped and stays for the next retry. A record that names an IVENA allocation is retried after the next
 encounter import or by the command; a matcher run that links the allocation later does not start a retry
-yet. Manual run: `php bin/console app:encounter:retry-assignments [--hospital=<id>]` (all hospitals with
+yet. Manual run: `php bin/console app:encounter:retry-assignments [--hospital=<id>] --apply` (all hospitals with
 waiting records when left out).
 
 The **encounter hospital lock** (`EncounterHospitalLockInterface`, a transaction-level advisory lock per
@@ -320,7 +348,7 @@ Each hospital runs in its own transaction under the encounter hospital lock, so 
 record to an existing encounter or assigns an allocation either finishes first (the encounter then has a
 record and stays) or starts after the cleanup (and creates a new encounter). If a foreign key still refuses
 the deletion, the hospital is rolled back and counted as skipped. Manual run:
-`php bin/console app:encounter:clean-up [--hospital=<id>]` (all hospitals with encounters when left out).
+`php bin/console app:encounter:clean-up [--hospital=<id>] --apply` (all hospitals with encounters when left out).
 
 ### Upload file retention
 
@@ -338,7 +366,7 @@ error analysis and reprocessing after a bug fix (ADR 026, #1049).
   ([messenger-monitoring.md](../../05-operations/messenger-monitoring.md#scheduler-jobs-in-the-run-log)).
 - Imports with a pending or running run are left for the next day. A file that is already gone is
   marked as deleted; a failed deletion is logged and retried the next day.
-- Manual run: `php bin/console app:encounter:delete-expired-source-files [--dry-run]` (import ids only;
+- Manual run: `php bin/console app:encounter:delete-expired-source-files [--apply]` (lists the files without `--apply`) (import ids only;
   not recorded as a job run).
 - Afterwards the detail page shows "File deleted on …"; download and reprocess are no longer offered
   and refused. The import record, its report, rejects and the imported encounters stay.
@@ -553,7 +581,7 @@ run over their allocations.
 **Rollout of `1.2.0`**: the migration adds the three plausibility columns; existing pairs get no snapshot, no level
 and `plausibility_decisive` false. Nothing is rescored on deploy. Until an administrator or reviewer activates a
 snapshot, `1.2.0` differs from `1.1.0` only by the rendezvous rule. To apply `1.2.0` and a newly activated snapshot to
-open proposals and unlinked cases of past months, run `app:encounter:match --hospital=<id> --from=… --to=…` per
+open proposals and unlinked cases of past months, run `app:encounter:match --hospital=<id> --from=… --to=… --apply` per
 hospital; check the effect first with `app:encounter:evaluate-matcher --snapshot=<id>`.
 
 **Runs** (`EncounterMatcher`, one transaction under the encounter hospital lock, which the review and the import take too). An automatic link is also written as the encounter's effective assignment in the same transaction (#1300):
@@ -574,19 +602,57 @@ hospital; check the effect first with `app:encounter:evaluate-matcher --snapshot
 |---|---|
 | `EncountersImported` (encounter import with new visits) | the visits' anchor days, each widened by one day on both sides |
 | `ImportCompleted` of an allocation import, if the hospital has encounter data | the arrival days of its allocations |
-| Deletion or reprocess of an allocation or encounter import (`EncounterMatchDataRemover`) | the arrival days of its allocations and the days around its visits; the import's rows are left out and the run waits 30 s for the deletion to commit |
+| Deletion of an allocation or encounter import, reprocess of an encounter import (`EncounterMatchDataRemover`) | the arrival days of its allocations and the days around its visits; the import's rows are left out and the run waits 30 s for the deletion to commit |
+| Restore after a rerun or deduplication of an allocation import (`RestoreMatchDecisionsListener`) | the arrival days of the allocations whose decisions were kept, after the restore |
 
-Deleting, reprocessing or requeueing an allocation import removes the links and manual decisions of
-its allocations (ADR 030, as ADR 029 does for encounter imports). The reprocessed import gets new
-allocation ids; the next run links them again automatically, manual decisions have to be made again.
-The allocation import pages do not warn about it (Import does not depend on Encounter); the import docs
-do ([import pipeline](../import/import-pipeline.md#reprocessing), [batch requeue](../import/batch-requeue.md#reimport-cleanup)).
+Deleting an allocation import removes the links and manual decisions of its allocations (ADR 030, as ADR 029
+does for encounter imports). Reprocessing or requeueing it, and the deduplication after an import, carry the manual
+decisions over to the new or kept allocations ([carry-over](#carry-over-on-reprocess)); the next run links the rest
+automatically.
 
 **Proposals across runs**: open proposals are not kept; each run recomputes those of its allocations. A
 pair proposed in pass 1 keeps its pass-1 score when pass 2 sees it again, and proposals touching a side
-that is linked at the end of the run are removed.
+that is linked at the end of the run are removed. Exception: a proposal marked "previously confirmed"
+(`previously_confirmed`, [carry-over](#carry-over-on-reprocess)) is kept and reserves its allocation and visit like a
+link until a person decides; a decision ends the mark.
 
-**Manual run**: `php bin/console app:encounter:match --hospital=<id> --from=YYYY-MM-DD [--to=YYYY-MM-DD]`
+### Carry-over on reprocess
+
+ADR 050, #2108. Manual work survives reprocessing, requeueing and the deduplication; deletion still removes
+everything.
+
+**Allocation imports.** The carry-over key of an allocation is the deduplication key (`AllocationIdentityKey`):
+hospital, `case_id_hash` and the event fingerprint (created and arrival time, age, gender, urgency, speciality,
+department, assignment, dispatch area, raw indication).
+
+1. Before a rerun removes the import's allocations (`ImportRerunParticipantInterface::beforeRerun()`), and before the
+   deduplication after a run deletes duplicates of other imports (`beforeDuplicatesRemoved()`),
+   `MatchDecisionSnapshot` keeps their `confirmed` and `rejected` pairs and their match validation items (with or
+   without verdict) under the key, in `encounter_match_carry_over` (one row per import) and its item tables. During a
+   rerun cleanup `EncounterMatchDataRemover` queues no matcher run.
+2. After the next successful run (`ImportCompleted`, before the matcher) `MatchDecisionRestorer` writes them for the one
+   allocation of the hospital with the key: decisions with their original person, time, score and matcher version,
+   validation items in their sample and position with their verdict. Under the encounter hospital lock and the audit
+   intent `encounter.match.carried_over`. Then a matcher run covers the kept days; automatic links are recreated.
+3. Outcomes, counted separately for decisions and validation items: **restored**; **dropped** (no allocation with the
+   key, visit or sample gone, the pair decided differently since, a side linked elsewhere, or the position taken);
+   **ambiguous** (several allocations with the key, or two kept links claiming one allocation or visit).
+4. A failed run restores nothing; the carry-over stays pending and is added to by the next attempt. Pending
+   carry-overs older than `app.encounter.matching.carry_over_retention_days` (90) end, counted as dropped, the next time
+   a carry-over is kept or restored.
+
+**ED visit imports.** A visit whose fingerprint changed takes over its encounter when it is the only replacement
+within its `case_key` (see [Reprocess](#import)). Its confirmed links become proposals marked "previously
+confirmed" that keep the earlier person and time; its rejected pairs are dropped and counted; validation items stay as
+the history of their samples. With several visits on one side the case is ambiguous.
+
+**Report.** The detail page of the import shows the counts of its last carry-over (allocation import) or of its last
+reprocess with replaced visits (ED visit import) to people with `EncounterAttribute::REVIEW` on the hospital, with a
+link to the match review ([extension point](../../02-architecture/extension-points.md#import-detail-sections)).
+Numbers: only the share of linked visits and what derives from links changes, by keeping links that were lost before;
+a "previously confirmed" proposal counts as unlinked until confirmed.
+
+**Manual run**: `php bin/console app:encounter:match --hospital=<id> --from=YYYY-MM-DD [--to=YYYY-MM-DD] --apply` (without `--to` through yesterday; without `--apply` it only checks the options)
 prints counts only (including the new links and proposals the plausibility bonus decided). Synthetic encounters
 loaded by the fixtures are not matched until it runs.
 
@@ -690,7 +756,7 @@ changes the active snapshot. Run it with the button "Learn draft" on `/tools/enc
 `ROLE_ENCOUNTER_CATALOG_REVIEWER` with the beta role; all data) or on the console:
 
 ```bash
-php bin/console app:encounter:learn-plausibility [--from=YYYY-MM-DD] [--to=YYYY-MM-DD]
+php bin/console app:encounter:learn-plausibility [--from=YYYY-MM-DD] [--to=YYYY-MM-DD] --apply
 ```
 
 The console prints the period, the eligible pairs, the parameters and the replay over all hospitals and per hospital
@@ -745,8 +811,10 @@ none linked to another visit than the reference.
 ## Match review
 
 Implemented in #1054. Pages under `/tools/encounter-review` (Tools card "ED match review"): beta role + encounter
-grant `REVIEW` on the hospital, or `ROLE_ADMIN`. With one reviewable hospital the entry opens it directly;
-administrators see every hospital with encounter data. Another hospital's page answers 403, an allocation
+grant `REVIEW` on the hospital, or `ROLE_ADMIN`. The entry page shows the data pool as a table, one row per
+reviewable hospital with its linked and open allocations for the month of its latest visit, next to an overall
+status donut and the related encounter tools, also for a single hospital (#1402,
+[tools.md](../tools.md#differences-between-the-tools)); administrators see every hospital with encounter data. Another hospital's page answers 403, an allocation
 of another hospital under one's own hospital 404.
 
 **Period**: `from`/`to` (whole days, at most 92); by default the calendar month of the hospital's latest
@@ -758,7 +826,9 @@ assessment contact), both on the stored local wall clock.
 - **Worklist** `/tools/encounter-review/{hospital}`: one DataTable with three tabs and their counts (below), the
   period and the tab's filter in a filter drawer, sortable by arrival, agreement and time difference
   ("to review" and "done"), a "Review" action per row and mobile cards. "Start review" opens the first
-  allocation of the tab.
+  allocation of the tab. Above the table the progress of the period (#1402): "x of y allocations decided", decided
+  meaning linked automatically or by confirmation, or without link and open proposal after a person rejected a pair
+  (`MatchReviewReaderInterface::progress()`; example in `MatchReviewControllerTest`: 1 of 3, after a rejection 2 of 3).
 - **Allocation page**: the comparison on the left, the candidate visits stacked in a narrower column on the
   right, actions at the bottom (see below).
   "Leave open" skips to the next allocation; confirm, change, reject and swaps continue with the next one
@@ -772,7 +842,7 @@ assessment contact), both on the stored local wall clock.
 
 | Tab (`segment`) | Rows | Filter |
 |---|---|---|
-| To review (`open`) | one per allocation that needs a person: no link and an open proposal (with the best one and the number of proposals), or a swap proposal (with its automatic link); conflict and swap shown as badges (`OpenReviewItems`) | `kind=conflicts` or `kind=swaps` |
+| To review (`open`) | one per allocation that needs a person: no link and an open proposal (with the best one and the number of proposals), or a swap proposal (with its automatic link); conflict, swap and "previously confirmed" (a link confirmed before the visit's times changed on a reprocess, [carry-over](#carry-over-on-reprocess)) shown as badges (`OpenReviewItems`) | `kind=conflicts` or `kind=swaps` |
 | Without proposal (`no_proposal`) | one per allocation without link and without proposal | – |
 | Done (`done`) | one per decided pair: automatic or confirmed link, rejected pair | `status=auto_accepted`, `confirmed` or `rejected` |
 
@@ -799,7 +869,8 @@ shown above. The candidate column lists every candidate visit of the **review wi
 that window, the stored score of the pass that found the pair, and its status or link to another allocation.
 The comparison column sets the chosen candidate against the allocation: expected IVENA arrival and ED admission (or the
 marked substitute, first assessment contact) side by side with the agreement between them, then per feature
-both compared values and the contribution (for, against, neutral or missing) and the total points, and other
+both compared values and the contribution (for, against, neutral or missing) and the total points (on phones each
+feature takes its own line above its two values and points, class `comparison-table`, #2426), and other
 allocations proposed for the same visit. The total is coloured by what it would mean for a sole candidate
 (`MatchPlanner::agreementAlone()`): "fits well" (green) reaches the auto-accept threshold (8 points and more
 by default), "fits partly" (yellow) the proposal threshold (4–7), "hardly fits" (red) neither. It rates the
@@ -816,8 +887,8 @@ the candidate with the most points. The Stimulus controller `encounter-match-rev
 and enables only the decisions that apply to the chosen visit; the server checks again. The score is labelled
 "agreement" ("Übereinstimmung") and explained as a ranking, not a probability (ADR 030).
 
-**Case file link** (#1177): the page header has a button "View allocation" ("Zuweisung ansehen") before
-"Leave open"; it opens the allocation case file in Explore (`app_explore_allocation_show`), with the
+**Case file link** (#1177): the page header has a button "View allocation" ("Zuweisung ansehen"; in the "More"
+menu below `xl`, #2359); it opens the allocation case file in Explore (`app_explore_allocation_show`), with the
 [hospital course card](#case-card-hospital-course) and the full IVENA data, in a new tab, so the review
 keeps its choice and position. It is shown only with `ROLE_PARTICIPANT` and access to the hospital, which the case file requires
 (`AllocationVoter`, ADR 044) and the review does not; the case file applies its own rules to the card. The link
@@ -863,8 +934,19 @@ chain A–V + B–W gives one link more and 6 + 7 − 9 = 4 points more.
 ## Match validation
 
 Implemented in #1057 (ADR 030, "Quality check"). Pages under `/tools/encounter-review/{hospital}/validation`,
-linked from the review overview; access as the review (beta role + encounter grant `REVIEW`, or
-`ROLE_ADMIN`).
+linked from the review overview and from the entry page `/tools/encounter-review?mode=validation`, which
+lists the samples and the judged and open cases of each reviewable hospital (#1402); access as the review
+(beta role + encounter grant `REVIEW`, or `ROLE_ADMIN`). The hospital page has two columns (#1402): left the
+samples (DataTable) and the two reports below; right the overall status (donut of judged and open cases of all
+samples, the same counts as the hospital's row in the data pool) and the related tools. Drawing a sample is the
+page's primary action and has its own page (`/tools/encounter-review/{hospital}/validation/new`, route
+`app_tools_encounter_validation_new`; a `from`/`to` query carries over as the default period); after drawing, the
+new sample opens. The sample page shows its progress above the cases ("x of y cases judged", any verdict including
+unclear; skipped cases stay open) and lists its cases in a DataTable (position, stratum with band and score, case,
+verdict). On the right a donut counts every case of the sample once by outcome (correct, wrong with another visit,
+wrong without partner, missed, without counterpart, unclear, open; `ValidationReport::breakdown()`), and in the
+summary below each stratum and band has a stacked bar of the same outcomes in the same colours, above its share and
+interval.
 
 **Sample** (`MatchValidator::draw()`, populations from `ValidationSampleQuery`): for a period (whole days,
 at most 92, period rules as in the review) up to *n* cases per cell (default 20,
@@ -888,13 +970,18 @@ Drawing changes no link: automatic links stay effective while they are validated
 visible on the item. Tables `encounter_validation_sample` and `encounter_validation_item`; samples go with
 their hospital, items with their sample, allocation or visit (`ON DELETE CASCADE`).
 
-**Verdicts** (item page: one item, one question, one decision; comparisons as in the review):
+**Verdicts** (item page: one item, one question, one decision; laid out like the review's allocation page,
+#1402): the case and the comparison on the left, the candidates on the right as a choice (agreement and points,
+time and difference, sex/age/route marks, badges for a swap, a refusal or a link elsewhere), the verdicts in the
+decision bar below with their notes. Choosing a candidate shows its comparison on the left and turns the bar's link
+button to it; it sends `verdict=link` with the candidate as `partner`, and any other verdict ignores a chosen
+candidate.
 
-| Stratum | Page | Decisions |
+| Stratum | Candidates | Decisions (bar, left to right) |
 |---|---|---|
-| Automatic link, proposal | the allocation compared with the sampled visit; below, collapsed, "Alternatives (n)": the other candidate visits of the review window by points (time difference, sex/age/route marks, points and agreement, a link elsewhere), each expandable to the full comparison | correct · wrong, no matching visit · wrong, another visit fits ("link instead" on an alternative) · unclear |
-| Allocation without link | every candidate visit of the review window as an option | "link this visit" (partner missed) · no partner · unclear |
-| Visit without link | every allocation whose review window contains the visit as an option, compared as in that allocation's review | "link this allocation" (partner missed) · no partner · unclear |
+| Automatic link, proposal | the sampled visit first ("sampled pair", selected), then the other candidate visits of the review window by points | unclear · wrong, no matching visit · correct; with an alternative chosen "link instead" (wrong, another visit fits) instead of "correct" |
+| Allocation without link | every candidate visit of the review window | unclear · no partner · "link this visit" (partner missed) |
+| Visit without link | every allocation whose review window contains the visit, compared as in that allocation's review | unclear · no partner · "link this allocation" (partner missed) |
 
 A verdict and its link decisions are written in one transaction under one audit intent
 (`encounter.validation.verdict_recorded`; the review decider joins it and lists its decisions as
@@ -908,14 +995,15 @@ A verdict and its link decisions are written in one transaction under one audit 
   pair; for a pair the sampled pair is rejected first, so for an automatic link this acts like a review
   "change". A link is never moved silently: if the chosen visit is linked to another allocation, or the
   allocation is linked to another visit, only the review's swap proposal that makes the pair applies
-  ("link with swap"); otherwise the row points to that allocation's review and a request is refused with
-  nothing written.
+  ("link with swap"); otherwise the candidate cannot be linked here and points to that allocation's review,
+  and a request is refused with nothing written.
 - A pair item judged "wrong, another visit fits" keeps that visit (`replacement_encounter_id`, set null if
   the visit is deleted); the item's sampled state stays as drawn.
 - Changing a verdict later undoes no link (links are manual decisions now; change them in the review); the
   replacement follows the latest verdict.
 
-Every item page also offers "skip": a link to the next item without verdict after this one (wrapping
+Every item page also offers "skip" on the left of the decision bar, like "Leave open" in the review (#1402): a
+link to the next item without verdict after this one (wrapping
 around; the sample page when no other item is open) that records nothing and leaves the item open.
 "Unclear" is a verdict (the reviewer looked and cannot decide; it counts as judged and is left out of the
 share); "skip" is not.
@@ -929,14 +1017,17 @@ links, a matter of the thresholds), unclear, and the observed share correct (pai
 (unlinked cases) among the decisive verdicts with its Wilson 95 % interval. Per pair stratum an estimate
 weighted by the band populations, Σ N_b × share_b / Σ N_b, given only when every band with cases has a
 decisive verdict. The overview adds up the verdicts of all samples per matcher version, without population
-and weighting, because samples can overlap.
+and weighting, because samples can overlap. Its table groups the columns (#1402): stratum (with the score band),
+judged ("x of y judged" with a bar), the verdicts in one line (pairs: correct, wrong with another visit, wrong
+with no partner; unlinked cases: missed, no partner; unclear when there is one) and the share with its interval.
 
 **By plausibility snapshot** (#1156, `PlausibilityValidationReport`, pure; ADR 033): the overview also groups the
 verdicts on sampled pairs (automatic links, proposals) by the matcher version of the pair as sampled, its plausibility
 snapshot and whether the bonus was decisive. Groups: "not recorded" (drawn before #1156; nothing is guessed), "no
 snapshot" (pass 1, versions before `1.2.0`, runs without an active snapshot), a snapshot whose bonus did not decide
 the pair, and a snapshot whose bonus decided it (highlighted).
-Each group shows sampled, open, correct, wrong (of which another visit fits), unclear and the share correct with its
+Each group shows, in the same grouped columns as the overview (matcher version and snapshot with the bonus group
+below them, stratum, judged, verdicts), the share correct with its
 Wilson interval, without score bands, population or weighting (samples can overlap). A share correct of the
 bonus-decided pairs clearly below that of the other pairs of the same snapshot means the bonus causes wrong links;
 the drawn sample is stratified by score band, not by bonus, so with few decisive pairs the interval stays wide. The
@@ -1193,7 +1284,8 @@ Implemented in #1056. Help → Glossary → Manchester Triage System (`/help/glo
 per diagram under `/help/glossary/mts/diagram/{code}`), contributed through the glossary
 extension point ([explore-glossary.md](../allocation/explore-glossary.md)); Allocation does not depend
 on Encounter. The sections link to the triage and retriage variables of the data catalog that store their
-codes and back (#1507).
+codes and back (#1507). Every registered user reads the definitions (#1541); counts follow encounter access, and
+the links to the data catalog need the participant role.
 
 - **Catalog in the database.** Implemented in #1082 as decided in
   [ADR 032](../../02-architecture/decisions/032-mts-catalog-as-maintained-data.md). Tables of the Encounter
@@ -1235,7 +1327,7 @@ codes and back (#1507).
   row (`create`, intent `encounter.mts_catalog.first_seen_created` with kind, code and import id). They appear in the
   back office lists (Admin → Data → MTS catalog) with status `provisional` and their first-seen time, to name,
   merge or curate.
-- **Backfill.** `php bin/console app:encounter:mts-catalog:backfill-first-seen` creates the same entries for
+- **Backfill.** `php bin/console app:encounter:mts-catalog:backfill-first-seen --apply` creates the same entries for
   codes already stored in `encounter` (first seen = creation time of the oldest encounter with the code);
   safe to run again. Run it once when releasing #1157.
 - **Catalog for the tool (#1157).** `GET /data-prep/mts-catalog.json` (public, read only) serves the curated
@@ -1300,10 +1392,10 @@ naming rules: [tools.md](../tools.md).
 
 | Tool | Route | Path |
 |---|---|---|
-| ED match review | `app_tools_encounter_review` | `/tools/encounter-review` (hospital list), `/tools/encounter-review/{id}/…` |
-| ED match validation | `app_tools_encounter_review` with `mode=validation` | the same hospital list, linking to `/tools/encounter-review/{id}/validation` |
+| ED match review | `app_tools_encounter_review` | `/tools/encounter-review` (data pool per hospital), `/tools/encounter-review/{id}/…` |
+| ED match validation | `app_tools_encounter_review` with `mode=validation` | the same entry with the validation counts per hospital, linking to `/tools/encounter-review/{id}/validation` |
 | Encounter data preparation | `app_tools_data_prep` | `/tools/data-prep`, `/tools/data-prep/key`, `/tools/data-prep/local-map`, `/tools/data-prep/download` |
-| Assignment conflicts (#1274, #1307) | `app_tools_encounter_assignments` | `/tools/encounter-assignments` (hospitals with grant `REVIEW`; administrators: every hospital with conflicts), `/tools/encounter-assignments/{id}` (open ambiguous and contradictory records of attaching schemas with their candidates and the two decisions, newest 200; deferred records read only below), `POST /tools/encounter-assignments/{id}/conflicts/{pendingId}/assign\|defer` (`app_tools_encounter_assignments_decide`) |
+| Assignment conflicts (#1274, #1307) | `app_tools_encounter_assignments` | `/tools/encounter-assignments` (data pool: open conflicts, records left unassigned for now and newest open conflict of each hospital with grant `REVIEW`; administrators: every hospital with conflicts; #1402), `/tools/encounter-assignments/{id}` (DataTable with two tabs: open ambiguous and contradictory records of attaching schemas with their candidates, each linking to its detail page `/tools/encounter-assignments/{id}/conflicts/{pendingId}` with the two decisions, and, read only, the records left unassigned for now; each the newest 200, #1402), `POST /tools/encounter-assignments/{id}/conflicts/{pendingId}/assign\|defer` (`app_tools_encounter_assignments_decide`) |
 | PZC × MTS plausibility table (also needs `ROLE_ENCOUNTER_CATALOG_REVIEWER`, [above](#plausibility-table)) | `app_tools_encounter_plausibility*` | `/tools/encounter-plausibility`, `…/areas/new`, `…/areas/{code}/edit`, `…/areas/{code}/delete`, `…/snapshots/{id}`, `…/snapshots/{id}/{activate,retire,delete}` |
 
 There is no encounter entry in the main navigation anymore: descriptive figures are in Statistics
@@ -1312,11 +1404,9 @@ grants in the hospital edit pages. `EncounterMyHospitalActionProvider` adds "Enc
 analysis of that hospital) to the My Hospitals cards of the hospitals in `AggregateHospitalScope`; a
 hospital with an encounter grant but outside My Hospitals (no hospital permission) gets no button.
 
-Until v0.4-beta every old path under `/encounter…` and its route name (`app_encounter_index`,
-`app_encounter_review_*`, `app_encounter_validation*`, `app_encounter_data_prep*` except `_latest`)
-answers with a permanent redirect (308, query string kept) to its tool route
-(`LegacyEncounterRedirectController`, removal in #1160). `/data-prep/latest.json`
-(`app_encounter_data_prep_latest`) is called by the downloaded tool and stays where it is.
+The old paths under `/encounter…` redirected to their tool routes until v0.3; since v0.4-beta they answer 404
+(#1160). `/data-prep/latest.json` (`app_encounter_data_prep_latest`) is called by the downloaded tool and stays
+where it is.
 
 ## Governance
 

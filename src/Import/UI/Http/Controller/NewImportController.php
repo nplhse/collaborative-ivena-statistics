@@ -48,6 +48,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class NewImportController extends AbstractController
 {
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly EntityManagerInterface $em,
         private readonly MessageBusInterface $bus,
         private readonly FileChecksumCalculator $checksumCalculator,
@@ -145,7 +146,7 @@ final class NewImportController extends AbstractController
             throw new \LogicException('Authenticated user has no ID.');
         }
 
-        if (!ClientRateLimit::acceptUserAndIp($importCreateLimiter, 'import_create', (string) $userId, $request)) {
+        if (!$this->clientRateLimit->acceptUserAndIp($importCreateLimiter, 'import_create', (string) $userId, $request)) {
             $this->addFlash('warning', new TranslatableMessage('flash.import.rate_limited', domain: 'import'));
 
             return $this->redirectToRoute('app_import_new');

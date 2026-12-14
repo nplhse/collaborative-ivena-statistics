@@ -8,7 +8,7 @@ namespace App\Allocation\Application\DTO;
 final readonly class CatalogCoverage
 {
     /**
-     * @param list<array{year: int, count: int}> $years
+     * @param list<array{year: int, count: int, hidden?: bool}> $years a hidden year shows its presence, not its count (#1860)
      */
     public function __construct(
         public int $allocationCount,
@@ -59,10 +59,14 @@ final readonly class CatalogCoverage
 
         $currentYear ??= $this->currentYear;
         $byYear = [];
+        $hiddenYears = [];
         $maxYear = $startYear;
         foreach ($this->years as $row) {
             $year = $row['year'];
             $byYear[$year] = $row['count'];
+            if ($row['hidden'] ?? false) {
+                $hiddenYears[$year] = true;
+            }
             $maxYear = max($maxYear, $year);
         }
 
@@ -72,18 +76,25 @@ final readonly class CatalogCoverage
             $maxYear += $columns - $remainder;
         }
 
-        $peak = max(1, ...array_values($byYear));
+        // Only the years shown with a count set the scale (#1873): hidden years would give the size of the others
+        // away, and years before the grid or after the current year are not shown with their count.
+        $scaleCounts = array_filter(
+            array_diff_key($byYear, $hiddenYears),
+            static fn (int $year): bool => $year >= $startYear && (null === $currentYear || $year <= $currentYear),
+            \ARRAY_FILTER_USE_KEY,
+        );
+        $peak = max([1, ...array_values($scaleCounts)]);
         $cells = [];
         for ($year = $startYear; $year <= $maxYear; ++$year) {
             $future = null !== $currentYear && $year > $currentYear;
             $rawCount = $future ? 0 : ($byYear[$year] ?? 0);
             $hasData = $rawCount > 0;
-            $countHidden = !$this->revealSensitiveMetrics && $hasData;
+            $countHidden = $hasData && (!$this->revealSensitiveMetrics || isset($hiddenYears[$year]));
             $cells[] = [
                 'year' => $year,
-                'count' => $this->revealSensitiveMetrics ? $rawCount : 0,
+                'count' => $countHidden ? 0 : $rawCount,
                 'intensity' => $hasData
-                    ? ($this->revealSensitiveMetrics ? round($rawCount / $peak, 4) : 0.55)
+                    ? ($countHidden ? 0.55 : round($rawCount / $peak, 4))
                     : 0.0,
                 'future' => $future,
                 'countHidden' => $countHidden,

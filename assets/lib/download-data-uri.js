@@ -14,8 +14,15 @@ export function downloadDataUri(dataUri, filename) {
  * @param {string} extension
  */
 export function buildExportFilename(title, extension) {
+    // German umlauts become two letters (#2356); other accents lose their mark.
     const slug = String(title ?? '')
         .toLowerCase()
+        .replace(/ä/g, 'ae')
+        .replace(/ö/g, 'oe')
+        .replace(/ü/g, 'ue')
+        .replace(/ß/g, 'ss')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
         .trim()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');

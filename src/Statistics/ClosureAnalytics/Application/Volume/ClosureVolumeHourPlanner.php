@@ -51,8 +51,7 @@ final readonly class ClosureVolumeHourPlanner
         $now = ClosureVolumeClock::wall($now);
         $areaSeries = self::series($anchor->scope, $anchor->specialityId, $anchor->departmentId, $anchor->metric);
         $hospitalSeries = self::hospitalSeries($anchor->metric);
-        $context = sprintf('%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS);
-        $influencing = $neighbours->influencing($anchor, $anchor->startsAt->modify('-'.$context), $anchor->endsAt->modify('+'.$context));
+        $influencing = $neighbours->influencing($anchor, ClosureVolumeClock::hoursBefore($anchor->startsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS), ClosureVolumeClock::hoursAfter($anchor->endsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS));
         $drafts = [];
         foreach ($ranges ?? $this->ranges($anchor, $now) as [$inClosure, $buckets]) {
             foreach ($buckets as $bucket) {
@@ -106,16 +105,15 @@ final readonly class ClosureVolumeHourPlanner
      */
     public function ranges(ClosureVolumeAnchor $anchor, \DateTimeImmutable $now): array
     {
-        $context = sprintf('%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS);
-        if ($anchor->startsAt >= $now && $anchor->startsAt->modify('-'.$context) >= $now) {
+        $preStart = ClosureVolumeClock::hoursBefore($anchor->startsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
+        if ($anchor->startsAt >= $now && $preStart >= $now) {
             return [];
         }
 
         $ranges = [];
-        $preStart = $anchor->startsAt->modify('-'.$context);
         $preEnd = $anchor->startsAt < $now ? $anchor->startsAt : $now;
         if ($preStart < $preEnd) {
-            $ranges[] = [false, ClosureVolumeClock::split($preStart, $preEnd)];
+            $ranges[] = [false, $this->splitAtWindowEdges($preStart, $preEnd, $this->windowEdges($anchor->startsAt, '-'))];
         }
 
         $previousEnd = null;
@@ -134,16 +132,104 @@ final readonly class ClosureVolumeHourPlanner
         }
 
         if ($anchor->endsAt <= $now) {
-            $postEnd = $anchor->endsAt->modify('+'.$context);
+            $postEnd = ClosureVolumeClock::hoursAfter($anchor->endsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
             if ($postEnd > $now) {
                 $postEnd = $now;
             }
             if ($anchor->endsAt < $postEnd) {
-                $ranges[] = [false, ClosureVolumeClock::split($anchor->endsAt, $postEnd)];
+                $ranges[] = [false, $this->splitAtWindowEdges($anchor->endsAt, $postEnd, $this->windowEdges($anchor->endsAt, '+'))];
             }
         }
 
-        return $ranges;
+        return $this->joinRepeatedHour($ranges);
+    }
+
+    /**
+     * Keeps the repeated hour of the night the clocks go back in one bucket, as {@see ClosureVolumeClock::split()}
+     * does within one range (#2301). A range boundary or window edge exactly at the start of the second pass
+     * (02:00 CET) would otherwise start a second bucket with the same wall-clock start as the first pass (02:00 CEST),
+     * and the projection grain holds one row per wall-clock start. Such a piece is added to the bucket of the first
+     * pass, which keeps its range (in or out of the closure): no new bucket starts at 02:00 CET.
+     *
+     * @param list<array{0: bool, 1: list<ClosureVolumeBucket>}> $ranges
+     *
+     * @return list<array{0: bool, 1: list<ClosureVolumeBucket>}>
+     */
+    private function joinRepeatedHour(array $ranges): array
+    {
+        /** @var list<array{int, bool, ClosureVolumeBucket}> $pieces range index, in closure, bucket */
+        $pieces = [];
+        foreach ($ranges as $range => [$inClosure, $buckets]) {
+            foreach ($buckets as $bucket) {
+                $previous = array_key_last($pieces);
+                if (null !== $previous) {
+                    [$previousRange, $previousInClosure, $last] = $pieces[$previous];
+                    if ($last->startKey() === $bucket->startKey() && $last->end == $bucket->start) {
+                        $pieces[$previous] = [$previousRange, $previousInClosure, new ClosureVolumeBucket(
+                            $last->start,
+                            $bucket->end,
+                            $last->weekday,
+                            $last->hour,
+                            $last->dayTimeBucket,
+                            $last->seconds + $bucket->seconds,
+                        )];
+
+                        continue;
+                    }
+                }
+                $pieces[] = [$range, $inClosure, $bucket];
+            }
+        }
+
+        /** @var array<int, array{0: bool, 1: list<ClosureVolumeBucket>}> $joined */
+        $joined = [];
+        foreach ($pieces as [$range, $inClosure, $bucket]) {
+            $joined[$range] ??= [$inClosure, []];
+            $joined[$range][1][] = $bucket;
+        }
+
+        return array_values($joined);
+    }
+
+    /**
+     * The edges of the 1 h and 3 h windows before the start ('-') or after the end ('+'); the 6 h window ends at the
+     * edge of the context anyway (#1018).
+     *
+     * @return list<\DateTimeImmutable>
+     */
+    private function windowEdges(\DateTimeImmutable $at, string $sign): array
+    {
+        $edges = [];
+        foreach (ClosureVolumeReferenceConfig::WINDOW_HOURS as $hours) {
+            if ($hours < ClosureVolumeReferenceConfig::CONTEXT_HOURS) {
+                $edges[] = '-' === $sign ? ClosureVolumeClock::hoursBefore($at, $hours) : ClosureVolumeClock::hoursAfter($at, $hours);
+            }
+        }
+
+        return $edges;
+    }
+
+    /**
+     * Clock-hour pieces of [$start, $end), also cut at the given window edges, so that every window of
+     * {@see ClosureVolumeWindowAggregator} consists of whole pieces and counts its allocations exactly (#1018).
+     *
+     * @param list<\DateTimeImmutable> $edges
+     *
+     * @return list<ClosureVolumeBucket>
+     */
+    private function splitAtWindowEdges(\DateTimeImmutable $start, \DateTimeImmutable $end, array $edges): array
+    {
+        $cuts = array_values(array_filter($edges, static fn (\DateTimeImmutable $edge): bool => $edge > $start && $edge < $end));
+        usort($cuts, static fn (\DateTimeImmutable $a, \DateTimeImmutable $b): int => $a <=> $b);
+
+        $buckets = [];
+        $cursor = $start;
+        foreach ([...$cuts, $end] as $cut) {
+            $buckets = [...$buckets, ...ClosureVolumeClock::split($cursor, $cut)];
+            $cursor = $cut;
+        }
+
+        return $buckets;
     }
 
     /**

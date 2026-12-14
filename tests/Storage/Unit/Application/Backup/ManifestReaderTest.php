@@ -16,11 +16,13 @@ final class ManifestReaderTest extends TestCase
 {
     private StorageFixtureDirectory $fixture;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->fixture = new StorageFixtureDirectory();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->fixture->remove();
@@ -61,7 +63,9 @@ final class ManifestReaderTest extends TestCase
         $directory = BackupDirectoryBuilder::write($this->fixture->path);
         BackupDirectoryBuilder::editManifest($directory, static fn (array $data): array => ['format' => 'other'] + $data);
 
-        self::assertSame('The manifest does not describe an IVENA statistics backup.', $this->failure($directory)->getMessage());
+        $failure = $this->failure($directory);
+
+        self::assertSame('The manifest does not describe an IVENA statistics backup.', $failure->getMessage());
     }
 
     /**
@@ -125,16 +129,28 @@ final class ManifestReaderTest extends TestCase
         $directory = BackupDirectoryBuilder::write($this->fixture->path);
         BackupDirectoryBuilder::editManifest($directory, $edit);
 
-        self::assertSame($message, $this->failure($directory)->getMessage());
+        $failure = $this->failure($directory);
+
+        self::assertSame($message, $failure->getMessage());
     }
 
-    public function testExplainsAMissingOrDamagedManifest(): void
+    public function testExplainsAMissingManifest(): void
     {
         $directory = $this->fixture->directory('empty');
-        self::assertStringContainsString('has no manifest.json', $this->failure($directory)->getMessage());
 
+        $failure = $this->failure($directory);
+
+        self::assertStringContainsString('has no manifest.json', $failure->getMessage());
+    }
+
+    public function testExplainsADamagedManifest(): void
+    {
+        $directory = $this->fixture->directory('damaged');
         file_put_contents($directory.'/manifest.json', '{');
-        self::assertSame('manifest.json is not valid JSON.', $this->failure($directory)->getMessage());
+
+        $failure = $this->failure($directory);
+
+        self::assertSame('manifest.json is not valid JSON.', $failure->getMessage());
     }
 
     private function failure(string $directory): BackupFailed

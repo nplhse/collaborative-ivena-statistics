@@ -7,10 +7,18 @@ namespace App\Tests\Statistics\Functional\Controller;
 use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
+use App\Allocation\Infrastructure\Factory\AllocationFactory;
+use App\Allocation\Infrastructure\Factory\AssignmentFactory;
+use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
+use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
+use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -133,6 +141,14 @@ final class HospitalPopulationControllerTest extends WebTestCase
             ),
         );
         $this->assertSelectorExists('[data-controller="hospital-population-charts"]');
+        // #2356: each box plot has its own PNG download.
+        self::assertSame(
+            ['Beds by tier – All', 'Beds by tier – Participants', 'Beds by location – All', 'Beds by location – Participants'],
+            $crawler->filter('[data-testid="stats-hospital-population-beds"] [data-controller="chart-download"]')->each(
+                static fn ($node): string => (string) $node->attr('data-chart-download-title-value'),
+            ),
+        );
+        self::assertCount(4, $crawler->filter('[data-testid="stats-hospital-population-beds"] [data-testid="chart-card-download"]'));
         $this->assertSelectorNotExists('[data-testid="stats-hospital-population-allocation-basis"]');
         $this->assertSelectorNotExists('[data-testid="stats-hospital-population-participation"]');
         self::assertSame('page', $crawler->filter('[data-testid="stats-hospital-population-tab-beds"]')->attr('aria-current'));
@@ -158,9 +174,38 @@ final class HospitalPopulationControllerTest extends WebTestCase
             'Descriptive summary of allocations per participating hospital',
         );
         $this->assertSelectorExists('[data-controller="hospital-population-charts"]');
+        self::assertCount(3, $crawler->filter('[data-testid="stats-hospital-population-allocation-basis"] [data-testid="chart-card-download"]'));
         $this->assertSelectorNotExists('[data-testid="stats-hospital-population-beds"]');
         $this->assertSelectorNotExists('[data-testid="stats-hospital-population-participation"]');
         self::assertSame('page', $crawler->filter('[data-testid="stats-hospital-population-tab-allocations"]')->attr('aria-current'));
+    }
+
+    public function testAllocationCellOfASingleForeignHospitalIsHiddenFromUsersButShownToAdministrators(): void
+    {
+        $client = self::createClient();
+        $this->seedHospitalWithAllocations(12);
+        $this->loginAsRoleUser($client);
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/hospital-population/allocations');
+
+        $this->assertResponseIsSuccessful();
+        $cells = $crawler->filter('[data-testid="stats-hospital-population-allocation-cell-suppressed"]')->each(
+            static fn ($node): string => trim($node->text()),
+        );
+        self::assertSame(['< 3 hospitals', '< 3 hospitals'], $cells);
+        $this->assertSelectorExists('[data-testid="stats-cell-suppression-note"]');
+        $payload = json_decode((string) $crawler->filter('[data-controller="hospital-population-charts"]')->attr('data-hospital-population-charts-payload-value'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame([0, 0, null], $payload['allocationByTier']['series'][0]['data']);
+        self::assertSame([null, null, '< 3 hospitals'], $payload['allocationByTier']['suppressedLabels']);
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/hospital-population/allocations');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('[data-testid="stats-hospital-population-allocation-cell-suppressed"]');
+        $this->assertSelectorNotExists('[data-testid="stats-cell-suppression-note"]');
+        $payload = json_decode((string) $crawler->filter('[data-controller="hospital-population-charts"]')->attr('data-hospital-population-charts-payload-value'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame([0, 0, 12], $payload['allocationByTier']['series'][0]['data']);
     }
 
     public function testLegacyCharacteristicsUrlRedirectsToBeds(): void
@@ -207,5 +252,40 @@ final class HospitalPopulationControllerTest extends WebTestCase
             'beds' => 80,
             'isParticipating' => false,
         ]);
+    }
+
+    private function seedHospitalWithAllocations(int $allocations): void
+    {
+        $state = StateFactory::createOne(['name' => 'HpCtrlAllocState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'HpCtrlAllocDispatch', 'state' => $state]);
+        $hospital = HospitalFactory::createOne([
+            'name' => 'HpCtrlAllocHospital',
+            'state' => $state,
+            'dispatchArea' => $dispatchArea,
+            'size' => HospitalSize::LARGE,
+            'tier' => HospitalTier::FULL,
+            'location' => HospitalLocation::URBAN,
+            'beds' => 400,
+            'isParticipating' => true,
+        ]);
+        SpecialityFactory::createOne(['name' => 'HpCtrlAllocSpec']);
+        DepartmentFactory::createOne(['name' => 'HpCtrlAllocDept']);
+        AssignmentFactory::createOne(['name' => 'HpCtrlAllocAssign']);
+        IndicationRawFactory::createOne(['name' => 'HpCtrlAllocRaw', 'code' => 912_602]);
+        $import = ImportFactory::createOne([
+            'name' => 'HpCtrlAllocImport',
+            'hospital' => $hospital,
+            'createdBy' => UserFactory::createOne(['username' => 'hp-ctrl-alloc']),
+        ]);
+        AllocationFactory::createMany($allocations, [
+            'import' => $import,
+            'hospital' => $hospital,
+            'state' => $state,
+            'dispatchArea' => $dispatchArea,
+            'createdAt' => new \DateTimeImmutable('2026-03-01 08:00:00'),
+            'arrivalAt' => new \DateTimeImmutable('2026-03-01 08:30:00'),
+        ]);
+
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
     }
 }

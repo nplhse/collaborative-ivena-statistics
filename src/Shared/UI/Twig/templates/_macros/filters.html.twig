@@ -420,6 +420,14 @@
         }]) %}
     {% endif %}
 
+    {% if filters.rejectField is not empty and filters.rejectReason is not empty %}
+        {% set rawFilters = rawFilters|merge([{
+            key: 'label.import.filter.reject_reason',
+            domain: 'import',
+            value: filters.rejectField ~ ': ' ~ filters.rejectReason ~ (filters.rejectValue is empty ? '' : ' (' ~ filters.rejectValue ~ ')'),
+        }]) %}
+    {% endif %}
+
     {{ _self.render_active_filters(rawFilters) }}
 {% endmacro %}
 

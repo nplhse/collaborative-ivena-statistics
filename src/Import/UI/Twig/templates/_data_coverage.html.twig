@@ -36,7 +36,7 @@
                     <div class="datagrid-title">{{ 'import.coverage.field.days_without_data'|trans({}, 'import') }}</div>
                     <div class="datagrid-content">
                         {% if coverage.daysWithoutData > 0 %}
-                            <span class="status status-yellow">{{ coverage.daysWithoutData|number_format(0, ',', '.') }}</span>
+                            <span class="status status-yellow">{{ coverage.daysWithoutData|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</span>
                         {% else %}
                             <span class="status status-green">0</span>
                         {% endif %}

@@ -42,7 +42,7 @@ final readonly class FeatureScorer
         return [
             MatchFeature::Time->value => $this->time($timeDifferenceMinutes),
             MatchFeature::Sex->value => $this->sex($allocation->sex, $encounter->sex),
-            MatchFeature::Age->value => $this->age(abs($allocation->age - $encounter->age)),
+            MatchFeature::Age->value => $this->age(abs($allocation->age - $encounter->ivenaComparableAge())),
             MatchFeature::ArrivalRoute->value => $this->arrivalRoute($encounter->arrivalRoute),
             MatchFeature::Physician->value => $this->physician($allocation->withPhysician, $encounter->arrivalMode),
             MatchFeature::WorkAccident->value => $this->workAccident($allocation->workAccident, true === $encounter->workAccident),

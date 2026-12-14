@@ -36,6 +36,8 @@ use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
 use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Domain\IndicationKey;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -55,6 +57,7 @@ final readonly class ReferenceCatalogImportApplier
         private EntityManagerInterface $entityManager,
         #[Autowire(service: 'cache.allocation.reference_data')]
         private CacheItemPoolInterface $referenceDataCache,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -73,6 +76,22 @@ final readonly class ReferenceCatalogImportApplier
         });
 
         $this->referenceDataCache->clear();
+        $this->countImportedRows($plan);
+    }
+
+    /**
+     * Imported rows per catalog (#974), e.g. `dispatch_area`; never an entry.
+     */
+    private function countImportedRows(ReferenceCatalogImportPlan $plan): void
+    {
+        $rows = [];
+        foreach ($plan->rows as $row) {
+            $catalog = str_replace('-', '_', $row->type->value);
+            $rows[$catalog] = ($rows[$catalog] ?? 0) + 1;
+        }
+        foreach ($rows as $catalog => $count) {
+            $this->metrics?->count(MetricCatalog::REFERENCE_DATA_IMPORTED_ROWS, ['catalog' => $catalog], $count);
+        }
     }
 
     /**

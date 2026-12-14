@@ -22,6 +22,7 @@ final readonly class UserProfileFactory
         private UserPublishedPostsProviderInterface $publishedPostsProvider,
         private UserPublishedCommentsProviderInterface $publishedCommentsProvider,
         private UserProfileActivityQuery $activityQuery,
+        private UserPublicRoleResolver $roleResolver,
     ) {
     }
 
@@ -43,10 +44,10 @@ final readonly class UserProfileFactory
 
         return new UserProfileView(
             username: $username,
-            isAdmin: UserPublicRoleResolver::isAdmin($user),
-            isParticipant: UserPublicRoleResolver::isParticipant($user),
-            isBoardMember: UserPublicRoleResolver::isBoardMember($user),
-            isUserOnly: UserPublicRoleResolver::isUserOnly($user),
+            isAdmin: $this->roleResolver->isAdmin($user),
+            isParticipant: $this->roleResolver->isParticipant($user),
+            isBoardMember: $this->roleResolver->isBoardMember($user),
+            isUserOnly: $this->roleResolver->isUserOnly($user),
             isSelf: $viewer instanceof User && $viewer->getId() === $id,
             createdAt: $user->getCreatedAt(),
             hospitals: $hospitalsByUser[$id] ?? [],

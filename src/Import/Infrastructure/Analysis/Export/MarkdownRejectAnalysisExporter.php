@@ -28,11 +28,10 @@ final class MarkdownRejectAnalysisExporter implements RejectAnalysisExporterInte
         ];
 
         foreach ($result->groups as $group) {
-            $example = trim(sprintf(
-                '%s line %s',
-                $group->exampleFile,
-                $group->exampleLine,
-            ));
+            // "file line N", or only the part that is known (#2039).
+            $example = '' === $group->exampleLine
+                ? $group->exampleFile
+                : trim(sprintf('%s line %s', $group->exampleFile, $group->exampleLine));
 
             $lines[] = sprintf(
                 '| %d | %s | %s | %s | %s |',

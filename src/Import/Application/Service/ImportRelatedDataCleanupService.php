@@ -15,9 +15,8 @@ use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Repository\ImportRejectRepository;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
-use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
+use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\Application\Contract\ProjectionOverviewChangeDetectorInterface;
-use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -35,7 +34,7 @@ final readonly class ImportRelatedDataCleanupService implements FailedImportRunD
         private MciCaseRepository $mciCaseRepository,
         private AllocationStatsProjectionRebuildInterface $statsProjectionRebuilder,
         private ProjectionOverviewChangeDetectorInterface $projectionOverviewChangeDetector,
-        private MaterializedViewRefresherInterface $materializedViewRefresher,
+        private OverviewMaterializedViewsInterface $overviewViews,
         private ClosureRebuildRequestInterface $closureRebuildScheduler,
         #[Target('import')]
         private LoggerInterface $importLogger,
@@ -170,7 +169,10 @@ final readonly class ImportRelatedDataCleanupService implements FailedImportRunD
      */
     public function refreshOverview(array $context): void
     {
-        $this->materializedViewRefresher->refresh([StatisticsMaterializedViewGroups::OVERVIEW]);
+        if (!$this->overviewViews->refreshOrDefer('hospital_removed')) {
+            // A retrying message refreshes later (#578).
+            return;
+        }
         $this->importLogger->info('statistics_materialized_view.refreshed_after_structural_change', [
             ...$context,
             'reason' => 'hospital_removed',

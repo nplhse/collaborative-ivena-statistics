@@ -17,7 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\When;
 
 #[AsCommand(
-    name: 'app:patterns:write-defaults',
+    name: 'app:generate:patterns:write-defaults',
     description: 'Development only: write the code defaults of the allocation patterns as a pattern package (ADR 022).',
 )]
 #[When(env: 'dev')]
@@ -38,11 +38,11 @@ final readonly class WriteDefaultPatternPackageCommand
         #[Option(description: 'Target file: a path, or a file name in var/patterns/')]
         string $output = 'defaults.json',
         #[Option(description: 'Replace an existing file')]
-        bool $force = false,
+        bool $overwrite = false,
     ): int {
         $path = PatternPackagePath::resolve($output, $this->projectDir);
-        if (is_file($path) && !$force) {
-            $io->error(sprintf('%s exists. Pass --force to replace it.', $path));
+        if (is_file($path) && !$overwrite) {
+            $io->error(sprintf('%s exists. Pass --overwrite to replace it.', $path));
 
             return Command::FAILURE;
         }

@@ -35,7 +35,8 @@ when@prod:
                 style-src: ["'self'", "'unsafe-inline'"]
                 img-src: ["'self'", "data:", "https://*.tile.openstreetmap.org"]
                 font-src: ["'self'", "data:"]
-                connect-src: ["'self'", "https://*.tile.openstreetmap.org", "https://*.ingest.sentry.io"]
+                connect-src: ["'self'", "https://*.tile.openstreetmap.org"]
                 form-action: ["'self'"]
-                # Read at runtime; nelmio drops the directive when the variable is empty.
-                report-uri: ['%env(trim:SENTRY_CSP_REPORT_URI)%']
+                # The application's report endpoint while Sentry is used (SENTRY_DSN set), which forwards the reports
+                # to Sentry (#974); read at runtime, nelmio drops the directive when the value is empty.
+                report-uri: ['%env(csp_report_uri:SENTRY_DSN)%']

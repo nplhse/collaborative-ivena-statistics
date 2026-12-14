@@ -16,7 +16,7 @@ interface AdministrativeUserService
 
     public function isIdentityTaken(string $username, string $email): bool;
 
-    public function findByUsername(string $username): ?User;
+    public function findById(int $id): ?User;
 
     public function countAdministrators(): int;
 
@@ -28,6 +28,17 @@ interface AdministrativeUserService
     public function demoteFromAdmin(User $user): void;
 
     /**
+     * Rows of other tables that refer to the account, per `table.column` (ADR 052, section 7). An account with history
+     * is not deleted but removed by pseudonymisation.
+     *
+     * @return array<string, int>
+     */
+    public function history(User $user): array;
+
+    /**
+     * Deletes an account without history (ADR 052, section 7). Like the account removal, it first erases what other
+     * contexts keep about the account, including its personal values in the audit log.
+     *
      * @throws UserNotDeletableException
      */
     public function delete(User $user): void;

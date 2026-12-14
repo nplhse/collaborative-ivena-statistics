@@ -21,6 +21,11 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * Page wiring of the notification settings. How the checkboxes are derived and which changes a save stores is
+ * checked in NotificationPreferenceMatrixBuilderTest and NotificationPreferenceMatrixTest, which fields the form
+ * accepts in NotificationPreferencesTypeTest.
+ */
 final class NotificationSettingsControllerTest extends DatabaseWebTestCase
 {
     use InteractsWithAuthenticatedUser;
@@ -33,6 +38,46 @@ final class NotificationSettingsControllerTest extends DatabaseWebTestCase
         $client->request(Request::METHOD_GET, '/settings/notifications');
 
         self::assertResponseRedirects('/login');
+    }
+
+    public function testTheLinkedTypeSurvivesTheLogin(): void
+    {
+        $client = self::createClient();
+        $client->request(Request::METHOD_GET, '/settings/notifications?type=import.completed');
+
+        self::assertResponseRedirects('/login');
+        self::assertStringEndsWith(
+            '/settings/notifications?type=import.completed',
+            (string) $client->getRequest()->getSession()->get('_security.main.target_path'),
+        );
+    }
+
+    public function testTheLinkedTypeIsOpenedAndHighlighted(): void
+    {
+        $client = self::createClient();
+        $this->loginAsRoleUser($client);
+
+        $client->request(Request::METHOD_GET, '/settings/notifications?type=import.completed');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#notification-preferences-types-imports.collapse.show');
+        self::assertSelectorExists('tr#notification-type-import\\.completed.table-primary[data-notification-preferences-target="linked"]');
+        self::assertSelectorCount(1, '[data-notification-preferences-target="linked"]');
+    }
+
+    public function testAnUnknownLinkedTypeIsIgnored(): void
+    {
+        $client = self::createClient();
+        $this->loginAsRoleUser($client);
+
+        $client->request(Request::METHOD_GET, '/settings/notifications?type[]=import.completed');
+        self::assertResponseIsSuccessful();
+
+        $client->request(Request::METHOD_GET, '/settings/notifications?type=admin.import_failed');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#notification-preferences-types-imports.collapse:not(.show)');
+        self::assertSelectorNotExists('[data-notification-preferences-target="linked"]', 'role-scoped types are not shown without the role');
     }
 
     public function testShowsCategoriesTypesAndDefaults(): void
@@ -57,7 +102,7 @@ final class NotificationSettingsControllerTest extends DatabaseWebTestCase
         self::assertSelectorNotExists('[data-testid="preference-category-administration"]');
         self::assertSelectorExists('#notification-preferences-types-imports.collapse:not(.show)');
         self::assertSelectorNotExists('[data-controller="notification-preferences"] select', 'no three-state selects any more');
-        self::assertSelectorTextContains('body', 'Monthly data submission reminder');
+        self::assertSelectorTextContains('body', 'Data import reminder');
     }
 
     public function testAdministratorsSeeRoleScopedTypes(): void
@@ -138,11 +183,11 @@ final class NotificationSettingsControllerTest extends DatabaseWebTestCase
             new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Toast, false),
         ]);
 
-        $crawler = $client->request(Request::METHOD_GET, '/settings/notifications');
-        $form = $crawler->selectButton('Save')->form();
+        $form = $client->request(Request::METHOD_GET, '/settings/notifications')->selectButton('Save')->form();
         $this->checkbox($form, 'category-imports-email')->tick();
         $this->checkbox($form, 'type-import-completed-in_app')->untick();
         $this->checkbox($form, 'type-import-failed-toast')->tick();
+
         $client->submit($form);
 
         self::assertResponseRedirects('/settings/notifications');
@@ -155,42 +200,6 @@ final class NotificationSettingsControllerTest extends DatabaseWebTestCase
             ],
             $this->rows($userId),
             'ticking import.failed toast again matches its default, so the override is removed',
-        );
-
-        $crawler = $client->request(Request::METHOD_GET, '/settings/notifications');
-        self::assertTrue($this->isChecked($crawler, 'type-import-completed-email'), 'untouched types follow the category');
-    }
-
-    public function testSwitchingACategoryWithAllItsTypesRemovesTheirOwnSettings(): void
-    {
-        $client = self::createClient();
-        $user = $this->loginAsRoleUser($client);
-        $userId = $this->id($user);
-        $this->store()->save($userId, [
-            new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'import.failed', NotificationChannel::Email, true),
-        ]);
-
-        // What the page submits after the category checkbox was unticked: every type of the channel is unticked too.
-        $crawler = $client->request(Request::METHOD_GET, '/settings/notifications');
-        $form = $crawler->selectButton('Save')->form();
-        $this->checkbox($form, 'category-imports-in_app')->untick();
-        foreach (['import-completed', 'import-failed', 'user-first_import'] as $type) {
-            $this->checkbox($form, 'type-'.$type.'-in_app')->untick();
-        }
-        $this->checkbox($form, 'category-imports-email')->tick();
-        foreach (['import-completed', 'import-failed'] as $type) {
-            $this->checkbox($form, 'type-'.$type.'-email')->tick();
-        }
-        $client->submit($form);
-
-        self::assertResponseRedirects('/settings/notifications');
-        self::assertSame(
-            [
-                ['scope' => 'category', 'preference_key' => 'imports', 'channel' => 'email', 'enabled' => true],
-                ['scope' => 'category', 'preference_key' => 'imports', 'channel' => 'in_app', 'enabled' => false],
-            ],
-            $this->rows($userId),
-            'types that match their category follow it; the former type setting is gone',
         );
     }
 
@@ -213,30 +222,11 @@ final class NotificationSettingsControllerTest extends DatabaseWebTestCase
         $client = self::createClient();
         $user = $this->loginAsRoleUser($client);
 
-        $crawler = $client->request(Request::METHOD_GET, '/settings/notifications');
-        $token = (string) $crawler->filter('input[name="'.self::FORM.'[_token]"]')->attr('value');
+        $token = (string) $client->request(Request::METHOD_GET, '/settings/notifications')->filter('input[name="'.self::FORM.'[_token]"]')->attr('value');
+
         $client->request(Request::METHOD_POST, '/settings/notifications', [self::FORM => [
             '_token' => $token,
             'preferences' => ['type-admin-import_failed-in_app' => '1'],
-        ]]);
-
-        self::assertResponseIsUnprocessable();
-        self::assertSame([], $this->rows($this->id($user)));
-    }
-
-    public function testMandatoryChannelsCannotBeSubmitted(): void
-    {
-        $client = self::createClient();
-        $user = $this->loginAsRoleUser($client);
-        self::getContainer()->set(NotificationRegistry::class, new NotificationRegistry([
-            'test.mandatory_in_app' => MandatoryInAppTestNotification::class,
-        ]));
-
-        $crawler = $client->request(Request::METHOD_GET, '/settings/notifications');
-        $token = (string) $crawler->filter('input[name="'.self::FORM.'[_token]"]')->attr('value');
-        $client->request(Request::METHOD_POST, '/settings/notifications', [self::FORM => [
-            '_token' => $token,
-            'preferences' => ['type-test-mandatory_in_app-in_app' => '0'],
         ]]);
 
         self::assertResponseIsUnprocessable();

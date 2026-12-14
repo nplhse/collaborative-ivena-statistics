@@ -35,6 +35,9 @@ interface TopListDefinitionInterface
     /** Explore catalog dimension this ranking describes, if any. */
     public function catalogDimension(): ?CatalogDimensionKey;
 
+    /**
+     * @param int $limit rows to show; implementations fetch one row more, see {@see TopListRanking::fromAggregates()}
+     */
     public function fetchRanking(StatisticsContext $context, int $limit): TopListRanking;
 
     public function toTableWidget(TopListRanking $ranking): StatisticWidget;
@@ -42,6 +45,12 @@ interface TopListDefinitionInterface
     public function build(StatisticsContext $context, int $limit): StatisticWidget;
 
     public function tableLabelColumnTranslationKey(): string;
+
+    /**
+     * Projection column that must be set for a case to count (lists over a joined entity such as infections), so the
+     * comparison rule checks the same cases as the list (#1857); null when every case in scope counts.
+     */
+    public function requiredProjectionColumn(): ?string;
 
     /**
      * @return list<TopListLimit>

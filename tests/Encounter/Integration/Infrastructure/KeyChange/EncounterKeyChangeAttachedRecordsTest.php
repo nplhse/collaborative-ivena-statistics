@@ -9,7 +9,6 @@ use App\Encounter\Application\Contract\EncounterKeyChangerInterface;
 use App\Encounter\Domain\Entity\EncounterKeyState;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Encounter\Domain\Enum\EncounterKeyChangeOption;
-use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\AttachedRecordFixtures;
 use App\Tests\Support\Encounter\EdVisitFileBuilder;
@@ -92,8 +91,7 @@ final class EncounterKeyChangeAttachedRecordsTest extends KernelTestCase
 
         $this->changeKey();
 
-        $this->entityManager()->clear();
-        self::assertNull($this->entityManager()->find(Import::class, $this->edImportId));
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import WHERE id = ?', [$this->edImportId]));
         self::assertSame(0, $this->encounterCount($this->edImportId));
         self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter WHERE id = ?', [$this->visitA]));
         self::assertSame(1, $this->attachedRecordCount());

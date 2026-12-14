@@ -9,8 +9,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class ImportRequeueInput
 {
-    #[Option(description: 'Show which imports would be dispatched without persisting or dispatching', name: 'dry-run')]
-    public bool $dryRun = false;
+    #[Option(description: 'Persist checkpoints and dispatch the imports; without it the command only lists what it would dispatch')]
+    public bool $apply = false;
 
     #[Option(description: 'Start from this import ID', name: 'from-id')]
     #[Assert\Positive]
@@ -20,12 +20,9 @@ final class ImportRequeueInput
     #[Assert\Positive]
     public ?int $limit = null;
 
-    #[Option(description: 'Process only this import ID', name: 'only-id')]
-    #[Assert\Positive]
-    public ?int $onlyId = null;
-
-    #[Option(description: 'Process only these import IDs (comma-separated)', name: 'only-ids')]
-    public ?string $onlyIds = null;
+    /** @var list<string> */
+    #[Option(description: 'Process only these import IDs (repeatable, or comma-separated)')]
+    public array $import = [];
 
     #[Option(description: 'Resume the latest incomplete batch run')]
     public bool $resume = false;
@@ -38,6 +35,34 @@ final class ImportRequeueInput
     #[Assert\Positive]
     public int $maxRetriesPerImport = 3;
 
-    #[Option(description: 'Username of the user who started these runs and is told about their outcome', name: 'notify-user')]
+    #[Option(description: 'ID of the user who started these runs and is told about their outcome', name: 'notify-user')]
     public ?string $notifyUser = null;
+
+    /**
+     * The IDs of --import in the order given (each value may hold several, comma-separated), or null without it.
+     *
+     * @return non-empty-list<int>|null
+     *
+     * @throws \InvalidArgumentException when a value is not a positive integer ID
+     */
+    public function importIds(): ?array
+    {
+        if ([] === $this->import) {
+            return null;
+        }
+
+        $ids = [];
+        foreach ($this->import as $value) {
+            foreach (explode(',', $value) as $token) {
+                $token = trim($token);
+                if (!ctype_digit($token) || 0 === (int) $token) {
+                    throw new \InvalidArgumentException(\sprintf('--import expects IDs of imports, not "%s".', $token));
+                }
+
+                $ids[] = (int) $token;
+            }
+        }
+
+        return $ids;
+    }
 }

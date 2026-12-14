@@ -109,6 +109,10 @@ class HospitalAssignmentRequest
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $uploadAuthorityTermsVersion = null;
 
+    /** Language the requester confirmed in (#2453); null for requests from before it was stored. */
+    #[ORM\Column(length: 8, nullable: true)]
+    private ?string $uploadAuthorityLocale = null;
+
     /**
      * @throws HospitalAssignmentRequestException when neither a hospital nor a name is given, or a reason that needs
      *                                            an explanation has none
@@ -143,12 +147,13 @@ class HospitalAssignmentRequest
 
     /**
      * The requester confirms being authorised to upload data for the requested hospital (#1565). An approval with the
-     * import permission stores it as the upload authority, with this time and version.
+     * import permission stores it as the upload authority, with this time, version and language.
      */
-    public function confirmUploadAuthority(\DateTimeImmutable $at, ?string $termsVersion): void
+    public function confirmUploadAuthority(\DateTimeImmutable $at, ?string $termsVersion, string $locale): void
     {
         $this->uploadAuthorityConfirmedAt = $at;
         $this->uploadAuthorityTermsVersion = $termsVersion;
+        $this->uploadAuthorityLocale = $locale;
     }
 
     public function getUploadAuthorityConfirmedAt(): ?\DateTimeImmutable
@@ -159,6 +164,11 @@ class HospitalAssignmentRequest
     public function getUploadAuthorityTermsVersion(): ?string
     {
         return $this->uploadAuthorityTermsVersion;
+    }
+
+    public function getUploadAuthorityLocale(): ?string
+    {
+        return $this->uploadAuthorityLocale;
     }
 
     public function getId(): ?int

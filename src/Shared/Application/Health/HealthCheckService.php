@@ -40,6 +40,7 @@ final readonly class HealthCheckService
                     'messenger_failed' => 'skipped',
                 ],
                 statuses: ['database' => HealthCheckStatus::Unhealthy],
+                checksSkipped: true,
             );
         }
 

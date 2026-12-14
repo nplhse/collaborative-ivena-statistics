@@ -24,7 +24,7 @@ full validation before any write, and a dry run.
 | Command | Purpose |
 |---|---|
 | `app:encounter:curation:export` | Write the curated state into one package. `--output=` sets the file (default `var/encounter/curation-<Ymd-His>.json`); `--notes=` adds a note. The package is validated before it is written. The command lists how many provisional rows it left out. |
-| `app:encounter:curation:import` | Add a package to this instance (`--source=`, required). `--dry-run` shows the additions and the conflicts without writing. `--user=` (default `admin`, username or email) is recorded as actor in the audit log. Exits 1 on an invalid file or any conflict. |
+| `app:encounter:curation:import` | Add a package to this instance (`--source=`, required). Without `--apply` it only shows the additions and the conflicts. `--user=<user id>` (default: the user `admin`) is recorded as actor in the audit log. Exits 1 on an invalid file or any conflict. |
 
 Both are console-only and therefore admin-only.
 
@@ -176,10 +176,10 @@ Then run the import again.
 
 1. On the source (staging): `php bin/console app:encounter:curation:export --notes="reviewed 2026-11"`.
 2. Copy the file to the target, outside the release directory.
-3. On the target: `php bin/console app:encounter:curation:import --source=<file> --dry-run`, and read the
+3. On the target: `php bin/console app:encounter:curation:import --source=<file>` (preview), and read the
    additions and conflicts.
-4. Resolve any conflicts through the curation, then repeat the dry run.
-5. Run the import without `--dry-run`, with `--user=<your username>`.
+4. Resolve any conflicts through the curation, then repeat the preview.
+5. Run the import with `--apply --user=<your user id>`.
 6. Review the seed draft under `/tools/encounter-plausibility` and activate it.
 
 ### Add new diagrams or rules to an existing instance

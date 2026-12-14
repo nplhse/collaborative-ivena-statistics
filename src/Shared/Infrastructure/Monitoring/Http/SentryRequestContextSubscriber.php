@@ -14,14 +14,14 @@ use Sentry\UserDataBag;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
  * Request ids go onto the Sentry scope as early as possible, so even errors in the firewall carry them.
- * Route, bounded context and user are only known after routing and authentication, so they are set when the
- * controller is resolved. Only the numeric user id is attached, never a name or email address. Error reports always
+ * Route, bounded context and user are only known after routing and authentication, so they are set right after the
+ * firewall (priority 8) and before EasyAdmin builds its admin context (priority 1), so errors raised there carry the
+ * user as well (#2439). Only the numeric user id is attached, never a name or email address. Error reports always
  * carry it; the performance transaction only with the performance consent (SentryTraceUserPolicy, applied in
  * SentryBeforeSendCallback).
  *
@@ -72,8 +72,8 @@ final readonly class SentryRequestContextSubscriber
         }
     }
 
-    #[AsEventListener(event: KernelEvents::CONTROLLER, priority: 0)]
-    public function onKernelController(ControllerEvent $event): void
+    #[AsEventListener(event: KernelEvents::REQUEST, priority: 2)]
+    public function onAuthenticatedRequest(RequestEvent $event): void
     {
         if (!$event->isMainRequest()) {
             return;

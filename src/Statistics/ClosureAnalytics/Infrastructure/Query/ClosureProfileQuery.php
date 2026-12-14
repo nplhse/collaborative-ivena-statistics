@@ -24,6 +24,8 @@ use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileSpeciality
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileView;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileRow;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileTableQuery;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureCoverage;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeClock;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
 use Doctrine\DBAL\ArrayParameterType;
@@ -47,6 +49,7 @@ final readonly class ClosureProfileQuery
         private ClosureProfileGroupUnitRedundancy $groupUnitRedundancy,
         private ClosureProfilePackedMembersParser $packedMembersParser,
         private ClockInterface $clock,
+        private ClosureCoverageQuery $coverage,
     ) {
     }
 
@@ -222,7 +225,7 @@ SQL, $params, $types);
             $this->coverage($base, $params, $types),
             $this->course($criteria, $stratum, false),
             $this->course($criteria, $stratum, true),
-            $this->phase($criteria, $stratum),
+            $this->phase($criteria, $profile, $stratum),
             $this->heatmap($base, $params, $types),
         );
     }
@@ -267,18 +270,8 @@ SQL, $params, $types);
             );
         }
 
-        $aggregateSelects = [];
-        foreach (ClosureVolumeStratum::choices() as $stratum) {
-            $prefix = $stratum->value;
-            foreach (['before', 'during', 'after'] as $phase) {
-                $aggregateSelects[] = sprintf('SUM(%s_%s)::int AS %s_%s_total', $prefix, $phase, $prefix, $phase);
-                $aggregateSelects[] = sprintf('AVG(%s_%s)::float AS %s_%s_mean', $prefix, $phase, $prefix, $phase);
-            }
-        }
-        $aggregateSelects[] = 'COUNT(*)::int AS evaluable_events';
-
-        /** @var array<string, int|string|float|null>|false $row */
-        $row = $this->connection->fetchAssociative(<<<SQL
+        /** @var list<array<string, int|string|float|null>> $rows */
+        $rows = $this->connection->fetchAllAssociative(<<<SQL
 WITH {$base},
 profile_events AS (
     SELECT DISTINCT CAST(v.event_key AS bigint) AS event_id,
@@ -305,46 +298,73 @@ candidates AS (
     FROM allocation a
     INNER JOIN window_bounds wb ON TRUE
     WHERE a.hospital_id IN (SELECT DISTINCT hospital_id FROM profile_events)
-      AND (a.created_at AT TIME ZONE 'Europe/Berlin') >= wb.min_created
-      AND (a.created_at AT TIME ZONE 'Europe/Berlin') < wb.max_created
+      AND a.created_at >= wb.min_created
+      AND a.created_at < wb.max_created
+      AND {$this->inProjectionSql()}
       {$candidatePopulationSql}
-),
-per_event AS (
-    SELECT pe.event_id,
-           {$this->sqlJoin($perEventSelects)}
-    FROM profile_events pe
-    INNER JOIN candidates a ON a.hospital_id = pe.hospital_id
-       AND (a.created_at AT TIME ZONE 'Europe/Berlin') >= pe.starts_at - ({$hours} * INTERVAL '1 hour')
-       AND (a.created_at AT TIME ZONE 'Europe/Berlin') < pe.ends_at + ({$hours} * INTERVAL '1 hour')
-       {$populationSql}
-    GROUP BY pe.event_id
 )
-SELECT
-    {$this->sqlJoin($aggregateSelects)}
-FROM per_event
+SELECT pe.event_id,
+       pe.hospital_id,
+       pe.starts_at,
+       pe.ends_at,
+       COUNT(a.id)::int AS allocation_count,
+       {$this->sqlJoin($perEventSelects)}
+FROM profile_events pe
+LEFT JOIN candidates a ON a.hospital_id = pe.hospital_id
+   AND a.created_at >= pe.starts_at - ({$hours} * INTERVAL '1 hour')
+   AND a.created_at < pe.ends_at + ({$hours} * INTERVAL '1 hour')
+   {$populationSql}
+GROUP BY pe.event_id, pe.hospital_id, pe.starts_at, pe.ends_at
 SQL, $params, $types);
 
-        if (false === $row) {
-            return [];
+        // #1842: an event is evaluable when allocation imports cover its whole window; a covered event without
+        // allocations is a real 0/0/0. Without derived export periods a zero cannot be told from a missing import,
+        // so the event then needs at least one allocation in its window, as before.
+        $coverageByHospital = [];
+        $evaluableRows = [];
+        foreach ($rows as $row) {
+            $hospitalId = (int) $row['hospital_id'];
+            if (!\array_key_exists($hospitalId, $coverageByHospital)) {
+                $coverageByHospital[$hospitalId] = $this->coverage->allocations($hospitalId);
+            }
+            $coverage = $coverageByHospital[$hospitalId];
+            $evaluable = $coverage instanceof ClosureCoverage
+                ? $coverage->covers(
+                    ClosureVolumeClock::hoursBefore($this->wallTime((string) $row['starts_at']), $hours),
+                    ClosureVolumeClock::hoursAfter($this->wallTime((string) $row['ends_at']), $hours),
+                )
+                : (int) $row['allocation_count'] > 0;
+            if ($evaluable) {
+                $evaluableRows[] = $row;
+            }
         }
 
-        $evaluable = (int) ($row['evaluable_events'] ?? 0);
+        $evaluable = \count($evaluableRows);
         $breakdown = [];
         foreach (ClosureVolumeStratum::choices() as $stratum) {
             $prefix = $stratum->value;
+            $totals = [];
+            foreach (['before', 'during', 'after'] as $phase) {
+                $totals[$phase] = array_sum(array_map(static fn (array $row): int => (int) $row[$prefix.'_'.$phase], $evaluableRows));
+            }
             $breakdown[] = new ClosureProfilePhaseStratumBreakdown(
                 $stratum,
-                $this->nullableInt($row[$prefix.'_before_total'] ?? null),
-                $this->nullableFloat($row[$prefix.'_before_mean'] ?? null),
-                $this->nullableInt($row[$prefix.'_during_total'] ?? null),
-                $this->nullableFloat($row[$prefix.'_during_mean'] ?? null),
-                $this->nullableInt($row[$prefix.'_after_total'] ?? null),
-                $this->nullableFloat($row[$prefix.'_after_mean'] ?? null),
+                0 === $evaluable ? null : $totals['before'],
+                0 === $evaluable ? null : $totals['before'] / $evaluable,
+                0 === $evaluable ? null : $totals['during'],
+                0 === $evaluable ? null : $totals['during'] / $evaluable,
+                0 === $evaluable ? null : $totals['after'],
+                0 === $evaluable ? null : $totals['after'] / $evaluable,
                 $evaluable,
             );
         }
 
         return $breakdown;
+    }
+
+    private function wallTime(string $value): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable($value, new \DateTimeZone('Europe/Berlin'));
     }
 
     /**
@@ -596,6 +616,7 @@ UNION ALL
 SELECT 1
 FROM allocation
 WHERE hospital_id = :hospital_id AND speciality_id = :speciality_id
+  AND EXISTS (SELECT 1 FROM allocation_stats_projection pop WHERE pop.id = allocation.id)
 LIMIT 1
 SQL, [
                     'hospital_id' => $profile->hospitalId,
@@ -612,6 +633,7 @@ UNION ALL
 SELECT 1
 FROM allocation
 WHERE speciality_id = :speciality_id AND hospital_id IN (:hospital_ids)
+  AND EXISTS (SELECT 1 FROM allocation_stats_projection pop WHERE pop.id = allocation.id)
 LIMIT 1
 SQL, ['speciality_id' => $profile->specialityId()] + $scopeParams, ['speciality_id' => Types::INTEGER] + $scopeTypes),
             ClosureProfileKind::Department => false !== $this->connection->fetchOne(<<<'SQL'
@@ -1010,6 +1032,7 @@ WHERE a.hospital_id = :profile_hospital_id
   AND a.speciality_id = :speciality_id
   AND a.department_id = :department_id
   AND {$period}
+  AND {$this->inProjectionSql()}
 LIMIT 1
 SQL, $assignmentParams, $assignmentTypes);
                 $rows[$key] = new ClosureProfileDepartment(
@@ -1035,6 +1058,7 @@ assignment_depts AS (
     WHERE a.hospital_id = :profile_hospital_id
       AND a.speciality_id = :profile_speciality_id
       AND {$period}
+      AND {$this->inProjectionSql()}
 )
 SELECT d.id, d.name, s.name AS speciality_name,
        d.id IN (SELECT department_id FROM closure_depts) AS from_closure,
@@ -1132,7 +1156,12 @@ SQL, $params, $types);
             $maxYear += $columns - $remainder;
         }
 
-        $peak = max(1, ...array_values($countsByYear));
+        // Only the years shown with a count set the scale (#2080): future years are drawn empty.
+        $peak = max([1, ...array_values(array_filter(
+            $countsByYear,
+            static fn (int $year): bool => $year <= $currentYear,
+            \ARRAY_FILTER_USE_KEY,
+        ))]);
         $cells = [];
         for ($year = $startYear; $year <= $maxYear; ++$year) {
             $future = $year > $currentYear;
@@ -1270,11 +1299,9 @@ rates AS (
 SELECT r.series_id,
        r.hour_offset,
        COUNT(*)::int AS event_count,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY r.observed_rate) AS observed_median,
        percentile_cont(0.25) WITHIN GROUP (ORDER BY r.observed_rate) AS observed_q1,
        percentile_cont(0.75) WITHIN GROUP (ORDER BY r.observed_rate) AS observed_q3,
        AVG(r.observed_rate) AS observed_mean,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY r.expected_rate) AS expected_median,
        AVG(r.expected_rate) AS expected_mean,
        SUM(r.reliable_overlap) / NULLIF(SUM(r.usable_overlap), 0) AS reliable_share,
        COALESCE(s.name, '') AS series_name
@@ -1314,11 +1341,9 @@ SQL, $params, $types);
                 $points[] = new ClosureProfileCoursePoint(
                     $offset,
                     $eventCount,
-                    \is_array($row) ? $this->nullableFloat($row['observed_median']) : null,
                     \is_array($row) ? $this->nullableFloat($row['observed_q1']) : null,
                     \is_array($row) ? $this->nullableFloat($row['observed_q3']) : null,
                     \is_array($row) ? $this->nullableFloat($row['observed_mean']) : null,
-                    \is_array($row) ? $this->nullableFloat($row['expected_median']) : null,
                     \is_array($row) ? $this->nullableFloat($row['expected_mean']) : null,
                     \is_array($row) ? (float) ($row['reliable_share'] ?? 0) : 0.0,
                     $influenced[$offset] ?? false,
@@ -1452,12 +1477,8 @@ SQL, $params, $types);
         return $shares;
     }
 
-    private function phase(ClosureAnalyticsCriteria $criteria, ClosureVolumeStratum $stratum): ClosureProfilePhaseTotals
+    private function phase(ClosureAnalyticsCriteria $criteria, ClosureProfileRef $profile, ClosureVolumeStratum $stratum): ClosureProfilePhaseTotals
     {
-        $profile = $criteria->profile;
-        if (!$profile instanceof ClosureProfileRef) {
-            return $this->emptyPhase();
-        }
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
         $stratumSql = $this->stratumSql($stratum, $params, $types);
         $specialitySql = $this->volumePredicate($profile, true);
@@ -1492,8 +1513,6 @@ per_event AS (
     GROUP BY event_id
 )
 SELECT COUNT(*)::int AS contributing,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY observed_rate) AS observed_median,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY expected_rate) AS expected_median,
        AVG(observed_rate) AS observed_mean,
        AVG(expected_rate) AS expected_mean
 FROM per_event
@@ -1545,8 +1564,6 @@ SQL, $params, $types);
 
         return new ClosureProfilePhaseTotals(
             $contributing,
-            false === $rates ? null : $this->nullableFloat($rates['observed_median']),
-            false === $rates ? null : $this->nullableFloat($rates['expected_median']),
             false === $rates ? null : $this->nullableFloat($rates['observed_mean']),
             false === $rates ? null : $this->nullableFloat($rates['expected_mean']),
             false === $volume ? null : $this->nullableFloat($volume['observed_area']),
@@ -1613,10 +1630,10 @@ SQL, $params, $types);
     {
         $parts = [];
         if (isset($params['period_from'])) {
-            $parts[] = "(a.created_at AT TIME ZONE 'Europe/Berlin') >= :period_from";
+            $parts[] = 'a.created_at >= :period_from';
         }
         if (isset($params['period_to'])) {
-            $parts[] = "(a.created_at AT TIME ZONE 'Europe/Berlin') < :period_to";
+            $parts[] = 'a.created_at < :period_to';
         }
 
         return [] === $parts ? 'TRUE' : implode(' AND ', $parts);
@@ -1654,6 +1671,7 @@ INNER JOIN hospital h ON h.id = a.hospital_id
 INNER JOIN speciality s ON s.id = a.speciality_id
 WHERE a.hospital_id IN (:assignment_hospital_ids)
   AND {$period}
+  AND {$this->inProjectionSql()}
 GROUP BY a.hospital_id, h.name, a.speciality_id, s.name
 ORDER BY s.name ASC, h.name ASC
 LIMIT {$remaining}
@@ -1707,11 +1725,6 @@ SQL, $params, $types);
             (string) $row['title'],
             (int) $row['event_count'],
         );
-    }
-
-    private function emptyPhase(): ClosureProfilePhaseTotals
-    {
-        return new ClosureProfilePhaseTotals(0, null, null, null, null, null, null, false, true);
     }
 
     private function asBool(mixed $value): bool
@@ -1974,12 +1987,16 @@ SQL,
         };
     }
 
+    /**
+     * `allocation.created_at` and the event bounds are both Berlin wall-clock timestamps without a zone, so they are
+     * compared as they are, like on the event page. Converting only one side shifted the phases by the UTC offset (#1020).
+     */
     private function eventPhaseSql(string $phase, int $hours): string
     {
         return match ($phase) {
-            'before' => "(a.created_at AT TIME ZONE 'Europe/Berlin') >= pe.starts_at - ({$hours} * INTERVAL '1 hour') AND (a.created_at AT TIME ZONE 'Europe/Berlin') < pe.starts_at",
-            'during' => "(a.created_at AT TIME ZONE 'Europe/Berlin') >= pe.starts_at AND (a.created_at AT TIME ZONE 'Europe/Berlin') < pe.ends_at",
-            'after' => "(a.created_at AT TIME ZONE 'Europe/Berlin') >= pe.ends_at AND (a.created_at AT TIME ZONE 'Europe/Berlin') < pe.ends_at + ({$hours} * INTERVAL '1 hour')",
+            'before' => "a.created_at >= pe.starts_at - ({$hours} * INTERVAL '1 hour') AND a.created_at < pe.starts_at",
+            'during' => 'a.created_at >= pe.starts_at AND a.created_at < pe.ends_at',
+            'after' => "a.created_at >= pe.ends_at AND a.created_at < pe.ends_at + ({$hours} * INTERVAL '1 hour')",
             default => 'FALSE',
         };
     }
@@ -1992,12 +2009,11 @@ SQL,
         return implode(",\n           ", $parts);
     }
 
-    private function nullableInt(mixed $value): ?int
+    /**
+     * Same allocations as the other statistics surfaces (#1790).
+     */
+    private function inProjectionSql(): string
     {
-        if (null === $value || '' === $value) {
-            return null;
-        }
-
-        return (int) $value;
+        return ClosureAllocationPopulationSql::inProjection('a');
     }
 }

@@ -6,6 +6,7 @@ namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\Application\RateLimit\ClientRateLimit;
+use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsCriteriaFactory;
@@ -31,12 +32,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class ClosureAnalyticsExportController extends AbstractController
 {
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly ClosureAnalyticsCriteriaFactory $criteriaFactory,
         private readonly DataTablePreferenceService $dataTablePreferences,
         private readonly ClosureEventTableColumns $eventTableColumns,
         private readonly ClosureIntervalTableColumns $intervalTableColumns,
         private readonly ClosureTableExportBuilder $exportBuilder,
         private readonly AnalysisExportServiceInterface $exportService,
+        private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
 
@@ -55,7 +58,7 @@ final class ClosureAnalyticsExportController extends AbstractController
         $userKey = $user instanceof User && null !== $user->getId()
             ? (string) $user->getId()
             : 'anon';
-        if (!ClientRateLimit::acceptUserAndIp($closureAnalyticsExportLimiter, 'closure_analytics_export', $userKey, $request)) {
+        if (!$this->clientRateLimit->acceptUserAndIp($closureAnalyticsExportLimiter, 'closure_analytics_export', $userKey, $request)) {
             throw new TooManyRequestsHttpException(message: 'Too many export requests. Please try again later.');
         }
 
@@ -78,10 +81,12 @@ final class ClosureAnalyticsExportController extends AbstractController
         $table = ClosureEventTableState::fromRequest($request, $tablePreferences->pageSize);
         $document = $this->exportBuilder->build($criteria, $table, $tablePreferences);
 
-        return $this->exportService->exportTable(
+        $response = $this->exportService->exportTable(
             $document,
             'csv',
             $this->exportBuilder->filenameTitle($table->view),
         );
+
+        return $this->exportMetrics?->trackStream($response, ExportMetrics::CLOSURE_ANALYTICS) ?? $response;
     }
 }

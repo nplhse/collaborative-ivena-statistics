@@ -28,6 +28,10 @@ use Symfony\Component\Lock\Store\InMemoryStore;
  * Create, verify and restore with the real file tools (system tar, the PHP archive reader): files changed after
  * the backup come back exactly as they were. The database side is in memory; PostgresDatabaseRestorerTest and the
  * restore drill in backup-restore.md cover PostgreSQL.
+ *
+ * A scenario test on purpose, with several acts (create, change the files, verify, restore): it is the end-to-end
+ * proof that the parts fit together. Each step on its own is covered by the unit tests of BackupCreator,
+ * BackupVerifier and BackupRestorer and the integration tests of the tar tools.
  */
 final class BackupRoundTripTest extends TestCase
 {

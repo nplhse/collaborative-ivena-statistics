@@ -19,8 +19,22 @@ final class ScheduledJobsOverdueThresholdTest extends KernelTestCase
     public function testEveryRecordedScheduledJobHasAnOverdueThreshold(): void
     {
         self::bootKernel();
+        $jobs = $this->recordedScheduledJobs();
+
         $intervals = self::getContainer()->get(JobRunThresholdConfig::class)->overdueIntervals();
 
+        self::assertNotEmpty($jobs);
+        self::assertContains('media_integrity_check', $jobs);
+        self::assertSame([], array_values(array_diff($jobs, array_keys($intervals))), 'jobs without overdue_after_minutes in config/packages/app.yaml');
+    }
+
+    /**
+     * The job_run names of every schedule contribution that records its runs.
+     *
+     * @return list<string>
+     */
+    private function recordedScheduledJobs(): array
+    {
         $jobs = [];
         foreach ($this->contributions() as $contribution) {
             if ($contribution instanceof RecordedJobsInterface) {
@@ -28,9 +42,7 @@ final class ScheduledJobsOverdueThresholdTest extends KernelTestCase
             }
         }
 
-        self::assertNotEmpty($jobs);
-        self::assertContains('media_integrity_check', $jobs);
-        self::assertSame([], array_values(array_diff($jobs, array_keys($intervals))), 'jobs without overdue_after_minutes in config/packages/app.yaml');
+        return $jobs;
     }
 
     /**
@@ -39,6 +51,7 @@ final class ScheduledJobsOverdueThresholdTest extends KernelTestCase
     private function contributions(): array
     {
         $provider = self::getContainer()->get(DefaultScheduleProvider::class);
+        // Reflection instead of a public accessor: Psalm scans only src/ and would report a method used by tests only.
         /** @var iterable<ScheduleContributionInterface> $contributions */
         $contributions = new \ReflectionProperty($provider, 'contributions')->getValue($provider);
 

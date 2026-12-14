@@ -185,8 +185,13 @@ final readonly class TransportTimeProfileInsightGenerator
             return;
         }
 
-        $from = $percents[$short] ?? 0.0;
-        $to = $percents[$long] ?? 0.0;
+        // #1858: a hidden cell has no share; there is nothing to compare then.
+        if (!isset($percents[$short], $percents[$long])) {
+            return;
+        }
+
+        $from = $percents[$short];
+        $to = $percents[$long];
         $delta = round($to - $from, 1);
         if (abs($delta) < TransportTimeProfileMath::INSIGHT_MIN_PP) {
             return;
@@ -305,6 +310,13 @@ final readonly class TransportTimeProfileInsightGenerator
         $knownTotal = array_sum($volume);
         if ($knownTotal <= 0) {
             return;
+        }
+
+        // #1858: the overall rate needs every bucket with cases; a hidden one leaves it unknown.
+        foreach ($volume as $bucket => $n) {
+            if ($n > 0 && !isset($percents[$bucket])) {
+                return;
+            }
         }
 
         $weighted = 0.0;

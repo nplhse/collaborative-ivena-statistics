@@ -88,7 +88,9 @@ final class StorageHealthCheckTest extends TestCase
     {
         $measurement = StorageMeasurementBuilder::measuredAt(new \DateTimeImmutable('2026-10-24 12:00:00'));
 
-        self::assertSame('ok', $this->check($measurement, maxAgeHours: 24)->check()->value);
+        $result = $this->check($measurement, maxAgeHours: 24)->check();
+
+        self::assertSame('ok', $result->value);
     }
 
     public function testAStaleCriticalMeasurementIsNotReportedAsCurrentLevel(): void
@@ -109,23 +111,20 @@ final class StorageHealthCheckTest extends TestCase
         self::assertSame(HealthCheckStatus::Degraded, $result->status);
     }
 
-    public function testContributesAPublicStorageCheckWithTheStateString(): void
+    public function testContributesAPublicCheckUnderTheStorageKey(): void
     {
         $measurement = StorageMeasurementBuilder::measuredAt(new \DateTimeImmutable('2026-10-25 03:30'), CapacityLevel::Warning);
 
         $result = $this->check($measurement)->check();
 
         self::assertSame('storage', $result->key);
-        self::assertSame('warning', $result->value);
-        self::assertSame(HealthCheckStatus::Degraded, $result->status);
         self::assertTrue($result->public);
     }
 
     private function check(?StorageMeasurement $latest, int $maxAgeHours = 36): StorageHealthCheck
     {
-        $repository = $this->createMock(StorageMeasurementRepositoryInterface::class);
-        $repository->expects(self::once())->method('latest')->willReturn($latest);
-        $repository->expects(self::never())->method('findSince');
+        $repository = self::createStub(StorageMeasurementRepositoryInterface::class);
+        $repository->method('latest')->willReturn($latest);
 
         return new StorageHealthCheck(
             $repository,

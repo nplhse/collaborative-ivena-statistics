@@ -50,7 +50,7 @@ final class HospitalAccessGrantCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.hospital_access_grant.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.hospital_access_grant.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'hospital.name', 'user.username', 'user.email'])
-            ->setDefaultSort(['createdAt' => 'DESC']);
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

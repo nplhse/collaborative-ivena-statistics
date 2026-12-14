@@ -9,40 +9,32 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: 'link.statistics', path: path('app_stats_dashboard') },
-            { label: 'stats.closure.title', path: path('app_stats_closure_analytics', app.request.query.all) },
-            { label: interval.departmentName }
-        ]" />
-        <div class="row align-items-center">
-            <div class="col-auto">
-                <span class="avatar avatar-lg rounded">
-                    <twig:ux:icon name="tabler:calendar-off" width="36px" height="36px" />
-                </span>
-            </div>
-            <div class="col">
-                <h1 class="fw-bold" data-testid="closure-event-title">{{ interval.departmentName }}</h1>
-                <div class="list-inline list-inline-dots text-muted">
-                    <div class="list-inline-item">{{ interval.hospitalName }}</div>
-                    <div class="list-inline-item">{{ interval.specialityName }}</div>
-                    <div class="list-inline-item">
-                        {{ interval.startsAt|date('d.m.Y H:i', 'Europe/Berlin') }}
-                        –
-                        {{ interval.endsAt|date('d.m.Y H:i', 'Europe/Berlin') }}
-                    </div>
+    <twig:PageHeader>
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('stats.closure.title', {}, 'statistics'), path: path('app_stats_closure_analytics', app.request.query.all) },
+                { label: interval.departmentName }
+            ]" />
+        </twig:block>
+        <twig:block name="leading">
+            <span class="avatar avatar-lg rounded">
+                <twig:ux:icon name="tabler:calendar-off" width="36px" height="36px" />
+            </span>
+        </twig:block>
+        <twig:block name="title">
+            <h1 class="fw-bold" data-testid="closure-event-title">{{ interval.departmentName }}</h1>
+            <div class="list-inline list-inline-dots text-muted">
+                <div class="list-inline-item">{{ interval.hospitalName }}</div>
+                <div class="list-inline-item">{{ interval.specialityName }}</div>
+                <div class="list-inline-item">
+                    {{ interval.startsAt|date('d.m.Y H:i', 'Europe/Berlin') }}
+                    –
+                    {{ interval.endsAt|date('d.m.Y H:i', 'Europe/Berlin') }}
                 </div>
             </div>
-            <div class="col-auto ms-auto">
-                <div class="btn-list">
-                    <a class="btn" href="{{ path('app_stats_closure_analytics_events', app.request.query.all) }}">
-                        <twig:ux:icon name="tabler:chevron-left" class="me-2" width="1em" height="1em" />
-                        {{ 'label.back_to_list'|trans({}, 'messages') }}
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
@@ -64,7 +56,7 @@
                     <dt class="col-sm-4">{{ 'stats.closure.breakdown.speciality'|trans({}, 'statistics') }}</dt>
                     <dd class="col-sm-8">{{ interval.specialityName }}</dd>
                     <dt class="col-sm-4">SK</dt>
-                    <dd class="col-sm-8">{{ ('stats.closure.care_level.' ~ interval.careLevel)|trans({}, 'statistics') }}</dd>
+                    <dd class="col-sm-8">{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: interval.careLevel}) }}</dd>
                     <dt class="col-sm-4">{{ 'stats.closure.intervals.reason'|trans({}, 'statistics') }}</dt>
                     <dd class="col-sm-8">{{ ('stats.closure.reason.' ~ interval.reason)|trans({}, 'statistics') }}</dd>
                     <dt class="col-sm-4">{{ 'stats.closure.breakdown.closure_unit'|trans({}, 'statistics') }}</dt>
@@ -75,7 +67,10 @@
             </twig:Card>
 
             {{ include('@Statistics/closure_analytics/_overlapping_allocations.html.twig') }}
-            {{ include('@Statistics/closure_analytics/_volume_detail.html.twig') }}
+            {# #2356: the interval page has no analysis context, so the chart export names the interval. #}
+            {{ include('@Statistics/closure_analytics/_volume_detail.html.twig', {
+                volumeExportContext: [interval.departmentName, interval.hospitalName, interval.startsAt|date('d.m.Y H:i', 'Europe/Berlin')]|join(' · '),
+            }) }}
         </div>
         <div class="col-lg-4">
             {{ include('@Statistics/closure_analytics/_detail_actions.html.twig') }}

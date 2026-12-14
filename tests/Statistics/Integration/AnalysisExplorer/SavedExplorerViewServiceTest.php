@@ -39,7 +39,7 @@ final class SavedExplorerViewServiceTest extends KernelTestCase
         $this->service = $container->get(SavedExplorerViewService::class);
         $this->repository = $container->get(SavedExplorerViewRepository::class);
         $this->configMapper = $container->get(ExplorerConfigMapper::class);
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time');
     }
 
     public function testCreatePersistsUserViewWithoutSlug(): void

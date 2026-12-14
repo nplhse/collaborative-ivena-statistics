@@ -21,11 +21,11 @@
                 {% for row in rows %}
                     <tr>
                         <td>{{ row.label }}</td>
-                        <td class="text-end">{{ row.population|number_format(0, ',', '.') }}</td>
-                        <td class="text-end">{{ row.participants|number_format(0, ',', '.') }}</td>
+                        <td class="text-end">{{ row.population|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
+                        <td class="text-end">{{ row.participants|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                         <td class="text-end">{{ crossTable.coverage_badge(row.coverage) }}</td>
-                        <td class="text-end">{{ row.populationSharePercent|number_format(1, ',', '.') }}%</td>
-                        <td class="text-end">{{ row.participantSharePercent|number_format(1, ',', '.') }}%</td>
+                        <td class="text-end">{{ row.populationSharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</td>
+                        <td class="text-end">{{ row.participantSharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</td>
                         <td class="text-end">
                             <twig:Statistics:DeltaIndicator
                                 :value="row.deltaPercentPoints"

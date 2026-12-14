@@ -6,6 +6,7 @@ namespace App\Onboarding\Application;
 
 use App\Allocation\Application\Allocations\AllocationListHospitalScopeResolver;
 use App\Allocation\Application\Service\HospitalPermissionAccess;
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalAssignmentRequest;
 use App\Allocation\Domain\Enum\HospitalAssignmentRequestStatus;
 use App\Allocation\Domain\Enum\HospitalPermission;
@@ -19,6 +20,7 @@ use App\Onboarding\Domain\Enum\OnboardingStepKey;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 
 final readonly class OnboardingStepCatalog
@@ -29,6 +31,7 @@ final readonly class OnboardingStepCatalog
         private ImportUploadTargets $uploadTargets,
         private UrlGeneratorInterface $urlGenerator,
         private HospitalAssignmentRequestRepository $assignmentRequests,
+        private RoleHierarchyInterface $roleHierarchy,
     ) {
     }
 
@@ -51,15 +54,15 @@ final readonly class OnboardingStepCatalog
         $steps = [];
 
         foreach (OnboardingStepKey::orderedCases() as $stepKey) {
-            $isActionable = $this->isStepAvailable(
+            $isActionable = OnboardingStepRules::isAvailable(
                 $stepKey,
                 $hasClinicAccess,
                 $hasImportPermission,
                 $hasStatisticsPermission,
                 $persistedCompleted,
             );
-            $isAutoCompleted = $this->isAutoCompleted($stepKey, $hasClinicAccess);
-            $isCompleted = $isAutoCompleted || $this->isPersistedCompleted($stepKey, $persistedCompleted);
+            $isAutoCompleted = OnboardingStepRules::isAutoCompleted($stepKey, $hasClinicAccess);
+            $isCompleted = OnboardingStepRules::isCompleted($stepKey, $hasClinicAccess, $persistedCompleted);
 
             if (OnboardingStepKey::RequestClinicAccess === $stepKey && $isActionable) {
                 $steps[] = $this->buildRequestClinicAccessStep($this->resolveRequestState($user));
@@ -104,6 +107,20 @@ final readonly class OnboardingStepCatalog
         );
     }
 
+    /**
+     * Hospitals the user owns and may edit (HospitalVoter::EDIT), for the submission rhythm item of the "What's new
+     * for you" card (#2477).
+     *
+     * @return list<Hospital>
+     */
+    public function ownedEditableHospitals(User $user): array
+    {
+        return array_values(array_filter(
+            $user->getHospitals()->toArray(),
+            fn (Hospital $hospital): bool => $this->hospitalPermissionAccess->canEditHospital($user, $hospital),
+        ));
+    }
+
     public function hasExportPermission(User $user): bool
     {
         return [] !== $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission(
@@ -135,7 +152,7 @@ final readonly class OnboardingStepCatalog
             return false;
         }
 
-        return $this->isStepAvailable(
+        return OnboardingStepRules::isAvailable(
             $stepKey,
             $this->hasClinicAccess($user),
             $this->hasImportPermission($user),
@@ -144,87 +161,13 @@ final readonly class OnboardingStepCatalog
         );
     }
 
-    public function isAutoCompletedForUser(User $user, OnboardingStepKey $stepKey): bool
-    {
-        return $this->isAutoCompleted($stepKey, $this->hasClinicAccess($user));
-    }
-
-    private function isParticipant(User $user): bool
-    {
-        return \in_array(UserRole::PARTICIPANT, $user->getRoles(), true);
-    }
-
     /**
-     * @param array<string, bool> $persistedCompleted keyed by step value
+     * Follows the role hierarchy like `#[IsGranted('ROLE_PARTICIPANT')]`, so an administrator without a stored
+     * participant role gets onboarding too (#1911).
      */
-    private function isStepAvailable(
-        OnboardingStepKey $stepKey,
-        bool $hasClinicAccess,
-        bool $hasImportPermission,
-        bool $hasStatisticsPermission,
-        array $persistedCompleted,
-    ): bool {
-        return match ($stepKey) {
-            OnboardingStepKey::RequestClinicAccess => !$hasClinicAccess,
-            default => $this->arePreviousStepsCompleted($stepKey, $persistedCompleted, $hasClinicAccess)
-                && $this->meetsStepPermission(
-                    $stepKey,
-                    $hasClinicAccess,
-                    $hasImportPermission,
-                    $hasStatisticsPermission,
-                ),
-        };
-    }
-
-    private function meetsStepPermission(
-        OnboardingStepKey $stepKey,
-        bool $hasClinicAccess,
-        bool $hasImportPermission,
-        bool $hasStatisticsPermission,
-    ): bool {
-        return match ($stepKey) {
-            OnboardingStepKey::VerifyOwnClinic => $hasClinicAccess,
-            OnboardingStepKey::StartFirstImport => $hasImportPermission,
-            OnboardingStepKey::ViewExploreData => true,
-            OnboardingStepKey::ViewOverviewStatistics => $hasStatisticsPermission,
-            OnboardingStepKey::RequestClinicAccess => false,
-        };
-    }
-
-    /**
-     * @param array<string, bool> $persistedCompleted keyed by step value
-     */
-    private function arePreviousStepsCompleted(
-        OnboardingStepKey $stepKey,
-        array $persistedCompleted,
-        bool $hasClinicAccess,
-    ): bool {
-        foreach (OnboardingStepKey::orderedCases() as $priorStepKey) {
-            if ($priorStepKey === $stepKey) {
-                break;
-            }
-
-            if (!$this->isAutoCompleted($priorStepKey, $hasClinicAccess) && !$this->isPersistedCompleted($priorStepKey, $persistedCompleted)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Requesting clinic access completes only through access (#1483). A stored completion from before is ignored,
-     * otherwise a participant without access would see only locked steps.
-     *
-     * @param array<string, bool> $persistedCompleted keyed by step value
-     */
-    private function isPersistedCompleted(OnboardingStepKey $stepKey, array $persistedCompleted): bool
+    public function isParticipant(User $user): bool
     {
-        if (OnboardingStepKey::RequestClinicAccess === $stepKey) {
-            return false;
-        }
-
-        return $persistedCompleted[$stepKey->value] ?? false;
+        return \in_array(UserRole::PARTICIPANT, $this->roleHierarchy->getReachableRoleNames($user->getRoles()), true);
     }
 
     private function resolveRequestState(User $user): ClinicAccessState
@@ -300,11 +243,6 @@ final readonly class OnboardingStepCatalog
             canMarkComplete: false,
             clinicAccess: $clinicAccess,
         );
-    }
-
-    private function isAutoCompleted(OnboardingStepKey $stepKey, bool $hasClinicAccess): bool
-    {
-        return OnboardingStepKey::RequestClinicAccess === $stepKey && $hasClinicAccess;
     }
 
     private function resolveActionUrl(OnboardingStepKey $stepKey, bool $ownsHospitals): string

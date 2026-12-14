@@ -8,7 +8,7 @@ Operational guide for PostgreSQL, import files, and media files.
 |-------|----------------------|------------------------------|
 | PostgreSQL database | from `DATABASE_URL` | from `shared/.env.local` → `DATABASE_URL` |
 | Import uploads | `var/imports/` | `<deploy_path>/shared/var/imports/` ([paths on the server](deployment.md#paths-on-the-server)) |
-| Media files | `var/media/` ([media storage](../04-features/content/media-storage.md)) | `<deploy_path>/shared/var/media/`; before v0.3 `shared/public/uploads/media/`, kept until v0.4 and not backed up any more |
+| Media files | `var/media/` ([media storage](../04-features/content/media-storage.md)) | `<deploy_path>/shared/var/media/`; before v0.3 `shared/public/uploads/media/`, not read or backed up since v0.4-beta |
 | Hospital isochrones | `var/geo/hospital-isochrones/` | `<deploy_path>/shared/var/geo/hospital-isochrones/` |
 | Reference catalog packages | `var/reference/` | `<deploy_path>/shared/var/reference/` — private; keep copies in the private data repository, not in these backups only ([ADR 020](../02-architecture/decisions/020-portable-reference-catalog.md)) |
 | Encounter curation packages | `var/encounter/` | copied in by hand for an import; not a backup of the catalog or the plausibility table, which are in the database dump ([curation package](../04-features/encounter/curation-package.md)) |
@@ -24,7 +24,7 @@ Backups are written to `var/backups/` locally (override with `BACKUP_DIR`).
 ```bash
 php bin/console app:backup:create                        # shows the plan, asks, then runs
 php bin/console app:backup:create --no-interaction       # unattended (cron)
-php bin/console app:backup:create --target-dir=$HOME/backups # other directory than BACKUP_DIR
+php bin/console app:backup:create --output-dir=$HOME/backups # other directory than BACKUP_DIR
 make backup                                              # unattended, Docker database when it runs
 ```
 
@@ -52,6 +52,12 @@ How it behaves:
   `BACKUP_PG_TOOLS=local` (default) uses `pg_dump` on `PATH`; `BACKUP_PG_TOOLS=docker` runs it in the Compose
   service `database` (from a git worktree also set `COMPOSE_PROJECT_NAME` to the main checkout's project).
   `make backup` picks `docker` when that service is running.
+- **Time limit.** Each call of `pg_dump`, `pg_restore`, `docker compose cp` or `tar` may run at most
+  `BACKUP_TOOL_TIMEOUT` seconds, **30 minutes** by default (#1890). A complete backup or restore takes a few
+  minutes, so the limit only stops a tool that hangs (lost connection, a lock held by another session, a stuck
+  container). The run then fails with "<tool> was stopped after 1800 seconds." and behaves like any other failure;
+  a restore keeps the guarantees described below. Raise the value only if a run really needs longer; `0` removes
+  the limit.
 
 ## Verify command
 
@@ -81,15 +87,16 @@ cannot be read, so it can follow the backup in cron (see [scheduled backups](#sc
 `app:backup:restore` replaces the database and the file directories with a backup:
 
 ```bash
-php bin/console app:backup:restore                                    # newest backup in BACKUP_DIR; shows the plan, asks
-php bin/console app:backup:restore ivena-stats-full-20261120T030000Z  # by name or path, as for verify
-php bin/console app:backup:restore <backup> --no-interaction --confirm-destructive # unattended
-php bin/console app:backup:restore <backup> --keep-previous           # with a way back (needs space for a second copy)
+php bin/console app:backup:restore                                    # newest backup in BACKUP_DIR; shows the plan only
+php bin/console app:backup:restore --apply                            # shows the plan, asks, then restores
+php bin/console app:backup:restore ivena-stats-full-20261120T030000Z --apply  # by name or path, as for verify
+php bin/console app:backup:restore <backup> --apply --no-interaction  # unattended
+php bin/console app:backup:restore <backup> --apply --keep-previous   # with a way back (needs space for a second copy)
 make backup-restore                                                   # newest; BACKUP=<directory> for another
 ```
 
-Before anything is replaced, the command shows the plan (backup, target database, every target directory) and
-asks; unattended runs must pass `--confirm-destructive`. It then runs these steps:
+Before anything is replaced, the command shows the plan (backup, target database, every target directory). Without
+`--apply` it stops there; with `--apply` it asks, unless `--no-interaction` is given. It then runs these steps:
 
 | Step | What happens |
 |------|--------------|
@@ -121,53 +128,36 @@ How it behaves:
 - A component whose directory was **missing when the backup was made** is left unchanged (warning in the plan).
 - Messages that were waiting in the queues when the backup was made are restored with the database and are
   handled again once the worker runs.
-- The database user must own schema `public` (as for `restore-database.sh`).
+- The database user must own schema `public`.
 - **Media variants** are derived and not part of a backup; the restore replaces `var/media` with the backed-up
   originals.
 
-Afterwards: run the migrations if the command asks for it, `php bin/console cache:clear`, start the Messenger
-worker, and check the application (see [Restore runbook](#restore-runbook)).
+Afterwards: run the migrations if the command asks for it, `php bin/console cache:clear`,
+`php bin/console app:research:grant-export-access --apply` (the restore drops privileges, so the export role reads nothing
+until then, #1636), start the Messenger worker, and check the application (see [Restore runbook](#restore-runbook)).
 
 ### Backups from before v0.3
 
 A backup made before the media storage (ADR 039) holds the media as flat files (`files/media.tar.gz` without
-`originals/`) and a database without storage keys. After restoring it into v0.3, run the migrations as the restore
-asks, then move the flat files into the storage layout:
+`originals/`) and a database without storage keys. Releases from v0.4-beta on can no longer move such files
+(#1450): restore the backup with a **v0.3 release first**, then follow its guide (this section of
+`docs/05-operations/backup-restore.md` in v0.3: migrations, `app:media:migrate-storage --legacy-dir=<storage root>`,
+`app:media:rewrite-content-urls --apply`, `app:media:verify --full --apply`). Once every media item is in the storage, upgrade
+to the current release. Its migrations stop with a message while a media item has no storage key.
 
-```bash
-php bin/console doctrine:migrations:migrate
-php bin/console app:media:migrate-storage --legacy-dir=var/media     # on the server: --legacy-dir=<deploy_path>/shared/var/media
-php bin/console app:media:rewrite-content-urls --apply
-php bin/console app:media:check --full
-```
-
-`app:media:migrate-storage` removes each flat file once it is moved, because it was given the storage root itself.
-
-## Scripts (legacy)
-
-Not to be confused with `bin/ops/scheduled-backup.sh` and `bin/ops/pull-backups.sh`, which run the backup command
-on a schedule ([scheduled backups](#scheduled-backups)). The scripts below predate the backup command. `backup-database.sh` and `backup-files.sh` write backups without
-a manifest; `restore-database.sh` restores any custom-format dump, including `database.dump` of the new format.
-
-| Script | Purpose |
-|--------|---------|
-| `bin/ops/backup-database.sh` | `pg_dump` custom format (`.dump`), schema `public` only (skips PostGIS schemas `tiger`/`topology` and PostGIS tables in `public`) |
-| `bin/ops/backup-files.sh` | `tar.gz` of imports + media |
-| `bin/ops/restore-database.sh` | Reset schema `public` (CASCADE), then `pg_restore` (requires `RESTORE_CONFIRM=yes`; skips PostGIS extensions/tables in the dump TOC) |
-| `bin/ops/verify-restore.sh` | Capture/compare row counts for restore drills |
-
-### Make targets
+## Make targets
 
 ```bash
 make backup         # full backup with manifest (app:backup:create)
 make backup-verify  # verify the newest backup (app:backup:verify)
 make backup-restore # restore the newest backup, asks first (app:backup:restore)
-make backup-db      # legacy: database only
-make backup-files   # legacy: imports + media only
-make restore-db BACKUP_FILE=var/backups/ivena-stats-db-....dump RESTORE_CONFIRM=yes
-make verify-restore-baseline   # save metrics snapshot
-make verify-restore            # compare after restore
 ```
+
+`bin/ops/scheduled-backup.sh` and `bin/ops/pull-backups.sh` run the backup command on a schedule
+([scheduled backups](#scheduled-backups)). The older scripts `backup-database.sh`, `backup-files.sh`,
+`restore-database.sh` and `verify-restore.sh` were removed in v0.4-beta (#1449): the backup command covers them, and
+the manifest holds the row count of every table that `verify-restore.sh` compared. Their backups have no manifest;
+restore them with the scripts of a v0.3 release.
 
 ## Local development (Docker PostgreSQL)
 
@@ -186,69 +176,6 @@ php bin/console cache:clear
 Change some data between backup and restore (for example delete an import) to see it come back. To try the way
 back, run the restore with `--keep-previous` and remove the `*.pre-restore-*` directories afterwards.
 
-#### Legacy drill (scripts)
-
-Use `verify-restore.sh` to prove a round-trip of the legacy scripts without hand-written SQL.
-Symfony provides `dbal:run-sql` (not `doctrine:query:sql`) if you need ad-hoc queries.
-
-1. Start the database:
-
-   ```bash
-   docker compose up -d database
-   ```
-
-2. Ensure meaningful data exists (skip if your DB is already populated):
-
-   ```bash
-   make reset
-   ```
-
-3. Save a baseline snapshot:
-
-   ```bash
-   make verify-restore-baseline
-   ```
-
-4. Create a database backup:
-
-   ```bash
-   make backup-db
-   ls -lh var/backups/ivena-stats-db-*.dump
-   ```
-
-5. Destroy data (pick one):
-
-   ```bash
-   make purge          # empty DB + runtime files
-   # or only DB:
-   symfony composer setup-database
-   ```
-
-6. Confirm data is gone:
-
-   ```bash
-   ./bin/ops/verify-restore.sh show
-   ```
-
-   Counts should be `0` or much lower than the baseline.
-
-7. Restore from the dump:
-
-   ```bash
-   make restore-db BACKUP_FILE=var/backups/ivena-stats-db-YYYYMMDD-HHMMSS.dump RESTORE_CONFIRM=yes
-   php bin/console cache:clear
-   ```
-
-8. Verify metrics match the baseline:
-
-   ```bash
-   make verify-restore
-   ```
-
-   Exit code `0` means all counts and migration version match.
-
-9. Optional app smoke test: login, `/explore/allocation`, statistics dashboard.
-
 ### Quick backup only
 
 1. Start the database:
@@ -257,16 +184,10 @@ Symfony provides `dbal:run-sql` (not `doctrine:query:sql`) if you need ad-hoc qu
    docker compose up -d database
    ```
 
-2. Create a backup (uses `docker compose exec` when the `database` service is running):
+2. Create a backup of database and files (uses the Docker database when the `database` service is running):
 
    ```bash
-   make backup-db
-   ```
-
-3. Optional file backup:
-
-   ```bash
-   make backup-files
+   make backup
    ```
 
 ### Ad-hoc SQL (optional)
@@ -276,7 +197,35 @@ php bin/console dbal:run-sql "SELECT COUNT(*) FROM allocation"
 docker compose exec database psql -U app -d app -c 'SELECT COUNT(*) FROM "user";'
 ```
 
-If `pg_dump` / `pg_restore` is installed on the host and Docker is not running, the backup scripts fall back to `DATABASE_URL` from the environment or `.env.local`.
+If Docker is not running, the backup targets use `pg_dump` / `pg_restore` of the host (`BACKUP_PG_TOOLS=local`) with `DATABASE_URL`.
+
+### Upgrade test on a copy of production
+
+Before a release is deployed, test its upgrade on a copy of the production data in the local development
+environment. `bin/ops/upgrade-test.sh` does the parts that are the same for every release and pauses for the
+version-specific steps of [upgrading.md](upgrading.md), which you do by hand:
+
+```bash
+bin/ops/upgrade-test.sh --from v0.3.5-beta --to origin/release/0.4-beta --ssh <user>@<host> --remote-current www/current
+bin/ops/upgrade-test.sh --from v0.3.5-beta --to origin/release/0.4-beta --backup ~/Backups/ivena-stats/ivena-stats-full-…
+```
+
+1. Checks that the checkout is clean and asks you to confirm that `DATABASE_URL` is the local database.
+2. Creates a fresh backup on the server with `app:backup:create` (nothing else runs there) and copies it with
+   `bin/ops/pull-backups.sh`, which checks the checksums and deletes nothing on the server. With `--backup` it uses
+   an existing backup instead. Optionally backs up the local data first (`make backup`).
+3. Checks out `--from` (the version in production) and restores the backup with `make backup-restore`, which asks
+   first.
+4. Pauses for the steps before the deploy in the newest section of `upgrading.md` of `--to` and lists their headings.
+5. Checks out `--to` on the local branch `upgrade-test` and runs `make upgrade-dev` (migrations, assets, cache).
+6. Pauses while you start the worker (`make consume`) and do the steps after the deploy.
+7. Runs `app:check:health`, `importmap:audit` and `composer audit`.
+
+The script runs a copy of itself from the temporary directory, because it checks out other versions of the file. The
+log in `--local-backups` (default `~/Backups/ivena-stats-upgrade-test`) has the duration of every step (lines with
+`>>>`); it can contain hospital names and import ids, so summarise it instead of pasting it into a public issue. Local
+copies older than 90 days in that directory are deleted by `pull-backups.sh`, so give it a directory of its own.
+Afterwards return to your branch (`git checkout develop`) and delete the branch `upgrade-test`.
 
 ## Production (Uberspace)
 
@@ -285,7 +234,7 @@ Deployer keeps persistent data outside release directories ([deployment.md](depl
 - `shared/.env.local`
 - `shared/var/imports`
 - `shared/var/reference` (reference catalog packages, ADR 020)
-- `shared/var/media` (media storage, ADR 039; `shared/public/uploads/media` of releases before v0.3 stays until v0.4)
+- `shared/var/media` (media storage, ADR 039; `shared/public/uploads/media` of releases before v0.3 is no longer read since v0.4-beta)
 
 ### Manual backup commands
 
@@ -294,7 +243,7 @@ From the current release on the server (`<deploy_path>/current`):
 ```bash
 # Database and files with manifest (requires pg_dump and tar on PATH; the paths follow the shared links)
 cd <deploy_path>/current
-php bin/console app:backup:create --target-dir=$HOME/backups --env=prod
+php bin/console app:backup:create --output-dir=$HOME/backups --env=prod
 
 # Secrets (store encrypted or offline — not in the git repo)
 cp <deploy_path>/shared/.env.local ~/backups/env-local-$(date -u +%Y%m%d).bak
@@ -321,22 +270,31 @@ The policy (#1568):
 2. Only after both succeed does it delete older backups, so that only the newest `--keep` backups stay (default 1:
    the new one).
 3. It deletes only directories named like a finished backup (`ivena-stats-full-<UTC time>`). `.partial`
-   directories and files of the legacy scripts stay.
-4. Any failure ends it with a non-zero exit code, so cron mails the output.
+   directories and other files stay.
+4. Any failure ends it with a non-zero exit code. Cron mails only what a job prints, not its exit code, so with
+   `--log FILE` the script appends its whole output to the file, prints nothing on success and, on a failure, the
+   last 40 lines of the run: that is what cron mails (#1709).
 
 ```bash
 bin/ops/scheduled-backup.sh --dry-run                  # what it would run and delete
 bin/ops/scheduled-backup.sh --target-dir $HOME/backups # default: BACKUP_DIR, else $HOME/backups
 bin/ops/scheduled-backup.sh --keep 2                   # keep the two newest backups instead of one
+bin/ops/scheduled-backup.sh --log $HOME/backups/backup.log # output into the log, printed only on failure
 ```
 
 Crontab on the server (`crontab -e` on Uberspace; cron is configured there, not in this repository):
 
 ```cron
 MAILTO=<operator mail address>
-# Weekly full backup, Wednesdays 03:00 UTC: create, verify, then delete all older backups
-0 3 * * 3 cd <deploy_path>/current && bin/ops/scheduled-backup.sh --target-dir $HOME/backups >> $HOME/backups/backup.log 2>&1
+# Weekly full backup, Wednesdays 03:00 UTC: create, verify, then delete all older backups; mails only on failure
+0 3 * * 3 <deploy_path>/current/bin/ops/scheduled-backup.sh --log $HOME/backups/backup.log
 ```
+
+Keep the entry on one line when you paste it into `crontab -e`; a line broken by the editor or the terminal fails
+with `bad minute`. Do not redirect the output (`>> … 2>&1`): cron would then have nothing to mail. To check that
+failures arrive, run the script once with a target directory it cannot write to, for example
+`bin/ops/scheduled-backup.sh --target-dir /nonexistent/backups --log /tmp/backup-test.log`, and check the mail of
+the crontab's `MAILTO` (or run it from cron with that option for one night).
 
 Cron runs in the server's time zone; on Uberspace that is UTC. The script uses `bin/console` of the current release
 with `APP_ENV=prod`, and needs `pg_dump` and `pg_restore` on cron's `PATH`.
@@ -434,7 +392,7 @@ this host). Check `pull.log` from time to time, or after a failed run, which `la
    when there is free space for a second copy of the database:
 
    ```bash
-   php bin/console app:backup:restore ~/backups/ivena-stats-full-YYYYMMDDTHHMMSSZ --env=prod
+   php bin/console app:backup:restore ~/backups/ivena-stats-full-YYYYMMDDTHHMMSSZ --apply --env=prod
    ```
 
 4. If the command says the backup is behind the application, run the migrations:
@@ -443,10 +401,12 @@ this host). Check `pull.log` from time to time, or after a failed run, which `la
    php bin/console doctrine:migrations:migrate --env=prod
    ```
 
-5. Clear cache and restart the worker:
+5. Clear cache, grant the export role of data extract requests its columns again (the restore runs with `--no-acl`,
+   [data extract requests](../04-features/research/README.md#export-connection)) and restart the worker:
 
    ```bash
    php bin/console cache:clear --env=prod
+   php bin/console app:research:grant-export-access --apply --env=prod
    systemctl --user start messenger
    ```
 
@@ -454,43 +414,14 @@ this host). Check `pull.log` from time to time, or after a failed run, which `la
    list, statistics dashboard. With `--keep-previous`, then remove the `*.pre-restore-*` directories the command
    listed.
 
-Restore `.env.local` separately if needed ([3. Secrets](#3-secrets-envlocal)).
+Restore `.env.local` separately if needed ([Secrets](#secrets-envlocal)).
 
-The manual steps below are for legacy backups and for a restore without the command.
+Restore the database only with the command: it checks the dump and the row counts against the manifest. The
+manual steps below restore single file components, for example after a lost directory.
 
-### 1. Database
+### Import and media files
 
-1. Stop the Messenger worker to avoid writes during restore:
-
-   ```bash
-   systemctl --user stop messenger
-   ```
-
-2. Restore from the latest good `.dump`:
-
-   ```bash
-   cd <deploy_path>/current
-   set -a && source ../shared/.env.local && set +a
-   RESTORE_CONFIRM=yes BACKUP_FILE=~/backups/ivena-stats-db-YYYYMMDD-HHMMSS.dump ./bin/ops/restore-database.sh
-   ```
-
-3. Clear cache and restart the worker:
-
-   ```bash
-   php bin/console cache:clear --env=prod
-   systemctl --user start messenger
-   ```
-
-4. Smoke test: `curl -sS https://<host>/health | jq` (expect HTTP 200, `checks.database: ok`), then login, import list, statistics dashboard.
-
-`restore-database.sh` drops and recreates schema `public` (`DROP SCHEMA public CASCADE`), then restores from the dump without `--clean`. The `SCHEMA - public` TOC entry is skipped because the script already created that schema. PostGIS extensions and tables (`spatial_ref_sys`, …) listed in the dump TOC are skipped so restores work on plain Postgres (e.g. local Docker) even when the dump came from a host with PostGIS. Schema drift after restore is unlikely if the dump matches the deployed code version; if not, run `php bin/console doctrine:migrations:status`.
-
-For a backup of the new format run `app:backup:verify` on it first, then use its `database.dump` as `BACKUP_FILE`. Afterwards compare the row counts
-with `table_rows` in its `manifest.json`.
-
-### 2. Import and media files
-
-Backups of the new format hold one archive per component, with paths relative to the component directory.
+A backup holds one archive per component, with paths relative to the component directory.
 Check the archive against the manifest first (`sha256sum`), then extract it into the shared directory:
 
 ```bash
@@ -501,27 +432,11 @@ tar -xzf files/media.tar.gz -C <deploy_path>/shared/var/media
 ```
 
 Do the same for `imports` (`shared/var/imports`), `geo` (`shared/var/geo/hospital-isochrones`) and `reference`
-(`shared/var/reference`). Legacy file archives of `bin/ops/backup-files.sh` hold the two directories by their last path component only:
-`imports/` and `media/`. Extract them into an empty directory and copy each one to its place:
-
-```bash
-mkdir -p ~/restore-files && tar -xzf ~/backups/ivena-stats-files-YYYYMMDD-HHMMSS.tar.gz -C ~/restore-files
-rsync -a ~/restore-files/imports/ <deploy_path>/shared/var/imports/
-rsync -a ~/restore-files/media/ <deploy_path>/shared/var/media/   # archive made with v0.3 or later
-```
-
-An archive made before v0.3 holds the media of `public/uploads/media` as flat files in `media/`. On v0.3 or later,
-copy them to `<deploy_path>/shared/public/uploads/media/` instead and move them into the media storage:
-
-```bash
-rsync -a ~/restore-files/media/ <deploy_path>/shared/public/uploads/media/
-php bin/console app:media:migrate-storage --legacy-dir=<deploy_path>/shared/public/uploads/media
-php bin/console app:media:rewrite-content-urls --apply
-```
+(`shared/var/reference`).
 
 Verify permissions on `shared/var/imports` and `shared/var/media` (writable by the web user). A media archive of the backup command from before v0.3 needs the extra step in [Backups from before v0.3](#backups-from-before-v03).
 
-### 3. Secrets (`.env.local`)
+### Secrets (`.env.local`)
 
 Only if the secrets file was lost or corrupted:
 
@@ -531,7 +446,8 @@ chmod 600 <deploy_path>/shared/.env.local
 systemctl --user restart messenger
 ```
 
-Rotate `APP_SECRET` if there is any chance the backup was exposed.
+Rotate `APP_SECRET` if there is any chance the backup was exposed, as described in
+[secrets and rotation](../06-reference/configuration.md#secrets-and-rotation). Never change `APP_HASH_KEY`.
 
 ## Restore test log
 

@@ -19,6 +19,11 @@ framework:
                 adapter: cache.app
             cache.statistics.closure_volume:
                 adapter: cache.app
+            # Aggregates over allocation_stats_projection (#1196); keys contain the projection's write version.
+            cache.statistics.projection_results:
+                adapter: cache.app
+            cache.allocation.catalog_coverage:
+                adapter: cache.app
             cache.allocation.hospital_data_status:
                 adapter: cache.app
             # Explore allocation list result counts (#1432); keys include a data version, TTL set per item.
@@ -37,6 +42,10 @@ when@test:
                 cache.allocation.reference_data:
                     adapter: cache.adapter.array
                 cache.statistics.closure_volume:
+                    adapter: cache.adapter.array
+                cache.statistics.projection_results:
+                    adapter: cache.adapter.array
+                cache.allocation.catalog_coverage:
                     adapter: cache.adapter.array
                 cache.allocation.hospital_data_status:
                     adapter: cache.adapter.array

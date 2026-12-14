@@ -28,4 +28,9 @@ use App\Notification\Domain\Enum\NotificationPriority;
 )]
 final class ImportFailedNotification extends AppNotification
 {
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'danger';
+    }
 }

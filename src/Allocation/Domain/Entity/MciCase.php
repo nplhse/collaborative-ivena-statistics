@@ -9,7 +9,7 @@ use App\Allocation\Domain\Enum\AllocationTransportType;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Repository\MciCaseRepository;
 use App\Import\Domain\Entity\Import;
-use App\Shared\Domain\Traits\HasPublicId;
+use App\Shared\Domain\Traits\HasRequiredPublicId;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -17,9 +17,19 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: MciCaseRepository::class)]
 #[ORM\HasLifecycleCallbacks]
 #[ORM\Index(name: 'idx_mci_case_mci_id', columns: ['mci_id'])]
+#[ORM\Index(name: 'idx_mci_case_department_id', columns: ['department_id'])]
+#[ORM\Index(name: 'idx_mci_case_dispatch_area_id', columns: ['dispatch_area_id'])]
+#[ORM\Index(name: 'idx_mci_case_hospital_id', columns: ['hospital_id'])]
+#[ORM\Index(name: 'idx_mci_case_import_id', columns: ['import_id'])]
+#[ORM\Index(name: 'idx_mci_case_indication_normalized_id', columns: ['indication_normalized_id'])]
+#[ORM\Index(name: 'idx_mci_case_indication_raw_id', columns: ['indication_raw_id'])]
+#[ORM\Index(name: 'idx_mci_case_infection_id', columns: ['infection_id'])]
+#[ORM\Index(name: 'idx_mci_case_occasion_id', columns: ['occasion_id'])]
+#[ORM\Index(name: 'idx_mci_case_speciality_id', columns: ['speciality_id'])]
+#[ORM\Index(name: 'idx_mci_case_state_id', columns: ['state_id'])]
 class MciCase
 {
-    use HasPublicId;
+    use HasRequiredPublicId;
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -47,7 +57,7 @@ class MciCase
     #[ORM\Column]
     private ?\DateTimeImmutable $arrivalAt = null;
 
-    #[ORM\Column(nullable: true, enumType: AllocationGender::class)]
+    #[ORM\Column(length: 1, nullable: true, enumType: AllocationGender::class)]
     private ?AllocationGender $gender = null;
 
     #[ORM\Column(nullable: true)]
@@ -183,12 +193,11 @@ class MciCase
         return $this->arrivalAt;
     }
 
+    /**
+     * The arrival may lie before the allocation time, as for allocations (#1980).
+     */
     public function setArrivalAt(\DateTimeImmutable $arrivalAt): static
     {
-        if ($this->createdAt instanceof \DateTimeImmutable && $arrivalAt < $this->createdAt) {
-            throw new \InvalidArgumentException('arrivalAt cannot be before createdAt');
-        }
-
         $this->arrivalAt = $arrivalAt;
 
         return $this;
@@ -213,7 +222,7 @@ class MciCase
 
     public function setAge(?int $age): static
     {
-        if (null !== $age && ($age < 1 || $age > 99)) {
+        if (null !== $age && ($age < 0 || $age > 99)) {
             throw new \InvalidArgumentException('age is out of range');
         }
 

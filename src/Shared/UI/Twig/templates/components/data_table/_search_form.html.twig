@@ -1,0 +1,30 @@
+{#
+    Search field for the `search` block of a DataTable inside a turbo-frame (Explore pattern): submits while typing
+    and keeps sort, page size and columns of the current URL. Expects `form_id`, `action` and `frame`.
+#}
+<form
+    id="{{ form_id }}"
+    method="GET"
+    action="{{ action }}"
+    data-controller="autosubmit query-state data-table-search"
+    data-turbo-permanent
+    data-query-state-omit-value="{{ ['search']|json_encode }}"
+    data-turbo-frame="{{ frame }}"
+>
+    {{ include('@Shared/components/data_table/_query_hidden_fields.html.twig', {omit: ['search']}) }}
+    <div class="input-icon">
+        <input
+            type="search"
+            name="search"
+            data-data-table-search-target="input"
+            value="{{ app.request.query.get('search') }}"
+            aria-label="{{ 'label.search'|trans({}, 'messages') }}"
+            placeholder="{{ 'label.search'|trans({}, 'messages') }}"
+            class="form-control"
+            data-action="autosubmit#debouncedSubmit"
+        >
+        <span class="input-icon-addon">
+            <twig:ux:icon name="tabler:search" class="icon" width="24" height="24" />
+        </span>
+    </div>
+</form>

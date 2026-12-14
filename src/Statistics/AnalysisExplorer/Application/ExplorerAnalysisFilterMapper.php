@@ -159,15 +159,10 @@ final readonly class ExplorerAnalysisFilterMapper
                 throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.invalid', ['operator' => $operatorValue]);
             }
 
-            $value = $row['value'] ?? '';
-            if ('age_group' === $dimensionKey && \is_string($value)) {
-                $value = StatisticsAgeGroupFilter::normalizeKey($value);
-            }
-
             $filters[] = new AnalysisFilter(
                 dimensionKey: $dimensionKey,
                 operator: $operator,
-                value: $value,
+                value: $row['value'] ?? '',
             );
         }
 
@@ -183,7 +178,9 @@ final readonly class ExplorerAnalysisFilterMapper
     {
         return array_values(array_filter(
             $filters,
-            static fn (AnalysisFilter $filter): bool => ExplorerAnalysisFilterCatalog::isAllowed($filter->dimensionKey),
+            static fn (AnalysisFilter $filter): bool => ExplorerAnalysisFilterCatalog::isAllowed($filter->dimensionKey)
+                && ('age_group' !== $filter->dimensionKey
+                    || (\is_string($filter->value) && StatisticsAgeGroupFilter::isKnown($filter->value))),
         ));
     }
 

@@ -21,12 +21,22 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
 {
     private EntityManagerInterface $em;
 
     private ImportClosuresMessageHandler $handler;
+
+    /** @var list<string> directories with the CSV files of this test, removed afterwards */
+    private array $csvDirs = [];
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->csvDirs);
+        parent::tearDown();
+    }
 
     protected function setUp(): void
     {
@@ -95,14 +105,20 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
         self::assertStringContainsString('HOSPITAL_CONFLICT', implode("\n", $rejects[0]->getMessages()));
     }
 
-    public function testSeveralShortNamesAreNotAssignedWhenNoneMatchTheSelectedName(): void
+    /**
+     * Several short names, none of them the selected catalog name (#2491): the hospital's own IVENA short name is
+     * stored on the selected hospital, the row of another catalog hospital is rejected.
+     */
+    public function testSeveralShortNamesKeepTheSelectedHospitalsRowsAndRejectAnotherHospital(): void
     {
         $owner = $this->betaOwner();
         $marburg = $this->hospitalOwnedBy($owner, 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt');
         $this->hospitalOwnedBy($this->betaOwner(), 'Klinikum Weststadt');
         $id = $this->storeImport($owner, $marburg, [
-            $this->row('Universitätsklinikum Südstadt'),
-            $this->row('Klinikum Weststadt'),
+            $this->row('Universitätsklinikum Südstadt', '01.01.2026'),
+            $this->row('Universitätsklinikum Südstadt', '02.01.2026'),
+            $this->row('Universitätsklinikum Südstadt', '03.01.2026'),
+            $this->row('Klinikum Weststadt', '04.01.2026'),
         ]);
 
         $this->handler->__invoke(new ImportClosuresMessage($id));
@@ -110,15 +126,25 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
         $this->em->clear();
         $import = $this->em->find(Import::class, $id);
         self::assertInstanceOf(Import::class, $import);
-        self::assertSame(ImportStatus::FAILED, $import->getStatus());
-        self::assertSame(2, $import->getRowCount());
-        self::assertSame(0, $import->getRowsPassed());
-        self::assertSame(2, $import->getRowsRejected());
-        self::assertSame([], $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]));
+        // 1 of 4 rows rejected (25 %): partial, below the failure threshold of 35 % (ImportEvaluation).
+        self::assertSame(ImportStatus::PARTIAL, $import->getStatus());
+        self::assertSame(4, $import->getRowCount());
+        self::assertSame(3, $import->getRowsPassed());
+        self::assertSame(1, $import->getRowsRejected());
+
+        $intervals = $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]);
+        self::assertCount(3, $intervals);
+        foreach ($intervals as $interval) {
+            self::assertSame($marburg->getId(), $interval->getHospital()?->getId());
+        }
         self::assertSame(
             'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt',
             $this->em->find(Hospital::class, $marburg->getId())?->getName(),
         );
+
+        $rejects = $this->em->getRepository(ImportReject::class)->findBy(['import' => $id]);
+        self::assertCount(1, $rejects);
+        self::assertStringContainsString('HOSPITAL_MISMATCH', implode("\n", $rejects[0]->getMessages()));
     }
 
     private function betaOwner(): User
@@ -152,12 +178,10 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
 
         $importsBaseDir = (string) self::getContainer()->getParameter('app.imports_base_dir');
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $targetDir = $importsBaseDir.'/_tests/closure-hospital/'.bin2hex(random_bytes(4));
-        if (!is_dir($targetDir) && !mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
-            self::fail('Unable to create imports test directory: '.$targetDir);
-        }
-        $absolutePath = $targetDir.'/closure.csv';
-        self::assertNotFalse(file_put_contents($absolutePath, $csv));
+        $csvDir = $importsBaseDir.'/_tests/closure-hospital/'.bin2hex(random_bytes(4));
+        $this->csvDirs[] = $csvDir;
+        $absolutePath = $csvDir.'/closure.csv';
+        new Filesystem()->dumpFile($absolutePath, $csv);
         $storedPath = ltrim(str_replace('\\', '/', (string) preg_replace(
             '#^'.preg_quote($projectDir, '#').'/?#',
             '',
@@ -183,8 +207,8 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
         return (int) $import->getId();
     }
 
-    private function row(string $shortName): string
+    private function row(string $shortName, string $day = '01.01.2026'): string
     {
-        return $shortName.';Innere Medizin;Kardiologie;Notfallversorgung;01.01.2026;00:10:00;60;01.01.2026;01:10:00;Überlastung der Notaufnahme;01.01.2026 00:20:22;01.01.2026 00:20:22;Klinik';
+        return $shortName.';Innere Medizin;Kardiologie;Notfallversorgung;'.$day.';00:10:00;60;'.$day.';01:10:00;Überlastung der Notaufnahme;'.$day.' 00:20:22;'.$day.' 00:20:22;Klinik';
     }
 }

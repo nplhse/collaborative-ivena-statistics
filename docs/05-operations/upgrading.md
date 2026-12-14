@@ -12,6 +12,427 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.3.5-beta → v0.4-beta
+
+This release contains 33 database migrations (three of them from the plugin `ed-visit`), steps before the deploy,
+one-time commands afterwards and changed console commands. Two migrations replace stored copies of usernames and e-mail addresses by account references
+([#553](#deploy-notifications-and-reminders-reference-accounts-553)). The first run of the new daily
+job `audit_connection_data_retention` removes IP addresses and user agents from audit entries older than 90 days for
+good ([#1573](#after-the-deploy-ip-addresses-and-user-agents-leave-old-audit-entries-1573)), so take the regular backup
+before the deploy. Use the [maintenance mode](deployment.md#maintenance-mode) for the deploy and the commands after it:
+one migration rewrites 14 tables ([#1398](#deploy-public-ids-are-stored-as-uuid-1398)). On a copy of production (2.4
+million allocations, local machine) the migrations took 24 seconds and the commands after the deploy about 65 minutes.
+
+Check the free disk space first. On the copy of production the database grew by about 1 GB for good. The migration of
+the public ids and the rebuild of the closure volume projection each need additional space while they run; plan 2 to 3
+GB for it. The database stops when the disk or the quota is full.
+
+Run the deploy from an up-to-date checkout of `main`: Deployer uses the `deploy.php` of the local checkout.
+
+In this order:
+
+1. **Before the deploy**
+   - Create the dispatch area **Kreis Offenbach** and assign district and hospitals ([#2109](#before-the-deploy-dispatch-area-kreis-offenbach-2109)).
+   - Check that every allocation and MCI case has a public id ([#2354](#before-the-deploy-every-allocation-and-mci-case-has-a-public-id-2354)).
+   - Count the users whose consent is asked again ([consent v3](#deploy-browser-error-and-performance-measurement-consent-v3-974), step 3).
+   - Remove `SENTRY_CSP_REPORT_URI` from `shared/.env.local`, turn on *Prevent Storing of IP Addresses* in Sentry and set the Sentry variables on the deploying machine ([CSP reports](#deploy-csp-reports-and-browser-events-through-the-application-974), [Sentry releases](#deploy-scheduler-heartbeat-and-sentry-releases-974)).
+   - Update the privacy policy in the CMS (browser measurement, opened items of the What's new card).
+   - Update scripts and notes of your own that call changed console commands ([removed](#console-commands-removed-one-time-commands-953), [preview by default](#console-commands-preview-by-default-953), [renamed](#console-commands-renamed-commands-953)).
+   - Take the regular backup.
+2. **Deploy** `main`. The migrations need no input; check the index afterwards ([#1197](#deploy-index-on-allocationcreated_at-1197)). The What's new card for v0.4 starts with the migration ([#2477](#deploy-whats-new-card-for-v04-2477)).
+3. **After the deploy**
+   - Reprocess the imports with rows of Kreis Offenbach ([#2109](#before-the-deploy-dispatch-area-kreis-offenbach-2109)).
+   - Start the closure imports again that lost every row to the hospital name check ([#2491](#after-the-deploy-run-closure-imports-again-that-lost-every-row-to-the-hospital-name-check-2491)) and those that lost line breaks ([#1987](#after-the-deploy-run-closure-imports-again-that-lost-line-breaks-1987)).
+   - When the queues are empty: rebuild the closure volume projection once. This is required; one run covers [#1018 and #2325](#after-the-deploy-rebuild-the-closure-volume-projection-once-1018-2325) and [#2301](#after-the-deploy-rebuild-the-closure-volume-projection-if-it-failed-2301).
+   - Re-aggregate the daily KPIs ([#1912](#after-the-deploy-re-aggregate-the-daily-kpis-1912)).
+   - Check CSP reports, the browser measurement, the scheduler heartbeat and the Sentry release ([#974](#deploy-csp-reports-and-browser-events-through-the-application-974)).
+   - Optional: check `work_mem` ([#1196](#optional-check-work_mem-1196)).
+
+The sections below describe each step.
+
+### Before the deploy: dispatch area Kreis Offenbach (#2109)
+
+The import keeps the district of Offenbach as its own dispatch area **Kreis Offenbach**; rows of `Leitstelle Kreis
+Offenbach` no longer fall into **Offenbach** (the city). Import resolves dispatch areas by name, so the area must exist
+before the deploy, or new rows of that Leitstelle are rejected (`ReferenceNotFound` for `dispatchArea`). In the admin
+under **Data**:
+
+1. **Dispatch Areas:** create **Kreis Offenbach** in the state Hessen. Keep the name exactly; **Offenbach** keeps its
+   name and stays the area of the city.
+2. **Districts:** assign district `06438` (Offenbach, Landkreis) to **Kreis Offenbach**; `06413` (Offenbach am Main)
+   stays with **Offenbach**. The boundary stays as it is, so the map shows both areas at once.
+3. **Hospitals:** give hospitals in the district (not in the city of Offenbach am Main) the dispatch area **Kreis
+   Offenbach**. Check the list with
+   `php bin/console dbal:run-sql "SELECT h.id, h.name, h.address_city FROM hospital h JOIN dispatch_area d ON d.id = h.dispatch_area_id WHERE d.name = 'Offenbach' ORDER BY h.name"`.
+
+Existing allocations and MCI cases keep the area **Offenbach** until their import is reprocessed: the raw
+`Zuweisung durch` is not stored, so only a reprocess of the stored source file assigns them again. Two groups of imports
+cannot be reprocessed; the run would only set them to *Failed*, so leave them out:
+
+- **The source file is missing** in `var/imports`. If you have the file elsewhere, put it back to the path in
+  `import.file_path` before the deploy. Otherwise the rows stay with **Offenbach**, and the time series of both areas
+  has a break there.
+- **The user who uploaded the file no longer has the import permission** for the hospital
+  ([#2545](https://github.com/nplhse/collaborative-ivena-statistics/issues/2545)). The preview does not show this.
+
+This lists the imports with rows in the area that can be reprocessed, as a comma-separated list. Run it in the
+application directory:
+
+```bash
+php bin/console dbal:run-sql "SELECT i.id, i.file_path FROM import i JOIN hospital h ON h.id = i.hospital_id JOIN \"user\" u ON u.id = i.created_by_id WHERE (EXISTS (SELECT 1 FROM allocation a JOIN dispatch_area d ON d.id = a.dispatch_area_id WHERE a.import_id = i.id AND d.name = 'Offenbach') OR EXISTS (SELECT 1 FROM mci_case m JOIN dispatch_area d ON d.id = m.dispatch_area_id WHERE m.import_id = i.id AND d.name = 'Offenbach')) AND (u.roles::text LIKE '%ROLE_ADMIN%' OR h.owner_id = u.id OR EXISTS (SELECT 1 FROM hospital_access_grant g WHERE g.user_id = u.id AND g.hospital_id = h.id AND (g.permissions & 4) = 4)) ORDER BY i.id" \
+  | awk '$2 ~ /^var\// {print $1, $2}' | while read -r id path; do [ -f "$path" ] && echo "$id"; done | paste -sd, -
+```
+
+Reprocess them after the deploy; the reprocess also refreshes the projection and views:
+
+```bash
+php bin/console app:import:requeue-all --import=<ids>          # preview
+php bin/console app:import:requeue-all --import=<ids> --apply
+```
+
+On the copy of production, 218 imports (738,000 rows) took about 50 minutes including the follow-up jobs. The current
+reader can store rows that an earlier run rejected or did not read, so totals of these imports can rise slightly.
+
+### Before the deploy: every allocation and MCI case has a public id (#2354)
+
+A migration makes `public_id` required on `allocation` and `mci_case`. It stops without changing anything if a row
+has none; every row got one from the backfill of the v0.2-beta upgrade. Check beforehand that both counts are `0`:
+
+```bash
+php bin/console dbal:run-sql "SELECT 'allocation' AS table_name, COUNT(*) FROM allocation WHERE public_id IS NULL UNION ALL SELECT 'mci_case', COUNT(*) FROM mci_case WHERE public_id IS NULL"
+```
+
+If a count is not `0`, give those rows an id before the deploy (the backfill did the same):
+
+```bash
+php bin/console dbal:run-sql "UPDATE allocation SET public_id = gen_random_uuid() WHERE public_id IS NULL"
+php bin/console dbal:run-sql "UPDATE mci_case SET public_id = gen_random_uuid() WHERE public_id IS NULL"
+```
+
+The migration reads both tables once under an exclusive lock and rewrites nothing; on `allocation` this takes
+seconds.
+
+### Deploy: public ids are stored as uuid (#1398)
+
+The migration `Version20261127115529` changes `public_id` from text to `uuid` on 14 tables, `allocation` among them. It
+rewrites these tables and rebuilds their indexes under an exclusive lock, and needs free disk space for a second copy
+of the largest table while it runs. On 2.4 million allocations it took 21 seconds. It stops without changing anything
+if a `public_id` is not a lowercase UUID.
+
+### Deploy: index on `allocation.created_at` (#1197)
+
+The migration `Version20261207222811` builds the index `idx_allocation_created_at` for the admin allocation list with
+`CREATE INDEX CONCURRENTLY`: imports can keep writing while it is built, and it runs outside a transaction. On 2.1
+million synthetic allocations it took about one second. If the migration is interrupted, PostgreSQL can leave an
+invalid index behind, which `IF NOT EXISTS` then skips; check after the deploy:
+
+```bash
+php bin/console dbal:run-sql "SELECT indexrelid::regclass, indisvalid FROM pg_index WHERE indexrelid = 'idx_allocation_created_at'::regclass"
+```
+
+If `indisvalid` is false, drop it (`DROP INDEX CONCURRENTLY idx_allocation_created_at`) and run the migration again
+(`php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20261207222811' --up`).
+
+### Optional: check `work_mem` (#1196)
+
+Some statistics aggregates sort more data than PostgreSQL's default `work_mem` of 4 MB holds and then sort on disk.
+On synthetic data (211,000 projection rows), the summary of the indication detail page spilled 5.6 MB
+(`Sort Method: external merge`) and took 245 ms. Since v0.4-beta these results are cached until the projection changes
+([projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection)), so only the
+first request after an import pays for it. Check the setting of the production database:
+
+```bash
+php bin/console dbal:run-sql "SHOW work_mem"
+```
+
+If it is still 4 MB and the server has memory to spare, 16 to 32 MB usually keeps these sorts in memory. `work_mem`
+applies per sort and hash operation of every connection, so size it against `max_connections`. This is a database
+setting, not part of the deploy; nothing in the application depends on it.
+
+### Deploy: format profile of import files (#1993)
+
+The migration `Version20261208163709` adds the nullable column `import.format_profile`; it changes no data. Every run
+that reads a source file records its [format profile](../04-features/import/format-profile.md) from then on. Existing
+imports show *Not recorded yet* on the admin import detail page and count as "without a format profile" in
+`app:import:format-profiles` until they run again. Reprocessing them is optional and only needed to see the variants
+of older files; a reprocess also re-imports the rows, so do it at a quiet time if at all.
+
+### After the deploy: rebuild the closure volume projection if it failed (#2301)
+
+Before v0.4-beta, `app:statistics:rebuild-closure-volume-projection` failed when a closure or one of its comparison
+windows reached exactly 02:00 in the night the clocks go back (last Sunday of October), with
+`could not create unique index "uniq_closure_volume_hour_build_grain"`. The rebuild is all or nothing, so
+`closure_volume_hour` then kept its previous content, or stayed empty after a first build, and the volume burden cards
+showed "unavailable". Failed scheduled rebuilds are parked after three attempts. Check after the deploy:
+
+```bash
+php bin/console app:statistics:closure-rebuild-requests
+php bin/console dbal:run-sql "SELECT COUNT(*) FROM closure_volume_hour"
+```
+
+If a request is marked failed, the table is empty although closures were imported, or the last rebuild in the job log
+failed with that error, rebuild once (it also returns the closure burden cache to the new data):
+
+```bash
+php bin/console app:statistics:rebuild-closure-volume-projection --apply
+php bin/console app:statistics:closure-rebuild-requests --retry-failed --apply
+```
+
+A projection that was built without that error has no such hour and keeps the same numbers.
+
+### After the deploy: rebuild the closure volume projection once (#1018, #2325)
+
+Two changes alter the stored rows around closures:
+
+- The context of a closure is also cut at the edges of the 1 and 3 hour windows (#1018), so that these windows count
+  their allocations exactly. This can change the 1 and 3 hour windows of every closure that does not start or end on
+  the full hour.
+- The 6 hour context and the 1, 3 and 6 hour windows count elapsed hours (#2325). Before, those of closures within about
+  6 hours of a daylight-saving switch could cover 7 hours (autumn) or 5 hours (spring).
+
+Stored rows keep the old rules until the next rebuild. Imports only rebuild their own hospital, so without a full rebuild
+hospitals calculated by old and new rules stand side by side. Rebuild once after the deploy, when the closure imports
+below are done and the queues are empty (this also covers the step of #2301 above):
+
+```bash
+php bin/console app:statistics:rebuild-closure-volume-projection          # preview
+php bin/console app:statistics:rebuild-closure-volume-projection --apply
+```
+
+On the copy of production (7,600 closure events) this took 9 minutes. `closure_volume_hour` grows, there by 11 to 15 %
+per hospital.
+
+### After the deploy: re-aggregate the daily KPIs (#1912)
+
+Cancelled imports no longer count in the daily KPIs: neither as imports nor with their rows
+([kpi-aggregation.md](../04-features/kpi/kpi-aggregation.md#admin-kpi-row)). Days aggregated before the deploy still
+contain them, so the admin dashboard cards "Records imported" and "Rejection rate", the imports chart and the
+rejection-rate delta in the monthly reminder and the monthly report compare old and new numbers until those days are
+aggregated again. The scheduled job only re-aggregates yesterday and today. Re-aggregate every dashboard period
+(30, 90 and 365 days):
+
+```bash
+php bin/console app:kpi:aggregate --days=365          # preview: shows the range of days
+php bin/console app:kpi:aggregate --days=365 --apply
+```
+
+The command is idempotent per day, so it can be repeated. Older days are re-aggregated with
+`--from=YYYY-MM-DD --to=YYYY-MM-DD --apply` if needed
+([Manual command](../04-features/kpi/kpi-aggregation.md#manual-command)).
+
+### Deploy: removed accounts (#553)
+
+The migration adds `user.deleted_at`; no existing account is marked. Nothing to run. Administrators remove accounts
+with *Remove account* on the user detail page; the removal cannot be undone
+([account-removal.md](../04-features/user/account-removal.md)).
+
+### Deploy: notifications and reminders reference accounts (#553)
+
+The migration replaces copied usernames in stored notifications by the account id where it is known (registrations,
+feedback, hospital assignment requests, ownership transfers) and `monthly_reminder_dispatch.recipient_email` by
+`recipient_id`, matched by address. Reminder dispatches whose address matches no account (changed since, or the account
+was deleted) keep no recipient. Nothing to run.
+
+### Deploy: removing a hospital's data (#1539)
+
+The migration adds `hospital.data_removal_requested_at` and `hospital.data_removed_at`; it changes no data. The
+removal runs on `async_priority_low`, which the workers already consume. Nothing to run. Operators start it with
+`app:hospital:remove-data` ([hospital-data-removal.md](hospital-data-removal.md)).
+
+### Deploy: comment redaction (#553)
+
+The migration adds the nullable column `redacted_at` to `post_comment` and `data_request_comment`; it changes no
+data. Nothing to run. Administrators redact personal details from a comment on request
+([account-removal.md](../04-features/user/account-removal.md#redacting-comments-on-request)).
+
+### Deploy: onboarding overview and opened items of the What's new card (#2476)
+
+The migration adds the table `user_whats_new_item_click`; it changes no data. From now on the buttons of the "What's
+new for you" card record the first click per user, release and item. Nothing to run. The admin menu entry *Users →
+Onboarding steps* is replaced by *Users → Onboarding*
+([onboarding-overview.md](../04-features/onboarding/onboarding-overview.md)). The privacy policy in the CMS should
+mention the new records (proposal in the pull request).
+
+### Deploy: What's new card for v0.4 (#2477)
+
+The migration inserts the row `v0.4` into `whats_new_release` with the time it runs. Accounts created before that see
+the card "What's new for you" until they hide it (#2488: no time limit, and the v0.3 card is not shown again) with the items submission rhythm (owners whose hospital has no rhythm yet)
+and personal data overview; accounts created later do not. Nothing to run. Deploy only once this release is meant to
+reach the users, since the time of the migration starts the card ([whats-new.md](../04-features/onboarding/whats-new.md#items-of-v04)).
+
+### After the deploy: run closure imports again that lost every row to the hospital name check (#2491)
+
+Closure files with more than one spelling of the hospital's short name used to reject every row
+(`HOSPITAL_MISMATCH`) when none of the spellings was the catalog name. They are stored now. Find the affected
+failed closure imports on the import list (status *Failed*, type closures, reject reason `HOSPITAL_MISMATCH`) and
+start each of them again; the source file must still be on disk:
+
+```bash
+php bin/console app:import:start <IMPORT_ID>
+```
+
+A successful run schedules the closure analysis of the hospital. Start these imports before the rebuild of the closure
+volume projection.
+
+### After the deploy: run closure imports again that lost line breaks (#1987)
+
+Before v0.2.1-beta the reader joined the lines of a multi-line remark without a separator (#1006). Closure imports
+processed before that release keep such remarks until they run again; no statistic reads them. Start each of them
+again, if its source file is still on disk:
+
+```bash
+php bin/console app:import:start <IMPORT_ID>
+```
+
+### After the deploy: IP addresses and user agents leave old audit entries (#1573)
+
+The new daily job `audit_connection_data_retention` (04:35, on `async_priority_low`) removes `clientIp` and
+`userAgent` from the metadata of every audit entry older than 90 days. Its first run clears the whole backlog in
+batches of 5,000 entries; this cannot be undone, so take the regular backup before the deploy if you still need
+those values. Nothing to run; the scheduler worker picks it up ([audit-log.md](audit-log.md#access-and-sensitive-data)).
+
+### Deploy: raw data retention of imports (#1574)
+
+The migration adds the nullable columns `import.raw_data_removed_at` and `import.reject_reason_counts`; it changes no
+data. The new daily job `import_raw_data_retention` is off (`app.import.raw_data_retention.auto_purge: false`) and only
+records `skip_reason: disabled`. Nothing to run now. Turn it on with v1.0 as described in
+[import-raw-data-retention.md](import-raw-data-retention.md#turning-it-on).
+
+### Deploy: CSP reports and browser events through the application (#974)
+
+CSP violation reports no longer go from the browser to Sentry directly. While `SENTRY_DSN` is set, the CSP header
+names the application's endpoint `/monitoring/csp-report`, which forwards the reports to Sentry
+([content-security-policy.md](content-security-policy.md#reports-through-the-application-974)); the browser SDK uses
+`/monitoring/tunnel` the same way ([observability-sentry.md](observability-sentry.md#browser-tunnel-and-csp-reports)).
+
+1. Remove `SENTRY_CSP_REPORT_URI` from `shared/.env.local`; it is no longer read.
+2. The server must reach the Sentry host of `SENTRY_DSN` over HTTPS (it already does for backend errors).
+3. In Sentry, turn on **Project Settings → Security & Privacy → Prevent Storing of IP Addresses**: forwarded events
+   carry the server's address instead of the visitor's.
+4. After the deploy: `curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy` shows
+   `report-uri /monitoring/csp-report`, and a test violation ([content-security-policy.md](content-security-policy.md#manual-violation-browser-console))
+   appears in Sentry.
+
+### Deploy: browser error and performance measurement, consent v3 (#974)
+
+Signed-in users who agree to the error and performance measurement now also send JavaScript errors, page loads and
+Web Vitals from their browser, through `/monitoring/tunnel`
+([observability-sentry.md](observability-sentry.md#browser-sdk)).
+
+1. Nothing to configure. Optional: `SENTRY_BROWSER_TRACES_SAMPLE_RATE` (default `0.1`) in `shared/.env.local`.
+2. The deploy installs the new importmap packages (`@sentry/browser` and its modules) with `composer install`
+   (`importmap:install`); the server needs `cdn.jsdelivr.net` for that, as for the other packages.
+3. The consent texts are now `v3`. While Sentry is used, users who had agreed to the performance option see the
+   cookie banner once more; everyone else keeps their choice
+   ([usage-analytics.md](../04-features/analytics/usage-analytics.md#consent-version-and-the-performance-option)).
+   Count them before the deploy:
+   `php bin/console dbal:run-sql "SELECT consent_version, COUNT(*) FROM cookie_consent WHERE preferences->>'performance' = 'true' GROUP BY consent_version"`.
+4. Update the privacy policy in the CMS (browser measurement, tunnel) before or with the deploy.
+5. After the deploy, as a user with the measurement allowed: the page source has `<meta name="sentry-browser"`, a
+   `POST /monitoring/tunnel` answers `200` in **Network**, and a `pageload` transaction appears in Sentry.
+
+### Deploy: scheduler heartbeat and Sentry releases (#974)
+
+1. Nothing to do on the server for the heartbeat: the worker sends the first check-in of `scheduler-heartbeat` within
+   15 minutes after the deploy and Sentry creates the cron monitor
+   ([observability-sentry.md](observability-sentry.md#scheduler-heartbeat)). Check it under **Crons** in Sentry and
+   route its issues with an alert.
+2. On the machine that deploys, set `SENTRY_AUTH_TOKEN` (scopes `project:releases`, `org:read`), `SENTRY_ORG`,
+   `SENTRY_PROJECT` and, for the EU region, `SENTRY_URL=https://de.sentry.io`
+   ([configuration.md](../06-reference/configuration.md#deploying-machine-not-the-server)). Commits are linked when
+   the Sentry organization has the GitHub integration for the repository.
+3. After the deploy, `dep deploy` prints `Sentry: release … deployed to …`, and the release shows the deploy under
+   **Releases** in Sentry.
+
+### Console commands: removed one-time commands (#953)
+
+These commands served upgrades and repairs that are complete on every supported installation. They are removed
+without replacement; nothing scheduled calls them. Scripts or notes of your own that call them must be updated.
+
+| Removed command | Was used for |
+|---|---|
+| `app:user:normalize-usernames` | v0.1-beta → v0.2-beta |
+| `app:hospital:backfill-participating-since` | v0.1-beta → v0.2-beta |
+| `app:user:backfill-created-at` | v0.1-beta → v0.2-beta |
+| `app:user-activity:backfill` | v0.1-beta → v0.2-beta |
+| `app:explore:backfill-public-ids` and `bin/backfill-public-ids-until-done` | v0.1-beta → v0.2-beta |
+| `app:audit:purge-import-assessments` | v0.1-beta → v0.2-beta |
+| `app:analytics:classify-accesses` | v0.2.7-beta → v0.3-beta |
+| `app:audit:backfill-derived` | v0.2.7-beta → v0.3-beta |
+| `app:import:repair-indication-corruption` | repair of issue 521 |
+| `app:statistics:closure-volume-snapshot` | comparison runs during the closure volume rework (ADR 015) |
+| `app:content:analyze-page-images` and the Deployer task `content:analyze-page-images` | migration of page image sizes |
+
+### Console commands: preview by default (#953)
+
+These commands now only preview what they would do and change nothing unless `--apply` is given. Add `--apply` to
+scripts, cron jobs or notes of your own that run them. Deployer (`research:grant-export-access` after the
+migrations), the Make targets and the composer scripts already pass it; the scheduled jobs do not use the commands.
+
+| Command | What changed |
+|---|---|
+| `app:kpi:aggregate` | needs `--apply`; `--date=YYYY-MM-DD` is replaced by `--from` and `--to` (both inclusive); `--days` stays |
+| `app:analytics:aggregate` | needs `--apply`, which replaces `--dry-run`; `--date` is replaced by `--from` and `--to` |
+| `app:storage:analyze` | `--apply` replaces `--persist` |
+| `app:notification:reconcile` | needs `--apply` |
+| `app:statistics:rebuild-projection` | needs `--apply` |
+| `app:statistics:rebuild-closure-volume-projection` | needs `--apply` |
+| `app:statistics:refresh-mviews` | needs `--apply` |
+| `app:research:grant-export-access` | needs `--apply`, which replaces `--dry-run` |
+| `app:import:requeue-all` | needs `--apply`, which replaces `--dry-run`; `--only-id` and `--only-ids` are replaced by `--import` (repeatable or comma-separated); `--notify-user` takes the user ID instead of the username. `bin/requeue-all-until-done` passes `--apply` |
+| `app:import:start` | `--notify-user` takes the user ID instead of the username (the command still dispatches at once) |
+| `app:import:discard-failed-rows` | `--apply` replaces `--force` |
+| `app:statistics:closure-rebuild-requests` | `--retry-failed` and `--run` need `--apply`; the list stays read-only |
+| `app:statistics:deduplicate-projection` | needs `--apply`, which replaces `--dry-run` |
+| `app:statistics:explorer-views:sync` | needs `--apply` |
+| `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones` | `--hospital`, `--dispatch-area`, `--state` replace `--hospital-id`, `--dispatch-area-id`, `--state-id`; `--overwrite` replaces `--force`; `--dry-run` is gone (preview is the default) |
+| `app:geo:prepare-location` | `--from-hospital` replaces `--from-hospital-id`; `--overwrite` replaces `--force`; `--dry-run` is gone |
+| `app:geo:apply-prepared-location` | `--hospital` replaces `--hospital-id`; `--overwrite` replaces `--force`; `--dry-run` is gone |
+| `app:reference:import` | needs `--apply`, which replaces `--dry-run`; `--user` takes the user ID (default: the user `admin`) |
+| `app:reference:propose-from-rejects` | `--output-dir` replaces `--output` (it names a directory) |
+| `app:allocation:backfill-indications` | needs `--apply`, which replaces `--dry-run` |
+| `app:user:delete`, `app:user:promote-admin`, `app:user:demote-admin` | take the user ID as argument (`app:user:delete 7`) instead of asking for the username; they still ask for confirmation and show the username |
+| `app:user:reset-two-factor` | takes the user ID instead of the username |
+| `app:backup:create` | `--output-dir` replaces `--target-dir` (`bin/ops/scheduled-backup.sh` keeps its own `--target-dir` option) |
+| `app:backup:restore` | needs `--apply`, which replaces `--confirm-destructive`; with `--apply` it still asks unless `--no-interaction` is given. `make backup-restore` and `bin/ops/demo-reset.sh` pass it |
+| `app:feedback:quarantine-summary` | needs `--apply`, which replaces `--dry-run` |
+| `app:encounter:match`, `app:encounter:learn-plausibility`, `app:encounter:retry-assignments`, `app:encounter:clean-up`, `app:encounter:mts-catalog:backfill-first-seen` | need `--apply` |
+| `app:encounter:delete-expired-source-files` | needs `--apply`, which replaces `--dry-run`; the daily scheduled job is unaffected |
+| `app:encounter:match`, `app:encounter:evaluate-matcher` | `--from` without `--to` now runs through yesterday (before: only the `--from` day), as in every command with a day range; pass `--to` for a single day |
+| `app:encounter:curation:import` | needs `--apply`, which replaces `--dry-run`; `--user` takes the user ID (default: the user `admin`) |
+| `app:generate:dataset`, `app:generate:imports` | need `--apply`, which replaces `--dry-run`; `--hospital` takes the hospital ID instead of the public id, and so do the keys of the `--profiles` file of `app:generate:dataset`; `app:generate:dataset --from` without `--to` now runs up to the month before last (before: refused) |
+| `app:generate:scenario` | needs `--apply`, which replaces `--dry-run`; `--remove` also needs `--apply` (without it lists the imports); `--dispatch-area` and `--hospital` take IDs instead of the dispatch area name and the hospital public id |
+| `app:demo:hospital:create` | `--apply` replaces `--yes`; with `--no-interaction` and without `--apply` it only shows the summary (before: it wrote); `--hospital` and `--dispatch-area` take IDs instead of the public id and the name |
+| `app:demo:csv`, `app:generate:encounter-files` | `--hospital` takes the hospital ID instead of the public id; `--output-dir` replaces `--dir` |
+| `app:dev:reset-operational-data` | needs `--apply`, which replaces `--dry-run` and `--force`; with `--apply` it still asks unless `--no-interaction` is given |
+
+Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`; so does a value
+that is not an ID (for example a public id or a name) in the `--hospital`, `--dispatch-area` and `--user` options.
+
+### Console commands: renamed commands (#953)
+
+Read-only diagnostics are grouped under `app:check:*`, the pattern package commands under `app:generate:patterns:*`.
+The old names are gone; there are no aliases. Update scripts or notes of your own that call them; nothing scheduled
+calls them.
+
+| Old command | New command |
+|---|---|
+| `app:env:check` | `app:check:environment` (an unknown `--check-profile` now exits with `2`) |
+| `app:geo:check-dispatch-areas` | `app:check:dispatch-areas` |
+| `app:allocation:audit-indication-review` | `app:check:indication-review` (`--json` is now `--format=json`) |
+| `app:statistics:closure-volume-diagnostics` | `app:check:closure-volume` |
+| `app:media:check` | `app:media:verify` (only reports without `--apply`; with `--apply` it deletes orphans and stores the result like the scheduled job) |
+| `app:reminder:preview --hospital-id=<id> --send` | `app:reminder:send --hospital=<id> --apply` (without `--apply` it shows the email) |
+| `app:patterns:write-defaults` | `app:generate:patterns:write-defaults` (`--overwrite` replaces `--force`) |
+| `app:patterns:validate` | `app:generate:patterns:validate` |
+| `app:generate:encoding-csv` | `app:dev:generate-encoding-csv` |
+
+New: `app:check:health` runs the checks of `GET /health` on the server and shows every result
+([health-check.md](health-check.md#console-appcheckhealth)).
+
+The rules behind these changes (names, options, preview and `--apply`, exit codes) are in
+[console-commands.md](../06-reference/console-commands.md#conventions).
+
 ## v0.3.4-beta → v0.3.5-beta
 
 Security hotfix: nelmio/security-bundle 3.9.1 for the advisories of 2026-12-08. No configuration changes, no
@@ -160,7 +581,8 @@ Run the deploy from an up-to-date checkout of `main`: Deployer uses the `deploy.
 php -m | grep pcntl                  # without it, stopping the worker interrupts the running message
 systemctl --user cat messenger       # must consume async_priority_high async_priority_low async_mail scheduler_default
 php bin/console messenger:stats --env=prod
-php -m | grep -E '^(phar|zlib)$'     # data extract archives
+php -m | grep -i -E '^(phar|zlib)$'  # data extract archives: lists both Phar and zlib
+php -r 'var_dump(class_exists("PharData"));'  # must print bool(true)
 grep _ro ~/.pgpass                   # read-only database user for data extract requests (Uberspace)
 ```
 

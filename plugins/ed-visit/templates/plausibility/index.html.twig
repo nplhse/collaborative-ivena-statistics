@@ -8,8 +8,8 @@
     <twig:PageHeader :title="'encounter.plausibility.title'|trans({}, 'encounter')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-                { label: 'encounter.plausibility.title', label_domain: 'encounter', translatable: true }
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('encounter.plausibility.title', {}, 'encounter') }
             ]" />
         </twig:block>
     </twig:PageHeader>
@@ -34,7 +34,7 @@
         </div>
         {% if snapshots is empty %}
             <div class="card-body">
-                <p class="text-secondary mb-0">{{ 'encounter.plausibility.no_snapshots'|trans({}, d) }}</p>
+                <twig:EmptyState :title="'encounter.plausibility.no_snapshots'|trans({}, 'encounter')" icon="tabler:database-off" data-test="encounter-plausibility-no-snapshots" />
             </div>
         {% else %}
             <div class="table-responsive">
@@ -79,7 +79,7 @@
         <div class="card-body border-bottom small text-secondary">{{ 'encounter.plausibility.areas_note'|trans({}, d) }}</div>
         {% if areas is empty %}
             <div class="card-body">
-                <p class="text-secondary mb-0">{{ 'encounter.plausibility.no_areas'|trans({}, d) }}</p>
+                <twig:EmptyState :title="'encounter.plausibility.no_areas'|trans({}, 'encounter')" icon="tabler:layout-grid" data-test="encounter-plausibility-no-areas" />
             </div>
         {% else %}
             <div class="table-responsive">

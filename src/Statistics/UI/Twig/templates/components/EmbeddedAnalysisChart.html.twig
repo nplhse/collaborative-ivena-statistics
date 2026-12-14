@@ -1,15 +1,30 @@
-{% set chart = this.view %}
-<div class="card"
-     data-testid="{{ testId }}"
-     {% if chart.hasChart %}
-     data-controller="generic-analysis-chart"
-     data-generic-analysis-chart-specs-value="{{ chart.chartSpecs|json_encode|e('html_attr') }}"
-     data-generic-analysis-chart-default-type-value="{{ chart.defaultChartType }}"
-     data-generic-analysis-chart-export-filename-value="age-group-distribution"
-     {% endif %}>
-    <div class="card-header py-2">
+{# Withheld (#1876): the analysis is not executed, so no specs reach the page. #}
+{# Page counts (#1041): drawn by the page's chart controller, the analysis is not executed either. #}
+{% set analysis = withheld or rows is not null ? {hasChart: false} : this.view %}
+{# Resolved here: blocks inside ChartCard see the inner card's variables. #}
+{% set pageCounts = null %}
+{% if rows is not null and not withheld %}
+    {% set pageCounts = {labels: [], values: [], suppressed: []} %}
+    {% for row in rows %}
+        {% set pageCounts = {
+            labels: pageCounts.labels|merge([row.labelTranslationKey|trans({}, 'statistics')]),
+            values: pageCounts.values|merge([row.suppressionLabel ? null : row.count]),
+            suppressed: pageCounts.suppressed|merge([row.suppressionLabel]),
+        } %}
+    {% endfor %}
+{% endif %}
+{# Blocks inside ChartCard see the inner card as `this`, so the link is resolved here. #}
+{% set explorerUrl = this.explorerUrl %}
+{% set chartAttributes = analysis.hasChart ? {
+    'data-controller': 'generic-analysis-chart',
+    'data-generic-analysis-chart-specs-value': analysis.chartSpecs|json_encode,
+    'data-generic-analysis-chart-default-type-value': analysis.defaultChartType,
+    'data-generic-analysis-chart-export-filename-value': 'age-group-distribution',
+} : {} %}
+<twig:ChartCard chart="bar" size="sm" :withheld="withheld" download :downloadTitle="titleKey|trans({}, 'statistics')" data-testid="{{ testId }}" {{ ...chartAttributes }}>
+    <twig:block name="header">
         <h3 class="card-title mb-0">
-            <a href="{{ chart.explorerUrl }}"
+            <a href="{{ explorerUrl }}"
                class="text-reset d-inline-flex align-items-center gap-1"
                aria-label="{{ linkLabelKey|trans({}, 'statistics') }}"
                data-testid="{{ linkTestId }}">
@@ -17,14 +32,19 @@
                 <twig:ux:icon name="tabler:external-link" style="height: 0.9em; width: 0.9em;" aria-hidden="true" />
             </a>
         </h3>
-    </div>
-    <div class="card-body">
-        {% if chart.hasChart %}
-            <div class="chart-sm" data-generic-analysis-chart-target="chart" data-testid="stats-embedded-analysis-chart"></div>
-        {% else %}
-            <p class="text-secondary mb-0" data-testid="stats-embedded-analysis-chart-empty">
-                {{ 'stats.analysis_explorer.empty_state.no_data'|trans({}, 'statistics') }}
-            </p>
-        {% endif %}
-    </div>
-</div>
+    </twig:block>
+    {% if pageCounts is not null %}
+        <div class="chart-sm"
+             data-indication-dashboard-charts-target="ageGroupsChart"
+             data-age-group-labels="{{ pageCounts.labels|json_encode|e('html_attr') }}"
+             data-age-group-values="{{ pageCounts.values|json_encode|e('html_attr') }}"
+             data-age-group-suppressed="{{ pageCounts.suppressed|json_encode|e('html_attr') }}"
+             data-testid="stats-embedded-analysis-chart-page-counts"></div>
+    {% elseif analysis.hasChart %}
+        <div class="chart-sm" data-generic-analysis-chart-target="chart" data-testid="stats-embedded-analysis-chart"></div>
+    {% else %}
+        <p class="text-secondary mb-0" data-testid="stats-embedded-analysis-chart-empty">
+            {{ 'stats.analysis_explorer.empty_state.no_data'|trans({}, 'statistics') }}
+        </p>
+    {% endif %}
+</twig:ChartCard>

@@ -13,11 +13,16 @@ use App\Content\Infrastructure\Factory\PostTagFactory;
 use App\Content\Infrastructure\Repository\PostRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class PostRepositoryFindPublishedBySlugTest extends DatabaseKernelTestCase
 {
-    public function testFindPublishedBySlugHydratesAllTagsInAlphabeticalOrder(): void
+    use ClockSensitiveTrait;
+
+    #[\Override]
+    protected function setUp(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $category = PostCategoryFactory::createOne(['name' => 'News', 'slug' => 'news']);
         $zebra = PostTagFactory::createOne(['name' => 'Zebra', 'slug' => 'zebra']);
         $alpha = PostTagFactory::createOne(['name' => 'Alpha', 'slug' => 'alpha']);
@@ -27,7 +32,7 @@ final class PostRepositoryFindPublishedBySlugTest extends DatabaseKernelTestCase
             'title' => 'Multi Tag Post',
             'slug' => 'multi-tag-post',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-15 09:00:00'),
             'category' => $category,
             'tags' => [$zebra, $alpha, $middle],
         ]);
@@ -38,29 +43,34 @@ final class PostRepositoryFindPublishedBySlugTest extends DatabaseKernelTestCase
             'title' => 'Untagged Post',
             'slug' => 'untagged-post',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-2 hours'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-15 08:00:00'),
             'category' => $category,
             'tags' => [],
         ]);
 
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $entityManager->clear();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+    }
 
+    public function testFindPublishedBySlugHydratesAllTagsInAlphabeticalOrder(): void
+    {
         $repository = self::getContainer()->get(PostRepository::class);
 
         $loaded = $repository->findPublishedBySlug('multi-tag-post');
+
         self::assertNotNull($loaded);
         self::assertCount(3, $loaded->getTags());
         self::assertSame(
             ['Alpha', 'Middle', 'Zebra'],
-            array_map(
-                static fn (PostTag $tag): ?string => $tag->getName(),
-                $loaded->getSortedTags(),
-            ),
+            array_map(static fn (PostTag $tag): ?string => $tag->getName(), $loaded->getSortedTags()),
         );
+    }
+
+    public function testFindPublishedBySlugLoadsAPostWithoutTags(): void
+    {
+        $repository = self::getContainer()->get(PostRepository::class);
 
         $untagged = $repository->findPublishedBySlug('untagged-post');
+
         self::assertNotNull($untagged);
         self::assertCount(0, $untagged->getTags());
     }

@@ -17,6 +17,7 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -58,15 +59,25 @@ final class AllocationCrudControllerTest extends WebTestCase
         $this->client->loginUser($this->em()->find(User::class, $admin->getId()) ?? $admin);
     }
 
-    public function testListDetailAndFormsDoNotShowTheFreeText(): void
+    #[DataProvider('pages')]
+    public function testThePageDoesNotShowTheFreeText(string $path): void
     {
-        foreach (['/admin/allocation', '/admin/allocation/'.$this->allocationId, '/admin/allocation/'.$this->allocationId.'/edit', '/admin/allocation/new'] as $url) {
-            $this->client->request(Request::METHOD_GET, $url);
+        $this->client->request(Request::METHOD_GET, str_replace('{id}', (string) $this->allocationId, $path));
 
-            self::assertResponseIsSuccessful($url);
-            self::assertStringNotContainsString(self::FREE_TEXT, (string) $this->client->getResponse()->getContent(), $url);
-            self::assertSelectorNotExists('[name="Allocation[notes]"]', $url);
-        }
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString(self::FREE_TEXT, (string) $this->client->getResponse()->getContent());
+        self::assertSelectorNotExists('[name="Allocation[notes]"]');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pages(): iterable
+    {
+        yield 'list' => ['/admin/allocation'];
+        yield 'detail' => ['/admin/allocation/{id}'];
+        yield 'edit form' => ['/admin/allocation/{id}/edit'];
+        yield 'new form' => ['/admin/allocation/new'];
     }
 
     public function testSavingTheEditFormKeepsTheStoredFreeText(): void

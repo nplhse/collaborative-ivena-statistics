@@ -166,7 +166,8 @@ SQL,
     /**
      * Effective assignments (both sides reserved) and rejected pairs touching the given allocations or visits.
      * The effective assignment is `encounter.allocation_id` (#1300): it also reserves an allocation whose
-     * encounter has no ED matching history any more (its ED visit was deleted).
+     * encounter has no ED matching history any more (its ED visit was deleted). A proposal marked "previously
+     * confirmed" (ADR 050) reserves both sides too.
      *
      * @param list<int> $allocationIds
      * @param list<int> $encounterIds
@@ -182,7 +183,8 @@ SQL,
 
         /** @var list<array{allocation_id: int|string, encounter_id: int|string, status: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT allocation_id, encounter_id, status FROM encounter_match WHERE status IN (:statuses) AND (allocation_id IN (:allocations) OR encounter_id IN (:encounters))',
+            // Proposals marked "previously confirmed" (ADR 050) reserve both sides like a link until a person decides.
+            'SELECT allocation_id, encounter_id, status FROM encounter_match WHERE (status IN (:statuses) OR previously_confirmed) AND (allocation_id IN (:allocations) OR encounter_id IN (:encounters))',
             [
                 'statuses' => [MatchStatus::AutoAccepted->value, MatchStatus::Confirmed->value, MatchStatus::Rejected->value],
                 'allocations' => [] === $allocationIds ? [0] : $allocationIds,

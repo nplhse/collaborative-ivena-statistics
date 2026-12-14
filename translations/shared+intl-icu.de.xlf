@@ -67,7 +67,7 @@
       </trans-unit>
       <trans-unit id="vL2ZqAT" resname="demo.banner.text">
         <source>demo.banner.text</source>
-        <target>Alle hier gezeigten Kliniken, Benutzer und Datensätze sind synthetisch.</target>
+        <target>Alle hier gezeigten Krankenhäuser, Benutzer und Datensätze sind synthetisch.</target>
       </trans-unit>
       <trans-unit id="YblGCca" resname="demo.title_prefix">
         <source>demo.title_prefix</source>
@@ -127,15 +127,11 @@
       </trans-unit>
       <trans-unit id="lnkHospDe" resname="link.hospitals">
         <source>link.hospitals</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="lnkImportDe" resname="link.import">
         <source>link.import</source>
         <target>Import</target>
-      </trans-unit>
-      <trans-unit id="lnkImportsDe" resname="link.imports">
-        <source>link.imports</source>
-        <target>Importe</target>
       </trans-unit>
       <trans-unit id="lnkIndicDe" resname="link.indications">
         <source>link.indications</source>
@@ -167,7 +163,7 @@
       </trans-unit>
       <trans-unit id="lnkExplStructDe" resname="link.explore.group.structure">
         <source>link.explore.group.structure</source>
-        <target>Klinikstruktur</target>
+        <target>Krankenhausstruktur</target>
       </trans-unit>
       <trans-unit id="lnkExplFeatDe" resname="link.explore.group.features">
         <source>link.explore.group.features</source>
@@ -235,7 +231,7 @@
       </trans-unit>
       <trans-unit id="lnkStatsHospDe" resname="link.stats.hospitals">
         <source>link.stats.hospitals</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="lnkStatsIiDe" resname="link.stats.indication_insights">
         <source>link.stats.indication_insights</source>
@@ -345,6 +341,14 @@
         <source>link.sitemap</source>
         <target>Sitemap</target>
       </trans-unit>
+      <trans-unit id="BreadcrumbBackToDe" resname="breadcrumb.back_to">
+        <source>breadcrumb.back_to</source>
+        <target>Zurück zu</target>
+      </trans-unit>
+      <trans-unit id="PageHeaderMoreDe" resname="page_header.more">
+        <source>page_header.more</source>
+        <target>Mehr</target>
+      </trans-unit>
       <trans-unit id="PrintActionDe" resname="print.action">
         <source>print.action</source>
         <target>Drucken</target>
@@ -400,6 +404,14 @@
       <trans-unit id="ToolsTopicEncountersDe" resname="tools.topic.encounters">
         <source>tools.topic.encounters</source>
         <target>Behandlungsdaten</target>
+      </trans-unit>
+      <trans-unit id="ToolsRelatedTitleDe" resname="tools.related.title">
+        <source>tools.related.title</source>
+        <target>Zugehörige Tools</target>
+      </trans-unit>
+      <trans-unit id="ToolsStatusTitleDe" resname="tools.status.title">
+        <source>tools.status.title</source>
+        <target>Gesamtstatus</target>
       </trans-unit>
       <trans-unit id="ToolsTopicIndicationsDe" resname="tools.topic.indications">
         <source>tools.topic.indications</source>
@@ -475,7 +487,7 @@
       </trans-unit>
       <trans-unit id="emptyFltDescDe" resname="empty.filtered.description">
         <source>empty.filtered.description</source>
-        <target>Passe die Suche an oder entferne einige Filter.</target>
+        <target>Passen Sie die Suche an oder entfernen Sie einige Filter.</target>
       </trans-unit>
       <trans-unit id="emptyFltCtaDe" resname="empty.filtered.cta">
         <source>empty.filtered.cta</source>
@@ -611,19 +623,23 @@
       </trans-unit>
       <trans-unit id="CkyPrefPerfTiDe" resname="cookie.preferences.performance.title">
         <source>cookie.preferences.performance.title</source>
-        <target>Performance-Analysen</target>
+        <target>Fehler- und Leistungsmessung</target>
       </trans-unit>
       <trans-unit id="CkyPrefPerfTxDe" resname="cookie.preferences.performance.text">
         <source>cookie.preferences.performance.text</source>
-        <target>Erlaubt uns, für Performance-Analysen und die Verbesserung der Plattform an Sentry ({location}) zu übermitteln, wie Sie die Anwendung genutzt haben und wie schnell sie dabei war, zusammen mit Ihrer internen Benutzer-ID. Weitere persönliche Daten wie Name oder E-Mail-Adresse werden nicht übertragen. Nur zusammen mit Analytics-Cookies möglich.</target>
+        <target>Erlaubt uns, an Sentry ({location}) zu übermitteln, wie schnell die Anwendung für Sie war und welche technischen Fehler aufgetreten sind, zusammen mit Ihrer internen Benutzer-ID, um Probleme zu finden und zu beheben. Auf unseren Servern und, solange Sie angemeldet sind, auch in Ihrem Browser: JavaScript-Fehler, Ladezeiten von Seiten und Web Vitals. Browserdaten laufen über unseren Server, Sentry sieht Ihre IP-Adresse daher nicht. Keine Bildschirmaufzeichnungen, kein Name und keine E-Mail-Adresse. Nur zusammen mit Analytics-Cookies möglich.</target>
       </trans-unit>
       <trans-unit id="CkyPrefErrNoteDe" resname="cookie.preferences.errors_notice">
         <source>cookie.preferences.errors_notice</source>
-        <target>Unabhängig von dieser Auswahl melden wir technische Fehler zum Betrieb der Plattform an Sentry ({location}). Fehlerberichte enthalten Ihre interne Benutzer-ID, aber keine weiteren persönlichen Daten.</target>
+        <target>Unabhängig von dieser Auswahl melden wir technische Fehler auf unseren Servern zum Betrieb der Plattform an Sentry ({location}). Fehlerberichte enthalten Ihre interne Benutzer-ID, aber keine weiteren persönlichen Daten. Fehler in Ihrem Browser werden nur mit der Fehler- und Leistungsmessung übermittelt.</target>
+      </trans-unit>
+      <trans-unit id="CkyBanRenewDe" resname="cookie.banner.renewal_text">
+        <source>cookie.banner.renewal_text</source>
+        <target>Wir haben die Fehler- und Leistungsmessung auf Ihren Browser erweitert. Bitte entscheiden Sie erneut.</target>
       </trans-unit>
       <trans-unit id="CkyBanPerfTxDe" resname="cookie.banner.performance_text">
         <source>cookie.banner.performance_text</source>
-        <target>Mit „Alle Cookies erlauben“ stimmen Sie außerdem Performance-Analysen über Sentry ({location}) zu.</target>
+        <target>Mit „Alle Cookies erlauben“ stimmen Sie außerdem der Fehler- und Leistungsmessung über Sentry ({location}) zu, auf unseren Servern und in Ihrem Browser.</target>
       </trans-unit>
       <trans-unit id="CkyMonLocDe" resname="cookie.monitoring.location">
         <source>cookie.monitoring.location</source>
@@ -712,6 +728,118 @@
       <trans-unit id="RscB6654397" resname="my_requests.empty">
         <source>my_requests.empty</source>
         <target>Noch keine Anträge.</target>
+      </trans-unit>
+      <trans-unit id="KpiValWithheldDe" resname="kpi.value.withheld">
+        <source>kpi.value.withheld</source>
+        <target>nicht angezeigt</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardWithheldDe" resname="label.chart_card.withheld">
+        <source>label.chart_card.withheld</source>
+        <target>Diagramm wird nicht angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardDownloadDe" resname="label.chart_card.download">
+        <source>label.chart_card.download</source>
+        <target>Als Bild herunterladen (PNG)</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardDownloadCreatedDe" resname="label.chart_card.download_created">
+        <source>label.chart_card.download_created</source>
+        <target>Erstellt am {date}</target>
+      </trans-unit>
+      <trans-unit id="lblDistributionWithheldDe" resname="label.distribution.withheld">
+        <source>label.distribution.withheld</source>
+        <target>Werte werden nicht angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="lblDataTableWithheldDe" resname="label.data_table.withheld">
+        <source>label.data_table.withheld</source>
+        <target>Zeilen werden nicht angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="c71679a75c" resname="email.header.home">
+        <source>email.header.home</source>
+        <target>Zur Seite</target>
+      </trans-unit>
+      <trans-unit id="c87f63a6bf" resname="email.greeting.named">
+        <source>email.greeting.named</source>
+        <target>Guten Tag {name},</target>
+      </trans-unit>
+      <trans-unit id="c6976bdb4d" resname="email.greeting.anonymous">
+        <source>email.greeting.anonymous</source>
+        <target>Guten Tag,</target>
+      </trans-unit>
+      <trans-unit id="ff3a3e3a98" resname="email.footer.manage_notification">
+        <source>email.footer.manage_notification</source>
+        <target>Benachrichtigung verwalten</target>
+      </trans-unit>
+      <trans-unit id="e6ba5a1b5d" resname="email.fallback_link">
+        <source>email.fallback_link</source>
+        <target>Falls der Button nicht funktioniert, öffnen Sie diesen Link:</target>
+      </trans-unit>
+      <trans-unit id="lazyFrameFailed1" resname="label.lazy_frame.failed">
+        <source>label.lazy_frame.failed</source>
+        <target>Dieser Bereich konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction01De" resname="redaction.field.text">
+        <source>redaction.field.text</source>
+        <target>Text nach der Schwärzung</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction02De" resname="redaction.field.text_help">
+        <source>redaction.field.text_help</source>
+        <target>Entfernen Sie nur die in der Anfrage genannten personenbezogenen Angaben und lassen Sie den übrigen Text stehen.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction03De" resname="redaction.field.reason">
+        <source>redaction.field.reason</source>
+        <target>Grund</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction04De" resname="redaction.field.reason_placeholder">
+        <source>redaction.field.reason_placeholder</source>
+        <target>Grund auswählen</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction05De" resname="redaction.reason.personal_data">
+        <source>redaction.reason.personal_data</source>
+        <target>Personenbezogene Daten der verfassenden Person</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction06De" resname="redaction.reason.contact_details">
+        <source>redaction.reason.contact_details</source>
+        <target>Kontaktdaten</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction07De" resname="redaction.reason.third_party">
+        <source>redaction.reason.third_party</source>
+        <target>Personenbezogene Daten einer anderen Person</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction08De" resname="redaction.reason.other">
+        <source>redaction.reason.other</source>
+        <target>Sonstiges</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction09De" resname="redaction.page.purpose">
+        <source>redaction.page.purpose</source>
+        <target>Nutzen Sie das nur bei einer begründeten Anfrage, personenbezogene Angaben aus einem Kommentar zu entfernen. Die übrige Diskussion bleibt unverändert.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction10De" resname="redaction.page.item.audit">
+        <source>redaction.page.item.audit</source>
+        <target>Der entfernte Text bleibt nicht im Audit-Log, auch nicht im Eintrag, mit dem der Kommentar angelegt wurde.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction11De" resname="redaction.page.item.note">
+        <source>redaction.page.item.note</source>
+        <target>Der Kommentar zeigt einen Hinweis, dass er von einem Administrator geschwärzt wurde.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction12De" resname="redaction.page.item.reason">
+        <source>redaction.page.item.reason</source>
+        <target>Das Audit-Log hält Sie, den Zeitpunkt und den Grund fest, aber nicht den Text.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction13De" resname="redaction.page.already">
+        <source>redaction.page.already</source>
+        <target>Dieser Kommentar wurde bereits am {date} geschwärzt.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction14De" resname="redaction.page.submit">
+        <source>redaction.page.submit</source>
+        <target>Kommentar schwärzen</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction15De" resname="redaction.page.cancel">
+        <source>redaction.page.cancel</source>
+        <target>Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction17De" resname="redaction.note">
+        <source>redaction.note</source>
+        <target>Von einem Administrator geschwärzt.</target>
       </trans-unit>
     </body>
   </file>

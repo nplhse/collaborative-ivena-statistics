@@ -1,0 +1,39 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}{{ 'account_removal.page.title'|trans({username: user.username}, 'admin') }}{% endblock %}
+
+{% block main %}
+    <div class="card mb-4" data-testid="account-removal">
+        <div class="card-body">
+            <div class="alert alert-danger" role="alert">
+                <strong>{{ 'account_removal.page.irreversible'|trans({}, 'admin') }}</strong>
+            </div>
+
+            <h2 class="h6 text-secondary mb-2">{{ 'account_removal.page.what_happens'|trans({}, 'admin') }}</h2>
+            <ul class="mb-4">
+                {% for item in ['identity', 'state', 'research', 'references', 'audit'] %}
+                    <li>{{ ('account_removal.page.item.' ~ item)|trans({}, 'admin') }}</li>
+                {% endfor %}
+            </ul>
+
+            {% if refusal %}
+                <div class="alert alert-warning mb-0" role="alert" data-testid="account-removal-refused">{{ refusal|trans }}</div>
+            {% else %}
+                <form method="post" novalidate>
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="confirm_username">{{ 'account_removal.page.confirm_label'|trans({username: user.username}, 'admin') }}</label>
+                        <input type="text" id="confirm_username" name="confirm_username" class="form-control{{ mismatch ? ' is-invalid' }}" autocomplete="off" required{% if mismatch %} aria-describedby="confirm_username_error"{% endif %}>
+                        {% if mismatch %}
+                            <div id="confirm_username_error" class="invalid-feedback">{{ 'account_removal.page.confirm_mismatch'|trans({}, 'admin') }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">{{ 'account_removal.page.submit'|trans({}, 'admin') }}</button>
+                        <a class="btn btn-secondary" href="{{ detail_url }}">{{ 'account_removal.page.cancel'|trans({}, 'admin') }}</a>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

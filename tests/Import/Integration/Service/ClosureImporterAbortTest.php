@@ -16,31 +16,37 @@ use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Adapter\DoctrineClosureIntervalPersister;
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
-use App\Tests\Import\Doubles\Service\Adapter\InMemoryRowReader;
+use App\Shared\Application\DateTime\DurationClockInterface;
+use App\Tests\Import\Doubles\InMemoryRowReader;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 use Symfony\Component\Uid\Uuid;
 
 final class ClosureImporterAbortTest extends DatabaseKernelTestCase
 {
     public function testUnexpectedReaderFailureIsLoggedAndRethrown(): void
     {
+        $logger = new BufferingLogger();
         $importer = $this->importer(
             reader: $this->throwingReader(new \RuntimeException('reader failed')),
             persister: self::getContainer()->get(DoctrineClosureIntervalPersister::class),
+            logger: $logger,
         );
 
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('reader failed');
-
-        $importer->import(new Import(), $this->profile());
+        self::assertSame('reader failed', $this->failureOf($importer)?->getMessage());
+        self::assertSame(
+            [['critical', 'closure.import.abort.unexpected', ['exception' => \RuntimeException::class, 'message' => 'reader failed']]],
+            $this->criticalLogs($logger),
+        );
     }
 
     public function testFlushFailureDuringAbortIsLoggedAndOriginalErrorIsRethrown(): void
     {
+        // The listener lives on this test's entity manager; the kernel is shut down after the test.
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $listener = new class {
             public function onFlush(OnFlushEventArgs $args): never
@@ -49,20 +55,21 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
             }
         };
         $em->getEventManager()->addEventListener(Events::onFlush, $listener);
-
+        $logger = new BufferingLogger();
         $importer = $this->importer(
             reader: $this->throwingReader(new \RuntimeException('reader failed')),
             persister: self::getContainer()->get(DoctrineClosureIntervalPersister::class),
+            logger: $logger,
         );
 
-        try {
-            $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('reader failed');
-
-            $importer->import(new Import(), $this->profile());
-        } finally {
-            $em->getEventManager()->removeEventListener(Events::onFlush, $listener);
-        }
+        self::assertSame('reader failed', $this->failureOf($importer)?->getMessage(), 'the original error is rethrown');
+        self::assertSame(
+            [
+                ['critical', 'closure.import.abort.unexpected', ['exception' => \RuntimeException::class, 'message' => 'reader failed']],
+                ['critical', 'closure.import.abort.flush_failed', ['exception' => \RuntimeException::class, 'message' => 'flush failed']],
+            ],
+            $this->criticalLogs($logger),
+        );
     }
 
     public function testSupersededRunDropsThePendingChunkAndRethrows(): void
@@ -78,7 +85,7 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
         $importer = new ClosureImporter(
             InMemoryRowReader::fromAssocRows([]),
             self::getContainer()->get(ClosureRowProcessor::class),
-            new DoctrineClosureIntervalPersister($em, $guard, self::getContainer()->get(ImportRunTelemetry::class)),
+            new DoctrineClosureIntervalPersister($em, $guard, self::getContainer()->get(ImportRunTelemetry::class), self::getContainer()->get(DurationClockInterface::class)),
             $rejectWriter,
             self::getContainer()->get(LoggerInterface::class),
         );
@@ -107,15 +114,37 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
         $importer->import(new Import(), $this->profile());
     }
 
-    private function importer(RowReaderInterface $reader, DoctrineClosureIntervalPersister $persister): ClosureImporter
+    private function importer(RowReaderInterface $reader, DoctrineClosureIntervalPersister $persister, LoggerInterface $logger): ClosureImporter
     {
         return new ClosureImporter(
             $reader,
             self::getContainer()->get(ClosureRowProcessor::class),
             $persister,
             $this->createStub(RejectWriterInterface::class),
-            self::getContainer()->get(LoggerInterface::class),
+            $logger,
         );
+    }
+
+    private function failureOf(ClosureImporter $importer): ?\Throwable
+    {
+        try {
+            $importer->import(new Import(), $this->profile());
+        } catch (\Throwable $error) {
+            return $error;
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<array{string, string, array<array-key, mixed>}> level, message and context of the critical entries
+     */
+    private function criticalLogs(BufferingLogger $logger): array
+    {
+        return array_values(array_map(
+            static fn (array $entry): array => [(string) $entry[0], $entry[1], $entry[2]],
+            array_filter($logger->cleanLogs(), static fn (array $entry): bool => 'critical' === $entry[0]),
+        ));
     }
 
     private function throwingReader(\Throwable $error): RowReaderInterface

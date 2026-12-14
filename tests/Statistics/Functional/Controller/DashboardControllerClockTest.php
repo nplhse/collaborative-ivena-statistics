@@ -20,6 +20,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -27,6 +28,7 @@ use Symfony\Component\HttpFoundation\Request;
  * The overview resolves its period and clips its time series with the same
  * clock, so a mocked month or year change yields the expected chart months.
  */
+#[Group('materialized-view')]
 final class DashboardControllerClockTest extends DashboardControllerTestCase
 {
     use ClockSensitiveTrait;
@@ -38,7 +40,8 @@ final class DashboardControllerClockTest extends DashboardControllerTestCase
     public function testOverviewTimeSeriesFollowsTheMockedClock(string $now, string $query, array $expectedMonths): void
     {
         self::mockTime(new \DateTimeImmutable($now));
-        $client = $this->createClientAsRoleUser();
+        // The seed has fewer than three hospitals; administrators are exempt from the comparison rule (#1857).
+        $client = $this->createClientAsAdministrator();
         $this->seedAllocationsIn2027();
 
         $crawler = $client->request(Request::METHOD_GET, '/statistics/?'.$query);

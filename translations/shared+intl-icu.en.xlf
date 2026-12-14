@@ -129,10 +129,6 @@
         <source>link.import</source>
         <target>Import</target>
       </trans-unit>
-      <trans-unit id="4wLkxRO" resname="link.imports">
-        <source>link.imports</source>
-        <target>Imports</target>
-      </trans-unit>
       <trans-unit id="fEFqowr" resname="link.indications">
         <source>link.indications</source>
         <target>Indications</target>
@@ -345,6 +341,14 @@
         <source>link.sitemap</source>
         <target>Sitemap</target>
       </trans-unit>
+      <trans-unit id="BreadcrumbBackToEn" resname="breadcrumb.back_to">
+        <source>breadcrumb.back_to</source>
+        <target>Back to</target>
+      </trans-unit>
+      <trans-unit id="PageHeaderMoreEn" resname="page_header.more">
+        <source>page_header.more</source>
+        <target>More</target>
+      </trans-unit>
       <trans-unit id="PrintActionEn" resname="print.action">
         <source>print.action</source>
         <target>Print</target>
@@ -400,6 +404,14 @@
       <trans-unit id="ToolsTopicEncountersEn" resname="tools.topic.encounters">
         <source>tools.topic.encounters</source>
         <target>Encounter data</target>
+      </trans-unit>
+      <trans-unit id="ToolsRelatedTitleEn" resname="tools.related.title">
+        <source>tools.related.title</source>
+        <target>Related tools</target>
+      </trans-unit>
+      <trans-unit id="ToolsStatusTitleEn" resname="tools.status.title">
+        <source>tools.status.title</source>
+        <target>Overall status</target>
       </trans-unit>
       <trans-unit id="ToolsTopicIndicationsEn" resname="tools.topic.indications">
         <source>tools.topic.indications</source>
@@ -611,19 +623,23 @@
       </trans-unit>
       <trans-unit id="CkyPrefPerfTiEn" resname="cookie.preferences.performance.title">
         <source>cookie.preferences.performance.title</source>
-        <target>Performance analysis</target>
+        <target>Error and performance measurement</target>
       </trans-unit>
       <trans-unit id="CkyPrefPerfTxEn" resname="cookie.preferences.performance.text">
         <source>cookie.preferences.performance.text</source>
-        <target>Lets us send to Sentry ({location}) how you used the application and how fast it was, together with your internal user id, to analyse and improve the performance of the platform. No other personal data such as your name or email address is sent. Only together with analytics cookies.</target>
+        <target>Lets us send to Sentry ({location}) how fast the application was for you and which technical errors occurred, together with your internal user id, to find and fix problems. On our servers, and while you are signed in also in your browser: JavaScript errors, page load times and Web Vitals. Browser data goes through our server, so Sentry does not see your IP address. No screen recordings, no name or email address. Only together with analytics cookies.</target>
       </trans-unit>
       <trans-unit id="CkyPrefErrNoteEn" resname="cookie.preferences.errors_notice">
         <source>cookie.preferences.errors_notice</source>
-        <target>Regardless of this choice, we report technical errors to Sentry ({location}) to operate the platform. Error reports contain your internal user id, but no other personal data.</target>
+        <target>Regardless of this choice, we report technical errors on our servers to Sentry ({location}) to operate the platform. Error reports contain your internal user id, but no other personal data. Errors in your browser are only sent with the error and performance measurement.</target>
+      </trans-unit>
+      <trans-unit id="CkyBanRenewEn" resname="cookie.banner.renewal_text">
+        <source>cookie.banner.renewal_text</source>
+        <target>We have extended the error and performance measurement to your browser. Please decide again.</target>
       </trans-unit>
       <trans-unit id="CkyBanPerfTxEn" resname="cookie.banner.performance_text">
         <source>cookie.banner.performance_text</source>
-        <target>With “Allow all cookies” you also agree to performance analysis with Sentry ({location}).</target>
+        <target>With “Allow all cookies” you also agree to error and performance measurement with Sentry ({location}), on our servers and in your browser.</target>
       </trans-unit>
       <trans-unit id="CkyMonLocEn" resname="cookie.monitoring.location">
         <source>cookie.monitoring.location</source>
@@ -712,6 +728,118 @@
       <trans-unit id="RscB6654397" resname="my_requests.empty">
         <source>my_requests.empty</source>
         <target>No requests yet.</target>
+      </trans-unit>
+      <trans-unit id="KpiValWithheldEn" resname="kpi.value.withheld">
+        <source>kpi.value.withheld</source>
+        <target>not shown</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardWithheldEn" resname="label.chart_card.withheld">
+        <source>label.chart_card.withheld</source>
+        <target>Chart is not shown.</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardDownloadEn" resname="label.chart_card.download">
+        <source>label.chart_card.download</source>
+        <target>Download as image (PNG)</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardDownloadCreatedEn" resname="label.chart_card.download_created">
+        <source>label.chart_card.download_created</source>
+        <target>Created on {date}</target>
+      </trans-unit>
+      <trans-unit id="lblDistributionWithheldEn" resname="label.distribution.withheld">
+        <source>label.distribution.withheld</source>
+        <target>Values are not shown.</target>
+      </trans-unit>
+      <trans-unit id="lblDataTableWithheldEn" resname="label.data_table.withheld">
+        <source>label.data_table.withheld</source>
+        <target>Rows are not shown.</target>
+      </trans-unit>
+      <trans-unit id="c71679a75c" resname="email.header.home">
+        <source>email.header.home</source>
+        <target>Go to platform</target>
+      </trans-unit>
+      <trans-unit id="c87f63a6bf" resname="email.greeting.named">
+        <source>email.greeting.named</source>
+        <target>Hello {name},</target>
+      </trans-unit>
+      <trans-unit id="c6976bdb4d" resname="email.greeting.anonymous">
+        <source>email.greeting.anonymous</source>
+        <target>Hello,</target>
+      </trans-unit>
+      <trans-unit id="ff3a3e3a98" resname="email.footer.manage_notification">
+        <source>email.footer.manage_notification</source>
+        <target>Manage this notification</target>
+      </trans-unit>
+      <trans-unit id="e6ba5a1b5d" resname="email.fallback_link">
+        <source>email.fallback_link</source>
+        <target>If the button does not work, open this link:</target>
+      </trans-unit>
+      <trans-unit id="lazyFrameFailed1" resname="label.lazy_frame.failed">
+        <source>label.lazy_frame.failed</source>
+        <target>This section could not be loaded. Reload the page to try again.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction01" resname="redaction.field.text">
+        <source>redaction.field.text</source>
+        <target>Text after the redaction</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction02" resname="redaction.field.text_help">
+        <source>redaction.field.text_help</source>
+        <target>Remove only the personal details named in the request and keep the rest of the text.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction03" resname="redaction.field.reason">
+        <source>redaction.field.reason</source>
+        <target>Reason</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction04" resname="redaction.field.reason_placeholder">
+        <source>redaction.field.reason_placeholder</source>
+        <target>Choose a reason</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction05" resname="redaction.reason.personal_data">
+        <source>redaction.reason.personal_data</source>
+        <target>Personal data of the author</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction06" resname="redaction.reason.contact_details">
+        <source>redaction.reason.contact_details</source>
+        <target>Contact details</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction07" resname="redaction.reason.third_party">
+        <source>redaction.reason.third_party</source>
+        <target>Personal data of another person</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction08" resname="redaction.reason.other">
+        <source>redaction.reason.other</source>
+        <target>Other</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction09" resname="redaction.page.purpose">
+        <source>redaction.page.purpose</source>
+        <target>Use this only for a justified request to remove personal details from a comment. The rest of the discussion stays as it is.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction10" resname="redaction.page.item.audit">
+        <source>redaction.page.item.audit</source>
+        <target>The removed text is not kept in the audit log, also not in the entry that created the comment.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction11" resname="redaction.page.item.note">
+        <source>redaction.page.item.note</source>
+        <target>The comment shows a note that an administrator redacted it.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction12" resname="redaction.page.item.reason">
+        <source>redaction.page.item.reason</source>
+        <target>The audit log records you, the time and the reason, but not the text.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction13" resname="redaction.page.already">
+        <source>redaction.page.already</source>
+        <target>This comment was already redacted on {date}.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction14" resname="redaction.page.submit">
+        <source>redaction.page.submit</source>
+        <target>Redact comment</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction15" resname="redaction.page.cancel">
+        <source>redaction.page.cancel</source>
+        <target>Cancel</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction17" resname="redaction.note">
+        <source>redaction.note</source>
+        <target>Redacted by an administrator.</target>
       </trans-unit>
     </body>
   </file>

@@ -19,15 +19,24 @@
     >
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.statistics', path: path('app_stats_dashboard') },
-                { label: 'stats.case_flow.title' }
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('stats.case_flow.title', {}, 'statistics') }
             ]" />
         </twig:block>
         <twig:block name="meta">
             {{ include('@Statistics/_data_quality_indicator.html.twig') }}
         </twig:block>
         <twig:block name="actions">
-            {{ include('@Statistics/_header_actions.html.twig') }}
+            {{ include('@Statistics/_header_primary_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {{ include('@Statistics/_header_secondary_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="utilityActions">
+            {{ include('@Statistics/_header_utility_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig') }}
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
@@ -37,53 +46,60 @@
     {{ include('@Statistics/_filter_drawer.html.twig') }}
     {{ include('@Statistics/_filter_active_badges.html.twig') }}
 
-    <div data-controller="case-flow-charts"
-         data-case-flow-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}"
-         data-case-flow-charts-cases-label-value="{{ 'stats.chart.series.cases'|trans({}, 'statistics') }}">
+    {# #2516: a withheld dispatch-area scope renders the notice only: no figures, chart payloads or lazy frames. #}
+    {% if comparisonWithheld|default(false) %}
+        {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
+    {% else %}
+        <div data-controller="case-flow-charts"
+             {# Only what the charts read; the map gets its data through its own attribute (#2334). #}
+             data-case-flow-charts-payload-value="{{ {mode: chartPayload.mode, originBar: chartPayload.originBar, transportTime: chartPayload.transportTime}|json_encode|e('html_attr') }}"
+             data-case-flow-charts-cases-label-value="{{ 'stats.chart.series.cases'|trans({}, 'statistics') }}">
 
-        {{ include('@Statistics/case_flow/_summary_deck.html.twig') }}
+            {{ include('@Statistics/case_flow/_summary_deck.html.twig') }}
 
-        <div class="row g-3 align-items-start mt-1">
-            <div class="col-lg-8 d-flex flex-column gap-3">
-                {{ include('@Statistics/case_flow/_map_card.html.twig') }}
-                {{ include('@Statistics/case_flow/_segment_profile_card.html.twig') }}
-            </div>
+            <div class="row g-3 align-items-start mt-1">
+                <div class="col-lg-8 d-flex flex-column gap-3">
+                    {{ include('@Statistics/case_flow/_map_card.html.twig') }}
+                    {{ include('@Statistics/case_flow/_segment_profile_card.html.twig') }}
+                </div>
 
-            <div class="col-lg-4 d-flex flex-column gap-3">
-                {{ include('@Statistics/case_flow/_insight_highlights.html.twig') }}
-                {{ include('@Statistics/case_flow/_dispatch_flow_card.html.twig') }}
+                <div class="col-lg-4 d-flex flex-column gap-3">
+                    {{ include('@Statistics/case_flow/_insight_highlights.html.twig') }}
+                    {{ include('@Statistics/case_flow/_dispatch_flow_card.html.twig') }}
 
-                {% if dashboard.mode.value != 'system_flow' %}
-                    <twig:Card
-                        title="{{ 'stats.case_flow.section.origin_distribution'|trans({}, 'statistics') }}"
-                        headerClass="py-2"
-                        data-testid="stats-case-flow-origin-bar"
-                    >
-                        <div class="chart-sm" data-case-flow-charts-target="originBarChart"></div>
-                    </twig:Card>
-                {% endif %}
-
-                {% if dashboard.mode.value == 'system_flow' %}
-                    {% if dashboard.destinationTierCard %}
-                        {{ include('@Statistics/case_flow/_structure_distribution_card.html.twig', {
-                            card: dashboard.destinationTierCard,
-                            testId: 'stats-case-flow-tier-structure',
-                        }) }}
+                    {% if dashboard.mode.value != 'system_flow' %}
+                        <twig:ChartCard
+                            title="{{ 'stats.case_flow.section.origin_distribution'|trans({}, 'statistics') }}"
+                            download
+                            headerClass="py-2"
+                            data-testid="stats-case-flow-origin-bar"
+                        >
+                            <div class="chart-sm" data-case-flow-charts-target="originBarChart"></div>
+                        </twig:ChartCard>
                     {% endif %}
-                    {% if dashboard.destinationLocationCard %}
-                        {{ include('@Statistics/case_flow/_structure_distribution_card.html.twig', {
-                            card: dashboard.destinationLocationCard,
-                            testId: 'stats-case-flow-location-structure',
-                        }) }}
+
+                    {% if dashboard.mode.value == 'system_flow' %}
+                        {% if dashboard.destinationTierCard %}
+                            {{ include('@Statistics/case_flow/_structure_distribution_card.html.twig', {
+                                card: dashboard.destinationTierCard,
+                                testId: 'stats-case-flow-tier-structure',
+                            }) }}
+                        {% endif %}
+                        {% if dashboard.destinationLocationCard %}
+                            {{ include('@Statistics/case_flow/_structure_distribution_card.html.twig', {
+                                card: dashboard.destinationLocationCard,
+                                testId: 'stats-case-flow-location-structure',
+                            }) }}
+                        {% endif %}
+                        {% if dashboard.destinationSizeCard %}
+                            {{ include('@Statistics/case_flow/_structure_distribution_card.html.twig', {
+                                card: dashboard.destinationSizeCard,
+                                testId: 'stats-case-flow-size-structure',
+                            }) }}
+                        {% endif %}
                     {% endif %}
-                    {% if dashboard.destinationSizeCard %}
-                        {{ include('@Statistics/case_flow/_structure_distribution_card.html.twig', {
-                            card: dashboard.destinationSizeCard,
-                            testId: 'stats-case-flow-size-structure',
-                        }) }}
-                    {% endif %}
-                {% endif %}
+                </div>
             </div>
         </div>
-    </div>
+    {% endif %}
 {% endblock %}

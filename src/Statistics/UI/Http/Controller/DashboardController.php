@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ClinicalFeaturesProvider;
+use App\Statistics\Application\ComparisonPrivacyGate;
+use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\HospitalSummaryProvider;
@@ -13,10 +17,13 @@ use App\Statistics\Application\Overview\OverviewExecutiveDashboardAssembler;
 use App\Statistics\Application\Overview\OverviewKpiPresentationFactory;
 use App\Statistics\Application\Overview\OverviewPortalNavigationFactory;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
+use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -45,6 +52,11 @@ final class DashboardController extends AbstractController
         private readonly OverviewKpiPresentationFactory $overviewKpiPresentationFactory,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
+        private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -56,10 +68,6 @@ final class DashboardController extends AbstractController
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_dashboard', $publicRedirect['query']);
         }
 
@@ -73,7 +81,7 @@ final class DashboardController extends AbstractController
                 return $this->redirectToRoute('app_stats_dashboard', $query);
             }
 
-            // Shared factory defaults to rolling 12 months. Overview keeps all_time
+            // Shared factory defaults to rolling 12 months. Overview keeps all (whole history)
             // when that window has too little monthly coverage, without putting
             // period on the URL.
             if (StatisticsFilterPeriod::AllTime !== $filter->period) {
@@ -93,13 +101,22 @@ final class DashboardController extends AbstractController
             }
         }
 
-        $context = $this->statisticsContextFactory->create($user, $filter);
+        // #1041: every number of the overview reads the filter drawer, like Top Lists.
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $this->drawerFilterFactory->fromRequest($request));
         $scopeCriteria = $this->statisticsScopeResolver->resolveCriteria($context);
-        $overviewMetrics = ($this->overviewDashboardMetricsQuery)(OverviewQueryCriteria::fromPeriodBounds(
-            StatisticsPeriodResolver::resolve($filter),
+        $periodBounds = StatisticsPeriodResolver::resolve($filter);
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $periodBounds, $context->drawerFilter);
+        $metricsCriteria = OverviewQueryCriteria::fromPeriodBounds(
+            $periodBounds,
             $scopeCriteria->hospitalIds,
             $scopeCriteria->dispatchAreaId,
-        ));
+            drawerFilter: $context->drawerFilter,
+        );
+        $overviewMetrics = ($this->overviewDashboardMetricsQuery)($metricsCriteria);
+        // #1858: small cells are hidden from restricted viewers.
+        $cells = $comparisonWithheld
+            ? CellSuppressionContext::none()
+            : $this->cellSuppressionViewer->context($user)->with($overviewMetrics->hospitalsByCell);
         $pageViewModel = $this->statisticsPageViewModelFactory->create(
             $request,
             'app_stats_dashboard',
@@ -115,19 +132,37 @@ final class DashboardController extends AbstractController
             $request,
             $context,
             $overviewMetrics,
+            $cells,
         );
+
+        // #1785: lazy frames resolve their own filter, so they get the period this page resolved when the URL has none.
+        $frameQuery = $request->query->has(StatisticsQueryKeys::PERIOD)
+            ? []
+            : [StatisticsQueryKeys::PERIOD => $filter->period->value];
 
         return $this->render('@Statistics/dashboard/index.html.twig', [
             'dataQualityLazyLoad' => true,
-            'dataQualityDrawerUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_data_quality_drawer'),
-            'overviewTopReportsUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_top_reports'),
-            'overviewSelfBenchmarkUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_self_benchmark'),
-            'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map'),
+            'dataQualityDrawerUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_data_quality_drawer', $frameQuery),
+            'overviewTopReportsUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_top_reports', $frameQuery),
+            'overviewSelfBenchmarkUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_self_benchmark', $frameQuery),
+            'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map', $frameQuery),
             'executiveDashboard' => $executiveDashboard,
+            'comparisonWithheld' => $comparisonWithheld,
+            'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
+                $request,
+                'app_stats_dashboard',
+                $context,
+                fn (StatisticsContext $candidate): bool => $this->comparisonPrivacyGate->isWithheld(
+                    $user,
+                    $this->statisticsScopeResolver->resolveCriteria($candidate),
+                    StatisticsPeriodResolver::resolve($candidate->filter),
+                    $candidate->drawerFilter,
+                ),
+            ) : null,
             'overviewPortalLinks' => $this->overviewPortalNavigationFactory->build(),
             'overviewKpiMetricLabelKeys' => $this->overviewKpiPresentationFactory->metricLabelKeys($filter),
-            'hospitalSummaryWidgets' => $this->hospitalSummaryProvider->build($context, $overviewMetrics),
-            'clinicalFeatureWidgets' => $this->clinicalFeaturesProvider->build($context, $overviewMetrics),
+            'hospitalSummaryWidgets' => $this->hospitalSummaryProvider->build($context, $overviewMetrics, $cells),
+            'clinicalFeatureWidgets' => $this->clinicalFeaturesProvider->build($context, $overviewMetrics, $cells),
             'statisticsFilter' => $pageViewModel->filter,
             'statsScopeUrls' => $pageViewModel->scopeUrls,
             'statsHospitalUrls' => $pageViewModel->hospitalUrls,
@@ -146,6 +181,13 @@ final class DashboardController extends AbstractController
             'statisticsHeadingPeriod' => $overviewPeriodViewModel->headingLabel,
             'overviewPeriodViewModel' => $overviewPeriodViewModel,
             'statsUseOverviewPeriodControls' => true,
+            'statsShowFilterDrawer' => true,
+            'statsFilterDrawer' => $this->filterDrawerViewModelFactory->create($request),
+            'statsFilterDrawerResetUrl' => $this->navigationUrlBuilder->build(
+                $request,
+                'app_stats_dashboard',
+                removeKeys: StatisticsQueryKeys::DRAWER_FILTERS,
+            ),
             'statsAnalysisContext' => $this->analysisContextViewModelFactory->create(
                 $request,
                 'app_stats_dashboard',

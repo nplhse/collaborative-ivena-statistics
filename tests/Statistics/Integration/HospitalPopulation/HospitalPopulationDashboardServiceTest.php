@@ -89,7 +89,7 @@ final class HospitalPopulationDashboardServiceTest extends KernelTestCase
         $participation = $service->buildParticipation();
         $coverage = $service->buildCoverage();
         $beds = $service->buildBeds();
-        $allocations = $service->buildAllocations();
+        $allocations = $service->buildAllocations(null);
 
         self::assertSame(2, $participation->kpis->totalHospitals);
         self::assertSame(1, $participation->kpis->participants);

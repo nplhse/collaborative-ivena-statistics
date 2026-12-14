@@ -13,7 +13,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:geo:fetch-isochrones',
-    description: 'Fetch destination isochrones for hospitals (hospital, dispatch area, or state) and store them as GeoJSON (default: dry-run preview).',
+    description: 'Fetch destination isochrones for hospitals (hospital, dispatch area, or state) and store them as GeoJSON (preview unless --apply).',
 )]
 final readonly class FetchHospitalIsochronesCommand
 {
@@ -27,9 +27,6 @@ final readonly class FetchHospitalIsochronesCommand
         #[MapInput] HospitalGeoCommandInput $input,
     ): int {
         $apply = $input->apply;
-        if ($apply && $input->dryRun) {
-            $io->warning('Both --apply and --dry-run were passed; --apply takes precedence.');
-        }
 
         $scopeError = $input->scopeError();
         if (null !== $scopeError) {
@@ -40,10 +37,10 @@ final readonly class FetchHospitalIsochronesCommand
 
         $io->title('Fetch hospital isochrones');
         if ($input->ignoresParticipatingOnly()) {
-            $io->warning('--participating-only is ignored when --hospital-id is set.');
+            $io->warning('--participating-only is ignored when --hospital is set.');
         }
 
-        $report = $this->fetchService->run($input->toScope(), $apply, $input->force, $input->delayMs);
+        $report = $this->fetchService->run($input->toScope(), $apply, $input->overwrite, $input->delayMs);
         if (!$report->success) {
             $io->error($report->error ?? 'Isochrone fetch failed.');
 

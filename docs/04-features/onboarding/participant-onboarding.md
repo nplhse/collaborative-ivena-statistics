@@ -1,6 +1,6 @@
 # Participant onboarding (dashboard)
 
-Alpha onboarding for users with `ROLE_PARTICIPANT`: a dashboard card guides new participants through five steps until all are completed.
+Alpha onboarding for users with `ROLE_PARTICIPANT`: a dashboard card guides new participants through five steps until all are completed. The role check follows the role hierarchy everywhere (controller guard, step catalog, card), so an administrator without a stored `ROLE_PARTICIPANT` gets the onboarding too (#1911).
 
 ## Steps
 
@@ -37,3 +37,4 @@ Step-specific permissions still apply (for example, import or statistics rights 
 | Domain / application | `src/Onboarding/` |
 | Dashboard card | `src/Content/UI/Twig/templates/dashboard/_onboarding_card.html.twig` |
 | Complete step endpoint | `POST /onboarding/steps/{stepKey}/complete` |
+| Admin overview | [onboarding-overview.md](onboarding-overview.md) |

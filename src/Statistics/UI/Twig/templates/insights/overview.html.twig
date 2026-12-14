@@ -11,36 +11,44 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <div class="d-flex align-items-start justify-content-between gap-3">
+    {% set statsHeaderVars = {statsShowFilterDrawer: true} %}
+    <twig:PageHeader
+        :pretitle="'stats.insights.overview.pretitle'|trans({}, 'statistics')"
+        :title="'link.stats.insights'|trans({}, 'shared')"
+        pretitleTestId="stats-insights-overview-subtitle"
+        titleTestId="stats-insights-overview-title"
+    >
+        <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.statistics', path: path('app_stats_dashboard') },
-                { label: 'link.stats.insights' }
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('link.stats.insights', {}, 'shared') }
             ]" />
-
-            <div class="flex-shrink-0 d-print-none mt-2">
-                {{ include('@Statistics/_data_quality_indicator.html.twig') }}
-            </div>
-        </div>
-
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col min-w-0">
-                    <div class="page-pretitle" data-testid="stats-insights-overview-subtitle">
-                        {{ 'stats.insights.overview.pretitle'|trans({}, 'statistics') }}
-                    </div>
-                    <h2 class="page-title mb-0" data-testid="stats-insights-overview-title">
-                        {{ 'link.stats.insights'|trans({}, 'shared') }}
-                    </h2>
-                </div>
-                {{ include('@Statistics/_header_controls.html.twig') }}
-            </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="meta">
+            {{ include('@Statistics/_data_quality_indicator.html.twig') }}
+        </twig:block>
+        <twig:block name="actions">
+            {{ include('@Statistics/_header_primary_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {{ include('@Statistics/_header_secondary_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="utilityActions">
+            {{ include('@Statistics/_header_utility_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_active_badges.html.twig') }}
+    {% if comparisonWithheld|default(false) %}
+        {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
+    {% endif %}
 
     <div class="row g-3">
         <div class="col-lg-8">
@@ -133,14 +141,16 @@
                         </h3>
                     </div>
                     <div class="card-body">
-                        {% if teaser.rows is empty %}
+                        {% if teaser.rows is null %}
+                            <twig:Placeholder shape="table" :rows="5" :columns="2" data-testid="stats-insights-teaser-withheld-{{ teaser.key }}" />
+                        {% elseif teaser.rows is empty %}
                             <p class="text-secondary mb-0">{{ 'stats.insights.empty.teaser'|trans({}, 'statistics') }}</p>
                         {% else %}
                             <ul class="list-unstyled mb-0">
                                 {% for row in teaser.rows %}
                                     <li class="d-flex justify-content-between gap-2 py-1">
                                         <a href="{{ row.url }}" class="text-truncate">{{ row.label }}</a>
-                                        <span class="text-secondary text-nowrap">{{ row.count|number_format(0, ',', '.') }}</span>
+                                        <span class="text-secondary text-nowrap">{{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</span>
                                     </li>
                                 {% endfor %}
                             </ul>

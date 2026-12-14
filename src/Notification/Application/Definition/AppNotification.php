@@ -23,6 +23,18 @@ abstract class AppNotification extends Notification implements EmailNotification
 {
     private ?Email $email = null;
 
+    /**
+     * The tone of this type's email (#1991): "success", "info", "warning" or "danger" set the colored stripe and the
+     * symbol of the shared email layout; null shows neither. Decided from the stored parameters, e.g. approved or
+     * rejected. The texts of the email come from optional translation keys, see NotificationEmailFactory.
+     *
+     * @param array<string, scalar|null> $parameters
+     */
+    public static function emailTone(array $parameters): ?string
+    {
+        return null;
+    }
+
     public function withEmail(Email $email): static
     {
         $notification = clone $this;

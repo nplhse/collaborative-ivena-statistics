@@ -36,13 +36,12 @@ final class ImportRepositoryOnboardingQueryTest extends DatabaseKernelTestCase
         ImportFactory::createOne([
             'createdBy' => $user,
             'hospital' => $hospital,
-            'createdAt' => new \DateTimeImmutable('-2 months'),
+            'createdAt' => new \DateTimeImmutable('2026-01-15 10:00:00'),
         ]);
 
-        self::assertTrue($this->repository->hasImportsCreatedByUserSince(
-            $user,
-            new \DateTimeImmutable('-6 months'),
-        ));
+        $found = $this->repository->hasImportsCreatedByUserSince($user, new \DateTimeImmutable('2025-09-15 10:00:00'));
+
+        self::assertTrue($found);
     }
 
     public function testHasImportsCreatedByUserSinceReturnsFalseForOldImport(): void
@@ -58,12 +57,11 @@ final class ImportRepositoryOnboardingQueryTest extends DatabaseKernelTestCase
         ImportFactory::createOne([
             'createdBy' => $user,
             'hospital' => $hospital,
-            'createdAt' => new \DateTimeImmutable('-8 months'),
+            'createdAt' => new \DateTimeImmutable('2025-07-15 10:00:00'),
         ]);
 
-        self::assertFalse($this->repository->hasImportsCreatedByUserSince(
-            $user,
-            new \DateTimeImmutable('-6 months'),
-        ));
+        $found = $this->repository->hasImportsCreatedByUserSince($user, new \DateTimeImmutable('2025-09-15 10:00:00'));
+
+        self::assertFalse($found);
     }
 }

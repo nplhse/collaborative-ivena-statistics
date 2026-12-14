@@ -6,16 +6,31 @@ namespace App\Tests\Encounter\Unit\Infrastructure\Routing;
 
 use App\Encounter\Contract\Plugin\EncounterPluginBundleInterface;
 use App\Encounter\Infrastructure\Routing\EncounterPluginRouteLoader;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Routes of the encounter schema plugins: only marked bundles with a route file contribute.
+ */
 final class EncounterPluginRouteLoaderTest extends TestCase
 {
-    public function testSupportsOnlyItsType(): void
+    #[DataProvider('types')]
+    public function testSupportsOnlyItsType(string $type, bool $expected): void
     {
         $loader = new EncounterPluginRouteLoader([], []);
 
-        self::assertTrue($loader->supports('.', 'encounter_plugins'));
-        self::assertFalse($loader->supports('.', 'attribute'));
+        $supports = $loader->supports('.', $type);
+
+        self::assertSame($expected, $supports);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function types(): iterable
+    {
+        yield 'its own type' => ['encounter_plugins', true];
+        yield 'another type' => ['attribute', false];
     }
 
     public function testSkipsUnmarkedBundlesAndMarkedBundlesWithoutRouteFile(): void
@@ -24,11 +39,13 @@ final class EncounterPluginRouteLoaderTest extends TestCase
         $loader = new EncounterPluginRouteLoader(
             ['MarkedBundle' => $marked::class, 'OtherBundle' => \stdClass::class],
             [
-                'MarkedBundle' => ['path' => sys_get_temp_dir().'/no-such-bundle-'.bin2hex(random_bytes(4)), 'namespace' => 'Marked'],
+                'MarkedBundle' => ['path' => '/non-existent/encounter-plugin-bundle', 'namespace' => 'Marked'],
                 'OtherBundle' => ['path' => __DIR__, 'namespace' => 'Other'],
             ],
         );
 
-        self::assertCount(0, $loader->load('.', 'encounter_plugins'));
+        $routes = $loader->load('.', 'encounter_plugins');
+
+        self::assertCount(0, $routes);
     }
 }

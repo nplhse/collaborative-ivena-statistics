@@ -33,6 +33,11 @@ Preferences live in `cookie_consent.preferences` JSON: `{ essential, analytics }
 
 Banner is shown when `decidedAt` is null (`cookie_consent.decided` in Twig). Login also requires a decided consent.
 
+The decision is read on every page request (`CookieConsentRequestSubscriber`, not for background requests, stateless
+routes and paths under `/_`). Only a request with the `consent_subject_id` cookie looks it up in `cookie_consent`;
+without the cookie the visitor is new, so `CookieConsentService` starts an unsaved, undecided consent without a query
+(#1685). The health check is stateless and reads no consent at all, so it still answers while the database is down.
+
 ### Consent version and the performance option
 
 `cookie_consent.consent_version` records the consent texts a decision was made under; every decision is stored with
@@ -42,20 +47,30 @@ Banner is shown when `decidedAt` is null (`cookie_consent.decided` in Twig). Log
 |---------|-------|
 | `v1` | Usage analytics inside the application |
 | `v2` | Adds the performance option and the notice about error reports (only shown while Sentry is used) |
+| `v3` | The performance option becomes **error and performance measurement** and also covers the browser in the signed-in area: JavaScript errors, page loads and Web Vitals, sent through the application (#974) |
 
-**Performance option** (`preferences.performance`, sub-option of `analytics`): allows Sentry performance traces to carry
-the internal user id, together with how the application was used and how it performed. It is offered only while Sentry
+**Performance option** (`preferences.performance`, sub-option of `analytics`), shown as "error and performance
+measurement": allows Sentry performance traces to carry the internal user id, together with how the application was
+used and how it performed, and, under the v3 texts, the [browser SDK](../../05-operations/observability-sentry.md#browser-sdk)
+for signed-in users (JavaScript errors, page loads, Web Vitals, through the application's tunnel, no Session Replay). It is offered only while Sentry
 is used (`SENTRY_DSN` set), names the data location (`SENTRY_DATA_LOCATION` or derived from the DSN host, see
 [observability-sentry.md](../../05-operations/observability-sentry.md#environment-variables)) and is only stored together
 with `analytics`. "Accept all" includes it while Sentry is used; "Essential only" does not. Without Sentry the option,
 the banner sentence and the error notice are not shown, and the analytics consent only covers the local usage
 analytics.
 
-**Error reports** always carry the internal user id when a user is logged in (operator's interest in running the
-platform); the preferences page says so while Sentry is used. No name, username or email address is sent.
+**Error reports** of the server always carry the internal user id when a user is logged in (operator's interest in
+running the platform); the preferences page says so while Sentry is used. Errors in the browser are only sent with the
+performance option. No name, username or email address is sent.
 
 Rows decided before the option existed have no `performance` key; it counts as not given, and the banner is not shown
 again, so those users send traces without user id until they change their preferences.
+
+**Renewal for v3 (#974):** a performance consent given under v1 or v2 did not name the browser. While Sentry is used,
+those users see the banner again, with the sentence that the measurement now includes the browser
+(`CookieConsentService::needsRenewal()`; `describe()` reports `decided: false, renewal: true`). Until they decide, the
+browser sends nothing (`hasBrowserMonitoringConsent()` requires a v3 decision); their server traces keep the user id
+they agreed to under v2. Users without the performance option keep their choice and are not asked again.
 
 ### Backward compatibility
 
@@ -89,7 +104,7 @@ There is no dedicated `app:…` reset command; use `dbal:run-sql` as above. See 
 |-----------|----------|
 | No analytics consent | Anonymous metrics (no keys) |
 | Analytics consent | + visitor/session cookies |
-| Consent + logged-in user | + HMAC user key via `APP_SECRET` |
+| Consent + logged-in user | + HMAC user key via `APP_HASH_KEY` |
 
 ### Analytics cookies (only with analytics consent)
 
@@ -103,13 +118,20 @@ Without analytics consent the analytics cookies are cleared on response.
 
 ## Secrets
 
-Pseudonymous analytics user keys use HMAC-SHA256 with `APP_SECRET` (`%kernel.secret%`).
+Pseudonymous analytics user keys use HMAC-SHA256 with `APP_HASH_KEY` (`%app.hash_key%`, ADR 048), not `APP_SECRET`, so `APP_SECRET` can be rotated without breaking the series.
 
-**Risk:** Rotating `APP_SECRET` changes future `analytics_user_key` values. Existing rows keep old keys, so retention across the rotation boundary breaks. Treat rotation as a deliberate continuity break.
+**Risk:** Changing `APP_HASH_KEY` changes future `analytics_user_key` values. Existing rows keep old keys, so retention across that boundary breaks. Do not change it ([secrets and rotation](../../06-reference/configuration.md#secrets-and-rotation)).
 
 ## Feature areas
 
 Resolved from Symfony route names: `home`, `dashboard`, `statistics`, `analysis`, `explore`, `import`, `export`, `admin`, `blog`, `pages`, `other`.
+
+`FeatureAreaResolver` takes the first rule that matches, in this order: `app_default` (home), the prefixes
+`app_stats_dashboard`, `app_stats_analysis`, `app_stats_` (statistics), `app_explore_` and `app_import_`, then
+`export` anywhere in the route name, then the prefixes `app_admin_`, `app_blog_` and `app_page_`; everything else is
+`other`. A CSV export of a statistics page therefore counts in the area of its page, not as `export`:
+`app_stats_closure_analytics_export_csv` is `statistics`, `app_stats_analysis_explorer_export_csv` is `analysis`
+(#1964). `export` holds the exports outside these pages, for example the allocation export tool.
 
 ### Admin area exclusion
 
@@ -152,18 +174,10 @@ listed route no longer exists.
 
 ### Rows recorded before the flag
 
-Rows recorded before `counted_access` existed are `NULL`. Classify them once after the deploy:
-
-```bash
-php bin/console app:analytics:classify-accesses          # preview
-php bin/console app:analytics:classify-accesses --apply  # write
-```
-
-Only the stored fields are available for them (status, route, device type). Method and request
-headers were not recorded, so frame navigations on page routes and non-GET requests with a 2xx
-response are counted for these rows. Already classified rows are never changed; running the command
-again is safe. Raw rows only exist for the last `ANALYTICS_RAW_RETENTION_DAYS` days
-([aggregation-and-retention.md](aggregation-and-retention.md)); older days cannot be classified.
+Rows recorded before `counted_access` existed are `NULL`. They were classified once after the v0.3-beta deploy
+from their stored fields (status, route, device type); the one-time command was removed in v0.4-beta (#953). Raw rows
+only exist for the last `app.analytics.raw_retention_days` days
+([aggregation-and-retention.md](aggregation-and-retention.md)), so no unclassified rows remain after that period.
 
 ## Removed analytics
 
@@ -183,9 +197,10 @@ migration `Version20261111213946`:
 
 ## Onboarding
 
-Onboarding is not analysed in the admin backend (#950). The onboarding steps and their progress
-(`user_onboarding_step`) work as before, but completing a step records no usage event, and there is
-no onboarding funnel or time-to-first report. The former events `onboarding.step.completed` and
+Usage analytics does not cover onboarding (#950): completing a step records no usage event, and there is
+no time-to-first report. Progress per participant, the funnel per step and the adoption of the "What's new for you"
+card are shown on the admin page *Users → Onboarding*, read from the onboarding tables themselves
+([onboarding-overview.md](../onboarding/onboarding-overview.md), #2476). The former events `onboarding.step.completed` and
 `user.email_confirmed` are no longer recorded; stored rows were deleted by migration
 `Version20261101201114`.
 

@@ -24,7 +24,8 @@ use Symfony\Component\Lock\LockInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Decides whether a hospital's monthly reminder is due and records it in `monthly_reminder_dispatch`;
+ * Decides whether a hospital's submission reminder is due and records it in `monthly_reminder_dispatch`, one row
+ * per hospital, upload period (month, quarter or year by the hospital's rhythm, #2101) and trigger;
  * the reminder itself goes out through the notification system (ADR 016):
  *
  * - every reminder uses `engagement.monthly_reminder` and follows the owner's settings: an owner who
@@ -38,7 +39,7 @@ final readonly class MonthlyReminderSender
     private const string TIMEZONE = 'Europe/Berlin';
 
     public function __construct(
-        private MonthlyReminderPeriodResolver $periodResolver,
+        private ReminderPeriodResolver $periodResolver,
         private MonthlyReminderDispatchRepository $dispatchRepository,
         private NotificationPublisherInterface $publisher,
         private RecipientChannelResolver $channelResolver,
@@ -61,22 +62,10 @@ final readonly class MonthlyReminderSender
         ?\DateTimeImmutable $referenceDate = null,
         ?string $requestId = null,
     ): array {
-        if (!$hospital->isParticipating()) {
-            return ['monthly_reminder.error.not_participating'];
-        }
-
         $owner = $hospital->getOwner();
-        if (!$owner instanceof User) {
-            return ['monthly_reminder.error.no_owner'];
-        }
-
-        $email = trim((string) $owner->getEmail());
-        if ('' === $email) {
-            return ['monthly_reminder.error.no_email'];
-        }
-
-        if (!$owner->isVerified()) {
-            return ['monthly_reminder.error.email_not_verified'];
+        $ineligible = MonthlyReminderEligibility::errorFor($hospital);
+        if (null !== $ineligible || !$owner instanceof User) {
+            return [$ineligible ?? 'monthly_reminder.error.no_owner'];
         }
 
         if ([] === $this->reminderChannels($owner)) {
@@ -118,8 +107,9 @@ final readonly class MonthlyReminderSender
     ): array {
         $hospitalId = (int) $hospital->getId();
         $referenceDate ??= $this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE));
-        $period = $this->periodResolver->resolve($referenceDate);
-        $dispatchPeriod = sprintf('%04d-%02d', $period['uploadYear'], $period['uploadMonth']);
+        // The hospital's rhythm decides the period (#2101, ADR 051): month, quarter or year; monthly without a choice.
+        $period = $this->periodResolver->forRhythm($hospital->getSubmissionRhythm(), $referenceDate);
+        $dispatchPeriod = $period->uploadKey;
 
         if (
             MonthlyReminderTrigger::Scheduler === $trigger
@@ -128,15 +118,16 @@ final readonly class MonthlyReminderSender
             return ['monthly_reminder.error.already_sent_for_period'];
         }
 
-        $email = trim((string) $owner->getEmail());
+        // The dispatch keeps the owner's account id, not a copy of the address (ADR 052, section 10).
+        $recipientId = $owner->getId();
         $queuedAt = $this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE));
         $dispatch = $this->dispatchRepository->findForHospitalPeriodAndTrigger($hospitalId, $dispatchPeriod, $trigger->value);
         $isRetry = $dispatch instanceof MonthlyReminderDispatch;
 
         if ($dispatch instanceof MonthlyReminderDispatch) {
-            $dispatch->prepareForSend($email, $queuedAt);
+            $dispatch->prepareForSend($recipientId, $queuedAt);
         } else {
-            $dispatch = new MonthlyReminderDispatch($hospital, $dispatchPeriod, $trigger->value, $queuedAt, MonthlyReminderDispatchStatus::Queued, $email);
+            $dispatch = new MonthlyReminderDispatch($hospital, $dispatchPeriod, $trigger->value, $queuedAt, MonthlyReminderDispatchStatus::Queued, $recipientId);
         }
 
         // The notification carries this id, so failures of an earlier attempt never touch this one.
@@ -148,7 +139,7 @@ final readonly class MonthlyReminderSender
         $this->auditContext->beginIntent(AuditEntry::INTENT_HOSPITAL_REMINDER_SENT, [
             'hospital_id' => $hospitalId,
             'owner_id' => $owner->getId(),
-            'reporting_period' => sprintf('%04d-%02d', $period['reportingYear'], $period['reportingMonth']),
+            'reporting_period' => $period->reportingKey,
             'trigger' => $trigger->value,
             'owner_locale' => $this->localeResolver->resolveForUser($owner),
         ]);
@@ -162,8 +153,11 @@ final readonly class MonthlyReminderSender
                     'hospitalId' => $hospitalId,
                     'hospitalName' => (string) $hospital->getName(),
                     'referenceDate' => $referenceDate->format('Y-m-d'),
-                    // Noon avoids a different month after time zone conversion when the month name is rendered.
-                    'period' => $period['reportingMonthStart']->setTime(12, 0)->getTimestamp(),
+                    // The upload period, which the email asks for too (#2137): its first day, and its unit (month,
+                    // quarter or year, #2101). Noon avoids a different month after time zone conversion when the
+                    // month name is rendered.
+                    'period' => $period->uploadStart->setTime(12, 0)->getTimestamp(),
+                    'periodUnit' => $period->unit(),
                     'dispatchId' => $dispatch->getId(),
                     'attemptId' => $attemptId,
                 ],

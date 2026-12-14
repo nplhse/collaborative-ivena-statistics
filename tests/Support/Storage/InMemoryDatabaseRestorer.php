@@ -8,7 +8,9 @@ use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Application\Contract\DatabaseRestorerInterface;
 
 /**
- * Records what a restore does to the database; the "database" is the row count per table.
+ * Records what a restore does to the database; the "database" is the row count per table. Behaves like
+ * PostgresDatabaseRestorer (see DatabaseRestorerContract): stash() moves the rows aside under the name of the stash
+ * and leaves an empty database, rollback() brings them back, discard() drops them (#1897).
  */
 final class InMemoryDatabaseRestorer implements DatabaseRestorerInterface
 {
@@ -21,6 +23,9 @@ final class InMemoryDatabaseRestorer implements DatabaseRestorerInterface
     public bool $failRollback = false;
 
     public bool $failDiscard = false;
+
+    /** @var array<string, array<string, int>> rows per stash name, like the schemas moved aside */
+    public array $stashes = [];
 
     /**
      * @param array<string, int> $current  rows of the current database
@@ -57,8 +62,19 @@ final class InMemoryDatabaseRestorer implements DatabaseRestorerInterface
     public function stash(string $suffix): string
     {
         $this->calls[] = 'stash '.$suffix;
+        $stash = 'pre_restore_'.$suffix;
+        if (1 !== preg_match('/^[a-z0-9_]+$/', $stash)) {
+            throw new BackupFailed(\sprintf('"%s" is not a valid schema name.', $stash));
+        }
 
-        return 'pre_restore_'.$suffix;
+        if (\array_key_exists($stash, $this->stashes)) {
+            throw new BackupFailed(\sprintf('The schema %s already exists.', $stash));
+        }
+
+        $this->stashes[$stash] = $this->current;
+        $this->current = [];
+
+        return $stash;
     }
 
     #[\Override]
@@ -84,6 +100,13 @@ final class InMemoryDatabaseRestorer implements DatabaseRestorerInterface
         if ($this->failRollback) {
             throw new BackupFailed('rename failed.');
         }
+
+        if (!\array_key_exists($stash, $this->stashes)) {
+            throw new BackupFailed(\sprintf('The previous schema could not be moved back. schema "%s" does not exist', $stash));
+        }
+
+        $this->current = $this->stashes[$stash];
+        unset($this->stashes[$stash]);
     }
 
     #[\Override]
@@ -93,5 +116,11 @@ final class InMemoryDatabaseRestorer implements DatabaseRestorerInterface
         if ($this->failDiscard) {
             throw new BackupFailed('permission denied.');
         }
+
+        if (!\array_key_exists($stash, $this->stashes)) {
+            throw new BackupFailed(\sprintf('The previous schema could not be dropped. schema "%s" does not exist', $stash));
+        }
+
+        unset($this->stashes[$stash]);
     }
 }

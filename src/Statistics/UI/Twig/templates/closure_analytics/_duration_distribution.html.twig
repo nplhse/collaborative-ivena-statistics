@@ -1,4 +1,5 @@
-<div class="card mt-3" data-testid="stats-closure-duration-{{ kind }}">
+{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
+<div class="card mt-3" data-testid="stats-closure-duration-{{ kind }}"{{ chartDownload.attributes(title|trans({}, 'statistics')) }}>
     <div class="card-header">
         <div>
             <h3 class="card-title {{ truncated or allLabel ? 'mb-1' : 'mb-0' }}">{{ title|trans({}, 'statistics') }}</h3>
@@ -8,6 +9,7 @@
                 </p>
             {% endif %}
         </div>
+        <div class="card-actions">{{ chartDownload.button() }}</div>
     </div>
     <div class="card-body">
         {% if groups is empty %}

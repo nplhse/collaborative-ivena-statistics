@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Monitoring\Messenger;
 
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
@@ -29,6 +31,7 @@ final class MessengerMetricSubscriber
     public function __construct(
         private readonly MessengerMetricRecorder $recorder,
         private readonly ClockInterface $clock,
+        private readonly ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -44,12 +47,14 @@ final class MessengerMetricSubscriber
     {
         $envelope = $event->getEnvelope();
 
+        $elapsedMs = $this->elapsedMs();
         $this->recorder->recordHandled(
             $envelope->getMessage()::class,
             $event->getReceiverName(),
-            $this->elapsedMs(),
+            $elapsedMs,
             RedeliveryStamp::getRetryCountFromEnvelope($envelope) > 0,
         );
+        $this->sendMetrics($event->getReceiverName(), 'handled', $elapsedMs);
     }
 
     #[AsEventListener]
@@ -57,14 +62,25 @@ final class MessengerMetricSubscriber
     {
         $envelope = $event->getEnvelope();
 
+        $elapsedMs = $this->elapsedMs();
         $this->recorder->recordFailed(
             $envelope->getMessage()::class,
             $event->getReceiverName(),
-            $this->elapsedMs(),
+            $elapsedMs,
             RedeliveryStamp::getRetryCountFromEnvelope($envelope) + 1,
             $event->willRetry(),
             $this->errorClass($event->getThrowable()),
         );
+        $this->sendMetrics($event->getReceiverName(), $event->willRetry() ? 'retrying' : 'failed', $elapsedMs);
+    }
+
+    /**
+     * Transport and result only (#974); the message class stays in the database counters.
+     */
+    private function sendMetrics(string $transport, string $result, int $elapsedMs): void
+    {
+        $this->metrics?->count(MetricCatalog::MESSENGER_MESSAGES, ['transport' => $transport, 'result' => $result]);
+        $this->metrics?->distribution(MetricCatalog::MESSENGER_HANDLING_DURATION, $elapsedMs, ['transport' => $transport]);
     }
 
     private function elapsedMs(): int

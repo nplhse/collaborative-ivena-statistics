@@ -6,6 +6,7 @@ namespace App\Statistics\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
+use App\Statistics\Infrastructure\Query\Privacy\EntityHospitalIds;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Uid\Uuid;
@@ -22,7 +23,7 @@ final readonly class ProjectionDiagnosisQuery
     /**
      * @param list<int>|null $hospitalIds
      *
-     * @return list<array{label:string,count:int,indicationId:?int,publicId:?string}>
+     * @return list<array{label:string,count:int,indicationId:?int,publicId:?string,hospitalIds:list<int>}>
      */
     public function fetchTopDiagnosisAggregates(
         ?\DateTimeImmutable $from,
@@ -43,7 +44,7 @@ final readonly class ProjectionDiagnosisQuery
         /** @var list<array{indicationId:int|string|null,publicId:Uuid|string|null,label:string,cnt:numeric-string|int}> $rows */
         $rows = $qb->getQuery()->getArrayResult();
 
-        return array_map(
+        $ranked = array_map(
             static function (array $row): array {
                 $indicationId = $row['indicationId'] ?? null;
                 $publicId = $row['publicId'] ?? null;
@@ -61,6 +62,17 @@ final readonly class ProjectionDiagnosisQuery
                 ];
             },
             $rows,
+        );
+
+        $hospitalIdsByEntity = EntityHospitalIds::fetch(
+            $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId),
+            'indicationNormalizedId',
+            array_column($ranked, 'indicationId'),
+        );
+
+        return array_map(
+            static fn (array $row): array => $row + ['hospitalIds' => $hospitalIdsByEntity[(string) $row['indicationId']] ?? []],
+            $ranked,
         );
     }
 

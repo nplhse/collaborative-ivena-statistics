@@ -17,51 +17,44 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Comparing versions of a data extract request on its own page (#1635, ADR 045).
+ * Comparing versions of a data extract request on its own page and the versions tab (#1635, ADR 045). Which pair a
+ * reader compares and which fields they see is in VersionComparisonTest.
  */
 #[ResetDatabase]
 final class DataRequestCompareControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testParticipantsCompareTheFieldsTheyCanSee(): void
+    public function testParticipantsCompareOnlyTheFieldsTheyCanSee(): void
     {
         $client = self::createClient();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $request = $this->revisedRequest($applicant, submitRevision: true);
-
+        $request = $this->revisedRequest(UserFactory::new()->asParticipant()->create());
         $client->loginUser(UserFactory::new()->asParticipant()->create());
+
         $crawler = $client->request(Request::METHOD_GET, $this->url($request).'/compare');
 
         self::assertResponseIsSuccessful();
         self::assertSame(['variables'], $this->fields($crawler), 'the changed recipients stay hidden');
         self::assertCount(1, $crawler->filter('[data-field="variables"] [data-line="added"]'));
-
-        $client->loginUser($applicant);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request).'/compare');
-        self::assertSame(['variables', 'recipients'], $this->fields($crawler));
     }
 
-    public function testAVersionThatIsNotSubmittedOnlyTheApplicantCompares(): void
+    public function testOthersDoNotCompareTheVersionsOfSomeoneElsesDraft(): void
     {
         $client = self::createClient();
         $applicant = UserFactory::new()->asParticipant()->create();
-        $request = $this->revisedRequest($applicant, submitRevision: false);
+        $request = self::getContainer()->get(DataRequestService::class)->createDraft($applicant, $this->draft('Month', 'Team A'));
+        $client->loginUser(UserFactory::new()->asParticipant()->create());
 
-        $client->loginUser(UserFactory::new()->asBoardMember()->create());
         $client->request(Request::METHOD_GET, $this->url($request).'/compare');
-        self::assertSelectorExists('[data-testid="data-request-compare-single"]', 'the Board sees only the submitted version');
 
-        $client->loginUser($applicant);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request).'/compare?from=1&to=2');
-        self::assertSame(['variables', 'recipients'], $this->fields($crawler));
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testTheTimelineAndTheBasicsLinkToTheVersionsTab(): void
     {
         $client = self::createClient();
         $applicant = UserFactory::new()->asParticipant()->create();
-        $request = $this->revisedRequest($applicant, submitRevision: true);
+        $request = $this->revisedRequest($applicant);
 
         $client->loginUser($applicant);
         $crawler = $client->request(Request::METHOD_GET, $this->url($request));
@@ -73,18 +66,16 @@ final class DataRequestCompareControllerTest extends WebTestCase
     }
 
     /**
-     * A request returned by the formal check, with a second version that changes variables and recipients.
+     * A request returned by the formal check, with a second, submitted version that changes variables and recipients.
      */
-    private function revisedRequest(User $applicant, bool $submitRevision): DataRequest
+    private function revisedRequest(User $applicant): DataRequest
     {
         $service = self::getContainer()->get(DataRequestService::class);
         $request = $service->createDraft($applicant, $this->draft("Month\nPZC", 'Team A'));
         $service->submit($applicant, $request);
         self::getContainer()->get(DataRequestReviewService::class)->returnRequest(UserFactory::new()->asAdmin()->create(), $request, 'Please name the age groups.');
         $service->updateDraft($applicant, $request, $this->draft("Month\nPZC\nAge group", 'Team B'));
-        if ($submitRevision) {
-            $service->submit($applicant, $request);
-        }
+        $service->submit($applicant, $request);
 
         return $request;
     }

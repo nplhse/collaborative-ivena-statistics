@@ -21,7 +21,6 @@ use App\Import\Infrastructure\Query\DoctrineImportCoverageReader;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -32,8 +31,7 @@ final class DoctrineImportCoverageReaderTest extends KernelTestCase
 {
     use Factories;
 
-    #[Test]
-    public function countsAllocationsPerCreationDay(): void
+    public function testCountsAllocationsPerCreationDay(): void
     {
         self::bootKernel();
         $seed = $this->seed();
@@ -47,8 +45,7 @@ final class DoctrineImportCoverageReaderTest extends KernelTestCase
         self::assertCount(1, $coverage->gaps());
     }
 
-    #[Test]
-    public function countsClosureIntervalsActivePerDay(): void
+    public function testCountsClosureIntervalsActivePerDay(): void
     {
         self::bootKernel();
         $seed = $this->seed();
@@ -65,14 +62,24 @@ final class DoctrineImportCoverageReaderTest extends KernelTestCase
         );
     }
 
-    #[Test]
-    public function importsWithoutRowsHaveEmptyCoverage(): void
+    public function testImportWithoutAllocationsHasEmptyAllocationCoverage(): void
     {
         self::bootKernel();
         $seed = $this->seed();
 
-        self::assertTrue($this->reader()->allocationCoverage($seed['closureImportId'])->isEmpty());
-        self::assertTrue($this->reader()->closureCoverage($seed['allocationImportId'])->isEmpty());
+        $coverage = $this->reader()->allocationCoverage($seed['closureImportId']);
+
+        self::assertTrue($coverage->isEmpty());
+    }
+
+    public function testImportWithoutClosureIntervalsHasEmptyClosureCoverage(): void
+    {
+        self::bootKernel();
+        $seed = $this->seed();
+
+        $coverage = $this->reader()->closureCoverage($seed['allocationImportId']);
+
+        self::assertTrue($coverage->isEmpty());
     }
 
     private function reader(): DoctrineImportCoverageReader

@@ -8,9 +8,17 @@ namespace App\Statistics\ClosureAnalytics\Application\Volume;
  * Time ranges for which a hospital has imported data, as half-open wall-clock ranges.
  * Built from import export periods; a covered hour with zero allocations is a real zero,
  * an uncovered hour is missing data.
+ *
+ * Export periods are derived from the first and last row of an import, so quiet days at the edge of a monthly
+ * export look like missing data. A short gap at a month boundary between two imports counts as covered (#1019).
  */
 final readonly class ClosureCoverage
 {
+    /**
+     * Longest gap, in calendar days, that is bridged when it touches a month boundary.
+     */
+    public const int MONTH_EDGE_GAP_DAYS = 3;
+
     /**
      * @param list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}> $ranges sorted, disjoint, non-touching
      */
@@ -34,7 +42,7 @@ final readonly class ClosureCoverage
         $merged = [];
         foreach ($ranges as [$start, $end]) {
             $last = array_key_last($merged);
-            if (null === $last || $start > $merged[$last][1]) {
+            if (null === $last || ($start > $merged[$last][1] && !self::isMonthEdgeGap($merged[$last][1], $start))) {
                 $merged[] = [$start, $end];
                 continue;
             }
@@ -44,6 +52,20 @@ final readonly class ClosureCoverage
         }
 
         return new self(array_values($merged));
+    }
+
+    /**
+     * A gap between two imports that contains a month start and lasts at most MONTH_EDGE_GAP_DAYS calendar days.
+     * The open end after the last import is never a gap, so it stays uncovered.
+     */
+    private static function isMonthEdgeGap(\DateTimeImmutable $from, \DateTimeImmutable $to): bool
+    {
+        if ($to > $from->modify(sprintf('+%d days', self::MONTH_EDGE_GAP_DAYS))) {
+            return false;
+        }
+        $monthStart = $to->modify('first day of this month')->setTime(0, 0);
+
+        return $monthStart >= $from;
     }
 
     public function isEmpty(): bool

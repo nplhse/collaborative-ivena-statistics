@@ -109,9 +109,10 @@ final class ExplorerAssistantQueryFactory
 
     private function optionalAgeGroup(Request $request): ?string
     {
-        $ageGroup = $this->optionalString($request, 'age_group');
+        $key = $this->optionalString($request, 'age_group');
 
-        return null === $ageGroup ? null : StatisticsAgeGroupFilter::normalizeKey($ageGroup);
+        // An unknown age group sets no restriction, as in the filter drawer (#1724).
+        return null !== $key && StatisticsAgeGroupFilter::isKnown($key) ? $key : null;
     }
 
     private function optionalString(Request $request, string $key): ?string

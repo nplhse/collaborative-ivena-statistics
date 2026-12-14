@@ -26,18 +26,22 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * Deletion: the row goes with its visit (ON DELETE CASCADE from `encounter`: import deletion, reprocess,
  * key change "delete") and with its allocation (ON DELETE CASCADE from `allocation`: deletion or
- * reprocess of the allocation import). Effective links are one-to-one (partial unique indexes); one row
- * per pair.
+ * reprocess of the allocation import; a reprocess keeps the manual decisions first, MatchCarryOverItem).
+ * Effective links are one-to-one (partial unique indexes); one row per pair.
  *
  * Audited: manual decisions go through the entity under the review's audit intents
- * (`encounter.match.decided`, `encounter.match.swapped`); the matcher's rows are written without the ORM.
+ * (`encounter.match.decided`, `encounter.match.swapped`), and so do decisions carried over to the new allocations
+ * of a reprocessed import (`encounter.match.carried_over`, ADR 050); the matcher's rows are written without the ORM.
+ *
+ * The partial index conditions are written in the form PostgreSQL stores them (pg_get_expr), so the schema diff
+ * stays empty (#1398).
  */
 #[ORM\Entity]
 #[Audit\Audited]
 #[ORM\Table(name: 'encounter_match')]
 #[ORM\UniqueConstraint(name: 'uniq_encounter_match_pair', fields: ['allocation', 'encounter'])]
-#[ORM\UniqueConstraint(name: 'uniq_encounter_match_effective_allocation', fields: ['allocation'], options: ['where' => "(status IN ('auto_accepted', 'confirmed'))"])]
-#[ORM\UniqueConstraint(name: 'uniq_encounter_match_effective_encounter', fields: ['encounter'], options: ['where' => "(status IN ('auto_accepted', 'confirmed'))"])]
+#[ORM\UniqueConstraint(name: 'uniq_encounter_match_effective_allocation', fields: ['allocation'], options: ['where' => "((status)::text = ANY (ARRAY[('auto_accepted'::character varying)::text, ('confirmed'::character varying)::text]))"])]
+#[ORM\UniqueConstraint(name: 'uniq_encounter_match_effective_encounter', fields: ['encounter'], options: ['where' => "((status)::text = ANY (ARRAY[('auto_accepted'::character varying)::text, ('confirmed'::character varying)::text]))"])]
 #[ORM\Index(name: 'idx_encounter_match_encounter', fields: ['encounter'])]
 #[ORM\Index(name: 'idx_encounter_match_hospital_status', fields: ['hospital', 'status'])]
 class EncounterMatch
@@ -110,6 +114,14 @@ class EncounterMatch
     /** The pair would not have reached its automatic status without the bonus (ADR 030 amendment). */
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     private bool $plausibilityDecisive;
+
+    /**
+     * A proposal that was a confirmed link of a visit whose fingerprint changed on a reprocess (ADR 050): kept by
+     * matcher runs and reserving both sides until a person decides; `decided_by`/`decided_at` keep the earlier
+     * confirmation as provenance.
+     */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $previouslyConfirmed = false;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -187,8 +199,43 @@ class EncounterMatch
         }
 
         $this->status = $decision;
+        $this->previouslyConfirmed = false;
         $this->decidedBy = $decidedBy;
         $this->decidedAt = $decidedAt;
+    }
+
+    /**
+     * Writes a decision kept before a rerun of the allocation's import onto the new allocation (ADR 050), with the
+     * person and time of the original decision. The person may be gone (`decided_by` was set to null).
+     */
+    public function carryOverDecision(MatchStatus $decision, ?User $decidedBy, \DateTimeImmutable $decidedAt): void
+    {
+        if (!$decision->isManual()) {
+            throw new \InvalidArgumentException('Only "confirmed" and "rejected" are decisions.');
+        }
+
+        $this->status = $decision;
+        $this->decidedBy = $decidedBy;
+        $this->decidedAt = $decidedAt;
+    }
+
+    /**
+     * Turns a confirmed link into a proposal marked "previously confirmed" (ADR 050): the visit's time anchor changed,
+     * so the confirmation is offered again instead of staying effective. Who confirmed it and when stay as provenance.
+     */
+    public function reopenAsPreviouslyConfirmed(): void
+    {
+        if (MatchStatus::Confirmed !== $this->status) {
+            throw new \LogicException('Only a confirmed link is reopened.');
+        }
+
+        $this->status = MatchStatus::Proposed;
+        $this->previouslyConfirmed = true;
+    }
+
+    public function isPreviouslyConfirmed(): bool
+    {
+        return $this->previouslyConfirmed;
     }
 
     public function getId(): ?int

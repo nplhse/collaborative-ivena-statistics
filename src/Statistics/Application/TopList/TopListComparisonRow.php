@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\TopList;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
 
 final readonly class TopListComparisonRow
@@ -25,6 +26,8 @@ final readonly class TopListComparisonRow
         public ?int $entityId = null,
         public ?string $publicId = null,
         public ?StatisticWidgetNavigationTarget $labelTarget = null,
+        public ?CellSuppressionReason $suppressionA = null,
+        public ?CellSuppressionReason $suppressionB = null,
     ) {
     }
 
@@ -47,6 +50,8 @@ final readonly class TopListComparisonRow
             $this->entityId,
             $this->publicId,
             $labelTarget,
+            $this->suppressionA,
+            $this->suppressionB,
         );
     }
 }

@@ -11,7 +11,7 @@ Related: [usage-analytics.md](usage-analytics.md), [../../02-architecture/messen
 | Last 30 calendar days plus today (default) | Detailed rows in `analytics_request` |
 | Older completed days | Daily aggregate tables only |
 
-**Retention:** raw rows are deleted after `ANALYTICS_RAW_RETENTION_DAYS` (default 30), and only for
+**Retention:** raw rows are deleted after `app.analytics.raw_retention_days` (default 30), and only for
 days with a successful aggregation run. Daily aggregate tables are kept indefinitely; nothing deletes
 them, so long-term totals such as the [counted accesses](#counted-accesses-per-day) stay available.
 
@@ -27,7 +27,7 @@ A calendar **day** is always **Europe/Berlin** (`00:00` inclusive to next `00:00
 
 A day that already has a run marker but no raw rows left (raw data deleted by retention) is **not**
 rebuilt: its aggregates and marker stay unchanged, and the command reports it as "kept unchanged".
-Re-running `app:analytics:aggregate --date/--days` over older days is therefore safe and never
+Re-running `app:analytics:aggregate --from/--to/--days --apply` over older days is therefore safe and never
 replaces historical totals with zeros.
 
 Only **completed** days are aggregated by the scheduler (yesterday and catch-up). The current day is never rolled up automatically.
@@ -67,7 +67,7 @@ ending with that day (#1322). Distinct users cannot be added up from daily count
 from the raw rows when the day is aggregated:
 
 - A window is counted only when it starts on or after the retention cutoff (today minus
-  `ANALYTICS_RAW_RETENTION_DAYS`). Older raw days may be deleted already, and counting without them would
+  `app.analytics.raw_retention_days`). Older raw days may be deleted already, and counting without them would
   understate the users. With the default of 30 days, the nightly run of yesterday counts both windows;
   re-aggregating older days counts at most the WAU.
 - A window that cannot be counted is left as it is: a stored value is never replaced by an incomplete one, and
@@ -100,47 +100,35 @@ Failed aggregation never deletes the corresponding raw day, so those metrics sta
 
 1. Aggregates yesterday
 2. Catch-up: up to 30 older completed days that still have raw data and no marker
-3. Deletes raw rows for days with a success marker older than `ANALYTICS_RAW_RETENTION_DAYS`
+3. Deletes raw rows for days with a success marker older than `app.analytics.raw_retention_days`
 
 Requires a worker consuming `scheduler_default`. Locally: `make consume`.
 
 ## Manual command
 
 ```bash
-php bin/console app:analytics:aggregate
-php bin/console app:analytics:aggregate --date=2026-09-01
-php bin/console app:analytics:aggregate --days=30
-php bin/console app:analytics:aggregate --days=90 --no-cleanup
-php bin/console app:analytics:aggregate --cleanup-only --dry-run
+php bin/console app:analytics:aggregate                    # preview: days to aggregate and raw rows the cleanup would delete
+php bin/console app:analytics:aggregate --apply            # yesterday, then cleanup
+php bin/console app:analytics:aggregate --from=2026-09-01 --to=2026-09-01 --apply
+php bin/console app:analytics:aggregate --days=90 --no-cleanup --apply
+php bin/console app:analytics:aggregate --cleanup-only     # preview of the cleanup alone
 ```
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `--date` | — | Single date (`YYYY-MM-DD`, Europe/Berlin) |
-| `--days` | 1 | Range ending yesterday (1–366) when `--date` is omitted |
+| `--from` | — | First day (`YYYY-MM-DD`, Europe/Berlin); without `--to` the range runs through yesterday |
+| `--to` | — | Last day, inclusive; needs `--from` |
+| `--days` | 1 | Without `--from`: range ending yesterday (1–366) |
 | `--no-cleanup` | false | Skip raw deletion |
-| `--cleanup-only` | false | Only retention cleanup |
-| `--dry-run` | false | Preview cleanup without deleting |
+| `--cleanup-only` | false | Only retention cleanup (no `--from`, `--to` or `--days`) |
+| `--apply` | false | Write the aggregates and delete expired raw rows; without it both are only previewed |
 
-First deploy: run `app:analytics:aggregate --days=…` to backfill existing history, then let the scheduler catch up and purge.
-
-`app:analytics:classify-accesses` marks raw requests recorded before the counted-access flag existed ([usage-analytics.md](usage-analytics.md#rows-recorded-before-the-flag)). Run it soon after the deploy that adds the flag: raw rows older than the retention period are deleted and cannot be classified later.
-
-To count accesses for the days that still have raw rows, classify them and then aggregate those
-days again (already aggregated days are rebuilt from their raw rows; days whose raw rows are gone
-stay unchanged):
-
-```bash
-php bin/console app:analytics:classify-accesses --apply
-php bin/console app:analytics:aggregate --days=31 --no-cleanup
-```
-
-`--days` should cover the retention period plus one day. The counting then starts at the oldest day
-that still had raw rows.
+First deploy: run `app:analytics:aggregate --days=… --apply` to backfill existing history, then let the scheduler catch up and purge.
 
 ## Configuration
 
-`ANALYTICS_RAW_RETENTION_DAYS` (default `30`) in `.env`. Not required by `app:env:check`.
+`app.analytics.raw_retention_days` (default `30`) in `config/packages/app.yaml`, a project rule without an
+environment variable (formerly `ANALYTICS_RAW_RETENTION_DAYS`, #551).
 
 ## Message handler
 

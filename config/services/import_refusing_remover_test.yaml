@@ -1,0 +1,7 @@
+# Test-only data remover that refuses the deletion of the imports a test names (#2037). No remover in src/ refuses
+# today; this keeps the refusal branches of the callers (import page, administration, bulk deletion, deletion after an
+# encounter key change) covered. Every other import passes it unchanged.
+when@test:
+    services:
+        App\Tests\Support\Import\RefusingImportDataRemover:
+            autoconfigure: true

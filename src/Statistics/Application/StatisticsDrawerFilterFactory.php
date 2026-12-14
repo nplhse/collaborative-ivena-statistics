@@ -8,15 +8,27 @@ use App\Allocation\Application\Filter\OptionalRelationFilter;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
-use App\Statistics\UI\Http\Navigation\StatisticsQueryKeys;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 
 final class StatisticsDrawerFilterFactory
 {
-    public function fromRequest(Request $request): StatisticsDrawerFilter
+    /**
+     * @param list<string> $ignoredKeys drawer keys the page does not offer, e.g. the subject's own dimension on
+     *                                  Insights (#1041); a value in the URL is dropped silently
+     */
+    public function fromRequest(Request $request, array $ignoredKeys = []): StatisticsDrawerFilter
     {
-        return $this->fromQuery($request->query);
+        if ([] === $ignoredKeys) {
+            return $this->fromQuery($request->query);
+        }
+
+        $query = clone $request->query;
+        foreach ($ignoredKeys as $key) {
+            $query->remove($key);
+        }
+
+        return $this->fromQuery($query);
     }
 
     /**
@@ -45,9 +57,9 @@ final class StatisticsDrawerFilterFactory
 
     private function parseAgeGroup(string $value): ?string
     {
-        $ageGroup = $this->parseNonEmptyString($value);
+        $key = $this->parseNonEmptyString($value);
 
-        return null === $ageGroup ? null : StatisticsAgeGroupFilter::normalizeKey($ageGroup);
+        return null !== $key && StatisticsAgeGroupFilter::isKnown($key) ? $key : null;
     }
 
     private function parsePositiveInt(string $value): ?int

@@ -140,12 +140,16 @@ final class MtsCatalogFirstSeenImportTest extends KernelTestCase
 
         $tester = new CommandTester(new Application(self::$kernel)->find('app:encounter:mts-catalog:backfill-first-seen'));
         self::assertSame(0, $tester->execute([]));
+        self::assertStringContainsString('Dry run', $tester->getDisplay());
+        self::assertSame([], $this->firstSeen('encounter_mts_diagram'), 'the preview creates nothing');
+
+        self::assertSame(0, $tester->execute(['--apply' => true]));
         self::assertStringContainsString('2 provisional MTS catalog entries created', $tester->getDisplay());
         self::assertSame(['altes_diagramm'], array_column($this->firstSeen('encounter_mts_diagram'), 'code'));
         self::assertSame('2026-10-03 07:00:00', $this->firstSeen('encounter_mts_diagram')[0]['first_seen_at'], 'first seen = oldest stored encounter');
         self::assertSame(['alter_indikator'], array_column($this->firstSeen('encounter_mts_indicator'), 'code'));
 
-        self::assertSame(0, $tester->execute([]));
+        self::assertSame(0, $tester->execute(['--apply' => true]));
         self::assertStringContainsString('no entry was created', $tester->getDisplay());
         self::assertSame(41, $this->rows('encounter_mts_diagram'));
     }

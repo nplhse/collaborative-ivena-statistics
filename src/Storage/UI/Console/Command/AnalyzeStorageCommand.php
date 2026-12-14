@@ -21,12 +21,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Measures the storage now and prints the breakdown (ADR 017, "Scheduled measurement and console command").
- * A dry run by default; --persist stores the day's measurement like the scheduled job and, unless --no-notify,
+ * A dry run by default; --apply stores the day's measurement like the scheduled job and, unless --no-notify,
  * triggers storage alerts and the daily report. Exits with 1 when files or database could not be measured.
  */
 #[AsCommand(
     name: 'app:storage:analyze',
-    description: 'Measure storage usage now and show it by category and location (dry run unless --persist).',
+    description: 'Measure storage usage now and show it by category and location (dry run unless --apply).',
 )]
 final readonly class AnalyzeStorageCommand
 {
@@ -43,8 +43,8 @@ final readonly class AnalyzeStorageCommand
         #[Option(description: 'Output format: table or json')]
         string $format = 'table',
         #[Option(description: 'Store the measurement as today\'s row (replaces an earlier run of the same day)')]
-        bool $persist = false,
-        #[Option(description: 'With --persist: do not trigger storage alerts and the daily report')]
+        bool $apply = false,
+        #[Option(description: 'With --apply: do not trigger storage alerts and the daily report')]
         bool $noNotify = false,
     ): int {
         if (!\in_array($format, self::FORMATS, true)) {
@@ -53,13 +53,13 @@ final readonly class AnalyzeStorageCommand
             return Command::INVALID;
         }
 
-        if ($noNotify && !$persist) {
-            $io->error('--no-notify only applies together with --persist.');
+        if ($noNotify && !$apply) {
+            $io->error('--no-notify only applies together with --apply.');
 
             return Command::INVALID;
         }
 
-        if ($persist) {
+        if ($apply) {
             try {
                 $recorded = $this->recorder->record(announce: !$noNotify);
             } catch (StorageMeasurementInProgress) {
@@ -159,7 +159,7 @@ final readonly class AnalyzeStorageCommand
     private function storedNote(?array $stored): string
     {
         if (null === $stored) {
-            return 'Dry run: nothing was stored.';
+            return 'Dry run: nothing was stored. Re-run with --apply to store the measurement.';
         }
 
         return sprintf(

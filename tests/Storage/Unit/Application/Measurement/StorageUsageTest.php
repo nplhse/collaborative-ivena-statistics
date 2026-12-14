@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Storage\Unit\Application\Measurement;
 
 use App\Storage\Application\Measurement\StorageUsage;
+use App\Storage\Domain\Entity\StorageMeasurement;
 use App\Storage\Domain\Enum\CapacityLevel;
 use App\Storage\Domain\Enum\CapacitySource;
 use App\Tests\Support\Storage\StorageMeasurementBuilder;
@@ -47,16 +48,27 @@ final class StorageUsageTest extends TestCase
     {
         $usage = new StorageUsage(CapacitySource::Budget, 1200, 1000);
 
-        self::assertSame(120.0, $usage->usedPercent());
-        self::assertSame(0, $usage->remainingBytes());
-        self::assertSame(0.0, $usage->remainingPercent());
+        $remaining = [$usage->usedPercent(), $usage->remainingBytes(), $usage->remainingPercent()];
+
+        self::assertSame([120.0, 0, 0.0], $remaining);
     }
 
-    public function testThereIsNoUsageWithoutAReferenceOrAComparedValue(): void
+    /**
+     * @return iterable<string, array{StorageMeasurement}>
+     */
+    public static function measurementsWithoutUsage(): iterable
     {
-        self::assertNull(StorageUsage::fromMeasurement(StorageMeasurementBuilder::create(level: CapacityLevel::Unknown, source: CapacitySource::None, capacityBytes: null)));
-        self::assertNull(StorageUsage::fromMeasurement(StorageMeasurementBuilder::create(usedBytes: null, level: CapacityLevel::Unknown)));
-        self::assertNull(StorageUsage::fromMeasurement(StorageMeasurementBuilder::create(source: CapacitySource::Filesystem, capacityBytes: 5000, filesystemTotalBytes: 5000)));
+        yield 'no reference' => [StorageMeasurementBuilder::create(level: CapacityLevel::Unknown, source: CapacitySource::None, capacityBytes: null)];
+        yield 'no total' => [StorageMeasurementBuilder::create(usedBytes: null, level: CapacityLevel::Unknown)];
+        yield 'filesystem without free space' => [StorageMeasurementBuilder::create(source: CapacitySource::Filesystem, capacityBytes: 5000, filesystemTotalBytes: 5000)];
+    }
+
+    #[DataProvider('measurementsWithoutUsage')]
+    public function testThereIsNoUsageWithoutAReferenceOrAComparedValue(StorageMeasurement $measurement): void
+    {
+        $usage = StorageUsage::fromMeasurement($measurement);
+
+        self::assertNull($usage);
     }
 
     /**

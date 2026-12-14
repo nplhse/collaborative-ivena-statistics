@@ -13,7 +13,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:statistics:refresh-mviews',
-    description: 'Refresh statistics materialized views (all groups by default).',
+    description: 'Refresh statistics materialized views (all groups by default; preview unless --apply).',
 )]
 final readonly class RefreshMaterializedViewsCommand
 {
@@ -26,6 +26,8 @@ final readonly class RefreshMaterializedViewsCommand
         SymfonyStyle $io,
         #[Option(description: 'Refresh only overview materialized views (state/dispatch hospital counts and hospital dimensions)')]
         bool $overview = false,
+        #[Option(description: 'Refresh the views; without it the command only names the views it would refresh')]
+        bool $apply = false,
     ): int {
         $groups = $overview
             ? [StatisticsMaterializedViewGroups::OVERVIEW]
@@ -34,6 +36,12 @@ final readonly class RefreshMaterializedViewsCommand
         $label = [] === $groups
             ? 'all statistics materialized views'
             : sprintf('materialized views for group(s): %s', implode(', ', $groups));
+
+        if (!$apply) {
+            $io->note(sprintf('Dry run: would refresh %s. Nothing was refreshed. Re-run with --apply to refresh.', $label));
+
+            return Command::SUCCESS;
+        }
 
         $io->title(sprintf('Refreshing %s', $label));
 

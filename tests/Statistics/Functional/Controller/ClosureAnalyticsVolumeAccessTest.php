@@ -12,7 +12,6 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
-use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ClosureAnalyticsVolumeAccessTest extends WebTestCase
 {
     use Factories;
-    use InteractsWithAuthenticatedUser;
     use RebuildsClosureAnalysis;
 
     public function testVolumeStaysInsideTheAuthorizedHospital(): void
@@ -41,13 +39,13 @@ final class ClosureAnalyticsVolumeAccessTest extends WebTestCase
         $own['intervalId'] = $this->analysisIntervalId($own['hospitalId'], 'own-volume');
         $foreign['intervalId'] = $this->analysisIntervalId($foreign['hospitalId'], 'foreign-volume');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$own['hospitalId'].'&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$own['hospitalId'].'&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="stats-closure-volume-burden-placeholder"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-volume"]');
         $this->assertSelectorTextNotContains('body', 'Foreign Volume Hospital');
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/volume-burden?scope=hospital&hospital='.$own['hospitalId'].'&period=all_time');
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/volume-burden?scope=hospital&hospital='.$own['hospitalId'].'&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('turbo-frame#stats-closure-volume-burden [data-testid="stats-closure-kpi-deviation"]');
         $this->assertSelectorExists('turbo-frame#stats-closure-volume-burden [data-testid="stats-closure-kpi-share"]');
@@ -74,6 +72,12 @@ final class ClosureAnalyticsVolumeAccessTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/intervals/'.$this->analysisIntervalId($seed['hospitalId'], 'short-volume'));
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="stats-closure-volume-chart-card"] .card-title', 'Assignments per hour');
+        // #2356: the interval page has no analysis context, so the PNG export names the interval itself.
+        foreach (['stats-closure-volume-chart-card', 'stats-closure-volume-ratio-card'] as $id) {
+            $card = $client->getCrawler()->filter(\sprintf('[data-testid="%s"]', $id));
+            self::assertCount(1, $card->filter('[data-testid="chart-card-download"]'), $id);
+            self::assertMatchesRegularExpression('/ · \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $card->attr('data-chart-download-context-value'), $id);
+        }
         $this->assertSelectorTextContains('[data-testid="stats-closure-volume-ratio-card"] .card-header', '100 % means as many assignments as usual');
         $this->assertSelectorExists('[data-testid="stats-closure-volume-chart-help"]');
         $this->assertSelectorExists('[data-testid="stats-closure-volume-ratio-help"]');

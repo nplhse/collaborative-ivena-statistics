@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace App\Statistics\Benchmarking\UI\Http\Controller;
 
-use App\Allocation\Domain\Enum\HospitalPermission;
-use App\Statistics\Application\ComparisonScopeResolver;
 use App\Statistics\Application\DTO\StatisticsFilter;
-use App\Statistics\Application\StatisticsContextFactory;
-use App\Statistics\Benchmarking\Application\BenchmarkCriteriaFactory;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Benchmarking\Application\BenchmarkDefaultResolver;
-use App\Statistics\Benchmarking\Application\BenchmarkReportService;
+use App\Statistics\Benchmarking\Application\BenchmarkPageReportBuilder;
 use App\Statistics\Benchmarking\Application\BenchmarkSelectionQueryBuilder;
 use App\Statistics\Benchmarking\UI\Form\BenchmarkSelectionFormDataFactory;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsDataQualityReportFactory;
+use App\Statistics\UI\Http\Controller\StatisticsFilterDrawerViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPageViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
+use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use App\Statistics\UI\Http\Navigation\StatisticsQueryParamNormalizer;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,16 +25,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Translation\TranslatableMessage;
 
 final class BenchmarkingController extends AbstractController
 {
     public function __construct(
         private readonly BenchmarkDefaultResolver $benchmarkDefaultResolver,
-        private readonly BenchmarkReportService $benchmarkReportService,
-        private readonly BenchmarkCriteriaFactory $benchmarkCriteriaFactory,
-        private readonly ComparisonScopeResolver $comparisonScopeResolver,
-        private readonly StatisticsContextFactory $statisticsContextFactory,
+        private readonly BenchmarkPageReportBuilder $benchmarkPageReportBuilder,
         private readonly StatisticsPublicScopeRedirector $publicScopeRedirector,
         private readonly BenchmarkSelectionViewModelFactory $benchmarkSelectionViewModelFactory,
         private readonly BenchmarkChartPayloadFactory $benchmarkChartPayloadFactory,
@@ -44,6 +39,8 @@ final class BenchmarkingController extends AbstractController
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
         private readonly StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private readonly BenchmarkSelectionFormDataFactory $benchmarkSelectionFormDataFactory,
+        private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
+        private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
     ) {
     }
 
@@ -60,21 +57,13 @@ final class BenchmarkingController extends AbstractController
 
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_benchmarking', $publicRedirect['query']);
         }
 
-        $comparisonFilter = $this->comparisonScopeResolver->resolve($request, $user, $filter, HospitalPermission::Benchmarking);
-        $context = $this->statisticsContextFactory->create(
-            $user,
-            $filter,
-            comparisonFilter: $comparisonFilter,
-        );
-        $criteria = $this->benchmarkCriteriaFactory->create($context, $comparisonFilter);
-        $report = $this->benchmarkReportService->build($criteria);
+        $built = $this->benchmarkPageReportBuilder->build($request, $user, $filter);
+        $comparisonFilter = $built->comparisonFilter;
+        $report = $built->report;
+        $comparisonWithheld = $built->comparisonWithheld;
 
         $selection = $this->benchmarkSelectionViewModelFactory->create(
             $request,
@@ -103,11 +92,19 @@ final class BenchmarkingController extends AbstractController
         return $this->render('@Statistics/benchmarking/index.html.twig', [
             'dataQualityReport' => $dataQualityReport,
             'report' => $report,
+            'comparisonWithheld' => $comparisonWithheld,
             'chartPayload' => $this->benchmarkChartPayloadFactory->create($report),
             'selection' => $selection,
             'benchmarkSelectionFormData' => $this->benchmarkSelectionFormDataFactory->fromFilters($filter, $comparisonFilter),
             'benchmarkSelectionPreservedQuery' => $this->extractPreservedSelectionQuery($request),
             'indicationMixViewModel' => $this->benchmarkIndicationMixViewModelFactory->create($request, $report->indicationMix),
+            'statsShowFilterDrawer' => true,
+            'statsFilterDrawer' => $this->filterDrawerViewModelFactory->create($request),
+            'statsFilterDrawerResetUrl' => $this->navigationUrlBuilder->build(
+                $request,
+                'app_stats_benchmarking',
+                removeKeys: StatisticsQueryKeys::DRAWER_FILTERS,
+            ),
         ]);
     }
 

@@ -43,10 +43,7 @@ final readonly class StorageEmailCustomizer implements NotificationEmailCustomiz
 
         $content->htmlTemplate = self::TEMPLATE;
         $content->context = [
-            'title' => $content->context['title'] ?? $content->subject,
-            'message' => $content->context['message'] ?? '',
-            'actionUrl' => $content->context['actionUrl'] ?? null,
-            'inboxUrl' => $content->context['inboxUrl'] ?? null,
+            ...$content->context,
             'rows' => $rows,
         ];
     }

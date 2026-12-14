@@ -40,7 +40,7 @@ final readonly class FeedbackReceivedNotificationSubscriber
             return;
         }
 
-        $username = $feedback->getSubmittedBy()?->getUserIdentifier();
+        $submitterId = $feedback->getSubmittedBy()?->getId();
         $this->publisher->publish(new NotificationRequest(
             type: AdminFeedbackReceivedNotification::TYPE,
             recipientUserIds: $recipientIds,
@@ -48,8 +48,9 @@ final readonly class FeedbackReceivedNotificationSubscriber
             parameters: [
                 'feedbackId' => $event->feedbackId,
                 'category' => $feedback->getCategory()->value ?? 'other',
-                'sender' => null === $username ? 'guest' : 'user',
-                'username' => $username ?? '',
+                'sender' => null === $submitterId ? 'guest' : 'user',
+                // The submitter's name is read when the notification is shown (ADR 052, section 10).
+                ...(null === $submitterId ? ['username' => ''] : [NotificationRequest::SUBJECT_USER_ID => $submitterId]),
             ],
             action: new NotificationAction('app_admin_dashboard_feedback_detail', ['entityId' => $event->feedbackId]),
             metadata: ['reference' => \sprintf('feedback:%d', $event->feedbackId)],

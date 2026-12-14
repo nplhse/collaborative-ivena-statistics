@@ -42,7 +42,7 @@ final readonly class ClosedDepartmentChartPayloadFactory
     }
 
     /**
-     * @return array{labels: list<string>, counts: list<int>, shares: list<?float>}
+     * @return array{labels: list<string>, counts: list<int|null>, shares: list<?float>, suppressedLabels: list<string|null>}
      */
     private function timeSeriesPayload(ClosedDepartmentTimeSeries $series): array
     {
@@ -50,11 +50,13 @@ final readonly class ClosedDepartmentChartPayloadFactory
             'labels' => $series->labels,
             'counts' => $series->counts,
             'shares' => $series->shares,
+            // #1858: text of hidden points; their count and share are null.
+            'suppressedLabels' => $series->suppressedLabels,
         ];
     }
 
     /**
-     * @return array{rowLabels: list<string>, columnLabels: list<string>, matrix: list<list<int>>}
+     * @return array{rowLabels: list<string>, columnLabels: list<string>, matrix: list<list<int|null>>, suppressedLabels: list<list<string|null>>}
      */
     private function heatmapPayload(ClosedDepartmentHeatmapData $heatmap): array
     {
@@ -62,6 +64,7 @@ final readonly class ClosedDepartmentChartPayloadFactory
             'rowLabels' => $heatmap->rowLabels,
             'columnLabels' => $heatmap->columnLabels,
             'matrix' => $heatmap->matrix,
+            'suppressedLabels' => $heatmap->suppressedLabels,
         ];
     }
 

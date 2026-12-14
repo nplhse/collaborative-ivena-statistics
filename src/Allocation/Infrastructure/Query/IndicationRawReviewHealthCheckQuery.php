@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Infrastructure\Query;
 
+use App\Allocation\Domain\Enum\IndicationRawReviewHealthCheckSeverity;
 use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use Doctrine\DBAL\Connection;
 
@@ -181,7 +182,7 @@ WHERE COALESCE(r.normalized_id, r.target_id) IS NOT NULL
   AND a.indication_normalized_id IS NULL
 SQL),
                 IndicationRawReviewHealthCheckSeverity::Fail,
-                'app:allocation:backfill-indications',
+                'app:allocation:backfill-indications --apply',
             ),
             $this->result(
                 'alloc_secondary_missing_normalized',
@@ -194,7 +195,7 @@ WHERE COALESCE(r.normalized_id, r.target_id) IS NOT NULL
   AND a.secondary_indication_normalized_id IS NULL
 SQL),
                 IndicationRawReviewHealthCheckSeverity::Fail,
-                'app:allocation:backfill-indications',
+                'app:allocation:backfill-indications --apply',
             ),
             $this->result(
                 'alloc_primary_normalized_mismatch',
@@ -208,7 +209,7 @@ WHERE a.indication_normalized_id IS NOT NULL
   AND a.indication_normalized_id <> COALESCE(r.normalized_id, r.target_id)
 SQL),
                 IndicationRawReviewHealthCheckSeverity::Fail,
-                'app:allocation:backfill-indications',
+                'app:allocation:backfill-indications --apply',
             ),
             $this->result(
                 'projection_orphan_rows',
@@ -220,7 +221,7 @@ LEFT JOIN allocation a ON a.id = p.id
 WHERE a.id IS NULL
 SQL),
                 IndicationRawReviewHealthCheckSeverity::Warn,
-                'app:statistics:rebuild-projection',
+                'app:statistics:rebuild-projection --apply',
             ),
             $this->result(
                 'projection_primary_mismatch',

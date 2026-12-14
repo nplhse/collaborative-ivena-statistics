@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Engagement\Infrastructure\EventSubscriber;
 
 use App\Engagement\Application\MonthlyReminderNotificationType;
-use App\Engagement\Application\MonthlyReminderPeriodResolver;
+use App\Engagement\Application\ReminderPeriodResolver;
 use App\Engagement\Infrastructure\Audit\MonthlyReminderFailureAuditLogger;
 use App\Engagement\Infrastructure\Repository\MonthlyReminderDispatchRepository;
 use App\Notification\Application\Event\NotificationDeliveryFailed;
@@ -37,7 +37,7 @@ final readonly class MonthlyReminderDeliveryStatusSubscriber
         private MonthlyReminderDispatchRepository $dispatchRepository,
         private ClockInterface $clock,
         private MonthlyReminderFailureAuditLogger $failureAuditLogger,
-        private MonthlyReminderPeriodResolver $periodResolver,
+        private ReminderPeriodResolver $periodResolver,
     ) {
     }
 
@@ -79,7 +79,7 @@ final readonly class MonthlyReminderDeliveryStatusSubscriber
         $this->failureAuditLogger->log(
             $dispatch['dispatchId'],
             $dispatch['hospitalId'],
-            $this->periodResolver->reportingPeriodOfUploadPeriod($period),
+            $this->periodResolver->reportingKeyOfUploadKey($period),
             $event->reasonCode,
             $failureReason,
         );

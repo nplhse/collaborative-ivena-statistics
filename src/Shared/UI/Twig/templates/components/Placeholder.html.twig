@@ -1,0 +1,55 @@
+{# Withheld content (#1856): static grey shapes, no values, hidden from assistive technology. #}
+{% set shape = this.shapeName %}
+<div{{ attributes.defaults({class: 'withheld-placeholder', 'aria-hidden': 'true', 'data-placeholder-shape': shape}) }}>
+    {% if shape == 'kpi' %}
+        <div class="placeholder col-5 mt-2" style="height: 1.75rem;"></div>
+        <div class="placeholder placeholder-xs col-8 mt-2"></div>
+    {% elseif shape == 'chart' %}
+        {% set chart = this.chartName %}
+        <div class="{{ this.sizeClass }} position-relative" data-placeholder-chart="{{ chart }}">
+            {% if chart == 'bar' %}
+                <div class="d-flex align-items-end gap-2 h-100">
+                    {% for height in this.barHeights %}
+                        <div class="placeholder flex-fill rounded-top" style="height: {{ height }}%;"></div>
+                    {% endfor %}
+                </div>
+            {% elseif chart == 'line' %}
+                <svg class="w-100 h-100 text-secondary opacity-25" viewBox="0 0 100 40" preserveAspectRatio="none" focusable="false">
+                    <polyline points="0,30 10,26 20,28 30,20 40,22 50,15 60,18 70,12 80,16 90,10 100,13" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+                    <line x1="0" y1="39.5" x2="100" y2="39.5" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" />
+                </svg>
+            {% else %}
+                <div class="d-grid gap-1 h-100" style="grid-template-columns: repeat({{ this.columnCount }}, 1fr);">
+                    {% for i in 1..(this.rowCount * this.columnCount) %}
+                        <div class="placeholder w-100 h-100 rounded-1" style="opacity: {{ [0.15, 0.25, 0.35][i % 3] }};"></div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    {% elseif shape == 'table' %}
+        <div class="table-responsive">
+            <table class="table table-vcenter card-table mb-0">
+                <tbody>
+                    {% for row in 1..this.rowCount %}
+                        <tr>
+                            {% for column in 1..this.columnCount %}
+                                <td><span class="placeholder placeholder-xs {{ column == 1 ? 'col-9' : 'col-6' }}"></span></td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% elseif shape == 'list' %}
+        <div class="d-flex flex-column gap-3">
+            {% for row in 1..this.rowCount %}
+                <div class="d-flex align-items-center gap-2">
+                    <div class="placeholder placeholder-xs col-7"></div>
+                    <div class="placeholder placeholder-xs col-2 ms-auto"></div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="{{ this.sizeClass }} bg-secondary-lt rounded"></div>
+    {% endif %}
+</div>

@@ -6,9 +6,7 @@ namespace App\Analytics\Infrastructure\Repository;
 
 use App\Analytics\Domain\AnalyticsCalendar;
 use App\Analytics\Domain\Entity\AnalyticsRequest;
-use App\Analytics\Domain\Enum\FeatureArea;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -30,129 +28,6 @@ final class AnalyticsRequestRepository extends ServiceEntityRepository
         if ($flush) {
             $em->flush();
         }
-    }
-
-    public function countSince(\DateTimeImmutable $from): int
-    {
-        return (int) $this->createQueryBuilder('r')
-            ->select('COUNT(r.id)')
-            ->where('r.occurredAt >= :from')
-            ->setParameter('from', $from, Types::DATETIME_IMMUTABLE)
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
-    public function countToday(): int
-    {
-        return $this->countSince($this->startOfToday());
-    }
-
-    public function countLast7Days(): int
-    {
-        return $this->countSince($this->daysAgo(6));
-    }
-
-    public function countLast30Days(): int
-    {
-        return $this->countSince($this->daysAgo(29));
-    }
-
-    /**
-     * @return list<array{routeName: string, requestCount: int}>
-     */
-    public function topRoutesSince(\DateTimeImmutable $from, int $limit = 10): array
-    {
-        /** @var list<array{routeName: string|null, requestCount: int|string}> $rows */
-        $rows = $this->createQueryBuilder('r')
-            ->select('r.routeName AS routeName', 'COUNT(r.id) AS requestCount')
-            ->where('r.occurredAt >= :from')
-            ->andWhere('r.routeName IS NOT NULL')
-            ->setParameter('from', $from, Types::DATETIME_IMMUTABLE)
-            ->groupBy('r.routeName')
-            ->orderBy('requestCount', \SortDirection::Descending)
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getArrayResult();
-
-        $result = [];
-        foreach ($rows as $row) {
-            $result[] = [
-                'routeName' => $row['routeName'] ?? '',
-                'requestCount' => (int) $row['requestCount'],
-            ];
-        }
-
-        return $result;
-    }
-
-    /**
-     * @return list<array{featureArea: string, requestCount: int, sharePercent: float}>
-     */
-    public function featureAreaDistributionSince(\DateTimeImmutable $from): array
-    {
-        /** @var list<array{featureArea: FeatureArea|string, requestCount: int|string}> $rows */
-        $rows = $this->createQueryBuilder('r')
-            ->select('r.featureArea AS featureArea', 'COUNT(r.id) AS requestCount')
-            ->where('r.occurredAt >= :from')
-            ->setParameter('from', $from, Types::DATETIME_IMMUTABLE)
-            ->groupBy('r.featureArea')
-            ->orderBy('requestCount', \SortDirection::Descending)
-            ->getQuery()
-            ->getArrayResult();
-
-        $total = 0;
-        foreach ($rows as $row) {
-            $total += (int) $row['requestCount'];
-        }
-
-        $result = [];
-        foreach ($rows as $row) {
-            $area = $row['featureArea'];
-            $featureArea = $area instanceof FeatureArea ? $area->value : $area;
-            $count = (int) $row['requestCount'];
-            $sharePercent = 0.0;
-            if ($total > 0) {
-                $sharePercent = round(((float) $count / (float) $total) * 100.0, 1);
-            }
-            $result[] = [
-                'featureArea' => $featureArea,
-                'requestCount' => $count,
-                'sharePercent' => $sharePercent,
-            ];
-        }
-
-        return $result;
-    }
-
-    /**
-     * @return array{authenticated: int, anonymous: int}
-     */
-    public function authenticationSplitSince(\DateTimeImmutable $from): array
-    {
-        /** @var list<array{isAuthenticated: bool|int|string, requestCount: int|string}> $rows */
-        $rows = $this->createQueryBuilder('r')
-            ->select('r.isAuthenticated AS isAuthenticated', 'COUNT(r.id) AS requestCount')
-            ->where('r.occurredAt >= :from')
-            ->setParameter('from', $from, Types::DATETIME_IMMUTABLE)
-            ->groupBy('r.isAuthenticated')
-            ->getQuery()
-            ->getArrayResult();
-
-        $authenticated = 0;
-        $anonymous = 0;
-        foreach ($rows as $row) {
-            $count = (int) $row['requestCount'];
-            if ((bool) $row['isAuthenticated']) {
-                $authenticated = $count;
-            } else {
-                $anonymous = $count;
-            }
-        }
-
-        return [
-            'authenticated' => $authenticated,
-            'anonymous' => $anonymous,
-        ];
     }
 
     /**
@@ -187,12 +62,12 @@ final class AnalyticsRequestRepository extends ServiceEntityRepository
         ];
     }
 
-    public function startOfToday(): \DateTimeImmutable
+    private function startOfToday(): \DateTimeImmutable
     {
         return AnalyticsCalendar::startOfToday();
     }
 
-    public function daysAgo(int $days): \DateTimeImmutable
+    private function daysAgo(int $days): \DateTimeImmutable
     {
         return AnalyticsCalendar::daysAgo($days);
     }

@@ -8,16 +8,25 @@ use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Repository\IndicationRawRepository;
+use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The review page and its form actions (#1348). What each action changes is tested in IndicationRawReviewServiceTest,
+ * which other steps are shown in IndicationRawReviewActivitiesTest.
+ */
 #[ResetDatabase]
 final class ReviewIndicationRawControllerTest extends WebTestCase
 {
+    use AssertsNoMissingTranslations;
     use Factories;
 
     public function testParticipantCanViewButCannotPropose(): void
@@ -57,7 +66,6 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         $reloaded = $repo->find($raw->getId());
         self::assertNotNull($reloaded);
         self::assertSame(IndicationRawReviewStatus::NeedsReview, $reloaded->getReviewStatus());
-        self::assertNotNull($reloaded->getFirstMatchedBy());
     }
 
     public function testDecisionContinuesWithTheNextOpenItem(): void
@@ -105,7 +113,7 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
             'name' => 'Approve Raw',
             'target' => $normalized,
             'firstMatchedBy' => $proposer,
-            'firstMatchedAt' => new \DateTimeImmutable(),
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
             'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
         ]);
 
@@ -123,6 +131,54 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         $reloaded = $repo->find($raw->getId());
         self::assertNotNull($reloaded);
         self::assertSame(IndicationRawReviewStatus::Matched, $reloaded->getReviewStatus());
+    }
+
+    /**
+     * A second reviewer must not swap the proposed target by posting another id with any button (#1868).
+     */
+    #[DataProvider('tamperedTargetProvider')]
+    public function testAPostedTargetDoesNotReplaceTheProposal(string $button): void
+    {
+        $client = self::createClient();
+        $reviewerRoles = [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS];
+        $proposed = IndicationNormalizedFactory::createOne(['code' => 223, 'name' => 'Proposed Norm']);
+        $swapped = IndicationNormalizedFactory::createOne(['code' => 224, 'name' => 'Swapped Norm']);
+        $raw = IndicationRawFactory::createOne([
+            'code' => 223,
+            'name' => 'Swap Raw',
+            'target' => $proposed,
+            'firstMatchedBy' => UserFactory::createOne(['roles' => $reviewerRoles]),
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+        $client->loginUser(UserFactory::createOne(['roles' => $reviewerRoles]));
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
+        self::assertResponseIsSuccessful();
+        // The proposal is shown read-only (D1 of #1868).
+        self::assertSelectorExists('input[name="indication_raw_review[target_label]"][disabled]');
+        $form = $crawler->selectButton($button)->form();
+        $form['indication_raw_review[target]'] = (string) $swapped->getId();
+        $client->submit($form);
+
+        $reloaded = self::getContainer()->get(IndicationRawRepository::class)->find($raw->getId());
+        self::assertNotNull($reloaded);
+        self::assertSame(
+            [IndicationRawReviewStatus::NeedsReview, $proposed->getId(), $proposed->getId()],
+            [$reloaded->getReviewStatus(), $reloaded->getTarget()?->getId(), $reloaded->getNormalized()?->getId()],
+        );
+    }
+
+    /**
+     * @return array<string, array{button: string}>
+     */
+    public static function tamperedTargetProvider(): array
+    {
+        return [
+            'accept' => ['button' => 'indication_raw_review_approve'],
+            'save comment' => ['button' => 'indication_raw_review_saveComment'],
+            'propose (hidden button)' => ['button' => 'indication_raw_review_propose'],
+        ];
     }
 
     public function testAdminCanMatchAndApproveInOneStep(): void
@@ -147,102 +203,6 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         $reloaded = $repo->find($raw->getId());
         self::assertNotNull($reloaded);
         self::assertSame(IndicationRawReviewStatus::Matched, $reloaded->getReviewStatus());
-        self::assertSame($admin->getId(), $reloaded->getFirstMatchedBy()?->getId());
-        self::assertSame($admin->getId(), $reloaded->getReviewedBy()?->getId());
-    }
-
-    public function testNeedsReviewShowsAcceptButNotPropose(): void
-    {
-        $client = self::createClient();
-        $proposer = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
-        ]);
-        $reviewer = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
-        ]);
-        $normalized = IndicationNormalizedFactory::createOne(['code' => 444, 'name' => 'Review Norm']);
-        $raw = IndicationRawFactory::createOne([
-            'code' => 444,
-            'name' => 'Review Raw',
-            'target' => $normalized,
-            'firstMatchedBy' => $proposer,
-            'firstMatchedAt' => new \DateTimeImmutable(),
-            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
-        ]);
-
-        $client->loginUser($reviewer);
-        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Indication: Review Raw (444)', $crawler->filter('h2.page-title')->text());
-        self::assertStringContainsString($proposer->getUserIdentifier(), $crawler->filter('.card-body dl')->text());
-
-        $actions = $crawler->filter('#indication-review-actions');
-        self::assertCount(1, $actions->selectButton('Accept'));
-        self::assertCount(
-            0,
-            $actions->filterXPath('//button[contains(normalize-space(.), "Propose match")]')
-        );
-    }
-
-    public function testAdminNeedsReviewShowsApproveMatchNotAccept(): void
-    {
-        $client = self::createClient();
-        $proposer = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
-        ]);
-        $admin = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS, UserRole::ADMIN],
-        ]);
-        $normalized = IndicationNormalizedFactory::createOne(['code' => 446, 'name' => 'Admin Norm']);
-        $raw = IndicationRawFactory::createOne([
-            'code' => 446,
-            'name' => 'Admin Review Raw',
-            'target' => $normalized,
-            'firstMatchedBy' => $proposer,
-            'firstMatchedAt' => new \DateTimeImmutable(),
-            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
-        ]);
-
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
-        self::assertResponseIsSuccessful();
-
-        $actions = $crawler->filter('#indication-review-actions');
-        self::assertCount(1, $actions->selectButton('Approve match'));
-        self::assertCount(0, $actions->selectButton('Accept'));
-        self::assertCount(0, $actions->selectButton('Match and approve'));
-    }
-
-    public function testAdminCanApproveExistingProposalOnNeedsReview(): void
-    {
-        $client = self::createClient();
-        $proposer = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
-        ]);
-        $admin = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS, UserRole::ADMIN],
-        ]);
-        $normalized = IndicationNormalizedFactory::createOne(['code' => 447, 'name' => 'Admin Approve Norm']);
-        $raw = IndicationRawFactory::createOne([
-            'code' => 447,
-            'name' => 'Admin Approve Raw',
-            'target' => $normalized,
-            'firstMatchedBy' => $proposer,
-            'firstMatchedAt' => new \DateTimeImmutable(),
-            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
-        ]);
-
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
-        $form = $crawler->selectButton('Approve match')->form();
-        $client->submit($form);
-
-        /** @var IndicationRawRepository $repo */
-        $repo = self::getContainer()->get(IndicationRawRepository::class);
-        $reloaded = $repo->find($raw->getId());
-        self::assertNotNull($reloaded);
-        self::assertSame(IndicationRawReviewStatus::Matched, $reloaded->getReviewStatus());
-        self::assertSame($admin->getId(), $reloaded->getReviewedBy()?->getId());
     }
 
     public function testNotMatchableReviewRendersWithoutFormError(): void
@@ -279,7 +239,7 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
             'name' => 'Reject Raw',
             'target' => $normalized,
             'firstMatchedBy' => $proposer,
-            'firstMatchedAt' => new \DateTimeImmutable(),
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
             'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
         ]);
 
@@ -292,33 +252,73 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         $reloaded = $repo->find($raw->getId());
         self::assertNotNull($reloaded);
         self::assertSame(IndicationRawReviewStatus::Unreviewed, $reloaded->getReviewStatus());
-        self::assertNull($reloaded->getTarget());
     }
 
-    public function testReviewIgnoreAndNotMatchableCloseWithoutMatch(): void
+    /**
+     * @param list<string> $shown
+     * @param list<string> $hidden
+     */
+    #[DataProvider('proposalActionsProvider')]
+    public function testAProposalOffersTheActionsOfTheViewersRole(bool $admin, array $shown, array $hidden): void
+    {
+        $client = self::createClient();
+        $proposer = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS]]);
+        $viewerRoles = [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS];
+        $viewer = UserFactory::createOne(['roles' => $admin ? [...$viewerRoles, UserRole::ADMIN] : $viewerRoles]);
+        $raw = IndicationRawFactory::createOne([
+            'code' => 444,
+            'name' => 'Review Raw',
+            'target' => IndicationNormalizedFactory::createOne(['code' => 444, 'name' => 'Review Norm']),
+            'firstMatchedBy' => $proposer,
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+        $client->loginUser($viewer);
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Indication: Review Raw (444)', $crawler->filter('h2.page-title')->text());
+        // The right column lists the proposed target first, marked and selected (#1402).
+        $candidate = $crawler->filter('[data-test="indication-review-candidates"] [data-test="indication-review-candidate"]')->first();
+        self::assertStringContainsString('Review Norm (444)', $candidate->text());
+        self::assertStringContainsString('Proposed target', $candidate->text());
+        self::assertNotNull($candidate->filter('input')->attr('checked'));
+        $buttons = $crawler->filter('#indication-review-actions button')->each(static fn (Crawler $button): string => trim($button->text()));
+        self::assertSame([], array_values(array_diff($shown, $buttons)), 'shown');
+        // Ignore in grey, the rejecting decisions in red, approving in green on the right (#1402).
+        self::assertSame(
+            ['btn-outline-secondary', 'btn-outline-danger', 'btn-outline-danger', 'btn-success'],
+            $crawler->filter('#indication-review-actions button')->each(static fn (Crawler $button): string => (string) preg_replace('/^btn (\S+).*$/', '$1', (string) $button->attr('class'))),
+        );
+        self::assertSame([], array_values(array_intersect($hidden, $buttons)), 'hidden');
+    }
+
+    /**
+     * @return array<string, array{admin: bool, shown: list<string>, hidden: list<string>}>
+     */
+    public static function proposalActionsProvider(): array
+    {
+        return [
+            'reviewer' => ['admin' => false, 'shown' => ['Accept'], 'hidden' => ['Propose match']],
+            'admin' => ['admin' => true, 'shown' => ['Approve match'], 'hidden' => ['Accept', 'Match and approve']],
+        ];
+    }
+
+    public function testNotMatchableClosesTheItem(): void
     {
         $client = self::createClient();
         $reviewer = UserFactory::createOne([
             'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
         ]);
-        $ignoreRaw = IndicationRawFactory::createOne(['code' => 557, 'name' => 'Ignore Raw']);
-        $notMatchableRaw = IndicationRawFactory::createOne(['code' => 558, 'name' => 'NM Raw']);
+        $raw = IndicationRawFactory::createOne(['code' => 558, 'name' => 'NM Raw']);
         $client->loginUser($reviewer);
 
-        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $ignoreRaw->getPublicIdString()));
-        $client->submit($crawler->selectButton('Ignore')->form());
-
-        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $notMatchableRaw->getPublicIdString()));
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
         $client->submit($crawler->selectButton('Not matchable')->form());
 
-        /** @var IndicationRawRepository $repo */
-        $repo = self::getContainer()->get(IndicationRawRepository::class);
-        $reloadedIgnore = $repo->find($ignoreRaw->getId());
-        $reloadedNotMatchable = $repo->find($notMatchableRaw->getId());
-        self::assertNotNull($reloadedIgnore);
-        self::assertNotNull($reloadedNotMatchable);
-        self::assertSame(IndicationRawReviewStatus::Ignored, $reloadedIgnore->getReviewStatus());
-        self::assertSame(IndicationRawReviewStatus::NotMatchable, $reloadedNotMatchable->getReviewStatus());
+        $reloaded = self::getContainer()->get(IndicationRawRepository::class)->find($raw->getId());
+        self::assertSame(IndicationRawReviewStatus::NotMatchable, $reloaded?->getReviewStatus());
     }
 
     public function testReopenIgnoredRawReturnsToUnreviewed(): void
@@ -335,6 +335,9 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         $client->loginUser($reviewer);
 
         $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
+        // Reopening sits in the page header's "More" menu; "skip" sits left in the decision bar (#1402).
+        self::assertCount(1, $crawler->filter('#indication-review-actions [data-test="indication-review-skip"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="page-header-more-secondary"] button[name="indication_raw_review[reopen]"]'));
         $client->submit($crawler->selectButton('Reopen for review')->form());
 
         /** @var IndicationRawRepository $repo */
@@ -410,6 +413,64 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         );
     }
 
+    /**
+     * Two tabs: the item is decided in the first, then approved again in the second (#1983). The flash explains it in
+     * the reader's language instead of showing the internal English exception message.
+     */
+    public function testApprovingAnItemDecidedMeanwhileShowsATranslatedFlash(): void
+    {
+        $client = self::createClient();
+        $reviewerRoles = [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS];
+        $raw = IndicationRawFactory::createOne([
+            'code' => 565,
+            'name' => 'Decided Meanwhile Raw',
+            'target' => IndicationNormalizedFactory::createOne(['code' => 565, 'name' => 'Decided Norm']),
+            'firstMatchedBy' => UserFactory::createOne(['roles' => $reviewerRoles]),
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+        $client->loginUser(UserFactory::createOne(['roles' => $reviewerRoles]));
+        $client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'de');
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
+        $form = $crawler->selectButton('indication_raw_review_approve')->form();
+        $decided = self::getContainer()->get(IndicationRawRepository::class)->find($raw->getId());
+        self::assertNotNull($decided);
+        $decided->setReviewStatus(IndicationRawReviewStatus::Matched);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $client->submit($form);
+
+        self::assertResponseStatusCodeSame(302);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'Diese Indikation wartet nicht mehr auf Freigabe.');
+    }
+
+    /**
+     * The form renders buttons the viewer is not offered hidden; their labels are in the allocation domain, the field
+     * labels in messages (#2088). Nothing on the page may be missing in German.
+     */
+    public function testTheReviewPageHasNoMissingTranslationsInGerman(): void
+    {
+        $client = self::createClient();
+        $reviewerRoles = [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS];
+        $raw = IndicationRawFactory::createOne([
+            'code' => 566,
+            'name' => 'Translated Raw',
+            'target' => IndicationNormalizedFactory::createOne(['code' => 566, 'name' => 'Translated Norm']),
+            'firstMatchedBy' => UserFactory::createOne(['roles' => $reviewerRoles]),
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+        $client->loginUser(UserFactory::createOne(['roles' => $reviewerRoles]));
+        $client->enableProfiler();
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()), server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+
+        self::assertResponseIsSuccessful();
+        $this->assertNoMissingTranslations($client->getProfile());
+        self::assertSame('Match vorschlagen', trim($crawler->filter('.d-none button[name="indication_raw_review[propose]"]')->text()));
+    }
+
     public function testProposeWithoutTargetShowsFlashAndStaysOnPage(): void
     {
         $client = self::createClient();
@@ -425,31 +486,5 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(302);
         $client->followRedirect();
         self::assertSelectorTextContains('.alert-danger', 'Please select a normalized indication.');
-    }
-
-    public function testMatchedRawShowsApprovedActivityForDifferentViewer(): void
-    {
-        $client = self::createClient();
-        $reviewer = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
-        ]);
-        $viewer = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
-        ]);
-        $normalized = IndicationNormalizedFactory::createOne(['code' => 565, 'name' => 'Matched Norm']);
-        $raw = IndicationRawFactory::createOne([
-            'code' => 565,
-            'name' => 'Matched Raw',
-            'target' => $normalized,
-            'reviewStatus' => IndicationRawReviewStatus::Matched,
-            'reviewedBy' => $reviewer,
-            'reviewedAt' => new \DateTimeImmutable(),
-        ]);
-        $client->loginUser($viewer);
-
-        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
-
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString($reviewer->getUserIdentifier(), $crawler->filter('.card-body dl')->text());
     }
 }

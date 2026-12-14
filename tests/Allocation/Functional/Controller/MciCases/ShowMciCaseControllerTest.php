@@ -38,7 +38,9 @@ final class ShowMciCaseControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1.fw-bold', 'Mass casualty incident alpha');
         self::assertSelectorTextContains('#mci-case-mci-title', $mciCase->getMciId() ?? '');
-        self::assertSelectorTextContains('a.btn', 'Back to list');
+        // The breadcrumbs lead back to the list; detail pages have no separate back button (#954).
+        self::assertSelectorExists('.breadcrumb a[href="/explore/mci_case"]');
+        self::assertSelectorTextNotContains('.page-header', 'Back to list');
         $mciId = $mciCase->getMciId();
         self::assertNotNull($mciId);
         self::assertSelectorExists('#mci-case-mci-title a[href="/explore/mci_case?mciId='.rawurlencode($mciId).'"]');

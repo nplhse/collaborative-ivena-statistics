@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Speciality;
 
+use App\Admin\UI\Http\Controller\CatalogNamePrefill;
 use App\Allocation\Domain\Entity\Speciality;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -26,6 +27,18 @@ final class SpecialityCrudController extends AbstractCrudController
     public static function getEntityFqcn(): string
     {
         return Speciality::class;
+    }
+
+    #[\Override]
+    public function createEntity(string $entityFqcn): Speciality
+    {
+        $speciality = new Speciality();
+        $name = CatalogNamePrefill::fromRequest($this->getContext()?->getRequest());
+        if (null !== $name) {
+            $speciality->setName($name);
+        }
+
+        return $speciality;
     }
 
     #[\Override]

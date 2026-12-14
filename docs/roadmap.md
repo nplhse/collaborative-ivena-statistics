@@ -13,7 +13,8 @@ each release contained is listed in the [changelog](../CHANGELOG.md).
 | First beta | v0.1-beta | August 2026 | Done |
 | Foundation Complete | v0.2-beta | September – October 2026 | Done |
 | Feature Complete | v0.3-beta | November 2026 | Done |
-| Hardening Complete | v0.4-beta | January 2027 | In progress |
+| Hardening Complete | v0.4-beta | December 2026 | Done |
+| Platform Ready | v0.5-beta | February 2027 | Planned |
 | Release candidate | v1.0.0-rc.1 | February 2027 | Planned |
 | Stable release | v1.0.0 | March 2027 | Planned |
 | After 1.0 | – | from 2027 | Backlog |
@@ -75,15 +76,31 @@ release made with Gitflow (ADR 024) through a `release/*` branch:
   geography as master data, an audit log timeline, feedback quarantine, a page editor with
   drafts, two-factor authentication for administrators and a maintenance mode for upgrades.
 
+### Hardening Complete (v0.4-beta, December 2026)
+
+Technical readiness for the release candidate (814 closed issues), without new features beyond what hardening needed:
+
+- Consistent numbers: one comparison rule after all filters on every analysis surface, small cells hidden, the filter
+  drawer on every number, a submission rhythm per hospital and active hospitals judged by their upload cycle.
+- Import robustness: unsupported file layouts rejected before mapping, a format profile per file, an import quality
+  page, and closure files accepted with other spellings of the hospital name.
+- Privacy and security: removal of accounts and hospital data by pseudonymisation and retention, an account lock after
+  repeated wrong passwords, a content security policy without inline scripts, column privileges for data extracts and
+  a pre-release security review.
+- Operations: console commands that preview by default, Sentry for domain operations, browser errors and the
+  scheduler, an onboarding overview for administrators, mobile layouts and chart downloads.
+
 ## Looking ahead
 
-### Hardening Complete (v0.4-beta)
+### Platform Ready (v0.5-beta)
 
-No new features. IVENA becomes technically ready for the release candidate: no known critical
-issues affecting security, data integrity or core functionality remain. That means consistent
-numbers across all analysis surfaces, no plausible-looking statistics from incomplete data,
-an authorization and CSP review, regression tests for the critical workflows, user and
-operations documentation, and the Symfony 8.2 upgrade.
+No new features. IVENA 1.0 ships on a current, supported platform and with a short path
+to the next long-term support release of Symfony (8.4 LTS), so that later work goes into the
+product instead of catching up on upgrades. That means the Symfony 8.2 upgrade with selective
+adoption of its features, no open deprecations, CI on the current PHP and PostgreSQL versions,
+current admin and frontend packages, automated update checks and a documented platform support
+policy. The regression tests from v0.4-beta are the safety net for these upgrades; anything that
+changes user-visible behaviour moves to After 1.0.
 
 ### Release candidate (v1.0.0-rc.1)
 

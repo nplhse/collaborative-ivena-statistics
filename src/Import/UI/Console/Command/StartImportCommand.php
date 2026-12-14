@@ -33,7 +33,7 @@ final readonly class StartImportCommand
         SymfonyStyle $io,
         #[Argument(description: 'ID of the Import entity (required)', name: 'importId')]
         int $importId,
-        #[Option(description: 'Username of the user who started this run and is told about its outcome', name: 'notify-user')]
+        #[Option(description: 'ID of the user who started this run and is told about its outcome', name: 'notify-user')]
         ?string $notifyUser = null,
     ): int {
         try {

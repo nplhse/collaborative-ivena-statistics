@@ -42,7 +42,7 @@ final class MciCaseCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.mci_case.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.mci_case.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'import.name', 'hospital.name', 'mciTitle', 'mciId'])
-            ->setDefaultSort(['createdAt' => 'DESC']);
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

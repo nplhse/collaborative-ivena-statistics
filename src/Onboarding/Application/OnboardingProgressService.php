@@ -9,7 +9,6 @@ use App\Onboarding\Domain\Entity\UserOnboardingStep;
 use App\Onboarding\Domain\Enum\OnboardingStepKey;
 use App\Onboarding\Infrastructure\Repository\UserOnboardingStepRepository;
 use App\User\Domain\Entity\User;
-use App\User\Domain\Security\UserRole;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 final readonly class OnboardingProgressService
@@ -23,7 +22,7 @@ final readonly class OnboardingProgressService
 
     public function buildCardForUser(User $user): ?OnboardingCardView
     {
-        if (!\in_array(UserRole::PARTICIPANT, $user->getRoles(), true)) {
+        if (!$this->stepCatalog->isParticipant($user)) {
             return null;
         }
 
@@ -72,10 +71,6 @@ final readonly class OnboardingProgressService
         $persisted = $this->persistedCompletedMap($user);
         if (!$this->stepCatalog->isStepAvailableForUser($user, $stepKey, $persisted)) {
             throw new AccessDeniedHttpException('Onboarding step is not available for this user.');
-        }
-
-        if ($this->stepCatalog->isAutoCompletedForUser($user, $stepKey)) {
-            return;
         }
 
         if ($this->stepRepository->findForUserAndStep($user, $stepKey) instanceof UserOnboardingStep) {

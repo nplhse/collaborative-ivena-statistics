@@ -71,6 +71,8 @@
         </label>
     </div>
 
+    {# hideInfection: the page does not offer the infection field, e.g. Insights about one infection (#1041). #}
+    {% if not hideInfection|default(false) %}
     <div class="allocation-filter-checkbox-group">
         {% set selectedInfection = values.infection|default('') %}
         {% if selectedInfection == '' %}
@@ -103,4 +105,5 @@
             {% endif %}
         </select>
     </div>
+    {% endif %}
 </div>

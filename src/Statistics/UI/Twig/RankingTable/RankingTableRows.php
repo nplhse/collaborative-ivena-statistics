@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Twig\RankingTable;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
 use App\Statistics\Application\Insights\InsightValueRow;
 use App\Statistics\Application\TopList\TopListComparisonRow;
@@ -16,6 +19,7 @@ final readonly class RankingTableRows
     public function __construct(
         private StatisticsNavigationUrlBuilder $urlBuilder,
         private RequestStack $requestStack,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -38,7 +42,7 @@ final readonly class RankingTableRows
     #[\Twig\Attribute\AsTwigFunction(name: 'ranking_table_comparison_rows')]
     public function comparisonRows(array $rows, bool $showDiff, string $rowTestIdPrefix): array
     {
-        return self::fromComparisonSide($rows, $showDiff, $rowTestIdPrefix, $this->url(...));
+        return self::fromComparisonSide($rows, $showDiff, $rowTestIdPrefix, $this->locale(), $this->url(...), $this->cellSuppressionLabel->label(...));
     }
 
     /**
@@ -55,7 +59,7 @@ final readonly class RankingTableRows
             $mapped[] = new RankingTableRow(
                 rank: null === $row->rank ? '' : (string) $row->rank,
                 label: $row->label,
-                count: number_format($row->count, 0, ',', '.'),
+                count: LocaleNumberFormat::decimal($row->count, 0, $this->locale()),
                 share: $row->shareDisplay ?? '',
                 labelHref: $row->url,
                 labelContext: $row->contextLabel,
@@ -133,24 +137,38 @@ final readonly class RankingTableRows
 
     /**
      * @param list<TopListComparisonRow>                        $rows
+     * @param string                                            $locale           share in the reader's locale (#2003)
      * @param callable(StatisticWidgetNavigationTarget): string $url
+     * @param (callable(CellSuppressionReason): string)|null    $suppressionLabel text of a hidden cell (#1858)
      *
      * @return list<RankingTableRow>
      */
-    public static function fromComparisonSide(array $rows, bool $showDiff, string $rowTestIdPrefix, callable $url): array
-    {
+    public static function fromComparisonSide(
+        array $rows,
+        bool $showDiff,
+        string $rowTestIdPrefix,
+        string $locale,
+        callable $url,
+        ?callable $suppressionLabel = null,
+    ): array {
         $mapped = [];
         foreach ($rows as $row) {
             $rank = $showDiff ? $row->rankB : $row->rankA;
             $count = $showDiff ? $row->countB : $row->countA;
             $share = $showDiff ? $row->shareB : $row->shareA;
+            $suppression = $showDiff ? $row->suppressionB : $row->suppressionA;
             $labelTarget = $row->labelTarget;
+
+            $countDisplay = null === $count ? '—' : (string) $count;
+            if ($suppression instanceof CellSuppressionReason) {
+                $countDisplay = null !== $suppressionLabel ? $suppressionLabel($suppression) : '—';
+            }
 
             $mapped[] = new RankingTableRow(
                 rank: null === $rank ? '—' : (string) $rank,
                 label: $row->label,
-                count: null === $count ? '—' : (string) $count,
-                share: null === $share ? '—' : number_format($share, 1, ',', '.').'%',
+                count: $countDisplay,
+                share: null === $share ? '—' : LocaleNumberFormat::percent($share, 1, $locale),
                 labelHref: $labelTarget instanceof StatisticWidgetNavigationTarget ? $url($labelTarget) : null,
                 rankShift: $showDiff ? new RankingTableRankShift(entered: $row->onlyInB, rankDelta: $row->rankMovement) : null,
                 countDelta: $showDiff && !$row->onlyInB ? $row->deltaCount : null,
@@ -160,6 +178,11 @@ final readonly class RankingTableRows
         }
 
         return $mapped;
+    }
+
+    private function locale(): string
+    {
+        return $this->requestStack->getMainRequest()?->getLocale() ?? \Locale::getDefault();
     }
 
     private function url(StatisticWidgetNavigationTarget $target): string

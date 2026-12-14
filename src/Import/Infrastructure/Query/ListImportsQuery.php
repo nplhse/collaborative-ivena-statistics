@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\Infrastructure\Query;
 
 use App\Import\Application\Contracts\ImportTypeExtensionInterface;
+use App\Import\Application\Quality\RejectReasonFilter;
 use App\Import\Application\Service\ImportListAccess;
 use App\Import\Application\Service\ImportTypeExtensionRegistry;
 use App\Import\Domain\Entity\Import;
@@ -24,6 +25,7 @@ final readonly class ListImportsQuery
         private EntityManagerInterface $entityManager,
         private ImportListAccess $importListAccess,
         private ImportTypeExtensionRegistry $typeExtensions,
+        private ImportQualityQuery $importQualityQuery,
     ) {
     }
 
@@ -162,6 +164,18 @@ final readonly class ListImportsQuery
         if (null !== $query->batch) {
             $qb->andWhere(\sprintf('i.id IN (SELECT item.importId FROM %s item WHERE IDENTITY(item.run) = :batch)', ImportBatchRunItem::class))
                 ->setParameter('batch', $query->batch);
+        }
+
+        // Rejection reason (#2113): imports of any status with at least one rejected row of this reason (and value).
+        $rejectReason = $query->rejectReasonFilter();
+        if ($rejectReason instanceof RejectReasonFilter) {
+            $rejectImportIds = $this->importQualityQuery->importIdsWithRejectReason($rejectReason, $hospitalId);
+            if ([] === $rejectImportIds) {
+                $qb->andWhere('1 = 0');
+            } else {
+                $qb->andWhere('i.id IN (:rejectImportIds)')
+                    ->setParameter('rejectImportIds', $rejectImportIds);
+            }
         }
 
         if (null !== $query->search && '' !== trim($query->search)) {

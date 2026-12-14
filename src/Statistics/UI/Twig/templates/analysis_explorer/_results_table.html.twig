@@ -262,5 +262,9 @@
                 {% endif %}
             </table>
         </div>
+        {% if table and table.hasSuppressedCells %}
+            {# Small cells hidden from this viewer (#1859); the chart above shows them as gaps with the same texts. #}
+            {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'px-3 py-2 border-top'}) }}
+        {% endif %}
     </div>
 </div>

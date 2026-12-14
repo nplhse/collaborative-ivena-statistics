@@ -67,11 +67,12 @@ final class MatchReviewControllerTest extends WebTestCase
         $this->ed = $this->encounterImport($this->hospital, 'ED');
     }
 
-    public function testHospitalListOpensTheValidationInValidationMode(): void
+    public function testDataPoolListsTheReviewableHospitalsInBothModes(): void
     {
         $this->client->loginUser($this->reviewer);
-        $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation']);
-        self::assertResponseRedirects($this->hospitalUrl().'/validation', message: 'One reviewable hospital: the validation opens directly (#1128).');
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation']);
+        self::assertResponseIsSuccessful('One reviewable hospital also gets the table, no redirect (#1402).');
+        self::assertSame([$this->hospitalUrl().'/validation'], $this->poolLinks($crawler));
 
         $second = $this->hospital($this->user());
         $this->hospitalGrant($second, $this->reviewer);
@@ -81,16 +82,31 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#navbar-menu li.nav-item.active[data-testid="nav-tools"]');
         self::assertSelectorExists('.breadcrumb a[href="/tools"]');
+        self::assertSelectorExists('[data-test="encounter-validation-pool"]');
         self::assertEqualsCanonicalizing(
             [$this->hospitalUrl().'/validation', '/tools/encounter-review/'.$second->getId().'/validation'],
-            $crawler->filter('[data-test="encounter-review-hospitals"] a')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
+            $this->poolLinks($crawler),
         );
+        // Without samples: no sample, nothing judged, nothing open.
+        self::assertSame([['0', '–', '0'], ['0', '–', '0']], array_map(static fn (array $row): array => \array_slice($row, 1), $this->poolRows($crawler)));
+        self::assertStringEndsWith('No sample yet', $this->poolRows($crawler)[0][0]);
+        self::assertSelectorTextContains('[data-test="encounter-validation-pool-status"]', 'No sample yet');
+        // The related tools are the other encounter tools of the reviewer, not the validation itself.
+        $related = $crawler->filter('[data-test="encounter-review-pool-related"] [data-tool-key]')->each(static fn (Crawler $link): string => (string) $link->attr('data-tool-key'));
+        self::assertContains('encounter_review', $related);
+        self::assertContains('encounter_assignments', $related);
+        self::assertNotContains('encounter_validation', $related);
 
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
+        self::assertSelectorExists('[data-test="encounter-review-pool"]');
         self::assertEqualsCanonicalizing(
             [$this->hospitalUrl(), '/tools/encounter-review/'.$second->getId()],
-            $crawler->filter('[data-test="encounter-review-hospitals"] a')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
+            $this->poolLinks($crawler),
         );
+
+        // The search narrows the table to matching names and keeps the mode.
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation', 'search' => (string) $second->getName()]);
+        self::assertSame(['/tools/encounter-review/'.$second->getId().'/validation'], $this->poolLinks($crawler));
     }
 
     public function testReviewerSeesTheCountsWithDenominatorsAndTheLists(): void
@@ -105,9 +121,23 @@ final class MatchReviewControllerTest extends WebTestCase
         $this->visitAt($this->hospital, $this->ed, '18:00', mode: ArrivalMode::Self);
         $this->matchDay($this->hospital);
 
+        // The data pool counts the month of the latest visit (October 2026), the same numbers as the overview:
+        // of 3 allocations 1 is linked (automatically), 2 are open (1 with proposal, 1 without, no conflict);
+        // 2 of the 3 visits have no allocation (the proposal does not count as a link).
         $this->client->loginUser($this->reviewer);
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
-        self::assertResponseRedirects($this->hospitalUrl());
+        self::assertResponseIsSuccessful();
+        self::assertSame([[
+            $this->hospital->getName().' October 2026 · Latest visit 12.10.2026',
+            '1 of 3 33% 1 automatic · 0 confirmed',
+            '2 1 with proposal · 1 without',
+            '2',
+        ]], $this->poolRows($crawler));
+        // The status card adds up the same allocations: 1 automatic, 0 confirmed, 1 proposal, 1 without.
+        self::assertSame(['1', '0', '1', '1'], array_map(
+            static fn (string $key): string => trim($crawler->filter('[data-test="encounter-review-pool-status-'.$key.'"] .fw-medium')->text()),
+            ['automatic', 'confirmed', 'proposed', 'no_proposal'],
+        ));
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'/overview?from=2026-10-01&to=2026-10-31');
         self::assertResponseIsSuccessful();
@@ -149,6 +179,34 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="encounter-review-visits"] tbody', 'Self-presenter');
     }
 
+    /**
+     * Progress above the worklist (#1402). 10:00 → visit 10:05: automatic link (decided). 12:00 → visit 12:20 at
+     * age 71: a proposal (open). 14:00: no visit, no proposal (open). 1 of 3 decided; after the proposal is
+     * rejected, 12:00 has no link and no open proposal but a rejected pair: 2 of 3.
+     */
+    public function testTheWorklistShowsHowManyAllocationsAreDecided(): void
+    {
+        $this->allocationAt($this->hospital, $this->ivena, '10:00');
+        $proposed = $this->allocationAt($this->hospital, $this->ivena, '12:00');
+        $this->allocationAt($this->hospital, $this->ivena, '14:00');
+        $this->visitAt($this->hospital, $this->ed, '10:05');
+        $visit = $this->visitAt($this->hospital, $this->ed, '12:20', age: 71);
+        $this->matchDay($this->hospital);
+        $this->client->loginUser($this->reviewer);
+
+        $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'?from=2026-10-01&to=2026-10-31');
+        $progress = $crawler->filter('[data-test="encounter-review-progress"]');
+        self::assertSame(['1', '3'], [$progress->attr('data-done'), $progress->attr('data-total')]);
+        self::assertStringContainsString('1 of 3 allocations decided', $progress->text());
+        self::assertSame('33%', trim($progress->filter('[data-test="encounter-review-progress-share"]')->text()));
+
+        $this->decide($proposed, $visit, 'reject');
+        $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'?from=2026-10-01&to=2026-10-31');
+        $progress = $crawler->filter('[data-test="encounter-review-progress"]');
+        self::assertSame(['2', '3'], [$progress->attr('data-done'), $progress->attr('data-total')]);
+        self::assertSame('67%', trim($progress->filter('[data-test="encounter-review-progress-share"]')->text()));
+    }
+
     public function testAllocationPageExplainsEveryCandidate(): void
     {
         // Visit A at 10:05 (9 points) and visit B with only a first assessment contact at 10:30, age 72, by
@@ -169,10 +227,11 @@ final class MatchReviewControllerTest extends WebTestCase
         $candidates = $crawler->filter('[data-test="encounter-review-candidate"]');
         self::assertCount(2, $candidates);
         self::assertSame((string) $best, $candidates->eq(0)->attr('data-encounter'));
-        self::assertStringContainsString('0.91', $candidates->eq(0)->filter('[data-test="encounter-review-agreement"]')->text());
+        // Each candidate shows its agreement and points with the shared score (#1402).
+        self::assertStringStartsWith('0.91 · ', trim($candidates->eq(0)->filter('[data-test="encounter-review-score"]')->text()));
         // Both visits are in pass 1 (the second one at +30 minutes, age ±2), so the stored score is the same.
         self::assertStringContainsString('stored 0.91, pass 1', $candidates->eq(0)->filter('[data-test="encounter-review-agreement"]')->text());
-        self::assertStringContainsString('0.06', $candidates->eq(1)->filter('[data-test="encounter-review-agreement"]')->text());
+        self::assertStringStartsWith('0.06 · ', trim($candidates->eq(1)->filter('[data-test="encounter-review-score"]')->text()));
         self::assertSelectorExists('[data-test="encounter-review-substitute"]');
 
         // The linked visit is chosen; its comparison is shown, the other one's is hidden until chosen.
@@ -225,7 +284,11 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertSame($caseFile, $link->attr('href'));
         self::assertSame('_blank', $link->attr('target'));
         self::assertStringContainsString('View allocation', $link->text());
-        self::assertSame('encounter-review-leave-open', $link->nextAll()->attr('data-test'), 'left of "Leave open"');
+        // #2359: the case file is a related view and sits in the "More" menu; "Leave open" sits left in the
+        // decision bar (#1402).
+        self::assertCount(1, $crawler->filter('[data-testid="page-header-more-secondary"] [data-test="encounter-review-case-file"]'));
+        self::assertCount(1, $crawler->filter('[data-test="encounter-review-actions"] [data-test="encounter-review-leave-open"]'));
+        self::assertCount(0, $crawler->filter('.page-header__tools [data-test="encounter-review-leave-open"]'));
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->allocationUrl($lonely));
         self::assertResponseIsSuccessful();
@@ -388,6 +451,9 @@ final class MatchReviewControllerTest extends WebTestCase
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->allocationUrl($a));
         self::assertSelectorTextContains('[data-test="encounter-review-swap"]', 'One more link');
+        // The proposal is a shared info Alert without icon (#1402).
+        self::assertSame('alert alert-info', $crawler->filter('[data-test="encounter-review-swap-alert"]')->attr('class'));
+        self::assertCount(0, $crawler->filter('[data-test="encounter-review-swap-alert"] .alert-icon'));
         $form = $crawler->filter('[data-test="encounter-review-apply-swap"]')->form();
         self::assertSame(sprintf('%d:%d:%d:%d', $a->getId(), $w, $v, $b->getId()), $form['swap']->getValue());
         $this->client->submit($form);
@@ -514,8 +580,9 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
         $this->client->request(Request::METHOD_POST, $this->allocationUrl($allocation), ['match_review' => ['encounter' => $visit, 'reject' => '']]);
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
-        $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
-        self::assertSelectorExists('[data-test="encounter-review-no-hospitals"]');
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
+        self::assertSame([], $this->poolRows($crawler));
+        self::assertSelectorTextContains('[data-test="encounter-review-pool"] .empty-title', 'You may not review links for any hospital.');
 
         // A reviewer of another hospital: 403 there; this hospital's allocation under their own hospital: 404.
         $this->client->loginUser($this->reviewer);
@@ -626,5 +693,25 @@ final class MatchReviewControllerTest extends WebTestCase
         $cells = $crawler->filter('[data-test="'.$testId.'"] td');
 
         return [trim($cells->eq(1)->text()), explode(' ', trim($cells->eq(2)->text()))[0], trim($cells->eq(3)->text())];
+    }
+
+    /**
+     * Cell texts of the data pool table, row by row.
+     *
+     * @return list<list<string>>
+     */
+    private function poolRows(Crawler $crawler): array
+    {
+        return array_values($crawler->filter('[data-testid="encounter-pool-row"]')->each(
+            static fn (Crawler $row): array => array_values($row->filter('td .data-table-cell__value')->each(static fn (Crawler $cell): string => trim($cell->text()))),
+        ));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function poolLinks(Crawler $crawler): array
+    {
+        return array_values($crawler->filter('[data-testid="encounter-pool-row"] a')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
     }
 }

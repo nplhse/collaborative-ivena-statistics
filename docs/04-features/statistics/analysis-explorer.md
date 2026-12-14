@@ -28,7 +28,8 @@ Navigation label: `link.stats.analysis_explorer` in `translations/shared+intl-ic
 System demo views are stored in `saved_explorer_view` (`SavedExplorerView` entity). Seed or refresh them with:
 
 ```bash
-bin/console app:statistics:explorer-views:sync
+bin/console app:statistics:explorer-views:sync          # preview: counts views to create, update or skip
+bin/console app:statistics:explorer-views:sync --apply
 ```
 
 The seeder assigns `createdBy` to the admin user (`username: admin`).
@@ -48,7 +49,7 @@ Favorites are stored in `saved_explorer_view_favorite` as a per-user relation to
 
 ### Library sections
 
-The analysis library **Overview** lists every analysis the viewer may open: system views, their own saved views, and — for participants — public views from other users. The active tab uses a surface background and a primary underline. A narrow filter column, laid out like the activity timeline, narrows the active tab by data source, origin, dimension, chart, grain, and username. Data source, origin, dimension, chart, and grain are dropdowns. Active filters are summarized above the results. Category filters follow the subject (allocations or hospitals), including user views via their data source. Cards are listed in a single column, 10 per page, with the same previous, numbered, and next links as the blog. The same row shows the visible range on the left, for example 11–20 of 27, and centers the page links. Library cards use the shared Card component. The title is a primary-colored link that opens the explorer and sits with the favorite control in the card header; provenance, description, and badges sit in the body. Data source sits with the dimension, grain, and chart badges; the hospitals source is labeled Kliniken. Clicking any of those badges applies that filter and keeps the other active filters. **Favorites** and **My views** stay personal. Switching among Overview, Favorites, and My views clears the library filters and keeps the statistics scope and period. Save as lets the creator choose private or public, defaulting to private. Visibility of an existing view changes only in the edit dialog. The creator can delete the view, including a public one, from the edit dialog after a confirmation. The viewer's own private views appear in the overview beside public views from other participants. A private view shows a lock beside the title in the library and on the explorer page; hovering the lock explains that only its owner can see it. Public views have no visibility badge; the author line identifies who created them. Cards and the explorer page show provenance on one line (`admin · 33 minutes ago` or `From the system · 2 months ago`). The saved description sits under the explorer title and on the card.
+The analysis library **Overview** lists every analysis the viewer may open: system views, their own saved views, and — for participants — public views from other users. The active tab uses a surface background and a primary underline. A narrow filter column, laid out like the activity timeline, narrows the active tab by data source, origin, dimension, chart, grain, and username. Data source, origin, dimension, chart, and grain are dropdowns. Active filters are summarized above the results. Category filters follow the subject (allocations or hospitals), including user views via their data source. Cards are listed in a single column, 10 per page, with the same previous, numbered, and next links as the blog. The same row shows the visible range on the left, for example 11–20 of 27, and centers the page links. Library cards use the shared Card component. The title is a primary-colored link that opens the explorer and sits with the favorite control in the card header; provenance, description, and badges sit in the body. Data source sits with the dimension, grain, and chart badges; the hospitals source is labeled Krankenhäuser. Clicking any of those badges applies that filter and keeps the other active filters. **Favorites** and **My views** stay personal. Switching among Overview, Favorites, and My views clears the library filters and keeps the statistics scope and period. Save as lets the creator choose private or public, defaulting to private. Visibility of an existing view changes only in the edit dialog. The creator can delete the view, including a public one, from the edit dialog after a confirmation. The viewer's own private views appear in the overview beside public views from other participants. A private view shows a lock beside the title in the library and on the explorer page; hovering the lock explains that only its owner can see it. Public views have no visibility badge; the author line identifies who created them. Cards and the explorer page show provenance on one line (`admin · 33 minutes ago` or `From the system · 2 months ago`). The saved description sits under the explorer title and on the card.
 
 ### System view labels (i18n)
 
@@ -68,6 +69,12 @@ AnalysisExplorerController (saved view route)
 ```
 
 Invalid saved config falls back to the default analysis and shows `stats.analysis_explorer.saved_view.invalid_config`.
+
+Links from statistics pages into a saved view keep the page's scope and period (#1875): every
+`StatisticWidgetNavigationTarget` to `app_stats_analysis_explorer_view` gets `usePageScope=1` in
+`StatisticsNavigationUrlBuilder::buildFromTarget()` (overview cards, clinical features, portal tiles, ranking tables),
+as do the embedded age-group chart and the transport time report. The sidebar and the library open a saved view with
+its stored filter.
 
 ## Guided assistant
 
@@ -171,16 +178,16 @@ Under the chart title, the explorer shows a short human-readable summary of the 
 | UI | `_chart_card.html.twig` subtitle (`data-testid="stats-analysis-explorer-summary"`); chart card has no duplicate analysis title |
 | Filters | Up to 2 inline in the summary; more are abbreviated with a tooltip of the full list (no separate filter badges in the page header) |
 
-This is separate from saved-view metadata (`savedViewDescription` / `ExplorerDescriptionFactory`), which describes the view under the page title, on the library card, and in the edit dialog.
+This is separate from saved-view metadata (`savedViewDescription` / `ExplorerDescriptionFactory`), which describes the view under the page title, on the library card, and in the edit dialog. Its generated text names dimensions mid-sentence with `stats.analysis_explorer.dimension_inline.<key>` (lowercase in English, the same as the heading in German), not with the heading labels `stats.analysis_explorer.dimension.<key>` (#2154). A new dimension needs both labels in EN and DE; `ExplorerInlineDimensionLabelTranslationTest` checks the inline ones.
 
 ### Export (Alpha)
 
 | Format | Channel | Source | Classes |
 |---|---|---|---|
 | CSV (table) | Server `POST /statistics/analysis/explorer/export/table.csv` | `AnalysisRunResult` via `ExplorerResultsTableExportBuilder` → `TabularExportDocument` → `CsvTabularExporter` | Raw numeric cells, UTF-8 BOM, streamed |
-| PNG (chart) | Client Stimulus `generic-analysis-chart#exportPng` | Off-screen ApexCharts instance + `dataURI({ scale: 2 })` | Same chart spec as UI; adds `result.title` and Tabler font stack for export only |
+| PNG (chart) | Client Stimulus `generic-analysis-chart#exportPng` | `downloadChartPng()` from `assets/lib/chart-png-export.js` (off-screen ApexCharts instance + `dataURI({ scale: 2 })`), shared with the chart cards (#2356) | Same chart spec as UI; adds `result.title` and Tabler font stack for export only |
 
-CSV export re-runs the normalizer + runner pipeline (same guards as `rerunAnalysis()`). Config is submitted via POST with CSRF as `appliedConfigState`. Scope, period, filters, axes and metrics come from that state — the same source as the chart and data table. URL query parameters are not overlaid onto the export (URL scope/period overlay applies only when loading a saved view).
+CSV export re-runs the normalizer + runner pipeline and the comparison rule (see [Comparison rule](#comparison-rule-1859)). Config is submitted via POST with CSRF as `appliedConfigState`. Scope, period, filters, axes and metrics come from that state — the same source as the chart and data table. URL query parameters are not overlaid onto the export (URL scope/period overlay applies only when loading a saved view).
 
 ### Reference hospital comparison (#1346)
 
@@ -189,14 +196,42 @@ A viewer with `HospitalPermission::Benchmarking` can compare up to **5 reference
 | Item | Behaviour |
 |---|---|
 | Switch | An opt-in extra in the filter drawer, as the last filter group "My hospital(s) in comparison" (singular or plural by the number of candidates; expanded only while a comparison is set), with one short help text: the switch "Compare with the other hospitals in the scope" is off unless the view has references. Switching it on reveals the candidates as checkboxes (at most the number the scope allows; further ticks are dropped). Switching it off and applying removes the references and, for the case count, the share the comparison preselected, so the previous view comes back. The section is hidden when no reference is possible (single-hospital scope, too few hospitals, no Benchmarking grant in the scope, other data sources). |
-| Groups | One series per reference hospital (its name) plus "Other hospitals in scope" / "Andere Kliniken im Scope" (`GenericAnalysis` dimension `reference_group`: `CASE WHEN hospital_id IN (:reference_hospitals) THEN hospital_id::text ELSE 'others' END`, ids always bound). The groups are disjoint and add up to the population without comparison. |
-| Preconditions | Allocations source; no manual column axis (the comparison takes the series slot; the form clears and disables the column field); a scope other than a single hospital; 1–5 distinct references; Benchmarking on every reference (admins: any hospital); every reference inside the scope; hospitals in scope − references ≥ `ScopePrivacyPolicy::MIN_HOSPITALS` (3), for **every** scope kind including "all" and "my hospitals". |
-| Hospitals in scope | `ScopeHospitalIdsQuery`: the distinct hospitals with allocations in `allocation_stats_projection` under the analysis scope conditions, independent of the period. |
+| Groups | One series per reference hospital (its name) plus "Other hospitals in scope" / "Andere Krankenhäuser im Scope" (`GenericAnalysis` dimension `reference_group`: `CASE WHEN hospital_id IN (:reference_hospitals) THEN hospital_id::text ELSE 'others' END`, ids always bound). The groups are disjoint. For non-admins the viewer's other own hospitals (Statistics permission, not chosen as references) are left out of the comparison entirely (`excludedHospitalIds`, set by `ExplorerAnalysisQueryFactory`, #1859), so "other hospitals" holds foreign hospitals only; for administrators the groups add up to the population without comparison. |
+| Preconditions | Allocations source; no manual column axis (the comparison takes the series slot; the form clears and disables the column field); a scope other than a single hospital; 1–5 distinct references; Benchmarking on every reference (admins: any hospital); every reference inside the scope; hospitals in scope − references ≥ `ScopePrivacyPolicy::MIN_HOSPITALS` (3), for **every** scope kind including "all" and "my hospitals"; and after period and analysis filters "other hospitals" still holds ≥ `ScopePrivacyPolicy::MIN_HOSPITALS` hospitals with cases (#1859, via `ExplorerCasesPerHospitalQuery`). |
+| Hospitals in scope | `ScopeHospitalIdsQuery`: the distinct hospitals with allocations in `allocation_stats_projection` under the analysis scope conditions, independent of the period. It decides which references can be offered; the effective comparison also needs the contributing hospitals after period and filters (see Preconditions). |
 | Share within group | `percent_of_series` (count distributions only): count of the bucket in the group ÷ all counted cases of the group (after filters and the usual handling of missing values, before chart or export limits). A group without cases has no share ("–", empty CSV cell); an empty bucket in a group with cases is 0 %. "Other hospitals" is a case-weighted pool, not an average of hospital shares. Switching the comparison on preselects "show percent" if the metric is a count distribution; for averages and rates the display stays as it is. A later explicit choice is stored and kept. With the share on, the chart plots the shares. |
 | Effective view | `ExplorerReferenceComparisonPolicy::effective()` decides per viewer, in `AnalysisExecution` (live explorer), `SavedExplorerViewLoader` (saved and public views) and the CSV export. If the comparison is not available, the effective view has no references, no `percent_of_series` and no group labels (the rest is normalised again, so a grouped bar chart that only fits the comparison falls back), and shows the neutral notice `stats.analysis_explorer.reference_comparison.unavailable`. There is no partial comparison. The stored configuration is not changed by opening it. The page and the CSV only ever receive the effective configuration, so an unauthorised viewer of a public view, or an anonymous viewer of a system view (the only saved views anonymous viewers can open), never gets the reference ids or names. |
 | Table and CSV | Flat table with a "Group" column and the share within the group; no footer share (shares add up per group). The CSV uses the same group labels; never rows per other hospital. Without an effective comparison the group column is absent. |
-| Known limitation | The minimum counts hospitals of the scope, not hospitals that contribute cases after the analysis filters. After filtering, "Other hospitals in scope" can in effect contain a single contributing hospital. Minimum checks on contributing hospitals and stricter rules for small groups are #1347. |
 | Saving | Saving stores the configuration as it is in the explorer at that moment. If the comparison was not available when the view was opened (for example a grant was withdrawn), saving stores it without the comparison. |
+
+### Comparison rule (#1859)
+
+Every explorer result for a non-admin viewer passes `ComparisonPrivacyRule` (#1857, definitions in
+[statistics-filter-and-scope.md](statistics-filter-and-scope.md)): at least three contributing hospitals, at least two
+of them foreign, and the largest foreign hospital at most 85 % of the foreign cases. A result made only of the viewer's
+own hospitals is always shown. Administrators are exempt.
+
+| Item | Behaviour |
+|---|---|
+| Input | `ExplorerCasesPerHospitalQuery`: the result's population after scope, period, analysis filters, the axes' missing-value handling and the reference comparison, as cases per hospital. It maps a count-only copy of the query and runs `GenericAllocationAnalysisQuery::casesPerHospital()` (same `FROM`/`WHERE` as the result, grouped by bucket, series and hospital). The hospitals data source counts every hospital of the population once (`GenericHospitalAnalysisQuery::casesPerHospital()`). |
+| Where | `AnalysisExecution` (live explorer, saved and public views, embedded charts) and the CSV export, after the runner. An empty result is not checked. |
+| Withheld | The page shows the empty state `withheld` with the shared texts `stats.comparison_withheld.*` (one text for every reason) instead of chart and table. The CSV keeps the header of an empty result and has one row with `stats.comparison_withheld.export_notice`, like the top lists. |
+
+### Small cells (#1859)
+
+Within a shown result, `ExplorerCellSuppressor` applies the small-cell rule of #1858 (definitions in
+[statistics-filter-and-scope.md](statistics-filter-and-scope.md)) for non-admins, right after the comparison rule in
+`AnalysisExecution` and the CSV export. Administrators see every number.
+
+| Item | Behaviour |
+|---|---|
+| Cells | The bucket × series combinations of the result, plus the row, column and grand totals. Cases and hospitals per cell come from `ExplorerCasesPerHospitalQuery::cells()` (same population as the result). A cell is hidden with < 10 cases or < 3 contributing hospitals (< 2 foreign); a cell of own hospitals only is shown. Reference hospitals of a comparison count as own (the viewer holds Benchmarking on them). |
+| Complement | Without a column axis all buckets with the total form one partition. In a matrix every row and every column with its total, the row totals and the column totals are partitions; a partition with exactly one hidden cell, or whose hidden cells fail the rule together (cases added up, hospitals united, #2517), hides its smallest shown cell with foreign hospitals, repeated until nothing changes (`CellSuppression::partitions()`). Clinical resources and features (one case in several buckets) only hide single cells. |
+| Derived metrics | Every metric of a hidden cell is hidden: shares, means, medians, percentiles. A rate is also hidden on its own when its numerator (rate × cases ÷ 100) has < 10 cases. |
+| Hospitals data source | Cells count hospitals: a cell needs ≥ 3 hospitals, ≥ 2 foreign; the case minimum does not apply. Minimum and maximum (beds, allocations) are never shown to non-admins, also not in the footer. |
+| Box plots | Transport time per allocation: the cell rule on the box's count. Profiles of one value per hospital (beds, allocations per hospital, median transport time per hospital): the hospital rule, and minimum and maximum are left out, so the whiskers end at the quartiles and the table shows "—". |
+| Totals | Totals are computed before hiding and stay (the complement protects them); hidden totals show the text. |
+| Display | Table and CSV show "< 10", "< 3 hospitals" or "hidden" instead of the number (`AnalysisRunResult::suppressedLabel()`), the table explains the texts below. Charts show a gap with the text in the tooltip: `suppressedLabels` per chart for one series, per series for several, per cell for the heatmap; hidden box plots are left out. |
 
 ### Chart row limit
 
@@ -311,6 +346,8 @@ Analysis filters narrow the allocation set **before** row/column grouping. They 
 
 **Combined filters:** Multiple filters are combined with AND logic. Selecting both specific indications and an indication group restricts to the intersection.
 
+**Filter state is not URL input (#2047):** Analysis filters never come from URL query parameters, so the rule of [invalid filter values (#1796)](statistics-filter-and-scope.md#invalid-filter-values-1796) does not apply to them. An unknown filter dimension or operator makes `ExplorerAnalysisFilterMapper::fromStateArray()` throw `InvalidExplorerConfigException`, and each way into it handles that: a saved view falls back to the default analysis with the invalid-configuration notice (`SavedExplorerViewLoader`); the Live Component state `appliedConfigState` is a non-writable `#[LiveProp]` protected by the Live Component checksum; the CSV export answers 422 without naming the value (`AnalysisExplorerExportController`).
+
 **Reference data cache:** Entity-backed dropdown choices (department, speciality, assignment, indication, indication group) are loaded through [`ExploreFilterOptionsProvider`](../allocation/explore-filter-reference-cache.md) (`cache.allocation.reference_data`, TTL 1 hour). After cache warmup, opening or refreshing the edit drawer does not re-query those tables. Manual invalidation: `bin/console cache:pool:clear cache.allocation.reference_data`.
 
 **Scope/period choice loading:** Scope detail options (state, dispatch area, hospital under `my_hospitals`, cohorts) come from [`StatisticsFilterFormChoiceProvider`](../../../src/Statistics/UI/Application/StatisticsFilterFormChoiceProvider.php). State and dispatch-area names are batch-loaded (`findNamesByIds`); eligible rows, cohort choices, and hospital summaries are memoized for the request so LiveComponent `refreshEditForm` rebuilds do not repeat those lookups. User-specific hospital lists stay uncached across requests (permission-sensitive). See Issue [#409](https://github.com/nplhse/collaborative-ivena-statistics/issues/409).
@@ -357,7 +394,7 @@ Six original views (`allocations-over-time`, `gender-over-time`, …) plus eight
 
 No changes to `AllocationsCountQuery` SQL are required when the dimension is in `DimensionRegistry` — the GA bridge handles aggregation and labeling.
 
-Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, capability clamping, and period-based time-grain clamp via `TimeSeriesGrainResolver`). A month period refines `month`/`quarter`/`year` to `day`; a quarter/year period refines coarser grains to `month`. `all_time` + explicit `year` is left unchanged. Monthly time axes omit the in-progress calendar month; daily axes include today only. Zero-fill for `day`/`month` row axes uses `TimeSeriesAxisFiller`.
+Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, capability clamping, and period-based time-grain clamp via `TimeSeriesGrainResolver`). A month period refines `month`/`quarter`/`year` to `day`; a quarter/year period refines coarser grains to `month`. `all` + explicit `year` is left unchanged. Monthly time axes omit the in-progress calendar month; daily axes include today only. Zero-fill for `day`/`month` row axes uses `TimeSeriesAxisFiller`.
 
 ## How to add another data source later
 
@@ -393,7 +430,7 @@ Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, ca
 |---|---|
 | Unit | `tests/Statistics/Unit/AnalysisExplorer/` |
 | Integration | `tests/Statistics/Integration/AnalysisExplorer/` |
-| Functional | `tests/Statistics/Functional/Controller/AnalysisExplorerControllerTest.php`, `AnalysisExplorerLibraryControllerTest.php` |
+| Functional | `tests/Statistics/Functional/Controller/AnalysisExplorerControllerTest.php`, `AnalysisExplorerLibraryControllerTest.php`; the `AnalysisExplorerShell` Live Component in `tests/Statistics/Functional/LiveComponent/AnalysisExplorer/` |
 
 ## Related documentation
 

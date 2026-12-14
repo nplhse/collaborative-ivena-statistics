@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Storage\Unit\Application\View;
 
 use App\Storage\Application\DTO\StorageBarSegment;
+use App\Storage\Application\StorageSettings;
 use App\Storage\Application\View\StorageSummaryBuilder;
 use App\Storage\Domain\Enum\CapacityLevel;
 use App\Storage\Domain\Enum\CapacitySource;
@@ -13,6 +14,7 @@ use App\Storage\Domain\Enum\MeasurementMode;
 use App\Storage\Domain\Enum\StorageCategory;
 use App\Storage\Domain\Enum\StorageLocation;
 use App\Storage\Domain\ValueObject\StorageMeasurementItem;
+use App\Tests\Support\Storage\StorageMeasurementBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -21,11 +23,11 @@ final class StorageSummaryBuilderTest extends TestCase
 {
     public function testSummarisesABudgetMeasurement(): void
     {
-        $measurement = StorageViewFixtures::measurement(items: [
+        $measurement = StorageMeasurementBuilder::forView(items: [
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 200),
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Imports, 'var_imports', 300),
             new StorageMeasurementItem(StorageLocation::CurrentRelease, StorageCategory::Application, 'vendor', 100),
-        ], level: CapacityLevel::Normal);
+        ], usedBytes: 600, level: CapacityLevel::Normal);
 
         $summary = $this->builder('2026-10-25 12:00')->build($measurement);
 
@@ -53,22 +55,36 @@ final class StorageSummaryBuilderTest extends TestCase
         self::assertSame(60.0, $summary->barUsedPercent());
     }
 
-    public function testMarksAMeasurementOlderThanTheMaximumAgeAsStale(): void
+    /**
+     * The measurement is from 2026-10-25 03:30 and may be 36 hours old.
+     *
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function ages(): iterable
     {
-        $measurement = StorageViewFixtures::measurement();
+        yield 'exactly at the maximum age' => ['2026-10-26 15:30', false];
+        yield 'one minute older' => ['2026-10-26 15:31', true];
+    }
 
-        self::assertFalse($this->builder('2026-10-26 15:30')->build($measurement)->stale);
-        self::assertTrue($this->builder('2026-10-26 15:31')->build($measurement)->stale);
+    #[DataProvider('ages')]
+    public function testMarksAMeasurementOlderThanTheMaximumAgeAsStale(string $now, bool $stale): void
+    {
+        $measurement = StorageMeasurementBuilder::forView();
+
+        $summary = $this->builder($now)->build($measurement);
+
+        self::assertSame($stale, $summary->stale);
     }
 
     public function testComparesTheFilesystemReferenceWithTheFilesystemUsage(): void
     {
-        $measurement = StorageViewFixtures::measurement(
+        $measurement = StorageMeasurementBuilder::forView(
             items: [new StorageMeasurementItem(StorageLocation::Project, StorageCategory::Application, 'source', 1000)],
+            usedBytes: 1000,
             source: CapacitySource::Filesystem,
-            capacity: 10_000,
-            filesystemTotal: 10_000,
-            filesystemFree: 2_000,
+            capacityBytes: 10_000,
+            filesystemTotalBytes: 10_000,
+            filesystemFreeBytes: 2_000,
             level: CapacityLevel::Notice,
         );
 
@@ -78,7 +94,7 @@ final class StorageSummaryBuilderTest extends TestCase
         self::assertSame(8000, $summary->comparedUsedBytes);
         self::assertSame(2000, $summary->remainingBytes);
         self::assertSame(80.0, $summary->usedPercent);
-        self::assertSame('warning', $summary->levelTextStyle());
+        self::assertSame('info-emphasis', $summary->levelTextStyle());
 
         $outside = $summary->segments[6];
         self::assertSame(StorageBarSegment::OUTSIDE_APPLICATION, $outside->key);
@@ -89,11 +105,12 @@ final class StorageSummaryBuilderTest extends TestCase
 
     public function testScalesTheBarToTheUsageWhenTheCapacityIsExceeded(): void
     {
-        $measurement = StorageViewFixtures::measurement(
+        $measurement = StorageMeasurementBuilder::forView(
             items: [
                 new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 1500),
                 new StorageMeasurementItem(StorageLocation::Project, StorageCategory::Temporary, 'var_cache', 500),
             ],
+            usedBytes: 2000,
             level: CapacityLevel::Exceeded,
         );
 
@@ -110,11 +127,11 @@ final class StorageSummaryBuilderTest extends TestCase
 
     public function testWithoutReferenceOrUsageThereIsNoRemainingCapacity(): void
     {
-        $measurement = StorageViewFixtures::measurement(
+        $measurement = StorageMeasurementBuilder::forView(
             items: [new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', null, MeasurementItemStatus::Failed)],
-            used: null,
+            usedBytes: null,
             source: CapacitySource::None,
-            budget: null,
+            budgetBytes: null,
             level: CapacityLevel::Unknown,
         );
 
@@ -132,7 +149,7 @@ final class StorageSummaryBuilderTest extends TestCase
 
     public function testFilesystemReferenceWithoutFilesystemValuesHasNoComparedUsage(): void
     {
-        $measurement = StorageViewFixtures::measurement(source: CapacitySource::Filesystem, capacity: 10_000, filesystemTotal: null, filesystemFree: null);
+        $measurement = StorageMeasurementBuilder::forView(source: CapacitySource::Filesystem, capacityBytes: 10_000, filesystemTotalBytes: null, filesystemFreeBytes: null);
 
         $summary = $this->builder()->build($measurement);
 
@@ -147,7 +164,7 @@ final class StorageSummaryBuilderTest extends TestCase
     public static function levelStyles(): iterable
     {
         yield 'normal' => [CapacityLevel::Normal, 'success'];
-        yield 'notice' => [CapacityLevel::Notice, 'warning'];
+        yield 'notice' => [CapacityLevel::Notice, 'info-emphasis'];
         yield 'warning' => [CapacityLevel::Warning, 'warning'];
         yield 'critical' => [CapacityLevel::Critical, 'danger'];
         yield 'exceeded' => [CapacityLevel::Exceeded, 'danger'];
@@ -156,7 +173,7 @@ final class StorageSummaryBuilderTest extends TestCase
     #[DataProvider('levelStyles')]
     public function testMapsEveryLevelToAStyle(CapacityLevel $level, string $style): void
     {
-        $summary = $this->builder()->build(StorageViewFixtures::measurement(used: 950, level: $level));
+        $summary = $this->builder()->build(StorageMeasurementBuilder::forView(usedBytes: 950, level: $level));
 
         self::assertSame($style, $summary->levelTextStyle());
     }
@@ -164,7 +181,7 @@ final class StorageSummaryBuilderTest extends TestCase
     private function builder(string $now = '2026-10-25 12:00'): StorageSummaryBuilder
     {
         return new StorageSummaryBuilder(
-            StorageViewFixtures::settings(),
+            new StorageSettings(80, 90, 99, 1000, 'budget', 36),
             new MockClock(new \DateTimeImmutable($now, new \DateTimeZone('Europe/Berlin'))),
         );
     }

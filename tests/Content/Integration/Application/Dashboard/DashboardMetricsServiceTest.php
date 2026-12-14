@@ -16,20 +16,46 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Content\Application\Dashboard\DashboardMetricsService;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Statistics\Infrastructure\Query\PlatformAllocationCounts;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
+use function Zenstruck\Foundry\Persistence\flush_after;
+
 final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
     use RefreshesStatisticsFunctionalDataTrait;
+
+    /** Now (2026-05-15 10:00 in Berlin) − 30 days, already a full hour. */
+    private const string WINDOW_START = '2026-04-15 10:00:00 Europe/Berlin';
+
+    /** The window start one hour later, after the clock moves to 11:00. */
+    private const string NEXT_WINDOW_START = '2026-04-15 11:00:00 Europe/Berlin';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime('2026-05-15 10:00:00 Europe/Berlin');
+        $this->deleteCachedCounts();
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->deleteCachedCounts();
+        parent::tearDown();
+    }
 
     public function testComputesTotalsAndLast30DaysDeltas(): void
     {
-        $old = new \DateTimeImmutable('-40 days');
-        $recent = new \DateTimeImmutable('-2 days');
+        $old = new \DateTimeImmutable('2026-04-05 10:00:00');
+        $recent = new \DateTimeImmutable('2026-05-13 10:00:00');
         $userOld = UserFactory::createOne([
             'username' => 'metrics-old',
             'createdAt' => $old,
@@ -93,37 +119,34 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
             'createdAt' => $recent,
         ]);
 
-        AllocationFactory::createMany(3, [
-            'createdAt' => $old,
-            'import' => $importOld,
-            'hospital' => $hospitalOld,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
-        AllocationFactory::createMany(2, [
-            'createdAt' => $recent,
-            'import' => $importNew,
-            'hospital' => $hospitalNew,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
-        AllocationFactory::createMany(4, [
-            'createdAt' => $old,
-            'import' => $importNew,
-            'hospital' => $hospitalNew,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
-
+        flush_after(static function () use ($old, $recent, $importOld, $importNew, $hospitalOld, $hospitalNew, $state, $dispatchArea): void {
+            AllocationFactory::createMany(3, [
+                'createdAt' => $old,
+                'import' => $importOld,
+                'hospital' => $hospitalOld,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+            ]);
+            AllocationFactory::createMany(2, [
+                'createdAt' => $recent,
+                'import' => $importNew,
+                'hospital' => $hospitalNew,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+            ]);
+            AllocationFactory::createMany(4, [
+                'createdAt' => $old,
+                'import' => $importNew,
+                'hospital' => $hospitalNew,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+            ]);
+        });
         $this->rebuildProjectionForImports([(int) $importOld->getId(), (int) $importNew->getId()]);
-        self::getContainer()->get(CacheInterface::class)->delete('dashboard.allocation_counts');
 
         $metrics = self::getContainer()->get(DashboardMetricsService::class)->get();
-        $byKey = [];
-        foreach ($metrics->items as $item) {
-            $byKey[$item->key] = $item;
-        }
 
+        $byKey = array_column($metrics->items, null, 'key');
         self::assertSame(9, $byKey['allocations']->value);
         self::assertSame(6, $byKey['allocations']->deltaLast30Days);
         self::assertSame('app_explore_allocation_list', $byKey['allocations']->routeName);
@@ -137,16 +160,35 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
         self::assertSame(2, $byKey['imports']->value);
         self::assertSame(1, $byKey['imports']->deltaLast30Days);
         self::assertSame('app_import_index', $byKey['imports']->routeName);
+    }
 
-        $cached = self::getContainer()->get(DashboardMetricsService::class)->get();
-        self::assertSame(9, $cached->value('allocations'));
-        self::assertSame(2, $cached->value('imports'));
+    public function testAllocationCountsAreTakenFromTheCache(): void
+    {
+        self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static fn (): PlatformAllocationCounts => new PlatformAllocationCounts(9, 6));
+
+        $metrics = self::getContainer()->get(DashboardMetricsService::class)->get();
+
+        $allocations = array_column($metrics->items, null, 'key')['allocations'];
+        self::assertSame(9, $allocations->value, 'no allocation exists, the count comes from the cache');
+        self::assertSame(6, $allocations->deltaLast30Days);
+    }
+
+    public function testComputedAllocationCountsAreCached(): void
+    {
+        $service = self::getContainer()->get(DashboardMetricsService::class);
+
+        $service->get();
+
+        self::assertEquals(
+            new PlatformAllocationCounts(0, 0),
+            self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static fn (): string => 'not cached'),
+        );
     }
 
     public function testHospitalDeltaUsesParticipatingSinceNotCreatedAt(): void
     {
-        $old = new \DateTimeImmutable('-40 days');
-        $recent = new \DateTimeImmutable('-2 days');
+        $old = new \DateTimeImmutable('2026-04-05 10:00:00');
+        $recent = new \DateTimeImmutable('2026-05-13 10:00:00');
         $user = UserFactory::createOne(['username' => 'metrics-since']);
         $state = StateFactory::createOne(['name' => 'Since State', 'createdBy' => $user]);
         $dispatchArea = DispatchAreaFactory::createOne([
@@ -187,35 +229,84 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
         ]);
 
         $metrics = self::getContainer()->get(DashboardMetricsService::class)->get();
-        $hospitals = null;
-        foreach ($metrics->items as $item) {
-            if ('hospitals' === $item->key) {
-                $hospitals = $item;
-            }
-        }
 
-        self::assertNotNull($hospitals);
+        $hospitals = array_column($metrics->items, null, 'key')['hospitals'];
         self::assertSame(2, $hospitals->value);
         self::assertSame(1, $hospitals->deltaLast30Days);
     }
 
+    public function testWindowStartIsRoundedDownToTheFullHourInBerlin(): void
+    {
+        self::mockTime('2026-05-15 10:59:00 Europe/Berlin');
+        UserFactory::createOne(['username' => 'at-window-start', 'createdAt' => new \DateTimeImmutable(self::WINDOW_START)]);
+        UserFactory::createOne(['username' => 'before-window-start', 'createdAt' => new \DateTimeImmutable('2026-04-15 09:59:59 Europe/Berlin')]);
+
+        $metrics = self::getContainer()->get(DashboardMetricsService::class)->get();
+
+        // Now − 30 days is 2026-04-15 10:59; the window starts at 10:00, so the user created at 10:00 counts.
+        $users = array_column($metrics->items, null, 'key')['users'];
+        self::assertSame(2, $users->value);
+        self::assertSame(1, $users->deltaLast30Days);
+        self::assertEquals(
+            new PlatformAllocationCounts(0, 0),
+            self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static fn (): string => 'not cached'),
+            'the allocation counts are cached under the rounded window start',
+        );
+    }
+
+    public function testRemovedAccountsAreNoUsers(): void
+    {
+        self::mockTime('2026-05-15 10:59:00 Europe/Berlin');
+        UserFactory::createOne(['username' => 'active-old', 'createdAt' => new \DateTimeImmutable('2026-01-01 10:00:00 Europe/Berlin')]);
+        UserFactory::createOne(['username' => 'active-new', 'createdAt' => new \DateTimeImmutable('2026-05-01 10:00:00 Europe/Berlin')]);
+        $removed = UserFactory::createOne(['username' => 'removed-new', 'createdAt' => new \DateTimeImmutable('2026-05-02 10:00:00 Europe/Berlin')]);
+        $removed->pseudonymise('!removed', new \DateTimeImmutable('2026-05-10 10:00:00 Europe/Berlin'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $users = array_column(self::getContainer()->get(DashboardMetricsService::class)->get()->items, null, 'key')['users'];
+
+        // Two active accounts, one of them created within the 30 days; the removed one counts nowhere.
+        self::assertSame([2, 1], [$users->value, $users->deltaLast30Days]);
+    }
+
+    public function testCachedAllocationCountsFollowTheWindowStart(): void
+    {
+        self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static fn (): PlatformAllocationCounts => new PlatformAllocationCounts(9, 6));
+        $service = self::getContainer()->get(DashboardMetricsService::class);
+        self::mockTime('2026-05-15 10:59:59 Europe/Berlin');
+        $sameHour = array_column($service->get()->items, null, 'key')['allocations'];
+        self::mockTime('2026-05-15 11:00:00 Europe/Berlin');
+
+        $nextHour = array_column($service->get()->items, null, 'key')['allocations'];
+
+        self::assertSame(6, $sameHour->deltaLast30Days, 'within the same hour the cached counts are used');
+        self::assertSame(0, $nextHour->deltaLast30Days, 'a new window start computes the counts again; no allocation exists');
+        self::assertSame(0, $nextHour->value);
+    }
+
     public function testRejectsUnexpectedCachedAllocationPayload(): void
     {
-        $cache = self::getContainer()->get(CacheInterface::class);
-        $cache->delete('dashboard.allocation_counts');
-        $cache->get('dashboard.allocation_counts', static function (ItemInterface $item): string {
+        self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static function (ItemInterface $item): string {
             $item->expiresAfter(3600);
 
             return 'invalid';
         });
 
-        try {
-            self::getContainer()->get(DashboardMetricsService::class)->get();
-            self::fail('Expected a LogicException for an unexpected cache payload.');
-        } catch (\LogicException $exception) {
-            self::assertStringContainsString('unexpected type', $exception->getMessage());
-        } finally {
-            $cache->delete('dashboard.allocation_counts');
-        }
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('unexpected type');
+
+        self::getContainer()->get(DashboardMetricsService::class)->get();
+    }
+
+    private function cacheKey(string $windowStart): string
+    {
+        return 'dashboard.allocation_counts.'.new \DateTimeImmutable($windowStart)->getTimestamp();
+    }
+
+    private function deleteCachedCounts(): void
+    {
+        $cache = self::getContainer()->get(CacheInterface::class);
+        $cache->delete($this->cacheKey(self::WINDOW_START));
+        $cache->delete($this->cacheKey(self::NEXT_WINDOW_START));
     }
 }

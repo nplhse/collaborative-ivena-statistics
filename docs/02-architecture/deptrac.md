@@ -34,7 +34,7 @@ Aligned with ADR 007–009:
 - **Shared:** may depend on Shared layers and `User` only (ADR 008 exception); must not depend on feature contexts such as Feedback, Content, or Allocation
 - **Admin:** may depend on all production context layers (CRUD back office)
 - **No production context → Admin UI** (e.g. no imports of `Admin\UI\…Controller` for URL generation)
-- **Documented partnerships:** Import/Allocation/Statistics/Engagement edges as defined in ADR 007
+- **Documented partnerships:** Import/Allocation/Statistics/Engagement/Onboarding/User edges as defined in ADR 007
 - **Encounter contract:** `Encounter_Contract` (`src/Encounter/Contract/`) is the public API for encounter schema plugins ([ADR 037](decisions/037-encounter-case-hub-and-schema-plugins.md)); every Encounter layer may use it, and it depends on nothing of the application
 - **Plugins** (`Encounter_Plugin`: `plugins/*/src`, test bundles): the contract plus `Encounter_PluginApi` (named Encounter classes) and `Statistics_PageApiApplication` / `Statistics_PageApiUi` (the [Statistics page API](extension-points.md#statistics-pages)), the entity layers of other contexts and their extension points (#1300). The API layers take their classes out of the layer of their folder by a `bool` collector and keep that layer's rules, so the core's own rules do not change. `PluginBoundaryTest` is the exact list and fails CI
 
@@ -54,6 +54,10 @@ Known existing violations are recorded in [`deptrac.baseline.yaml`](../../deptra
 | Layer direction within a context | Pragmatic gap | Application → UI in some Statistics paths |
 
 **Do not** add skip rules for new violations without documenting the reason. When fixing a baseline entry, remove it from `deptrac.baseline.yaml`.
+
+Entries added by hand carry the reason as a comment on the line, with the issue and the category from the table above,
+for example `- App\…\HospitalRepository # #1102 UI uses own repository/query/voter (ADR 009)`. Regenerating the
+baseline drops these comments, so add or remove single entries by hand instead.
 
 Regenerate baseline after intentional architecture changes:
 
@@ -75,7 +79,7 @@ composer architecture:analyse
 
 ## CI
 
-The lint workflow runs Deptrac in **report-only** mode (`continue-on-error: true`) per ADR 010. Switch to a failing check once the baseline is small enough.
+Since #1102 the lint workflow and `make check` run `make deptrac-strict`: a violation outside the baseline fails the build. Fix it in the code; if the dependency is intended, add it to a rule (a documented partnership, ADR 007) or to the baseline by hand with the reason (see [Baseline](#baseline)). `make deptrac` prints the same report without failing.
 
 ## References
 

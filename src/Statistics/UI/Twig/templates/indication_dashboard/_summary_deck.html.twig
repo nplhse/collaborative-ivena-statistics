@@ -1,10 +1,17 @@
+{% set withheld = comparisonWithheld|default(false) %}
 <div class="row row-deck row-cards mb-0">
     <div class="col-12 col-md-6 col-lg-4">
         <div class="card" data-testid="stats-indication-kpi">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}</div>
+                {% if withheld %}
+                    <twig:Placeholder shape="kpi" data-testid="kpi-withheld" />
+                    <span class="visually-hidden">{{ 'kpi.value.withheld'|trans({}, 'shared') }}</span>
+                {% elseif dashboard.summaryDeck.caseCountSuppressionLabel %}
+                <div class="h1 mt-2 mb-0" data-testid="stats-indication-case-count">{{ dashboard.summaryDeck.caseCountSuppressionLabel }}</div>
+                {% else %}
                 <div class="h1 mt-2 mb-0" data-testid="stats-indication-case-count">
-                    {{ dashboard.summaryDeck.caseCount|number_format(0, ',', '.') }}
+                    {{ dashboard.summaryDeck.caseCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
                 </div>
                 {% set scopeTotal = dashboard.metrics.totalIndication + dashboard.metrics.totalBaseline %}
                 <div class="text-secondary">
@@ -13,6 +20,7 @@
                         total: scopeTotal,
                     }), 'statistics') }}
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -21,6 +29,9 @@
         <div class="card" data-testid="stats-indication-gender">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.indication.summary.gender_title'|trans({}, 'statistics') }}</div>
+                {% if withheld %}
+                    <div class="mt-2">{{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}</div>
+                {% else %}
                 <div class="progress progress-separated mt-2 mb-3">
                     {% for seg in dashboard.summaryDeck.genderSegments %}
                         <div class="progress-bar {{ seg.barClass }}"
@@ -33,10 +44,11 @@
                         <div class="d-flex align-items-center">
                             <span class="legend me-2 {{ seg.barClass }}"></span>
                             <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.count|number_format(0, ',', '.') }} ({{ seg.percent }}%)</span>
+                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
                         </div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -45,6 +57,9 @@
         <div class="card" data-testid="stats-indication-urgency">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.indication.summary.urgency_title'|trans({}, 'statistics') }}</div>
+                {% if withheld %}
+                    <div class="mt-2">{{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}</div>
+                {% else %}
                 <div class="progress progress-separated mt-2 mb-3">
                     {% for seg in dashboard.summaryDeck.urgencySegments %}
                         <div class="progress-bar {{ seg.barClass }}"
@@ -57,10 +72,11 @@
                         <div class="d-flex align-items-center">
                             <span class="legend me-2 {{ seg.barClass }}"></span>
                             <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.count|number_format(0, ',', '.') }} ({{ seg.percent }}%)</span>
+                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
                         </div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>

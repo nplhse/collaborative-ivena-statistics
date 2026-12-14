@@ -36,31 +36,91 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class NavigationInspectorTest extends TestCase
 {
-    public function testShowsEveryEntryInMenuOrderWithProviderLabelAndVisibility(): void
+    public function testListsTheSectionsInGroupWeightOrder(): void
     {
-        [$inspector, $statistics] = $this->inspector(granted: ['ROLE_USER']);
+        [$inspector] = $this->inspector(granted: ['ROLE_USER']);
 
         $menu = $this->menu($inspector->inspect(), Menu::Statistics);
 
         self::assertSame(['overview', 'capacity'], array_map(static fn (InspectedSection $section): string => $section->group->id, $menu->sections));
-        self::assertSame(['dashboard', 'top-lists'], $this->ids($menu->sections[0]->nodes), 'Weight -10 sorts the dashboard first.');
+    }
 
-        $closures = $menu->sections[1]->nodes[0];
+    public function testListsTheEntriesOfASectionInWeightOrder(): void
+    {
+        [$inspector] = $this->inspector(granted: ['ROLE_USER']);
+
+        $menu = $this->menu($inspector->inspect(), Menu::Statistics);
+
+        self::assertSame(['dashboard', 'top-lists'], $this->ids($menu->sections[0]->nodes), 'Weight -10 sorts the dashboard first.');
+    }
+
+    public function testNamesTheProviderOfAnEntry(): void
+    {
+        [$inspector, $statistics] = $this->inspector(granted: ['ROLE_USER']);
+
+        $closures = $this->menu($inspector->inspect(), Menu::Statistics)->sections[1]->nodes[0];
+
         self::assertSame('closures', $closures->item->id);
         self::assertSame($statistics::class, $closures->provider);
+    }
+
+    public function testAnEntryWithoutTheRequiredPermissionIsDenied(): void
+    {
+        [$inspector] = $this->inspector(granted: ['ROLE_USER']);
+
+        $closures = $this->menu($inspector->inspect(), Menu::Statistics)->sections[1]->nodes[0];
+
         self::assertSame(NavigationVisibility::Denied, $closures->visibility);
         self::assertFalse($closures->granted);
-        self::assertSame(NavigationVisibility::HiddenParent, $closures->children[0]->visibility, 'Hidden entries stay in the tree.');
-        self::assertSame(1, $closures->children[0]->depth);
-        self::assertSame(NavigationVisibility::Empty, $menu->sections[1]->visibility);
+    }
 
-        $dashboard = $menu->sections[0]->nodes[0];
+    public function testTheChildOfADeniedEntryStaysInTheTreeAsHidden(): void
+    {
+        [$inspector] = $this->inspector(granted: ['ROLE_USER']);
+
+        $child = $this->menu($inspector->inspect(), Menu::Statistics)->sections[1]->nodes[0]->children[0];
+
+        self::assertSame(NavigationVisibility::HiddenParent, $child->visibility, 'Hidden entries stay in the tree.');
+        self::assertSame(1, $child->depth);
+    }
+
+    public function testASectionWithoutVisibleEntriesIsEmpty(): void
+    {
+        [$inspector] = $this->inspector(granted: ['ROLE_USER']);
+
+        $capacity = $this->menu($inspector->inspect(), Menu::Statistics)->sections[1];
+
+        self::assertSame(NavigationVisibility::Empty, $capacity->visibility);
+    }
+
+    public function testAnEntryWithoutOwnPermissionHasNoGrantedValue(): void
+    {
+        [$inspector] = $this->inspector(granted: ['ROLE_USER']);
+
+        $dashboard = $this->menu($inspector->inspect(), Menu::Statistics)->sections[0]->nodes[0];
+
         self::assertNull($dashboard->granted, 'No own permission');
-        self::assertSame('message', $dashboard->label?->source);
-        self::assertSame('nav.dashboard', $dashboard->label->key);
-        self::assertSame('shared', $dashboard->label->domain);
-        self::assertSame('literal', $menu->sections[0]->nodes[1]->label?->source);
-        self::assertSame('Top lists', $menu->sections[0]->nodes[1]->label->text);
+    }
+
+    public function testDescribesATranslatableLabelByKeyAndDomain(): void
+    {
+        [$inspector] = $this->inspector(granted: ['ROLE_USER']);
+
+        $label = $this->menu($inspector->inspect(), Menu::Statistics)->sections[0]->nodes[0]->label;
+
+        self::assertSame('message', $label?->source);
+        self::assertSame('nav.dashboard', $label->key);
+        self::assertSame('shared', $label->domain);
+    }
+
+    public function testDescribesALiteralLabelByItsText(): void
+    {
+        [$inspector] = $this->inspector(granted: ['ROLE_USER']);
+
+        $label = $this->menu($inspector->inspect(), Menu::Statistics)->sections[0]->nodes[1]->label;
+
+        self::assertSame('literal', $label?->source);
+        self::assertSame('Top lists', $label->text);
     }
 
     public function testAGivenPermissionCheckShowsTheTreeAsAnotherUserSeesIt(): void
@@ -75,29 +135,72 @@ final class NavigationInspectorTest extends TestCase
         self::assertSame('beta-user', $inspection->userIdentifier);
     }
 
-    public function testProblemsBecomeWarningsInsteadOfExceptions(): void
+    public function testProblemsOfAMenuBecomeWarningsInsteadOfExceptions(): void
     {
-        $broken = $this->provider(Menu::Statistics, [], [
-            new NavItem('dashboard', 'overview', new TranslatableMessage('again'), 'app_stats_dashboard'),
-            new NavItem('lost', 'nowhere', new TranslatableMessage('lost'), 'app_stats_missing'),
-        ]);
-        [$inspector] = $this->inspector(extra: $broken);
+        [$inspector] = $this->inspector(extra: $this->brokenStatisticsProvider());
 
-        $inspection = $inspector->inspect(route: 'app_stats_top_lists');
-        $menu = $this->menu($inspection, Menu::Statistics);
+        $menu = $this->menu($inspector->inspect(route: 'app_stats_top_lists'), Menu::Statistics);
 
         self::assertSame([
             'Navigation id "dashboard" is registered more than once in menu "statistics".',
             'Navigation item "lost" in menu "statistics" names the unknown parent "nowhere".',
         ], $menu->problems);
+    }
+
+    public function testAnEntryWithAnUnknownParentIsListedAsOrphan(): void
+    {
+        [$inspector] = $this->inspector(extra: $this->brokenStatisticsProvider());
+
+        $menu = $this->menu($inspector->inspect(route: 'app_stats_top_lists'), Menu::Statistics);
+
         self::assertSame(['lost'], $this->ids($menu->orphans));
         self::assertSame(NavigationVisibility::Orphaned, $menu->orphans[0]->visibility);
+    }
+
+    public function testListsRoutesTheRouterDoesNotKnow(): void
+    {
+        [$inspector] = $this->inspector(extra: $this->brokenStatisticsProvider());
+
+        $menu = $this->menu($inspector->inspect(route: 'app_stats_top_lists'), Menu::Statistics);
+
         self::assertSame(['lost: app_stats_missing'], $menu->unknownRoutes(), 'The router does not know app_stats_missing.');
+    }
+
+    public function testABrokenMenuReportsWhyTheRouteCheckFailed(): void
+    {
+        [$inspector] = $this->inspector(extra: $this->brokenStatisticsProvider());
+
+        $menu = $this->menu($inspector->inspect(route: 'app_stats_top_lists'), Menu::Statistics);
+
         self::assertSame('Navigation id "dashboard" is registered more than once in menu "statistics".', $menu->routeCheckError);
+    }
+
+    public function testCountsTheWarningsOfAMenu(): void
+    {
+        [$inspector] = $this->inspector(extra: $this->brokenStatisticsProvider());
+
+        $menu = $this->menu($inspector->inspect(route: 'app_stats_top_lists'), Menu::Statistics);
+
         self::assertSame(3, $menu->warningCount());
+    }
+
+    public function testCountsTheWarningsOfAllMenus(): void
+    {
+        [$inspector] = $this->inspector(extra: $this->brokenStatisticsProvider());
+
+        $inspection = $inspector->inspect(route: 'app_stats_top_lists');
+
         self::assertSame(3, $inspection->warningCount(), 'The other menus have no problems of their own.');
+    }
+
+    public function testAMenuThatDependsOnABrokenSidebarReportsTheRouteCheckError(): void
+    {
+        [$inspector] = $this->inspector(extra: $this->brokenStatisticsProvider());
+
+        $primary = $this->menu($inspector->inspect(route: 'app_stats_top_lists'), Menu::Primary);
+
         self::assertNotNull(
-            $this->menu($inspection, Menu::Primary)->routeCheckError,
+            $primary->routeCheckError,
             'The primary menu has no own entry for the route, looks at the broken statistics sidebar and reports why it cannot.',
         );
     }
@@ -144,6 +247,14 @@ final class NavigationInspectorTest extends TestCase
             $inspector->inspect()->unclaimedAreaRoutes,
             'app_stats_export only accepts POST; dashboard, top lists and closures are claimed.',
         );
+    }
+
+    private function brokenStatisticsProvider(): NavigationProviderInterface
+    {
+        return $this->provider(Menu::Statistics, [], [
+            new NavItem('dashboard', 'overview', new TranslatableMessage('again'), 'app_stats_dashboard'),
+            new NavItem('lost', 'nowhere', new TranslatableMessage('lost'), 'app_stats_missing'),
+        ]);
     }
 
     /**

@@ -1,0 +1,7 @@
+{# Explains "< 10" / "< 3 hospitals" below a table with hidden cells (#1858). #}
+<p class="text-secondary small mb-0{% if noteClass|default('') %} {{ noteClass }}{% endif %}" data-testid="stats-cell-suppression-note">
+    {{ 'stats.cell_suppression.note'|trans({
+        min_cases: constant('App\\Statistics\\Application\\ScopePrivacyPolicy::MIN_CASES_PER_CELL'),
+        min_hospitals: constant('App\\Statistics\\Application\\ScopePrivacyPolicy::MIN_HOSPITALS_PER_CELL'),
+    }, 'statistics') }}
+</p>

@@ -52,8 +52,8 @@ final class MediaCrudController extends AbstractCrudController
         return $crud
             ->setEntityLabelInSingular(new TranslatableMessage('label.media', domain: 'content'))
             ->setEntityLabelInPlural(new TranslatableMessage('label.media_library', domain: 'content'))
-            ->setDefaultSort(['createdAt' => 'DESC'])
-            ->setSearchFields(['originalFilename', 'title', 'altText', 'storageKey', 'filename', 'legacyFilename'])
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC'])
+            ->setSearchFields(['originalFilename', 'title', 'altText', 'storageKey'])
             ->overrideTemplate('crud/detail', '@Admin/media/detail.html.twig')
             ->addFormTheme('@Admin/form/media_file_theme.html.twig');
     }

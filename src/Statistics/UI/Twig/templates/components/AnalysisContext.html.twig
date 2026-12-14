@@ -19,7 +19,8 @@
      data-statistics-analysis-context-default-month-value="{{ context.defaultMonth }}"
      data-statistics-analysis-context-hide-period-value="{{ context.hidePeriod ? 'true' : 'false' }}"
      data-statistics-analysis-context-month-only-value="{{ context.monthOnlyPeriod ? 'true' : 'false' }}"
-     data-statistics-analysis-context-scope-mode-value="{{ context.scopeMode.value }}">
+     data-statistics-analysis-context-scope-mode-value="{{ context.scopeMode.value }}"
+     data-chart-export-context="{{ context.summary }}">
     <div class="btn-group analysis-context-triggers"
          role="group"
          aria-label="{{ 'stats.analysis_context.title'|trans({}, 'statistics') }}: {{ context.summary }}"

@@ -77,7 +77,11 @@ completes (`export_period_source = derived`, ADR 015):
   (`export_period_source = manual`); derivation never overwrites it
 
 The derivation is conservative: an under-estimated period only marks more data
-as missing. `app:import:derive-export-periods` backfills existing imports. The
+as missing. Quiet days at the edge of a monthly export still look like missing
+data, so `ClosureCoverage` bridges a gap between two imports of the same type when
+it contains a month start and lasts at most three calendar days
+(`ClosureCoverage::MONTH_EDGE_GAP_DAYS`, #1019). The open end after the last import
+is never bridged, and a longer or mid-month gap stays a gap. `app:import:derive-export-periods` backfills existing imports. The
 volume rebuild reads the union of allocation export periods as coverage, so a
 covered hour without allocations counts as zero and an uncovered hour as
 missing. While a hospital has a completed import without a derived period, the
@@ -175,6 +179,18 @@ A pre-aggregated full hour is used only when the piece is exactly that hour.
 The detail allocation list uses the same half-open bound. Europe/Berlin wall
 time and absolute seconds are unchanged, including daylight-saving days.
 
+Pieces are keyed by their wall-clock start, like the stored timestamps. When
+the clocks go back, the repeated hour (02:00–03:00 on the last Sunday of
+October) is one piece that measures both passes, up to 7200 seconds. This also
+holds when a range boundary or a window edge falls exactly at the start of the
+second pass (02:00 CET): the second pass joins the piece of the first one and
+keeps its range, in or out of the closure (`ClosureVolumeHourPlanner`, #2301).
+A naive time in the repeated hour is read as CET, so a closure that ends at
+"02:00" that night keeps the whole repeated hour. A computed instant that is
+already in Europe/Berlin keeps its pass (`ClosureVolumeClock::wall()`), so a
+context bound 6 elapsed hours away can lie in the first pass (#2325). When the clocks go forward,
+the hour 02:00 does not exist and has no piece.
+
 ## Build, memory, and publish
 
 Analysis is built per hospital in PostgreSQL. PHP does not materialise every
@@ -191,8 +207,8 @@ same ones); partial counts, reference groups and the planner use that one split.
 
 The worker limit stays `--memory-limit=256M`. `memory_limit` is not raised.
 Large scans are SQL aggregations or a cursor with `FETCH`. Rows are written with
-`COPY` in batches of 2,000 (200-row `INSERT`s without the PostgreSQL driver) into
-a build table without keys; its primary key and indexes are created after the
+`COPY` in batches of 2,000 into a build table without keys (only `COPY`: the
+rebuild needs the `pdo_pgsql` driver and stops before writing anything without it); its primary key and indexes are created after the
 last row, before publish (or earlier, before a late claim deletes a hospital's
 rows from it), so the unique grain index still rejects a duplicate.
 There is no ORM unit of work on this path. Each partition logs runtime, current
@@ -239,7 +255,7 @@ synthetic data generator) holds the same lock through `whileRebuildsPaused()`:
 the worker waits instead of deadlocking with it on `closure_analysis_source`,
 and requests made in the writing process stay open for its own rebuild
 afterwards.
-`app:statistics:rebuild-closure-volume-projection` rebuilds analysis and volume
+`app:statistics:rebuild-closure-volume-projection --apply` rebuilds analysis and volume
 for every hospital, or for the hospitals given with `--hospital`. There is no
 projection version. `--reference-window=backward` uses all reference weeks
 before the event; it exists for comparison runs only, and `job_run.metrics`
@@ -287,8 +303,9 @@ A request moves through these states (all timestamps Europe/Berlin):
   run retries it. Messenger retries the message three times.
 - **failed:** after three claims (failed or orphaned) `failed_at` parks the
   request. `app:statistics:closure-rebuild-requests` lists unconsumed requests
-  with their range; `--retry-failed` re-queues failed ones with a fresh budget,
-  `--run` processes the open ones now as the worker would.
+  with their range; `--retry-failed --apply` re-queues failed ones with a fresh budget,
+  `--run --apply` processes the open ones now as the worker would (without
+  `--apply` both are only previewed).
 
 An hourly scheduler message (minute 40) consumes requests nobody picked up, for
 example after a killed console rebuild. It skips the run while another rebuild
@@ -365,8 +382,8 @@ and the first six hours after it. The end window is the last six hours before
 the actual `ends_at` and six hours after it. Inside one event the rate is
 observed divided by evaluable hours; a partial piece enters by its overlap.
 Missing values and quality `insufficient` or `incomplete` do not enter as zero.
-Events are then equally weighted: median as the typical course, the
-interquartile range as the spread, the mean only as a supplement. Below four
+Events are then equally weighted: the mean as the typical course and the
+interquartile range as the spread (#1020; a median of sparse counts is mostly 0). Below four
 contributing events the profile shows an empty state instead of an average
 line. A speciality series uses
 `scope = speciality`, including departments that are not closed. A group has

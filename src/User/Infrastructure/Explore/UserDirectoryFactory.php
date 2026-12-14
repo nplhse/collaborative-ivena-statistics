@@ -20,6 +20,7 @@ final readonly class UserDirectoryFactory
         private readonly ListExploreUsersQuery $listExploreUsersQuery,
         private readonly UserHospitalRelationsQuery $hospitalRelationsQuery,
         private readonly PaginatorInterface $paginator,
+        private readonly UserPublicRoleResolver $roleResolver,
     ) {
     }
 
@@ -62,10 +63,10 @@ final readonly class UserDirectoryFactory
 
             $items[] = new UserListItem(
                 username: $username,
-                isAdmin: UserPublicRoleResolver::isAdmin($user),
-                isParticipant: UserPublicRoleResolver::isParticipant($user),
-                isBoardMember: UserPublicRoleResolver::isBoardMember($user),
-                isUserOnly: UserPublicRoleResolver::isUserOnly($user),
+                isAdmin: $this->roleResolver->isAdmin($user),
+                isParticipant: $this->roleResolver->isParticipant($user),
+                isBoardMember: $this->roleResolver->isBoardMember($user),
+                isUserOnly: $this->roleResolver->isUserOnly($user),
                 hospitals: $hospitalsByUser[$id] ?? [],
                 createdAt: $user->getCreatedAt(),
                 userId: $id,

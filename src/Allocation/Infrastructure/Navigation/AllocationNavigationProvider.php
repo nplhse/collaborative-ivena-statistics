@@ -25,6 +25,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 final readonly class AllocationNavigationProvider implements NavigationProviderInterface
 {
     private const string PARTICIPANT = 'ROLE_PARTICIPANT';
+    private const string USER = 'ROLE_USER';
 
     public function __construct(
         private CatalogGlossaryEntryRegistry $glossaryEntries,
@@ -108,14 +109,15 @@ final readonly class AllocationNavigationProvider implements NavigationProviderI
 
     /**
      * Glossary and data catalog in the help column of the footer, which also feeds the Reference card of the
-     * help (ADR 042). Both stay reserved for participants.
+     * help (ADR 042). The glossary is open to every registered user (#1541), the data catalog stays reserved for
+     * participants.
      *
      * @return list<NavItem>
      */
     private function referenceItems(): array
     {
         return [
-            $this->entry('glossary', Menu::FOOTER_GROUP_HELP, 'link.glossary', 'app_help_glossary_index', 'tabler:book', 20, $this->glossaryRoutes()),
+            $this->entry('glossary', Menu::FOOTER_GROUP_HELP, 'link.glossary', 'app_help_glossary_index', 'tabler:book', 20, $this->glossaryRoutes(), self::USER),
             $this->entry('data-catalog', Menu::FOOTER_GROUP_HELP, 'link.data_catalog', 'app_help_data_catalog_index', 'tabler:database', 30, ['app_help_data_catalog_show']),
         ];
     }
@@ -161,7 +163,7 @@ final readonly class AllocationNavigationProvider implements NavigationProviderI
     /**
      * @param list<string> $detailRoutes
      */
-    private function entry(string $id, string $groupId, string $labelKey, string $route, string $icon, int $weight, array $detailRoutes = []): NavItem
+    private function entry(string $id, string $groupId, string $labelKey, string $route, string $icon, int $weight, array $detailRoutes = [], string $grantedAttribute = self::PARTICIPANT): NavItem
     {
         return new NavItem(
             id: $id,
@@ -169,7 +171,7 @@ final readonly class AllocationNavigationProvider implements NavigationProviderI
             label: $this->label($labelKey),
             route: $route,
             icon: $icon,
-            grantedAttribute: self::PARTICIPANT,
+            grantedAttribute: $grantedAttribute,
             detailRoutes: $detailRoutes,
             weight: $weight,
         );

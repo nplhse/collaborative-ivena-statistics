@@ -4,7 +4,7 @@
 support hospitals.
 
 **Status:** v1 with the ORBIS MTS profile (#1051), 1.1.0 with the local map editor and the landing
-page (#1130), 1.2.0 with the MTS catalog from the server (#1157), 1.4.0 with the department names as a selection (#1638), part of the encounter data pilot (#1043). What changed per version: `DataPrepChangelog`,
+page (#1130), 1.2.0 with the MTS catalog from the server (#1157), 1.4.0 with the department names as a selection (#1638), 1.5.0 with the age as the source documents it (#1981), 1.6.0 with guided steps (#2467), part of the encounter data pilot (#1043). What changed per version: `DataPrepChangelog`,
 shown on the landing page.
 
 Decisions: [ADR 026](../../02-architecture/decisions/026-encounter-data-context-and-exchange-format.md)
@@ -23,7 +23,7 @@ never leave the computer.
 
 | Part | Location |
 |---|---|
-| Core (parse, generic rule types, keys, export boundary, content check, local map storage; no DOM, no network) | `src/Encounter/UI/DataPrep/js/data-prep-core.js` |
+| Core (parse, generic rule types, keys, export boundary, content check, local map storage, the guide's step logic `guide()`; no DOM, no network) | `src/Encounter/UI/DataPrep/js/data-prep-core.js` |
 | `ed_visit` schema module (age and sex, vitals, dispositions and care levels, departments, MTS catalog format) | `plugins/ed-visit/data-prep/js/ed-visit.js` |
 | Page logic | `src/Encounter/UI/DataPrep/js/data-prep-app.js` |
 | Contributions | `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), registry `DataPrepContributions`; `EdVisitDataPrepContribution` (`plugins/ed-visit/src/UI/DataPrep/`), in tests `InpatientStayDataPrepContribution` |
@@ -36,7 +36,7 @@ never leave the computer.
 | Local map template and example | `plugins/ed-visit/data-prep/local-map/{template,example}.json` (read by `LocalMapFiles` through the contribution) |
 | Landing page and subpages | `ShowDataPrepGuideController`, `ShowDataPrepKeyController`, `ShowDataPrepLocalMapController`, `DataPrepHospitals`; templates `guide`, `key`, `local_map` in `src/Encounter/UI/Twig/templates/data_prep/` |
 | Routes (404 without a contribution, and no Tools card) | `GET /tools/data-prep` (landing page), `GET /tools/data-prep/key`, `GET /tools/data-prep/local-map`, `GET /tools/data-prep/download`, `GET /tools/data-prep/local-map-{template,example}.json` (all `ROLE_ENCOUNTER_BETA`), `GET /data-prep/latest.json` and `GET /data-prep/mts-catalog.json` (public) |
-| Tests | `tests/Encounter/DataPrep/*.test.js` (`npm run test:js`), `tests/Encounter/Unit/UI/DataPrep/`, `tests/Encounter/Functional/Controller/DataPrepToolControllerTest.php`, `DataPrepGuideControllerTest.php`, `tests/Encounter/Functional/DataPrep/ShippedDataPrepToolTest.php` |
+| Tests | `tests/Encounter/DataPrep/*.test.js` (`npm run test:js`), `tests/Encounter/Unit/UI/DataPrep/`, `tests/Encounter/Functional/Controller/DataPrepToolControllerTest.php`, `DataPrepGuideControllerTest.php`, `tests/Encounter/Integration/UI/DataPrep/` |
 
 The scripts are plain scripts without imports; the server inlines the core, the script modules of the
 contributions and the app into the file, and the Node tests load them as side-effect modules
@@ -112,7 +112,7 @@ connect-src <absolute URL of /data-prep/latest.json> <absolute URL of each contr
 ```
 
 With the `ed_visit` contribution the catalog URL is `/data-prep/mts-catalog.json`; the policy text is the same as
-before #1301 (checked by `ShippedDataPrepToolTest`).
+before #1301 (checked by `DataPrepToolRendererTest`).
 
 So no request other than the update check and the MTS catalog (1.2.0) is possible, and no external script,
 style, font or image is loaded. Checked in the browser for v1: the page made exactly one request
@@ -135,9 +135,12 @@ folder. Format (JSON):
 ```
 
 The tool recomputes the check value on load and rejects a file whose value does not match. The check
-value goes into the manifest (`key_check`); the key itself never leaves the computer. "Remember on
+value goes into the manifest (`key_check`); the key itself never leaves the computer. A result is tied to the key it was
+built with: loading another key discards it and checks again, and the tool never saves a result with the check
+value of another key (#2467). "Remember on
 this computer" stores the key file in IndexedDB (database `encounter-data-prep`); this is convenience
-only, browsers may clear it, and the file stays the source of truth. "Forget key" deletes the entry.
+only, browsers may clear it, and the file stays the source of truth. The box can be ticked before or after the
+key file is loaded or created. "Forget key" deletes the entry.
 
 ## Local map (private, per hospital)
 
@@ -185,13 +188,13 @@ The hospital fills the map in the tool, offline; the server never sees the codes
   tool has no name list), a care level, or a disposition with an optional care level (only for `admitted` and
   `transferred_external`). Which report fields are editable follows from the profile's `department` and
   `disposition` rules (`localMapSections`). Other unmapped fields need a new profile version.
-- "Add to map and run again" adds the filled-in entries to the loaded map (or a new one for the
+- "Add to mappings and check again" adds the filled-in entries to the loaded map (or a new one for the
   profile, named after the key file's label), replacing entries with the same lookup key
   (`setLocalMapEntry`). The result goes through `loadLocalMap`, the same validation as a loaded file; if
   it fails, the invalid entries are listed and nothing changes. Otherwise the tool runs again on the
   export already loaded.
-- "Save map" downloads the map file (`encounter-local-map-<label>-<date>.json`, the format above, four
-  spaces). Until then the map status warns that the changes are not saved.
+- "Save mappings" (in the mappings step, the save step or the notice at the top) downloads the map file (`encounter-local-map-<label>-<date>.json`, the format above, four
+  spaces). Until then the map status and the notice at the top warn that the changes are not saved.
 - "Remember on this computer" stores the map in the same IndexedDB database as the key (entry
   `local-map`); "Forget map" deletes it. Convenience only; the saved file is the source of truth.
 
@@ -200,13 +203,13 @@ No new request: the editor added nothing to the Content Security Policy.
 ## Landing page
 
 `/tools/data-prep` (beta role), linked from the Tools landing page; the main navigation entry
-"Tools" stays active on it and its subpages. Until v0.4-beta the old paths under `/encounter/data-prep`
-redirect here (#1160). The pages show no case data and
+"Tools" stays active on it and its subpages. The old paths under `/encounter/data-prep` answer 404 since
+v0.4-beta (#1160). The pages show no case data and
 ask for no codes. Layout: main column (2/3) and side column (1/3).
 
 | Page | Main column | Side column |
 |---|---|---|
-| `/tools/data-prep` | Getting started: 1. grants (what upload, review and view cases allow, the user's hospitals from encounter grants and ownership with the user's own grant actions and, for `MANAGE_GRANTS`, a link to the grants page); 2. export (the profile's required columns); 3. key file; 4. local map; 5. run; 6. upload and review. Below, short summaries of the key file and the local map with links to their pages | current version (`version`, `released_at`, `min_version`, download), What's new (`DataPrepChangelog`, newest first) |
+| `/tools/data-prep` | How it works (#2467): a flow graphic with the same step names and numbers as the tool, then "Set up once" (grants beforehand: what upload, review and view cases allow, the user's hospitals from encounter grants and ownership with the user's own grant actions and, for `MANAGE_GRANTS`, a link to the grants page; 1. key; 2. mappings) and "For every delivery" (3. export with the profiles' required columns; 4. check; 5. save; 6. upload and review). Below, short summaries of the key file and the mappings with links to their pages | current version (`version`, `released_at`, `min_version`, download), What's new (`DataPrepChangelog`, newest first) |
 | `/tools/data-prep/key` | what the key is for, creating and keeping it, key generations, a lost key | key change: links to `app_encounter_key_change` only for hospitals with `CHANGE_KEY` (owner, administrator); others read who can change it |
 | `/tools/data-prep/local-map` | purpose, format and sections, allowed care levels and dispositions (from `CareLevel`, `Disposition`), example | downloads of the empty template and the example; the department names the import resolves (`DepartmentCatalogInterface::uniqueNames()`: names of the reference catalog that no other entry shares, case-insensitive) |
 
@@ -214,16 +217,58 @@ Help for common problems is left for the help area.
 
 ## Flow
 
-1. Key file: load (or remembered key), or create once.
-2. Local map: optional.
+The tool shows six steps: **Key → Mappings → Export → Check → Save → Upload** (#2467). "Mappings" is the
+user-facing name of the local map (DE "Zuordnungen"). The last step happens in the application.
+
+1. Key: load the key file (or the remembered key), or create it once. Both options are shown side by side.
+2. Mappings: optional; loaded from a file or from browser storage. Without them the step stays "optional" and
+   the tool goes on to the export.
 3. Export: the profile is detected by its required header columns, and the profile decides the schema of
    the run. If several profiles match, the tool names them and stops: the order of the profiles never
    decides (there is no manual profile choice). UTF-8 if the bytes are valid
    UTF-8, otherwise Windows-1252; `;`, quoted cells. The column preview lists every source column as
    kept, transformed or dropped, with the target field or the reason.
-4. Prepare: transformation, report, content check and preview of the first ten rows.
-5. Save: `<schema>_<profile>_<first anchor date>_<last anchor date>.csv` (for ORBIS `ed_visit_orbis-mts_…`), UTF-8, LF, manifest line
+4. Check: runs on its own as soon as key and export are loaded (and again after mappings are loaded or
+   added); transformation, report, content check and preview of the first ten rows. "Check again" reruns it.
+   The result starts with a summary (visits taken over, rows skipped, unmapped values, content check). With
+   unmapped values that the mappings can cover, a decision follows: assign them now (recommended) or save the
+   exchange file anyway. Assigning is sub-step 4a ([local map editor](#local-map-editor-110)); the report and
+   the preview are folded below.
+5. Save: two rows, the changed mappings (only while they are not saved) and the exchange file, each with its
+   own button, so that the browser asks for one file at a time. The exchange file name is `<schema>_<profile>_<first anchor date>_<last anchor date>.csv` (for ORBIS `ed_visit_orbis-mts_…`), UTF-8, LF, manifest line
    first ([exchange-format.md](exchange-format.md#file)).
+6. Upload: in the application; the tool uploads nothing. The step names the saved file, links the upload page
+   (`app_import_new`, an absolute URL rendered into the file; a link the user opens, not a request, so the
+   Content Security Policy is unchanged) and says where to keep the key file, the mappings, the exchange file
+   and the export.
+
+### Texts (1.6.0)
+
+Each step of the tool says "Why?" and "What do I need?" (`encounter.data_prep.tool.<step>_why` / `_need`). The export
+step lists the exports the tool recognises from the bundled profiles (label and required columns), so the shell names
+no vendor. Error messages say what to do next (unrecognised export, unreadable or damaged key file, mappings that
+cannot be used, failed check). User-facing texts call the local map "Mappings" (DE "Zuordnungen"); the file format,
+the code and these docs keep "local map".
+
+### Guide (1.6.0)
+
+`guide(snapshot)` in the core decides, without DOM, what the page shows; `data-prep-guide.test.js` covers it.
+The snapshot holds what the page knows (key loaded or remembered, mappings none / loaded / unsaved, export
+none / error / loaded, check none / running / failed / done, rows written, unmapped values the mappings can
+cover, content check passed or confirmed, exchange file saved).
+
+| Part | Behaviour |
+|---|---|
+| Step bar | one button per step with its status: done, active ("now"), open, optional (mappings), warning ("check": unrecognised export, failed check, unmapped values, content findings, unsaved mappings); the active step has `aria-current="step"`; a click expands that step |
+| "What now?" | exactly one primary action, plus a second one where there is a choice (unmapped values: assign, or save the exchange file anyway; unsaved mappings: save them, or save the exchange file) |
+| Sections | only the active step is expanded; others show a one-line summary and "Change" or "Show"; when the active step changes, steps the user opened collapse again |
+| Disabled buttons | "Check again" and "Save" say what is missing next to them (`aria-describedby`) |
+| Status changes | announced once per new step or next action through a `role="status"` region |
+| Unsaved mappings | a notice at the top with "Save mappings" stays until the mappings are saved, also after the exchange file was saved |
+| Start | the guide waits for the remembered key and mappings; with a remembered key the tool starts at the export ("routine"), without one at the key ("first time") |
+
+Unmapped values of fields no mapping section covers (they need a new profile version) stay in the report but
+do not keep the guide at "assign".
 
 ## Transformation rules
 
@@ -235,7 +280,7 @@ The allow-list is the profile: a column the profile does not map is dropped. Rul
 | Rows | rows without case number or without both anchor timestamps are skipped and counted; so are rows without age (and without date of birth) or without a mappable sex, both required fields; a second row with the same fingerprint is skipped as duplicate |
 | Keys | `visit_fingerprint` and `case_key` exactly per [`ed-visit:v1`](exchange-format.md#visit-fingerprint-ed-visitv1), WebCrypto HMAC-SHA256 with the key file, built from the [key rules](#key-rules) the server renders |
 | Export boundary | only the fields of the active schema version reach the file (`exportFields()`); a schema module may read source values such as the case number or the date of birth, but never writes them |
-| Age | leading number of `Alter`; without it, age at the anchor date from `Geburtsdatum`; then clamped to 1–99 |
+| Age | leading number of `Alter`; without it, age at the anchor date from `Geburtsdatum`; then limited to 0–130, which keeps 0 for infants and ages above 99 (#1981) |
 | Timestamps | `dd.mm.yyyy HH:MM[:SS]` with any whitespace between date and time; output `YYYY-MM-DDTHH:MM`, seconds cut; invalid values are emptied and counted |
 | Codes | profile map, case-insensitive; optional `prefixes`; empty markers (`-- keine --`) give empty; other values give empty and are listed as unmapped |
 | MTS diagram, indicator | catalog code derived from the label: lowercase, umlauts transliterated, other characters `_`, cut at 64 characters, no leading or trailing `_` (`Abdominelle Schmerzen bei Erwachsenen` → `abdominelle_schmerzen_bei_erwachsenen`); the same rule as `MtsCatalog::code()` on the server (#1056). A label is known when its code is an entry or alias code of the catalog in use. The code of the label is written as it is, also for an alias (ADR 032: the source code is kept, the server resolves aliases when it reads); aliases are listed in the report as "Other spellings recognised" (value → catalog code). Unknown diagrams and indicators (1.2.0: diagrams too, before they were emptied) keep their code and are listed as "new catalog values"; the import adds them to the catalog as provisional entries (#1157) |
@@ -352,10 +397,13 @@ Profiles are data only: a new rule type needs a change to the core and a new too
 - `fixtures/fingerprint-vectors.json` holds fingerprint vectors and the rendered key rules of `ed_visit` v1;
   the JavaScript tests and `DataPrepContractTest` (PHP, `EdVisitDimension::keyRules(1)`) both check them;
   `EncounterKeyRulesTest` shows the shared case key of `ed_visit` and `inpatient_stay`.
-- `ShippedDataPrepToolTest` downloads the tool, runs that HTML file offline with Node
+- `ShippedDataPrepToolTest` renders the tool as the download serves it, runs that HTML page offline with Node
   (`tests/Encounter/DataPrep/run-shipped-tool.js`: its own inline scripts, the bundled catalog, no network),
-  once with the ORBIS sample and once with the `inpatient_stay` PoC, checks the CSP and imports both files
-  through the regular import; the ORBIS file must equal `orbis-mts-sample.ed_visit.csv`. Skipped without `node`.
+  once with the ORBIS sample and once with the `inpatient_stay` PoC, and imports the stay file through the
+  regular import; the ORBIS file must equal `orbis-mts-sample.ed_visit.csv`, whose import
+  `DataPrepToolOutputImportTest` checks. Skipped without `node`.
+- `exchange-fixture.test.js` also pins the bytes of the reference file apart from the `tool=` version in the
+  manifest (SHA-256): a change to the page or the guide must not change the exchange file (#2467).
 - An export-boundary test feeds the ORBIS sample with an unknown column and a row whose age comes from the
   date of birth; case numbers, names, dates of birth and the unknown column must not reach the file.
 - Real exports are never used in tests or committed.

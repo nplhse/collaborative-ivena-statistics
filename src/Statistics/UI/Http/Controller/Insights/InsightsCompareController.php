@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller\Insights;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\InsightCompare\DTO\InsightCompareCriteria;
 use App\Statistics\Application\InsightCompare\InsightCompareFilterResolver;
@@ -13,6 +16,7 @@ use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightDimensionRegistry;
 use App\Statistics\Application\Insights\InsightSubject;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\UI\Http\Controller\InsightCompareChartPayloadFactory;
@@ -27,7 +31,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class InsightsCompareController extends AbstractController
@@ -45,6 +48,9 @@ final class InsightsCompareController extends AbstractController
         private readonly InsightCompareUrlHelper $compareUrlHelper,
         private readonly InsightCompareFilterResolver $comparisonFilterResolver,
         private readonly TranslatorInterface $translator,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -61,25 +67,19 @@ final class InsightsCompareController extends AbstractController
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_insights_compare', $publicRedirect['query']);
         }
 
         $pair = $this->subjectRequestParser->parse($request);
         if (!$pair instanceof \App\Statistics\Application\InsightCompare\DTO\InsightCompareSubjectPair) {
-            $this->addFlash('error', $this->translator->trans('stats.insights.compare.error.missing_selection', [], 'statistics'));
-
+            // #1796: an invalid or unknown selection falls back to the Insights overview silently.
             return $this->redirectToRoute('app_stats_insights', $request->query->all());
         }
 
         $subjectA = $this->registry->get($pair->dimensionA)->resolve($pair->idA);
         $subjectB = $this->registry->get($pair->dimensionB)->resolve($pair->idB);
         if (!$subjectA instanceof InsightSubject || !$subjectB instanceof InsightSubject) {
-            $this->addFlash('error', $this->translator->trans('stats.insights.compare.error.missing_selection', [], 'statistics'));
-
+            // #1796: an invalid or unknown selection falls back to the Insights overview silently.
             return $this->redirectToRoute('app_stats_insights', $request->query->all());
         }
 
@@ -102,12 +102,21 @@ final class InsightsCompareController extends AbstractController
             ));
         }
 
-        $contextA = $this->statisticsContextFactory->create($user, $filter);
-        $contextB = $this->statisticsContextFactory->create($user, $comparisonFilter);
+        // #1041: one drawer filter for both sides; neither subject's own dimension is offered.
+        $hiddenDrawerKeys = array_values(array_unique([
+            ...$subjectA->dimension->coveredDrawerKeys(),
+            ...$subjectB->dimension->coveredDrawerKeys(),
+        ]));
+        $drawerFilter = $this->drawerFilterFactory->fromRequest($request, $hiddenDrawerKeys);
+        $contextA = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
+        $contextB = $this->statisticsContextFactory->create($user, $comparisonFilter, drawerFilter: $drawerFilter);
         $scopeA = $this->statisticsScopeResolver->resolveCriteria($contextA);
         $scopeB = $this->statisticsScopeResolver->resolveCriteria($contextB);
         $periodA = StatisticsPeriodResolver::resolve($filter);
         $periodB = StatisticsPeriodResolver::resolve($comparisonFilter);
+        // #1857: each side must pass the comparison rule, otherwise the whole comparison is withheld.
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeA, $periodA, $drawerFilter, $subjectA->population)
+            || $this->comparisonPrivacyGate->isWithheld($user, $scopeB, $periodB, $drawerFilter, $subjectB->population);
 
         $chrome = $this->chromeFactory->templateVars($request, 'app_stats_insights_compare', $user, $filter);
         $comparisonChrome = $this->chromeFactory->templateVars($request, 'app_stats_insights_compare', $user, $comparisonFilter);
@@ -127,10 +136,12 @@ final class InsightsCompareController extends AbstractController
                 $periodA,
                 $scopeB,
                 $periodB,
+                $drawerFilter,
             ),
             $filterLabelA,
             $filterLabelB,
             $disabledInsightIds,
+            $comparisonWithheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($user),
         );
 
         $sameScopePeriod = InsightCompareUrlHelper::filtersEqual($filter, $comparisonFilter);
@@ -150,8 +161,10 @@ final class InsightsCompareController extends AbstractController
 
         return $this->render('@Statistics/insights/compare.html.twig', array_merge(
             $chrome,
+            $this->chromeFactory->drawerVars($request, 'app_stats_insights_compare', $hiddenDrawerKeys),
             [
                 'report' => $report,
+                'comparisonWithheld' => $comparisonWithheld,
                 'chartPayload' => $this->chartPayloadFactory->create($report),
                 'comparePicker' => $comparePicker,
                 'insightDashboardUrlA' => $this->compareUrlHelper->buildDashboardUrl($request, $subjectA),

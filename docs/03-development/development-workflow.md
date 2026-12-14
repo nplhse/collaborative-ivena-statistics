@@ -39,6 +39,8 @@ What it does, from the main checkout (or the checkout given as second argument):
 
 Existing files in the worktree are kept; `--force` replaces them. The script is safe to run again. The caches help most when the source checkout is up to date.
 
+Run the script as a normal user. As root (for example in a container), Composer disables its plugins in the non-interactive `composer install`, the install does not complete and the worktree has no usable `vendor/`. If it has to run as root, set `COMPOSER_ALLOW_SUPERUSER=1` for that call (`COMPOSER_ALLOW_SUPERUSER=1 bin/worktree-init ../my-topic`) (#2339).
+
 The same steps apply to people and to coding agents that work in parallel worktrees.
 
 A worktree shares the development database of its source checkout (from the copied `.env.local`), but has its own test databases. Test database names are `DATABASE_URL` from `.env` (or `.env.test.local`; the test environment does not read `.env.local`) plus `_test`, `TEST_DATABASE_SUFFIX` and, per ParaTest worker, `TEST_TOKEN`: in the worktree `../my-topic` that gives `app_test_my_topic`, and `app_test_my_topic1` … `4` for `make test-database`. In practice:
@@ -53,7 +55,15 @@ When the work is merged, remove the worktree together with its test databases:
 bin/worktree-cleanup ../my-topic
 ```
 
-It drops `app_test_my_topic` and the worker databases (`TEST_TOKEN` 1 to `PROCESSES`, default 4), then runs `git worktree remove`; the branch is kept. It refuses the main checkout, a worktree without its own suffix, a branch whose `doctrine.yaml` ignores the suffix, and a worktree with uncommitted changes. A worktree removed with plain `git worktree remove` leaves its test databases behind; drop them by hand.
+It drops `app_test_my_topic` and the worker databases (`TEST_TOKEN` 1 to `PROCESSES`, default 4), then runs `git worktree remove`; the branch is kept. It refuses the main checkout, a worktree without its own suffix, a branch whose `doctrine.yaml` ignores the suffix, and a worktree with uncommitted changes. A worktree removed with plain `git worktree remove` (or by a tool) leaves its test databases behind. List them, with their size, and drop them (#1213):
+
+```bash
+bin/worktree-cleanup --orphans                           # dry run: lists what belongs to no existing worktree
+bin/worktree-cleanup --orphans --force                   # drops those of removed worktrees (app_test_<suffix>…)
+bin/worktree-cleanup --orphans --force --include-tokens  # also those of old manual TEST_TOKEN runs (app_test<topic>)
+```
+
+It connects to the maintenance database `postgres` of the test connection's server. It never drops the shared test databases (`app_test`, `app_test<number>`) or a database that starts with `app_test` plus the `TEST_DATABASE_SUFFIX` of an existing worktree, including that worktree's manual `TEST_TOKEN` runs. A database in use (tests running) is reported and skipped.
 
 ### Reset local runtime data
 
@@ -93,7 +103,7 @@ Checks never change source code (they may write caches, compiled containers and 
 |---|---|---|---|
 | `make lint` | Repository, Symfony config and code style checks (groups 1–3 below) | no | — |
 | `make analyse` | PHPStan and Psalm (group 4) | no | — |
-| `make check` | `lint`, `analyse` and the Deptrac report: every check, no tests | no | — |
+| `make check` | `lint`, `analyse` and `deptrac-strict`: every check, no tests | no | — |
 | `make fix` | Swiss Knife, Rector, PHP-CS-Fixer, twig-cs-fixer, Prettier/ESLint | **yes** | — |
 | `make test` | PHPUnit, see [testing.md](testing.md) | no | test database |
 | `make test-unit` / `make test-database` | The two CI test groups via ParaTest | no | test database (only `test-database`) |
@@ -102,6 +112,8 @@ Checks never change source code (they may write caches, compiled containers and 
 | `make security` | Psalm taint analysis (`SARIF=results.sarif` writes a report) | no | — |
 | `make ci-full` | `ci`, `audit` and `security` | no | test database, network |
 | `make check-without-ed-visit` | Installs a temporary copy without the ED visit plugin and smoke-tests it (see below) | no | database server |
+
+Console-based targets run `symfony console` when the Symfony CLI is installed and `php bin/console` otherwise (CI, cloud environments); set `CONSOLE='…'` to choose yourself (#2276).
 
 Day to day and before a pull request: `make check` and the tests of every context whose behaviour can change (`make test PATH_ARG=tests/<Context>`). The complete suite runs in GitHub Actions on every pull request; run `make ci` locally only for changes to central infrastructure or to reproduce a CI failure. `make check` stops at the first failing check; `make -k check` runs all of them and lists every failure.
 
@@ -112,12 +124,12 @@ The checks in the order of `make check`:
 | # | Group | Check targets (fix variant) |
 |---|---|---|
 | 1 | Repository | `check-phpunit-suite-dirs`, `composer-validate`, `check-conflicts` |
-| 2 | Symfony config | `lint-yaml`, `lint-container` (deprecations + `lint:container`), `lint-xliff`, `lint-trans`, `lint-templates` (Twig syntax) |
+| 2 | Symfony config | `lint-yaml`, `lint-container` (deprecations + `lint:container`), `lint-xliff`, `lint-trans`, `lint-trans-address` (formal "Sie" in German texts), `lint-templates` (Twig syntax) |
 | 3 | Code style and refactoring | `swiss-knife-check` (`swiss-knife`), `rector-check` (`rector`), `lint-php` (`fix-php`), `lint-twig` (`fix-twig`, twig-cs-fixer), `lint-js` (`fix-js`; also runs the Node tests of the data preparation tool, `npm run test:js`) |
 | 4 | Analysis | `phpstan`, `psalm` |
-| 5 | Architecture | `deptrac`: report only, never fails ([ADR 010](../02-architecture/decisions/010-architecture-guardrails-and-beta-scope.md)); `deptrac-strict` fails on violations outside the baseline |
+| 5 | Architecture | `deptrac-strict`: fails on violations outside the baseline, part of `make check` and CI since #1102 ([ADR 010](../02-architecture/decisions/010-architecture-guardrails-and-beta-scope.md), [deptrac.md](../02-architecture/deptrac.md)); `deptrac` prints the same report without failing |
 
-Every target also runs on its own, for example `make phpstan` or `make lint-templates`. Fix a failing check at its cause; do not regenerate `deptrac.baseline.yaml` or `phpstan-baseline.neon` to make it pass.
+Every target also runs on its own, for example `make phpstan` or `make lint-templates`. The Swiss Knife targets run without Xdebug and with a memory limit of 2 GB, because Swiss Knife parses all of `src`, `tests` and `plugins` at once (#2001); raise the limit in the `Makefile` if it runs out of memory again. Fix a failing check at its cause; do not regenerate `deptrac.baseline.yaml` or `phpstan-baseline.neon` to make it pass.
 
 The Linting workflow (`.github/workflows/lint.yml`) calls these targets one step at a time, in this order, and runs every check even if an earlier one failed, so one run lists all problems. Add a new check as a make target first, then to its group in the `Makefile` and to the workflow at the same position. A green local run does not replace the results of the GitHub workflows.
 
@@ -164,9 +176,9 @@ See [translations.md](translations.md) and [../06-reference/glossary-i18n-de.md]
 ### Aggregate admin KPIs
 
 ```bash
-php bin/console app:kpi:aggregate              # last 30 days ending yesterday
-php bin/console app:kpi:aggregate --days=1     # yesterday only
-php bin/console app:kpi:aggregate --date=2026-06-01
+php bin/console app:kpi:aggregate --apply                 # last 30 days ending yesterday
+php bin/console app:kpi:aggregate --days=1 --apply        # yesterday only
+php bin/console app:kpi:aggregate --from=2026-06-01 --apply   # 2026-06-01 through yesterday
 ```
 
 Details: [../04-features/kpi/kpi-aggregation.md](../04-features/kpi/kpi-aggregation.md)
@@ -194,15 +206,16 @@ The reminder distinguishes two periods:
 
 - **Upload month** — the calendar month before the send date (the data users are asked to upload).
 - **Insights month** — one month before the upload month (the last complete reporting period used for KPIs and personalized statistics).
+- **Twelve-month window** — the twelve months ending with the upload month, used for the allocation chart, the submission status (months with a successful import) and the longest gap. The month of the send date is not part of it, because it cannot have a submission yet (#1936).
 
-Example: a reminder sent on 1 July requests a June upload but shows statistics for May. Personalized reminders include a compact Notzuweisungen card in the clinical profile that links to the Monthly Report for that insights month.
+Example: a reminder sent on 1 July 2026 requests a June upload, shows statistics for May, and its chart and submission status cover July 2025 – June 2026. Personalized reminders include a compact Notzuweisungen card in the clinical profile that links to the Monthly Report for that insights month.
 
 Dispatch history is stored in `monthly_reminder_dispatch` (keyed by upload month). The reminder is sent as a notification (ADR 016): owners choose email and/or web or switch it off on the notification settings page; reminders that admins send by hand follow the same setting. See [the notification README](../04-features/notification/README.md#monthly-reminder).
 
 **Local preview:**
 
 ```bash
-php bin/console app:reminder:preview --hospital-id=ID --send
+php bin/console app:reminder:send --hospital=ID --apply
 ```
 
 ### Refresh cache and assets
@@ -212,6 +225,40 @@ make warmup   # does not touch the database
 ```
 
 For schema changes on an existing database, prefer `make upgrade-dev` over `purge` or `reset`.
+
+### Dependencies and platform versions
+
+**Symfony.** All Symfony framework packages (the `symfony/*` components and bundles that carry the
+framework's version number, such as `symfony/console` or `symfony/security-bundle`) use the same minor
+version as `symfony/framework-bundle`, written as `8.1.*`. Packages with their own version line
+(Symfony UX, `symfony/flex`, `symfony/maker-bundle`, `symfony/monolog-bundle`, polyfills) follow their
+own releases.
+
+- Add a new framework package with the project's minor version: `composer require symfony/foo:8.1.*`.
+  Without a constraint Composer picks the newest release, which can be a newer minor.
+- Framework packages that only come in as dependencies of other packages (for example `symfony/http-foundation`,
+  `symfony/http-kernel`, `symfony/security-core`) are listed in `require` with `8.1.*` as well. Without it
+  Composer installs their newest release, and a Dependabot update moved some of them to 8.2 as a side effect
+  (#2494). The usual way, `extra.symfony.require: "8.1.*"`, does not work while the exception below holds; the
+  Symfony upgrade (#654) can replace these entries with it.
+- Patch releases come through the weekly Dependabot pull request (`symfony` group).
+- A new Symfony minor or major version is a task of its own (for 8.2: #654). It raises all framework
+  packages and `extra.symfony.require` together, follows the upgrade notes and runs the complete suite.
+- Current exception: since Dependabot updates in November and December 2026 nine packages (`browser-kit`,
+  `css-selector`, `expression-language`, `intl`, `mime`, `process`, `runtime`, `string`, `web-link`)
+  are on `8.2.*` while the rest is on `8.1.*`. The maintainer decided to keep this until the upgrade in
+  #654 aligns everything; do not change it in other pull requests.
+
+**Other dependencies.** The same applies to every package: a new minor or major version that needs code or
+configuration changes (for example PHPUnit, Psalm, ApexCharts) is its own issue and pull request, not a
+side effect of another change. Packages that are released together (Doctrine, scheb/2fa, PHPStan and its
+extensions, Psalm and its plugins) stay on matching versions.
+
+**Platform versions.** PHP, PostgreSQL and Node are defined by `composer.json` (`require.php`),
+`compose.yaml` and the GitHub workflows; do not copy the numbers into other files. Local setups,
+worktrees and the cloud environments of coding agents use the same major versions. If an environment
+differs (for example an older `psql` client or a missing coverage driver), say so in your report instead
+of working around it.
 
 ### Keep `config/reference.php` current
 
@@ -235,9 +282,10 @@ New migrations:
 
 - Generate them with `php bin/console doctrine:migrations:diff` (or `make:migration`) and review the SQL.
   - Tables that a context manages with DBAL only, without an entity, are hidden from the diff by a schema filter (#1372). Register a new one through `DbalManagedTablesInterface` in its context; never register a table an entity maps. `SchemaDiffDropsNoTableTest` fails while a table is neither mapped nor registered.
-  - The diff still proposes changes on mapped tables where the mapping and the migrations differ: index names, the `public_id` type, identity columns, indexes that exist only in migrations (#1398). Remove those statements from a generated migration.
+  - Mapping and migrations describe the same schema (#1398): `MappingMatchesMigrationsTest` fails while the diff against the migrated test database is not empty. Name indexes in the mapping (`#[ORM\Index(name: …)]`) when a migration creates them under a readable name, and write partial index conditions in the form PostgreSQL stores them (`pg_get_expr`); otherwise the diff proposes to drop and recreate them.
   - Without the ED visit plugin, its tables are unmapped and the diff proposes to drop them. Generate migrations with the plugin installed.
-- Name the version with the actual current time, `Version<YYYYMMDDHHMMSS>` (`date '+%Y%m%d%H%M%S'`), never a rounded value such as `Version20261014190000`. If you rename one that already ran locally, update `doctrine_migration_versions` too.
+  - Without `--namespace`, the diff writes a core migration into `migrations/` (`DoctrineMigrations`). For a plugin migration, pass its namespace, for example `--namespace='Cois\Plugin\EdVisit\Migrations'`, and keep only the plugin's changes in it (#1725).
+- Name the version with the actual current time, `Version<YYYYMMDDHHMMSS>` (`date '+%Y%m%d%H%M%S'`), never a rounded value such as `Version20261014190000`. If you rename one that already ran locally, update `doctrine_migration_versions` too. File name and class name must be the same (`DoctrineMigrationCatalogTest` compares them); Doctrine records and orders the class name, so renaming only a file that does not match its class changes nothing for existing installations (#1898).
 - Never edit a migration that is already on `develop` (or on `main`); add a new one instead. Other checkouts and the next release already depend on it.
 - Migrations run in the order of the timestamp in their class name, across namespaces (`TimestampMigrationComparator`, ADR 037), so that migrations of encounter schema bundles run after the core migrations they build on; equal timestamps are ordered by the full class name. A migration whose class name does not end in `Version<YYYYMMDDHHMMSS>` is refused. A bundle migration may only build on core migrations with an older timestamp.
 
@@ -270,7 +318,7 @@ Release `0.3-beta` as an example. Every step on the release branch is a pull req
 2. **Branch:** create `release/0.3-beta` from `origin/develop` and push it.
 3. **Version:** set `APP_VERSION` in `src/Kernel.php` to `v0.3-beta`. It feeds the footer, the health check and the Sentry release.
 4. **Changelog:** write the `## [0.3-beta] - <date>` section ([Changelog](#changelog)), with a short summary and, if needed, a link to the upgrade guide.
-5. **Upgrade guide:** add a section for the new version to [upgrading.md](../05-operations/upgrading.md) (configuration changes, preconditions, one-time commands), or state that none are needed.
+5. **Upgrade guide:** add a section for the new version to [upgrading.md](../05-operations/upgrading.md) (configuration changes, preconditions, one-time commands), or state that none are needed. Test the upgrade on a copy of the production data with `bin/ops/upgrade-test.sh` ([upgrade test](../05-operations/backup-restore.md#upgrade-test-on-a-copy-of-production)) and fix what it finds on the release branch.
 6. **Security policy:** update the supported versions in [SECURITY.md](../../SECURITY.md).
 7. **Roadmap:** in [roadmap.md](../roadmap.md), move the finished phase to "Looking back" with a short summary, update the status table and adjust the outlook if the plan for later phases has changed.
 8. **Security audit:** run the pre-release security review and `make audit`; fix findings on the release branch or record follow-up issues.

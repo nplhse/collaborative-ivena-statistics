@@ -1,0 +1,3 @@
+{# Distribution bars when the comparison is withheld (#1876): fixed grey rows, no labels or values. #}
+<twig:Placeholder shape="list" :rows="placeholderRows|default(4)" data-testid="distribution-withheld" />
+<span class="visually-hidden">{{ 'label.distribution.withheld'|trans({}, 'shared') }}</span>

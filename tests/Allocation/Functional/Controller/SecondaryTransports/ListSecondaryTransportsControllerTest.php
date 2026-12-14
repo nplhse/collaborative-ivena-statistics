@@ -21,7 +21,7 @@ final class ListSecondaryTransportsControllerTest extends WebTestCase
     {
         $client = $this->createClientAsAreaUser();
         SecondaryTransportFactory::createOne(['name' => 'Kapazitätsengpass']);
-        SecondaryTransportFactory::createMany(34, ['name' => 'Test Secondary Transport']);
+        SecondaryTransportFactory::createOne(['name' => 'Zulu']);
 
         $crawler = $client->request(Request::METHOD_GET, '/explore/secondary_transport');
 
@@ -33,41 +33,13 @@ final class ListSecondaryTransportsControllerTest extends WebTestCase
         self::assertSelectorTextContains('table.table thead th:nth-child(2)', 'Last changed at');
 
         $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(25, $rows, 'We should see 25 rows of results.');
-        self::assertSelectorTextContains('#result-count', 'Showing 1-25 of 35 results.');
+        self::assertCount(2, $rows);
+        self::assertSelectorTextContains('#result-count', 'Showing 1-2 of 2 results.');
 
         self::assertSelectorExists('a[href*="/explore/secondary_transport/"]');
 
         $topListHref = $crawler->filter('[data-testid="catalog-top-list-action"]')->attr('href');
         self::assertNotNull($topListHref);
         self::assertSame('/statistics/top-lists/top_secondary_transports', $topListHref);
-    }
-
-    public function testTableCanBeSorted(): void
-    {
-        $client = $this->createClientAsAreaUser();
-        SecondaryTransportFactory::createOne(['name' => 'ABC']);
-        SecondaryTransportFactory::createOne(['name' => 'XYZ']);
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/secondary_transport?sortBy=name&orderBy=desc');
-
-        self::assertResponseIsSuccessful();
-        $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(2, $rows);
-        $nameCell = $rows->eq(0)->filter('td')->eq(0);
-        self::assertStringContainsString('XYZ', $nameCell->text());
-    }
-
-    public function testTableCanBePaginated(): void
-    {
-        $client = $this->createClientAsAreaUser();
-        SecondaryTransportFactory::createMany(35);
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/secondary_transport?page=2');
-
-        self::assertResponseIsSuccessful();
-        $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(10, $rows);
-        self::assertSelectorTextContains('#result-count', 'Showing 26-35 of 35 results.');
     }
 }

@@ -8,56 +8,56 @@ use App\Shared\Application\DataTable\DataTablePreferenceSchema;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\Domain\Entity\DataTablePreference;
 use App\Shared\Infrastructure\Repository\DataTablePreferenceRepository;
-use App\Statistics\ClosureAnalytics\UI\Twig\ClosureEventTableColumns;
+use App\Tests\Support\DataTable\TestDataTableColumns;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Resolving, saving and resetting the stored preferences of a table. The registered table is the test-only
+ * `TestDataTableColumns` (#1946).
+ */
 #[ResetDatabase]
 final class DataTablePreferenceServiceTest extends KernelTestCase
 {
     use Factories;
 
-    public function testPreferencesAreIsolatedByUserAndTableKey(): void
+    /** Input the service reconciles with the definition: an unknown column in the order. */
+    private const array UNRECONCILED_INPUT = [
+        'visibleColumns' => ['reasons'],
+        'columnOrder' => ['reasons', 'unknown', 'startsAt'],
+        'pageSize' => 50,
+    ];
+
+    public function testTheFirstUserGetsTheirOwnPreferences(): void
     {
-        self::bootKernel();
-        $first = UserFactory::createOne(['username' => 'table-pref-first']);
-        $second = UserFactory::createOne(['username' => 'table-pref-second']);
-        $repository = self::getContainer()->get(DataTablePreferenceRepository::class);
-        $service = self::getContainer()->get(DataTablePreferenceService::class);
-        $definition = self::getContainer()->get(ClosureEventTableColumns::class);
-        $schema = $definition->preferenceSchema();
+        [$first, , $schema] = $this->preferencesOfTwoUsersAndTwoTables();
 
-        $repository->save(new DataTablePreference($first, $schema->key, [
-            'visibleColumns' => ['startsAt', 'event', 'actualMinutes', 'reasons'],
-            'columnOrder' => ['reasons', 'startsAt', 'event', 'actualMinutes'],
-            'pageSize' => 50,
-        ]));
-        $repository->save(new DataTablePreference($second, $schema->key, [
-            'visibleColumns' => ['startsAt', 'event', 'actualMinutes', 'hospital'],
-            'columnOrder' => ['hospital', 'event', 'startsAt', 'actualMinutes'],
-            'pageSize' => 100,
-        ]));
-        $otherSchema = new DataTablePreferenceSchema(
-            'test.other_table',
-            ['alpha', 'beta'],
-            ['alpha'],
-            ['alpha'],
-        );
-        $repository->save(new DataTablePreference($first, $otherSchema->key, [
-            'visibleColumns' => ['alpha', 'beta'],
-            'columnOrder' => ['beta', 'alpha'],
-            'pageSize' => 25,
-        ]));
+        $state = $this->service()->resolve($first, $schema);
 
-        $firstState = $service->resolve($first, $schema);
-        $secondState = $service->resolve($second, $schema);
-        self::assertSame(50, $firstState->pageSize);
-        self::assertSame('reasons', $firstState->columnOrder[0]);
-        self::assertSame(100, $secondState->pageSize);
-        self::assertSame('hospital', $secondState->columnOrder[0]);
-        self::assertSame(['beta', 'alpha'], $service->resolve($first, $otherSchema)->columnOrder);
+        self::assertSame(50, $state->pageSize);
+        self::assertSame('reasons', $state->columnOrder[0]);
+    }
+
+    public function testTheSecondUserGetsTheirOwnPreferences(): void
+    {
+        [, $second, $schema] = $this->preferencesOfTwoUsersAndTwoTables();
+
+        $state = $this->service()->resolve($second, $schema);
+
+        self::assertSame(100, $state->pageSize);
+        self::assertSame('hospital', $state->columnOrder[0]);
+    }
+
+    public function testAnotherTableOfTheSameUserHasItsOwnPreferences(): void
+    {
+        [$first, , , $otherSchema] = $this->preferencesOfTwoUsersAndTwoTables();
+
+        $state = $this->service()->resolve($first, $otherSchema);
+
+        self::assertSame(['beta', 'alpha'], $state->columnOrder);
     }
 
     public function testStoredPreferencesAreReconciledWithAnEvolvedDefinition(): void
@@ -85,27 +85,53 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         self::assertSame(25, $state->pageSize);
     }
 
-    public function testSaveAndResetUseRegisteredDefinition(): void
+    public function testSaveStoresThePreferenceOfTheRegisteredDefinition(): void
+    {
+        self::bootKernel();
+        $user = UserFactory::createOne(['username' => 'table-pref-save']);
+        $schema = $this->registeredSchema();
+
+        $this->service()->save($user, $schema->key, self::UNRECONCILED_INPUT);
+
+        self::assertNotNull(self::getContainer()->get(DataTablePreferenceRepository::class)->findForUserAndTable($user, $schema->key));
+    }
+
+    public function testASavedPreferenceIsReconciledWithTheRegisteredDefinition(): void
+    {
+        self::bootKernel();
+        $user = UserFactory::createOne(['username' => 'table-pref-saved']);
+        $schema = $this->registeredSchema();
+        $this->service()->save($user, $schema->key, self::UNRECONCILED_INPUT);
+
+        $saved = $this->service()->resolve($user, $schema);
+
+        self::assertSame('reasons', $saved->columnOrder[0]);
+        self::assertContains('startsAt', $saved->visibleColumns);
+    }
+
+    public function testResetDeletesTheStoredPreference(): void
     {
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-reset']);
-        $service = self::getContainer()->get(DataTablePreferenceService::class);
-        $repository = self::getContainer()->get(DataTablePreferenceRepository::class);
-        $schema = self::getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema();
+        $schema = $this->registeredSchema();
+        $this->service()->save($user, $schema->key, self::UNRECONCILED_INPUT);
 
-        $service->save($user, $schema->key, [
-            'visibleColumns' => ['reasons'],
-            'columnOrder' => ['reasons', 'unknown', 'startsAt'],
-            'pageSize' => 50,
-        ]);
-        $saved = $service->resolve($user, $schema);
-        self::assertSame('reasons', $saved->columnOrder[0]);
-        self::assertContains('startsAt', $saved->visibleColumns);
-        self::assertNotNull($repository->findForUserAndTable($user, $schema->key));
+        $this->service()->reset($user, $schema->key);
 
-        $service->reset($user, $schema->key);
-        self::assertNull($repository->findForUserAndTable($user, $schema->key));
-        self::assertSame($schema->defaults()->toArray(), $service->resolve($user, $schema)->toArray());
+        self::assertNull(self::getContainer()->get(DataTablePreferenceRepository::class)->findForUserAndTable($user, $schema->key));
+    }
+
+    public function testAfterAResetTheDefaultsAreResolved(): void
+    {
+        self::bootKernel();
+        $user = UserFactory::createOne(['username' => 'table-pref-after-reset']);
+        $schema = $this->registeredSchema();
+        $this->service()->save($user, $schema->key, self::UNRECONCILED_INPUT);
+        $this->service()->reset($user, $schema->key);
+
+        $state = $this->service()->resolve($user, $schema);
+
+        self::assertSame($schema->defaults()->toArray(), $state->toArray());
     }
 
     public function testResetColumnsRestoresDefaultLayoutAndKeepsPageSize(): void
@@ -113,7 +139,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-reset-columns']);
         $service = self::getContainer()->get(DataTablePreferenceService::class);
-        $schema = self::getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema();
+        $schema = $this->registeredSchema();
 
         $service->save($user, $schema->key, [
             'visibleColumns' => ['reasons'],
@@ -133,7 +159,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-reset-sort']);
         $service = self::getContainer()->get(DataTablePreferenceService::class);
-        $schema = self::getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema();
+        $schema = $this->registeredSchema();
 
         $service->save($user, $schema->key, [
             'visibleColumns' => ['reasons'],
@@ -148,5 +174,69 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         self::assertSame($saved->columnOrder, $state->columnOrder);
         self::assertSame($saved->visibleColumns, $state->visibleColumns);
         self::assertSame($schema->defaultPageSize, $state->pageSize);
+    }
+
+    public function testSavingWithoutASortKeepsTheStoredSort(): void
+    {
+        self::bootKernel();
+        $user = UserFactory::createOne(['username' => 'table-pref-keep-sort']);
+        $service = self::getContainer()->get(DataTablePreferenceService::class);
+        $schema = $this->registeredSchema();
+        $service->save($user, $schema->key, ['sortBy' => 'name', 'orderBy' => 'asc', 'pageSize' => 50]);
+
+        $service->save($user, $schema->key, ['visibleColumns' => ['name', 'hospital'], 'columnOrder' => ['hospital', 'name'], 'pageSize' => 25]);
+
+        $state = $service->resolve($user, $schema);
+        self::assertSame('name', $state->sortBy);
+        self::assertSame('asc', $state->orderBy);
+        self::assertSame(25, $state->pageSize);
+    }
+
+    /**
+     * Two users with their own preferences of the registered test table; the first one also of a second table.
+     *
+     * @return array{User, User, DataTablePreferenceSchema, DataTablePreferenceSchema}
+     */
+    private function preferencesOfTwoUsersAndTwoTables(): array
+    {
+        self::bootKernel();
+        $first = UserFactory::createOne(['username' => 'table-pref-first']);
+        $second = UserFactory::createOne(['username' => 'table-pref-second']);
+        $repository = self::getContainer()->get(DataTablePreferenceRepository::class);
+        $schema = $this->registeredSchema();
+        $repository->save(new DataTablePreference($first, $schema->key, [
+            'visibleColumns' => ['startsAt', 'event', 'actualMinutes', 'reasons'],
+            'columnOrder' => ['reasons', 'startsAt', 'event', 'actualMinutes'],
+            'pageSize' => 50,
+        ]));
+        $repository->save(new DataTablePreference($second, $schema->key, [
+            'visibleColumns' => ['startsAt', 'event', 'actualMinutes', 'hospital'],
+            'columnOrder' => ['hospital', 'event', 'startsAt', 'actualMinutes'],
+            'pageSize' => 100,
+        ]));
+        $otherSchema = new DataTablePreferenceSchema(
+            'test.other_table',
+            ['alpha', 'beta'],
+            ['alpha'],
+            ['alpha'],
+        );
+        $repository->save(new DataTablePreference($first, $otherSchema->key, [
+            'visibleColumns' => ['alpha', 'beta'],
+            'columnOrder' => ['beta', 'alpha'],
+            'pageSize' => 25,
+        ]));
+
+        return [$first, $second, $schema, $otherSchema];
+    }
+
+    /** The test table registered in the test environment, see `TestDataTableColumns`. */
+    private function registeredSchema(): DataTablePreferenceSchema
+    {
+        return new TestDataTableColumns()->preferenceSchema();
+    }
+
+    private function service(): DataTablePreferenceService
+    {
+        return self::getContainer()->get(DataTablePreferenceService::class);
     }
 }

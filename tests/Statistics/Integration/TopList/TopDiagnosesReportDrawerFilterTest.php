@@ -25,16 +25,19 @@ use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
 use App\Statistics\Application\TopList\TopDiagnosesReport;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class TopDiagnosesReportDrawerFilterTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testUrgencyDrawerFilterNarrowsRowsAndShareTotal(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         self::bootKernel();
 
         $user = UserFactory::createOne(['username' => 'top-diagnoses-filter-'.bin2hex(random_bytes(4))]);
@@ -94,6 +97,7 @@ final class TopDiagnosesReportDrawerFilterTest extends KernelTestCase
 
     public function testUnder18DrawerFilterNarrowsRows(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         self::bootKernel();
 
         $user = UserFactory::createOne(['username' => 'top-diagnoses-age-filter-'.bin2hex(random_bytes(4))]);

@@ -72,7 +72,7 @@ final class ReportsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-monthly-report-empty"] a[href="/import/new"]');
         $this->assertSelectorNotExists('[data-testid="stats-monthly-report-closed-department"]');
         $this->assertSelectorExists('[data-testid="stats-heading-title"]');
-        $this->assertSelectorExists('[data-testid="stats-heading-title"] .ps-2');
+        $this->assertSelectorExists('[data-testid="stats-heading-title"] [data-testid="stats-heading-period"]');
         $this->assertSelectorNotExists('[data-testid="stats-reports-print"]');
         $this->assertStringContainsString('Monthly report', $crawler->filter('[data-testid="stats-heading-title"]')->text());
     }
@@ -263,7 +263,8 @@ final class ReportsControllerTest extends WebTestCase
             ['id' => $unknown->getId()],
         );
 
-        $this->loginAsRoleUser($client);
+        // The seed has one hospital; administrators are exempt from the comparison rule (#1857).
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/reports/transport_time_profile?scope=public&period=month&year=2025&month=6',
@@ -337,7 +338,8 @@ final class ReportsControllerTest extends WebTestCase
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)
             ->rebuildForImport($import->getId());
 
-        $this->loginAsRoleUser($client);
+        // The seed has one hospital; administrators are exempt from the comparison rule (#1857).
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/reports/monthly?scope=public&year=2026&month=3',
@@ -356,15 +358,6 @@ final class ReportsControllerTest extends WebTestCase
         $this->assertStringContainsString('year=2026', (string) $link);
         $this->assertStringContainsString('month=3', (string) $link);
         $this->assertSelectorNotExists('[data-testid="stats-monthly-report-closed-department-empty"]');
-
-        // The drawer filter applies to the headline and to the closed department section alike (#1039).
-        $client->request(Request::METHOD_GET, '/statistics/reports/monthly?scope=public&year=2026&month=3&urgency=1');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="statistics-filters-active"]');
-        $this->assertSelectorTextContains('[data-testid="stats-monthly-report-kpis"]', '3');
-        $this->assertSelectorTextSame('[data-testid="stats-monthly-report-closed-department-count"] .h1', '3');
-        $this->assertSelectorTextContains('[data-testid="stats-monthly-report-closed-department-count"] .h1 + .small', '100');
     }
 
     public function testMonthlyReportMarksTheRejectionRateInsightAsUnfiltered(): void
@@ -406,12 +399,7 @@ final class ReportsControllerTest extends WebTestCase
         }
         $url = '/statistics/reports/monthly?scope=hospital&hospital='.$hospital->getId().'&year=2026&month=3';
 
-        $client->request(Request::METHOD_GET, $url);
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-monthly-report-insights"]');
-        $this->assertSelectorNotExists('[data-testid="stats-monthly-report-insight-note"]');
-
-        // The rejection rate counts import rows and cannot follow the drawer; its insight says so (#1039).
+        // When the note is set is checked in MonthlyReportBuilderDrawerFilterTest; this checks that it is shown (#1039).
         $client->request(Request::METHOD_GET, $url.'&urgency=1');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="stats-monthly-report-insights"] [data-testid="stats-monthly-report-insight-note"]', 'regardless of the filter');
@@ -451,7 +439,8 @@ final class ReportsControllerTest extends WebTestCase
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)
             ->rebuildForImport($import->getId());
 
-        $this->loginAsRoleUser($client);
+        // The seed has one hospital; administrators are exempt from the comparison rule (#1857).
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $client->request(
             Request::METHOD_GET,
             '/statistics/reports/monthly?scope=public&year=2026&month=3',

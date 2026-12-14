@@ -17,7 +17,8 @@ final readonly class EncounterKeyChanged
         public string $hospitalName,
         public int $keyGeneration,
         public EncounterKeyChangeOption $option,
-        public string $actorUsername,
+        /** Null when no account changed the key (console). */
+        public ?int $actorUserId,
     ) {
     }
 }

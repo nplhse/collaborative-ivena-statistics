@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Integration\Page;
 
+use App\Content\Application\Page\DTO\PageNavigationLink;
+use App\Content\Application\Page\DTO\PublishedPageLink;
 use App\Content\Application\Page\PageNavigationProvider;
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Domain\Enum\PageKey;
 use App\Content\Infrastructure\Factory\PageFactory;
+use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -103,53 +108,26 @@ final class PageNavigationProviderTest extends KernelTestCase
         self::assertSame('About us', $headerPages[0]->label);
     }
 
-    public function testGetHeaderPagesHidesAboutAndFeaturesForAuthenticatedUsers(): void
+    public function testGetHeaderPagesShowsAboutFeaturesAndFaqToGuests(): void
     {
-        PageFactory::createOne([
-            'slug' => 'about-public',
-            'path' => '/about-public',
-            'key' => PageKey::About,
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'title' => 'About us',
-        ]);
+        $this->createAboutFeaturesAndFaqPages();
 
-        PageFactory::createOne([
-            'slug' => 'features-public',
-            'path' => '/features-public',
-            'key' => PageKey::Features,
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'title' => 'Features',
-        ]);
+        $headerPages = $this->provider->getHeaderPages();
 
-        PageFactory::createOne([
-            'slug' => 'faq-public',
-            'path' => '/faq-public',
-            'key' => PageKey::Faq,
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'title' => 'FAQ',
-        ]);
-
-        $guestHeaderPages = $this->provider->getHeaderPages();
-        self::assertCount(3, $guestHeaderPages);
         self::assertSame(
             [PageKey::About, PageKey::Features, PageKey::Faq],
-            array_map(static fn (\App\Content\Application\Page\DTO\PageNavigationLink $link): PageKey => $link->key, $guestHeaderPages),
+            array_map(static fn (PageNavigationLink $link): PageKey => $link->key, $headerPages),
         );
+    }
 
-        $user = \App\User\Domain\Factory\UserFactory::createOne(['username' => 'nav-user']);
-        $tokenStorage = self::getContainer()->get(\Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface::class);
-        $tokenStorage->setToken(new \Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken(
-            $user,
-            'main',
-            $user->getRoles(),
-        ));
+    public function testGetHeaderPagesHidesAboutAndFeaturesForAuthenticatedUsers(): void
+    {
+        $this->createAboutFeaturesAndFaqPages();
+        $this->signIn('nav-user');
 
-        $authenticatedHeaderPages = $this->provider->getHeaderPages();
-        self::assertCount(1, $authenticatedHeaderPages);
-        self::assertSame(PageKey::Faq, $authenticatedHeaderPages[0]->key);
+        $headerPages = $this->provider->getHeaderPages();
+
+        self::assertSame([PageKey::Faq], array_map(static fn (PageNavigationLink $link): PageKey => $link->key, $headerPages));
     }
 
     public function testGetFooterPagesRespectsKeyOrder(): void
@@ -171,54 +149,34 @@ final class PageNavigationProviderTest extends KernelTestCase
         ]);
 
         $keys = array_map(
-            static fn (\App\Content\Application\Page\DTO\PageNavigationLink $link): PageKey => $link->key,
+            static fn (PageNavigationLink $link): PageKey => $link->key,
             $this->provider->getFooterPages(),
         );
 
         self::assertSame([PageKey::Imprint, PageKey::Terms], $keys);
     }
 
-    public function testGetVisiblePublishedPageLinksIncludesPagesWithoutKeyAndRespectsVisibility(): void
+    public function testGetVisiblePublishedPageLinksShowsGuestsOnlyPublicPagesWithoutKey(): void
     {
-        PageFactory::createOne([
-            'title' => 'Public guide',
-            'slug' => 'public-guide',
-            'path' => '/guides/public-guide',
-            'key' => null,
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-        ]);
+        $this->createPublicAndMembersOnlyPages();
 
-        PageFactory::createOne([
-            'title' => 'Members only',
-            'slug' => 'members-only',
-            'path' => '/members-only',
-            'key' => null,
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_AUTHENTICATED,
-        ]);
+        $links = $this->provider->getVisiblePublishedPageLinks();
 
-        $guestLinks = $this->provider->getVisiblePublishedPageLinks();
-        $guestLabels = array_map(static fn (\App\Content\Application\Page\DTO\PublishedPageLink $link): string => $link->label, $guestLinks);
+        $labels = array_map(static fn (PublishedPageLink $link): string => $link->label, $links);
+        self::assertContains('Public guide', $labels);
+        self::assertNotContains('Members only', $labels);
+    }
 
-        self::assertContains('Public guide', $guestLabels);
-        self::assertNotContains('Members only', $guestLabels);
+    public function testGetVisiblePublishedPageLinksShowsSignedInUsersMembersOnlyPages(): void
+    {
+        $this->createPublicAndMembersOnlyPages();
+        $this->signIn('page-nav-user');
 
-        $user = \App\User\Domain\Factory\UserFactory::createOne(['username' => 'page-nav-user']);
-        $tokenStorage = self::getContainer()->get(\Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface::class);
-        $tokenStorage->setToken(new \Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken(
-            $user,
-            'main',
-            $user->getRoles(),
-        ));
+        $links = $this->provider->getVisiblePublishedPageLinks();
 
-        $authenticatedLabels = array_map(
-            static fn (\App\Content\Application\Page\DTO\PublishedPageLink $link): string => $link->label,
-            $this->provider->getVisiblePublishedPageLinks(),
-        );
-
-        self::assertContains('Public guide', $authenticatedLabels);
-        self::assertContains('Members only', $authenticatedLabels);
+        $labels = array_map(static fn (PublishedPageLink $link): string => $link->label, $links);
+        self::assertContains('Public guide', $labels);
+        self::assertContains('Members only', $labels);
     }
 
     public function testGetVisiblePublishedPageTreePreservesHierarchy(): void
@@ -275,5 +233,59 @@ final class PageNavigationProviderTest extends KernelTestCase
         self::assertCount(1, $links);
         self::assertSame('FAQ page', $links[0]['label']);
         self::assertStringContainsString('/faq-links', $links[0]['url']);
+    }
+
+    private function createAboutFeaturesAndFaqPages(): void
+    {
+        PageFactory::createOne([
+            'slug' => 'about-public',
+            'path' => '/about-public',
+            'key' => PageKey::About,
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+            'title' => 'About us',
+        ]);
+        PageFactory::createOne([
+            'slug' => 'features-public',
+            'path' => '/features-public',
+            'key' => PageKey::Features,
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+            'title' => 'Features',
+        ]);
+        PageFactory::createOne([
+            'slug' => 'faq-public',
+            'path' => '/faq-public',
+            'key' => PageKey::Faq,
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+            'title' => 'FAQ',
+        ]);
+    }
+
+    private function createPublicAndMembersOnlyPages(): void
+    {
+        PageFactory::createOne([
+            'title' => 'Public guide',
+            'slug' => 'public-guide',
+            'path' => '/guides/public-guide',
+            'key' => null,
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+        ]);
+        PageFactory::createOne([
+            'title' => 'Members only',
+            'slug' => 'members-only',
+            'path' => '/members-only',
+            'key' => null,
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_AUTHENTICATED,
+        ]);
+    }
+
+    private function signIn(string $username): void
+    {
+        $user = UserFactory::createOne(['username' => $username]);
+        self::getContainer()->get(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
     }
 }

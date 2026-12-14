@@ -1,0 +1,39 @@
+{# Grouped cells of the match review's data pool table (#1402). #}
+{% set d = 'encounter' %}
+{% if column.key == 'name' %}
+    <a href="{{ path('app_tools_encounter_review_hospital', {id: row.id}) }}" class="fw-medium" target="_top">{{ row.name }}</a>
+    <small class="text-secondary d-block" data-test="encounter-review-pool-period">
+        {{ row.period_from|format_date(pattern: 'MMMM yyyy') }} ·
+        {% if row.latest_visit %}
+            {{ 'encounter.review.pool.latest_visit'|trans({date: row.latest_visit|date('d.m.Y')}, d) }}
+        {% else %}
+            {{ 'encounter.review.pool.no_visits'|trans({}, d) }}
+        {% endif %}
+    </small>
+{% elseif column.key == 'linked' %}
+    {% if row.allocations > 0 %}
+        <div class="d-flex align-items-baseline gap-2">
+            <span class="fw-medium">{{ 'encounter.review.pool.linked_of'|trans({linked: row.linked, total: row.allocations}, d) }}</span>
+            <span class="text-secondary small">{{ row.linked_share|format_percent_number({fraction_digit: 0}) }}</span>
+        </div>
+        <div class="progress progress-sm my-1" style="max-width: 12rem" role="img" aria-label="{{ row.linked_share|format_percent_number({fraction_digit: 0}) }}">
+            <div class="progress-bar bg-azure" style="width: {{ (row.automatic / row.allocations * 100)|round(1) }}%"></div>
+            <div class="progress-bar bg-green" style="width: {{ ((row.linked - row.automatic) / row.allocations * 100)|round(1) }}%"></div>
+        </div>
+        <small class="text-secondary text-nowrap">{{ 'encounter.review.pool.linked_detail'|trans({automatic: row.automatic, confirmed: row.linked - row.automatic}, d) }}</small>
+    {% else %}
+        <span class="text-secondary">{{ 'encounter.review.pool.no_allocations'|trans({}, d) }}</span>
+    {% endif %}
+{% elseif column.key == 'open' %}
+    {% if row.open > 0 %}
+        <span class="fw-medium">{{ row.open|format_number }}</span>
+        {% if row.conflicts > 0 %}
+            <twig:Badge variant="orange" class="ms-1">{{ 'encounter.review.pool.conflicts_badge'|trans({count: row.conflicts}, d) }}</twig:Badge>
+        {% endif %}
+        <small class="text-secondary d-block text-nowrap">{{ 'encounter.review.pool.open_detail'|trans({proposed: row.proposed, none: row.no_proposal}, d) }}</small>
+    {% elseif row.allocations > 0 %}
+        <span class="text-green">{{ 'encounter.review.pool.nothing_open'|trans({}, d) }}</span>
+    {% else %}
+        <span class="text-secondary">–</span>
+    {% endif %}
+{% endif %}

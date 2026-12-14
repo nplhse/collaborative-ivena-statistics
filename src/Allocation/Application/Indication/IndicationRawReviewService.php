@@ -9,6 +9,8 @@ use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Infrastructure\Security\Voter\IndicationRawReviewVoter;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,12 +26,19 @@ final readonly class IndicationRawReviewService
         private AuthorizationCheckerInterface $authorizationChecker,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
     public function proposeMatch(IndicationRaw $raw, IndicationNormalized $target, User $user): void
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::EDIT_MATCH);
+
+        // A new proposal on an item awaiting review would let a second person replace the target and then
+        // approve it alone (#1868). Disagreeing reviewers reject first.
+        if (IndicationRawReviewStatus::Unreviewed !== $raw->getReviewStatus()) {
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::NOT_UNREVIEWED, 'Only unreviewed indications can get a proposed match.');
+        }
 
         if (!$raw->getFirstMatchedBy() instanceof User) {
             $raw->setFirstMatchedBy($user);
@@ -39,6 +48,7 @@ final readonly class IndicationRawReviewService
         $raw->setTarget($target);
         $raw->setReviewStatus(IndicationRawReviewStatus::NeedsReview);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'propose_match']);
     }
 
     public function matchAndApprove(IndicationRaw $raw, IndicationNormalized $target, User $user, ?string $comment = null): void
@@ -50,7 +60,7 @@ final readonly class IndicationRawReviewService
         $this->denyUnlessGranted(IndicationRawReviewVoter::EDIT_MATCH);
 
         if (!\in_array($raw->getReviewStatus(), [IndicationRawReviewStatus::Unreviewed, IndicationRawReviewStatus::NeedsReview], true)) {
-            throw new \InvalidArgumentException('Indication raw cannot be directly matched from its current status.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::CANNOT_MATCH_DIRECTLY, 'Indication raw cannot be directly matched from its current status.');
         }
 
         $raw->setFirstMatchedBy($user);
@@ -61,6 +71,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'match_and_approve']);
 
         $rawId = $raw->getId();
         if (null !== $rawId) {
@@ -68,16 +79,24 @@ final readonly class IndicationRawReviewService
         }
     }
 
-    public function approveMatch(IndicationRaw $raw, User $user, ?string $comment = null): void
+    /**
+     * @param IndicationNormalized|null $confirmedTarget the target the reviewer saw; approval fails if it differs
+     *                                                   from the proposal (#1868)
+     */
+    public function approveMatch(IndicationRaw $raw, User $user, ?string $comment = null, ?IndicationNormalized $confirmedTarget = null): void
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::REVIEW, $raw);
 
         if (IndicationRawReviewStatus::NeedsReview !== $raw->getReviewStatus()) {
-            throw new \InvalidArgumentException('Indication raw is not awaiting review approval.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::NOT_AWAITING_REVIEW, 'Indication raw is not awaiting review approval.');
         }
 
         if (!$raw->getTarget() instanceof IndicationNormalized) {
-            throw new \InvalidArgumentException('Indication raw has no proposed target.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::NO_PROPOSED_TARGET, 'Indication raw has no proposed target.');
+        }
+
+        if ($confirmedTarget instanceof IndicationNormalized && $confirmedTarget !== $raw->getTarget()) {
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::TARGET_CHANGED, 'The approved target differs from the proposed one.');
         }
 
         $raw->setReviewStatus(IndicationRawReviewStatus::Matched);
@@ -85,6 +104,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'approve_match']);
 
         $rawId = $raw->getId();
         if (null !== $rawId) {
@@ -102,6 +122,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'reject_match']);
     }
 
     public function reviewNotMatchable(IndicationRaw $raw, User $user, ?string $comment = null): void
@@ -114,6 +135,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'not_matchable']);
     }
 
     public function reviewIgnore(IndicationRaw $raw, User $user, ?string $comment = null): void
@@ -126,6 +148,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'ignore']);
     }
 
     public function reopenForReview(IndicationRaw $raw, User $_user, ?string $comment = null): void
@@ -133,7 +156,7 @@ final readonly class IndicationRawReviewService
         $this->denyUnlessGranted(IndicationRawReviewVoter::EDIT_MATCH);
 
         if (!\in_array($raw->getReviewStatus(), [IndicationRawReviewStatus::Ignored, IndicationRawReviewStatus::NotMatchable], true)) {
-            throw new \InvalidArgumentException('Only ignored or not matchable indications can be reopened.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::CANNOT_REOPEN, 'Only ignored or not matchable indications can be reopened.');
         }
 
         $raw->clearMatchAssignment();
@@ -142,6 +165,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy(null);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'reopen']);
     }
 
     public function saveComment(IndicationRaw $raw, ?string $comment): void

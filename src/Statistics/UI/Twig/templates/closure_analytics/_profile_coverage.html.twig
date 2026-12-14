@@ -6,7 +6,7 @@
         <div class="datagrid" data-testid="closure-profile-coverage-metrics">
             <div class="datagrid-item">
                 <div class="datagrid-title">{{ 'stats.closure.profile.events'|trans({}, 'statistics') }}</div>
-                <div class="datagrid-content">{{ profile.eventCount|number_format(0, ',', '.') }}</div>
+                <div class="datagrid-content">{{ profile.eventCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
             </div>
             {% if profile.coverage.firstAt and profile.coverage.lastAt %}
                 <div class="datagrid-item">
@@ -27,14 +27,14 @@
                         {% for cell in row %}
                             <div class="catalog-year-heatmap-cell{{ cell.future ? ' is-future' : (not cell.hasData ? ' is-empty' : '') }}{{ cell.intensity >= 0.45 ? ' is-hot' : '' }}"
                                  style="--catalog-heat: {{ cell.intensity }}"
-                                 title="{{ cell.year }}: {{ cell.future ? '—' : cell.count|number_format(0, ',', '.') }}"
+                                 title="{{ cell.year }}: {{ cell.future ? '—' : cell.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}"
                                  data-testid="closure-profile-coverage-year">
                                 <div class="catalog-year-heatmap-year">{{ cell.year }}</div>
                                 <div class="catalog-year-heatmap-count">
                                     {% if cell.future %}
                                         —
                                     {% else %}
-                                        {{ cell.count|number_format(0, ',', '.') }}
+                                        {{ cell.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
                                     {% endif %}
                                 </div>
                             </div>

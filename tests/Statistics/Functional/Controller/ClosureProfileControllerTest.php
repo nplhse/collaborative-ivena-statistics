@@ -16,8 +16,8 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileRef;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
 use App\Tests\Statistics\Support\ClosureVolumeHourRows;
+use App\Tests\Statistics\Support\LoadsLazyFrames;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
-use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
@@ -31,8 +31,8 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureProfileControllerTest extends WebTestCase
 {
+    use LoadsLazyFrames;
     use Factories;
-    use InteractsWithAuthenticatedUser;
     use RebuildsClosureAnalysis;
 
     public function testProfilePagesListsAndDrilldownUseTheSameDefinition(): void
@@ -47,9 +47,10 @@ final class ClosureProfileControllerTest extends WebTestCase
         self::assertNotNull($links->groupKey);
         self::assertCount(2, $links->specialities);
 
-        $query = '?scope=hospital&hospital='.$seed['hospitalId'].'&period=all_time';
+        $query = '?scope=hospital&hospital='.$seed['hospitalId'].'&period=all';
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics'.$query);
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorNotExists('[data-testid="closure-profile-groups"]');
         $hospitalHref = $client->getCrawler()->filter('[data-testid="stats-closure-breakdown-hospital"] [data-testid="stats-closure-breakdown-link"]')->attr('href');
         self::assertIsString($hospitalHref);
@@ -160,7 +161,7 @@ final class ClosureProfileControllerTest extends WebTestCase
         $client = self::createClient();
         $owner = $this->login($client);
         $rated = $this->seedRatedGroupProfile($owner);
-        $query = '?scope=hospital&hospital='.$rated['hospitalId'].'&period=all_time';
+        $query = '?scope=hospital&hospital='.$rated['hospitalId'].'&period=all';
 
         $client->request(
             Request::METHOD_GET,
@@ -170,6 +171,12 @@ final class ClosureProfileControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="closure-profile-course-start"]');
         $this->assertSelectorNotExists('[data-testid="closure-profile-course-start-empty"]');
         $this->assertSelectorExists('[data-closure-analytics-charts-target="profileCourseChart"]');
+        // #2356: each course chart has its own PNG download, titled with its block.
+        $downloads = $client->getCrawler()->filter('[data-testid="closure-profile-course-start"] [data-controller="chart-download"]');
+        self::assertGreaterThan(0, $downloads->count());
+        self::assertStringStartsWith('Around the start of the closure', (string) $downloads->first()->attr('data-chart-download-title-value'));
+        self::assertCount($downloads->count(), $downloads->filter('[data-testid="chart-card-download"]'));
+        $this->assertSelectorExists('[data-controller~="chart-download"] [data-testid="closure-profile-heatmap"]');
         $courseNode = $client->getCrawler()->filter('[data-closure-analytics-charts-target="profileCourseChart"]')->first();
         self::assertStringContainsString('"observed"', $courseNode->attr('data-course') ?? '');
         $course = json_decode($courseNode->attr('data-course') ?? '', true, flags: \JSON_THROW_ON_ERROR);
@@ -210,7 +217,7 @@ final class ClosureProfileControllerTest extends WebTestCase
         $owner = $this->login($client);
         $seed = $this->seed($owner, 'Redundant Group Hospital', 'redundant-profile-group', 'Redundant Group Hospital unit');
         $eventId = $this->closureEventId($seed['hospitalId'], 'redundant-profile-group');
-        $query = '?scope=hospital&hospital='.$seed['hospitalId'].'&period=all_time';
+        $query = '?scope=hospital&hospital='.$seed['hospitalId'].'&period=all';
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/profiles'.$query);
         $this->assertResponseIsSuccessful();

@@ -23,7 +23,7 @@ final class SavedExplorerViewFavoriteControllerTest extends WebTestCase
     public function testToggleWithSafeRefererRedirectsBack(): void
     {
         $client = $this->createClientAsParticipant();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time');
         $viewId = $this->systemViewId();
         $token = $this->csrfTokenAfterVisit($client, 'explorer_favorite_'.$viewId);
 
@@ -40,7 +40,7 @@ final class SavedExplorerViewFavoriteControllerTest extends WebTestCase
     public function testToggleWithExternalRefererFallsBackToLibrary(): void
     {
         $client = $this->createClientAsParticipant();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time');
         $viewId = $this->systemViewId();
         $token = $this->csrfTokenAfterVisit($client, 'explorer_favorite_'.$viewId);
 
@@ -57,7 +57,7 @@ final class SavedExplorerViewFavoriteControllerTest extends WebTestCase
     public function testToggleWithoutRefererFallsBackToLibrary(): void
     {
         $client = $this->createClientAsParticipant();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time');
         $viewId = $this->systemViewId();
         $token = $this->csrfTokenAfterVisit($client, 'explorer_favorite_'.$viewId);
 

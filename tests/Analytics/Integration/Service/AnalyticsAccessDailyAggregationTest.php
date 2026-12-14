@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Analytics\Integration\Service;
 
 use App\Analytics\Application\Service\AnalyticsDailyAggregationService;
-use App\Analytics\Application\Service\AnalyticsRawRetentionService;
-use App\Analytics\Domain\AnalyticsCalendar;
 use App\Analytics\Domain\Entity\AnalyticsRequest;
 use App\Analytics\Domain\Enum\BrowserFamily;
 use App\Analytics\Domain\Enum\DeviceType;
@@ -14,12 +12,16 @@ use App\Analytics\Domain\Enum\FeatureArea;
 use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
- * Daily counted accesses (#950). Every expected value is counted from the rows saved in the test.
+ * Daily counted accesses (#950). Every expected value is counted from the rows saved in the test. Today is
+ * 19.11.2026 (Berlin).
  */
 final class AnalyticsAccessDailyAggregationTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     private AnalyticsDailyAggregationService $aggregationService;
 
     private AnalyticsRequestRepository $repository;
@@ -30,6 +32,7 @@ final class AnalyticsAccessDailyAggregationTest extends DatabaseKernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+        self::mockTime('2026-11-19 10:00:00');
         $this->aggregationService = self::getContainer()->get(AnalyticsDailyAggregationService::class);
         $this->repository = self::getContainer()->get(AnalyticsRequestRepository::class);
         $this->connection = self::getContainer()->get(Connection::class);
@@ -37,7 +40,7 @@ final class AnalyticsAccessDailyAggregationTest extends DatabaseKernelTestCase
 
     public function testCountsOnlyCountedAccessesSplitByAuthentication(): void
     {
-        $day = AnalyticsCalendar::daysAgo(3);
+        $day = $this->day('2026-11-16');
         // Counted: 2 signed in, 1 anonymous. Not counted: 2 requests.
         $this->saveRequest($day->setTime(9, 0), true, true);
         $this->saveRequest($day->setTime(9, 5), true, true);
@@ -53,8 +56,8 @@ final class AnalyticsAccessDailyAggregationTest extends DatabaseKernelTestCase
 
     public function testDayBoundariesFollowTheBerlinCalendarDay(): void
     {
-        $first = AnalyticsCalendar::daysAgo(4);
-        $second = AnalyticsCalendar::daysAgo(3);
+        $first = $this->day('2026-11-15');
+        $second = $this->day('2026-11-16');
         $this->saveRequest($first->setTime(23, 59, 59), false, true);
         $this->saveRequest($second->setTime(0, 0, 0), false, true);
         $this->saveRequest($second->setTime(0, 0, 1), false, true);
@@ -68,7 +71,7 @@ final class AnalyticsAccessDailyAggregationTest extends DatabaseKernelTestCase
 
     public function testDayWithUnclassifiedRequestsGetsNoAccessCounts(): void
     {
-        $day = AnalyticsCalendar::daysAgo(3);
+        $day = $this->day('2026-11-16');
         $this->saveRequest($day->setTime(9, 0), false, true);
         $this->saveRequest($day->setTime(9, 5), false, null);
 
@@ -85,9 +88,9 @@ final class AnalyticsAccessDailyAggregationTest extends DatabaseKernelTestCase
 
     public function testEmptyDaysCountAsZeroOnlyAfterCountingStarted(): void
     {
-        $beforeStart = AnalyticsCalendar::daysAgo(6);
-        $start = AnalyticsCalendar::daysAgo(5);
-        $afterStart = AnalyticsCalendar::daysAgo(4);
+        $beforeStart = $this->day('2026-11-13');
+        $start = $this->day('2026-11-14');
+        $afterStart = $this->day('2026-11-15');
         $this->saveRequest($start->setTime(12, 0), true, true);
 
         $this->aggregationService->aggregateForDate($beforeStart);
@@ -99,25 +102,22 @@ final class AnalyticsAccessDailyAggregationTest extends DatabaseKernelTestCase
         self::assertSame(['signed_in' => 0, 'anonymous' => 0], $this->accessesOn($afterStart));
     }
 
-    public function testReAggregationDoesNotDoubleCountAndPurgeKeepsCounts(): void
+    public function testReAggregationDoesNotDoubleCount(): void
     {
-        $day = AnalyticsCalendar::daysAgo(40);
+        $day = $this->day('2026-11-16');
         $this->saveRequest($day->setTime(8, 0), true, true);
         $this->saveRequest($day->setTime(8, 30), false, true);
         $this->saveRequest($day->setTime(9, 0), false, false);
+        $this->aggregationService->aggregateForDate($day);
 
         $this->aggregationService->aggregateForDate($day);
-        $this->aggregationService->aggregateForDate($day);
+
         self::assertSame(['signed_in' => 1, 'anonymous' => 1], $this->accessesOn($day));
+    }
 
-        self::getContainer()->get(AnalyticsRawRetentionService::class)->purgeExpiredRaw();
-        $this->aggregationService->aggregateForDate($day);
-
-        self::assertSame(0, (int) $this->connection->fetchOne(
-            'SELECT COUNT(*) FROM analytics_request WHERE occurred_at >= :from AND occurred_at < :to',
-            ['from' => $day->format('Y-m-d 00:00:00'), 'to' => $day->modify('+1 day')->format('Y-m-d 00:00:00')],
-        ));
-        self::assertSame(['signed_in' => 1, 'anonymous' => 1], $this->accessesOn($day));
+    private function day(string $date): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable($date, new \DateTimeZone('Europe/Berlin'));
     }
 
     /**

@@ -32,7 +32,9 @@ final class CsvStreamExportResponseFactory
             StreamedResponse::HTTP_OK,
             [
                 'Content-Type' => 'text/csv; charset=UTF-8',
-                'Content-Disposition' => sprintf('attachment; filename="%s"', $filename),
+                'Content-Disposition' => AttachmentDisposition::header($filename),
+                // Pseudonymised allocation rows: keep them out of shared and browser caches (#1814).
+                'Cache-Control' => 'private, no-store',
             ],
         );
     }

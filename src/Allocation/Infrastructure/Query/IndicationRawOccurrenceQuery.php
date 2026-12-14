@@ -27,6 +27,22 @@ SQL,
         );
     }
 
+    /**
+     * Progress of the review worklist (#1402): all raw indications and those reviewed, that is matched, not
+     * matchable or ignored. Unreviewed ones and proposals waiting for approval are open.
+     *
+     * @return array{total: int, reviewed: int}
+     */
+    public function reviewProgress(): array
+    {
+        /** @var array{total: int|string, reviewed: int|string} $row */
+        $row = $this->connection->fetchAssociative(
+            "SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE review_status IN ('matched', 'not_matchable', 'ignored')) AS reviewed FROM indication_raw",
+        );
+
+        return ['total' => (int) $row['total'], 'reviewed' => (int) $row['reviewed']];
+    }
+
     public function countBySegment(string $segment): int
     {
         [$where, $params] = $this->segmentWhereClause($segment);

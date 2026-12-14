@@ -9,7 +9,7 @@ use App\Allocation\Domain\Enum\AllocationTransportType;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Repository\AllocationRepository;
 use App\Import\Domain\Entity\Import;
-use App\Shared\Domain\Traits\HasPublicId;
+use App\Shared\Domain\Traits\HasRequiredPublicId;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -17,9 +17,18 @@ use Doctrine\ORM\Mapping as ORM;
 #[Audit\Audited]
 #[ORM\Entity(repositoryClass: AllocationRepository::class)]
 #[ORM\HasLifecycleCallbacks]
+#[ORM\Index(name: 'idx_allocation_age_id', columns: ['age', 'id'])]
+#[ORM\Index(name: 'idx_allocation_arrival_at_id', columns: ['arrival_at', 'id'])]
+#[ORM\Index(name: 'idx_allocation_case_id_hash', columns: ['case_id_hash'])]
+#[ORM\Index(name: 'idx_allocation_created_at', columns: ['created_at'])]
+#[ORM\Index(name: 'idx_allocation_import_age_id', columns: ['import_id', 'age', 'id'])]
+#[ORM\Index(name: 'idx_allocation_import_arrival_at_id', columns: ['import_id', 'arrival_at', 'id'])]
+#[ORM\Index(name: 'idx_allocation_secondary_indication_normalized', columns: ['secondary_indication_normalized_id'])]
+#[ORM\Index(name: 'idx_allocation_secondary_indication_raw', columns: ['secondary_indication_raw_id'])]
+#[ORM\Index(name: 'idx_allocation_secondary_transport', columns: ['secondary_transport_id'])]
 class Allocation
 {
-    use HasPublicId;
+    use HasRequiredPublicId;
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -204,12 +213,12 @@ class Allocation
         return $this->arrivalAt;
     }
 
+    /**
+     * The arrival may lie before the allocation time, e.g. when the allocation is entered after the patient arrived
+     * (#1980). Such an allocation has no valid transport time (#1787).
+     */
     public function setArrivalAt(\DateTimeImmutable $arrivalAt): static
     {
-        if ($this->createdAt instanceof \DateTimeImmutable && $arrivalAt < $this->createdAt) {
-            throw new \InvalidArgumentException('ArrivalAt cannot be before createdAt');
-        }
-
         $this->arrivalAt = $arrivalAt;
 
         return $this;
@@ -234,7 +243,7 @@ class Allocation
 
     public function setAge(int $age): static
     {
-        if ($age < 1 || $age > 99) {
+        if ($age < 0 || $age > 99) {
             throw new \InvalidArgumentException('Age is out of range');
         }
 

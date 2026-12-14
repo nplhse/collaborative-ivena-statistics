@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Functional\Maintenance;
 
 use App\Shared\Infrastructure\Maintenance\MaintenanceMode;
+use App\Shared\Infrastructure\Maintenance\MaintenanceModeListener;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\RouterInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Maintenance mode (#1680, ADR 046): while the flag is on, only administrators get past the maintenance page.
+ * Wiring only (listener order after the firewall, real route names, the impersonation firewall, the banner). Who
+ * passes, which routes stay reachable and the empty 503 for background requests: `MaintenanceModeListenerTest`.
  */
 #[ResetDatabase]
 final class MaintenanceModeTest extends WebTestCase
@@ -56,8 +60,6 @@ final class MaintenanceModeTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseStatusCodeSame(503);
-        self::assertResponseHeaderSame('Retry-After', '300');
-        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
         self::assertSelectorTextContains('[data-testid="maintenance-page"]', 'Maintenance in progress');
     }
 
@@ -72,43 +74,33 @@ final class MaintenanceModeTest extends WebTestCase
         self::assertSelectorExists('[data-testid="maintenance-page"]');
     }
 
-    public function testBackgroundRequestsGetAnEmpty503(): void
+    public function testTheSignInStaysReachable(): void
     {
         $this->maintenanceMode->enable();
-
-        $this->client->request(Request::METHOD_POST, '/feedback');
-        self::assertResponseStatusCodeSame(503);
-        self::assertSame('', (string) $this->client->getResponse()->getContent());
-
-        $this->client->request(Request::METHOD_GET, '/', server: ['HTTP_TURBO_FRAME' => 'content']);
-        self::assertResponseStatusCodeSame(503);
-        self::assertSame('', (string) $this->client->getResponse()->getContent());
-    }
-
-    public function testHealthAndSignInStayReachable(): void
-    {
-        $this->maintenanceMode->enable();
-
-        $this->client->request(Request::METHOD_GET, '/health');
-        self::assertResponseIsSuccessful();
-        $payload = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertIsArray($payload);
-        self::assertSame('degraded', $payload['status']);
 
         $this->client->request(Request::METHOD_GET, '/login');
+
         self::assertResponseIsSuccessful();
     }
 
-    public function testAdministratorsUseTheApplicationAndSeeTheBannerOutsideTheAdmin(): void
+    public function testAdministratorsUseTheApplicationAndSeeTheBanner(): void
     {
         $this->maintenanceMode->enable();
         $this->client->loginUser(UserFactory::new()->asAdmin()->create());
 
         $this->client->request(Request::METHOD_GET, '/settings/account');
+
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="maintenance-banner"]');
+    }
+
+    public function testTheAdminShowsTheMaintenanceAsHealthCheckInsteadOfTheBanner(): void
+    {
+        $this->maintenanceMode->enable();
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
 
         $this->client->request(Request::METHOD_GET, '/admin');
+
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="maintenance-banner"]');
         self::assertSelectorExists('[data-health-check="maintenance"]');
@@ -125,5 +117,34 @@ final class MaintenanceModeTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="maintenance-banner"]');
+    }
+
+    /** A route that was removed must not stay behind in the allow list (#2444). */
+    public function testEveryAllowedRouteExists(): void
+    {
+        $router = self::getContainer()->get(RouterInterface::class);
+        self::assertInstanceOf(RouterInterface::class, $router);
+        $routes = $router->getRouteCollection();
+        $allowedRoutes = new \ReflectionClassConstant(MaintenanceModeListener::class, 'ALLOWED_ROUTES')->getValue();
+        self::assertIsArray($allowedRoutes);
+        self::assertNotEmpty($allowedRoutes);
+
+        foreach ($allowedRoutes as $route) {
+            self::assertIsString($route);
+            self::assertNotNull($routes->get($route), \sprintf('The maintenance allow list names the unknown route "%s".', $route));
+        }
+    }
+
+    /** A stateless route must not touch the session, also for a visitor who has one (#2452). */
+    public function testStatelessRoutesAreBlockedWithoutReadingTheSession(): void
+    {
+        $this->client->loginUser(UserFactory::new()->asParticipant()->create());
+        $this->client->request(Request::METHOD_GET, '/settings/account');
+        $this->maintenanceMode->enable();
+
+        $this->client->request(Request::METHOD_POST, '/monitoring/csp-report', server: ['CONTENT_TYPE' => 'application/csp-report'], content: '{}');
+
+        self::assertResponseStatusCodeSame(503);
+        self::assertSame('', (string) $this->client->getResponse()->getContent());
     }
 }

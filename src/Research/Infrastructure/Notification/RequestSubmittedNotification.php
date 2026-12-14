@@ -19,4 +19,10 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class RequestSubmittedNotification extends AppNotification
 {
     public const string TYPE = 'research.request_submitted';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'info';
+    }
 }

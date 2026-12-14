@@ -38,12 +38,12 @@ final class BackfillAllocationIndicationNormalizedCommandTest extends KernelTest
         $this->seedAllocationNeedingBackfill();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute(['--dry-run' => true]);
+        $exitCode = $tester->execute([]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $tester->getDisplay();
         self::assertStringContainsString('Dry run: no rows will be written.', $display);
-        self::assertStringContainsString('Dry run finished. Re-run without --dry-run to apply changes.', $display);
+        self::assertStringContainsString('Dry run finished. Re-run with --apply to write the changes.', $display);
         self::assertStringNotContainsString('Backfill finished in', $display);
 
         /** @var Connection $connection */
@@ -62,7 +62,7 @@ final class BackfillAllocationIndicationNormalizedCommandTest extends KernelTest
         $fixture = $this->seedAllocationNeedingBackfill();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $tester->getDisplay();
@@ -87,7 +87,7 @@ final class BackfillAllocationIndicationNormalizedCommandTest extends KernelTest
         $fixture = $this->seedAllocationNeedingBackfill();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute(['--rebuild-projection' => true]);
+        $exitCode = $tester->execute(['--rebuild-projection' => true, '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $tester->getDisplay();
@@ -108,7 +108,7 @@ final class BackfillAllocationIndicationNormalizedCommandTest extends KernelTest
         self::bootKernel();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute(['--rebuild-projection' => true]);
+        $exitCode = $tester->execute(['--rebuild-projection' => true, '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('No allocations found; projection rebuild skipped.', $tester->getDisplay());
@@ -120,7 +120,7 @@ final class BackfillAllocationIndicationNormalizedCommandTest extends KernelTest
         $fixture = $this->seedAllocationNeedingBackfill();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute(['--skip-raw-sync' => true]);
+        $exitCode = $tester->execute(['--skip-raw-sync' => true, '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
 
@@ -147,7 +147,7 @@ final class BackfillAllocationIndicationNormalizedCommandTest extends KernelTest
         $fixture = $this->seedAllocationNeedingBackfill();
 
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute(['--skip-allocations' => true]);
+        $exitCode = $tester->execute(['--skip-allocations' => true, '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
 

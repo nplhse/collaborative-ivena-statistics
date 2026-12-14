@@ -57,6 +57,18 @@ final class NotificationSettingsController extends AbstractController
         return $this->render('@Notification/settings/index.html.twig', [
             'matrix' => $matrix,
             'form' => $form,
+            'linkedType' => $this->linkedType($request),
         ]);
+    }
+
+    /**
+     * The type an email links to ("?type=…", #1991): its category is opened and its row highlighted.
+     * A type the page does not show matches no row and is ignored.
+     */
+    private function linkedType(Request $request): ?string
+    {
+        $type = $request->query->all()['type'] ?? null;
+
+        return \is_string($type) && '' !== $type ? $type : null;
     }
 }

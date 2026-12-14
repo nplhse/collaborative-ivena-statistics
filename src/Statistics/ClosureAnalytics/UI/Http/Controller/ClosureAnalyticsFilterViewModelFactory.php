@@ -181,16 +181,7 @@ final readonly class ClosureAnalyticsFilterViewModelFactory
 
     private function careLevelLabel(ClosureCareLevel $careLevel): string
     {
-        $urgency = $careLevel->toAllocationUrgency();
-        if (!$urgency instanceof \App\Allocation\Domain\Enum\AllocationUrgency) {
-            return $this->translator->trans('stats.closure.care_level.other', domain: 'statistics');
-        }
-
-        return sprintf(
-            '%s · %s',
-            $urgency->skLabel(),
-            $this->translator->trans($urgency->label(), domain: 'messages'),
-        );
+        return $this->translator->trans('stats.closure.care_level.'.$careLevel->value, domain: 'statistics');
     }
 
     private function reasonLabel(ClosureReason $reason): string

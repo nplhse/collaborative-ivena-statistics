@@ -204,6 +204,25 @@ final class GroupedNotificationWriterTest extends DatabaseKernelTestCase
         self::assertSame($unreadBefore, $this->recipientState($userId)['unread_count']);
     }
 
+    public function testATypeIsEnabledByItsDefaultChannels(): void
+    {
+        $enabled = $this->writer->isEnabledFor('test.grouped', $this->createUserId());
+
+        self::assertTrue($enabled);
+    }
+
+    public function testATypeSwitchedOffByTheRecipientIsNotEnabled(): void
+    {
+        $userId = $this->createUserId();
+        $this->preferences->save($userId, [
+            new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'test.grouped', NotificationChannel::InApp, false),
+        ]);
+
+        $enabled = $this->writer->isEnabledFor('test.grouped', $userId);
+
+        self::assertFalse($enabled);
+    }
+
     private function createNaming(int $userId, string $target, string $actorIds): int
     {
         $id = $this->writer->create(new NotificationRequest('test.grouped', [$userId], 'test.grouped:'.$target, ['name' => 'Anna', 'actorIds' => $actorIds]));

@@ -13,61 +13,50 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Entry point and access wiring of the HTML sitemap.
+ *
+ * Moved to lower levels:
+ * - sections per role, footer columns, which content pages are listed:
+ *   Integration/Navigation/SitemapProviderTest and Unit/Application/Navigation/SitemapProviderTest
+ * - labels and translations: `make lint-trans`
+ */
 #[ResetDatabase]
 final class SitemapControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testGuestCanViewPublicSitemapPage(): void
+    public function testGuestCanViewPublicSitemapPageLinkedFromTheFooter(): void
     {
         $client = self::createClient();
+
         $client->request(Request::METHOD_GET, '/sitemap');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2.page-title', 'Sitemap');
-        self::assertSelectorExists('nav.sitemap .sitemap__more');
         self::assertSelectorExists('.sitemap__links a.sitemap-tile--link[data-testid="sitemap-section-blog"][href="/blog"]');
-        self::assertSelectorTextContains('[data-testid="sitemap-section-footer-more"]', 'Cookie settings');
         self::assertSelectorNotExists('[data-testid="sitemap-section-explore"]');
-        self::assertSelectorNotExists('[data-testid="sitemap-section-statistics"]');
-        self::assertStringNotContainsString('sitemap.title', (string) $client->getResponse()->getContent());
-        self::assertStringContainsString('Overview of available pages', (string) $client->getResponse()->getContent());
-    }
-
-    public function testSitemapRendersNestedContentPageTree(): void
-    {
-        $client = self::createClient();
-        $this->seedContentPages();
-        $client->request(Request::METHOD_GET, '/sitemap');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="sitemap-section-pages"]', 'Guides');
-        self::assertSelectorTextContains('[data-testid="sitemap-section-pages"] .sitemap-tile__list--nested', 'Child page');
-        self::assertSelectorTextNotContains('[data-testid="sitemap-section-pages"]', 'Members only');
+        self::assertSelectorExists('footer a[href="/sitemap"]');
     }
 
     public function testParticipantSeesExploreSectionOnSitemap(): void
     {
         $client = self::createClient();
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
+
         $client->request(Request::METHOD_GET, '/sitemap');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.sitemap__main [data-testid="sitemap-section-explore"] + [data-testid="sitemap-section-statistics"]');
-        self::assertSelectorTextContains('[data-testid="sitemap-section-statistics"]', 'Benchmarking');
-        self::assertSelectorExists('.sitemap__aside [data-testid="sitemap-section-footer-project"]');
-        self::assertSelectorExists('.sitemap__main .sitemap__more [data-testid="sitemap-section-tools"]');
-        self::assertSelectorExists('.sitemap__aside .sitemap__links [data-testid="sitemap-section-import"]');
-        self::assertSelectorNotExists('[data-testid="sitemap-section-account"]');
+        self::assertSelectorExists('.sitemap__main [data-testid="sitemap-section-explore"]');
     }
 
-    public function testFooterContainsSitemapLink(): void
+    public function testChildPagesAreRenderedAsANestedList(): void
     {
         $client = self::createClient();
-        $crawler = $client->request(Request::METHOD_GET, '/');
+        $this->seedContentPages();
 
-        self::assertResponseIsSuccessful();
-        self::assertGreaterThan(0, $crawler->filter('a[href="/sitemap"]')->count());
+        $client->request(Request::METHOD_GET, '/sitemap');
+
+        self::assertSelectorTextContains('[data-testid="sitemap-section-pages"] .sitemap-tile__list--nested', 'Child page');
     }
 
     private function seedContentPages(): void

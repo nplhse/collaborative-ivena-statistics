@@ -7,112 +7,104 @@ namespace App\Tests\Feedback\Unit\Application;
 use App\Feedback\Application\FeedbackSpamCheckResult;
 use App\Feedback\Application\FeedbackSpamRejectLogger;
 use App\Feedback\Application\FeedbackSpamVerdict;
+use App\Shared\Application\Privacy\KeyedHash;
 use App\User\Domain\Entity\User;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
+#[CoversClass(FeedbackSpamRejectLogger::class)]
 final class FeedbackSpamRejectLoggerTest extends TestCase
 {
-    public function testLogsSpamRejectWithScoreAndHashedGuestSubmitter(): void
-    {
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::once())
-            ->method('info')
-            ->with(
-                'feedback submission rejected as spam',
-                self::callback(static fn (array $context): bool => 100 === $context['spam_score']
-                    && ['honeypot_filled'] === $context['spam_reasons']
-                    && 'guest:'.sha1('honeypot@example.test') === $context['submitter']
-                    && sha1('127.0.0.1') === $context['client_ip_hash']
-                    && false === $context['is_authenticated']
-                    && null === $context['rate_limiter_hit']),
-            );
+    private const string SECRET = 'test-secret';
 
-        $rejectLogger = new FeedbackSpamRejectLogger($logger);
-        $rejectLogger->logRejected(
+    /** @var list<array{string, array<mixed>}> */
+    private array $logged = [];
+
+    public function testLogsTheSpamDecisionWithAHashedGuestAndIp(): void
+    {
+        $logger = $this->rejectLogger();
+
+        $logger->logRejected(
             user: null,
-            guestEmail: 'honeypot@example.test',
+            guestEmail: ' Honeypot@Example.test ',
             clientIp: '127.0.0.1',
             spamDecision: new FeedbackSpamCheckResult(FeedbackSpamVerdict::REJECT, 100, ['honeypot_filled']),
             rateLimiterHit: '',
         );
+
+        self::assertSame([[
+            'feedback submission rejected as spam',
+            [
+                'spam_score' => 100,
+                'spam_reasons' => ['honeypot_filled'],
+                'submitter' => 'guest:'.hash_hmac('sha256', 'email:honeypot@example.test', self::SECRET),
+                'client_ip_hash' => hash_hmac('sha256', 'ip:127.0.0.1', self::SECRET),
+                'is_authenticated' => false,
+                'rate_limiter_hit' => null,
+            ],
+        ]], $this->logged);
     }
 
-    public function testLogsRateLimiterRejectForAuthenticatedUser(): void
+    public function testLogsTheRateLimiterOfASignedInUser(): void
     {
-        $user = new User();
-        $user->setEmail('user@example.test');
-        $user->setUsername('test-user');
+        $logger = $this->rejectLogger();
 
-        $ref = new \ReflectionClass($user);
-        $idProp = $ref->getProperty('id');
-        $idProp->setValue($user, 42);
-
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::once())
-            ->method('info')
-            ->with(
-                'feedback submission rejected as spam',
-                self::callback(static fn (array $context): bool => null === $context['spam_score']
-                    && [] === $context['spam_reasons']
-                    && 'user:42' === $context['submitter']
-                    && true === $context['is_authenticated']
-                    && 'anonymous_ip' === $context['rate_limiter_hit']),
-            );
-
-        $rejectLogger = new FeedbackSpamRejectLogger($logger);
-        $rejectLogger->logRejected(
-            user: $user,
+        $logger->logRejected(
+            user: $this->userWithId(42),
             guestEmail: null,
             clientIp: '10.0.0.1',
             spamDecision: null,
             rateLimiterHit: 'anonymous_ip',
         );
+
+        self::assertSame([[
+            'feedback submission rejected as spam',
+            [
+                'spam_score' => null,
+                'spam_reasons' => [],
+                'submitter' => 'user:42',
+                'client_ip_hash' => hash_hmac('sha256', 'ip:10.0.0.1', self::SECRET),
+                'is_authenticated' => true,
+                'rate_limiter_hit' => 'anonymous_ip',
+            ],
+        ]], $this->logged);
     }
 
-    public function testLogsGuestUnknownWhenGuestEmailIsBlank(): void
+    /** @return iterable<string, array{?User, ?string, ?string, string, string}> */
+    public static function unknownSubmitters(): iterable
     {
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::once())
-            ->method('info')
-            ->with(
-                'feedback submission rejected as spam',
-                self::callback(static fn (array $context): bool => 'guest:unknown' === $context['submitter']
-                    && sha1('unknown') === $context['client_ip_hash']),
-            );
-
-        $rejectLogger = new FeedbackSpamRejectLogger($logger);
-        $rejectLogger->logRejected(
-            user: null,
-            guestEmail: '   ',
-            clientIp: null,
-            spamDecision: null,
-            rateLimiterHit: '',
-        );
+        yield 'guest with a blank email and no IP' => [null, '   ', null, 'guest:unknown', hash_hmac('sha256', 'ip:unknown', self::SECRET)];
+        yield 'guest without email' => [null, null, '127.0.0.2', 'guest:unknown', hash_hmac('sha256', 'ip:127.0.0.2', self::SECRET)];
+        yield 'user without id' => [new User(), null, '127.0.0.2', 'user:unknown', hash_hmac('sha256', 'ip:127.0.0.2', self::SECRET)];
     }
 
-    public function testLogsUserUnknownWhenAuthenticatedUserHasNoId(): void
+    #[DataProvider('unknownSubmitters')]
+    public function testLogsUnknownSubmitters(?User $user, ?string $guestEmail, ?string $clientIp, string $submitter, string $ipHash): void
+    {
+        $logger = $this->rejectLogger();
+
+        $logger->logRejected($user, $guestEmail, $clientIp, null, '');
+
+        self::assertSame([$submitter, $ipHash], [$this->logged[0][1]['submitter'], $this->logged[0][1]['client_ip_hash']]);
+    }
+
+    private function rejectLogger(): FeedbackSpamRejectLogger
+    {
+        $logger = $this->createStub(LoggerInterface::class);
+        $logger->method('info')->willReturnCallback(function (string|\Stringable $message, array $context = []): void {
+            $this->logged[] = [(string) $message, $context];
+        });
+
+        return new FeedbackSpamRejectLogger($logger, new KeyedHash(self::SECRET));
+    }
+
+    private function userWithId(int $id): User
     {
         $user = new User();
-        $user->setEmail('no-id@example.test');
-        $user->setUsername('no-id');
+        new \ReflectionProperty(User::class, 'id')->setValue($user, $id);
 
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::once())
-            ->method('info')
-            ->with(
-                'feedback submission rejected as spam',
-                self::callback(static fn (array $context): bool => 'user:unknown' === $context['submitter']
-                    && true === $context['is_authenticated']),
-            );
-
-        $rejectLogger = new FeedbackSpamRejectLogger($logger);
-        $rejectLogger->logRejected(
-            user: $user,
-            guestEmail: null,
-            clientIp: '127.0.0.2',
-            spamDecision: null,
-            rateLimiterHit: '',
-        );
+        return $user;
     }
 }

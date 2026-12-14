@@ -21,6 +21,9 @@ final readonly class InsightCompareHeader
         public string $filterLabelB,
         public int $totalA,
         public int $totalB,
+        /** Text shown instead of a side's total when it is hidden (#1858). */
+        public ?string $totalASuppressionLabel = null,
+        public ?string $totalBSuppressionLabel = null,
     ) {
     }
 }

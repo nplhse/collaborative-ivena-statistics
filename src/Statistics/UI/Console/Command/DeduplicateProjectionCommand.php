@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Console\Command;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Projection\AllocationProjectionDeduplicator;
 use App\Statistics\Application\Projection\DeduplicationProgressCallback;
 use App\Statistics\Application\Projection\Dto\DeduplicationReport;
@@ -21,7 +22,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:statistics:deduplicate-projection',
-    description: 'Detect and remove duplicate allocation_stats_projection rows caused by duplicate allocations.',
+    description: 'Detect and remove duplicate allocation_stats_projection rows caused by duplicate allocations (preview unless --apply).',
 )]
 final readonly class DeduplicateProjectionCommand
 {
@@ -31,6 +32,7 @@ final readonly class DeduplicateProjectionCommand
         private AllocationProjectionDeduplicator $deduplicator,
         private MaterializedViewRefresher $materializedViewRefresher,
         private Connection $connection,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -39,7 +41,7 @@ final readonly class DeduplicateProjectionCommand
         OutputInterface $output,
         #[MapInput] DeduplicateProjectionInput $input,
     ): int {
-        $dryRun = $input->dryRun;
+        $dryRun = !$input->apply;
 
         $io->title('Deduplicate allocation_stats_projection');
 
@@ -47,14 +49,14 @@ final readonly class DeduplicateProjectionCommand
             $io->note('Dry run: no rows will be deleted.');
         }
 
-        $startedAt = microtime(true);
+        $started = $this->durations->start();
         $progress = new ConsoleDeduplicationProgress($output, $io, self::PROGRESS_BAR_THRESHOLD);
 
         try {
             if ($dryRun) {
                 $report = $this->deduplicator->analyze($progress);
                 $this->renderReport($io, $report);
-                $io->success('Dry run finished. Re-run without --dry-run to apply changes.');
+                $io->success('Dry run finished. Re-run with --apply to delete the duplicates.');
 
                 return Command::SUCCESS;
             }
@@ -80,7 +82,7 @@ final readonly class DeduplicateProjectionCommand
             }
 
             $remainingAllocations = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM allocation');
-            $durationSeconds = microtime(true) - $startedAt;
+            $durationSeconds = $this->durations->elapsedSeconds($started);
 
             $io->success(sprintf(
                 'Deduplication finished in %.2fs. Removed %d projection row(s), %d allocation(s), %d assessment(s), %d orphan projection row(s). Remaining allocations: %d.',

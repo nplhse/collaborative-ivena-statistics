@@ -1,0 +1,10 @@
+{% extends '@EasyAdmin/crud/detail.html.twig' %}
+
+{% block main %}
+    {{ parent() }}
+
+    {# No reply for quarantined feedback: the composer returns none, and such entries never reach this page. #}
+    {% if feedback_reply|default(null) %}
+        {{ include('@Admin/feedback/_reply_card.html.twig', {reply: feedback_reply, answered: entity.instance.answered}) }}
+    {% endif %}
+{% endblock %}

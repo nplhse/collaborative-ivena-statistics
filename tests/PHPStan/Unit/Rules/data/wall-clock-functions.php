@@ -15,8 +15,10 @@ function wallClockFunctions(int $timestamp, string $variable): void
     date_create();
     date_create_immutable('today');
     getdate();
+    microtime(true);
+    \hrtime(true);
 
-    // Not reported: an explicit timestamp, absolute values and duration measurement.
+    // Not reported: an explicit timestamp and absolute values.
     date('Y', $timestamp);
     date(format: 'Y', timestamp: $timestamp);
     strtotime('+1 day', $timestamp);
@@ -24,7 +26,5 @@ function wallClockFunctions(int $timestamp, string $variable): void
     mktime(0, 0, 0, 1, 1, 2026);
     date_create_immutable('2026-05-01');
     date_create_immutable($variable);
-    microtime(true);
-    hrtime(true);
     strlen($variable);
 }

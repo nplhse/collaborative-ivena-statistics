@@ -325,6 +325,30 @@
         <source>flash.indication.review.target_required</source>
         <target>Please select a normalized indication.</target>
       </trans-unit>
+      <trans-unit id="FlsIndRfNu" resname="flash.indication.review.refused.not_unreviewed">
+        <source>flash.indication.review.refused.not_unreviewed</source>
+        <target>This indication already has a proposed match. To change it, reject the proposal first.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfMd" resname="flash.indication.review.refused.cannot_match_directly">
+        <source>flash.indication.review.refused.cannot_match_directly</source>
+        <target>This indication was already decided and cannot be matched directly any more.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfNa" resname="flash.indication.review.refused.not_awaiting_review">
+        <source>flash.indication.review.refused.not_awaiting_review</source>
+        <target>This indication is no longer awaiting approval. Someone may have decided it meanwhile.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfNt" resname="flash.indication.review.refused.no_proposed_target">
+        <source>flash.indication.review.refused.no_proposed_target</source>
+        <target>This indication has no proposed match to approve.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfTc" resname="flash.indication.review.refused.target_changed">
+        <source>flash.indication.review.refused.target_changed</source>
+        <target>The proposed match was changed meanwhile. Please check the new proposal before approving it.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfRo" resname="flash.indication.review.refused.cannot_reopen">
+        <source>flash.indication.review.refused.cannot_reopen</source>
+        <target>Only ignored or not matchable indications can be reopened.</target>
+      </trans-unit>
       <trans-unit id="HlpIndAwt" resname="help.indication.review.awaiting_other_reviewer">
         <source>help.indication.review.awaiting_other_reviewer</source>
         <target>Approval must be done by a different reviewer (four-eyes principle).</target>
@@ -344,6 +368,14 @@
       <trans-unit id="HlpIndCwm" resname="help.indication.review.close_without_match">
         <source>help.indication.review.close_without_match</source>
         <target>Close without assigning a normalized indication.</target>
+      </trans-unit>
+      <trans-unit id="HlpIndNoSug" resname="help.indication.review.no_suggestions">
+        <source>help.indication.review.no_suggestions</source>
+        <target>No suggestions. Choose the normalized indication in the field on the left.</target>
+      </trans-unit>
+      <trans-unit id="HlpIndSugPick" resname="help.indication.review.suggestions_pick">
+        <source>help.indication.review.suggestions_pick</source>
+        <target>Selecting a suggestion fills in the normalized indication on the left.</target>
       </trans-unit>
       <trans-unit id="FlsIndMaa" resname="flash.indication.review.matched_and_approved">
         <source>flash.indication.review.matched_and_approved</source>
@@ -388,6 +420,22 @@
       <trans-unit id="IndStUnr" resname="indication.review.status.unreviewed">
         <source>indication.review.status.unreviewed</source>
         <target>Unreviewed</target>
+      </trans-unit>
+      <trans-unit id="Ind4F8F2DE9" resname="indication.review.progress">
+        <source>indication.review.progress</source>
+        <target>{reviewed} of {total, plural, one {# raw indication} other {# raw indications}} reviewed</target>
+      </trans-unit>
+      <trans-unit id="IndC6BAB233" resname="indication.review.progress_help">
+        <source>indication.review.progress_help</source>
+        <target>Reviewed: matched, not matchable or ignored. Proposals waiting for approval are still open.</target>
+      </trans-unit>
+      <trans-unit id="Ind18933ABC" resname="indication.review.quality_warnings">
+        <source>indication.review.quality_warnings</source>
+        <target>{count, plural, one {# quality check reports a problem} other {# quality checks report problems}}</target>
+      </trans-unit>
+      <trans-unit id="Ind0E625632" resname="indication.review.quality_warnings_details">
+        <source>indication.review.quality_warnings_details</source>
+        <target>Show details</target>
       </trans-unit>
       <trans-unit id="IndStNrv" resname="indication.review.status.needs_review">
         <source>indication.review.status.needs_review</source>
@@ -671,7 +719,7 @@
       </trans-unit>
       <trans-unit id="CatCovSupEn" resname="catalog.coverage.suppressed">
         <source>catalog.coverage.suppressed</source>
-        <target>Detailed metrics are not shown when fewer than {threshold} allocations are available.</target>
+        <target>Detailed metrics are not shown when fewer than {threshold} allocations or fewer than {min_hospitals} hospitals are available, or when one hospital holds almost all of them.</target>
       </trans-unit>
       <trans-unit id="CatCovSenEn" resname="catalog.coverage.sensitive_hidden">
         <source>catalog.coverage.sensitive_hidden</source>
@@ -2865,6 +2913,10 @@
         <source>hospital_assignment_request.action.submit</source>
         <target>Send request</target>
       </trans-unit>
+      <trans-unit id="harActionNewHeader" resname="hospital_assignment_request.action.new_header">
+        <source>hospital_assignment_request.action.new_header</source>
+        <target>Request assignment</target>
+      </trans-unit>
       <trans-unit id="harActionNew" resname="hospital_assignment_request.action.new">
         <source>hospital_assignment_request.action.new</source>
         <target>Request hospital assignment</target>
@@ -3052,6 +3104,362 @@
       <trans-unit id="dataSourceslicence_of_providerEn" resname="data_sources.licence_of_provider">
         <source>data_sources.licence_of_provider</source>
         <target>See the provider's source note</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmLabel" resname="hospital.submission_rhythm.label">
+        <source>hospital.submission_rhythm.label</source>
+        <target>Expected import rhythm</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmHelp" resname="hospital.submission_rhythm.help">
+        <source>hospital.submission_rhythm.help</source>
+        <target>How often you expect to import data. The reminder and the deadlines follow this rhythm. Without a choice: monthly reminder, deadlines from your previous imports.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmNotChosen" resname="hospital.submission_rhythm.not_chosen">
+        <source>hospital.submission_rhythm.not_chosen</source>
+        <target>Not chosen</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmMonthly" resname="hospital.submission_rhythm.monthly">
+        <source>hospital.submission_rhythm.monthly</source>
+        <target>Monthly</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmQuarterly" resname="hospital.submission_rhythm.quarterly">
+        <source>hospital.submission_rhythm.quarterly</source>
+        <target>Quarterly</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmYearly" resname="hospital.submission_rhythm.yearly">
+        <source>hospital.submission_rhythm.yearly</source>
+        <target>Yearly</target>
+      </trans-unit>
+      <trans-unit id="hospEditParticipation" resname="hospital.edit.participation">
+        <source>hospital.edit.participation</source>
+        <target>Participation</target>
+      </trans-unit>
+      <trans-unit id="hospParticipationIntro" resname="hospital.participation.intro">
+        <source>hospital.participation.intro</source>
+        <target>Participation in the project and how often you import data.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmSuggestion" resname="hospital.submission_rhythm.suggestion">
+        <source>hospital.submission_rhythm.suggestion</source>
+        <target>Your imports recently came about every {days, plural, one {# day} other {# days}}, a fitting rhythm would be {rhythm}.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionReminderHint" resname="hospital.submission_rhythm.reminder_hint">
+        <source>hospital.submission_rhythm.reminder_hint</source>
+        <target>You set up the reminder in your {link}.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionReminderSettings" resname="hospital.submission_rhythm.reminder_settings">
+        <source>hospital.submission_rhythm.reminder_settings</source>
+        <target>notification settings</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmChoiceMonthly" resname="hospital.submission_rhythm.choice.monthly">
+        <source>hospital.submission_rhythm.choice.monthly</source>
+        <target>Monthly (every month)</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmChoiceQuarterly" resname="hospital.submission_rhythm.choice.quarterly">
+        <source>hospital.submission_rhythm.choice.quarterly</source>
+        <target>Quarterly (every 3 months)</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmChoiceYearly" resname="hospital.submission_rhythm.choice.yearly">
+        <source>hospital.submission_rhythm.choice.yearly</source>
+        <target>Yearly (once a year)</target>
+      </trans-unit>
+      <trans-unit id="allocationAssignmentCommentHelp01" resname="hospital_assignment_request.field.comment_help">
+        <source>hospital_assignment_request.field.comment_help</source>
+        <target>Please do not enter phone numbers, private e-mail addresses or other contact details that are not needed.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval01" resname="hospital_data_removal.refused.already_running">
+        <source>hospital_data_removal.refused.already_running</source>
+        <target>A removal of this hospital's data is already running.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval02" resname="hospital_data_removal.nav">
+        <source>hospital_data_removal.nav</source>
+        <target>Data deletion</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval03" resname="hospital_data_removal.title">
+        <source>hospital_data_removal.title</source>
+        <target>Remove hospital data</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval04" resname="hospital_data_removal.purpose">
+        <source>hospital_data_removal.purpose</source>
+        <target>Removes all data of this hospital from the platform: imports with their allocations, encounter data, statistics, permissions, reminders and notifications. The hospital itself stays, without participation and without a responsible person. You can follow each step afterwards.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval05" resname="hospital_data_removal.pending">
+        <source>hospital_data_removal.pending</source>
+        <target>The data of this hospital is being removed.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval06" resname="hospital_data_removal.removed_at">
+        <source>hospital_data_removal.removed_at</source>
+        <target>The data of this hospital was removed on {date}.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval07" resname="hospital_data_removal.preview.title">
+        <source>hospital_data_removal.preview.title</source>
+        <target>What will be removed</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval08" resname="hospital_data_removal.preview.empty">
+        <source>hospital_data_removal.preview.empty</source>
+        <target>There is no data of this hospital stored. The removal still ends its participation and removes the responsible person.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval09" resname="hospital_data_removal.keeps.title">
+        <source>hospital_data_removal.keeps.title</source>
+        <target>What stays</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval10" resname="hospital_data_removal.keeps.hospital">
+        <source>hospital_data_removal.keeps.hospital</source>
+        <target>The hospital with its name and address, marked as not participating.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval11" resname="hospital_data_removal.keeps.audit">
+        <source>hospital_data_removal.keeps.audit</source>
+        <target>Audit entries of earlier changes, without the removed values, and a report of this removal.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval12" resname="hospital_data_removal.keeps.outside">
+        <source>hospital_data_removal.keeps.outside</source>
+        <target>Research exports that were already released, and backups until they expire after up to 90 days.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval13" resname="hospital_data_removal.safety.title">
+        <source>hospital_data_removal.safety.title</source>
+        <target>Please confirm</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval14" resname="hospital_data_removal.safety.text">
+        <source>hospital_data_removal.safety.text</source>
+        <target>The removal cannot be undone. Uploads for this hospital stop at once; the data is removed in the background.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval15" resname="hospital_data_removal.field.confirm_name">
+        <source>hospital_data_removal.field.confirm_name</source>
+        <target>Hospital name</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval16" resname="hospital_data_removal.field.confirm_name_help">
+        <source>hospital_data_removal.field.confirm_name_help</source>
+        <target>Type "{name}" to confirm.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval17" resname="hospital_data_removal.field.confirm_name_mismatch">
+        <source>hospital_data_removal.field.confirm_name_mismatch</source>
+        <target>The name does not match this hospital.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval18" resname="hospital_data_removal.action.submit">
+        <source>hospital_data_removal.action.submit</source>
+        <target>Remove data</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval19" resname="hospital_data_removal.action.show_progress">
+        <source>hospital_data_removal.action.show_progress</source>
+        <target>Show progress</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval20" resname="hospital_data_removal.action.show_report">
+        <source>hospital_data_removal.action.show_report</source>
+        <target>Show report</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval21" resname="hospital_data_removal.modal.title">
+        <source>hospital_data_removal.modal.title</source>
+        <target>Remove hospital data?</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval22" resname="hospital_data_removal.modal.text">
+        <source>hospital_data_removal.modal.text</source>
+        <target>All data of {hospitalName} will be removed. This cannot be undone.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval23" resname="hospital_data_removal.flash.requested">
+        <source>hospital_data_removal.flash.requested</source>
+        <target>The removal has started. This page shows its progress; you will be notified when it ends.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval24" resname="hospital_data_removal.run.title">
+        <source>hospital_data_removal.run.title</source>
+        <target>Removal of hospital data</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval25" resname="hospital_data_removal.run.requested_at">
+        <source>hospital_data_removal.run.requested_at</source>
+        <target>Started on {date}</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval26" resname="hospital_data_removal.run.finished_at">
+        <source>hospital_data_removal.run.finished_at</source>
+        <target>Ended on {date}</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval27" resname="hospital_data_removal.run.nothing">
+        <source>hospital_data_removal.run.nothing</source>
+        <target>Nothing to remove</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval28" resname="hospital_data_removal.run.hint.pending">
+        <source>hospital_data_removal.run.hint.pending</source>
+        <target>The removal is queued and starts shortly. Each step is ticked off as it finishes.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval29" resname="hospital_data_removal.run.hint.running">
+        <source>hospital_data_removal.run.hint.running</source>
+        <target>Each step is ticked off as it finishes. You can leave this page; you will be notified when the removal ends.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval30" resname="hospital_data_removal.run.hint.waiting">
+        <source>hospital_data_removal.run.hint.waiting</source>
+        <target>An import of this hospital is still being processed. The removal continues automatically once it has finished.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval31" resname="hospital_data_removal.run.hint.completed">
+        <source>hospital_data_removal.run.hint.completed</source>
+        <target>All data of the hospital was removed.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval32" resname="hospital_data_removal.run.hint.failed">
+        <source>hospital_data_removal.run.hint.failed</source>
+        <target>A step failed. An administrator can start the removal again; finished steps are not repeated.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval33" resname="hospital_data_removal.status.pending">
+        <source>hospital_data_removal.status.pending</source>
+        <target>Queued</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval34" resname="hospital_data_removal.status.running">
+        <source>hospital_data_removal.status.running</source>
+        <target>Running</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval35" resname="hospital_data_removal.status.waiting">
+        <source>hospital_data_removal.status.waiting</source>
+        <target>Waiting for a running import</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval36" resname="hospital_data_removal.status.completed">
+        <source>hospital_data_removal.status.completed</source>
+        <target>Finished</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval37" resname="hospital_data_removal.status.failed">
+        <source>hospital_data_removal.status.failed</source>
+        <target>Failed</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval38" resname="hospital_data_removal.step.encounters">
+        <source>hospital_data_removal.step.encounters</source>
+        <target>Encounter data</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval39" resname="hospital_data_removal.step.imports">
+        <source>hospital_data_removal.step.imports</source>
+        <target>Imports</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval40" resname="hospital_data_removal.step.allocation">
+        <source>hospital_data_removal.step.allocation</source>
+        <target>Allocations and permissions</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval41" resname="hospital_data_removal.step.engagement">
+        <source>hospital_data_removal.step.engagement</source>
+        <target>Reminders</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval42" resname="hospital_data_removal.step.notifications">
+        <source>hospital_data_removal.step.notifications</source>
+        <target>Notifications</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval43" resname="hospital_data_removal.step.statistics">
+        <source>hospital_data_removal.step.statistics</source>
+        <target>Statistics</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval44" resname="hospital_data_removal.step.user">
+        <source>hospital_data_removal.step.user</source>
+        <target>Upload confirmations</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval45" resname="hospital_data_removal.step.kpi">
+        <source>hospital_data_removal.step.kpi</source>
+        <target>Key figures</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval46" resname="hospital_data_removal.item.allocations">
+        <source>hospital_data_removal.item.allocations</source>
+        <target>Allocations</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval74" resname="hospital_data_removal.item.assessments">
+        <source>hospital_data_removal.item.assessments</source>
+        <target>ABCD assessments</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval47" resname="hospital_data_removal.item.mci_cases">
+        <source>hospital_data_removal.item.mci_cases</source>
+        <target>MCI cases</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval48" resname="hospital_data_removal.item.closures">
+        <source>hospital_data_removal.item.closures</source>
+        <target>Closures</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval49" resname="hospital_data_removal.item.access_grants">
+        <source>hospital_data_removal.item.access_grants</source>
+        <target>Permissions</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval50" resname="hospital_data_removal.item.assignment_requests">
+        <source>hospital_data_removal.item.assignment_requests</source>
+        <target>Assignment requests</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval51" resname="hospital_data_removal.item.imports">
+        <source>hospital_data_removal.item.imports</source>
+        <target>Imports</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval52" resname="hospital_data_removal.item.encounter_imports">
+        <source>hospital_data_removal.item.encounter_imports</source>
+        <target>Encounter imports</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval53" resname="hospital_data_removal.item.pending_assignments">
+        <source>hospital_data_removal.item.pending_assignments</source>
+        <target>Pending assignments</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval54" resname="hospital_data_removal.item.assignment_decisions">
+        <source>hospital_data_removal.item.assignment_decisions</source>
+        <target>Assignment decisions</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval55" resname="hospital_data_removal.item.encounters">
+        <source>hospital_data_removal.item.encounters</source>
+        <target>Encounters</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval56" resname="hospital_data_removal.item.key_states">
+        <source>hospital_data_removal.item.key_states</source>
+        <target>Key states</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval57" resname="hospital_data_removal.item.encounter_grants">
+        <source>hospital_data_removal.item.encounter_grants</source>
+        <target>Encounter permissions</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval58" resname="hospital_data_removal.item.reminder_dispatches">
+        <source>hospital_data_removal.item.reminder_dispatches</source>
+        <target>Reminders sent</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval59" resname="hospital_data_removal.item.notifications">
+        <source>hospital_data_removal.item.notifications</source>
+        <target>Notifications</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval60" resname="hospital_data_removal.item.projection_rows">
+        <source>hospital_data_removal.item.projection_rows</source>
+        <target>Statistics rows</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval61" resname="hospital_data_removal.item.closure_relation_candidates">
+        <source>hospital_data_removal.item.closure_relation_candidates</source>
+        <target>Closure relations</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval62" resname="hospital_data_removal.item.closure_events">
+        <source>hospital_data_removal.item.closure_events</source>
+        <target>Closure events</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval63" resname="hospital_data_removal.item.closure_analysis_intervals">
+        <source>hospital_data_removal.item.closure_analysis_intervals</source>
+        <target>Closure analysis intervals</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval64" resname="hospital_data_removal.item.closure_volume_population_hours">
+        <source>hospital_data_removal.item.closure_volume_population_hours</source>
+        <target>Closure hours</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval65" resname="hospital_data_removal.item.upload_authorities">
+        <source>hospital_data_removal.item.upload_authorities</source>
+        <target>Upload confirmations</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval66" resname="hospital_data_removal.item.kpi_days">
+        <source>hospital_data_removal.item.kpi_days</source>
+        <target>Days with key figures</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval67" resname="hospital_data_removal.item.recomputed_days">
+        <source>hospital_data_removal.item.recomputed_days</source>
+        <target>Recomputed days</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval68" resname="hospital_data_removal.field.current_password">
+        <source>hospital_data_removal.field.current_password</source>
+        <target>Your current password</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval69" resname="hospital_data_removal.field.current_password_invalid">
+        <source>hospital_data_removal.field.current_password_invalid</source>
+        <target>The password is not correct.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval70" resname="hospital_data_removal.field.code">
+        <source>hospital_data_removal.field.code</source>
+        <target>Two-factor code</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval71" resname="hospital_data_removal.field.code_help">
+        <source>hospital_data_removal.field.code_help</source>
+        <target>A code from your authenticator app or one of your backup codes.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval72" resname="hospital_data_removal.field.code_invalid">
+        <source>hospital_data_removal.field.code_invalid</source>
+        <target>The code is not correct.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval73" resname="hospital_data_removal.too_many_attempts">
+        <source>hospital_data_removal.too_many_attempts</source>
+        <target>Too many attempts. Please try again in 15 minutes.</target>
       </trans-unit>
     </body>
   </file>

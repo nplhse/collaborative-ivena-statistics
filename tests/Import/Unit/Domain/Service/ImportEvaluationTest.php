@@ -70,13 +70,20 @@ final class ImportEvaluationTest extends TestCase
     }
 
     #[DataProvider('failsProvider')]
-    public function testFailsMatchesTheStatusApplied(ImportSummary $summary, bool $expected): void
+    public function testFailsTellsWhetherTheSummaryFails(ImportSummary $summary, bool $expected): void
+    {
+        $fails = ImportEvaluation::fails($summary);
+
+        self::assertSame($expected, $fails);
+    }
+
+    #[DataProvider('failsProvider')]
+    public function testApplyMarksTheImportFailedExactlyWhenItFails(ImportSummary $summary, bool $expected): void
     {
         $import = new Import();
 
         ImportEvaluation::apply($import, $summary, 1);
 
-        self::assertSame($expected, ImportEvaluation::fails($summary));
         self::assertSame($expected, ImportStatus::FAILED === $import->getStatus());
     }
 

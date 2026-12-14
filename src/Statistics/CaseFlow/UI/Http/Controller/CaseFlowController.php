@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Statistics\CaseFlow\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\CaseFlow\Application\CaseFlowComparisonCheck;
 use App\Statistics\CaseFlow\Application\CaseFlowCriteriaFactory;
 use App\Statistics\CaseFlow\Application\CaseFlowDashboardService;
+use App\Statistics\CaseFlow\Application\DTO\CaseFlowDashboardResult;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCatalogFactory;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
@@ -17,7 +21,6 @@ use App\Statistics\UI\Http\Controller\StatisticsFilterDrawerViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPageViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
-use App\Statistics\UI\Http\Navigation\StatisticsQueryKeys;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +28,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Translation\TranslatableMessage;
 
 final class CaseFlowController extends AbstractController
 {
@@ -40,6 +42,8 @@ final class CaseFlowController extends AbstractController
         private readonly StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $statisticsFilterDrawerViewModelFactory,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
+        private readonly CaseFlowComparisonCheck $comparisonCheck,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -51,16 +55,17 @@ final class CaseFlowController extends AbstractController
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_case_flow', $publicRedirect['query']);
         }
 
         $criteria = $this->criteriaFactory->create($user, $filter, $request);
-        $result = $this->dashboardService->build($criteria);
-        $catalog = $this->segmentCatalogFactory->fromDashboardResult($result);
+        // #2516: a withheld page builds no figures at all, so nothing of them reaches the page.
+        $comparisonWithheld = $this->comparisonCheck->isWithheld($user, $criteria);
+        $result = $comparisonWithheld ? null : $this->dashboardService->build(
+            $criteria,
+            $this->cellSuppressionViewer->ownHospitalIds($user),
+        );
+        $catalog = $result instanceof CaseFlowDashboardResult ? $this->segmentCatalogFactory->fromDashboardResult($result) : null;
         $selectedSegment = GeographicSegment::tryFromQueryValue($request->query->getString(StatisticsQueryKeys::GEO_SEGMENT));
         $profileDimension = GeographicSegmentProfileDimension::fromQueryValue(
             $request->query->getString(StatisticsQueryKeys::GEO_PROFILE),
@@ -86,8 +91,9 @@ final class CaseFlowController extends AbstractController
 
         return $this->render('@Statistics/case_flow/index.html.twig', [
             'dataQualityReport' => $dataQualityReport,
+            'comparisonWithheld' => $comparisonWithheld,
             'dashboard' => $result,
-            'chartPayload' => $this->chartPayloadFactory->create($result, $selectedSegment),
+            'chartPayload' => $result instanceof CaseFlowDashboardResult ? $this->chartPayloadFactory->create($result, $selectedSegment) : null,
             'segmentCatalog' => $catalog,
             'selectedSegment' => $selectedSegment,
             'segmentProfileDimension' => $profileDimension,

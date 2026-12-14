@@ -10,6 +10,7 @@ use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
 use App\Allocation\Infrastructure\Faker\Provider\Area;
 use App\User\Domain\Factory\UserFactory;
+use Symfony\Component\Clock\Clock;
 use Zenstruck\Foundry\LazyValue;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -18,6 +19,8 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
  */
 final class HospitalFactory extends PersistentObjectFactory
 {
+    private const int DATE_SPREAD_SECONDS = 365 * 24 * 3600;
+
     #[\Override]
     public static function class(): string
     {
@@ -40,6 +43,8 @@ final class HospitalFactory extends PersistentObjectFactory
         // A consistent synthetic hospital: size, beds, tier, location, address and coordinates fit together.
         $profile = $faker->hospitalProfile(Area::dispatchArea());
 
+        $now = Clock::get()->now();
+
         return [
             'address' => AddressFactory::new([
                 'street' => $profile['address']['street'],
@@ -50,7 +55,7 @@ final class HospitalFactory extends PersistentObjectFactory
             ])->create(),
             'beds' => $profile['beds'],
             'owner' => LazyValue::new(static fn (): object => UserFactory::new()->withoutAutorefresh()->randomOrCreate()),
-            'createdAt' => \DateTimeImmutable::createFromMutable(self::faker()->dateTimeThisYear()),
+            'createdAt' => new \DateTimeImmutable('@'.($now->getTimestamp() - self::faker()->numberBetween(0, self::DATE_SPREAD_SECONDS)))->setTimezone($now->getTimezone()),
             'createdBy' => LazyValue::new(static fn (): object => UserFactory::new()->withoutAutorefresh()->randomOrCreate()),
             'dispatchArea' => LazyValue::new(static fn (): object => DispatchAreaFactory::new()->withoutAutorefresh()->randomOrCreate()),
             'latitude' => $profile['coordinates']['lat'],

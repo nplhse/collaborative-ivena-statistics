@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Application\Volume;
 
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -22,6 +24,7 @@ final readonly class ClosureVolumeBurdenCache
         private ClosureVolumeReadModel $readModel,
         #[Autowire(service: 'cache.statistics.closure_volume')]
         private CacheInterface&CacheItemPoolInterface $cache,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -29,11 +32,14 @@ final readonly class ClosureVolumeBurdenCache
     {
         // The criteria hold the permitted hospital scope, so a key never serves another scope.
         $key = 'burden.'.$stratum->value.'.'.hash('xxh128', serialize($criteria));
-        $view = $this->cache->get($key, function (ItemInterface $item) use ($criteria, $stratum): ClosureVolumeBurdenView {
+        $miss = false;
+        $view = $this->cache->get($key, function (ItemInterface $item) use ($criteria, $stratum, &$miss): ClosureVolumeBurdenView {
             $item->expiresAfter(self::TTL_SECONDS);
+            $miss = true;
 
             return $this->readModel->burden($criteria, $stratum);
         });
+        $this->metrics?->count(MetricCatalog::STATISTICS_PROJECTION_CACHE, ['query' => 'closure_volume_burden', 'result' => $miss ? 'miss' : 'hit']);
         if (!$view instanceof ClosureVolumeBurdenView) {
             throw new \LogicException('Cached closure volume burden has an unexpected type.');
         }

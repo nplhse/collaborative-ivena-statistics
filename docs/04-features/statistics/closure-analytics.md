@@ -131,6 +131,15 @@ Stored timestamps are Europe/Berlin wall-clock values. Temporal analytics conver
 them to an absolute timeline before calculating elapsed durations, so daylight
 saving changes produce 23- or 25-hour days.
 
+Allocations are counted from the same population as on every other statistics
+surface: rows of `allocation_stats_projection` (#1790). The queries read
+`allocation` for its public ID and names, restricted to rows in the projection
+(`ClosureAllocationPopulationSql`). After deduplication both tables hold the same
+rows; the restriction matters while the projection of a new import is still
+being built. Closure bounds are absolute instants; they are converted to
+Europe/Berlin wall-clock time before they are compared with the allocation
+`created_at`, which is stored as wall-clock time.
+
 The overlap queries use the existing period and hospital-period indexes. A local
 `EXPLAIN (ANALYZE, BUFFERS)` run of the all-time event sweep over 10,218 raw rows
 completed in about 77 ms; no additional materialized view or index was justified.
@@ -283,17 +292,34 @@ denominator. The wording avoids “Rate”; the unit is “Zuweisungen je Stunde
 Profile course charts use the same window: −6 h … +2 h around the start and
 −3 h … +5 h around the end (`ClosureProfileQuery::courseOffsets()`). The line at
 0 h is labelled “Beginn” or “Ende”, the x-axis says “Stunden relativ zum Beginn”
-or “… Ende”, and the values are medians in assignments per hour. The phase
-breakdown below keeps its ±6 hour windows.
+or “… Ende”, and the values are means in assignments per hour, every event
+weighted the same. A median of sparse counts is 0 in most hours and hid the
+volume (#1020). The phase breakdown below keeps its ±6 hour windows.
 
 Profile course charts mark closure relative to hour 0 (start- or end-aligned)
 with a share of contributing events still in closure per hour bucket. Optional
 background bars (SK1–SK3, shock room, cath lab) use the same toggles as event
 volume charts. Profile pages expose `assignmentPhaseBreakdown`: per-event totals
 and means across the profile’s events in ±6 hour windows and the same
-speciality/department population as the course analysis. Summed totals may count
-an allocation more than once when event windows overlap; the UI states that
-explicitly.
+speciality/department population as the course analysis. For a constellation
+that is the affected specialities, the “Fachgebiet (Diagramm-Logik)” population
+of the event page, so a profile with one event shows the event page's numbers.
+Allocation times and event bounds are both Berlin wall-clock values and are
+compared as they are (#1020). Summed totals may count an allocation more than
+once when event windows overlap; the UI states that explicitly.
+
+An event is **evaluable** for the phase breakdown when the allocation imports of
+its hospital cover the whole window from 6 hours before its start to 6 hours
+after its end (`ClosureCoverage`, the same export periods as for the volume
+reference, #1842). A covered event without allocations counts as 0 / 0 / 0 and
+lowers the mean per event; an event whose window is not covered is left out as
+missing data. While a hospital has no derived export period, a zero cannot be
+told from a missing import, so an event then needs at least one allocation in its
+window.
+
+“Ganze Schließung” shows two deviations: the mean rate per hour with every event
+weighted the same, and the deduplicated total volume, in which long closures
+weigh more. They can have opposite signs; the page says so when they do.
 
 The timeline uses the Europe/Berlin calendar day, midnight to midnight, so a
 two-hour closure sits on a 24-hour axis. Closures that cross midnight are split
@@ -427,6 +453,23 @@ hospital. The three shares — none, exactly one, several — add up to the
 evaluable hospital time. “Per 24 h” multiplies a share by 24 hours and is a
 normalised average, not a claim about each calendar day.
 
+## Loading of the overview
+
+The overview page renders only the controls (filters, scope, tabs, period); every block with a closure calculation
+loads in its own lazy frame (`LazyFrame`, #1012), each with its own route in `ClosureAnalyticsController`:
+
+| Frame | Route | Content |
+|---|---|---|
+| `stats-closure-duration` | `app_stats_closure_analytics_overview_duration` | Actual closure duration |
+| `stats-closure-volume-burden` | `app_stats_closure_analytics_volume_burden` | Volume deviation and share (see below) |
+| `stats-closure-analysis` | `app_stats_closure_analytics_overview_analysis` | Development chart, heatmap, breakdowns, closure units, empty state |
+| `stats-closure-data-coverage` | `app_stats_closure_analytics_overview_coverage` | Import gaps; only with one hospital in scope |
+
+Every frame route takes the query of the page and runs the same scope redirect, filter and criteria as the page, so
+it applies the same hospital access. Links inside the frames leave the frame (`target="_top"`) and lead to the page.
+A failing block shows a notice in its place; the rest of the page stays. The filter drawer of all closure tabs still
+reads closure events for its choices on the page itself.
+
 ## Expected assignment volume
 
 The overview KPI row shows the deviation of observed and expected assignments
@@ -445,6 +488,39 @@ pool, so new imports show at once; otherwise an entry lives 24 hours. For a
 period that runs until today the cards can therefore lag up to 24 hours behind
 the current time. After a manual change to the projection tables, clear it with
 `php bin/console cache:pool:clear cache.statistics.closure_volume`.
+Before the cache is asked, the frame checks with `ClosureTemporalQuery::hasClosures()`
+(an `EXISTS` over the same closures as the KPI row) whether the criteria have a
+closure at all; without one it shows no cards. On a cache miss
+`ClosureVolumeProjectionQuery::hasRows()` checks with `EXISTS` whether the volume
+projection has rows for the hospitals (#1195). Neither check is cached.
+
+After every successful volume rebuild the cache is warmed again (#1012): the rebuild queues
+`WarmClosureVolumeBurdenCache` with the hospitals it touched (`async_priority_low`, not inside the rebuild, so
+its lock and runtime stay the same). `ClosureVolumeBurdenWarmer` warms, for every user who may see one of
+these hospitals (owner and grants with the Statistics permission), the default overview, "my hospitals" and
+each touched hospital alone, without closure filters and in the default period. It builds the criteria like
+the frame does (scope redirect, statistics filter, closure filter), so the warmed keys are the ones the frame
+asks for; users with the same scope share an entry. It stops early while a closure rebuild is pending and
+after 100 distinct criteria, and logs `closure_volume_burden.warmed` with the counts, the duration and the peak
+memory. Other filter combinations stay lazy.
+
+The share divides the summed expectation during closures by the summed expected
+volume of the hospitals in scope (#1013). That denominator only counts time
+with closure data: per hospital, the selected period (or, for "all time", no
+lower bound) intersected with the coverage of its closure imports, cut to now.
+Coverage is the same `ClosureCoverage` as for provisional events, including the
+month-edge rule. While a closure import has no derived export period yet, the
+span from the hospital's first closure start to its last closure end, in whole
+Berlin days, stands in for it. Hospitals without closure data are left out of
+the denominator rather than counted with their full volume; if no hospital in
+scope has closure data, the share is not computable. The expected volume uses
+the closure reference rules per calendar month: 4 weeks before the first day of
+the month and 4 weeks after its last day, never later than now, with the month
+itself left out. Reference days follow the allocation import coverage as above.
+A month at the start of the data therefore takes its reference from the weeks
+after it, and rates follow the volume over the years instead of one reference
+before the period. The card's hint names the denominator as the expected volume
+while closure data exists.
 
 The primary series is the closed department (`scope = department` in
 `closure_volume_hour`). The closed departments and care levels are listed in
@@ -468,7 +544,7 @@ The reference for a closure is symmetric (ADR 015): 4 weeks before its start
 hour. The closure itself, including gaps between its segments, is never part of
 it. Only hours that lie fully inside one side of the window, inside import
 coverage and outside known closures of the same population are used.
-`app:statistics:rebuild-closure-volume-projection --reference-window=backward`
+`app:statistics:rebuild-closure-volume-projection --reference-window=backward --apply`
 rebuilds with all weeks before the closure, for comparisons only. A partly closed reference hour is dropped. At least 4 such
 hours are required (`app.closure_volume.minimum_reference_slots`). Otherwise the
 same weekday and the existing day-time bucket (night, morning, afternoon,
@@ -478,7 +554,10 @@ actual epoch seconds, so a twelve-hour closure is not half of an average day.
 Durations use Europe/Berlin, including 23- and 25-hour daylight-saving days.
 
 Coverage comes from the derived export periods of the hospital's imports. A
-covered day without assignments is a real zero. Only while no period is derived
+covered day without assignments is a real zero. A gap of at most three days that
+contains a month start and lies between two imports of the same type counts as
+covered: these are quiet days at the edge of monthly exports (#1019). The open end
+after the last import stays uncovered until the next month is imported. Only while no period is derived
 does a Berlin calendar day count as covered when the hospital has at least one
 row in `allocation_stats_projection` on that day; then a genuine hospital-wide
 zero day cannot be distinguished from a missing import. Uncovered days are left
@@ -493,12 +572,20 @@ applies to the list, the KPIs, the profiles and the export; events without
 volume results match neither state.
 
 The context around an event is 6 hours before the start and 6 hours after the
-end. Overview figures are clipped to the selected period and to now. A clock
+end. The context, the 1, 3 and 6 hour windows and the ±6 hour assignment
+windows count elapsed hours, also in the nights the clocks change
+(`ClosureVolumeClock::hoursBefore()` / `hoursAfter()`, #2325): 6 hours before
+05:00 CET on the last Sunday of October is 00:00 CEST, not 23:00 CEST. Overview figures are clipped to the selected period and to now. A clock
 hour that the period cuts is weighted by the overlap inside that hour. Detail
 figures use the full closure and the cumulative 1, 3 and 6 hour windows before
 and after it, even when they extend beyond the overview period; the page says
-so. Follow-up windows are omitted while a closure is still running. Each partial
-hour counts allocations with `created_at >= start AND created_at < end`. Windows
+so. Follow-up windows are omitted while a closure is still running. The projection
+cuts the context into clock-hour pieces and also at the edges of the 1 and 3 hour
+windows (#1018), so every window consists of whole pieces: a closure from 15:25
+has a −3 h window from 12:25 that counts 12:25–13:00, not the whole hour
+12:00–13:00 and not nothing. Each partial
+hour counts allocations with `created_at >= start AND created_at < end`. The course
+chart merges the pieces of one clock hour outside the closure back into one point. Windows
 influenced by another closure of the same population, or windows that are
 incomplete or not computable, stay visible and are excluded from the before/after
 comparison. The chart uses consecutive hour pieces of the department series.
@@ -508,7 +595,7 @@ Overlapping hour pieces of the same population are united before summing. Event
 totals are not the sum of child totals. Several hospitals are summed as
 numerators and denominators; their percentages are not averaged.
 
-`app:statistics:rebuild-closure-volume-projection` rebuilds the analysis and
+`app:statistics:rebuild-closure-volume-projection --apply` rebuilds the analysis and
 then `closure_volume_hour`. A full rebuild swaps the side table. A hospital
 rebuild replaces only that hospital in one transaction. The previous table stays
 readable until commit. The projection stores no method version. Closure imports
@@ -545,8 +632,10 @@ Overview burden must not hold the filtered closure hours in memory: a single
 hospital already reaches more than 100,000 rows. `affectedRows` streams them
 ordered by population hour and reference cutoff, and the aggregator keeps only
 the current hour, so the earliest cutoff still wins per population hour. The
-hospital baseline loads hourly counts one hospital at a time and walks the
-period hours with `ClosureVolumeClock::buckets()` instead of a list.
+hospital baseline loads hourly counts one hospital at a time, only for its
+closure data ranges plus the reference weeks around their months, and walks
+those hours with `ClosureVolumeClock::buckets()` instead of a list. Rates are
+resolved once per calendar month and urgency.
 
 ## Allocation matching
 

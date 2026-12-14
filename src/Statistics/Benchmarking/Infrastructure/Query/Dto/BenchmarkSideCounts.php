@@ -59,4 +59,34 @@ final readonly class BenchmarkSideCounts
             null,
         );
     }
+
+    /**
+     * Counts by the aliases of the aggregation query (#1858 cell keys).
+     *
+     * @return array<string, int>
+     */
+    public function countsByAlias(): array
+    {
+        return [
+            'total' => $this->total,
+            'with_physician' => $this->withPhysician,
+            'resus' => $this->resus,
+            'cathlab' => $this->cathlab,
+            'cpr' => $this->cpr,
+            'ventilated' => $this->ventilated,
+            'shock' => $this->shock,
+            'pregnant' => $this->pregnant,
+            'work_accident' => $this->workAccident,
+            'infectious' => $this->infectious,
+            'urgency_emergency' => $this->urgencyEmergency,
+            'urgency_inpatient' => $this->urgencyInpatient,
+            'urgency_outpatient' => $this->urgencyOutpatient,
+            'night_daytime' => $this->nightDaytime,
+            'weekend' => $this->weekend,
+            'age_80_plus' => $this->age80Plus,
+            'male' => $this->male,
+            'female' => $this->female,
+            'gender_other' => $this->genderOther,
+        ];
+    }
 }

@@ -41,16 +41,17 @@ use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Doctrine\DBAL\Connection;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Automatic retries (#1307) at service level with stays of the test bundle: row 3 has the case of visits B
  * and C (conflict), row 4 a case without visit (no candidate). Each test names its transition of the table in
- * AssignmentRetrier.
+ * AssignmentRetrier. That a manual decision leaves a unique candidate to the targeted retry is covered by
+ * AssignmentDeciderTest::testACandidateThatDisappearsLeavesTheConflictUndecided; PendingAssignmentRowsTest and
+ * RetryEncounterAssignmentsCommandTest cover the row store and the console command.
  */
 #[ResetDatabase]
 final class AssignmentRetrierTest extends KernelTestCase
@@ -186,7 +187,7 @@ final class AssignmentRetrierTest extends KernelTestCase
         self::assertNull($this->stayEncounter('3'));
     }
 
-    public function testDeferredCandidatesThatAllDisappearAndALateVisitD(): void
+    public function testDeferredCandidatesThatAllDisappearReopenTheRecordWithoutCandidate(): void
     {
         $this->defer('3', 'B', 'C');
         $this->changeCase('B', 'other');
@@ -199,8 +200,16 @@ final class AssignmentRetrierTest extends KernelTestCase
         self::assertSame([], $this->candidateIds('3'));
         self::assertSame(1, $this->decisionCount(), 'The earlier decision stays in the history.');
         self::assertSame([], $this->reader()->conflictsOf($this->hospitalId(), 10));
+    }
 
+    public function testALateVisitAttachesTheReopenedRecordWithoutCandidate(): void
+    {
+        $this->defer('3', 'B', 'C');
+        $this->changeCase('B', 'other');
+        $this->changeCase('C', 'other');
+        self::assertSame(1, $this->retrier()->retryHospital($this->hospitalId())->reopened);
         $this->encounters['D'] = $this->encounter('D', 'BC');
+
         $this->retrier()->retryHospital($this->hospitalId());
 
         self::assertSame($this->encounters['D'], $this->stayEncounter('3'));
@@ -231,11 +240,7 @@ final class AssignmentRetrierTest extends KernelTestCase
 
     public function testTheTargetedRetryAttachesAnOpenConflictWithAUniqueEncounter(): void
     {
-        $seen = $this->state(AssignmentKind::Ambiguous, 'B', 'C');
         $this->changeCase('C', 'other');
-
-        self::assertSame(AssignmentDecisionOutcome::UniqueCandidate, $this->decider()->assign($this->hospitalId(), $this->stays['3']['pending'], $seen, $this->encounters['B'], $this->reviewer));
-        self::assertNull($this->stayEncounter('3'), 'The manual action decides nothing.');
 
         $result = $this->retrier()->retryOne($this->hospitalId(), $this->stays['3']['pending']);
 
@@ -253,15 +258,35 @@ final class AssignmentRetrierTest extends KernelTestCase
 
         self::assertSame(1, $result->reopened);
         self::assertSame($this->ids('B', 'C', 'F'), $this->candidateIds('3'));
-        self::assertEquals(new AssignmentRetryResult(unchanged: 1), $this->retrier()->retryOne($this->hospitalId(), $this->stays['3']['pending']));
     }
 
-    public function testRecordsOfAnOlderKeyGenerationAreNotRetried(): void
+    public function testTheTargetedRetryOfAnUnchangedConflictChangesNothing(): void
+    {
+        $this->encounters['F'] = $this->encounter('F', 'BC');
+        self::assertSame(1, $this->retrier()->retryOne($this->hospitalId(), $this->stays['3']['pending'])->reopened);
+
+        $result = $this->retrier()->retryOne($this->hospitalId(), $this->stays['3']['pending']);
+
+        self::assertEquals(new AssignmentRetryResult(unchanged: 1), $result);
+    }
+
+    public function testTheTargetedRetrySkipsARecordOfAnOlderKeyGeneration(): void
     {
         $this->connection()->executeStatement('UPDATE encounter_pending_assignment SET key_generation = 0 WHERE id = ?', [$this->stays['4']['pending']]);
         $this->encounters['D'] = $this->encounter('D', 'D');
 
-        self::assertEquals(new AssignmentRetryResult(), $this->retrier()->retryOne($this->hospitalId(), $this->stays['4']['pending']));
+        $result = $this->retrier()->retryOne($this->hospitalId(), $this->stays['4']['pending']);
+
+        self::assertEquals(new AssignmentRetryResult(), $result);
+        self::assertNull($this->stayEncounter('4'));
+        self::assertTrue($this->pendingExists('4'));
+    }
+
+    public function testTheRegularRetrySkipsRecordsOfAnOlderKeyGeneration(): void
+    {
+        $this->connection()->executeStatement('UPDATE encounter_pending_assignment SET key_generation = 0 WHERE id = ?', [$this->stays['4']['pending']]);
+        $this->encounters['D'] = $this->encounter('D', 'D');
+
         $this->retrier()->retryHospital($this->hospitalId());
 
         self::assertNull($this->stayEncounter('4'));
@@ -297,43 +322,46 @@ final class AssignmentRetrierTest extends KernelTestCase
         self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter WHERE id = ?', [$this->encounters['D']]), 'The deletion was rolled back with the savepoint.');
     }
 
-    public function testNothingIsRetriedDuringAKeyChange(): void
+    /**
+     * @return iterable<string, array{'hospital'|'one'}>
+     */
+    public static function retries(): iterable
+    {
+        yield 'regular retry' => ['hospital'];
+        yield 'targeted retry' => ['one'];
+    }
+
+    /**
+     * @param 'hospital'|'one' $retry
+     */
+    #[DataProvider('retries')]
+    public function testNothingIsRetriedDuringAKeyChange(string $retry): void
     {
         $this->encounters['D'] = $this->encounter('D', 'D');
-        $this->connection()->executeStatement("INSERT INTO encounter_key_state (hospital_id, key_generation, retired_check_values, key_change_in_progress, created_at) VALUES (?, 1, '[]', true, NOW())", [$this->hospitalId()]);
+        $this->connection()->executeStatement("INSERT INTO encounter_key_state (hospital_id, key_generation, retired_check_values, key_change_in_progress, created_at) VALUES (?, 1, '[]', true, '2026-10-12 12:00:00')", [$this->hospitalId()]);
 
-        self::assertEquals(new AssignmentRetryResult(), $this->retrier()->retryHospital($this->hospitalId()));
-        self::assertEquals(new AssignmentRetryResult(), $this->retrier()->retryOne($this->hospitalId(), $this->stays['4']['pending']));
+        $result = $this->retry($retry, '4');
+
+        self::assertEquals(new AssignmentRetryResult(), $result);
         self::assertNull($this->stayEncounter('4'));
     }
 
-    public function testAnAssignedResultIsNeverStoredAsPending(): void
+    public function testHospitalsWithARetryableRecordAreListed(): void
     {
-        $rows = self::getContainer()->get(PendingAssignmentRows::class);
-        self::assertInstanceOf(PendingAssignmentRows::class, $rows);
+        $hospitals = $this->retrier()->hospitalsWithRetryableRecords();
 
-        $this->expectException(\LogicException::class);
-        $rows->reopen($this->stays['4']['pending'], AssignmentResult::assigned(new AssignmentCandidate($this->encounters['B'], CandidateReason::CaseKey)));
+        self::assertSame([$this->hospitalId()], $hospitals);
     }
 
-    public function testTheCommandRefusesANegativeHospital(): void
+    /**
+     * @param 'hospital'|'one' $retry
+     */
+    private function retry(string $retry, string $stay): AssignmentRetryResult
     {
-        $tester = new CommandTester(new Application(self::$kernel)->find('app:encounter:retry-assignments'));
-
-        self::assertSame(2, $tester->execute(['--hospital' => '-1']));
-        self::assertStringContainsString('Pass --hospital=<id> or leave it out.', $tester->getDisplay());
-    }
-
-    public function testTheCommandRetriesEveryHospitalWithWaitingRecords(): void
-    {
-        $this->encounters['D'] = $this->encounter('D', 'D');
-
-        self::assertSame([$this->hospitalId()], $this->retrier()->hospitalsWithRetryableRecords());
-        $tester = new CommandTester(new Application(self::$kernel)->find('app:encounter:retry-assignments'));
-        self::assertSame(0, $tester->execute([]));
-
-        self::assertStringContainsString('Retried the waiting encounter assignments.', $tester->getDisplay());
-        self::assertSame($this->encounters['D'], $this->stayEncounter('4'));
+        return match ($retry) {
+            'hospital' => $this->retrier()->retryHospital($this->hospitalId()),
+            'one' => $this->retrier()->retryOne($this->hospitalId(), $this->stays[$stay]['pending']),
+        };
     }
 
     private function encounter(string $label, string $case): int

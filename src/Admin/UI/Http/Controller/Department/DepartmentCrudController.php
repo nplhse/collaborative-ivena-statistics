@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Department;
 
+use App\Admin\UI\Http\Controller\CatalogNamePrefill;
 use App\Allocation\Domain\Entity\Department;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -27,6 +28,18 @@ final class DepartmentCrudController extends AbstractCrudController
     public static function getEntityFqcn(): string
     {
         return Department::class;
+    }
+
+    #[\Override]
+    public function createEntity(string $entityFqcn): Department
+    {
+        $department = new Department();
+        $name = CatalogNamePrefill::fromRequest($this->getContext()?->getRequest());
+        if (null !== $name) {
+            $department->setName($name);
+        }
+
+        return $department;
     }
 
     #[\Override]

@@ -27,7 +27,8 @@ use Doctrine\ORM\Mapping as ORM;
  * partner among the candidates. The report tells the two apart.
  *
  * Deletion: goes with its sample, and with its allocation or visit (ON DELETE CASCADE), like the pair rows;
- * a deleted replacement visit clears `replacement_encounter` (SET NULL).
+ * a deleted replacement visit clears `replacement_encounter` (SET NULL). A rerun of the allocation's import keeps
+ * the item first and draws it again for the new allocation with the same carry-over key (carryOver(), ADR 050).
  */
 #[ORM\Entity]
 #[Audit\Audited]
@@ -169,6 +170,24 @@ class MatchValidationItem
         $this->replacementEncounter = $replacement;
         $this->decidedBy = $decidedBy;
         $this->decidedAt = $decidedAt;
+    }
+
+    /**
+     * Writes the state of an item kept before a rerun of its allocation's import onto the item drawn again for the
+     * new allocation (ADR 050): the plausibility flag as recorded (null for items drawn before #1156) and the verdict
+     * with its replacement, person and time. The person may be gone (`decided_by` was set to null).
+     */
+    public function carryOver(?bool $plausibilityDecisive, ?ValidationVerdict $verdict, ?Encounter $replacement, ?User $decidedBy, ?\DateTimeImmutable $decidedAt): void
+    {
+        if ($verdict instanceof ValidationVerdict && !\in_array($verdict, $this->stratum->verdicts(), true)) {
+            throw new \InvalidArgumentException(sprintf('Verdict "%s" does not apply to stratum "%s".', $verdict->value, $this->stratum->value));
+        }
+
+        $this->plausibilityDecisive = $this->stratum->isPair() ? $plausibilityDecisive : null;
+        $this->verdict = $verdict;
+        $this->replacementEncounter = $verdict instanceof ValidationVerdict ? $replacement : null;
+        $this->decidedBy = $decidedBy;
+        $this->decidedAt = $verdict instanceof ValidationVerdict ? $decidedAt : null;
     }
 
     public function getId(): ?int

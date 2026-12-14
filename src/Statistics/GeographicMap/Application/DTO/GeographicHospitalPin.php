@@ -6,13 +6,17 @@ namespace App\Statistics\GeographicMap\Application\DTO;
 
 final readonly class GeographicHospitalPin
 {
+    /**
+     * @param ?int   $caseCount    null when the viewer may not see this hospital's figures (#2516)
+     * @param ?float $sharePercent null together with the count
+     */
     public function __construct(
         public int $hospitalId,
         public string $name,
         public float $lat,
         public float $lng,
-        public int $caseCount,
-        public float $sharePercent,
+        public ?int $caseCount,
+        public ?float $sharePercent,
         public ?int $tierCode,
         public ?int $locationCode,
         public bool $suppressed,
@@ -26,8 +30,8 @@ final readonly class GeographicHospitalPin
      *     name: string,
      *     lat: float,
      *     lng: float,
-     *     caseCount: int,
-     *     sharePercent: float,
+     *     caseCount: ?int,
+     *     sharePercent: ?float,
      *     tierCode: ?int,
      *     locationCode: ?int,
      *     suppressed: bool,

@@ -21,7 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:encounter:learn-plausibility',
-    description: 'Learn a draft snapshot of the plausibility table from confirmed pairs and links the bonus did not decide (ADR 033).',
+    description: 'Learn a draft snapshot of the plausibility table from confirmed pairs and links the bonus did not decide (ADR 033; preview unless --apply).',
 )]
 final readonly class LearnPlausibilityCommand
 {
@@ -36,6 +36,8 @@ final readonly class LearnPlausibilityCommand
         string $from = '',
         #[Option(description: 'Last IVENA arrival day of the eligible pairs (YYYY-MM-DD); default: all')]
         string $to = '',
+        #[Option(description: 'Store the draft snapshot; without it the command only checks the options and names the period')]
+        bool $apply = false,
     ): int {
         $first = '' === $from ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $from);
         $last = '' === $to ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $to);
@@ -43,6 +45,12 @@ final readonly class LearnPlausibilityCommand
             $io->error('Pass --from and --to as YYYY-MM-DD, --to not before --from.');
 
             return Command::INVALID;
+        }
+
+        if (!$apply) {
+            $io->note(\sprintf('Dry run: would learn a draft snapshot from the eligible pairs of %s to %s. Nothing was stored. Re-run with --apply to learn it.', $first?->format('Y-m-d') ?? 'the first', $last?->format('Y-m-d') ?? 'the last day'));
+
+            return Command::SUCCESS;
         }
 
         try {

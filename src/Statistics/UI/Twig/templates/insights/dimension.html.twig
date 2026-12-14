@@ -11,35 +11,41 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <div class="d-flex align-items-start justify-content-between gap-3">
+    {% set statsHeaderVars = {statsShowFilterDrawer: true} %}
+    <twig:PageHeader
+        :pretitle="'stats.insights.dimension.pretitle'|trans({}, 'statistics')"
+        :title="provider.labelTranslationKey|trans({}, 'statistics')"
+        titleTestId="stats-insights-dimension-title"
+    >
+        <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.statistics', path: path('app_stats_dashboard') },
-                { label: 'link.stats.insights', path: path('app_stats_insights') },
-                { label: provider.labelTranslationKey }
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('link.stats.insights', {}, 'shared'), path: path('app_stats_insights') },
+                { label: t(provider.labelTranslationKey, {}, 'statistics') }
             ]" />
-
-            <div class="flex-shrink-0 d-print-none mt-2">
-                {{ include('@Statistics/_data_quality_indicator.html.twig') }}
-            </div>
-        </div>
-
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col min-w-0">
-                    <div class="page-pretitle">{{ 'stats.insights.dimension.pretitle'|trans({}, 'statistics') }}</div>
-                    <h2 class="page-title mb-0" data-testid="stats-insights-dimension-title">
-                        {{ provider.labelTranslationKey|trans({}, 'statistics') }}
-                    </h2>
-                </div>
-                {{ include('@Statistics/_header_controls.html.twig') }}
-            </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="meta">
+            {{ include('@Statistics/_data_quality_indicator.html.twig') }}
+        </twig:block>
+        <twig:block name="actions">
+            {{ include('@Statistics/_header_primary_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {{ include('@Statistics/_header_secondary_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="utilityActions">
+            {{ include('@Statistics/_header_utility_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_active_badges.html.twig') }}
 
     <div class="card insights-directory-card" data-testid="stats-insights-directory">
         {% if showGroupsToggle %}
@@ -75,7 +81,13 @@
             </div>
         {% endif %}
 
-        {% if directory.rows is empty %}
+        {% if comparisonWithheld|default(false) %}
+            {# #1857: the counts fail the comparison rule; layout stays, figures are not rendered. #}
+            <div class="card-body">
+                {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
+                <twig:Placeholder shape="table" :rows="10" :columns="4" data-testid="stats-insights-directory-withheld" />
+            </div>
+        {% elseif directory.rows is empty %}
             <div class="card-body" data-testid="stats-insights-directory-empty">
                 <twig:EmptyState
                     title="{{ (searchQuery is not empty ? 'stats.insights.directory.no_results' : 'stats.insights.empty.title')|trans({}, 'statistics') }}"
@@ -86,7 +98,7 @@
                         {% if searchQuery is not empty %}
                             <a class="btn btn-primary" href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')|merge(app.request.query.all|filter((value, key) => key != 'search'))) }}" target="_top">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
                         {% else %}
-                            <button type="button" class="btn btn-primary" onclick="document.getElementById('statistics-analysis-context-trigger')?.click()">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
+                            <button type="button" class="btn btn-primary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
                         {% endif %}
                     </twig:block>
                 </twig:EmptyState>

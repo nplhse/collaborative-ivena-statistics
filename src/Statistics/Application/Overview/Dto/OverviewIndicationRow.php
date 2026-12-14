@@ -11,10 +11,10 @@ final readonly class OverviewIndicationRow
         public string $label,
         public int $count,
         public string $shareDisplay,
-        public ?string $trendDisplay,
-        public ?string $trendTone,
         public ?int $indicationId,
         public ?string $url,
+        /** Text shown instead of count and share when the cell is hidden (#1858). */
+        public ?string $suppressionLabel = null,
     ) {
     }
 }

@@ -71,14 +71,21 @@ final class SitemapProviderTest extends TestCase
 
     public function testPermissionsOfTheTreeDecideWhatIsListed(): void
     {
-        $outline = $this->outline($this->provider([$this->tree()], granted: ['ROLE_USER']));
+        $provider = $this->provider([$this->tree()], granted: ['ROLE_USER']);
+
+        $outline = $this->outline($provider);
 
         self::assertNotContains('  [Participants only]', $outline, 'A group without visible entries is dropped.');
         self::assertNotContains('  Case flow </r_flow>', $outline);
         self::assertNotContains('import: Import </r_import> [tabler:database-import]', $outline, 'Import needs ROLE_PARTICIPANT.');
         self::assertContains('  Benchmarking </r_bench> (Beta)', $outline);
+    }
 
-        $guestOutline = $this->outline($this->provider([$this->tree()], granted: []));
+    public function testAGuestSeesOnlyThePublicEntries(): void
+    {
+        $provider = $this->provider([$this->tree()], granted: []);
+
+        $outline = $this->outline($provider);
 
         self::assertSame([
             'blog: Blog </r_blog>',
@@ -90,7 +97,7 @@ final class SitemapProviderTest extends TestCase
             '  Guides </guides>',
             '    Guide A </guides/a>',
             '  About </about>',
-        ], $guestOutline, 'Guests see neither Statistics, Import nor Tools, and Activity needs ROLE_USER.');
+        ], $outline, 'Guests see neither Statistics, Import nor Tools, and Activity needs ROLE_USER.');
     }
 
     public function testAnEntryOfAnotherProviderIsListedWithoutFurtherChanges(): void

@@ -25,6 +25,12 @@
    - [synthetic-data-generator.md](synthetic-data-generator.md) when you change generated data
 3. [testing.md](testing.md)
 
+### Console commands
+
+New or changed `app:*` commands follow the conventions in
+[../06-reference/console-commands.md](../06-reference/console-commands.md#conventions): names, options with integer
+IDs, preview by default with `--apply`, output and exit codes.
+
 ### i18n / translation work
 
 1. [translations.md](translations.md)

@@ -25,7 +25,9 @@ final class ShowSecondaryTransportControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#secondary-transport-name', 'Kapazitätsengpass');
-        self::assertSelectorTextContains('a.btn', 'Back to list');
+        // The breadcrumbs lead back to the list; detail pages have no separate back button (#954).
+        self::assertSelectorExists('.breadcrumb a[href="/explore/secondary_transport"]');
+        self::assertSelectorTextNotContains('.page-header', 'Back to list');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorExists('[data-testid="catalog-coverage"]');
         self::assertSelectorExists('[data-testid="catalog-actions"]');

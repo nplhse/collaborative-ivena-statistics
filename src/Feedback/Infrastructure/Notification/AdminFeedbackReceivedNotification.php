@@ -27,4 +27,10 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class AdminFeedbackReceivedNotification extends AppNotification
 {
     public const string TYPE = 'admin.feedback_received';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'info';
+    }
 }

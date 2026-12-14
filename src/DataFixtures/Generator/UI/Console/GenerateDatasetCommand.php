@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\DataFixtures\Generator\UI\Console;
 
-use App\Allocation\Domain\Entity\Hospital;
 use App\DataFixtures\Generator\Application\Dataset\DatasetGenerator;
 use App\DataFixtures\Generator\Application\Dataset\DatasetPeriod;
 use App\DataFixtures\Generator\Application\Dataset\DatasetRequest;
@@ -20,11 +19,10 @@ use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\When;
-use Symfony\Component\Uid\Uuid;
 
 #[AsCommand(
     name: 'app:generate:dataset',
-    description: 'Development and demo only: generate synthetic data for one, several or all participating hospitals over a period (ADR 022).',
+    description: 'Development and demo only: generate synthetic data for one, several or all participating hospitals over a period (ADR 022; preview unless --apply).',
 )]
 #[When(env: 'dev')]
 #[When(env: 'test')]
@@ -44,13 +42,13 @@ final readonly class GenerateDatasetCommand
      */
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Public id of a hospital (repeatable)')]
+        #[Option(description: 'ID of a hospital (repeatable)')]
         array $hospital = [],
         #[Option(description: 'Every hospital marked as participating', name: 'all-participating')]
         bool $allParticipating = false,
-        #[Option(description: 'First month (YYYY-MM); default: --months before --to')]
+        #[Option(description: 'First month (YYYY-MM, inclusive); default: --months before --to')]
         string $from = '',
-        #[Option(description: 'Last month (YYYY-MM); default: the month before last, so the last complete month stays for app:demo:csv')]
+        #[Option(description: 'Last month (YYYY-MM, inclusive); default: the month before last, so the last complete month stays for app:demo:csv')]
         string $to = '',
         #[Option(description: 'Number of months when --from is not given')]
         int $months = 12,
@@ -66,10 +64,10 @@ final readonly class GenerateDatasetCommand
         ?float $closureShare = null,
         #[Option(description: 'One hospital only: hospital configuration of the structural patterns')]
         string $configuration = '',
-        #[Option(description: 'JSON file: hospital public id => profile fields (annual_volume, closure_share, configuration, cathlab, …)')]
+        #[Option(description: 'JSON file: hospital ID => profile fields (annual_volume, closure_share, configuration, cathlab, …)')]
         string $profiles = '',
-        #[Option(description: 'Show the plan without writing anything', name: 'dry-run')]
-        bool $dryRun = false,
+        #[Option(description: 'Generate the data; without it the command only shows the plan')]
+        bool $apply = false,
         #[Option(description: 'Notify the owner of each hospital in-app once its data is fully processed')]
         bool $notify = false,
         #[Option(description: 'Leave blocked hospitals out instead of refusing the run', name: 'skip-blocked')]
@@ -77,6 +75,7 @@ final readonly class GenerateDatasetCommand
         #[Option(description: 'Run id: generate the hospitals again that failed during generation of that run, with its recorded settings in mode fill')]
         string $retry = '',
     ): int {
+        $dryRun = !$apply;
         if ('' !== $retry) {
             try {
                 $request = $this->datasets->retryRequest($retry);
@@ -89,7 +88,7 @@ final readonly class GenerateDatasetCommand
             return $this->console->run($io, $request, $dryRun, $skipBlocked);
         }
         if ($allParticipating === ([] !== $hospital)) {
-            $io->error('Choose the scope: --hospital=<public id> (repeatable) or --all-participating.');
+            $io->error('Choose the scope: --hospital=<id> (repeatable) or --all-participating.');
 
             return Command::INVALID;
         }
@@ -102,8 +101,8 @@ final readonly class GenerateDatasetCommand
 
         try {
             $ids = [];
-            foreach ($hospital as $publicId) {
-                $ids[] = $this->hospitalId($publicId);
+            foreach ($hospital as $value) {
+                $ids[] = $this->hospitalId($value);
             }
             $ids = array_values(array_unique($ids));
             $selections = $this->selections($ids, $profiles, $annualVolume, $closureShare, $configuration);
@@ -133,7 +132,7 @@ final readonly class GenerateDatasetCommand
             return DatasetPeriod::demoDefault($this->clock, $months);
         }
         if ('' === $to) {
-            throw new \InvalidArgumentException('--from needs --to.');
+            $to = DatasetPeriod::demoDefault($this->clock, 1)->to;
         }
         if ('' === $from) {
             $last = ImportBatchPlanner::firstDay($to);
@@ -172,16 +171,16 @@ final readonly class GenerateDatasetCommand
         }
         $data = json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
         if (!\is_array($data)) {
-            throw new \InvalidArgumentException('The profile file holds an object: hospital public id => profile fields.');
+            throw new \InvalidArgumentException('The profile file holds an object: hospital ID => profile fields.');
         }
         $selections = [];
-        foreach ($data as $publicId => $fields) {
+        foreach ($data as $key => $fields) {
             if (!\is_array($fields)) {
-                throw new \InvalidArgumentException(\sprintf('The profile of %s is not an object.', (string) $publicId));
+                throw new \InvalidArgumentException(\sprintf('The profile of %s is not an object.', (string) $key));
             }
-            $id = $this->hospitalId((string) $publicId);
+            $id = $this->hospitalId((string) $key, 'The profile file');
             if ([] !== $ids && !\in_array($id, $ids, true)) {
-                throw new \InvalidArgumentException(\sprintf('The profile file names %s, which is not a selected --hospital.', (string) $publicId));
+                throw new \InvalidArgumentException(\sprintf('The profile file names hospital %d, which is not a selected --hospital.', $id));
             }
             $selections[$id] = ProfileSelectionCodec::decode($fields);
         }
@@ -189,13 +188,8 @@ final readonly class GenerateDatasetCommand
         return $selections;
     }
 
-    private function hospitalId(string $publicId): int
+    private function hospitalId(string $value, string $option = '--hospital'): int
     {
-        $hospital = Uuid::isValid($publicId) ? $this->entityManager->getRepository(Hospital::class)->findOneBy(['publicId' => Uuid::fromString($publicId)]) : null;
-        if (!$hospital instanceof Hospital) {
-            throw new \InvalidArgumentException(\sprintf('Unknown hospital "%s".', $publicId));
-        }
-
-        return (int) $hospital->getId();
+        return (int) HospitalOption::get($this->entityManager, $value, $option)->getId();
     }
 }

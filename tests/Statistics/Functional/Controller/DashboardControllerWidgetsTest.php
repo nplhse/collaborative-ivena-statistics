@@ -20,9 +20,11 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
+#[Group('materialized-view')]
 final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 {
     use ClockSensitiveTrait;
@@ -78,7 +80,27 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         $this->assertSelectorNotExists('[data-testid="stats-data-quality-dimensions-table"]');
     }
 
-    public function testHelpLinkComesBeforeThePrintButton(): void
+    /**
+     * #2356: the overview's charts offer the PNG download; the image takes its context line from the analysis context.
+     */
+    public function testOverviewChartsOfferTheDownloadAction(): void
+    {
+        $client = $this->createClientAsRoleUser();
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/');
+
+        $this->assertResponseIsSuccessful();
+        $titles = [];
+        foreach (['stats-overview-time-series', 'stats-overview-heatmap', 'stats-overview-transport-time'] as $id) {
+            $card = $crawler->filter(\sprintf('[data-testid="%s"]', $id));
+            self::assertCount(1, $card->filter('[data-testid="chart-card-download"]'), $id);
+            self::assertStringContainsString('chart-download', (string) $card->attr('data-controller'), $id);
+            $titles[] = $card->attr('data-chart-download-title-value');
+        }
+        self::assertSame(['Cases over time', 'Distribution of Cases', 'Transport time'], $titles);
+        self::assertNotSame('', (string) $crawler->filter('[data-chart-export-context]')->attr('data-chart-export-context'));
+    }
+
+    public function testPrintAndHelpComeLastBeforeTheScope(): void
     {
         $client = $this->createClientAsRoleUser();
         HelpPages::article(HelpPages::root(), 'Statistics overview', '/help/statistics-overview', '<p>Text</p>', 0, ['helpKey' => 'statistics.overview']);
@@ -90,9 +112,18 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             static fn ($list): bool => $list->filter('[data-testid="print-action"]')->count() > 0,
         );
         self::assertCount(1, $actions);
-        // Help is always the leftmost header action.
-        self::assertSame('help-link', $actions->children()->first()->attr('data-testid'));
-        self::assertSame('print-action', $actions->children()->eq(1)->attr('data-testid'));
+        // Header order (#954): the filter first, the utility actions print and help last before the scope.
+        $html = $actions->html();
+        $positions = [];
+        foreach (['statistics-filters-drawer-trigger', 'print-action', 'help-link', 'stats-analysis-context-trigger'] as $testId) {
+            $position = strpos($html, 'data-testid="'.$testId.'"');
+            self::assertNotFalse($position, $testId);
+            $positions[] = $position;
+        }
+
+        $sorted = $positions;
+        sort($sorted);
+        self::assertSame($sorted, $positions);
     }
 
     public function testOverviewRendersHospitalInsightsWhenBenchmarkDataIsSufficient(): void
@@ -100,7 +131,8 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         // June (130 cases) is compared with May (100 cases, #1071): both reach the minimum of 100,
         // and the volume change of +30% is an insight. A fixed "now" keeps June a complete month.
         self::mockTime(new \DateTimeImmutable('2026-07-15 12:00:00'));
-        $client = $this->createClientAsRoleUser();
+        // The seed has fewer than three hospitals; administrators are exempt from the comparison rule (#1857).
+        $client = $this->createClientAsAdministrator();
         $this->seedOverviewHospitalInsightsScenario();
 
         $client->request(
@@ -121,7 +153,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
     public function testOverviewDataQualityIndicatorUsesProgressivePrefetch(): void
     {
         $client = $this->createClientAsRoleUser();
-        $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all_time');
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
 
@@ -140,7 +172,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
     public function testOverviewRendersPortalNavigationLinks(): void
     {
         $client = $this->createClientAsRoleUser();
-        $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all_time');
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorNotExists('[data-testid="stats-cross-nav-overview-benchmarking"]');
@@ -169,7 +201,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
     public function testOverviewResourcesAndClinicalFeaturesLinkToComparisonExplorerViews(): void
     {
         $client = $this->createClientAsRoleUser();
-        $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all_time');
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
 
@@ -285,10 +317,17 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             'location' => HospitalLocation::URBAN,
         ]);
 
-        SpecialityFactory::createOne(['name' => 'OverviewInsightsSpec']);
-        DepartmentFactory::createOne(['name' => 'OverviewInsightsDept']);
-        AssignmentFactory::createOne(['name' => 'OverviewInsightsAssign']);
-        IndicationRawFactory::createOne(['name' => 'OverviewInsightsRaw', 'code' => 912_361]);
+        // Every relation is passed explicitly, so the 570 allocations do not each look up random related rows.
+        $related = [
+            'speciality' => SpecialityFactory::createOne(['name' => 'OverviewInsightsSpec']),
+            'department' => DepartmentFactory::createOne(['name' => 'OverviewInsightsDept']),
+            'assignment' => AssignmentFactory::createOne(['name' => 'OverviewInsightsAssign']),
+            'indicationRaw' => IndicationRawFactory::createOne(['name' => 'OverviewInsightsRaw', 'code' => 912_361]),
+            'infection' => null,
+            'occasion' => null,
+            'secondaryTransport' => null,
+            'assessment' => null,
+        ];
         $indicationNormalized = IndicationNormalizedFactory::createOne(['name' => 'OverviewInsightsNorm']);
 
         $import = ImportFactory::createOne([
@@ -298,6 +337,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         ]);
 
         $allocationDefaults = [
+            ...$related,
             'import' => $import,
             'hospital' => $hospital,
             'state' => $state,

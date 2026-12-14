@@ -25,7 +25,7 @@
                             </div>
                             <div class="datagrid-item">
                                 <div class="datagrid-title">{{ 'stats.closure.coverage.imports'|trans({}, 'statistics') }}</div>
-                                <div class="datagrid-content">{{ coverage.imports|number_format(0, ',', '.') }}</div>
+                                <div class="datagrid-content">{{ coverage.imports|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                             </div>
                         </div>
                         {% if coverage.withoutPeriod > 0 %}

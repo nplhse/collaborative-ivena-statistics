@@ -6,7 +6,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildHeatmapColorScale } from '../../../assets/lib/build-analysis-heatmap-options.js';
+import {
+    buildHeatmapColorScale,
+    HEATMAP_SINGLE_HUE_COLORS,
+} from '../../../assets/lib/build-analysis-heatmap-options.js';
 
 const EMPTY = '#f1f5f9';
 const GREEN = '#2fb344';
@@ -74,5 +77,15 @@ describe('buildHeatmapColorScale', () => {
         const scale = buildHeatmapColorScale([[0, 2]], '#333333');
 
         assert.deepEqual(scale.ranges[0], { from: 0, to: 0, color: '#333333' });
+    });
+
+    it('uses a given palette instead of the traffic-light colours (#1022)', () => {
+        // Values 1..5: five intervals, from the lightest to the darkest blue.
+        const scale = buildHeatmapColorScale([[1, 2, 3, 4, 5]], EMPTY, HEATMAP_SINGLE_HUE_COLORS);
+
+        assert.deepEqual(
+            scale.ranges.map((range) => range.color),
+            [EMPTY, ...HEATMAP_SINGLE_HUE_COLORS.slice(0, 4)],
+        );
     });
 });

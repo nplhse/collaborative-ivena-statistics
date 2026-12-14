@@ -26,14 +26,18 @@ final class RejectWriterFactoryTest extends TestCase
     {
         $factory = new RejectWriterFactory([$this->dbWriter, $this->csvWriter], 'db');
 
-        self::assertSame($this->dbWriter, $factory->create());
+        $writer = $factory->create();
+
+        self::assertSame($this->dbWriter, $writer);
     }
 
     public function testCreateWithExplicitTypeReturnsMatchingWriter(): void
     {
         $factory = new RejectWriterFactory([$this->dbWriter, $this->csvWriter], 'db');
 
-        self::assertSame($this->csvWriter, $factory->create('csv'));
+        $writer = $factory->create('csv');
+
+        self::assertSame($this->csvWriter, $writer);
     }
 
     public function testCreateWithUnknownTypeThrowsInvalidArgumentException(): void

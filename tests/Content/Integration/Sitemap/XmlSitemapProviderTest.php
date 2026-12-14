@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Integration\Sitemap;
 
+use App\Content\Application\Sitemap\DTO\XmlSitemapUrl;
 use App\Content\Application\Sitemap\XmlSitemapProvider;
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
@@ -11,12 +12,14 @@ use App\Content\Domain\Enum\PostStatus;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Factory\PostFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class XmlSitemapProviderTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     private XmlSitemapProvider $provider;
@@ -30,6 +33,7 @@ final class XmlSitemapProviderTest extends KernelTestCase
 
     public function testGetUrlsIncludesStaticPublicContentAndExcludesNonPublicEntries(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         PageFactory::createOne([
             'slug' => 'sitemap-public-page',
             'path' => '/sitemap-public-page',
@@ -54,51 +58,33 @@ final class XmlSitemapProviderTest extends KernelTestCase
         PostFactory::createOne([
             'slug' => 'sitemap-visible-post',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-15 09:00:00'),
         ]);
 
         PostFactory::createOne([
             'slug' => 'sitemap-future-post',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('+1 day'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-16 10:00:00'),
         ]);
 
         PostFactory::createOne([
             'slug' => 'sitemap-draft-post',
             'status' => PostStatus::DRAFT,
-            'publishedAt' => new \DateTimeImmutable('-1 day'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-14 10:00:00'),
         ]);
 
-        $locs = array_map(
-            static fn (\App\Content\Application\Sitemap\DTO\XmlSitemapUrl $url): string => $url->loc,
-            $this->provider->getUrls(),
-        );
+        $urls = $this->provider->getUrls();
 
-        self::assertTrue($this->containsPath($locs, '/'));
-        self::assertTrue($this->containsPath($locs, '/blog'));
-        self::assertTrue($this->containsPath($locs, '/sitemap-public-page'));
-        self::assertTrue($this->containsPath($locs, '/blog/sitemap-visible-post'));
-
-        self::assertFalse($this->containsPath($locs, '/sitemap-auth-page'));
-        self::assertFalse($this->containsPath($locs, '/sitemap-draft-page'));
-        self::assertFalse($this->containsPath($locs, '/blog/sitemap-future-post'));
-        self::assertFalse($this->containsPath($locs, '/blog/sitemap-draft-post'));
-        self::assertFalse($this->containsPath($locs, '/login'));
-        self::assertFalse($this->containsPath($locs, '/statistics'));
-    }
-
-    /**
-     * @param list<string> $locs
-     */
-    private function containsPath(array $locs, string $path): bool
-    {
-        foreach ($locs as $loc) {
-            $parsedPath = parse_url($loc, \PHP_URL_PATH);
-            if ($path === $parsedPath) {
-                return true;
-            }
-        }
-
-        return false;
+        $paths = array_map(static fn (XmlSitemapUrl $url): string|false|null => parse_url($url->loc, \PHP_URL_PATH), $urls);
+        self::assertContains('/', $paths);
+        self::assertContains('/blog', $paths);
+        self::assertContains('/sitemap-public-page', $paths);
+        self::assertContains('/blog/sitemap-visible-post', $paths);
+        self::assertNotContains('/sitemap-auth-page', $paths);
+        self::assertNotContains('/sitemap-draft-page', $paths);
+        self::assertNotContains('/blog/sitemap-future-post', $paths);
+        self::assertNotContains('/blog/sitemap-draft-post', $paths);
+        self::assertNotContains('/login', $paths);
+        self::assertNotContains('/statistics', $paths);
     }
 }

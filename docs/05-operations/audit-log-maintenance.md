@@ -24,62 +24,12 @@ Before the fix, valid ABCD assessment columns created `Assessment` records that 
 
 New imports no longer write `Assessment` `create` entries to `audit_log`. Manual assessment changes outside the import handler (for example via admin UI) remain auditable.
 
-## One-time cleanup of historical noise
+## Historical noise
 
-Use `app:audit:purge-import-assessments` to remove existing import-generated assessment create entries.
+Import-generated `Assessment` `create` entries written before the fix were removed once with
+`app:audit:purge-import-assessments` during the v0.2-beta upgrade; the command was removed in v0.4-beta (#953).
 
-### Preview (default)
-
-```bash
-php bin/console app:audit:purge-import-assessments
-# or explicitly:
-php bin/console app:audit:purge-import-assessments --dry-run
-```
-
-Output includes:
-
-- Number of matching `audit_log` rows
-- `occurred_at` min/max range when candidates exist
-
-No rows are deleted unless `--execute` is passed.
-
-### Apply deletion
-
-```bash
-php bin/console app:audit:purge-import-assessments --execute
-```
-
-### Selection criteria
-
-The command deletes only rows that match **all** of:
-
-| Field | Value |
-|-------|-------|
-| `entity_class` | `App\Allocation\Domain\Entity\Assessment` |
-| `action` | `create` |
-| Linked allocation | `allocation.assessment_id` matches `audit_log.entity_id` |
-
-This join targets assessments created as part of imported allocations. It does **not** delete:
-
-- `Assessment` `update` or `delete` entries
-- `Import` entity audit entries (`import.run.*` intents)
-- Audit entries for other entity classes
-
-### Verification
-
-Before and after `--execute`:
-
-1. Audit timeline — `/admin/audit?entity=App%5CAllocation%5CDomain%5CEntity%5CAssessment&action=create`
-   (Filter panel: object type `Assessment`, action "Created")
-2. SQL count:
-
-```sql
-SELECT COUNT(*)
-FROM audit_log al
-INNER JOIN allocation a ON a.assessment_id::text = al.entity_id
-WHERE al.entity_class = 'App\Allocation\Domain\Entity\Assessment'
-  AND al.action = 'create';
-```
+## Verification
 
 Run a new import with valid ABCD columns and confirm no new `Assessment` `create` audit entries appear.
 

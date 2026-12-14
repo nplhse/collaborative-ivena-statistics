@@ -3,18 +3,83 @@
 ## Test types
 
 - **Unit / integration / functional** via PHPUnit under `tests/`
-- **Fixture tests** under `tests/DataFixtures/` (reference YAML, pattern validation)
+- **Fixture and generator tests** under `tests/DataFixtures/` (reference YAML, pattern validation, synthetic data generator), split into `Unit/`, `Integration/` and `Functional/` like every context
 - **Import integration tests** for CSV processing, reject behaviour, and upload validation (Excel / unsupported extensions)
 - **Command tests** for requeue and exit-code behavior
 - **JavaScript tests** with Node's built-in runner: `npm run test:js`, also part of `make lint-js`. They cover the encounter data preparation tool (`tests/Encounter/DataPrep/*.test.js`, see [data-preparation-tool.md](../04-features/tools/data-preparation-tool.md#tests)), admin scripts (`tests/Admin/JS/*.test.js`) and the sidebar search filter (`tests/Shared/JavaScript/*.test.js`). A new directory has to be added to the `test:js`, `lint` and `format` scripts in `package.json`.
+
+## Test levels and conventions
+
+The suite is a pyramid: many simple unit tests, focused integration tests that prove components work together, and few functional tests that go through the web interface from end to end. Functional tests are the slowest and most expensive to keep, so a behaviour that can be checked lower down is checked there (#1348).
+
+### Which level for what
+
+Pick the lowest level that can test the behaviour, in this order:
+
+1. **Unit test** with real value objects and entities, and stubs or fakes for collaborators.
+2. **Unit test with an in-memory fake** for persistence, where application logic sits around simple persistence (see [Fakes and the database](#fakes-and-the-database)).
+3. **Integration test with the database**, only for what needs it: queries and their SQL semantics, materialized views and the projection, migrations, transactions and locking, Doctrine mapping. Mocks and spies for the parts that are not under test are fine.
+4. **Functional test** (HTTP or console) for the entry points and main flows: page wiring, access rules, redirects and the assumptions between layers. Functional tests do not re-check every calculated value, label or translation; that belongs to the levels below.
+
+| What | Level |
+|---|---|
+| Calculations, mappers, presenters, policies, validators | Unit, with the data passed in instead of a repository |
+| Application services with logic around simple find/save/delete | Unit with an in-memory fake and a contract test |
+| Query classes, repository read methods, MVs, projection, non-trivial SQL | Integration against PostgreSQL with a small, hand-checkable fixture |
+| Controllers, commands, access rules, main flows | Functional, one test per behaviour, not per value |
+
+Each behaviour is tested on one level. When a calculation is covered at query or service level, the HTTP test only checks that the page shows it. Tests under `tests/*/Unit/` boot no kernel and touch no database; a test that needs either belongs under `Integration/`.
+
+### Tests for new code
+
+- Write the tests together with the code, in the same pull request, mostly as unit tests (see the pyramid
+  above).
+- Cover the core of the change: its rules, calculations, branches and edge cases, with expected values
+  that follow from the input by hand. Do not add tests that only execute code to raise the coverage, that
+  mock everything, or that snapshot the current output.
+- Check the coverage of the changed code locally before you open the pull request:
+  `make coverage PATH_ARG=tests/<Context>/…` (needs PCOV or Xdebug) or `COVERAGE=1` with
+  `make test-unit`. Do not push again and again to let the CI find missing tests or coverage gaps.
+- If something is hard to test, take it as a design signal and simplify the code rather than building
+  test scaffolding around it.
+
+### Structure
+
+- **Unit test paths mirror `src`**: `src/Statistics/ClosureAnalytics/Application/Volume/ClosureVolumeClock.php` is tested in `tests/Statistics/Unit/ClosureAnalytics/Application/Volume/ClosureVolumeClockTest.php`, with the namespace to match. A test named after a behaviour rather than a class (`ClosureVolumeWindowEdgesTest`) sits next to the main class it exercises.
+- **One behaviour per test**, readable without knowing the whole fixture set. Few helpers, no logic (loops, conditions) in the test itself; repeat cases go into a `#[DataProvider]`.
+- **Arrange, Act, Assert**: three blocks separated by blank lines, one act per test. Comments only where the blocks are not obvious.
+- **Expected values can be followed by hand**: small fixtures with explicit numbers, not snapshots of the current output (see [AGENTS.md](../../AGENTS.md#changes-to-statistics) for statistics).
+- **Standards first**: PHPUnit and Symfony test tooling as documented (`TestCase`, `KernelTestCase`, `WebTestCase`, PHPUnit attributes), `zenstruck/foundry` factories for entities and `zenstruck/browser` for HTTP flows where it makes the test clearer. No project-specific test frameworks beyond thin base classes such as `DatabaseKernelTestCase`.
+- **The regular test kernel.** A test that needs another kernel (another environment, bundles left out) makes CI compile an extra container. Avoid it; where it is needed, register the kernel in `bin/warmup-test-kernels` (see [CI reference](#ci-reference)).
+- **No dependence on the debug kernel.** The database job runs with `APP_DEBUG=0`, so a test must pass without debug: `debug:config` and other container debug commands compile the container again, and the profiler's `db` collector works only because `when@test` enables Doctrine profiling.
+
+### Time budget
+
+Guide values per test method, measured locally as described below:
+
+| Level | Budget |
+|---|---|
+| Unit | well under 100 ms |
+| Integration | under 1 s |
+| Functional | under 2 s |
+
+A test above its budget gets a look before it is merged. A slow test can point at slow application code: profile it before deciding whether the test or the code has to change.
+
+### How to measure
+
+CI runners vary by ±20–25 % in every job, and a single test by up to a factor of four, so single CI runs say little.
+
+- **Per change:** run the touched test classes locally, serially, before and after, with `XDEBUG_MODE=off APP_DEBUG=0` (after `APP_DEBUG=0 bin/console cache:clear --env=test`).
+- **For the suite:** use the CI time only as the median over at least five runs on `develop`, together with the test count of the day.
+- Find slow tests with `php bin/report-slowest-tests 25` after a run, or from the JUnit file of a CI run. Profile a single test with `XDEBUG_MODE=profile`.
+- Xdebug in `develop` mode skews timings. Use Xdebug 3.4.7 or newer: older versions break Doctrine's lazy ghosts (see [CI reference](#ci-reference)).
 
 ## Run locally
 
 ```bash
 make test                              # full suite
 make test SUITE=unit                   # unit layer only
-make test SUITE=functional-http        # functional without Zenstruck browser
-make test SUITE=browser                # browser tests (starts webserver)
+make test SUITE=functional             # functional layer only
 make test PATH_ARG=tests/Statistics    # single bounded context
 make test ARGS="--filter FooTest"      # passthrough to PHPUnit
 make testdox SUITE=unit
@@ -25,6 +90,8 @@ make test-database                     # all other suites via ParaTest, as the C
 
 `make test` runs PHPUnit serially and stops at the first failure. `make test-unit` and `make test-database` run the same groups as the two CI jobs in parallel (`PROCESSES=4` by default) and do not stop early. `COVERAGE=1` writes the clover report to `var/coverage/logs/clover-unit.xml` / `clover-integration.xml` (needs PCOV or Xdebug), `JUNIT=1` writes `junit-unit.xml` / `junit-integration.xml`. Each ParaTest worker uses its own test database (`dbname_suffix` with `TEST_TOKEN`), and each git worktree its own set of them (`TEST_DATABASE_SUFFIX`, see [Work in a git worktree](development-workflow.md#work-in-a-git-worktree)).
 
+Files work the same way: the test environment keeps media, data extract exports, the maintenance flag, import files (with their rejects and pending uploads), backups, the reference catalog and the geodata (hospital isochrones, prepared locations) under `var/cache/test`, one directory per ParaTest worker (`when@test` in `config/services.yaml`), never in the development storage under `var/` (#2228, #1889). `BACKUP_DIR` does not apply in tests. A test that stores an import file builds the path with `App\Tests\Support\Import\TestImportStorage` instead of writing `var/imports/…`; `ImportFileStorage` only resolves paths below `app.imports_base_dir`.
+
 After a test run, slowest tests from the PHPUnit duration cache:
 
 ```bash
@@ -33,15 +100,56 @@ php bin/report-slowest-tests 10
 
 ## Test suites
 
-PHPUnit suites are defined in `phpunit.dist.xml`: `all`, `unit`, `integration`, `functional`, `fixtures`, `system`.
+PHPUnit suites are defined in `phpunit.dist.xml`: `all`, `unit`, `integration`, `functional`, `system`, `acceptance`.
 
-Cross-cutting groups: `browser` (Zenstruck browser tests), `materialized-view` (statistics MV tests).
+Cross-cutting group: `materialized-view` (tests that refresh or install the overview materialized views; tag them with `#[Group('materialized-view')]`, see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#refresh-after-test-fixtures)).
 
-`BROWSER_ALWAYS_START_WEBSERVER=1` is set only when running browser tests (`make test SUITE=browser` or `GROUP=browser`), not globally.
+There is no browser group: tests with `zenstruck/browser` use Symfony's kernel browser and run in the regular suites; no test needs a real web server or JavaScript (#2064).
 
 When adding a new bounded context under `tests/`, register its `Unit` / `Integration` / `Functional` directories in the matching named suites in `phpunit.dist.xml`. The CI unit job only runs the `unit` suite.
 
 `make check-phpunit-suite-dirs` (part of `make lint` and the Linting workflow) fails if a layer directory that contains `*Test.php` files is missing from its named suite, or if a suite lists a directory that does not exist.
+
+## Acceptance tests (user stories)
+
+The top of the pyramid (#1783). Each main workflow of the app is told as a user story and proven by **one** test
+that goes through the app from end to end, as the user would. Everything the story passes on the way is tested in
+detail on lower levels. These tests do not replace the functional tests for access rules, error cases and page
+wiring.
+
+- **Place and suite:** `tests/Acceptance/<Area>/<Story>StoryTest.php`, suite `acceptance` (run in the database job
+  of CI; locally `make test SUITE=acceptance`), group `acceptance`. Base class `AcceptanceTestCase`.
+- **Form:** the story is the docblock of the class, in the first person of the user. One test method, with
+  `zenstruck/browser`: forms are filled and buttons clicked by their labels, and the user follows links from mails
+  (`linkInMail()`). Mail is sent in the request of the form, so the test intercepts the redirect before it reads the
+  mail. Imports run synchronously in the test environment; other queued messages are handled by the test itself.
+- **Data:** one small, explicit fixture per story (factories, a few CSV rows), never the full fixture set.
+  Encounter data comes from the test plugin `InpatientStayTestBundle`, never from the ED visit plugin or real data.
+- **No JavaScript.** The browser is Symfony's kernel browser. Parts that run in the browser, such as the data
+  preparation tool, have their own JavaScript tests; a story starts from what such a part produces. Where a page
+  needs a script to send a form (a hidden field filled by a search, a Turbo frame, the analysis context of the
+  statistics), the test sends the same request the script would and says so in a comment.
+- **Time budget:** up to 5 s per story, because it goes through a whole workflow.
+- **Functional tests a story covers** end to end are removed, unless they check more than the story does.
+
+| Area | Story | Test |
+|---|---|---|
+| Account | A visitor registers, confirms the address from the mail and signs in | `Account/RegisterAndSignInStoryTest` |
+| Account | A user resets a forgotten password from the mail and signs in with the new one | `Account/ResetForgottenPasswordStoryTest` |
+| Account | A user switches on the sign-in link and signs in with a link from the mail | `Account/SignInWithLoginLinkStoryTest` |
+| Account | A user sets up two-factor authentication and signs in with a code | `Account/SignInWithTwoFactorStoryTest` |
+| Hospital | A participant asks for a hospital, an administrator approves, the hospital shows under My Hospitals | `Hospital/ClaimHospitalStoryTest` |
+| Hospital | An owner gives a colleague access, the colleague sees the hospital, the owner removes the access again | `Hospital/ShareHospitalAccessStoryTest` |
+| Data | An owner uploads allocations, sees the rejected row and finds the rest in Explore and the statistics | `Data/UploadAllocationsStoryTest` |
+| Data | An owner uploads a closure list and sees it in the closure analytics | `Data/UploadClosuresStoryTest` |
+| Data | An owner deletes an import and its allocations disappear from Explore and the statistics | `Data/DeleteImportStoryTest` |
+| Data | An owner uploads inpatient stays of the test plugin and finds them in Explore | `Data/UploadEncounterDataStoryTest` |
+| Use | An owner narrows the statistics to the own hospital and a quarter, opens the explorer and downloads its CSV | `Use/ExploreStatisticsStoryTest` |
+| Use | An owner exports the allocations of a quarter with the export tool | `Use/ExportOwnAllocationsStoryTest` |
+| Use | A researcher requests a data extract, the Board approves, an administrator releases it, the researcher downloads it | `Use/RequestDataExtractStoryTest` |
+| Other | A user sends feedback, an administrator reads it in the feedback inbox | `Other/SendFeedbackStoryTest` |
+| Other | An administrator makes a newly registered user a participant with the link from the mail | `Other/MakeParticipantStoryTest` |
+
 
 ## Test doubles
 
@@ -51,7 +159,7 @@ Prefer the lightest double that matches what the test asserts. PHPUnit’s `crea
 |------|--------|---------|
 | Unused constructor dependency | Dummy | `createStub()` (no method setup) or a null object |
 | Control collaborator **input**; assert SUT output | Stub | `createStub()` + `method()->willReturn(…)` |
-| Verify a **side effect** after the act | Spy | `createMock()` + `willReturnCallback` recording into an array, then `assert*` |
+| Verify a **side effect** after the act | Spy | `createStub()` + `willReturnCallback` recording into an array, then `assert*` (on PHPUnit 12 a `createMock()` without `expects()` raises a "No expectations were configured" notice) |
 | Exact call count / `never()` is the spec | Mock | `createMock()` + `expects(…)` |
 | Stateful collaborator across several calls | Fake | Hand-written class under `tests/*/Doubles/` (see Import) |
 
@@ -59,9 +167,20 @@ Heuristics:
 
 - Asserting on a return value or domain state → stubs for queries; real value objects / entities (do not mock them).
 - Asserting that mail / messages / writes happened → spy before a strict mock.
-- Database or HTTP → Integration / Functional with Foundry, not Unit doubles of persistence.
+- Persistence → a fake behind an interface we own, or an integration test with Foundry; see below.
 
 Do not introduce Mockery or Prophecy for application tests.
+
+### Fakes and the database
+
+ADR [009](../02-architecture/decisions/009-ports-repositories-query-objects-and-naming.md#amendment-november-2026-1348-testing-persistence) sets the rules:
+
+- **Repositories and query classes are tested against PostgreSQL.** Mocking them leaves the SQL untested, and an in-memory database is no substitute (materialized views, PostgreSQL-specific SQL).
+- **Never mock what we do not own**: no doubles of `EntityManagerInterface`, `Connection` or other Doctrine types.
+- **A fake pays off for simple access** (find, save, delete) used by application logic. It sits behind a narrow interface in the owning context's `Application/Contract/`, lives under `tests/<Context>/Doubles/`, and a **contract test** proves that the fake and the Doctrine implementation behave the same: one trait with the expectations (`tests/<Context>/Contract/`), used by a `TestCase` for the fake (unit) and by a `KernelTestCase` for the real implementation (integration). The contract is a trait and not a base class so the unit test stays a plain `TestCase`: a `KernelTestCase` in the unit suite boots the kernel through the Foundry extension (#2230), which `UnitTestsBootNoKernelTest` refuses. A contract whose implementations all run without a kernel may stay an abstract `TestCase` (`RowReaderContract`).
+- Complex queries are not faked; they would have to be implemented twice. The code that uses them gets the query result as data, or stays an integration test.
+
+Reference: the import ports in `src/Import/Application/Contracts/` (`RowReaderInterface`, `RejectWriterInterface`) with the fakes in `tests/Import/Doubles/` and `AllocationImporterTest`. Their contract tests are `tests/Import/Contract/RowReaderContract.php` (fake and `SplCsvRowReader`) and `tests/Import/Contract/RejectWriterContract.php` (fake, `SplCsvRejectWriter` and `DoctrineRejectWriter`).
 
 PR checklist: see [CONTRIBUTING.md](../../CONTRIBUTING.md) — stub by default, spy for side effects.
 
@@ -73,6 +192,11 @@ Database tests make up most of the CI time. Keep them fast without weakening wha
 - **Many objects: one flush.** When a test creates dozens of objects in a loop or with `createMany()`, wrap it in `Zenstruck\Foundry\Persistence\flush_after(function () { … })`. Without it, every object is flushed on its own. Example: `ClosureVolumeIncrementalRebuildTest`.
 - **Config read at compile time** forces extra container builds in tests. Prefer `%env()%` values that are read at runtime (example: the CSP `report-uri`, so `ContentSecurityPolicyTest` compiles one prod container for both cases).
 - **Property info is cached per process.** The debug test kernel has no property info cache, so Live Components would parse the same docblocks on every render. `config/packages/property_info.yaml` (`when@test`) adds an in-memory cache that lives as long as the PHP process ([`ProcessPropertyInfoCache`](../../tests/Support/PropertyInfo/ProcessPropertyInfoCache.php)); it never outlives a run, so changed docblocks are always read fresh.
+- **Hashes at the lowest cost.** `when@test` lowers the cost of the password hashers (`security.yaml`) and of the 2FA backup codes (`app.two_factor.backup_code_hash_cost`). A test that builds a hash itself uses `password_hash($value, PASSWORD_BCRYPT, ['cost' => 4])`; at the default cost every hash and every check takes about 0.25 s (#1348).
+- **Sign in without the login form** unless the sign-in is what the test is about: `loginUser()` or Browser's `actingAs()`. The form adds the cookie decision and four requests to every test. Where a test needs the form, `CookieConsentTestHelper` stores the cookie decision directly instead of posting the banner.
+- **Rate limits: use the limit up beforehand.** `DeniesRateLimiter` replaces a limiter with an exhausted one, so a test needs one request instead of a loop up to the limit. The replacement lives in the kernel, so the client needs `disableReboot()` when it sends more than one request. Keep one real sequence where it proves how the limiter is wired.
+- **Rate limiter state persists.** In `test` the `cache.rate_limiter` pool is stored on the filesystem, so limiter state survives from one test (and one run) to the next; `when@test` in `rate_limiter.yaml` relaxes most limiters. A test that exhausts one of the others in a real sequence clears the pool itself (`$client->getContainer()->get('cache.rate_limiter')->clear()`). Do not clear it in a shared `setUp()`: that boots an extra kernel per test (#1940).
+- **Load data that several tests start from once per class.** A class with `#[ShareSetUpBeforeClassChanges]` (DAMA) keeps what `setUpBeforeClass()` writes for all its tests; each test still rolls back its own changes, to a savepoint after `setUpBeforeClass()`. Only use it for data the tests do not have to see in a fresh database, such as a fixture group (`loadFixtureGroupsForTheClass()` in `LoadsFixtureGroups`). A test that needs other data loads it itself; the purge and the rows are rolled back after it (#1348).
 
 To find slow tests, run the suite and then `php bin/report-slowest-tests 25`, or read the JUnit file of a CI run. Profile a single test with `XDEBUG_MODE=profile` before changing it; the cause is not always the data setup.
 
@@ -82,7 +206,7 @@ DAMA runs every test inside one uncommitted transaction, so a second connection 
 fixtures. A test that needs real concurrency (for example two imports inserting the same encounter)
 commits a minimal fixture through its own plain DBAL connection with raw SQL (no audit rows), removes
 it in `tearDown()`, and sends the competing statement asynchronously with the `pgsql` extension
-(`pg_send_query_params`), which CI installs. Example: `ConcurrentEncounterInsertTest`. Each ParaTest
+(`pg_send_query_params`), which CI installs. Example: `ConcurrentEncounterInsertTest` in the ED visit plugin, with the helpers in `tests/Support/Encounter/TwoSessionEncounterFixtures.php`; it waits for the blocked session by polling `pg_stat_activity`, not with a fixed sleep. Each ParaTest
 worker has its own database, so the committed rows never reach another worker.
 
 ## Time in code and tests
@@ -95,14 +219,21 @@ Application code never reads the wall clock directly (ADR [021](../02-architectu
 | Entities, value objects, static helpers | `Symfony\Component\Clock\Clock::get()->now()` |
 | Twig templates | `clock_now()`, e.g. `clock_now()|date('Y')`, instead of `'now'|date` |
 | Tests | `use ClockSensitiveTrait;` and `self::mockTime('2026-05-15 10:00:00')` |
+| Durations (run times, "finished in …s", telemetry) | Inject `App\Shared\Application\DateTime\DurationClockInterface`: `$started = $this->durations->start();`, later `$this->durations->elapsedMilliseconds($started)` (also `elapsedNanoseconds()`, `elapsedSeconds()`); never `microtime()` or `hrtime()` |
 
 Absolute values stay fine: `new \DateTimeImmutable('2026-05-01 00:00:00')`, `new \DateTimeImmutable('@'.$timestamp)`, `new \DateTimeImmutable($row['created_at'])`. Relative values go through the clock: `$this->clock->now()->modify('first day of this month')` instead of `new \DateTimeImmutable('first day of this month')`, `$this->clock->now()->getTimestamp()` instead of `time()`, `$this->clock->now()->format('Y')` instead of `date('Y')`.
 
 Parsing with `createFromFormat()` always starts the format with `!`: `\DateTimeImmutable::createFromFormat('!Y-m-d', $value)`. Without it, every field the format does not mention comes from the current time, so `'Y-m-d'` returns the date with the time of day the code runs at.
 
+Input strings need the same care, because PHPStan only sees constant strings (#2181). A date from a console option, a query parameter, a cursor or a form either accepts only absolute values with a strict format (`createFromFormat('!Y-m-d', $value)`, then compare `format()` with the input), or reads relative values from the clock: `new DatePoint($value, reference: $this->clock->now())` (`Symfony\Component\Clock\DatePoint`). `new \DateTimeImmutable($input)` would turn "-2 days" or "today" into the wall-clock date. Values the application stored itself (database columns, manifests) are absolute and stay fine; a cursor or link parameter comes back through the request and counts as input.
+
+Console input is declared as a string and parsed that way too, never as a typed `#[Option]` or `#[Argument]` of type `\DateTime*` (also not in a `#[MapInput]` class). Symfony resolves typed dates against the clock only inside the framework's `Application`; a command run without it, as in every `CommandTester` test, reads "yesterday" from the system time and ignores `mockTime()` (#2191).
+
+Durations follow the clock in tests (#1755, ADR 021 "Durations"). With `mockTime()` every duration is 0 until the test lets time pass with `$clock->sleep(2)`; then it is exact, so a test can expect `runTime === 2000` or "finished in 2.00s". A test that does not care about durations does nothing. Without `mockTime()` durations are real. A unit test passes `new App\Tests\Support\DateTime\ClockDurationClock($mockClock)` for `DurationClockInterface`. Production measures with the monotonic `hrtime()` (`HrtimeDurationClock`, the only place that reads it).
+
 PHPStan checks PHP only; in templates `'now'|date` reads the system time unnoticed.
 
-PHPStan reports violations in `src/` with the identifiers `wallClock.dateTime`, `wallClock.function` and `wallClock.createFromFormat`; there is no baseline for them. A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
+PHPStan reports violations in `src/` with the identifiers `wallClock.dateTime`, `wallClock.function`, `wallClock.createFromFormat`, `wallClock.consoleDateInput` and `wallClock.duration` (`microtime()` / `hrtime()` outside `HrtimeDurationClock`); there is no baseline for them. A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
 
 ## Static analysis and linting
 
@@ -131,19 +262,26 @@ make lint-trans-de  # lint DE catalogue only
 - Test bootstrap: `tests/bootstrap.php`
 - PHPStan: `phpstan.dist.neon`, project rules in `tests/PHPStan/Rules/`
 
+## Code coverage
+
+Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with its EasyAdmin CRUD controllers (#1100). The only exclusion is `src/DataFixtures`: fixture loaders are run by `make fixtures`, not by PHPUnit, so they would only add uncovered lines. It is excluded in two places, `phpunit.dist.xml` (`<source><exclude>`) and `codecov.yml` (`ignore`); keep both in sync when the list changes.
+
+**Unit tests must not load classes they do not run** (#2230). For a source file that a run never loads, php-code-coverage takes the executable lines from its static analysis; for a loaded file it keeps only the lines PCOV reports. The two differ for heredocs, arrow functions and `match` arms. Codecov merges the unit and the integration clover, so a line only the static analysis counts becomes a missed line, and a unit test that loads many classes as a side effect (for example by loading a bundle's `services.php`) makes the project coverage change between runs. Such tests belong in the integration suite, which runs those classes anyway (`plugins/ed-visit/tests/Integration/EdVisitBundleServicesTest.php`).
+
 ## CI reference
 
 - **Unit job** (parallel, no database, PCOV): `make test-unit COVERAGE=1 JUNIT=1`, clover artifact `coverage-unit`
-- **Database job** (parallel, PostgreSQL, PCOV): `make test-database COVERAGE=1 JUNIT=1`, suites `integration,functional,fixtures,system`, clover artifact `coverage-integration`. The list lives in `DATABASE_SUITES` in the `Makefile`; use it, not `all` with `--exclude-testsuite unit`: `all` contains the unit folders too, so they would run twice.
+- **Database job** (parallel, PostgreSQL, PCOV): `make test-database COVERAGE=1 JUNIT=1`, suites `integration,functional,system,acceptance`, clover artifact `coverage-integration`. The list lives in `DATABASE_SUITES` in the `Makefile`; use it, not `all` with `--exclude-testsuite unit`: `all` contains the unit folders too, so they would run twice.
 - **Extra test containers are compiled before the tests** (#1343). Some tests boot another kernel than the regular test kernel: `KernelWithoutEdVisit`, `KernelWithoutEncounterSchemas` (#1300) and the demo kernel (`DemoEnvironmentConfigTest`). Compiling such a container inside a test took one to two and a half minutes under PCOV and blocked a ParaTest worker. `make test-database` therefore runs `make test-warmup` first (`bin/warmup-test-kernels`, without PCOV). The test cache itself is warmed without PCOV too. A new test kernel class belongs in `bin/warmup-test-kernels`.
-- **The prod CSP header is checked outside the test suite** (#1343): `bin/check-prod-csp` runs in the **Prod kernel smoke** job, which builds the prod container anyway, and handles `GET /data-prep/latest.json` with `SENTRY_CSP_REPORT_URI` empty and set. That job has no database, so the script uses this stateless route, which needs none and answers 200; only the header is checked. Locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-csp`.
+- **The prod kernel without a database** (#1684, #1685): `bin/check-prod-without-database` points `DATABASE_URL` at a closed port and handles `GET /health` (expects its 503 JSON with `database: unreachable`) and `GET /` with and without the consent cookie (expects the HTML error page with 503), each with its own kernel. It runs in the same job; locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-without-database`.
+- **The prod CSP header is checked outside the test suite** (#1343): `bin/check-prod-csp` runs in the **Prod kernel smoke** job, which builds the prod container anyway, and handles `GET /data-prep/latest.json` with `SENTRY_DSN` empty and set (#974). That job has no database, so the script uses this stateless route, which needs none and answers 200; only the header is checked. Locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-csp`.
 - **The database job runs without the debug kernel** (`APP_DEBUG=0`, #1343). Debug kernels collect query backtraces, trace every event and check container freshness on each boot; without them the DB tests need about 40 % less time and memory. What stays the same:
   - Doctrine profiling is switched on explicitly in `when@test` (`profiling: true`), because the query-count tests read the profiler's `db` collector and Doctrine would otherwise tie it to `kernel.debug`.
   - Container deprecations are checked by `make lint-container` in the Linters workflow (`--no-debug`); runtime deprecations (`trigger_deprecation()`) reach PHPUnit with or without debug. The tests never enabled the `DebugClassLoader`.
   - A non-debug container is not rebuilt when a file changes. CI builds it fresh. Locally, `make test*` keeps the debug kernel; to run like CI, clear the cache first: `APP_DEBUG=0 bin/console cache:clear --env=test`, then `APP_DEBUG=0 make test-database`.
-  - With Xdebug in `develop` mode, entities that Doctrine loads as lazy ghosts can lose their identifier for Doctrine's reflection, and EasyAdmin edit forms then reject associations ("The selected choice is invalid"). Run the tests with `XDEBUG_MODE=off` (or PCOV) when you see this; CI does not load Xdebug.
+  - Locally, use Xdebug 3.4.7 or newer (#1840). Before that version, Xdebug in any mode but `off` breaks the PHP 8.4 lazy ghosts Doctrine loads entities as: when an exception is thrown while a ghost is an argument on the stack, the initialised entity later reads as empty through `(array) $entity`, which is how Doctrine reads field values ([Xdebug #2375](https://bugs.xdebug.org/view.php?id=2375), [#2359](https://bugs.xdebug.org/view.php?id=2359)). Depending on test order this shows up as an `UPDATE` that sets every column to `NULL`, or as entities without an identifier, so EasyAdmin edit forms reject associations ("The selected choice is invalid"). Check with `php -v`; CI does not load Xdebug.
 - **Coverage job** (after both succeed): one Codecov upload with both clovers, no flags (full project coverage)
-- **Prod kernel smoke**: `composer install --no-dev` (with Composer scripts, so `cache:clear` boots the prod kernel), `lint:container`, `asset-map:compile` and `bin/check-prod-csp` in `APP_ENV=prod`
+- **Prod kernel smoke**: `composer install --no-dev` (with Composer scripts, so `cache:clear` boots the prod kernel), `lint:container`, `asset-map:compile`, `bin/check-prod-csp` and `bin/check-prod-without-database` in `APP_ENV=prod`
 - CI writes only the clover report; the HTML and text reports come from `make coverage`
 - CI runs ParaTest without `--stop-on-failure`, so a red run lists every failing test. Test results reach Codecov for red runs too.
 - The test jobs install Composer dependencies with `--no-scripts` (the `cache:clear` auto-script would build an unused dev container)
@@ -164,7 +302,7 @@ After an EasyAdmin upgrade, run `composer install` so `vendor/` matches `compose
 
 ## Common pitfalls
 
-- Tests using `#[ResetDatabase]` or `DatabaseKernelTestCase` belong under `tests/*/Integration/` (or higher layers), not `tests/*/Unit/`: the CI unit job runs ParaTest without PostgreSQL.
+- Tests using `#[ResetDatabase]` or `DatabaseKernelTestCase` belong under `tests/*/Integration/` (or higher layers), not `tests/*/Unit/`: the CI unit job runs ParaTest without PostgreSQL. The same goes for tests that boot the kernel (`KernelTestCase`).
 - Missing test database or wrong `DATABASE_URL`
 - `terminating connection due to administrator command` in a filtered run: the first `#[ResetDatabase]` reset terminates DAMA's kept connections; `MaterializedViewAwareOrmResetter` drops them afterwards ([details](../04-features/statistics/projection-and-materialized-views.md#test-only-reset-decorator), #887). If it shows up again after a DAMA upgrade, check `DamaStaticConnections`.
 - Materialized views not refreshed in statistics-related tests

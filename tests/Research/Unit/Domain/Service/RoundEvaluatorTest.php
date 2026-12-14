@@ -77,12 +77,21 @@ final class RoundEvaluatorTest extends TestCase
         self::assertSame($expected, RoundEvaluator::evaluate(RoundKind::Initial, 3, $this->votes($votes), true, true));
     }
 
-    public function testAVetoEndsTheRoundAtOnce(): void
+    /**
+     * @return iterable<string, array{RoundKind}>
+     */
+    public static function roundKinds(): iterable
+    {
+        yield 'initial round' => [RoundKind::Initial];
+        yield 'round after a revision' => [RoundKind::AfterRevision];
+    }
+
+    #[DataProvider('roundKinds')]
+    public function testAVetoEndsTheRoundAtOnce(RoundKind $kind): void
     {
         $votes = [VoteChoice::Approve, VoteChoice::Veto];
 
-        self::assertSame(RoundOutcome::Vetoed, RoundEvaluator::evaluate(RoundKind::Initial, 5, $votes, false, false));
-        self::assertSame(RoundOutcome::Vetoed, RoundEvaluator::evaluate(RoundKind::AfterRevision, 5, $votes, false, false));
+        self::assertSame(RoundOutcome::Vetoed, RoundEvaluator::evaluate($kind, 5, $votes, false, false));
     }
 
     public function testARoundStaysOpenBeforeItsDeadlineWhileVotesAreMissing(): void
@@ -90,15 +99,30 @@ final class RoundEvaluatorTest extends TestCase
         self::assertNull(RoundEvaluator::evaluate(RoundKind::Initial, 3, $this->votes('AA'), false, false));
     }
 
-    public function testARoundWithoutRevisionEndsOnceEveryoneVoted(): void
+    /**
+     * Three eligible members, all voted, deadline not passed.
+     *
+     * @return iterable<string, array{RoundKind, string, RoundOutcome}>
+     */
+    public static function completeRoundsWithoutRevision(): iterable
     {
-        self::assertSame(RoundOutcome::Approved, RoundEvaluator::evaluate(RoundKind::Initial, 3, $this->votes('AAR'), false, false));
-        self::assertSame(RoundOutcome::Rejected, RoundEvaluator::evaluate(RoundKind::Restart, 3, $this->votes('ARR'), false, false));
+        yield 'initial, AAR → approved' => [RoundKind::Initial, 'AAR', RoundOutcome::Approved];
+        yield 'restart, ARR → rejected' => [RoundKind::Restart, 'ARR', RoundOutcome::Rejected];
+    }
+
+    #[DataProvider('completeRoundsWithoutRevision')]
+    public function testARoundWithoutRevisionEndsOnceEveryoneVoted(RoundKind $kind, string $votes, RoundOutcome $expected): void
+    {
+        self::assertSame($expected, RoundEvaluator::evaluate($kind, 3, $this->votes($votes), false, false));
     }
 
     public function testARoundAfterARevisionWaitsForItsDeadline(): void
     {
         self::assertNull(RoundEvaluator::evaluate(RoundKind::AfterRevision, 3, $this->votes('AAA'), false, false));
+    }
+
+    public function testARoundAfterARevisionIsEvaluatedAtItsDeadline(): void
+    {
         self::assertSame(RoundOutcome::Approved, RoundEvaluator::evaluate(RoundKind::AfterRevision, 3, $this->votes('AAA'), false, true));
     }
 

@@ -5,7 +5,20 @@ import {
 } from '../lib/build-heatmap-series.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
+import {
+    registerExportableChart,
+    unregisterExportableChart,
+} from '../lib/chart-export-registry.js';
+import { groupedBarPlotOptions } from '../lib/grouped-bar-plot-options.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
+
+function escapeHtml(value) {
+    if (!value) {
+        return '';
+    }
+
+    return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -100,18 +113,29 @@ export default class extends Controller {
         primaryShare,
         comparisonShare,
         delta,
+        primarySuppressed = null,
+        comparisonSuppressed = null,
     }) {
         const formatPercent = (value) => this.formatPercent(value);
         const formatDelta = (value) => this.formatDelta(value);
         const deltaClass =
             delta > 0 ? 'text-danger' : delta < 0 ? 'text-success' : 'text-secondary';
+        // #1858: a hidden side shows its text, and the difference is left out.
+        // #1788: a side without cases has no share (null) and shows a dash.
+        const shareText = (value) => (value === null ? '—' : `${formatPercent(value)}%`);
+        const primaryText = escapeHtml(primarySuppressed) || shareText(primaryShare);
+        const comparisonText = escapeHtml(comparisonSuppressed) || shareText(comparisonShare);
+        const deltaLine =
+            primarySuppressed || comparisonSuppressed || delta === null
+                ? `<div class="fw-bold mt-1 text-secondary">Δ —</div>`
+                : `<div class="fw-bold mt-1 ${deltaClass}">Δ ${formatDelta(delta)}%</div>`;
 
         return (
             '' +
             `<div class="fw-medium mb-1">${weekday} · ${bucket}</div>` +
-            `<div class="small text-secondary">${primaryLabel}: ${formatPercent(primaryShare)}%</div>` +
-            `<div class="small text-secondary">${comparisonLabel}: ${formatPercent(comparisonShare)}%</div>` +
-            `<div class="fw-bold mt-1 ${deltaClass}">Δ ${formatDelta(delta)}%</div>`
+            `<div class="small text-secondary">${primaryLabel}: ${primaryText}</div>` +
+            `<div class="small text-secondary">${comparisonLabel}: ${comparisonText}</div>` +
+            deltaLine
         );
     }
 
@@ -174,7 +198,14 @@ export default class extends Controller {
                     { name: primaryLabel, data: payload.ageGroups.primary ?? [] },
                     { name: comparisonLabel, data: payload.ageGroups.comparison ?? [] },
                 ],
-                { height: 280, horizontal: false },
+                {
+                    height: 280,
+                    horizontal: false,
+                    suppressed: [
+                        payload.ageGroups.primarySuppressed ?? [],
+                        payload.ageGroups.comparisonSuppressed ?? [],
+                    ],
+                },
                 generation,
             );
         }
@@ -188,7 +219,15 @@ export default class extends Controller {
                     { name: primaryLabel, data: payload.transportTimes.primary ?? [] },
                     { name: comparisonLabel, data: payload.transportTimes.comparison ?? [] },
                 ],
-                { height: 280, horizontal: true, barHeight: '70%' },
+                {
+                    height: 280,
+                    horizontal: true,
+                    barHeight: '70%',
+                    suppressed: [
+                        payload.transportTimes.primarySuppressed ?? [],
+                        payload.transportTimes.comparisonSuppressed ?? [],
+                    ],
+                },
                 generation,
             );
         }
@@ -248,6 +287,7 @@ export default class extends Controller {
         if (this.heatmapInstance) {
             this.heatmapInstance.destroy();
             this.heatmapInstance = null;
+            unregisterExportableChart(this.caseDistributionHeatmapTarget);
         }
 
         const rowLabels = heatmap.rowLabels ?? [];
@@ -255,6 +295,8 @@ export default class extends Controller {
         const matrix = heatmap.matrix ?? [];
         const primaryShares = heatmap.primaryShares ?? [];
         const comparisonShares = heatmap.comparisonShares ?? [];
+        const primarySuppressedLabels = heatmap.primarySuppressedLabels ?? [];
+        const comparisonSuppressedLabels = heatmap.comparisonSuppressedLabels ?? [];
 
         const container = this.caseDistributionHeatmapTarget;
         container.replaceChildren();
@@ -290,9 +332,13 @@ export default class extends Controller {
                             bucket: columnLabels[colIndex] ?? '',
                             primaryLabel,
                             comparisonLabel,
-                            primaryShare: primaryShares[rowIndex]?.[colIndex] ?? 0,
-                            comparisonShare: comparisonShares[rowIndex]?.[colIndex] ?? 0,
-                            delta: matrix[rowIndex]?.[colIndex] ?? 0,
+                            primaryShare: primaryShares[rowIndex]?.[colIndex] ?? null,
+                            comparisonShare: comparisonShares[rowIndex]?.[colIndex] ?? null,
+                            delta: matrix[rowIndex]?.[colIndex] ?? null,
+                            primarySuppressed:
+                                primarySuppressedLabels[rowIndex]?.[colIndex] ?? null,
+                            comparisonSuppressed:
+                                comparisonSuppressedLabels[rowIndex]?.[colIndex] ?? null,
                         });
 
                         controller._activeHeatmapTooltipContent = content;
@@ -332,6 +378,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(container, chart);
         this.heatmapInstance = chart;
     }
 
@@ -351,12 +398,7 @@ export default class extends Controller {
                 fontFamily: 'inherit',
             },
             plotOptions: {
-                bar: {
-                    horizontal,
-                    columnWidth: '55%',
-                    barHeight: horizontal ? (options.barHeight ?? '70%') : undefined,
-                    borderRadius: horizontal ? 3 : undefined,
-                },
+                bar: groupedBarPlotOptions({ horizontal, barHeight: options.barHeight }),
             },
             dataLabels: { enabled: false },
             stroke: { show: true, width: 1, colors: ['transparent'] },
@@ -370,7 +412,10 @@ export default class extends Controller {
             },
             tooltip: {
                 y: {
-                    formatter: percentFormatter,
+                    // #1858: a hidden bar (null) shows its text instead of a share.
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
+                        options.suppressed?.[seriesIndex]?.[dataPointIndex] ??
+                        (value === null || value === undefined ? '' : percentFormatter(value)),
                 },
             },
             legend: { position: 'top' },
@@ -378,5 +423,6 @@ export default class extends Controller {
 
         this.instances.push(chart);
         void chart.render();
+        registerExportableChart(element, chart);
     }
 }

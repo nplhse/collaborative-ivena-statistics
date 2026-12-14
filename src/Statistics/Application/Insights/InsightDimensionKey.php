@@ -38,6 +38,22 @@ enum InsightDimensionKey: string
         };
     }
 
+    /**
+     * Filter drawer keys that describe this dimension itself (#1041). Insights about one value of the dimension do not
+     * offer them: the subject already fixes that field, so a second value would only empty the page.
+     *
+     * @return list<string>
+     */
+    public function coveredDrawerKeys(): array
+    {
+        return match ($this) {
+            self::Specialities => ['speciality'],
+            self::Departments => ['department'],
+            self::Infections => ['infection', 'isInfectious'],
+            default => [],
+        };
+    }
+
     public function projectionJoinProperty(): string
     {
         return match ($this) {

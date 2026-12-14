@@ -20,20 +20,18 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\UI\Console\Command\DeriveImportExportPeriodsCommand;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
+use App\Statistics\UI\Console\Command\CheckClosureVolumeCommand;
 use App\Statistics\UI\Console\Command\ClosureRebuildRequestsCommand;
-use App\Statistics\UI\Console\Command\ClosureVolumeDiagnosticsCommand;
-use App\Statistics\UI\Console\Command\ClosureVolumeSnapshotCommand;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The operational tools around ADR 015: export period derivation, diagnostics, snapshots and rebuild requests.
+ * The operational tools around ADR 015: export period derivation, diagnostics and rebuild requests.
  */
 #[ResetDatabase]
 final class ClosureVolumeToolingCommandTest extends KernelTestCase
@@ -85,7 +83,7 @@ final class ClosureVolumeToolingCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $seed = $this->seed();
-        $tester = new CommandTester(self::getContainer()->get(ClosureVolumeDiagnosticsCommand::class));
+        $tester = new CommandTester(self::getContainer()->get(CheckClosureVolumeCommand::class));
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
 
         $tester->execute([]);
@@ -102,40 +100,6 @@ final class ClosureVolumeToolingCommandTest extends KernelTestCase
         self::assertStringContainsString('Provisional events with a symmetric ±2-week window', $display);
         self::assertStringContainsString('2026-05-05 00:00', $display);
         self::assertStringContainsString('Closures at export boundaries', $display);
-    }
-
-    #[Test]
-    public function snapshotsAreSavedComparedListedAndDropped(): void
-    {
-        self::bootKernel();
-        $this->seed();
-        self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
-        $tester = new CommandTester(self::getContainer()->get(ClosureVolumeSnapshotCommand::class));
-
-        self::assertSame(Command::SUCCESS, $tester->execute(['action' => 'save', 'name' => 'tooling']));
-        self::assertStringContainsString('Snapshot "tooling" stored with', $tester->getDisplay());
-        self::assertSame(Command::SUCCESS, $tester->execute(['action' => 'list']));
-        self::assertStringContainsString('tooling', $tester->getDisplay());
-        self::assertSame(Command::SUCCESS, $tester->execute(['action' => 'compare', 'name' => 'tooling']));
-        self::assertStringContainsString('Identical within tolerance.', $tester->getDisplay());
-
-        // One value of one metric-hour; the view reads it from the table that stores the projection.
-        $this->connection()->executeStatement(
-            'UPDATE closure_volume_population_hour SET emergency_expected_area = COALESCE(emergency_expected_area, 0) + 2 WHERE ctid = (SELECT ctid FROM closure_volume_population_hour WHERE emergency_bucket_end IS NOT NULL ORDER BY event_id, scope, speciality_id, department_id, bucket_start LIMIT 1)',
-        );
-        self::assertSame(Command::FAILURE, $tester->execute(['action' => 'compare', 'name' => 'tooling', '--tolerance' => '0.5']));
-        self::assertStringContainsString('Differences found.', $tester->getDisplay());
-        self::assertStringContainsString('expected_area', $tester->getDisplay());
-
-        self::assertSame(Command::INVALID, $tester->execute(['action' => 'compare', 'name' => 'missing']));
-        self::assertStringContainsString('does not exist', $tester->getDisplay());
-        self::assertSame(Command::INVALID, $tester->execute(['action' => 'save']));
-        self::assertSame(Command::INVALID, $tester->execute(['action' => 'archive', 'name' => 'tooling']));
-        self::assertSame(Command::INVALID, $tester->execute(['action' => 'save', 'name' => 'Not Valid']));
-
-        self::assertSame(Command::SUCCESS, $tester->execute(['action' => 'drop', 'name' => 'tooling']));
-        $tester->execute(['action' => 'list']);
-        self::assertStringContainsString('No snapshots.', $tester->getDisplay());
     }
 
     #[Test]
@@ -174,6 +138,16 @@ final class ClosureVolumeToolingCommandTest extends KernelTestCase
         self::assertStringContainsString('Re-queue failed requests with --retry-failed', $display);
 
         $tester->execute(['--retry-failed' => true]);
+        $tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('would re-queue 1 failed request(s)', $tester->getDisplay());
+        self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM closure_rebuild_request WHERE failed_at IS NOT NULL'));
+
+        $tester->execute(['--retry-failed' => true, '--run' => true]);
+        $tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('process the 1 open or claimed request(s) now', (string) preg_replace('/\s+(?:!\s+)?/', ' ', $tester->getDisplay()));
+        self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM closure_rebuild_request WHERE failed_at IS NOT NULL'));
+
+        $tester->execute(['--retry-failed' => true, '--apply' => true]);
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('1 failed requests re-queued.', $tester->getDisplay());
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM closure_rebuild_request WHERE failed_at IS NOT NULL'));

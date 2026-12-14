@@ -1,0 +1,3 @@
+"Krankenhaus-Kurzname";"Schließungseinheit";"Fachgebiet";"Fachbereich";"Behandlungsdringlichkeit";"Datum (Schließungs-Beginn)";"Uhrzeit (Schließungs-Beginn)";"Schließungs-Dauer (Minuten)";"Datum (Schließungs-Ende)";"Uhrzeit (Schließungs-Ende)";"Grund";"Gruppen-Schließungs-ID";"Bemerkung";"Krankenhausinterne Bemerkung";"Eingetragen am";"Geändert am";"Typ"
+"KH Test";"";"Innere Medizin";"Kardiologie";"Notfallversorgung";"07.01.2025";"08:00:00";"60";"07.01.2025";"09:00:00";"Überlastung der Notaufnahme";"";"";"";"07.01.2025 08:05:00";"07.01.2025 08:05:00";"Klinik"
+"KH Test";"";"Innere Medizin";"Kardiologie";"Notfallversorgung";"09.01.2025";"12:00:00";"30";"09.01.2025";"12:30:00";"Überlastung der Notaufnahme";"";"";"";"09.01.2025 12:05:00";"09.01.2025 12:05:00";"Klinik"

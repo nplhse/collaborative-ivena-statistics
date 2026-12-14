@@ -14,9 +14,14 @@ Part of the Tools section (`/tools`, [ADR 031](../../02-architecture/decisions/0
 `IndicationReviewToolProvider`. Breadcrumbs start at Tools; the Explore indication list, the catalogue
 normalization card and the mapping-quality warnings link to the worklist.
 
-Until v0.4-beta the pre-#1128 URLs under `/explore/indication/raw/review…` and their route names
-(`app_explore_indication_raw_review*`) answer with a permanent redirect (308, query string kept) to the
-matching tool route (`LegacyIndicationReviewRedirectController`, removal in #1160).
+Above the table the worklist shows its progress (#1402): "x of y raw indications reviewed" over all raw indications,
+reviewed meaning matched, not matchable or ignored; unreviewed ones and proposals waiting for approval are open
+(`IndicationRawOccurrenceQuery::reviewProgress()`). For users who may edit matches, failing mapping checks show as one
+compact line above it ("n quality checks report problems", red when one of them is a FAIL, yellow otherwise); the
+individual checks with count and hint unfold on demand. The catalogue detail page in Explore keeps its full card.
+
+The pre-#1128 URLs under `/explore/indication/raw/review…` redirected to the tool routes until v0.3; since
+v0.4-beta they answer 404 (#1160).
 
 ### Worklist segments
 
@@ -51,7 +56,7 @@ Business logic: `IndicationRawReviewService`
 
 `IndicationKey::normalizeText()` collapses whitespace, treats ASCII `"`, typographic `“”„`, leftover `\"`, and the mixed-quote leftover `\OMI\""` as the same quote, and removes spaces around `/`. Quote variants of the same PZC + label share one `IndicationRaw` hash.
 
-One-time repair of already imported stubs, quote variants, and the mixed-quote STEMI leftover (`\OMI\""`): production runbook in [repair-indication-corruption.md](../import/repair-indication-corruption.md).
+Background of the one-time repair of stubs, quote variants, and the mixed-quote STEMI leftover (`\OMI\""`): [repair-indication-corruption.md](../import/repair-indication-corruption.md).
 
 ## Permissions
 
@@ -61,18 +66,24 @@ One-time repair of already imported stubs, quote variants, and the mixed-quote S
 | Edit match | `ROLE_PARTICIPANT` + `ROLE_REVIEW_INDICATIONS` |
 | Review | Both roles; admin always; not the first matcher |
 
+Four-eyes rule (#1868): a target is chosen only on an `unreviewed` item, with "Propose match" or the admin's
+"Match and approve". While an item is `needs_review`, the page shows the proposed target read-only, and
+approving accepts exactly that target; a posted target that differs is refused. A reviewer who disagrees
+rejects the proposal, which returns the item to `unreviewed` for a new proposal. The voter refuses the review
+when the first matcher or the reviewer has no id (#1870).
+
 ## Backfill command
 
 Matching a raw in the review UI sets `indication_raw.normalized_id` immediately and dispatches `BackfillAllocationsForIndicationRawMessage` on `async_priority_low`. Until that job runs, allocations keep `indication_normalized_id` NULL and statistics stay empty. Consume the queue or run this command with `--rebuild-projection`.
 
 ```bash
-php bin/console app:allocation:backfill-indications
-php bin/console app:allocation:backfill-indications --dry-run
+php bin/console app:allocation:backfill-indications          # preview: rows that would change
+php bin/console app:allocation:backfill-indications --apply
 ```
 
 | Option | Description |
 |--------|-------------|
-| `--dry-run` | Report without writing |
+| `--apply` | Write the changes; without it the command only reports |
 | `--skip-raw-sync` | Skip raw table sync |
 | `--skip-allocations` | Skip allocation copy |
 | `--rebuild-projection` | Rebuild stats projection after backfill |
@@ -81,10 +92,12 @@ Service: `BackfillAllocationIndicationNormalizedService`
 
 Async variant: `BackfillAllocationsForIndicationRawMessage` → `BackfillAllocationsForIndicationRawHandler`.
 
-## Audit
+## Consistency check
 
 ```bash
-php bin/console app:allocation:audit-indication-review
+php bin/console app:check:indication-review                  # table, exit code 1 when a FAIL check reports issues
+php bin/console app:check:indication-review --format=json
+php bin/console app:check:indication-review --show-samples   # sample row IDs of WARN/FAIL checks
 ```
 
 ## Code locations
@@ -97,4 +110,4 @@ php bin/console app:allocation:audit-indication-review
 
 - [../../02-architecture/permission-model.md](../../02-architecture/permission-model.md)
 - [explore-allocation-list.md](explore-allocation-list.md)
-- [Repair CSV indication corruption](../import/repair-indication-corruption.md)
+- [CSV indication corruption (issue 521)](../import/repair-indication-corruption.md)

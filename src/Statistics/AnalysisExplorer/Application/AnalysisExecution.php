@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Application;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentrySpanTracer;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCellSuppressor;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerComparisonGate;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComparisonPolicy;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ReferenceComparisonDecision;
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisExecutionResult;
@@ -34,6 +39,10 @@ final readonly class AnalysisExecution
         private StatisticsSourceDataProbe $sourceDataProbe,
         private LoggerInterface $logger,
         private SentrySpanTracer $spanTracer,
+        private ExplorerComparisonGate $comparisonGate,
+        private ExplorerCellSuppressor $cellSuppressor,
+        private ?OperationalMetrics $metrics = null,
+        private ?DurationClockInterface $durations = null,
     ) {
     }
 
@@ -42,7 +51,8 @@ final readonly class AnalysisExecution
      */
     public function execute(AnalysisViewConfig $config, ?User $user): AnalysisExecutionResult
     {
-        return $this->spanTracer->trace(
+        $start = $this->durations?->start();
+        $execution = $this->spanTracer->trace(
             'analysis.explorer.run',
             'AnalysisExecution::execute',
             fn (): AnalysisExecutionResult => $this->run($config, $user),
@@ -52,6 +62,15 @@ final readonly class AnalysisExecution
                 'analysis.outcome' => $execution->emptyReason ?? 'ok',
             ],
         );
+
+        // Runs by data source and outcome, with their duration (#974); no filter values.
+        $attributes = ['data_source' => $config->dataSourceKey, 'outcome' => $execution->emptyReason ?? 'ok'];
+        $this->metrics?->count(MetricCatalog::STATISTICS_EXPLORER_RUNS, $attributes);
+        if (null !== $start && $this->durations instanceof DurationClockInterface) {
+            $this->metrics?->distribution(MetricCatalog::STATISTICS_EXPLORER_DURATION, $this->durations->elapsedMilliseconds($start), $attributes);
+        }
+
+        return $execution;
     }
 
     /**
@@ -106,6 +125,10 @@ final readonly class AnalysisExecution
         try {
             $query = $this->queryFactory->create($normalized, $user);
             $result = $this->runnerRegistry->run($normalized, $query);
+            // The comparison rule (#1859): too few hospitals, or one dominates, and no figure reaches the page.
+            $withheld = [] !== $result->rows && $this->comparisonGate->isWithheld($query, $user);
+            // The small-cell rule (#1859) on what is shown: hidden cells are null and carry their text.
+            $result = $withheld ? $result : $this->cellSuppressor->apply($query, $result, $user);
         } catch (UnsupportedAnalysisException) {
             return $this->failed($normalized, $rewritten, 'unsupported', 'stats.analysis_explorer.unsupported_config');
         } catch (\Throwable $exception) {
@@ -118,6 +141,10 @@ final readonly class AnalysisExecution
             ]);
 
             return $this->failed($normalized, $rewritten, 'query_error', 'stats.analysis_explorer.query_failed');
+        }
+
+        if ($withheld) {
+            return $this->failed($normalized, $rewritten, 'withheld', $warningKey);
         }
 
         $emptyReason = null;

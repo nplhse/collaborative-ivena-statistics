@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller;
 
 use App\Shared\Application\RateLimit\ClientRateLimit;
+use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\TopList\TopListDefinitionInterface;
 use App\Statistics\Application\TopList\TopListDefinitionRegistry;
@@ -25,6 +26,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class TopListsExportController extends AbstractController
 {
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly TopListsRequestModelFactory $topListsRequestModelFactory,
         private readonly TopListDefinitionRegistry $topListDefinitionRegistry,
         private readonly TopListResultLoader $topListResultLoader,
@@ -32,6 +34,7 @@ final class TopListsExportController extends AbstractController
         private readonly AnalysisExportServiceInterface $exportService,
         private readonly StatisticsPageViewModelFactory $statisticsPageViewModelFactory,
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
+        private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
 
@@ -52,7 +55,7 @@ final class TopListsExportController extends AbstractController
         $userKey = $user instanceof User && null !== $user->getId()
             ? (string) $user->getId()
             : 'anon';
-        if (!ClientRateLimit::acceptUserAndIp($topListsExportLimiter, 'top_lists_export', $userKey, $request)) {
+        if (!$this->clientRateLimit->acceptUserAndIp($topListsExportLimiter, 'top_lists_export', $userKey, $request)) {
             throw new TooManyRequestsHttpException(message: 'Too many export requests. Please try again later.');
         }
 
@@ -109,9 +112,10 @@ final class TopListsExportController extends AbstractController
             $overviewPeriodViewModel->headingLabel,
             $scopeB,
             $periodB,
+            $resolved->comparisonWithheld,
         );
 
-        return $this->exportService->exportTable(
+        $response = $this->exportService->exportTable(
             $document,
             'csv',
             $this->topListExportBuilder->filenameTitle(
@@ -120,5 +124,7 @@ final class TopListsExportController extends AbstractController
                 $topListsRequest->compare,
             ),
         );
+
+        return $this->exportMetrics?->trackStream($response, ExportMetrics::TOP_LIST) ?? $response;
     }
 }

@@ -85,7 +85,7 @@ final class ImportDataCoverageTest extends TestCase
     }
 
     #[Test]
-    public function roundTripsThroughItsStoredForm(): void
+    public function writesItsStoredForm(): void
     {
         $coverage = new ImportDataCoverage(
             3,
@@ -95,6 +95,7 @@ final class ImportDataCoverageTest extends TestCase
         );
 
         $data = $coverage->toArray();
+
         self::assertSame([
             'version' => 1,
             'records' => 3,
@@ -102,8 +103,37 @@ final class ImportDataCoverageTest extends TestCase
             'last_at' => '2026-09-03 23:40:00',
             'daily_counts' => ['2026-09-01' => 2, '2026-09-03' => 1],
         ], $data);
-        self::assertEquals($coverage, ImportDataCoverage::fromArray($data));
-        self::assertEquals(ImportDataCoverage::empty(), ImportDataCoverage::fromArray(ImportDataCoverage::empty()->toArray()));
+    }
+
+    #[Test]
+    public function readsItsStoredForm(): void
+    {
+        $data = [
+            'version' => 1,
+            'records' => 3,
+            'first_at' => '2026-09-01 00:20:00',
+            'last_at' => '2026-09-03 23:40:00',
+            'daily_counts' => ['2026-09-01' => 2, '2026-09-03' => 1],
+        ];
+
+        $coverage = ImportDataCoverage::fromArray($data);
+
+        self::assertEquals(new ImportDataCoverage(
+            3,
+            new \DateTimeImmutable('2026-09-01 00:20:00'),
+            new \DateTimeImmutable('2026-09-03 23:40:00'),
+            ['2026-09-03' => 1, '2026-09-01' => 2],
+        ), $coverage);
+    }
+
+    #[Test]
+    public function emptyCoverageRoundTripsThroughItsStoredForm(): void
+    {
+        $data = ImportDataCoverage::empty()->toArray();
+
+        $coverage = ImportDataCoverage::fromArray($data);
+
+        self::assertEquals(ImportDataCoverage::empty(), $coverage);
     }
 
     /**
@@ -126,7 +156,9 @@ final class ImportDataCoverageTest extends TestCase
     #[DataProvider('unreadableData')]
     public function readsUnknownOrMalformedDataAsNotCalculated(mixed $data): void
     {
-        self::assertNull(ImportDataCoverage::fromArray($data));
+        $coverage = ImportDataCoverage::fromArray($data);
+
+        self::assertNull($coverage);
     }
 
     #[Test]

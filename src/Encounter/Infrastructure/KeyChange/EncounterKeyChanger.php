@@ -97,7 +97,7 @@ final readonly class EncounterKeyChanger implements EncounterKeyChangerInterface
             hospitalName: (string) $hospital->getName(),
             keyGeneration: $generation,
             option: $option,
-            actorUsername: $actor?->getUserIdentifier() ?? '',
+            actorUserId: $actor?->getId(),
         ));
     }
 }

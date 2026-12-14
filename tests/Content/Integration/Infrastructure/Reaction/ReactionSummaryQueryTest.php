@@ -16,6 +16,8 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 
+use function Zenstruck\Foundry\Persistence\flush_after;
+
 /**
  * Small fixture with explicit numbers:
  *
@@ -31,7 +33,6 @@ final class ReactionSummaryQueryTest extends DatabaseKernelTestCase
     #[\Override]
     protected function setUp(): void
     {
-        self::bootKernel();
         $this->anna = UserFactory::createOne(['username' => 'anna', 'displayName' => 'Anna A.']);
         $this->ben = UserFactory::createOne(['username' => 'ben', 'displayName' => null]);
         $cem = UserFactory::createOne(['username' => 'cem', 'isEnabled' => false]);
@@ -43,6 +44,7 @@ final class ReactionSummaryQueryTest extends DatabaseKernelTestCase
         $this->react($dana, ReactionTargetType::Post, 1, ReactionType::Rocket, '2026-11-01 13:00:00');
         $this->react($this->ben, ReactionTargetType::Post, 2, ReactionType::Funny, '2026-11-02 10:00:00');
         $this->react($this->anna, ReactionTargetType::Comment, 1, ReactionType::Like, '2026-11-03 10:00:00');
+        $this->flush();
     }
 
     public function testCountsPerReactionWithoutDisabledUsersInEnumOrder(): void
@@ -71,9 +73,13 @@ final class ReactionSummaryQueryTest extends DatabaseKernelTestCase
 
     public function testNamesAreLimitedAndTheRestIsCounted(): void
     {
-        for ($i = 1; $i <= ReactionSummaryQueryInterface::MAX_NAMES + 2; ++$i) {
-            $this->react(UserFactory::createOne(['username' => \sprintf('user%02d', $i)]), ReactionTargetType::Post, 9, ReactionType::Eyes, \sprintf('2026-11-05 10:%02d:00', $i));
+        $users = flush_after(static fn (): array => UserFactory::createSequence(
+            array_map(static fn (int $i): array => ['username' => \sprintf('user%02d', $i)], range(1, 12)),
+        ));
+        foreach ($users as $index => $user) {
+            $this->react($user, ReactionTargetType::Post, 9, ReactionType::Eyes, \sprintf('2026-11-05 10:%02d:00', $index + 1));
         }
+        $this->flush();
 
         $count = $this->query()->summaries([new ReactionTarget(ReactionTargetType::Post, 9)], null, true)['post:9']->counts[0];
 
@@ -108,9 +114,16 @@ final class ReactionSummaryQueryTest extends DatabaseKernelTestCase
 
     public function testParticipantsStopAtFourWhileTheCountStaysComplete(): void
     {
-        foreach (['p1', 'p2', 'p3', 'p4', 'p5', 'p6'] as $index => $username) {
-            $this->react(UserFactory::createOne(['username' => $username]), ReactionTargetType::Post, 9, 0 === $index % 2 ? ReactionType::Like : ReactionType::Love, '2026-11-05 10:00:00');
-        }
+        $users = flush_after(static fn (): array => UserFactory::createSequence([
+            ['username' => 'p1'], ['username' => 'p2'], ['username' => 'p3'], ['username' => 'p4'], ['username' => 'p5'], ['username' => 'p6'],
+        ]));
+        $this->react($users[0], ReactionTargetType::Post, 9, ReactionType::Like, '2026-11-05 10:00:00');
+        $this->react($users[1], ReactionTargetType::Post, 9, ReactionType::Love, '2026-11-05 10:00:00');
+        $this->react($users[2], ReactionTargetType::Post, 9, ReactionType::Like, '2026-11-05 10:00:00');
+        $this->react($users[3], ReactionTargetType::Post, 9, ReactionType::Love, '2026-11-05 10:00:00');
+        $this->react($users[4], ReactionTargetType::Post, 9, ReactionType::Like, '2026-11-05 10:00:00');
+        $this->react($users[5], ReactionTargetType::Post, 9, ReactionType::Love, '2026-11-05 10:00:00');
+        $this->flush();
 
         $summary = $this->query()->summaries([new ReactionTarget(ReactionTargetType::Post, 9)], null, true)['post:9'];
 
@@ -161,9 +174,12 @@ final class ReactionSummaryQueryTest extends DatabaseKernelTestCase
 
     private function react(User $user, ReactionTargetType $targetType, int $targetId, ReactionType $type, string $at): void
     {
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist(new Reaction($user, $targetType, $targetId, $type, new \DateTimeImmutable($at)));
-        $entityManager->flush();
+        self::getContainer()->get(EntityManagerInterface::class)->persist(new Reaction($user, $targetType, $targetId, $type, new \DateTimeImmutable($at)));
+    }
+
+    private function flush(): void
+    {
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
     }
 
     private function query(): ReactionSummaryQueryInterface

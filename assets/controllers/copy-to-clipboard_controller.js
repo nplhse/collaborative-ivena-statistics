@@ -1,8 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
+import { writeClipboard } from '../lib/clipboard-write.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
-    static targets = ['source', 'button', 'defaultIcon', 'successIcon'];
+    // htmlSource (optional): its HTML is copied as text/html next to the plain text of source.
+    // notice (optional): shown after a copy started by an action with data-copy-to-clipboard-notice-param="true".
+    static targets = ['source', 'htmlSource', 'button', 'defaultIcon', 'successIcon', 'notice'];
 
     static values = {
         successDuration: { type: Number, default: 1800 },
@@ -10,26 +13,39 @@ export default class extends Controller {
         idleClass: { type: String, default: 'btn-outline-secondary' },
     };
 
-    async copy() {
+    async copy(event) {
         if (!this.hasSourceTarget) {
             return;
         }
 
         const source = this.sourceTarget;
         const text = this.sourceText(source);
+        const html = this.hasHtmlSourceTarget ? this.htmlSourceTarget.innerHTML.trim() : null;
 
-        if (typeof source.select === 'function') {
+        if (typeof source.select === 'function' && !source.hidden) {
             source.focus();
             source.select();
         }
 
-        try {
-            await navigator.clipboard.writeText(text);
-        } catch {
-            document.execCommand('copy');
+        if ('failed' === (await writeClipboard({ text, html }))) {
+            this.copyBySelection(source);
         }
 
         this.showSuccess();
+        if (true === event?.params?.notice && this.hasNoticeTarget) {
+            this.noticeTarget.classList.remove('d-none');
+        }
+    }
+
+    // Last resort for browsers without the Clipboard API; a hidden source is shown for the moment of the copy.
+    copyBySelection(source) {
+        const wasHidden = source.hidden;
+        source.hidden = false;
+        if (typeof source.select === 'function') {
+            source.select();
+        }
+        document.execCommand('copy');
+        source.hidden = wasHidden;
     }
 
     sourceText(source) {

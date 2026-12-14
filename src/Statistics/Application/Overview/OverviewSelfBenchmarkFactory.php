@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Benchmarking\Application\BenchmarkCriteriaFactory;
 use App\Statistics\Benchmarking\Application\BenchmarkReportService;
@@ -21,14 +22,19 @@ final readonly class OverviewSelfBenchmarkFactory
         private BenchmarkCriteriaFactory $benchmarkCriteriaFactory,
         private BenchmarkReportService $benchmarkReportService,
         private TranslatorInterface $translator,
+        private CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
     public function build(StatisticsContext $context, ?OverviewComparisonPeriod $comparison): BenchmarkReport
     {
+        // #1858: small cells of each side are hidden from restricted viewers.
+        $cells = $this->cellSuppressionViewer->context($context->user);
         if (!$comparison instanceof OverviewComparisonPeriod) {
             return $this->benchmarkReportService->buildForOverview(
                 $this->benchmarkCriteriaFactory->create($context, $context->filter),
+                $context->drawerFilter,
+                $cells,
             );
         }
 
@@ -39,6 +45,8 @@ final readonly class OverviewSelfBenchmarkFactory
                 $comparison->comparison,
                 $this->translator->trans($comparison->labelKey(), [], 'statistics'),
             ),
+            $context->drawerFilter,
+            $cells,
         );
     }
 }

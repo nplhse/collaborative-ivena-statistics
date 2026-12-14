@@ -31,6 +31,7 @@ use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\Service\ImportEvaluation;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -74,6 +75,7 @@ final readonly class ImportEncountersMessageHandler
         private ImportRunTelemetryInterface $telemetry,
         #[Target('import')]
         private LoggerInterface $importLogger,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -113,7 +115,7 @@ final readonly class ImportEncountersMessageHandler
             return;
         }
 
-        $started = microtime(true);
+        $started = $this->durations->start();
         $status = ImportRunStatus::Failed->value;
         $error = null;
         $this->auditContext->pushSuppressedEntityAudit([ImportReject::class]);
@@ -344,8 +346,8 @@ final readonly class ImportEncountersMessageHandler
         return $em;
     }
 
-    private function runtimeSince(float $started): int
+    private function runtimeSince(int $started): int
     {
-        return (int) round((microtime(true) - $started) * 1000.0);
+        return $this->durations->elapsedMilliseconds($started);
     }
 }

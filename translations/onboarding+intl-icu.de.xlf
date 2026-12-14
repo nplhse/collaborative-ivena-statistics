@@ -31,11 +31,11 @@
       </trans-unit>
       <trans-unit id="OnbStpDe02" resname="onboarding.steps.request_clinic_access.description">
         <source>onboarding.steps.request_clinic_access.description</source>
-        <target>Bitten Sie das Team, Ihr Konto der richtigen Klinik zuzuordnen.</target>
+        <target>Bitten Sie das Team, Ihr Konto dem richtigen Krankenhaus zuzuordnen.</target>
       </trans-unit>
       <trans-unit id="OnbStpDe01" resname="onboarding.steps.request_clinic_access.title">
         <source>onboarding.steps.request_clinic_access.title</source>
-        <target>Zugang zur eigenen Klinik anfragen</target>
+        <target>Zugang zum eigenen Krankenhaus anfragen</target>
       </trans-unit>
       <trans-unit id="OnbStpDe10" resname="onboarding.steps.start_first_import.action">
         <source>onboarding.steps.start_first_import.action</source>
@@ -43,7 +43,7 @@
       </trans-unit>
       <trans-unit id="OnbStpDe09" resname="onboarding.steps.start_first_import.description">
         <source>onboarding.steps.start_first_import.description</source>
-        <target>Laden Sie Zuweisungsdaten für Ihre Klinik hoch, um mit der Analyse zu beginnen.</target>
+        <target>Laden Sie Zuweisungsdaten für Ihr Krankenhaus hoch, um mit der Analyse zu beginnen.</target>
       </trans-unit>
       <trans-unit id="OnbStpDe08" resname="onboarding.steps.start_first_import.title">
         <source>onboarding.steps.start_first_import.title</source>
@@ -51,15 +51,15 @@
       </trans-unit>
       <trans-unit id="OnbStpDe07" resname="onboarding.steps.verify_own_clinic.action">
         <source>onboarding.steps.verify_own_clinic.action</source>
-        <target>Meine Kliniken öffnen</target>
+        <target>Meine Krankenhäuser öffnen</target>
       </trans-unit>
       <trans-unit id="OnbStpDe06" resname="onboarding.steps.verify_own_clinic.description">
         <source>onboarding.steps.verify_own_clinic.description</source>
-        <target>Prüfen Sie, ob die hinterlegten Angaben für Kliniken und Einstellungen korrekt sind.</target>
+        <target>Prüfen Sie, ob die hinterlegten Angaben für Krankenhäuser und Einstellungen korrekt sind.</target>
       </trans-unit>
       <trans-unit id="OnbStpDe05" resname="onboarding.steps.verify_own_clinic.title">
         <source>onboarding.steps.verify_own_clinic.title</source>
-        <target>Eigene Kliniken prüfen</target>
+        <target>Eigene Krankenhäuser prüfen</target>
       </trans-unit>
       <trans-unit id="OnbStpDe13" resname="onboarding.steps.view_explore_data.action">
         <source>onboarding.steps.view_explore_data.action</source>
@@ -208,6 +208,30 @@
       <trans-unit id="WhatsNewDe15" resname="whats_new.items.settings_overview.action">
         <source>whats_new.items.settings_overview.action</source>
         <target>Einstellungen öffnen</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0401" resname="whats_new.items.submission_rhythm.title">
+        <source>whats_new.items.submission_rhythm.title</source>
+        <target>Festlegen, wie oft Ihr Krankenhaus Daten liefert</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0402" resname="whats_new.items.submission_rhythm.description">
+        <source>whats_new.items.submission_rhythm.description</source>
+        <target>Als verantwortliche Person legen Sie den Lieferrhythmus Ihres Krankenhauses fest: monatlich, quartalsweise oder jährlich. Der Hinweis „Daten aktuell“ der Datenqualität richtet sich danach.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0403" resname="whats_new.items.submission_rhythm.action">
+        <source>whats_new.items.submission_rhythm.action</source>
+        <target>Rhythmus festlegen</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0404" resname="whats_new.items.personal_data.title">
+        <source>whats_new.items.personal_data.title</source>
+        <target>Mehr Transparenz über Ihre Daten</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0405" resname="whats_new.items.personal_data.description">
+        <source>whats_new.items.personal_data.description</source>
+        <target>Sehen Sie in Ihrem Konto, welche Daten die Plattform über Sie speichert, und laden Sie sie herunter.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0406" resname="whats_new.items.personal_data.action">
+        <source>whats_new.items.personal_data.action</source>
+        <target>Datenschutz-Einstellungen öffnen</target>
       </trans-unit>
     </body>
   </file>

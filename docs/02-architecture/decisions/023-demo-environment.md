@@ -267,7 +267,8 @@ does not know the host. Deployer and the demo stay as they are, apart from three
 - `DEMO_MAIL=off` discards mail, because a server has no Mailpit and synchronous mail delivery would
   otherwise fail.
 - `bin/ops/demo-reset.sh`, run nightly by cron, restores a snapshot (database, demo imports and
-  media) and, on its first run after a deploy, rebuilds the data and takes a new snapshot. It keeps
+  media) and, on its first run after a deploy, rebuilds the data and takes a new snapshot. Since
+  v0.4-beta the snapshot is a backup of `app:backup:create` and is restored with `app:backup:restore` (#1449). It keeps
   the disk usage of the account flat.
 - Access protection is HTTP Basic Auth in front of the application, set up on the server; the demo
   accounts and their passwords are known and must not be reachable without it.
@@ -288,8 +289,9 @@ need), and staging in the production account (shared quota and database server).
   the next `asset-map:compile` (as after `make install-dev`).
 - `bin/check-deprecations` (CI lint) also compiles the demo container, so demo configuration
   cannot silently break.
-- Storage monitoring counts the demo files under `var/demo` as Other and the demo uploads under
-  `public/uploads/demo` as Media, without demo-specific contributors (#920).
+- Storage monitoring counts the demo files under `var/demo` as Other and the demo media storage `var/demo/media` as
+  Media, without demo-specific contributors (#920; the old upload directory `public/uploads/demo` is no longer
+  counted as Media since v0.4-beta, #1450).
 - Every new external integration has to decide how it behaves in `demo` (off by default).
 - The demo needs a Messenger worker (`messenger:consume async_priority_low`) for generation runs; without
   one a run stays in the stage `projecting`, and `app:generate:run:show` marks it stale after 30 minutes.

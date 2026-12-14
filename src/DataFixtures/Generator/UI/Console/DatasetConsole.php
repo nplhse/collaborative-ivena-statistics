@@ -40,7 +40,7 @@ final readonly class DatasetConsole
             return Command::FAILURE;
         }
         if ($dryRun) {
-            $io->success(\sprintf('Dry run: nothing was written. %d hospital(s), about %d allocations, seed %d.', \count($plan->withWork()), $plan->plannedAllocations(), $plan->seed));
+            $io->success(\sprintf('Dry run: nothing was written. %d hospital(s), about %d allocations, seed %d. Re-run with --apply to generate.', \count($plan->withWork()), $plan->plannedAllocations(), $plan->seed));
 
             return Command::SUCCESS;
         }
@@ -67,7 +67,7 @@ final readonly class DatasetConsole
         $io->note(\sprintf('Generation run %s (seed %d): projections of %d hospital(s) continue in the Messenger worker. Follow them with: php bin/console app:generate:run:show %s', $result->runId, $plan->seed, \count($result->handedOver), $result->runId));
 
         if ($result->hasFailures()) {
-            $io->error(\sprintf('Some hospitals failed and were rolled back. Generate them again without duplicates: php bin/console app:generate:dataset --retry=%s', $result->runId));
+            $io->error(\sprintf('Some hospitals failed and were rolled back. Generate them again without duplicates: php bin/console app:generate:dataset --retry=%s --apply', $result->runId));
 
             return Command::FAILURE;
         }

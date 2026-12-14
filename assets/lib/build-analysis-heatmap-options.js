@@ -1,6 +1,7 @@
 import { LIGHT_CHART_COLORS } from './chart-colors.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
-import { buildHeatmapSeries } from './build-heatmap-series.js';
+import { buildHeatmapSeries, heatmapColumnIndexFromSeriesIndex } from './build-heatmap-series.js';
+import { escapeTooltipSeriesName, escapeTooltipTitle } from './escaped-chart-labels.js';
 
 const ANALYSIS_CHART_FONT_FAMILY =
     "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -22,10 +23,21 @@ function resolveAnalysisChartFontFamily() {
 const HEATMAP_COLORS = ['#2fb344', '#74b816', '#f59f00', '#f76707', '#d63939'];
 
 /**
+ * One hue from light to dark (Tabler primary) for heatmaps whose colour shows "more or less", not a rating (#1022).
+ * The closure heatmap legend (_heatmap_legend.html.twig) shows the same colours.
+ */
+export const HEATMAP_SINGLE_HUE_COLORS = ['#d2e1f3', '#a6c4e7', '#6f9fd8', '#3d7cc9', '#1a569d'];
+
+/**
  * @param {number[][]} matrix
  * @param {string} [emptyColor] colour of cells without cases, see chart-colors.js
+ * @param {string[]} [palette] five colours from the lowest to the highest quintile
  */
-export function buildHeatmapColorScale(matrix, emptyColor = LIGHT_CHART_COLORS.emptyCell) {
+export function buildHeatmapColorScale(
+    matrix,
+    emptyColor = LIGHT_CHART_COLORS.emptyCell,
+    palette = HEATMAP_COLORS,
+) {
     const values = matrix
         .flat()
         .filter((value) => value > 0)
@@ -40,7 +52,7 @@ export function buildHeatmapColorScale(matrix, emptyColor = LIGHT_CHART_COLORS.e
     const max = values[values.length - 1];
 
     if (min === max) {
-        ranges.push({ from: min, to: max, color: HEATMAP_COLORS[2] });
+        ranges.push({ from: min, to: max, color: palette[2] });
         return { min: 0, max, ranges };
     }
 
@@ -67,13 +79,13 @@ export function buildHeatmapColorScale(matrix, emptyColor = LIGHT_CHART_COLORS.e
     const intervalCount = breaks.length - 1;
     for (let i = 0; i < intervalCount; i += 1) {
         const colorIndex = Math.min(
-            HEATMAP_COLORS.length - 1,
-            Math.floor((i / intervalCount) * HEATMAP_COLORS.length),
+            palette.length - 1,
+            Math.floor((i / intervalCount) * palette.length),
         );
         ranges.push({
             from: breaks[i],
             to: breaks[i + 1],
-            color: HEATMAP_COLORS[colorIndex],
+            color: palette[colorIndex],
         });
     }
 
@@ -89,6 +101,8 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
     const rowLabels = Array.isArray(data.rowLabels) ? data.rowLabels : [];
     const columnLabels = Array.isArray(data.columnLabels) ? data.columnLabels : [];
     const matrix = Array.isArray(data.matrix) ? data.matrix : [];
+    // #1859: hidden cells are null in the matrix and named in a parallel row × column list.
+    const suppressedLabels = Array.isArray(data.suppressedLabels) ? data.suppressedLabels : [];
 
     if (rowLabels.length === 0 || columnLabels.length === 0) {
         return null;
@@ -144,8 +158,19 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
             },
         },
         tooltip: {
+            x: { formatter: escapeTooltipTitle },
             y: {
-                formatter: (value) => {
+                title: { formatter: escapeTooltipSeriesName },
+                formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
+                    const columnIndex = heatmapColumnIndexFromSeriesIndex(
+                        seriesIndex,
+                        columnLabels.length,
+                    );
+                    const suppressed = suppressedLabels[dataPointIndex]?.[columnIndex];
+                    if (suppressed) {
+                        return suppressed;
+                    }
+
                     const numeric = typeof value === 'number' ? value : Number(value);
                     if (!Number.isFinite(numeric)) {
                         return '—';

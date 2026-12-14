@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 
 /* stimulusFetch: 'lazy' */
@@ -81,6 +82,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(element, chart);
         this.instances.push(chart);
     }
 
@@ -128,6 +130,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(element, chart);
         this.instances.push(chart);
     }
 }

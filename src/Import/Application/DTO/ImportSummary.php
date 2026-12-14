@@ -10,6 +10,8 @@ final readonly class ImportSummary
         public int $total,
         public int $ok,
         public int $rejected,
+        /** @var array<string, int> reject category (RowRejectException::reasonCategory()) => rows */
+        public array $rejectReasons = [],
     ) {
     }
 

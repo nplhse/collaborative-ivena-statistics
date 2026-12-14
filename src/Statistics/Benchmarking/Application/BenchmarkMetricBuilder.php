@@ -114,8 +114,9 @@ final readonly class BenchmarkMetricBuilder
 
         usort($buckets, static fn (BenchmarkDistributionBucket $a, BenchmarkDistributionBucket $b): int => $b->ratio <=> $a->ratio);
 
-        $over = \array_slice(array_values(array_filter($buckets, static fn (BenchmarkDistributionBucket $b): bool => $b->ratio >= self::INDICATION_OVER_RATIO)), 0, self::TOP_INDICATION_COUNT);
-        $under = \array_slice(array_values(array_filter($buckets, static fn (BenchmarkDistributionBucket $b): bool => $b->ratio <= self::INDICATION_UNDER_RATIO)), 0, self::TOP_INDICATION_COUNT);
+        // Every bucket here has a comparison share > 0, so a ratio; the null checks keep `null <= x` from counting (#1252).
+        $over = \array_slice(array_values(array_filter($buckets, static fn (BenchmarkDistributionBucket $b): bool => null !== $b->ratio && $b->ratio >= self::INDICATION_OVER_RATIO)), 0, self::TOP_INDICATION_COUNT);
+        $under = \array_slice(array_values(array_filter($buckets, static fn (BenchmarkDistributionBucket $b): bool => null !== $b->ratio && $b->ratio <= self::INDICATION_UNDER_RATIO)), 0, self::TOP_INDICATION_COUNT);
         usort($under, static fn (BenchmarkDistributionBucket $a, BenchmarkDistributionBucket $b): int => $a->ratio <=> $b->ratio);
 
         return new BenchmarkDistribution(BenchmarkMetricKey::IndicationMix, [...$over, ...$under]);
@@ -156,12 +157,24 @@ final readonly class BenchmarkMetricBuilder
             '90_99' => 'stats.benchmark.age_group.90_99',
         ];
 
+        // #1795: cases without an age are left out of numerator and denominator, as in the age filter and the Explorer.
+        $primaryWithAge = 0;
+        $comparisonWithAge = 0;
+        foreach ($this->rowsForDimension($result->distributionRows, 'age_group') as $row) {
+            if (\in_array($row->bucketKey, StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS, true)) {
+                $primaryWithAge += $row->primaryCount;
+                $comparisonWithAge += $row->comparisonCount;
+            }
+        }
+
         return $this->buildOrderedShareDistribution(
             BenchmarkMetricKey::AgeGroups,
             $result,
             'age_group',
             StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS,
             $labelKeys,
+            $primaryWithAge,
+            $comparisonWithAge,
         );
     }
 
@@ -308,6 +321,9 @@ final readonly class BenchmarkMetricBuilder
     }
 
     /**
+     * The buckets follow the order of $labelKeys; keys without a label come after them in the order of the rows. The
+     * aggregation query has no ORDER BY, so without this the order changed between requests (#2230).
+     *
      * @param array<int|string, string> $labelKeys
      */
     private function buildShareDistribution(
@@ -317,11 +333,14 @@ final readonly class BenchmarkMetricBuilder
         array $labelKeys,
     ): BenchmarkDistribution {
         $rows = $this->rowsForDimension($result->distributionRows, $rowDimension);
+        $position = array_flip(array_map(strval(...), array_keys($labelKeys)));
+        // usort() is stable, so keys without a label keep the order of the rows.
+        usort($rows, static fn (BenchmarkDistributionRow $a, BenchmarkDistributionRow $b): int => ($position[$a->bucketKey] ?? \PHP_INT_MAX) <=> ($position[$b->bucketKey] ?? \PHP_INT_MAX));
         $buckets = [];
 
         foreach ($rows as $row) {
-            $primaryShare = $this->share($row->primaryCount, $result->primary->total);
-            $comparisonShare = $this->share($row->comparisonCount, $result->comparison->total);
+            $primaryShare = $this->sideShare($row->primaryCount, $result->primary->total);
+            $comparisonShare = $this->sideShare($row->comparisonCount, $result->comparison->total);
             $buckets[] = new BenchmarkDistributionBucket(
                 $row->bucketKey,
                 $labelKeys[$row->bucketKey] ?? $row->bucketKey,
@@ -329,7 +348,7 @@ final readonly class BenchmarkMetricBuilder
                 $row->comparisonCount,
                 $primaryShare,
                 $comparisonShare,
-                $comparisonShare > 0.0 ? $primaryShare / $comparisonShare : 0.0,
+                $this->shareRatio($primaryShare, $comparisonShare),
             );
         }
 
@@ -346,7 +365,11 @@ final readonly class BenchmarkMetricBuilder
         string $rowDimension,
         array $orderedBucketKeys,
         array $labelKeys,
+        ?int $primaryTotal = null,
+        ?int $comparisonTotal = null,
     ): BenchmarkDistribution {
+        $primaryTotal ??= $result->primary->total;
+        $comparisonTotal ??= $result->comparison->total;
         $rowsByKey = [];
         foreach ($this->rowsForDimension($result->distributionRows, $rowDimension) as $row) {
             $rowsByKey[$row->bucketKey] = $row;
@@ -361,8 +384,8 @@ final readonly class BenchmarkMetricBuilder
             $row = $rowsByKey[$bucketKey] ?? null;
             $primaryCount = $row->primaryCount ?? 0;
             $comparisonCount = $row->comparisonCount ?? 0;
-            $primaryShare = $this->share($primaryCount, $result->primary->total);
-            $comparisonShare = $this->share($comparisonCount, $result->comparison->total);
+            $primaryShare = $this->sideShare($primaryCount, $primaryTotal);
+            $comparisonShare = $this->sideShare($comparisonCount, $comparisonTotal);
             $buckets[] = new BenchmarkDistributionBucket(
                 $bucketKey,
                 $labelKeys[$bucketKey],
@@ -370,7 +393,7 @@ final readonly class BenchmarkMetricBuilder
                 $comparisonCount,
                 $primaryShare,
                 $comparisonShare,
-                $comparisonShare > 0.0 ? $primaryShare / $comparisonShare : 0.0,
+                $this->shareRatio($primaryShare, $comparisonShare),
             );
         }
 
@@ -397,8 +420,8 @@ final readonly class BenchmarkMetricBuilder
             (float) $primary,
             (float) $comparison,
             (float) ($primary - $comparison),
-            $comparison > 0 ? ((float) ($primary - $comparison) / (float) $comparison) * 100.0 : 0.0,
-            $comparison > 0 ? (float) $primary / (float) $comparison : 0.0,
+            $comparison > 0 ? ((float) ($primary - $comparison) / (float) $comparison) * 100.0 : null,
+            $comparison > 0 ? (float) $primary / (float) $comparison : null,
             BenchmarkMetricFormat::Count,
             $primary,
             max(1, $primary),
@@ -414,16 +437,14 @@ final readonly class BenchmarkMetricBuilder
         int $comparisonNumerator,
         int $comparisonTotal,
     ): BenchmarkMetric {
-        $primaryRate = $this->share($primaryNumerator, $primaryTotal);
-        $comparisonRate = $this->share($comparisonNumerator, $comparisonTotal);
+        // #1788: without cases a side has no rate, not 0 %.
+        $primaryRate = $primaryTotal > 0 ? $this->share($primaryNumerator, $primaryTotal) : null;
+        $comparisonRate = $comparisonTotal > 0 ? $this->share($comparisonNumerator, $comparisonTotal) : null;
 
-        return new BenchmarkMetric(
+        return $this->comparedMetric(
             $key,
             $primaryRate,
             $comparisonRate,
-            $primaryRate - $comparisonRate,
-            $comparisonRate > 0.0 ? (($primaryRate - $comparisonRate) / $comparisonRate) * 100.0 : 0.0,
-            $comparisonRate > 0.0 ? $primaryRate / $comparisonRate : 0.0,
             BenchmarkMetricFormat::Percent,
             $primaryNumerator,
             $primaryTotal,
@@ -432,24 +453,65 @@ final readonly class BenchmarkMetricBuilder
         );
     }
 
+    /**
+     * #1788: a missing median or mean (no cases with a value) stays missing instead of becoming 0.
+     */
     private function absoluteMetric(
         BenchmarkMetricKey $key,
         ?float $primary,
         ?float $comparison,
         BenchmarkMetricFormat $format,
     ): BenchmarkMetric {
-        $primaryValue = $primary ?? 0.0;
-        $comparisonValue = $comparison ?? 0.0;
+        return $this->comparedMetric($key, $primary, $comparison, $format);
+    }
+
+    /**
+     * Deltas and ratio need both values; relative delta and ratio also need a comparison value above 0 (#1252).
+     */
+    private function comparedMetric(
+        BenchmarkMetricKey $key,
+        ?float $primary,
+        ?float $comparison,
+        BenchmarkMetricFormat $format,
+        int $primaryNumerator = 0,
+        int $primaryDenominator = 0,
+        int $comparisonNumerator = 0,
+        int $comparisonDenominator = 0,
+    ): BenchmarkMetric {
+        $bothValues = null !== $primary && null !== $comparison;
+        $comparable = $bothValues && $comparison > 0.0;
 
         return new BenchmarkMetric(
             $key,
-            $primaryValue,
-            $comparisonValue,
-            $primaryValue - $comparisonValue,
-            $comparisonValue > 0.0 ? (($primaryValue - $comparisonValue) / $comparisonValue) * 100.0 : 0.0,
-            $comparisonValue > 0.0 ? $primaryValue / $comparisonValue : 0.0,
+            $primary,
+            $comparison,
+            $bothValues ? $primary - $comparison : null,
+            $comparable ? (($primary - $comparison) / $comparison) * 100.0 : null,
+            $comparable ? $primary / $comparison : null,
             $format,
+            $primaryNumerator,
+            $primaryDenominator,
+            $comparisonNumerator,
+            $comparisonDenominator,
         );
+    }
+
+    /**
+     * Share of a distribution bucket on one side; null when the side has no cases (#1788).
+     */
+    private function sideShare(int $numerator, int $total): ?float
+    {
+        return $total > 0 ? $this->share($numerator, $total) : null;
+    }
+
+    /**
+     * Ratio of two shares; null when one side has no share or the comparison share is 0 (#1252, #1788).
+     */
+    private function shareRatio(?float $primaryShare, ?float $comparisonShare): ?float
+    {
+        return null !== $primaryShare && null !== $comparisonShare && $comparisonShare > 0.0
+            ? $primaryShare / $comparisonShare
+            : null;
     }
 
     private function share(int $numerator, int $total): float
@@ -472,8 +534,8 @@ final readonly class BenchmarkMetricBuilder
     ): BenchmarkDistribution {
         $buckets = [];
         foreach ($items as [$key, $labelKey, $primaryNumerator, $comparisonNumerator]) {
-            $primaryShare = $this->share($primaryNumerator, $primary->total);
-            $comparisonShare = $this->share($comparisonNumerator, $comparison->total);
+            $primaryShare = $this->sideShare($primaryNumerator, $primary->total);
+            $comparisonShare = $this->sideShare($comparisonNumerator, $comparison->total);
             $buckets[] = new BenchmarkDistributionBucket(
                 $key,
                 $labelKey,
@@ -481,7 +543,7 @@ final readonly class BenchmarkMetricBuilder
                 $comparisonNumerator,
                 $primaryShare,
                 $comparisonShare,
-                $comparisonShare > 0.0 ? $primaryShare / $comparisonShare : 0.0,
+                $this->shareRatio($primaryShare, $comparisonShare),
             );
         }
 

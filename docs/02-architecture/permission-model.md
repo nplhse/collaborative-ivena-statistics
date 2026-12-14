@@ -20,7 +20,7 @@ Defined in `src/User/Domain/Security/UserRole.php`:
 | `ROLE_ENCOUNTER_BETA` | Participation in the encounter data pilot: the encounter tools under `/tools` (review, validation, data preparation), the encounter analysis and the encounter grant pages. Inherited by `ROLE_ADMIN`. The role itself grants no case access. Assign it on the user in EasyAdmin. |
 | `ROLE_ENCOUNTER_CATALOG_REVIEWER` | Review of the matcher's plausibility table (#1153, [ADR 033](decisions/033-learning-plausibility-table.md)) as the tool `/tools/encounter-plausibility` ([ADR 031](decisions/031-tools-section-and-tool-registry.md)): edit the curated problem areas, review snapshots, activate and retire them, run the learning job and read its reports (#1155). Needs `ROLE_ENCOUNTER_BETA` as well; grants no case access. Inherited by `ROLE_ADMIN`. Maintenance of the MTS catalog itself stays with `ROLE_ADMIN` ([ADR 032](decisions/032-mts-catalog-as-maintained-data.md)). |
 
-`ROLE_ADMIN` inherits `ROLE_PARTICIPANT`, `ROLE_REVIEW_INDICATIONS`, `ROLE_ENCOUNTER_BETA` and `ROLE_ENCOUNTER_CATALOG_REVIEWER`. The former opt-in role `ROLE_CLOSURE_BETA` was removed when Closure Analytics and closure imports left the beta (#1350); a migration took it off all users.
+`ROLE_ADMIN` inherits `ROLE_PARTICIPANT`, `ROLE_REVIEW_INDICATIONS`, `ROLE_ENCOUNTER_BETA` and `ROLE_ENCOUNTER_CATALOG_REVIEWER`. Role checks use these effective roles, not only the stored ones: the Explore user directory's role badges (`UserPublicRoleResolver`) and role filter (`ListExploreUsersQuery`, exact role names) count an administrator without a stored `ROLE_PARTICIPANT` as a participant (#1812, #1821). The former opt-in role `ROLE_CLOSURE_BETA` was removed when Closure Analytics and closure imports left the beta (#1350); a migration took it off all users.
 
 ## Hospital permissions (bitmask)
 
@@ -43,6 +43,13 @@ Grants are stored in `HospitalAccessGrant` as an integer mask and validated via 
 - **Admins** have all permissions on all hospitals.
 - **Owners** have all permissions on their hospitals.
 - **Granted users** have permissions according to their grant mask.
+
+`resolveHospitalIdsWithPermission()` remembers its result per user, administrator flag and permission for the rest
+of the request (#1194); one Explorer Live action asked about 45 times. The memo never outlives the request:
+`kernel.reset` clears it between requests in a worker and between Messenger messages, and
+`HospitalAccessChangeListener` (Doctrine `onFlush`/`postFlush`) clears it when a flush inserts, changes or deletes a
+`HospitalAccessGrant` or a `Hospital`. A write past Doctrine (plain SQL) is seen from the next request on. The rules
+of who sees which hospital do not change.
 
 Exception: My Hospitals (`/hospitals`) lists only hospitals an administrator owns or was granted, not all of them. See [my-hospitals.md](../04-features/allocation/my-hospitals.md).
 

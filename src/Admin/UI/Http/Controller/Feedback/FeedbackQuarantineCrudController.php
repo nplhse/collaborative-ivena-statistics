@@ -83,7 +83,7 @@ final class FeedbackQuarantineCrudController extends AbstractCrudController
                 'admin',
             ))
             ->setSearchFields(['message', 'guestEmail'])
-            ->setDefaultSort(['createdAt' => 'DESC']);
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

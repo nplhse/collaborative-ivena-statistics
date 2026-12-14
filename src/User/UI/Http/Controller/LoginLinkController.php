@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\User\UI\Http\Controller;
 
 use App\Shared\Application\Locale\LocaleResolver;
+use App\Shared\Application\Privacy\KeyedHash;
 use App\Shared\Infrastructure\Consent\CookieConsentService;
 use App\Shared\Infrastructure\Mail\TransactionalMailer;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Validator\UserUsernameConstraints;
 use App\User\Infrastructure\Repository\UserRepository;
@@ -49,6 +52,8 @@ final class LoginLinkController extends AbstractController
         private readonly PropertyAccessorInterface $propertyAccessor,
         #[Autowire(param: 'kernel.secret')]
         private readonly string $secret,
+        private readonly KeyedHash $keyedHash,
+        private readonly ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -83,12 +88,13 @@ final class LoginLinkController extends AbstractController
             return $this->redirectToRoute('app_login_link_request');
         }
 
-        $ipAccepted = $ipLimiter->create(sha1($request->getClientIp() ?? 'unknown'))->consume()->isAccepted();
-        $identifierAccepted = $identifierLimiter->create(sha1(mb_strtolower($identifier)))->consume()->isAccepted();
+        $ipAccepted = $ipLimiter->create($this->keyedHash->ofIp($request->getClientIp()))->consume()->isAccepted();
+        $identifierAccepted = $identifierLimiter->create($this->keyedHash->of('identifier', mb_strtolower($identifier)))->consume()->isAccepted();
         if (!$ipAccepted || !$identifierAccepted) {
+            $this->metrics?->count(MetricCatalog::SECURITY_RATE_LIMITED, ['limiter' => $ipAccepted ? 'login_link_request_identifier' : 'login_link_request']);
             $this->logger->warning('security.login_link.rate_limited', [
-                'identifier_hash' => hash('sha256', mb_strtolower($identifier)),
-                'ip' => $request->getClientIp(),
+                'identifier_hash' => $this->keyedHash->of('identifier', mb_strtolower($identifier)),
+                'client_ip_hash' => $this->keyedHash->ofIp($request->getClientIp()),
             ]);
 
             return $this->redirectToRoute('app_login_link_sent');

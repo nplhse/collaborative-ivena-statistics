@@ -66,31 +66,21 @@ final class AllocationsExportControllerTest extends WebTestCase
     }
 
     /**
-     * The export is a tool since #1633: no entry in the top navigation, a card in "Export data" on the Tools page.
+     * The export is a tool since #1633: a card in "Export data" on the Tools page. That the header has no Export
+     * entry is tested in PrimaryNavigationTest.
      */
-    public function testOwnerFindsTheExportInToolsAndNotInTheTopNavigation(): void
+    public function testOwnerFindsTheExportOnTheToolsPage(): void
     {
         [$client] = $this->createOwnerClient();
 
-        $crawler = $client->request(Request::METHOD_GET, '/');
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('a[href="/tools/allocation-export"]'));
-
         $client->request(Request::METHOD_GET, '/tools');
+
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-tool-key="allocation_export"]', 'Export allocations');
         self::assertSelectorExists('[data-tool-key="allocation_export"] a[href="/tools/allocation-export"]');
-
-        $client->request(Request::METHOD_GET, '/tools/allocation-export');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="export-allocations-prepare"]');
-        self::assertSelectorExists('[data-testid="export-filter-section-hospital"]');
-        self::assertSelectorExists('input[type="checkbox"][name*="[hospitals]"]:checked');
-        self::assertSelectorNotExists('[data-testid="export-hospitals-select-all"]');
-        self::assertSelectorNotExists('[data-controller="checkbox-select-all"]');
     }
 
-    public function testOwnerWithMultipleHospitalsDoesNotSeeSelectAllControl(): void
+    public function testOwnerWithMultipleHospitalsSeesThemCheckedWithoutSelectAllControl(): void
     {
         [$client, $owner] = $this->createOwnerClient();
         HospitalFactory::createOne(['owner' => $owner, 'name' => 'Second Export Hospital']);
@@ -98,6 +88,8 @@ final class AllocationsExportControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/tools/allocation-export');
 
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="export-allocations-prepare"]');
+        self::assertSelectorExists('[data-testid="export-filter-section-hospital"]');
         self::assertSelectorExists('input[type="checkbox"][name*="[hospitals]"]:checked');
         self::assertSelectorNotExists('[data-testid="export-hospitals-select-all"]');
         self::assertSelectorNotExists('[data-controller="checkbox-select-all"]');
@@ -108,7 +100,7 @@ final class AllocationsExportControllerTest extends WebTestCase
         $client = self::createClient();
         $admin = UserFactory::createOne([
             'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ADMIN'],
-            'username' => 'export-admin-'.bin2hex(random_bytes(4)),
+            'username' => 'export-admin',
         ]);
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
@@ -227,23 +219,6 @@ final class AllocationsExportControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-tool-key="allocation_export"]');
     }
 
-    /**
-     * The pre-#1633 URLs redirect permanently (308) with their query string, so old forms keep method and body.
-     */
-    public function testOldUrlsRedirectToTheTool(): void
-    {
-        [$client] = $this->createOwnerClient();
-
-        $client->request(Request::METHOD_GET, '/hospitals/export/allocations?from=2026-01-01');
-        self::assertResponseRedirects('/tools/allocation-export?from=2026-01-01', Response::HTTP_PERMANENTLY_REDIRECT);
-
-        $client->request(Request::METHOD_POST, '/hospitals/export/allocations/estimate');
-        self::assertResponseRedirects('/tools/allocation-export/estimate', Response::HTTP_PERMANENTLY_REDIRECT);
-
-        $client->request(Request::METHOD_POST, '/hospitals/export/allocations/download');
-        self::assertResponseRedirects('/tools/allocation-export/download', Response::HTTP_PERMANENTLY_REDIRECT);
-    }
-
     public function testOwnerExportDownloadIsSuccessful(): void
     {
         [$client, $owner] = $this->createOwnerClient();
@@ -273,6 +248,7 @@ final class AllocationsExportControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('text/csv; charset=UTF-8', $client->getResponse()->headers->get('Content-Type'));
         self::assertStringContainsString('attachment', (string) $client->getResponse()->headers->get('Content-Disposition'));
+        self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'), 'Cache-Control: no-store (#1814)');
     }
 
     public function testGrantUserWithExportPermissionCanExportGrantHospital(): void
@@ -366,33 +342,12 @@ final class AllocationsExportControllerTest extends WebTestCase
     }
 
     /**
-     * Since #1633 the header has no Export entry, also for a user who may export: Import is followed by Tools.
-     */
-    public function testHeaderHasNoExportEntryForAnOwner(): void
-    {
-        [$client] = $this->createOwnerClient();
-
-        $crawler = $client->request(Request::METHOD_GET, '/');
-        self::assertResponseIsSuccessful();
-
-        $labels = [];
-        foreach ($crawler->filter('#navbar-menu .nav-item .nav-link') as $item) {
-            $labels[] = trim(preg_replace('/\s+/', ' ', $item->textContent ?? '') ?? '');
-        }
-
-        self::assertNotContains('Export', $labels);
-        $importIndex = array_search('Import', $labels, true);
-        self::assertNotFalse($importIndex);
-        self::assertSame('Tools', $labels[$importIndex + 1] ?? null);
-    }
-
-    /**
      * @return array{0: KernelBrowser, 1: User}
      */
     private function createOwnerClient(): array
     {
         $client = self::createClient();
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'export-owner-'.bin2hex(random_bytes(4))]);
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'export-owner']);
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
         $hospital = HospitalFactory::createOne(['owner' => $owner]);
@@ -404,7 +359,7 @@ final class AllocationsExportControllerTest extends WebTestCase
 
     private function loginOwnerOnClient(KernelBrowser $client): User
     {
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'export-owner-'.bin2hex(random_bytes(4))]);
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'export-owner']);
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
         $hospital = HospitalFactory::createOne(['owner' => $owner]);

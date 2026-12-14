@@ -6,62 +6,34 @@ imports:
     - { resource: services/foundry.yaml }
     - { resource: services/foundry_test.yaml }
     - { resource: services/encounter_probe_test.yaml }
-    - { resource: services/encounter_poc_test.yaml }
+    - { resource: services/import_refusing_remover_test.yaml }
+    - { resource: services/data_table_test.yaml }
     - { resource: services/dev/doctrine_fixtures.yaml }
 
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Settings that an installation can override with an environment variable, and their defaults: app.yaml (#551).
     app.imports_max_size: '15M'
     app.imports_base_dir: '%kernel.project_dir%/var/imports'
     app.media_max_size: '10M'
-    # Media storage (ADR 039); the old upload directory is read until the move of every file (removed in v0.4).
+    # Media storage (ADR 039).
     app.media_storage_dir: '%kernel.project_dir%/var/media'
     # Archives of data extract exports (ADR 045), kept for the download period, served only through the controller.
     app.research.exports_dir: '%kernel.project_dir%/var/research/exports'
-    app.media_legacy_dir: '%kernel.project_dir%/public/uploads/media'
     # Maintenance mode (#1680, ADR 046): on while this file exists; var/maintenance is shared between releases.
     app.maintenance_flag_file: '%kernel.project_dir%/var/maintenance/enabled'
     # Integrity check (ADR 039): bytes hashed per daily run, and the age before an orphaned file is deleted.
     app.media_check_hash_budget_bytes: 268435456
     app.media_check_grace_hours: 24
+    # bcrypt cost of 2FA backup codes (#1357); null is PHP's default. The test environment lowers it (#1348).
+    app.two_factor.backup_code_hash_cost: null
     app.page_content_width_estimate: 800
     app.rejects_base_dir: '%kernel.project_dir%/var/imports/rejects'
-    env(APP_URL): ''
-    env(MAILER_FROM): 'no-reply@localhost'
-    env(MAILER_REPLY_TO): ''
-    app.mailer_from: '%env(MAILER_FROM)%'
-    app.mailer_reply_to: '%env(MAILER_REPLY_TO)%'
-    env(SENTRY_DSN): ''
-    env(SENTRY_CSP_REPORT_URI): ''
-    env(SENTRY_TRACES_SAMPLE_RATE): '0'
-    env(SENTRY_ENABLE_LOGS): 'true'
-    env(APP_ADMIN_STORAGE_LIMIT_BYTES): '0'
-    app.admin.storage_limit_bytes: '%env(int:APP_ADMIN_STORAGE_LIMIT_BYTES)%'
-    # Storage monitoring (ADR 017). The budget falls back to APP_ADMIN_STORAGE_LIMIT_BYTES while deployments move over.
-    app.storage.budget_bytes: '%env(int:default:app.admin.storage_limit_bytes:STORAGE_BUDGET_BYTES)%'
-    env(STORAGE_CAPACITY_SOURCE): 'budget'
-    app.storage.capacity_source: '%env(STORAGE_CAPACITY_SOURCE)%'
-    # Backups (ADR 038). BACKUP_DIR is the default target of app:backup:create; on a Deployer host keep it outside
-    # the deploy path. BACKUP_PG_TOOLS: local (pg_dump on PATH) or docker (Docker Compose service "database").
-    app.backup.default_directory: '%kernel.project_dir%/var/backups'
-    app.backup.directory: '%env(default:app.backup.default_directory:BACKUP_DIR)%'
-    env(BACKUP_PG_TOOLS): 'local'
-    app.backup.pg_tools: '%env(BACKUP_PG_TOOLS)%'
     app.backup.reference_dir: '%kernel.project_dir%/var/reference'
-    env(ANALYTICS_RAW_RETENTION_DAYS): '30'
-    analytics.raw_retention_days: '%env(int:ANALYTICS_RAW_RETENTION_DAYS)%'
-    env(OPENROUTESERVICE_API_KEY): ''
     app.hospital_isochrones_dir: '%kernel.project_dir%/var/geo/hospital-isochrones'
     # Prepared locations for offline use (#791); name real places, never committed.
     app.prepared_locations_dir: '%kernel.project_dir%/var/geo/prepared-locations'
-    # Map background tiles. Empty URL: maps render without a basemap (manual switch).
-    env(MAP_TILE_URL): 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-    env(MAP_TILE_ATTRIBUTION): '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    env(MAP_TILE_MAX_ZOOM): '18'
-    app.map_tiles.url: '%env(trim:MAP_TILE_URL)%'
-    app.map_tiles.attribution: '%env(MAP_TILE_ATTRIBUTION)%'
-    app.map_tiles.max_zoom: '%env(int:MAP_TILE_MAX_ZOOM)%'
     # True only in the demo environment (ADR 023): shows the demo banner.
     app.demo_mode: false
     # Prefix for the cookies the application sets itself (consent, locale, analytics, remember-me).
@@ -118,12 +90,24 @@ services:
         arguments: ['@app.lock.store']
 
     App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface: '@App\Statistics\ClosureAnalytics\Infrastructure\Projection\ClosureVolumeProjectionRebuild'
-    App\Statistics\Application\Contract\ClosureVolumeSnapshotInterface: '@App\Statistics\ClosureAnalytics\Infrastructure\Diagnostics\ClosureVolumeSnapshotStore'
     App\Statistics\Application\Contract\ClosureVolumeDiagnosticsInterface: '@App\Statistics\ClosureAnalytics\Infrastructure\Diagnostics\ClosureVolumeDiagnostics'
     App\Import\Application\Contracts\ImportSourceRangeReaderInterface: '@App\Import\Infrastructure\Query\DoctrineImportSourceRangeReader'
     App\Import\Application\Contracts\ImportCoverageReaderInterface: '@App\Import\Infrastructure\Query\DoctrineImportCoverageReader'
+    App\Import\Application\Contracts\ImportCycleReaderInterface: '@App\Import\Infrastructure\Query\ImportCycleQuery'
 
     Symfony\Component\Lock\LockFactory: '@app.lock.factory'
+
+    # Checkpoint of the stateful schedule (#1833), kept in the database so that it survives `cache:clear` and deploys
+    # (each release has its own var/cache). A plain service on purpose, not a framework cache pool: pools are emptied
+    # by `cache.global_clearer` and `cache:pool:clear --all`, and their namespace contains the release path. DoctrineBundle
+    # adds the table of every DoctrineDbalAdapter service to the schema, so the migration and the mapping stay in sync.
+    app.scheduler.state_cache:
+        class: Symfony\Component\Cache\Adapter\DoctrineDbalAdapter
+        arguments:
+            - '@doctrine.dbal.default_connection'
+            - 'scheduler'
+            - 0
+            - { db_table: 'scheduler_state' }
 
     App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig:
         arguments:
@@ -165,6 +149,9 @@ services:
         arguments:
             - !php/const Monolog\Logger::INFO
 
+    sentry.callback.before_send_metric:
+        class: App\Shared\Infrastructure\Monitoring\Sentry\SentryBeforeSendMetricCallback
+
     sentry.callback.traces_sampler:
         class: App\Shared\Infrastructure\Monitoring\Sentry\SentryTracesSampler
         arguments:
@@ -175,7 +162,7 @@ services:
         arguments:
             - !php/const Monolog\Logger::WARNING
 
-# Demo environment (ADR 023): own storage under var/demo and public/uploads/demo.
+# Demo environment (ADR 023): own storage under var/demo.
 when@demo:
     parameters:
         app.demo_mode: true
@@ -184,7 +171,6 @@ when@demo:
         app.rejects_base_dir: '%kernel.project_dir%/var/demo/imports/rejects'
         app.media_storage_dir: '%kernel.project_dir%/var/demo/media'
         app.research.exports_dir: '%kernel.project_dir%/var/demo/research/exports'
-        app.media_legacy_dir: '%kernel.project_dir%/public/uploads/demo/media'
         app.hospital_isochrones_dir: '%kernel.project_dir%/var/demo/geo/hospital-isochrones'
         app.prepared_locations_dir: '%kernel.project_dir%/var/demo/geo/prepared-locations'
         app.maintenance_flag_file: '%kernel.project_dir%/var/demo/maintenance/enabled'
@@ -194,11 +180,28 @@ when@test:
         # Test files stay out of the development storage. One storage per ParaTest worker, like its test database:
         # integrity check tests empty the storage root, which must not remove files another worker is writing.
         app.media_storage_dir: '%kernel.cache_dir%/media%env(default::TEST_TOKEN)%'
-        app.media_legacy_dir: '%kernel.cache_dir%/legacy-media%env(default::TEST_TOKEN)%'
         app.research.exports_dir: '%kernel.cache_dir%/research-exports%env(default::TEST_TOKEN)%'
         app.maintenance_flag_file: '%kernel.cache_dir%/maintenance%env(default::TEST_TOKEN)%/enabled'
+        # Import files too (#2228): tests must not remove pending uploads of the development environment, and ParaTest
+        # workers reuse user ids, so they must not share pending/<user id>/.
+        app.imports_base_dir: '%kernel.cache_dir%/imports%env(default::TEST_TOKEN)%'
+        app.rejects_base_dir: '%kernel.cache_dir%/imports%env(default::TEST_TOKEN)%/rejects'
+        # Backups, the reference catalog and the geodata as well (#1889): no test writes there today, but only by care,
+        # and the backup sources point at these directories. BACKUP_DIR of a development .env.local does not apply.
+        app.backup.directory: '%kernel.cache_dir%/backups%env(default::TEST_TOKEN)%'
+        app.backup.reference_dir: '%kernel.cache_dir%/reference%env(default::TEST_TOKEN)%'
+        app.hospital_isochrones_dir: '%kernel.cache_dir%/geo%env(default::TEST_TOKEN)%/hospital-isochrones'
+        app.prepared_locations_dir: '%kernel.cache_dir%/geo%env(default::TEST_TOKEN)%/prepared-locations'
+        # The lowest bcrypt cost: secure hashes are not needed in tests and cost about 0.25 s each (#1348).
+        app.two_factor.backup_code_hash_cost: 4
 
     services:
+        # Durations follow the clock (#1755, ADR 021 "Durations"), so mockTime() and sleep() decide them; production
+        # measures with hrtime() (HrtimeDurationClock). Here, after src/ is loaded, so it replaces the #[AsAlias].
+        App\Tests\Support\DateTime\ClockDurationClock:
+            autowire: true
+        App\Shared\Application\DateTime\DurationClockInterface: '@App\Tests\Support\DateTime\ClockDurationClock'
+
         # One lock directory per ParaTest worker, like its test database (dbname_suffix with TEST_TOKEN):
         # a rebuild in another worker must not hold the lock a test asserts on.
         app.lock.store:

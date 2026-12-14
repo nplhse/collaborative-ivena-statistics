@@ -48,22 +48,17 @@ final class ReprocessImportControllerTest extends WebTestCase
     {
         $client = self::createClient();
         [$owner, $importId] = $this->createImport();
-
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#import-reprocess-modal', 'will be processed again from the stored source file');
 
         $client->submit($crawler->filter('#import-reprocess-modal form')->form());
-        self::assertResponseRedirects('/import/'.$importId.'/processing');
 
+        self::assertResponseRedirects('/import/'.$importId.'/processing');
+        // The dispatcher used to clear the token, which logged the user out after this request; the processing page
+        // needs the signed-in user.
         $client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'The import has been queued for reprocessing.');
-
-        // The dispatcher used to clear the token, which logged the user out after this request.
-        $client->request(Request::METHOD_GET, '/import/'.$importId);
-        self::assertResponseIsSuccessful();
 
         $runs = self::getContainer()->get(ImportRunRepository::class)->findByImportId($importId);
         self::assertCount(1, $runs);
@@ -79,6 +74,9 @@ final class ReprocessImportControllerTest extends WebTestCase
         self::assertEquals($runs[0]->getId(), $import->getCurrentRunId());
     }
 
+    /**
+     * One check that the route asks the voter; the other denied cases are covered by `ImportVoterTest` (REPROCESS).
+     */
     public function testForeignParticipantCannotReprocessImport(): void
     {
         $client = self::createClient();
@@ -125,11 +123,11 @@ final class ReprocessImportControllerTest extends WebTestCase
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
         $form = $crawler->filter('#import-reprocess-modal form')->form();
-
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->getConnection()->executeStatement('UPDATE import SET status = ? WHERE id = ?', [ImportStatus::RUNNING->value, $importId]);
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()
+            ->executeStatement('UPDATE import SET status = ? WHERE id = ?', [ImportStatus::RUNNING->value, $importId]);
 
         $client->submit($form);
+
         self::assertResponseRedirects('/import/'.$importId);
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'This import is currently running and cannot be reprocessed.');
@@ -156,6 +154,7 @@ final class ReprocessImportControllerTest extends WebTestCase
 
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
+
         $client->submit($crawler->filter('#import-reprocess-modal form')->form());
 
         self::assertResponseRedirects('/import/'.$importId);
@@ -165,6 +164,10 @@ final class ReprocessImportControllerTest extends WebTestCase
         self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId($importId));
     }
 
+    /**
+     * The page asks the voter; why reprocessing is denied (lost permission, missing source file) is covered by
+     * `ImportVoterTest`.
+     */
     public function testButtonIsHiddenWhenTheCreatorLostTheImportPermission(): void
     {
         $client = self::createClient();
@@ -179,21 +182,6 @@ final class ReprocessImportControllerTest extends WebTestCase
         self::assertSelectorExists('#import-delete-modal');
         self::assertSelectorNotExists('#import-reprocess-modal');
         self::assertSelectorTextNotContains('body', 'Reprocess import');
-
-        $client->request(Request::METHOD_POST, '/import/'.$importId.'/reprocess', ['_token' => 'unused-token']);
-        self::assertResponseStatusCodeSame(403);
-    }
-
-    public function testButtonIsHiddenWhenTheSourceFileIsGone(): void
-    {
-        $client = self::createClient();
-        [$owner, $importId] = $this->createImport(filePath: '/tmp/gone.csv');
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/import/'.$importId);
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('#import-reprocess-modal');
     }
 
     /**

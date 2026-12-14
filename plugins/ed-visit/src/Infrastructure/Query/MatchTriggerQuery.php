@@ -74,6 +74,25 @@ final readonly class MatchTriggerQuery
         return ['hospitalId' => (int) $hospitalId, 'days' => $days, 'visitDays' => $visitDays];
     }
 
+    /**
+     * Arrival days of the given allocations.
+     *
+     * @param non-empty-list<int> $allocationIds
+     *
+     * @return list<string>
+     */
+    public function arrivalDaysOf(array $allocationIds): array
+    {
+        /** @var list<string> $days */
+        $days = $this->connection->fetchFirstColumn(
+            "SELECT DISTINCT to_char(arrival_at, 'YYYY-MM-DD') AS day FROM allocation WHERE id = ANY(CAST(:ids AS INT[])) ORDER BY day",
+            ['ids' => '{'.implode(',', $allocationIds).'}'],
+            ['ids' => Types::STRING],
+        );
+
+        return $days;
+    }
+
     private function hasEncounterData(int $hospitalId): bool
     {
         return false !== $this->connection->fetchOne(

@@ -28,4 +28,11 @@ interface ReportTypeInterface
      * @param array<string, scalar|null> $options
      */
     public function build(StatisticsContext $context, string $locale, array $options = []): ReportBuildResult;
+
+    /**
+     * Whether the comparison rule withholds the result {@see build()} would show for this context (#1857).
+     *
+     * @param array<string, scalar|null> $options
+     */
+    public function isComparisonWithheld(StatisticsContext $context, array $options = []): bool;
 }

@@ -61,8 +61,9 @@ final readonly class OverviewExecutiveKpiFactory
         ?OverviewComparisonPeriod $comparison,
     ): BenchmarkMetric {
         $totalMetric = $this->metricBuilder->metricByKey($report->kpiMetrics, BenchmarkMetricKey::Total);
-        $primaryTotal = $totalMetric instanceof BenchmarkMetric ? $totalMetric->primaryValue : 0.0;
-        $comparisonTotal = $totalMetric instanceof BenchmarkMetric ? $totalMetric->comparisonValue : 0.0;
+        // A case count is always a value: 0 cases are 0 cases per day.
+        $primaryTotal = $totalMetric->primaryValue ?? 0.0;
+        $comparisonTotal = $totalMetric->comparisonValue ?? 0.0;
 
         // A running period counts only the days so far, on both sides (#1071).
         $primaryDays = $comparison instanceof OverviewComparisonPeriod
@@ -80,13 +81,30 @@ final readonly class OverviewExecutiveKpiFactory
             : 0.0;
         $absoluteDelta = round($primaryValue - $comparisonValue, 1);
 
+        // #1858: cases per day reveal the total, so a hidden total hides them as well.
+        $primaryLabel = $totalMetric?->primarySuppressionLabel;
+        $comparisonLabel = $totalMetric?->comparisonSuppressionLabel;
+        if (null !== $primaryLabel || null !== $comparisonLabel) {
+            return new BenchmarkMetric(
+                BenchmarkMetricKey::CasesPerDay,
+                null === $primaryLabel ? $primaryValue : 0.0,
+                null === $comparisonLabel ? $comparisonValue : 0.0,
+                0.0,
+                null,
+                null,
+                BenchmarkMetricFormat::Decimal,
+                primarySuppressionLabel: $primaryLabel,
+                comparisonSuppressionLabel: $comparisonLabel,
+            );
+        }
+
         return new BenchmarkMetric(
             BenchmarkMetricKey::CasesPerDay,
             $primaryValue,
             $comparisonValue,
             $absoluteDelta,
-            $comparisonValue > 0.0 ? ($absoluteDelta / $comparisonValue) * 100.0 : 0.0,
-            $comparisonValue > 0.0 ? $primaryValue / $comparisonValue : 0.0,
+            $comparisonValue > 0.0 ? ($absoluteDelta / $comparisonValue) * 100.0 : null,
+            $comparisonValue > 0.0 ? $primaryValue / $comparisonValue : null,
             BenchmarkMetricFormat::Decimal,
         );
     }

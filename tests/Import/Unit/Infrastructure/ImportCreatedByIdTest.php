@@ -13,11 +13,11 @@ final class ImportCreatedByIdTest extends TestCase
 {
     public function testCaptureFromStoresCreatedById(): void
     {
-        $createdBy = $this->createStub(User::class);
-        $createdBy->method('getId')->willReturn(7);
+        $createdBy = new User();
+        new \ReflectionProperty(User::class, 'id')->setValue($createdBy, 7);
         $import = new Import()->setCreatedBy($createdBy);
-
         $holder = new ImportCreatedById();
+
         $holder->captureFrom($import);
 
         self::assertSame(7, $holder->userId());
@@ -25,12 +25,15 @@ final class ImportCreatedByIdTest extends TestCase
 
     public function testUserIdIsNullBeforeCapture(): void
     {
-        self::assertNull(new ImportCreatedById()->userId());
+        $userId = new ImportCreatedById()->userId();
+
+        self::assertNull($userId);
     }
 
     public function testUserIdIsNullWhenImportHasNoCreator(): void
     {
         $holder = new ImportCreatedById();
+
         $holder->captureFrom(new Import());
 
         self::assertNull($holder->userId());

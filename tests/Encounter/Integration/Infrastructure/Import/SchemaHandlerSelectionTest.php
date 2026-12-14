@@ -26,7 +26,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * First proof of the schema seam (ADR 037, #1274): a schema registered through the container like a
+ * EncounterSchemaHandlerRegistry picks the schema's handler in the shared encounter import. First proof of the schema seam (ADR 037, #1274): a schema registered through the container like a
  * bundle's (`probe`, config/services/encounter_probe_test.yaml) is processed by its own handler in the
  * shared encounter import workflow, `ed_visit` keeps its handler, and a schema without handler is refused.
  */
@@ -101,16 +101,9 @@ final class SchemaHandlerSelectionTest extends KernelTestCase
 
     public function testAttachingSchemaCountsAssignmentsAndKeepsUnassignedRecords(): void
     {
-        // Visit x has case 4 and visits y and z share case 5; probe rows of cases 4, 5 and 1.
-        $edImportId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()
-            ->visit('x', '2026-10-01T08:15', '4')
-            ->visit('y', '2026-10-01T09:15', '5')
-            ->visit('z', '2026-10-01T10:15', '5')
-            ->build(), 'ed visits');
-        $importId = $this->uploadProbe($this->probeFile()
-            ->row(['record_fingerprint' => $this->fingerprint('c'), 'case_key' => EncounterFileBuilder::caseKey('4'), 'recorded_at' => '2026-10-01T12:00'])
-            ->row(['record_fingerprint' => $this->fingerprint('d'), 'case_key' => EncounterFileBuilder::caseKey('5'), 'recorded_at' => '2026-10-01T12:00'])
-            ->row(['record_fingerprint' => $this->fingerprint('a'), 'case_key' => EncounterFileBuilder::caseKey('1'), 'recorded_at' => '2026-10-01T12:00']));
+        $edImportId = $this->uploadVisitsXYZ();
+
+        $importId = $this->uploadProbeRowsOfCases415();
 
         $counts = $this->encounterImportOf($importId);
         self::assertSame(['assigned' => 1, 'unassigned' => 1, 'conflicts' => 1], ['assigned' => $counts->getAssigned(), 'unassigned' => $counts->getUnassigned(), 'conflicts' => $counts->getConflicts()]);
@@ -122,9 +115,16 @@ final class SchemaHandlerSelectionTest extends KernelTestCase
         // ed_visit does not assign: its counts stay empty.
         $edCounts = $this->encounterImportOf($edImportId);
         self::assertSame([null, null, null], [$edCounts->getAssigned(), $edCounts->getUnassigned(), $edCounts->getConflicts()]);
+    }
 
-        // Reprocessing removes the pending records with the import's other records and keeps them again.
+    public function testReprocessingAnAttachingSchemaKeepsItsPendingRecordsAgain(): void
+    {
+        $this->uploadVisitsXYZ();
+        $importId = $this->uploadProbeRowsOfCases415();
+
+        // Reprocessing removes the pending records with the import's other records.
         $this->runEncounterImport($importId, ImportRunTrigger::Reprocess, (int) $this->uploader->getId());
+
         self::assertSame(2, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_pending_assignment WHERE import_id = ?', [$importId]));
     }
 
@@ -155,11 +155,35 @@ final class SchemaHandlerSelectionTest extends KernelTestCase
             ->manifest('schema', 'diagnosis')
             ->row(['record_fingerprint' => $this->fingerprint('a'), 'case_key' => EncounterFileBuilder::caseKey('1'), 'recorded_at' => '2026-10-01T08:15'])
             ->build(), 'no handler', schema: 'diagnosis');
+
         $this->runEncounterImport($importId, ImportRunTrigger::Upload, (int) $this->uploader->getId());
 
         self::assertSame(EncounterFileRejection::SchemaUnsupported, $this->encounterImportOf($importId)->getFileRejection());
         self::assertSame(ImportStatus::FAILED, $this->import($importId)->getStatus());
         self::assertSame([], $this->probeHandler()->writes);
+    }
+
+    /**
+     * Visit x has case 4 and visits y and z share case 5.
+     */
+    private function uploadVisitsXYZ(): int
+    {
+        return $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()
+            ->visit('x', '2026-10-01T08:15', '4')
+            ->visit('y', '2026-10-01T09:15', '5')
+            ->visit('z', '2026-10-01T10:15', '5')
+            ->build(), 'ed visits');
+    }
+
+    /**
+     * Probe rows c, d and a of cases 4 (one visit), 5 (two visits) and 1 (no visit).
+     */
+    private function uploadProbeRowsOfCases415(): int
+    {
+        return $this->uploadProbe($this->probeFile()
+            ->row(['record_fingerprint' => $this->fingerprint('c'), 'case_key' => EncounterFileBuilder::caseKey('4'), 'recorded_at' => '2026-10-01T12:00'])
+            ->row(['record_fingerprint' => $this->fingerprint('d'), 'case_key' => EncounterFileBuilder::caseKey('5'), 'recorded_at' => '2026-10-01T12:00'])
+            ->row(['record_fingerprint' => $this->fingerprint('a'), 'case_key' => EncounterFileBuilder::caseKey('1'), 'recorded_at' => '2026-10-01T12:00']));
     }
 
     private function probeFile(): EncounterFileBuilder

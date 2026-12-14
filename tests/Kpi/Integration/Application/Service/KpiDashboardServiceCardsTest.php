@@ -7,11 +7,11 @@ namespace App\Tests\Kpi\Integration\Application\Service;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Kpi\Application\Contract\AdminLinkGeneratorInterface;
 use App\Kpi\Application\DTO\KpiCardDto;
 use App\Kpi\Application\DTO\KpiChangeDto;
 use App\Kpi\Application\Service\KpiDashboardService;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
-use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -27,6 +27,8 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+        // The EasyAdmin link generator needs the dashboard of an admin request; this test is about the numbers.
+        self::getContainer()->set(AdminLinkGeneratorInterface::class, self::createStub(AdminLinkGeneratorInterface::class));
         $this->connection = self::getContainer()->get(Connection::class);
         self::mockTime('2026-11-19 10:00:00');
     }
@@ -54,9 +56,11 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
 
         [$hospitals, $records, $rejection] = $this->cards();
 
+        // No hospital has a cycle assessment here (no imports), so the 30-day fallback applies (#2111, K1).
         self::assertSame(2, $hospitals->value, 'A and B; not the non-participating one, not the one without a successful import');
-        self::assertSame(['participating' => 3], $hospitals->detail?->getParameters());
-        self::assertEquals(new KpiChangeDto(1.0, KpiChangeDto::UNIT_COUNT), $hospitals->change, 'previous period: A only');
+        self::assertSame('kpi.card.active_hospitals.detail', $hospitals->detail?->getMessage());
+        self::assertSame(['participating' => 3], $hospitals->detail->getParameters());
+        self::assertNull($hospitals->change, "today's status has no comparison (K2)");
 
         self::assertSame(360, $records->value);
         self::assertSame(['total' => 400, 'imports' => 3], $records->detail?->getParameters());
@@ -76,7 +80,7 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
         [$hospitals, $records, $rejection] = $this->cards();
 
         self::assertSame(0, $hospitals->value);
-        self::assertEquals(new KpiChangeDto(0.0, KpiChangeDto::UNIT_COUNT), $hospitals->change);
+        self::assertNull($hospitals->change);
         self::assertSame(45, $records->value);
         self::assertNull($records->change?->delta, 'no records in the previous period');
         self::assertSame(10.0, $rejection->value);
@@ -102,7 +106,11 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
         $this->insertGlobal('2026-08-21', imports: 1, total: 50, rejected: 0);
         $this->insertGlobal('2026-05-23', imports: 9, total: 999, rejected: 999); // before both periods
 
-        [, $records, $rejection] = self::getContainer()->get(KpiDashboardService::class)->getCards(90)->cards;
+        [$hospitals, $records, $rejection] = self::getContainer()->get(KpiDashboardService::class)->getCards(90)->cards;
+
+        // Active hospitals ignore the switch and say so (#2111, K2).
+        self::assertSame('kpi.card.active_hospitals.detail_today', $hospitals->detail?->getMessage());
+        self::assertNull($hospitals->change);
 
         self::assertSame(80, $records->value);
         self::assertEquals(new KpiChangeDto(60.0, KpiChangeDto::UNIT_PERCENT), $records->change, '(80 − 50) / 50');
@@ -123,7 +131,14 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
         self::assertSame([10, 0, 270], \array_slice($chart->importedPerDay, 27));
         self::assertSame([0, 0, 30], \array_slice($chart->rejectedPerDay, 27));
         self::assertSame([0.0, null, 10.0], \array_slice($chart->rejectionRatePerDay, 27), 'no rows read on 18.11., no rate');
-        self::assertCount(365, self::getContainer()->get(KpiDashboardService::class)->getChart(365)->labels);
+    }
+
+    public function testChartOfAYearHasOneLabelPerDayWithTheYearEndingToday(): void
+    {
+        $chart = self::getContainer()->get(KpiDashboardService::class)->getChart(365);
+
+        self::assertCount(365, $chart->labels);
+        self::assertSame(['20.11.25', '19.11.26'], [$chart->labels[0], $chart->labels[364]], 'labels of a year show the year');
     }
 
     /**
@@ -138,7 +153,6 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
     {
         $state = StateFactory::createOne();
         $hospital = HospitalFactory::createOne([
-            'owner' => UserFactory::createOne(['email' => sprintf('kpi-cards-%s@example.test', bin2hex(random_bytes(4)))]),
             'state' => $state,
             'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state]),
             'isParticipating' => $participating,

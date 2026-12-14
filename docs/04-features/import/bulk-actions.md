@@ -26,6 +26,8 @@ The queued imports form one `ImportBatchRun` (`options.source = ui`, `initiatedB
 
 A flash reports queued and skipped imports with their reasons, then the list opens filtered to the batch (`/import?batch=<id>`). For the user who started the batch, and for admins, an alert above the table shows the progress ("Reprocessing 10 imports: 4 completed, 1 failed, 5 open") and later the result. Other users only see that the list is filtered.
 
+*Reprocess all* on the admin [import quality page](import-quality-page.md#actions-per-reason-and-value) (#2113) queues every import of a rejection reason through the same service, with the same skip reasons and flash messages (`ImportBulkActionFlashes`); it is not limited to 100 imports.
+
 When the last run ends, the initiator gets one summary ([batch-requeue.md](batch-requeue.md#completion-and-summary)): `import.batch_finished` ("10 imports processed successfully") or, if any run failed, `import.batch_failed` with high priority ("8 of 10 imports completed, 2 require attention"). Both link to the import list filtered to the batch.
 
 Unlike the single action, bulk reprocessing skips `Pending` imports. The single action may supersede a queued run to recover a stuck import.

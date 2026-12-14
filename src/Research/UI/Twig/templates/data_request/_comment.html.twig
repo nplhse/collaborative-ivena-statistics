@@ -9,10 +9,19 @@
                 <twig:Badge variant="blue">{{ 'data_request.comment.vote_badge'|trans({choice: comment.vote.choice.labelKey|trans({}, 'research')}, 'research') }}</twig:Badge>
             {% endif %}
         </div>
-        {{ include('@Research/data_request/_visibility_badge.html.twig', {visibility: comment.visibility}) }}
+        <div class="d-flex align-items-center gap-2">
+            {{ include('@Research/data_request/_visibility_badge.html.twig', {visibility: comment.visibility}) }}
+            {% if is_granted('ROLE_ADMIN') %}
+                {# Redaction of personal details on request (ADR 052, section 6). #}
+                <a class="small text-secondary" href="{{ path('app_data_requests_comment_redact', {publicId: dataRequest.publicIdString, id: comment.id}) }}" data-testid="data-request-comment-redact">{{ 'data_request.redaction.action'|trans({}, 'research') }}</a>
+            {% endif %}
+        </div>
     </div>
     <div class="card-body py-2">
         <div class="text-break">{{ comment.body|nl2br }}</div>
+        {% if comment.redactedAt %}
+            <div class="small text-secondary fst-italic mt-1" data-testid="comment-redacted-note">{{ 'redaction.note'|trans({}, 'shared') }}</div>
+        {% endif %}
 
         {% for child in comment.children %}
             {% if child.visibility in readableLevels %}

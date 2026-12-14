@@ -12,6 +12,8 @@ final readonly class MonthlyReportSegment
         public float $percent,
         public string $barClass,
         public ?float $percentDeltaPp = null,
+        /** Text shown instead of count and share when the cell is hidden (#1858). */
+        public ?string $suppressionLabel = null,
     ) {
     }
 }

@@ -45,6 +45,7 @@ final readonly class EdVisitSchemaHandler implements ReprocessingSchemaHandlerIn
         private EncounterRepository $encounters,
         private MtsCatalogFirstSeenWriter $firstSeen,
         private ClockInterface $clock,
+        private VisitReplacement $replacement,
     ) {
     }
 
@@ -77,24 +78,73 @@ final readonly class EdVisitSchemaHandler implements ReprocessingSchemaHandlerIn
      * encounter, uid and ED matching history and gets the file's values; visits no longer in the file are
      * removed; new rows are inserted. Suspected duplicates of the import are found again for every visit. The
      * days of all visits of the file are reported, so the matcher reruns for them.
+     *
+     * A visit whose fingerprint changed (ADR 050, E5): when exactly one visit of a case key left the file and exactly
+     * one new row with that case key is no known visit, the new row takes over the old encounter (VisitReplacement).
      */
     #[\Override]
     public function reprocess(SchemaWriteContext $context, array $rows): SchemaWriteResult
     {
         $connection = $this->entityManager->getConnection();
-        /** @var array<string, int|string> $existing encounter id by visit fingerprint */
-        $existing = $connection->fetchAllKeyValue('SELECT visit_fingerprint, encounter_id FROM ed_visit WHERE import_id = ?', [$context->importId]);
+        /** @var list<array{visit_fingerprint: string, encounter_id: int|string, case_key: string}> $existingRows */
+        $existingRows = $connection->fetchAllAssociative(
+            'SELECT v.visit_fingerprint, v.encounter_id, e.case_key FROM ed_visit v JOIN encounter e ON e.id = v.encounter_id WHERE v.import_id = ?',
+            [$context->importId],
+        );
+        $existing = [];
+        foreach ($existingRows as $row) {
+            $existing[$row['visit_fingerprint']] = (int) $row['encounter_id'];
+        }
         $connection->executeStatement('DELETE FROM encounter_suspected_duplicate WHERE import_id = ?', [$context->importId]);
 
         $inFile = [];
         foreach ($rows as $row) {
             if ($row instanceof EdVisitRow) {
-                $inFile[$row->visitFingerprint] = true;
+                $inFile[$row->visitFingerprint] = $row->caseKey;
             }
         }
-        $this->deleteVisits(array_values(array_map(intval(...), array_diff_key($existing, $inFile))));
 
-        return $this->writeRows($context, $rows, array_map(intval(...), array_intersect_key($existing, $inFile)));
+        $removed = [];
+        foreach ($existingRows as $row) {
+            if (!isset($inFile[$row['visit_fingerprint']])) {
+                $removed[$row['visit_fingerprint']] = ['encounterId' => (int) $row['encounter_id'], 'caseKey' => $row['case_key']];
+            }
+        }
+        $pairing = VisitReplacement::pair($removed, $this->arrivedRows($context, array_diff_key($inFile, $existing)));
+        $this->replacement->apply($context->importId, $context->hospitalId, $pairing['replacements'], $pairing['ambiguous']);
+
+        // The replaced visits keep their encounter: they leave the removal and get the new fingerprint.
+        $replacedEncounters = array_flip($pairing['replacements']);
+        $this->deleteVisits(array_values(array_filter(
+            array_map(static fn (array $visit): int => $visit['encounterId'], $removed),
+            static fn (int $encounterId): bool => !isset($replacedEncounters[$encounterId]),
+        )));
+        foreach ($pairing['replacements'] as $fingerprint => $encounterId) {
+            $connection->executeStatement('UPDATE ed_visit SET visit_fingerprint = ? WHERE encounter_id = ?', [(string) $fingerprint, $encounterId]);
+        }
+
+        return $this->writeRows($context, $rows, [...array_intersect_key($existing, $inFile), ...$pairing['replacements']]);
+    }
+
+    /**
+     * The new rows that are no visit of another import (those are duplicates and stay skipped), with their case key.
+     *
+     * @param array<string, string> $new case key by fingerprint of the rows that are no visit of this import
+     *
+     * @return array<string, string>
+     */
+    private function arrivedRows(SchemaWriteContext $context, array $new): array
+    {
+        if ([] === $new) {
+            return [];
+        }
+
+        $known = $this->entityManager->getConnection()->fetchFirstColumn(
+            'SELECT visit_fingerprint FROM ed_visit WHERE hospital_id = ? AND key_generation = ? AND visit_fingerprint = ANY(CAST(? AS TEXT[]))',
+            [$context->hospitalId, $context->keyGeneration, '{'.implode(',', array_map(static fn (string $fingerprint): string => '"'.$fingerprint.'"', array_keys($new))).'}'],
+        );
+
+        return array_diff_key($new, array_flip(array_map(strval(...), $known)));
     }
 
     /**

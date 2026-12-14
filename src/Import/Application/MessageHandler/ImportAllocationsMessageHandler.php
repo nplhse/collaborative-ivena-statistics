@@ -28,12 +28,15 @@ use App\Import\Application\Service\ImportPreviousRunCleanupService;
 use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Application\Service\ImportRunErrorClassifier;
 use App\Import\Application\Service\ImportRunLifecycle;
+use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\Service\ImportEvaluation;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use Doctrine\ORM\EntityManagerInterface;
@@ -63,10 +66,12 @@ final readonly class ImportAllocationsMessageHandler
         private ManagerRegistry $managerRegistry,
         private ImportFileStorage $fileStorage,
         private ImportRunLifecycle $runLifecycle,
+        private ImportFileStructureGuard $structureGuard,
         private ImportRunCommitGuard $commitGuard,
         private ImportExportPeriodDeriver $exportPeriodDeriver,
         private ImportDataCoverageCalculator $dataCoverageCalculator,
         private ImportRunTelemetryInterface $telemetry,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -93,7 +98,7 @@ final readonly class ImportAllocationsMessageHandler
     /** @psalm-suppress PossiblyUnusedReturnValue */
     public function run(Import $import, RowReaderInterface $reader, RejectWriterInterface $writer): ImportSummary
     {
-        $started = \microtime(true);
+        $started = $this->durations->start();
         $summary = ImportSummary::empty();
 
         try {
@@ -144,6 +149,8 @@ final readonly class ImportAllocationsMessageHandler
     private function processRun(ImportRunContext $context): void
     {
         $import = $this->importRepository->find($context->importId);
+        // Defensive: ImportRunLifecycle::start() already returned no context for a missing import. The guard narrows
+        // find()'s nullable result and only matters if the import is deleted between start() and this read.
         if (!$import instanceof Import) {
             $this->importLogger->error('import.not_found', ['id' => $context->importId]);
 
@@ -159,7 +166,16 @@ final readonly class ImportAllocationsMessageHandler
             return;
         }
 
-        $started = \microtime(true);
+        // #1005: a layout the importer does not understand ends the run before any row is mapped. The same read puts
+        // the format profile of the file on the import (#1993); a passing run writes it with markAsRunning() below.
+        $unsupported = $this->structureGuard->failUnsupported($context, $source, ImportType::ALLOCATION, $import);
+        if (null !== $unsupported) {
+            $this->telemetry->end($unsupported ? ImportRunStatus::Failed->value : ImportRunStatus::Superseded->value);
+
+            return;
+        }
+
+        $started = $this->durations->start();
         $status = ImportRunStatus::Failed->value;
         $error = null;
         $this->auditContext->pushSuppressedEntityAudit(ImportRunSuppressedAuditClasses::fqcnList());
@@ -285,6 +301,16 @@ final readonly class ImportAllocationsMessageHandler
         $source = $this->resolveSourceFile($import);
         if ($source instanceof ImportRunReasonCode) {
             $reason = $source->describe();
+            $this->markFailed($import, $reason);
+            $this->dispatchImportOutcome($importId, $reason);
+
+            return;
+        }
+
+        // #1005 / #2337: the same structure check as a run, before the rows of an earlier run are removed. It also
+        // puts the format profile on the import (#1993), which markAsRunning() below writes when the file passes.
+        if ($this->structureGuard->failUnsupportedWithoutRun($source, ImportType::ALLOCATION, $import)) {
+            $reason = ImportRunReasonCode::FormatUnsupported->describe();
             $this->markFailed($import, $reason);
             $this->dispatchImportOutcome($importId, $reason);
 
@@ -443,8 +469,8 @@ final readonly class ImportAllocationsMessageHandler
         $this->previousRunCleanupService->cleanup($import);
     }
 
-    private function runtimeSince(float $started): int
+    private function runtimeSince(int $started): int
     {
-        return (int) \round((\microtime(true) - $started) * 1000.0);
+        return $this->durations->elapsedMilliseconds($started);
     }
 }

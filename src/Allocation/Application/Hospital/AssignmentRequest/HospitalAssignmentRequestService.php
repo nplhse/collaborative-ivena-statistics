@@ -39,9 +39,11 @@ final readonly class HospitalAssignmentRequestService
     }
 
     /**
+     * @param string $locale the language the form was shown in, stored with the upload authority (#2453)
+     *
      * @throws HospitalAssignmentRequestRefused
      */
-    public function submit(User $requester, HospitalAssignmentRequestSubmission $submission): void
+    public function submit(User $requester, HospitalAssignmentRequestSubmission $submission, string $locale): void
     {
         $hospital = $submission->hospital;
         if ($hospital instanceof Hospital) {
@@ -63,7 +65,7 @@ final readonly class HospitalAssignmentRequestService
                 $this->clock->now(),
             );
             if ($submission->uploadAuthority) {
-                $request->confirmUploadAuthority($request->getCreatedAt(), $this->termsVersion->current());
+                $request->confirmUploadAuthority($request->getCreatedAt(), $this->termsVersion->current(), $locale);
             }
         } catch (HospitalAssignmentRequestException $exception) {
             throw new \InvalidArgumentException('A validated submission is a valid request.', 0, $exception);

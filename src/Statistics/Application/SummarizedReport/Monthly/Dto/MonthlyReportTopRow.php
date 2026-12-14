@@ -11,6 +11,8 @@ final readonly class MonthlyReportTopRow
         public string $label,
         public int $count,
         public string $shareDisplay,
+        /** Text shown instead of the count when the cell is hidden (#1858). */
+        public ?string $suppressionLabel = null,
     ) {
     }
 }

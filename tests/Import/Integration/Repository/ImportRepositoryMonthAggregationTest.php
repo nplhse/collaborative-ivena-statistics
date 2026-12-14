@@ -12,9 +12,12 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class ImportRepositoryMonthAggregationTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     private ImportRepository $repository;
 
     #[\Override]
@@ -26,46 +29,39 @@ final class ImportRepositoryMonthAggregationTest extends DatabaseKernelTestCase
 
     public function testCountByMonthLast12MonthsAggregatesInWindowOnly(): void
     {
+        // On 15 March 2026 the window starts on 1 April 2025.
+        self::mockTime('2026-03-15 10:00:00');
         [$hospital, $user] = $this->seedHospital();
-
-        $from = new \DateTimeImmutable('first day of this month')
-            ->modify('-11 months')
-            ->setTime(0, 0, 0);
-
-        $monthA = $from->modify('+10 days');
-        $monthB = $from->modify('+1 month +10 days');
-        $outOfWindow = $from->modify('-1 day');
-
         ImportFactory::createOne([
             'hospital' => $hospital,
             'createdBy' => $user,
-            'createdAt' => $monthA,
+            'createdAt' => new \DateTimeImmutable('2025-04-11 00:00:00'),
             'status' => ImportStatus::COMPLETED,
         ]);
         ImportFactory::createOne([
             'hospital' => $hospital,
             'createdBy' => $user,
-            'createdAt' => $monthA->modify('+3 days'),
+            'createdAt' => new \DateTimeImmutable('2025-04-14 00:00:00'),
             'status' => ImportStatus::COMPLETED,
         ]);
         ImportFactory::createOne([
             'hospital' => $hospital,
             'createdBy' => $user,
-            'createdAt' => $monthB,
+            'createdAt' => new \DateTimeImmutable('2025-05-11 00:00:00'),
             'status' => ImportStatus::FAILED,
         ]);
         ImportFactory::createOne([
             'hospital' => $hospital,
             'createdBy' => $user,
-            'createdAt' => $outOfWindow,
+            'createdAt' => new \DateTimeImmutable('2025-03-31 00:00:00'),
             'status' => ImportStatus::COMPLETED,
         ]);
 
         $rows = $this->repository->countByMonthLast12Months();
 
         self::assertSame([
-            ['year' => (int) $monthA->format('Y'), 'month' => (int) $monthA->format('n'), 'count' => 2],
-            ['year' => (int) $monthB->format('Y'), 'month' => (int) $monthB->format('n'), 'count' => 1],
+            ['year' => 2025, 'month' => 4, 'count' => 2],
+            ['year' => 2025, 'month' => 5, 'count' => 1],
         ], $rows);
     }
 

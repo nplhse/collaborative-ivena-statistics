@@ -7,14 +7,12 @@ namespace App\Tests\Shared\Integration\Monitoring;
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
-use App\Shared\Infrastructure\Monitoring\Sentry\SentryTracesSampler;
 use App\Statistics\ClosureAnalytics\Infrastructure\Monitoring\ClosureRebuildTelemetry;
 use App\Statistics\Infrastructure\Monitoring\AllocationProjectionRunTelemetry;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
-use Sentry\Tracing\SamplingContext;
-use Sentry\Tracing\TransactionContext;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -22,12 +20,19 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class JobRunRecorderTest extends KernelTestCase
 {
-    public function testARunIsStartedAndFinishedWithItsCountersAndError(): void
+    public function testAStartedRunIsRunning(): void
     {
         $recorder = $this->recorder(new MockClock('2026-10-25 16:00:00', 'UTC'));
 
         $recorder->start('run-1', 'test_job', 'console', ['hospital_ids' => [40]]);
+
         self::assertSame('running', $this->connection()->fetchOne("SELECT status FROM job_run WHERE id = 'run-1'"));
+    }
+
+    public function testAFinishedRunKeepsItsCountersAndError(): void
+    {
+        $recorder = $this->recorder(new MockClock('2026-10-25 16:00:00', 'UTC'));
+        $recorder->start('run-1', 'test_job', 'console', ['hospital_ids' => [40]]);
 
         $recorder->finish('run-1', 'test_job', 'failed', 1234, 5678, ['slow', 'memory'], ['hospital_ids' => [40], 'rows' => 12], new \RuntimeException('SQLSTATE: Klinikum Beispiel'));
 
@@ -47,7 +52,7 @@ final class JobRunRecorderTest extends KernelTestCase
 
     public function testOnlyRunningRowsOfTheSameJobAreAbandoned(): void
     {
-        $recorder = $this->recorder(new MockClock());
+        $recorder = $this->recorder(new MockClock('2026-11-27 10:00:00'));
         $recorder->start('dead', 'test_job', 'console');
         $recorder->start('other-job', 'other_job', 'console');
         $recorder->start('current', 'test_job', 'console');
@@ -61,7 +66,7 @@ final class JobRunRecorderTest extends KernelTestCase
 
     public function testJobsWithoutALockOnlyAbandonRowsOfTheSameImport(): void
     {
-        $recorder = $this->recorder(new MockClock());
+        $recorder = $this->recorder(new MockClock('2026-11-27 10:00:00'));
         $this->connection()->insert('job_run', ['id' => 'import-40', 'job' => 'test_job', 'triggered_by' => 'messenger', 'status' => 'running', 'import_id' => 40, 'started_at' => '2026-10-25 16:00:00+00:00']);
         $this->connection()->insert('job_run', ['id' => 'import-41', 'job' => 'test_job', 'triggered_by' => 'messenger', 'status' => 'running', 'import_id' => 41, 'started_at' => '2026-10-25 16:00:00+00:00']);
 
@@ -84,7 +89,7 @@ final class JobRunRecorderTest extends KernelTestCase
                 $this->records[] = [(string) $message, $context];
             }
         };
-        $recorder = new JobRunRecorder($this->connection(), new MockClock(), $logger);
+        $recorder = new JobRunRecorder($this->connection(), new MockClock('2026-11-27 10:00:00'), $logger);
 
         $recorder->start('run-1', 'test_job', 'console');
         // The primary key is taken, so the second insert fails.
@@ -96,36 +101,30 @@ final class JobRunRecorderTest extends KernelTestCase
         self::assertSame('run-1', $logger->records[0][1]['run_id']);
     }
 
-    public function testEveryJobIsSampledCompletelyInTheContainer(): void
+    /** @return array<string, array{string}> */
+    public static function jobs(): array
     {
-        self::bootKernel();
-        $sampler = self::getContainer()->get('sentry.callback.traces_sampler');
-        self::assertInstanceOf(SentryTracesSampler::class, $sampler);
-
-        self::assertSame(1.0, $sampler(SamplingContext::getDefault(TransactionContext::make()->setOp('closure.rebuild'))));
-        self::assertSame(1.0, $sampler(SamplingContext::getDefault(TransactionContext::make()->setOp('import.allocations'))));
-        self::assertSame(1.0, $sampler(SamplingContext::getDefault(TransactionContext::make()->setOp('import.closures'))));
-        self::assertSame(1.0, $sampler(SamplingContext::getDefault(TransactionContext::make()->setOp('projection.allocation_stats'))));
+        return [
+            ImportRunTelemetry::JOB_ALLOCATIONS => [ImportRunTelemetry::JOB_ALLOCATIONS],
+            ImportRunTelemetry::JOB_CLOSURES => [ImportRunTelemetry::JOB_CLOSURES],
+            AllocationProjectionRunTelemetry::JOB => [AllocationProjectionRunTelemetry::JOB],
+            AllocationProjectionRunTelemetry::JOB_FULL => [AllocationProjectionRunTelemetry::JOB_FULL],
+            ClosureRebuildTelemetry::JOB => [ClosureRebuildTelemetry::JOB],
+        ];
     }
 
-    public function testEveryJobHasConfiguredThresholds(): void
+    #[DataProvider('jobs')]
+    public function testEveryJobHasConfiguredThresholds(string $job): void
     {
         self::bootKernel();
         $config = self::getContainer()->get(JobRunThresholdConfig::class);
 
-        foreach ([
-            ImportRunTelemetry::JOB_ALLOCATIONS,
-            ImportRunTelemetry::JOB_CLOSURES,
-            AllocationProjectionRunTelemetry::JOB,
-            AllocationProjectionRunTelemetry::JOB_FULL,
-            ClosureRebuildTelemetry::JOB,
-        ] as $job) {
-            $thresholds = $config->for($job);
-            self::assertNotNull($thresholds->slowSeconds, $job);
-            self::assertNotNull($thresholds->longSeconds, $job);
-            self::assertSame(200 * 1024 * 1024, $thresholds->memoryBytes, $job.': warn below the worker memory limit of 256 MB.');
-            self::assertLessThan($thresholds->longSeconds, $thresholds->slowSeconds, $job);
-        }
+        $thresholds = $config->for($job);
+
+        self::assertNotNull($thresholds->slowSeconds);
+        self::assertNotNull($thresholds->longSeconds);
+        self::assertSame(200 * 1024 * 1024, $thresholds->memoryBytes, 'warn below the worker memory limit of 256 MB.');
+        self::assertLessThan($thresholds->longSeconds, $thresholds->slowSeconds);
     }
 
     private function recorder(MockClock $clock): JobRunRecorder

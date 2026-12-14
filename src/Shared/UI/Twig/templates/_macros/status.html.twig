@@ -15,6 +15,6 @@
     {% set badge = import_rate_badge(percent, kind) %}
     <span class="status status-{{ badge.color }}">
         {{ ux_icon(badge.icon, {width: 12, height: 12}) }}
-        {{ percent|number_format(2, ',', '.') }}%
+        {{ percent|format_number({fraction_digit: 2, rounding_mode: 'halfup'}) }}%
     </span>
 {% endmacro %}

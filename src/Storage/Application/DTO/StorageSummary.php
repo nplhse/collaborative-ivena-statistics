@@ -48,17 +48,14 @@ final readonly class StorageSummary
     }
 
     /**
-     * Text colour of the level on the Disk Usage page: green for normal, yellow for notice and warning,
-     * red for critical and exceeded, grey when unknown.
+     * Text colour of the level on the Disk Usage page, the colour of the meters (LevelStyle, #1887). Notice uses the
+     * darker shade of the same blue (`info-emphasis`): the light meter blue is hard to read as text on white.
      */
     public function levelTextStyle(): string
     {
-        return match ($this->level) {
-            CapacityLevel::Normal => 'success',
-            CapacityLevel::Notice, CapacityLevel::Warning => 'warning',
-            CapacityLevel::Critical, CapacityLevel::Exceeded => 'danger',
-            CapacityLevel::Unknown => 'secondary',
-        };
+        $style = LevelStyle::for($this->level);
+
+        return 'info' === $style ? 'info-emphasis' : $style;
     }
 
     /**

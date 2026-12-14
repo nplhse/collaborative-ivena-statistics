@@ -35,8 +35,12 @@ Typical flow:
 2. Scope resolution may use **materialized views** (e.g. `CountDistinctHospitalsForStateQuery`, `GetDistinctHospitalIdsByStateQuery`) to enforce rules such as “state scope requires at least three hospitals” (`ScopePrivacyPolicy::MIN_HOSPITALS`).
 3. Dashboard and overview queries often read from the views for performance.
 4. Deeper or legacy comparisons may still use `AllocationStatsProjectionScopeQuery`, which queries `allocation_stats_projection` directly.
+   The Explorer's state and dispatch-area choices (scope choice policy `AllocationStatistics`) read the table too, so
+   they are as fresh as the projection. They use a recursive skip scan over `idx_asp_state_hospital` and
+   `idx_asp_dispatch_area_hospital` that visits each (scope, hospital) pair once instead of grouping every row
+   (#1193); keep these indexes when changing the projection schema.
 
-Because of this split, **the projection table and the materialized views can disagree** until a refresh runs. The application refreshes overview materialized views automatically when structural projection changes occur (see below). Routine re-imports of existing hospitals do not trigger a refresh.
+Because of this split, **the projection table and the materialized views can disagree** until a refresh runs. The application refreshes overview materialized views automatically when structural projection changes occur (see below). Routine re-imports of existing hospitals do not trigger a refresh; a daily check repairs what they leave behind (see [Daily consistency check](#daily-consistency-check)).
 
 ## Automatic materialized view refresh
 
@@ -51,11 +55,77 @@ Overview materialized views are refreshed automatically when the hospital struct
 
 Detection uses `ProjectionOverviewChangeDetector` (cheap `EXISTS` queries on `allocation` / `allocation_stats_projection`).
 
+Both automatic refreshes go through `OverviewMaterializedViews::refreshOrDefer()` (#578). When a view fails to refresh,
+the import or deletion is not held up: the service logs `statistics_materialized_view.refresh_deferred` (warning)
+and queues `RefreshOverviewMaterializedViews` on `async_priority_low`. That message throws while a view still fails,
+so Messenger retries it and finally moves it to the `failed` transport. A projection run whose refresh was deferred
+records `mv_refreshed = false`; it never reports the views as fresh.
+
+### Daily consistency check
+
+The scheduler job `statistics_mv_consistency` (daily 04:20 Europe/Berlin, `CheckOverviewMaterializedViews`) compares
+each overview view with its own definition from `pg_matviews`, in both directions (`EXCEPT`; `MaterializedViewDriftQuery`). A view differs, for
+example, after a re-import of a hospital whose tier, location, state or dispatch area changed in the meantime. The job
+records `views_drifted`, logs `statistics_materialized_view.drift` (warning, view names only) and refreshes the
+overview group; if that refresh fails, the run fails. The comparison costs about as much as a refresh, so it runs
+once a day and not in `/health`.
+
 Manual refresh remains available for repair:
 
 ```bash
-php bin/console app:statistics:refresh-mviews --overview
+php bin/console app:statistics:refresh-mviews --overview --apply
 ```
+
+## Result cache tied to the projection
+
+Some aggregates read many projection rows on every request and are cached until the projection changes (#1196):
+
+| Result | Query | Pool |
+|--------|-------|------|
+| Overview dashboard metrics | `GetOverviewDashboardMetricsQuery` | `cache.statistics.projection_results` |
+| Self benchmark of the overview (`aggregateForOverview`) | `BenchmarkAggregationProvider` | `cache.statistics.projection_results` |
+| Benchmarking page (`aggregate`, #2316) | `BenchmarkAggregationProvider` | `cache.statistics.projection_results` |
+| Catalog coverage (indication, group, other dimensions, hospital) | `CatalogCoverageQuery` (Allocation) | `cache.allocation.catalog_coverage` |
+| Case Flow public baseline (#581) | `CaseFlowBaselineQuery` | `cache.statistics.projection_results` |
+| Case Flow regional metrics, destination structure, origins, transport times and destination hospitals (#2346) | `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `CaseFlowOriginDistributionQuery`, `CaseFlowTransportDistributionQuery`, `GeographicDestinationHospitalQuery` | `cache.statistics.projection_results` |
+| Top lists per dimension, case counts, top indication groups and cases per hospital of the privacy gate (Insights overview and every other page that uses them, #2317) | `ProjectionTopEntityQuery`, `ProjectionTimeSeriesQuery::countCreatedInPeriod()`, `ProjectionTopIndicationGroupsQuery`, `CasesPerHospitalQuery` | `cache.statistics.projection_results` |
+| Cases per scope and hospital for the scope choice (`ScopeChoiceEligibility`, #581) | `ScopeCasesPerHospitalQuery` | `cache.statistics.projection_results` |
+
+Rules:
+
+- **Invalidation by key, not by event.** Every key contains the write version of `allocation_stats_projection`
+  (`TableWriteVersion`, Shared): PostgreSQL's insert/update/delete counters of the table, committed and of the current
+  transaction, its relfilenode (changes on `TRUNCATE`), the statistics reset time and the server start. Any write
+  leads to new keys, whether it comes from an import, a cleanup, `app:statistics:rebuild-projection` or plain SQL, so
+  a cached result never outlives the rows it was computed from. PostgreSQL may publish the counters of another
+  connection's write a few seconds after its commit; for that long a page can still show the result before the write.
+- **Other tables a query reads.** A query that also reads another table passes it to `ProjectionResultCache::get()`
+  (`alsoReads`, #2346), and that table's write version becomes part of the key as well. Case Flow passes `hospital`
+  (dispatch area, size, name and coordinates of the destination) and, for the origins, `dispatch_area`, so moving or
+  renaming a hospital or renaming a dispatch area shows at once. The top lists pass the table of the ranked entity
+  (for example `speciality`) and the indication groups pass `indication_normalized`, `indication_group` and their join
+  table (#2317), so a renamed value or a changed group membership shows at once.
+- **Periods are keyed by their rows.** Statistic periods end at "now" to the second. `ProjectionResultCache::periodKey()`
+  keys a period by the `created_at` of its first and last projection row (two lookups on `idx_asp_created_at`), so a
+  request a second later hits the same entry exactly when it selects the same rows.
+- **What stays outside the cache.** Permission checks and the resolved hospital scope come before the cache and are
+  part of the key. Privacy rules that depend on the viewer (`CatalogCoverageQuery::forHospital()` without View
+  permission) and the current year are applied after it.
+- **Warming the benchmarking page (#2327).** After every projection rebuild of an import and after
+  `app:statistics:rebuild-projection`, `WarmBenchmarkingCache` (`async_priority_low`) runs `BenchmarkingCacheWarmer`.
+  It builds the default view of `/statistics/benchmarking` ("my hospitals, last 12 months" against "hospital cohort,
+  all time") for every user who may use the benchmarking scope, and the public default, through the same
+  `BenchmarkPageReportBuilder` as the page, so the first visitor after an import finds the result. Other selections
+  stay lazy. A run stops when the projection changes again (the next change queues its own run) and after 100 users.
+- **Warming Case Flow (#2346).** The same two places queue `WarmCaseFlowCache` (`async_priority_low`).
+  `CaseFlowCacheWarmer` builds the public view of `/statistics/case-flow` for the last 12 months and for all time
+  through the page's criteria factory and dashboard service; its results do not depend on the viewer. Other scopes
+  stay lazy. A write to `hospital` or `dispatch_area` also makes new Case Flow keys and is not warmed; the next
+  visitor pays for it once.
+- Entries expire after 24 hours (old versions are never read again; this bounds their space and covers a reset of a
+  single table's counters). The pools live in `var/cache`, which every deploy starts empty. Raise the `KEY_VERSION`
+  constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with
+  `php bin/console cache:pool:clear cache.statistics.projection_results cache.allocation.catalog_coverage`.
 
 ## Production and development operations
 
@@ -64,7 +134,8 @@ php bin/console app:statistics:refresh-mviews --overview
 After imports or loading allocation fixtures:
 
 ```bash
-php bin/console app:statistics:rebuild-projection
+php bin/console app:statistics:rebuild-projection           # preview: number of imports it would rebuild
+php bin/console app:statistics:rebuild-projection --apply
 ```
 
 Or rely on the async handler that calls `AllocationStatsProjectionRebuilder::rebuildForImport()` per import. When a hospital appears in the projection for the first time, the handler also refreshes overview materialized views.
@@ -77,10 +148,10 @@ For repair or after unusual operations (e.g. direct SQL on the projection table)
 
 ```bash
 # All registered groups (currently: overview)
-php bin/console app:statistics:refresh-mviews
+php bin/console app:statistics:refresh-mviews --apply
 
 # Overview group only
-php bin/console app:statistics:refresh-mviews --overview
+php bin/console app:statistics:refresh-mviews --overview --apply
 ```
 
 Implementation: `MaterializedViewRefresher` (DBAL `Connection`). The console command uses **`REFRESH MATERIALIZED VIEW CONCURRENTLY`** by default (requires the unique indexes from the migration).
@@ -166,6 +237,8 @@ final class MyStatisticsTest extends KernelTestCase
 
 The trait calls `MaterializedViewRefresher` with `concurrently: false` (plain `REFRESH MATERIALIZED VIEW`), which is appropriate for the isolated test database.
 
+Tag every test class that refreshes or installs the overview views (through the trait, `RefreshesStatisticsFunctionalDataTrait::refreshOverviewMaterializedViews()`, `MaterializedViewRefresher` or `OverviewMaterializedViewsInstaller`) with `#[Group('materialized-view')]`. `make test SUITE=materialized-view` runs only this group, so an untagged test is left out of it. The attribute goes on the concrete test class; PHPUnit does not read it from a trait.
+
 Alternatively:
 
 ```php
@@ -184,11 +257,14 @@ self::getContainer()
 | DAMA connection reset | `App\Tests\Support\Foundry\DamaStaticConnections` | Called by the decorator after the reset (#887) |
 | Install / refresh helper | `OverviewMaterializedViewsInstaller` | Test install + `refreshIfInstalled()` |
 | Refresh service | `MaterializedViewRefresher` | Used by console command, handler, import cleanup, and test trait |
+| Drift check | `MaterializedViewDriftQuery` (`MaterializedViewDriftReaderInterface`) | Compares one view with its definition; used by `OverviewMaterializedViews::driftedViews()` |
 | Structural change detector | `ProjectionOverviewChangeDetector` | Decides when handler/cleanup should refresh overview MVs |
 | Detector / refresher contracts | `ProjectionOverviewChangeDetectorInterface`, `MaterializedViewRefresherInterface` | Autowired into handler and import cleanup |
 | Console command | `app:statistics:refresh-mviews` | Manual repair refresh |
 | Projection rebuilder | `AllocationStatsProjectionRebuilder` | Does not refresh MVs by itself; use handler or bulk command |
 | Test trait | `RefreshesStatisticsMaterializedViewsTrait` | `tests/Support/MaterializedView/` |
+| Result cache | `ProjectionResultCache` | Aggregates cached until the projection changes (#1196) |
+| Write version | `App\Shared\Infrastructure\Doctrine\TableWriteVersion` | Cache key part that changes with every write to a table |
 
 ## Related documentation
 

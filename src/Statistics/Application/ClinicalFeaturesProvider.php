@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticWidget;
 use App\Statistics\Application\DTO\StatisticWidgetType;
@@ -24,7 +25,7 @@ final readonly class ClinicalFeaturesProvider
     /**
      * @return list<StatisticWidget>
      */
-    public function build(StatisticsContext $_context, OverviewDashboardMetricsResult $metrics): array
+    public function build(StatisticsContext $_context, OverviewDashboardMetricsResult $metrics, ?CellSuppressionContext $cells = null): array
     {
         return [
             new StatisticWidget(
@@ -32,7 +33,7 @@ final readonly class ClinicalFeaturesProvider
                 'clinical_resources_distribution',
                 $this->widgetPayloadNormalizer->normalize(new DistributionWidgetPayload(
                     'stats.analysis.dimension.resources',
-                    $this->clinicalFeaturesQuery->fetchResourceRows($metrics),
+                    $this->clinicalFeaturesQuery->fetchResourceRows($metrics, $cells),
                     [
                         'testId' => 'stats-overview-resources',
                         'actionTestId' => 'stats-cross-nav-overview-resources',
@@ -47,7 +48,7 @@ final readonly class ClinicalFeaturesProvider
                 'clinical_features_distribution',
                 $this->widgetPayloadNormalizer->normalize(new DistributionWidgetPayload(
                     'stats.analysis.dimension.features',
-                    $this->clinicalFeaturesQuery->fetchClinicalRows($metrics),
+                    $this->clinicalFeaturesQuery->fetchClinicalRows($metrics, $cells),
                     [
                         'testId' => 'stats-overview-features',
                         'actionTestId' => 'stats-cross-nav-overview-indicators',

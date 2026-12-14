@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\UI\Console\Command;
 
+use App\Shared\UI\Console\Input\DayRange;
 use Cois\Plugin\EdVisit\Application\Contract\EncounterMatcherInterface;
 use Cois\Plugin\EdVisit\Application\Matching\MatchScope;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
@@ -18,7 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:encounter:match',
-    description: 'Link ED visits with the IVENA allocations of a hospital and period (production matcher); existing links and decisions stay.',
+    description: 'Link ED visits with the IVENA allocations of a hospital and period (production matcher; preview unless --apply); existing links and decisions stay.',
 )]
 final readonly class MatchEncountersCommand
 {
@@ -33,15 +35,31 @@ final readonly class MatchEncountersCommand
         int $hospital = 0,
         #[Option(description: 'First arrival day of the allocations (YYYY-MM-DD)')]
         string $from = '',
-        #[Option(description: 'Last arrival day of the allocations (YYYY-MM-DD), default: same as --from')]
+        #[Option(description: 'Last arrival day of the allocations (YYYY-MM-DD, inclusive), default: yesterday')]
         string $to = '',
+        #[Option(description: 'Link the visits; without it the command only checks the options and names the scope')]
+        bool $apply = false,
     ): int {
-        $first = \DateTimeImmutable::createFromFormat('!Y-m-d', $from);
-        $last = '' === $to ? $first : \DateTimeImmutable::createFromFormat('!Y-m-d', $to);
-        if ($hospital < 1 || !$first instanceof \DateTimeImmutable || !$last instanceof \DateTimeImmutable || $last < $first) {
-            $io->error('Pass --hospital=<id> and --from=YYYY-MM-DD, optionally --to=YYYY-MM-DD not before --from.');
+        if ($hospital < 1 || '' === trim($from)) {
+            $io->error('Pass --hospital=<id> and --from=YYYY-MM-DD, optionally --to=YYYY-MM-DD (default: yesterday).');
 
             return Command::INVALID;
+        }
+
+        try {
+            $range = DayRange::fromOptions($from, $to, null, 1, Clock::get()->now()->modify('yesterday'));
+        } catch (\InvalidArgumentException $exception) {
+            $io->error($exception->getMessage());
+
+            return Command::INVALID;
+        }
+        $first = $range->first();
+        $last = $range->last();
+
+        if (!$apply) {
+            $io->note(\sprintf('Dry run: would match hospital %d from %s to %s. Nothing was linked. Re-run with --apply to match.', $hospital, $first->format('Y-m-d'), $last->format('Y-m-d')));
+
+            return Command::SUCCESS;
         }
 
         $result = $this->matcher->run(MatchScope::forPeriod($hospital, $first, $last));

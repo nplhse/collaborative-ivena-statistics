@@ -20,4 +20,13 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class BoardVoteNotification extends AppNotification
 {
     public const string TYPE = 'research.board_vote';
+
+    /**
+     * The reminder before the end of a round is a warning; an opened round or a new version is information.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'reminder' === ($parameters['kind'] ?? null) ? 'warning' : 'info';
+    }
 }

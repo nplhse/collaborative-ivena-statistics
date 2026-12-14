@@ -46,7 +46,7 @@ final class ImportRejectCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.import_reject.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.import_reject.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'lineNumber', 'import.name', 'import.hospital.name'])
-            ->setDefaultSort(['createdAt' => 'DESC']);
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

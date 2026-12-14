@@ -27,4 +27,10 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class AdminUserRegisteredNotification extends AppNotification
 {
     public const string TYPE = 'admin.user_registered';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'info';
+    }
 }

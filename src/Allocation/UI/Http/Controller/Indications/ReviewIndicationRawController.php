@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Allocation\UI\Http\Controller\Indications;
 
 use App\Allocation\Application\Indication\IndicationMatchSuggestionService;
+use App\Allocation\Application\Indication\IndicationRawReviewActivities;
 use App\Allocation\Application\Indication\IndicationRawReviewNavigator;
+use App\Allocation\Application\Indication\IndicationRawReviewRefused;
 use App\Allocation\Application\Indication\IndicationRawReviewService;
 use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Domain\Enum\HospitalPermission;
-use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Domain\Enum\IndicationRawReviewWorklistSegment;
 use App\Allocation\Infrastructure\Query\IndicationRawOccurrenceQuery;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
@@ -29,6 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted(IndicationRawReviewVoter::VIEW)]
@@ -71,6 +73,13 @@ final class ReviewIndicationRawController extends AbstractController
 
             try {
                 $redirect = $this->handleSubmit($form, $raw, $user, $context);
+            } catch (IndicationRawReviewRefused $refused) {
+                $this->addFlash('danger', new TranslatableMessage($refused->reason, domain: 'allocation'));
+
+                return $this->redirectToRoute('app_tools_indication_review_item', [
+                    'publicId' => $raw->getPublicIdString(),
+                    ...$this->contextQueryParams($context),
+                ]);
             } catch (\InvalidArgumentException $exception) {
                 $this->addFlash('danger', $exception->getMessage());
 
@@ -94,10 +103,7 @@ final class ReviewIndicationRawController extends AbstractController
             'occurrence_count' => $this->occurrenceQuery->fetchOccurrenceCount((int) $raw->getId()),
             'sample_allocations' => $this->occurrenceQuery->fetchSampleAllocations((int) $raw->getId(), $user instanceof User ? $this->sampleHospitalIds($user) : []),
             'suggestions' => $this->suggestionService->suggest($raw),
-            'other_user_activities' => $this->resolveOtherUserActivities(
-                $raw,
-                $user instanceof User ? $user : null,
-            ),
+            'other_user_activities' => IndicationRawReviewActivities::byOtherUsers($raw, $user instanceof User ? $user : null),
             'can_edit_match' => $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH),
             'can_review' => $this->isGranted(IndicationRawReviewVoter::REVIEW, $raw),
             'is_admin' => $this->isGranted(UserRole::ADMIN),
@@ -172,9 +178,11 @@ final class ReviewIndicationRawController extends AbstractController
         IndicationRawReviewWorklistQueryDTO $context,
     ): \Symfony\Component\HttpFoundation\RedirectResponse {
         $comment = $raw->getReviewComment();
+        $postedTarget = $form->get('target')->getData();
+        $postedTarget = $postedTarget instanceof IndicationNormalized ? $postedTarget : null;
 
         if ($this->isButtonClicked($form, 'propose')) {
-            $target = $raw->getTarget();
+            $target = $postedTarget;
             if (!$target instanceof IndicationNormalized) {
                 throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
             }
@@ -185,7 +193,7 @@ final class ReviewIndicationRawController extends AbstractController
         }
 
         if ($this->isButtonClicked($form, 'matchAndApprove')) {
-            $target = $raw->getTarget();
+            $target = $postedTarget;
             if (!$target instanceof IndicationNormalized) {
                 throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
             }
@@ -196,7 +204,7 @@ final class ReviewIndicationRawController extends AbstractController
         }
 
         if ($this->isButtonClicked($form, 'approve')) {
-            $this->reviewService->approveMatch($raw, $user, $comment);
+            $this->reviewService->approveMatch($raw, $user, $comment, $postedTarget);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.approved', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
@@ -308,58 +316,6 @@ final class ReviewIndicationRawController extends AbstractController
         }
 
         return null;
-    }
-
-    /**
-     * @return list<array{label: string, user: User, at: \DateTimeImmutable}>
-     */
-    private function resolveOtherUserActivities(IndicationRaw $raw, ?User $currentUser): array
-    {
-        $currentUserId = $currentUser?->getId();
-        $activities = [];
-
-        $firstMatcher = $raw->getFirstMatchedBy();
-        $firstMatchedAt = $raw->getFirstMatchedAt();
-        $reviewer = $raw->getReviewedBy();
-        $reviewedAt = $raw->getReviewedAt();
-
-        $firstMatcherId = $firstMatcher?->getId();
-        $reviewerId = $reviewer?->getId();
-        $sameActor = null !== $firstMatcherId && $firstMatcherId === $reviewerId;
-
-        if (
-            $firstMatcher instanceof User
-            && $firstMatcherId !== $currentUserId
-            && $firstMatchedAt instanceof \DateTimeImmutable
-            && (!$sameActor || IndicationRawReviewStatus::NeedsReview === $raw->getReviewStatus())
-        ) {
-            $activities[] = [
-                'label' => 'label.indication.match_proposed_by',
-                'user' => $firstMatcher,
-                'at' => $firstMatchedAt,
-            ];
-        }
-
-        if (
-            $reviewer instanceof User
-            && $reviewerId !== $currentUserId
-            && $reviewedAt instanceof \DateTimeImmutable
-            && (!$sameActor || IndicationRawReviewStatus::NeedsReview !== $raw->getReviewStatus())
-        ) {
-            $label = match ($raw->getReviewStatus()) {
-                IndicationRawReviewStatus::Unreviewed => 'label.indication.review_rejected_by',
-                IndicationRawReviewStatus::Matched => 'label.indication.review_approved_by',
-                default => 'label.indication.reviewed_by',
-            };
-
-            $activities[] = [
-                'label' => $label,
-                'user' => $reviewer,
-                'at' => $reviewedAt,
-            ];
-        }
-
-        return $activities;
     }
 
     /**

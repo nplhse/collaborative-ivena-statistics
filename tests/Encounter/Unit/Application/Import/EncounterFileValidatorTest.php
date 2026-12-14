@@ -49,7 +49,9 @@ final class EncounterFileValidatorTest extends TestCase
 
     public function testNewerToolVersionIsAccepted(): void
     {
-        [$manifest] = $this->validate(EdVisitFileBuilder::create()->manifest('tool', '1.10.0')->visit('a', '2026-10-01T08:15')->build());
+        $content = EdVisitFileBuilder::create()->manifest('tool', '1.10.0')->visit('a', '2026-10-01T08:15')->build();
+
+        [$manifest] = $this->validate($content);
 
         self::assertSame('1.10.0', $manifest->toolVersion);
     }
@@ -90,20 +92,20 @@ final class EncounterFileValidatorTest extends TestCase
     #[DataProvider('rejectedFiles')]
     public function testFileIsRejectedAsAWhole(string $content, EncounterFileRejection $expected): void
     {
-        try {
-            $this->validate($content);
-            self::fail('The file was accepted.');
-        } catch (EncounterFileRejectedException $e) {
-            self::assertSame($expected, $e->reason);
-            self::assertStringNotContainsString('Muster', $e->getMessage());
-        }
+        // The whole message is the reason code, so no file content (such as "Muster") reaches it.
+        $this->expectException(EncounterFileRejectedException::class);
+        $this->expectExceptionMessageMatches('/^Encounter file rejected: '.preg_quote($expected->value, '/').'\.$/');
+
+        $this->validate($content);
     }
 
     public function testSchemaMustMatchTheSchemaChosenAtUpload(): void
     {
+        $content = EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build();
+
         $this->expectExceptionObject(new EncounterFileRejectedException(EncounterFileRejection::SchemaUnsupported));
 
-        $this->validate(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'inpatient_stay');
+        $this->validate($content, 'inpatient_stay');
     }
 
     public function testIdentifyingContentIsFoundEvenWhenTheManifestIsAlsoWrong(): void
@@ -120,7 +122,9 @@ final class EncounterFileValidatorTest extends TestCase
 
     public function testTimestampsInTimestampFieldsAreNoFinding(): void
     {
-        [$manifest] = $this->validate(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15', overrides: ['ed_admission_at' => '2026-10-01T08:10'])->build());
+        $content = EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15', overrides: ['ed_admission_at' => '2026-10-01T08:10'])->build();
+
+        [$manifest] = $this->validate($content);
 
         self::assertSame(1, $manifest->rows);
     }

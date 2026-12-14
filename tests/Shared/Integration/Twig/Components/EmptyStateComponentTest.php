@@ -29,4 +29,12 @@ final class EmptyStateComponentTest extends KernelTestCase
         self::assertStringContainsString('Try another filter', $html);
         self::assertStringContainsString('Reset', $html);
     }
+
+    public function testRootAttributesMergeOntoTheEmptyBlock(): void
+    {
+        $html = (string) $this->renderTwigComponent('EmptyState', ['title' => 'Nothing here', 'class' => 'py-3', 'data-test' => 'no-rows']);
+
+        self::assertStringContainsString('class="empty py-3"', $html);
+        self::assertStringContainsString('data-test="no-rows"', $html);
+    }
 }

@@ -28,9 +28,13 @@ Public ids are stable across environments; database ids are not. After a restore
 |---|---|
 | `app:reference:export` | Write the database catalog as a package (default `var/reference/catalog-<timestamp>.json`; `--types=` for a partial package, `--notes=`) |
 | `app:reference:validate` | Check a package without importing it (default `var/reference/catalog.json`) |
-| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); `--dry-run`, `--user=` |
+| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); default `var/reference/catalog.json`; preview unless `--apply`; `--user=<user id>` (default: the user `admin`) |
 | `app:dev:reset-operational-data` | dev/test only: delete the data that blocks a restore |
 | `app:reference:propose-from-rejects` | Report catalog values that import rejects miss |
+
+The default paths lie in the directory of the parameter `app.backup.reference_dir` (`var/reference/`), the one the
+backup includes; the test environment points it to a directory per worker below the cache (#2267). A relative
+`--output=` or `--source=` is resolved against the project directory.
 
 All commands except the development reset run in `prod`. The export reads its own package back before writing and writes nothing when the data does not form a valid package.
 
@@ -44,9 +48,9 @@ The import validates the whole package first, then plans every row:
 - Districts are matched by **AGS**, whatever their id, because each installation's takeover gave them an id of its own. An existing district keeps its name, assignment and geometry. An id that already belongs to another AGS is a conflict.
 - A new row may only refer to rows in the package or in the database. Aliases conflict when they belong to another department or speciality, or match another one's name.
 
-One conflict stops the import before anything is written; every conflict is listed with its path in the file. `--dry-run` prints the plan only. Otherwise all rows are written in one transaction with the ids from the package, and the reference data cache is cleared.
+One conflict stops the import before anything is written; every conflict is listed with its path in the file. Without `--apply` the command prints the plan only. With `--apply` all rows are written in one transaction with the ids from the package, and the reference data cache is cleared.
 
-New rows get `createdBy` from `--user=` (default `admin`); reviewed raw indications also get it as `reviewedBy`. Imported hospitals do not participate and have no owner. Imported districts have no geometry, and the import never starts a boundary fetch. An additive import is not a restore: it never removes or renames anything.
+New rows get `createdBy` from `--user=<user id>` (default: the user `admin`); reviewed raw indications also get it as `reviewedBy`. Imported hospitals do not participate and have no owner. Imported districts have no geometry, and the import never starts a boundary fetch. An additive import is not a restore: it never removes or renames anything.
 
 ## Restore (`--mode=replace`)
 
@@ -66,7 +70,7 @@ A restore replaces the whole catalog with a **complete** package (`meta.complete
 5. District rows and their geometries are **not** deleted. A version 2 package sets name, kind and assignment of the districts it lists and adds missing ones; districts it does not list stay without an area. A version 1 package keeps each assignment whose dispatch area is still in the package.
 6. Afterwards it refreshes the materialized views and clears the reference data cache.
 
-`--dry-run` shows rows to delete and create per type and the blockers, and writes nothing.
+Without `--apply` the restore shows rows to delete and create per type and the blockers, and writes nothing.
 
 ## Runbooks
 
@@ -88,9 +92,9 @@ php bin/console app:reference:validate --source=var/reference/catalog-<timestamp
 php bin/console doctrine:migrations:migrate -n
 # create the admin user
 cp /path/to/private-catalog/catalog.json var/reference/catalog.json
-php bin/console app:reference:import --mode=replace --dry-run
-php bin/console app:reference:import --mode=replace
-php bin/console app:geo:geocode-hospitals   # only fills missing coordinates
+php bin/console app:reference:import --mode=replace            # preview
+php bin/console app:reference:import --mode=replace --apply
+php bin/console app:geo:geocode-hospitals --state=<id> --apply   # only fills missing coordinates
 ```
 
 Imported hospitals do not participate and have no owner; enable participation and assign owners in that environment.
@@ -102,11 +106,11 @@ Locally the blockers come from development data. The development reset removes e
 ```bash
 make reset                                  # synthetic installation
 cp /path/to/private-catalog/catalog.json var/reference/catalog.json
-php bin/console app:dev:reset-operational-data --dry-run
-php bin/console app:dev:reset-operational-data
-php bin/console app:reference:import --mode=replace --dry-run
-php bin/console app:reference:import --mode=replace
-php bin/console app:geo:geocode-hospitals   # only fills missing coordinates
+php bin/console app:dev:reset-operational-data                 # preview
+php bin/console app:dev:reset-operational-data --apply         # asks before deleting
+php bin/console app:reference:import --mode=replace            # preview
+php bin/console app:reference:import --mode=replace --apply
+php bin/console app:geo:geocode-hospitals --state=<id> --apply   # only fills missing coordinates
 ```
 
 Then upload and import a real IVENA file. Stop the workers first; reset and restore refuse while queues hold messages, and they share one lock.
@@ -136,22 +140,27 @@ Export a partial package where the rows exist (`--types=occasion,infection`) and
 | File | Contents |
 |---|---|
 | `report.md` | Value, type, counts, example file |
-| `requeue-import-ids.txt` | Comma-separated import ids for `app:import:requeue-all --only-ids=` |
+| `requeue-import-ids.txt` | Comma-separated import ids for `app:import:requeue-all --import=` |
 | `requeue-imports.md` | Hospital, file, matching reject counts |
 
 Add the missing values through the admin pages, then requeue the listed imports:
 
 ```bash
-php bin/console app:reference:propose-from-rejects --output=var/export/reference-from-rejects
+php bin/console app:reference:propose-from-rejects --output-dir=var/export/reference-from-rejects
 # add the values from report.md through the admin pages
-php bin/console app:import:requeue-all --only-ids="$(cat var/export/reference-from-rejects/requeue-import-ids.txt)" --dry-run
+php bin/console app:import:requeue-all --import="$(cat var/export/reference-from-rejects/requeue-import-ids.txt)"           # preview
+php bin/console app:import:requeue-all --import="$(cat var/export/reference-from-rejects/requeue-import-ids.txt)" --apply
 ```
 
 `app:import:requeue-all` dispatches allocation imports only; closure imports are restarted with `app:import:start <id>`.
 
 ## Dispatch-area names
 
-`DispatchAreaNameNormalizer` (code) trims, maps NBSP to space, collapses whitespace, strips a leading `_`, parenthetical suffixes, longest-first prefixes (`Kommunale Regionalleitstelle`, `Integrierte Leitstelle`, `Zentrale Leitstelle`, `Regionalleitstelle`, `Leitstelle`, `Landkreis`, `Kreis`) and a trailing `Kreis` / `Führungsstab`, and fixes known encoding typos. Lookup stays name-based. The maps join by dispatch area id, so a name no longer decides whether an area has a shape; an area needs assigned districts with boundaries ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)).
+`DispatchAreaNameNormalizer` (code) trims, maps NBSP to space, collapses whitespace, strips a leading `_`, parenthetical suffixes, longest-first prefixes (`Kommunale Regionalleitstelle`, `Integrierte Leitstelle`, `Zentrale Leitstelle`, `Regionalleitstelle`, `Leitstelle`, `Landkreis`, `Kreis`) and a trailing `Kreis` / `Führungsstab`, and fixes known encoding typos. One targeted exception keeps the district: the
+city and the district of Offenbach have separate Leitstellen, so a name that says `Kreis`/`Landkreis` Offenbach becomes
+**Kreis Offenbach**, and `Leitstelle Offenbach` stays **Offenbach** (#2109). `Versorgungsbereich` only ever names
+`Leitstelle Offenbach`, so rows that take their area from it go to the city. Kassel is one Leitstelle for city and
+district and stays one area. Lookup stays name-based. The maps join by dispatch area id, so a name no longer decides whether an area has a shape; an area needs assigned districts with boundaries ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)).
 
 Department and speciality aliases live in the `department_alias` and `speciality_alias` tables and travel with the package. The explore department page lists the known spellings.
 

@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller\Insights;
 
 use App\Allocation\Application\Explore\ExploreShowUrlResolver;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
+use App\Statistics\Application\ComparisonPrivacyGate;
+use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\IndicationDashboard\IndicationDashboardService;
 use App\Statistics\Application\IndicationDashboard\IndicationSubjectResolver;
@@ -12,7 +16,9 @@ use App\Statistics\Application\IndicationGroup\IndicationGroupMemberCompareServi
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightDimensionRegistry;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrainResolver;
 use App\Statistics\UI\Http\Controller\IndicationDashboardChartPayloadFactory;
@@ -20,8 +26,8 @@ use App\Statistics\UI\Http\Controller\IndicationGroupComparePickerViewModelFacto
 use App\Statistics\UI\Http\Controller\InsightComparePickerViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
+use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
-use App\Statistics\UI\Http\Navigation\StatisticsQueryKeys;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,7 +35,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class InsightsDashboardController extends AbstractController
@@ -49,6 +54,10 @@ final class InsightsDashboardController extends AbstractController
         private readonly ExploreShowUrlResolver $exploreShowUrlResolver,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly TranslatorInterface $translator,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
+        private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -75,10 +84,6 @@ final class InsightsDashboardController extends AbstractController
 
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_insights_show', array_merge(
                 $publicRedirect['query'],
                 ['dimension' => $dimensionKey->value, 'id' => $id],
@@ -91,9 +96,13 @@ final class InsightsDashboardController extends AbstractController
             throw $this->createNotFoundException('Insight value not found.');
         }
 
-        $context = $this->statisticsContextFactory->create($user, $filter);
+        // #1041: the drawer narrows the subject and its baseline; the subject's own dimension is not offered.
+        $hiddenDrawerKeys = $dimensionKey->coveredDrawerKeys();
+        $drawerFilter = $this->drawerFilterFactory->fromRequest($request, $hiddenDrawerKeys);
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
         $scope = $this->statisticsScopeResolver->resolveCriteria($context);
         $period = StatisticsPeriodResolver::resolve($filter);
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scope, $period, $drawerFilter, $subject->population);
 
         $result = $this->dashboardService->buildForInsight(
             $subject,
@@ -101,6 +110,8 @@ final class InsightsDashboardController extends AbstractController
             $period,
             TimeSeriesGrainResolver::resolve($filter->period),
             $provider->disabledInsightIds(),
+            $drawerFilter,
+            $comparisonWithheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($user),
         );
 
         if (InsightDimensionKey::IndicationGroups === $dimensionKey && !$result instanceof \App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardResult) {
@@ -118,7 +129,13 @@ final class InsightsDashboardController extends AbstractController
         if (InsightDimensionKey::IndicationGroups === $dimensionKey) {
             $indicationSubject = $this->subjectResolver->resolveGroup($id);
             if ($indicationSubject instanceof \App\Statistics\Application\IndicationDashboard\IndicationSubject) {
-                $memberRows = $this->memberCompareService->buildMemberRows($indicationSubject, $scope, $period);
+                $memberRows = $this->memberCompareService->buildMemberRows(
+                    $indicationSubject,
+                    $scope,
+                    $period,
+                    $drawerFilter,
+                    $comparisonWithheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($user),
+                );
                 $compareMemberRows = $this->memberCompareService->buildComparePickerRows($indicationSubject, $memberRows);
                 $memberRows = array_map(function (array $row) use ($request): array {
                     $row['insightUrl'] = $this->navigationUrlBuilder->build($request, 'app_stats_insights_show', [
@@ -160,8 +177,22 @@ final class InsightsDashboardController extends AbstractController
 
         return $this->render('@Statistics/insights/dashboard.html.twig', array_merge(
             $chrome,
+            $this->chromeFactory->drawerVars($request, 'app_stats_insights_show', $hiddenDrawerKeys),
             [
                 'dashboard' => $result,
+                'comparisonWithheld' => $comparisonWithheld,
+                'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
+                    $request,
+                    'app_stats_insights_show',
+                    $context,
+                    fn (StatisticsContext $candidate): bool => $this->comparisonPrivacyGate->isWithheld(
+                        $user,
+                        $this->statisticsScopeResolver->resolveCriteria($candidate),
+                        StatisticsPeriodResolver::resolve($candidate->filter),
+                        $candidate->drawerFilter,
+                        $subject->population,
+                    ),
+                ) : null,
                 'chartPayload' => $this->chartPayloadFactory->create($result),
                 'dimensionKey' => $dimensionKey,
                 'provider' => $provider,
@@ -187,6 +218,8 @@ final class InsightsDashboardController extends AbstractController
                     $request,
                     'app_stats_isochrone_origin_map',
                     ['indicationId' => null, 'groupId' => null],
+                    // The map reads the drawer keys of its URL (#1041), except the ones this page does not offer.
+                    $hiddenDrawerKeys,
                 ),
             ],
         ));

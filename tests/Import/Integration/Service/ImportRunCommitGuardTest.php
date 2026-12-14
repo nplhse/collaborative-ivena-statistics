@@ -28,7 +28,6 @@ final class ImportRunCommitGuardTest extends DatabaseKernelTestCase
 
     protected function setUp(): void
     {
-        self::bootKernel();
         $container = self::getContainer();
         $this->em = $container->get(EntityManagerInterface::class);
         $this->lifecycle = $container->get(ImportRunLifecycle::class);
@@ -53,23 +52,29 @@ final class ImportRunCommitGuardTest extends DatabaseKernelTestCase
         self::assertSame('Committed by current run', $this->storedName((int) $import->getId()));
     }
 
+    public function testRefusesTheCommitOfASupersededRun(): void
+    {
+        $import = $this->importWrittenBySupersededRun();
+
+        $this->expectException(ImportRunSupersededException::class);
+
+        $this->guard->flush($this->em);
+    }
+
     public function testRollsBackTheCommitOfASupersededRun(): void
     {
-        $import = $this->createImport();
-        $importId = (int) $import->getId();
-        $old = $this->lifecycle->register($importId, ImportRunTrigger::Console);
-        $this->guard->activate(new ImportRunContext($importId, $old->getId()));
-        $this->lifecycle->register($importId, ImportRunTrigger::Console);
+        $import = $this->importWrittenBySupersededRun();
 
-        $import->setName('Written by superseded run');
-
+        // The state after the refused commit is the spec, so the exception is caught here.
+        $error = null;
         try {
             $this->guard->flush($this->em);
-            self::fail('The commit of a superseded run must be refused.');
-        } catch (ImportRunSupersededException) {
+        } catch (ImportRunSupersededException $e) {
+            $error = $e;
         }
 
-        self::assertNotSame('Written by superseded run', $this->storedName($importId));
+        self::assertInstanceOf(ImportRunSupersededException::class, $error);
+        self::assertNotSame('Written by superseded run', $this->storedName((int) $import->getId()));
         self::assertFalse($this->em->getConnection()->isTransactionActive());
     }
 
@@ -81,6 +86,21 @@ final class ImportRunCommitGuardTest extends DatabaseKernelTestCase
         $this->guard->flush($this->em);
 
         self::assertSame('Legacy flush', $this->storedName((int) $import->getId()));
+    }
+
+    /**
+     * The guard is active for a run that a newer run replaced; the import carries an unsaved name change.
+     */
+    private function importWrittenBySupersededRun(): Import
+    {
+        $import = $this->createImport();
+        $importId = (int) $import->getId();
+        $old = $this->lifecycle->register($importId, ImportRunTrigger::Console);
+        $this->guard->activate(new ImportRunContext($importId, $old->getId()));
+        $this->lifecycle->register($importId, ImportRunTrigger::Console);
+        $import->setName('Written by superseded run');
+
+        return $import;
     }
 
     private function storedName(int $importId): string

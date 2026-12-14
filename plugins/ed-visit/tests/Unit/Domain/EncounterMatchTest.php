@@ -61,6 +61,47 @@ final class EncounterMatchTest extends TestCase
         $this->match(MatchStatus::Proposed)->decide(MatchStatus::AutoAccepted, new User(), new \DateTimeImmutable());
     }
 
+    public function testACarriedOverDecisionKeepsItsAuthorAndTimeEvenWhenTheAuthorIsGone(): void
+    {
+        $match = $this->match(MatchStatus::Proposed);
+
+        $match->carryOverDecision(MatchStatus::Rejected, null, new \DateTimeImmutable('2026-11-12 09:30'));
+
+        self::assertSame(MatchStatus::Rejected, $match->getStatus());
+        self::assertNull($match->getDecidedBy());
+        self::assertEquals(new \DateTimeImmutable('2026-11-12 09:30'), $match->getDecidedAt());
+    }
+
+    public function testOnlyConfirmOrRejectIsCarriedOver(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->match(MatchStatus::Proposed)->carryOverDecision(MatchStatus::Proposed, null, new \DateTimeImmutable());
+    }
+
+    public function testAConfirmedLinkIsReopenedAsPreviouslyConfirmedProposalUntilDecided(): void
+    {
+        $match = $this->match(MatchStatus::Proposed);
+        $user = new User();
+        $match->decide(MatchStatus::Confirmed, $user, new \DateTimeImmutable('2026-11-12 09:30'));
+
+        $match->reopenAsPreviouslyConfirmed();
+
+        self::assertSame(MatchStatus::Proposed, $match->getStatus());
+        self::assertTrue($match->isPreviouslyConfirmed());
+        self::assertSame($user, $match->getDecidedBy(), 'The earlier confirmation stays as provenance.');
+
+        $match->decide(MatchStatus::Rejected, $user, new \DateTimeImmutable('2026-11-20 10:00'));
+        self::assertFalse($match->isPreviouslyConfirmed(), 'A new decision ends the mark.');
+    }
+
+    public function testOnlyAConfirmedLinkIsReopened(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        $this->match(MatchStatus::AutoAccepted)->reopenAsPreviouslyConfirmed();
+    }
+
     public function testAPairDoesNotStartAsDecision(): void
     {
         $this->expectException(\InvalidArgumentException::class);

@@ -1,6 +1,6 @@
 # Transactional mail
 
-Registration verification and password reset are sent through a central mail layer ([`TransactionalMailer`](../../src/Shared/Infrastructure/Mail/TransactionalMailer.php)).
+Registration verification, the notice after a registration attempt with an existing address (#936), password reset and login links are sent through a central mail layer ([`TransactionalMailer`](../../src/Shared/Infrastructure/Mail/TransactionalMailer.php)).
 
 A **participation welcome email** is sent when an administrator first grants `ROLE_PARTICIPANT` (signed grant link or EasyAdmin user form). Re-saving an already active participant does not send it again. The mail uses the user's username for the greeting, links back to the dashboard, and lists a few next steps based on whether the user owns hospitals.
 
@@ -56,7 +56,7 @@ php bin/console debug:config framework router --env=prod | grep default_uri
 
 1. Request a password reset for a verified user.
 2. Confirm the reset link starts with `https://your-username.uberspace.de/reset-password/...`.
-3. Confirm header images load from `https://your-username.uberspace.de/email/tabler/...`.
+3. Confirm the "Zur Seite" link in the header points to `https://your-username.uberspace.de/` (emails load no images since #1991).
 
 ## Optional environment variables
 

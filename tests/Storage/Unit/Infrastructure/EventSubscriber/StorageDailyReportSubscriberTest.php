@@ -14,12 +14,14 @@ use App\Tests\Support\Storage\FixedAdminRecipients;
 use App\Tests\Support\Storage\InMemoryStorageMeasurementRepository;
 use App\Tests\Support\Storage\RecordingNotificationPublisher;
 use App\Tests\Support\Storage\StorageMeasurementBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class StorageDailyReportSubscriberTest extends TestCase
 {
     private RecordingNotificationPublisher $publisher;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->publisher = new RecordingNotificationPublisher();
@@ -34,7 +36,9 @@ final class StorageDailyReportSubscriberTest extends TestCase
             $today,
         );
 
-        $this->subscriber($repository)->onStorageMeasured($this->event($today));
+        $subscriber = $this->subscriber($repository);
+
+        $subscriber->onStorageMeasured($this->event($today));
 
         self::assertCount(1, $this->publisher->requests);
         $request = $this->publisher->requests[0];
@@ -54,7 +58,9 @@ final class StorageDailyReportSubscriberTest extends TestCase
         $today = StorageMeasurementBuilder::create(id: 1);
         $repository = new InMemoryStorageMeasurementRepository(StorageMeasurementBuilder::create(day: '2026-09-01', id: 9), $today);
 
-        $this->subscriber($repository)->onStorageMeasured($this->event($today));
+        $subscriber = $this->subscriber($repository);
+
+        $subscriber->onStorageMeasured($this->event($today));
 
         self::assertSame('unknown', $this->publisher->requests[0]->parameters['changeDirection'] ?? null, 'older than the window');
     }
@@ -63,19 +69,41 @@ final class StorageDailyReportSubscriberTest extends TestCase
     {
         $today = StorageMeasurementBuilder::create(usedBytes: null, level: CapacityLevel::Unknown, id: 1);
 
-        $this->subscriber(new InMemoryStorageMeasurementRepository($today))->onStorageMeasured($this->event($today));
+        $subscriber = $this->subscriber(new InMemoryStorageMeasurementRepository($today));
+
+        $subscriber->onStorageMeasured($this->event($today));
 
         self::assertSame('unavailable', $this->publisher->requests[0]->parameters['usage'] ?? null);
     }
 
-    public function testNothingWithoutAdministratorsOrWithoutTheMeasurement(): void
+    public function testNothingWithoutAdministrators(): void
     {
         $today = StorageMeasurementBuilder::create(id: 1);
-        $repository = new InMemoryStorageMeasurementRepository($today);
+        $subscriber = $this->subscriber(new InMemoryStorageMeasurementRepository($today), new FixedAdminRecipients([]));
 
-        $this->subscriber($repository, new FixedAdminRecipients([]))->onStorageMeasured($this->event($today));
-        $this->subscriber($repository)->onStorageMeasured(new StorageMeasured(2, $today->getMeasuredOn(), CapacityLevel::Notice));
-        $this->subscriber($repository)->onStorageMeasured(new StorageMeasured(1, new \DateTimeImmutable('2026-10-26'), CapacityLevel::Notice));
+        $subscriber->onStorageMeasured($this->event($today));
+
+        self::assertSame([], $this->publisher->requests);
+    }
+
+    /**
+     * The stored measurement is the one of 2026-10-25 with id 1.
+     *
+     * @return iterable<string, array{int, string}>
+     */
+    public static function otherMeasurements(): iterable
+    {
+        yield 'replaced by another measurement of the day' => [2, '2026-10-25'];
+        yield 'no measurement on that day' => [1, '2026-10-26'];
+    }
+
+    #[DataProvider('otherMeasurements')]
+    public function testNothingWithoutTheMeasurementOfTheEvent(int $id, string $day): void
+    {
+        $today = StorageMeasurementBuilder::create(day: '2026-10-25', id: 1);
+        $subscriber = $this->subscriber(new InMemoryStorageMeasurementRepository($today));
+
+        $subscriber->onStorageMeasured(new StorageMeasured($id, new \DateTimeImmutable($day), CapacityLevel::Notice));
 
         self::assertSame([], $this->publisher->requests);
     }

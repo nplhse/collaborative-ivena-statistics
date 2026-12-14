@@ -11,12 +11,18 @@ use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Factory\PageTranslationFactory;
 use App\Shared\Application\Locale\SupportedLocales;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Page views: path resolution, access, language redirects and how the blocks reach the page. Which pages a viewer
+ * may open is covered by PageAccessCheckerTest, the navigation by PageNavigationTreeProviderTest and
+ * PageNavigationComponentTest, the outline by PageTableOfContentsBuilderTest, image sizes by PageImageBlockPresenterTest.
+ */
 #[ResetDatabase]
 final class PageControllerTest extends WebTestCase
 {
@@ -66,24 +72,24 @@ final class PageControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testAuthenticatedPageRequiresLogin(): void
+    public function testAGuestIsSentToTheLoginForAMembersPage(): void
     {
         $client = self::createClient();
-
-        PageFactory::createOne([
-            'title' => 'Mitgliederbereich',
-            'slug' => 'mitgliederbereich',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_AUTHENTICATED,
-        ]);
+        $this->createMembersPage();
 
         $client->request(Request::METHOD_GET, '/mitgliederbereich');
-        self::assertResponseStatusCodeSame(302);
+
         self::assertResponseRedirects('/login');
+    }
 
-        $user = UserFactory::createOne();
-        $client->loginUser($user);
+    public function testASignedInUserSeesAMembersPage(): void
+    {
+        $client = self::createClient();
+        $this->createMembersPage();
+        $client->loginUser(UserFactory::createOne());
+
         $client->request(Request::METHOD_GET, '/mitgliederbereich');
+
         self::assertResponseIsSuccessful();
     }
 
@@ -188,35 +194,17 @@ final class PageControllerTest extends WebTestCase
         self::assertStringContainsString('Register first.', $children->first()->text());
     }
 
-    public function testBoardMembersBlockListsEnabledBoardMembersByName(): void
+    public function testBoardMembersBlockShowsGuestsDisplayNamesOnly(): void
     {
         $client = self::createClient();
-
-        $erika = UserFactory::new()->asBoardMember()->create(['username' => 'erika', 'displayName' => 'Erika Muster']);
-        UserFactory::new()->asBoardMember()->create(['username' => 'bert', 'displayName' => 'Bert Beispiel']);
-        UserFactory::new()->asBoardMember()->create(['username' => 'carla']);
-        UserFactory::new()->asBoardMember()->create(['username' => 'disabled', 'isEnabled' => false]);
-        UserFactory::new()->asAdmin()->create(['username' => 'admin-only']);
-        HospitalFactory::createOne(['name' => 'Klinikum Süd', 'owner' => $erika]);
-        HospitalFactory::createOne(['name' => 'Klinikum Nord', 'owner' => $erika]);
-
-        PageFactory::createOne([
-            'title' => 'About us',
-            'slug' => 'about-us',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'content' => [['type' => 'board_members', 'data' => []]],
-        ]);
-
-        $names = static fn (Crawler $crawler): array => $crawler->filter('[data-testid="board-member"] .fw-bold')
-            ->each(static fn (Crawler $name): string => trim($name->text()));
+        $this->createBoardMembersPage();
 
         $crawler = $client->request(Request::METHOD_GET, '/about-us');
 
         self::assertResponseIsSuccessful();
         // Sorted by display name (Bert, carla, Erika). Anonymous visitors see display names, a neutral label
         // without one, and no usernames, links or hospitals (#1711).
-        self::assertSame(['Bert Beispiel', 'Board Member', 'Erika Muster'], $names($crawler));
+        self::assertSame(['Bert Beispiel', 'Board Member', 'Erika Muster'], $this->boardMemberNames($crawler));
         self::assertCount(0, $crawler->filter('[data-testid="board-member"] a'));
         self::assertCount(0, $crawler->filter('[data-testid="board-member-hospitals"]'));
         self::assertSame(['BB', 'EM'], $crawler->filter('[data-testid="board-member"] [data-avatar="initials"]')->each(static fn (Crawler $a): string => trim($a->text())));
@@ -224,133 +212,50 @@ final class PageControllerTest extends WebTestCase
         foreach (['erika', 'bert', 'carla'] as $username) {
             self::assertStringNotContainsString($username, $blockHtml);
         }
+    }
 
-        $client->loginUser(UserFactory::new()->create());
+    public function testBoardMembersBlockShowsNoUsernamesToSignedInUsersWithoutParticipation(): void
+    {
+        $client = self::createClient();
+        $this->createBoardMembersPage();
+        $client->loginUser(UserFactory::createOne());
+
         $crawler = $client->request(Request::METHOD_GET, '/about-us');
 
-        // Signed in without the participant role: still no usernames.
-        self::assertSame(['Bert Beispiel', 'Board Member', 'Erika Muster'], $names($crawler));
+        self::assertSame(['Bert Beispiel', 'Board Member', 'Erika Muster'], $this->boardMemberNames($crawler));
+    }
 
+    public function testBoardMembersBlockShowsParticipantsUsernamesProfilesAndHospitals(): void
+    {
+        $client = self::createClient();
+        $this->createBoardMembersPage();
         $client->loginUser(UserFactory::new()->asParticipant()->create());
+
         $crawler = $client->request(Request::METHOD_GET, '/about-us');
 
-        self::assertSame(['Bert Beispiel', 'carla', 'Erika Muster'], $names($crawler));
+        self::assertSame(['Bert Beispiel', 'carla', 'Erika Muster'], $this->boardMemberNames($crawler));
         self::assertSame('/explore/user/bert', $crawler->filter('[data-testid="board-member"] a')->first()->attr('href'));
         self::assertSame(['Klinikum Nord; Klinikum Süd'], $crawler->filter('[data-testid="board-member-hospitals"]')->each(static fn (Crawler $h): string => trim($h->text())));
     }
 
-    public function testImageBlockWithAutoSizeRendersNaturalWidthClass(): void
+    public function testSidebarNavigationMarksTheCurrentPage(): void
     {
         $client = self::createClient();
-
-        PageFactory::createOne([
-            'title' => 'Auto Image',
-            'slug' => 'auto-image',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'content' => [
-                [
-                    'type' => 'image',
-                    'data' => [
-                        'src' => '/uploads/demo.jpg',
-                        'alt' => 'Demo',
-                        'size' => 'auto',
-                        'width' => 320,
-                        'height' => 200,
-                    ],
-                ],
-            ],
-        ]);
-
-        $client->request(Request::METHOD_GET, '/auto-image');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.page-content-image--size-auto');
-        self::assertSelectorExists('img[width="320"][height="200"]');
-    }
-
-    public function testSidebarShowsOnlyPublicPagesForGuest(): void
-    {
-        $client = self::createClient();
-
-        $parent = PageFactory::createOne([
-            'title' => 'Öffentlich',
-            'slug' => 'oeffentlich',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'content' => [['type' => 'richtext', 'data' => ['html' => '<p>Öffentlich</p>']]],
-        ]);
-
-        PageFactory::createOne([
-            'title' => 'Geschwister',
-            'slug' => 'geschwister',
-            'parent' => $parent,
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'content' => [['type' => 'richtext', 'data' => ['html' => '<p>Geschwister</p>']]],
-        ]);
-
-        PageFactory::createOne([
-            'title' => 'Nur Mitglieder',
-            'slug' => 'nur-mitglieder',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_AUTHENTICATED,
-        ]);
-
-        $client->request(Request::METHOD_GET, '/oeffentlich');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="page-sidebar"]');
-        self::assertSelectorTextContains('[data-testid="page-sidebar"]', 'Geschwister');
-        self::assertSelectorTextNotContains('[data-testid="page-sidebar"]', 'Nur Mitglieder');
-    }
-
-    public function testSidebarNavigationMarksCurrentPageAndExpandsItsAncestors(): void
-    {
-        $client = self::createClient();
-
-        $handbook = PageFactory::createOne([
-            'title' => 'Handbook',
-            'slug' => 'handbook',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-        ]);
-        $chapter = PageFactory::createOne([
-            'title' => 'Chapter',
-            'slug' => 'chapter',
-            'parent' => $handbook,
-            'status' => PageTranslation::STATUS_PUBLISHED,
-        ]);
+        $handbook = PageFactory::createOne(['title' => 'Handbook', 'slug' => 'handbook', 'status' => PageTranslation::STATUS_PUBLISHED]);
         PageFactory::createOne([
             'title' => 'Section',
             'slug' => 'section',
-            'parent' => $chapter,
+            'parent' => $handbook,
             'status' => PageTranslation::STATUS_PUBLISHED,
             'content' => [['type' => 'richtext', 'data' => ['html' => '<p>Section</p>']]],
         ]);
-        $other = PageFactory::createOne([
-            'title' => 'Other',
-            'slug' => 'other',
-            'sortOrder' => 1,
-            'status' => PageTranslation::STATUS_PUBLISHED,
-        ]);
-        PageFactory::createOne([
-            'title' => 'Other child',
-            'slug' => 'other-child',
-            'parent' => $other,
-            'status' => PageTranslation::STATUS_PUBLISHED,
-        ]);
 
-        $crawler = $client->request(Request::METHOD_GET, '/handbook/chapter/section');
+        $crawler = $client->request(Request::METHOD_GET, '/handbook/section');
 
         self::assertResponseIsSuccessful();
         $navigation = $crawler->filter('[data-testid="page-sidebar"] [data-testid="page-navigation"]');
         self::assertCount(1, $navigation);
         self::assertSame('Section', $navigation->filter('[aria-current="page"]')->text());
-        // Parent pages stay links of their own.
-        self::assertCount(1, $navigation->filter('a[href="/handbook"]'));
-        self::assertSame('true', $navigation->filter('button[aria-label="Subpages of Handbook"]')->attr('aria-expanded'));
-        self::assertSame('true', $navigation->filter('button[aria-label="Subpages of Chapter"]')->attr('aria-expanded'));
-        self::assertSame('false', $navigation->filter('button[aria-label="Subpages of Other"]')->attr('aria-expanded'));
     }
 
     public function testPublishedLanguageAlternatesAreLinkedAndLocaleSwitchRedirectsToSiblingPath(): void
@@ -450,64 +355,6 @@ final class PageControllerTest extends WebTestCase
         self::assertSelectorTextContains('.page-content-blocks', 'Guide EN');
     }
 
-    private function createBilingualPage(string $germanStatus = PageTranslation::STATUS_PUBLISHED): void
-    {
-        $page = PageFactory::new()->withoutDefaultTranslation()->create([
-            'title' => 'Guide',
-            'slug' => 'guide-root',
-            'path' => '/guide-root-legacy',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-        ]);
-
-        PageTranslationFactory::createOne([
-            'page' => $page,
-            'locale' => SupportedLocales::DEFAULT,
-            'title' => 'Guide',
-            'slug' => 'guide-en',
-            'path' => '/guide-en',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'content' => [['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<p>Guide EN</p>']]],
-        ]);
-
-        PageTranslationFactory::createOne([
-            'page' => $page,
-            'locale' => SupportedLocales::GERMAN,
-            'title' => 'Handbuch',
-            'slug' => 'handbuch-de',
-            'path' => '/handbuch-de',
-            'status' => $germanStatus,
-            'content' => [['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<p>Guide DE</p>']]],
-        ]);
-    }
-
-    public function testSidebarShowsAuthenticatedPagesForLoggedInUser(): void
-    {
-        $client = self::createClient();
-
-        PageFactory::createOne([
-            'title' => 'Start',
-            'slug' => 'start',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'content' => [['type' => 'richtext', 'data' => ['html' => '<p>Start</p>']]],
-        ]);
-
-        PageFactory::createOne([
-            'title' => 'Nur Mitglieder',
-            'slug' => 'nur-mitglieder',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_AUTHENTICATED,
-        ]);
-
-        $user = UserFactory::createOne();
-        $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/start');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="page-sidebar"]', 'Nur Mitglieder');
-    }
-
     public function testTableOfContentsIsRenderedWhenEnabledAndHeadingsExist(): void
     {
         $client = self::createClient();
@@ -554,61 +401,88 @@ final class PageControllerTest extends WebTestCase
         self::assertSelectorExists('h3#first-steps');
     }
 
-    public function testTableOfContentsIsHiddenWhenDisabledOrWithoutHeadings(): void
+    #[DataProvider('viewersWithoutEditShortcut')]
+    public function testOnlyAdminsSeeTheEditShortcut(bool $signedIn): void
     {
         $client = self::createClient();
+        $this->createEditablePage();
+        if ($signedIn) {
+            $client->loginUser(UserFactory::createOne());
+        }
 
-        PageFactory::createOne([
-            'title' => 'No Toc Flag',
-            'slug' => 'no-toc-flag',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'content' => [
-                [
-                    'type' => 'headline',
-                    'data' => ['text' => 'Heading', 'level' => 'h2'],
-                ],
-            ],
-        ]);
+        $client->request(Request::METHOD_GET, '/editable-page');
 
-        $pageWithoutHeadings = PageFactory::new()->withoutDefaultTranslation()->create([
-            'title' => 'Empty Toc',
-            'slug' => 'empty-toc',
-            'path' => '/empty-toc',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-        ]);
-
-        PageTranslationFactory::createOne([
-            'page' => $pageWithoutHeadings,
-            'locale' => SupportedLocales::DEFAULT,
-            'title' => 'Empty Toc',
-            'slug' => 'empty-toc',
-            'path' => '/empty-toc',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'showToc' => true,
-            'content' => [
-                [
-                    'type' => 'richtext',
-                    'enabled' => true,
-                    'data' => ['html' => '<p>No headings here</p>'],
-                ],
-            ],
-        ]);
-
-        $client->request(Request::METHOD_GET, '/no-toc-flag');
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="page-toc"]');
+        self::assertSelectorNotExists('[data-testid="page-edit-action"]');
+    }
 
-        $client->request(Request::METHOD_GET, '/empty-toc');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="page-toc"]');
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function viewersWithoutEditShortcut(): iterable
+    {
+        yield 'guest' => [false];
+        yield 'user' => [true];
     }
 
     public function testAdminSeesEditShortcutToTranslationBackend(): void
     {
         $client = self::createClient();
+        $translation = $this->createEditablePage();
+        $client->loginUser(UserFactory::new()->asAdmin()->create());
 
+        $client->request(Request::METHOD_GET, '/editable-page');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists(sprintf(
+            '[data-testid="page-edit-action"][href="/admin/page-translation/%d/edit"]',
+            $translation->getId(),
+        ));
+    }
+
+    private function createMembersPage(): void
+    {
+        PageFactory::createOne([
+            'title' => 'Mitgliederbereich',
+            'slug' => 'mitgliederbereich',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_AUTHENTICATED,
+        ]);
+    }
+
+    /**
+     * Board members erika (with two hospitals) and bert with display names, carla without, a disabled board member
+     * and an administrator who is not on the board.
+     */
+    private function createBoardMembersPage(): void
+    {
+        $erika = UserFactory::new()->asBoardMember()->create(['username' => 'erika', 'displayName' => 'Erika Muster']);
+        UserFactory::new()->asBoardMember()->create(['username' => 'bert', 'displayName' => 'Bert Beispiel']);
+        UserFactory::new()->asBoardMember()->create(['username' => 'carla']);
+        UserFactory::new()->asBoardMember()->create(['username' => 'disabled', 'isEnabled' => false]);
+        UserFactory::new()->asAdmin()->create(['username' => 'admin-only']);
+        HospitalFactory::createOne(['name' => 'Klinikum Süd', 'owner' => $erika]);
+        HospitalFactory::createOne(['name' => 'Klinikum Nord', 'owner' => $erika]);
+
+        PageFactory::createOne([
+            'title' => 'About us',
+            'slug' => 'about-us',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+            'content' => [['type' => 'board_members', 'data' => []]],
+        ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function boardMemberNames(Crawler $crawler): array
+    {
+        return $crawler->filter('[data-testid="board-member"] .fw-bold')->each(static fn (Crawler $name): string => trim($name->text()));
+    }
+
+    private function createEditablePage(): PageTranslation
+    {
         $page = PageFactory::new()->withoutDefaultTranslation()->create([
             'title' => 'Editable',
             'slug' => 'editable-page',
@@ -617,7 +491,7 @@ final class PageControllerTest extends WebTestCase
             'visibility' => Page::VISIBILITY_PUBLIC,
         ]);
 
-        $translation = PageTranslationFactory::createOne([
+        return PageTranslationFactory::createOne([
             'page' => $page,
             'locale' => SupportedLocales::DEFAULT,
             'title' => 'Editable',
@@ -626,26 +500,36 @@ final class PageControllerTest extends WebTestCase
             'status' => PageTranslation::STATUS_PUBLISHED,
             'content' => [['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<p>Edit me</p>']]],
         ]);
+    }
 
-        $client->request(Request::METHOD_GET, '/editable-page');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="page-edit-action"]');
+    private function createBilingualPage(string $germanStatus = PageTranslation::STATUS_PUBLISHED): void
+    {
+        $page = PageFactory::new()->withoutDefaultTranslation()->create([
+            'title' => 'Guide',
+            'slug' => 'guide-root',
+            'path' => '/guide-root-legacy',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+        ]);
 
-        $user = UserFactory::createOne();
-        $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/editable-page');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="page-edit-action"]');
+        PageTranslationFactory::createOne([
+            'page' => $page,
+            'locale' => SupportedLocales::DEFAULT,
+            'title' => 'Guide',
+            'slug' => 'guide-en',
+            'path' => '/guide-en',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'content' => [['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<p>Guide EN</p>']]],
+        ]);
 
-        $admin = UserFactory::new()->asAdmin()->create();
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, '/editable-page');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="page-edit-action"]');
-        self::assertSelectorExists(sprintf(
-            '[data-testid="page-edit-action"][href="/admin/page-translation/%d/edit"]',
-            $translation->getId(),
-        ));
+        PageTranslationFactory::createOne([
+            'page' => $page,
+            'locale' => SupportedLocales::GERMAN,
+            'title' => 'Handbuch',
+            'slug' => 'handbuch-de',
+            'path' => '/handbuch-de',
+            'status' => $germanStatus,
+            'content' => [['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<p>Guide DE</p>']]],
+        ]);
     }
 }

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\DepartmentWasClosedSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentSliceData;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardSqlFilter;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
 use Doctrine\DBAL\Connection;
 
 final readonly class ClosedDepartmentSliceQuery
@@ -46,6 +48,7 @@ final readonly class ClosedDepartmentSliceQuery
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
         return $this->fetchParts(
             $from,
@@ -53,6 +56,7 @@ final readonly class ClosedDepartmentSliceQuery
             $scope,
             $timeSeriesGrain,
             [...self::SUMMARY_KINDS, ...self::RANKING_KINDS, self::DISPATCH_KIND, ...self::DETAILS_KINDS],
+            $drawerFilter,
         );
     }
 
@@ -61,12 +65,13 @@ final readonly class ClosedDepartmentSliceQuery
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
         if (\is_array($scope->hospitalIds) && [] === $scope->hospitalIds) {
             return ClosedDepartmentSliceData::empty();
         }
 
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p');
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $timeSeriesSets = TimeSeriesGrain::Day === $timeSeriesGrain
             ? '(p.created_year, p.created_month, p.created_day)'
@@ -102,8 +107,9 @@ SQL;
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
-        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, self::RANKING_KINDS);
+        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, self::RANKING_KINDS, $drawerFilter);
     }
 
     /**
@@ -115,8 +121,9 @@ SQL;
         StatisticsScopeCriteria $scope,
         array $kinds,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
-        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, $kinds);
+        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, $kinds, $drawerFilter);
     }
 
     public function fetchDetails(
@@ -124,8 +131,66 @@ SQL;
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
-        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, self::DETAILS_KINDS);
+        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, self::DETAILS_KINDS, $drawerFilter);
+    }
+
+    /**
+     * The hospitals behind the closed-department counts (#1858): "time_series.<Y-m or Y-m-d>",
+     * "weekday_day_time.<weekday>.<two-hour slot>" and "<ranking kind>.<id>" (empty id for the unknown row). Each
+     * group is formed per hospital first, so no DISTINCT sort is needed. Read only for restricted viewers.
+     *
+     * @return array<string, list<int>>
+     */
+    public function closedHospitalsByCell(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
+    ): array {
+        if (\is_array($scope->hospitalIds) && [] === $scope->hospitalIds) {
+            return [];
+        }
+
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
+        $closed = DepartmentWasClosedSql::closed('p');
+        $month = "LPAD(p.created_year::text, 4, '0') || '-' || LPAD(p.created_month::text, 2, '0')";
+        $branches = [
+            'time_series' => TimeSeriesGrain::Day === $timeSeriesGrain ? $month." || '-' || LPAD(p.created_day::text, 2, '0')" : $month,
+            'weekday_day_time' => "p.created_weekday::text || '.' || (p.created_hour / 2)::text",
+            'department' => "COALESCE(p.department_id::text, '')",
+            'speciality' => "COALESCE(p.speciality_id::text, '')",
+            'indication' => "COALESCE(p.indication_normalized_id::text, '')",
+            'occasion' => "COALESCE(p.occasion_id::text, '')",
+            'assignment' => "COALESCE(p.assignment_id::text, '')",
+            'infection' => "COALESCE(p.infection_id::text, '')",
+            'dispatch_area' => "COALESCE(p.dispatch_area_id::text, '')",
+        ];
+
+        $selects = [];
+        foreach ($branches as $kind => $keyExpression) {
+            $selects[] = sprintf(
+                "SELECT '%s' AS kind, k, STRING_AGG(h::text, ',') AS hospitals
+FROM (SELECT %s AS k, p.hospital_id AS h FROM allocation_stats_projection p WHERE %s AND %s GROUP BY 1, 2) g
+GROUP BY k",
+                $kind,
+                $keyExpression,
+                $where,
+                $closed,
+            );
+        }
+
+        /** @var list<array{kind: string, k: ?string, hospitals: ?string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(implode("\nUNION ALL\n", $selects), $params, $types);
+
+        $hospitals = [];
+        foreach ($rows as $row) {
+            $hospitals[$row['kind'].'.'.($row['k'] ?? '')] = HospitalIdList::parse($row['hospitals']);
+        }
+
+        return $hospitals;
     }
 
     /**
@@ -137,12 +202,13 @@ SQL;
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain,
         array $kinds,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
         if ([] === $kinds || (\is_array($scope->hospitalIds) && [] === $scope->hospitalIds)) {
             return ClosedDepartmentSliceData::empty();
         }
 
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p');
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $regular = DepartmentWasClosedSql::regular('p');
         $transportBucket = StatisticsTransportTimeBucketSql::CASE_EXPRESSION;

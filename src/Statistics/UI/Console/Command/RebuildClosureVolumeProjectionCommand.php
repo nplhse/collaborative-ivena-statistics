@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Console\Command;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -14,12 +15,14 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:statistics:rebuild-closure-volume-projection',
-    description: 'Rebuild the closure volume projection from closures and allocation statistics.',
+    description: 'Rebuild the closure volume projection from closures and allocation statistics (preview unless --apply).',
 )]
 final readonly class RebuildClosureVolumeProjectionCommand
 {
-    public function __construct(private ClosureVolumeProjectionRebuildInterface $rebuilder)
-    {
+    public function __construct(
+        private ClosureVolumeProjectionRebuildInterface $rebuilder,
+        private DurationClockInterface $durations,
+    ) {
     }
 
     /**
@@ -32,13 +35,25 @@ final readonly class RebuildClosureVolumeProjectionCommand
         array $hospital = [],
         #[Option(description: 'Reference window for comparison runs: symmetric (configured default) or backward (all weeks before the event)')]
         ?string $referenceWindow = null,
+        #[Option(description: 'Rebuild the projection; without it the command only shows the scope it would rebuild')]
+        bool $apply = false,
     ): int {
         $hospitalIds = [] === $hospital ? null : array_values(array_unique(array_map(intval(...), $hospital)));
+        if (!$apply) {
+            $io->note(sprintf(
+                'Dry run: would rebuild the closure analysis and closure_volume_hour for %s%s. Nothing was changed. Re-run with --apply to rebuild.',
+                null === $hospitalIds ? 'every hospital' : 'hospital(s) '.implode(', ', $hospitalIds),
+                null === $referenceWindow ? '' : sprintf(' with the %s reference window', $referenceWindow),
+            ));
+
+            return Command::SUCCESS;
+        }
+
         $io->title('Rebuilding closure volume projection');
         if (null !== $referenceWindow) {
             $io->note(sprintf('Reference window: %s.', $referenceWindow));
         }
-        $startedAt = microtime(true);
+        $started = $this->durations->start();
         $progress = new ProgressBar($output);
         $progress->setFormat(' %current%/%max% events [%bar%] %percent:3s%% %elapsed:6s%/%estimated:-6s%');
         $currentPass = 0;
@@ -69,7 +84,7 @@ final readonly class RebuildClosureVolumeProjectionCommand
         $io->success(sprintf(
             'Closure volume projection rebuilt for %d hospitals (%.2fs, partition peak %d bytes, process peak %.1f MB).',
             $hospitals,
-            microtime(true) - $startedAt,
+            $this->durations->elapsedSeconds($started),
             $this->rebuilder->maxPartitionBytes(),
             memory_get_peak_usage(true) / 1048576,
         ));

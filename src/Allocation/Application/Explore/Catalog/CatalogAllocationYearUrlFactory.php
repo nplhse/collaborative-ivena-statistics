@@ -19,8 +19,8 @@ final readonly class CatalogAllocationYearUrlFactory
     }
 
     /**
-     * @param array<string, bool|float|int|string> $entityFilters
-     * @param list<array{year: int, count: int}>   $years
+     * @param array<string, bool|float|int|string>              $entityFilters
+     * @param list<array{year: int, count: int, hidden?: bool}> $years         a hidden year (#1860) gets no link
      *
      * @return array<int, string>
      */
@@ -28,7 +28,7 @@ final readonly class CatalogAllocationYearUrlFactory
     {
         $urls = [];
         foreach ($years as $row) {
-            if ($row['count'] <= 0) {
+            if ($row['count'] <= 0 || ($row['hidden'] ?? false)) {
                 continue;
             }
 

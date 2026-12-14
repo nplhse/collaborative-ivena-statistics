@@ -23,8 +23,8 @@
                 {% for row in result.regionalCoverage %}
                     <tr>
                         <td class="sort-dispatch-area">{{ row.dispatchAreaName }}</td>
-                        <td class="sort-population text-end" data-population="{{ row.population }}">{{ row.population|number_format(0, ',', '.') }}</td>
-                        <td class="sort-participants text-end" data-participants="{{ row.participants }}">{{ row.participants|number_format(0, ',', '.') }}</td>
+                        <td class="sort-population text-end" data-population="{{ row.population }}">{{ row.population|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
+                        <td class="sort-participants text-end" data-participants="{{ row.participants }}">{{ row.participants|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                         <td class="sort-coverage text-end" data-coverage="{{ row.coverage|number_format(6, '.', '') }}">{{ crossTable.coverage_badge(row.coverage) }}</td>
                     </tr>
                 {% else %}

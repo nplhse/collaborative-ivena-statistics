@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Statistics\Application\CellSuppression\CellSuppression;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\Overview\Dto\OverviewTopReportCard;
 use App\Statistics\Application\Overview\Dto\OverviewTopTableRow;
@@ -25,6 +30,8 @@ final readonly class OverviewTopReportsFactory
         private StatisticsScopeResolver $scopeResolver,
         private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private TranslatorInterface $translator,
+        private CellSuppressionViewer $cellSuppressionViewer,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -40,10 +47,12 @@ final readonly class OverviewTopReportsFactory
                 $bounds,
                 $scopeCriteria->hospitalIds,
                 $scopeCriteria->dispatchAreaId,
+                drawerFilter: $context->drawerFilter,
             ),
-            self::TOP_LIMIT,
+            self::TOP_LIMIT + 1, // one more row, so that a card that fills the limit exactly counts as complete
         );
 
+        $ownHospitalIds = $this->cellSuppressionViewer->ownHospitalIds($context->user);
         $cards = [];
 
         foreach ($this->sections() as $section) {
@@ -59,18 +68,24 @@ final readonly class OverviewTopReportsFactory
                 $sourceRows[] = $row;
             }
 
-            foreach ($sourceRows as $row) {
+            $complete = \count($sourceRows) <= self::TOP_LIMIT;
+            $sourceRows = \array_slice($sourceRows, 0, self::TOP_LIMIT);
+            $hidden = $this->hiddenRows($sourceRows, $ownHospitalIds, $complete);
+            foreach ($sourceRows as $index => $row) {
+                $label = TopListRanking::localizeLabel(
+                    $row['label'],
+                    $this->translator->trans(TopListRanking::UNKNOWN_TRANSLATION_KEY, [], 'statistics'),
+                );
+                if (isset($hidden[$index])) {
+                    $rows[] = new OverviewTopTableRow($rank, $label, 0, '—', $this->cellSuppressionLabel->label($hidden[$index]));
+                    ++$rank;
+
+                    continue;
+                }
+
                 $count = $row['count'];
                 $share = $denominator > 0 ? round(100 * $count / $denominator, 1) : 0.0;
-                $rows[] = new OverviewTopTableRow(
-                    $rank,
-                    TopListRanking::localizeLabel(
-                        $row['label'],
-                        $this->translator->trans(TopListRanking::UNKNOWN_TRANSLATION_KEY, [], 'statistics'),
-                    ),
-                    $count,
-                    sprintf('%.1f%%', $share),
-                );
+                $rows[] = new OverviewTopTableRow($rank, $label, $count, LocaleNumberFormat::percent($share, 1, $request->getLocale()));
                 ++$rank;
             }
 
@@ -88,6 +103,41 @@ final readonly class OverviewTopReportsFactory
         }
 
         return $cards;
+    }
+
+    /**
+     * Small cells hidden from a restricted viewer (#1858). A complete card (no value beyond the limit) lists every
+     * value, so its rows add up to the total and a single hidden row gets a complementary one.
+     *
+     * @param list<array{label: string, count: int, hospitalIds: list<int>}> $rows
+     * @param list<int>|null                                                 $ownHospitalIds
+     *
+     * @return array<int, CellSuppressionReason>
+     */
+    private function hiddenRows(array $rows, ?array $ownHospitalIds, bool $complete): array
+    {
+        if (null === $ownHospitalIds) {
+            return [];
+        }
+
+        $cells = array_map(
+            static fn (array $row): array => ['cases' => $row['count'], 'hospitalIds' => $row['hospitalIds']],
+            $rows,
+        );
+
+        if ($complete) {
+            return CellSuppression::partition($cells, $ownHospitalIds);
+        }
+
+        $hidden = [];
+        foreach ($cells as $index => $cell) {
+            $reason = CellSuppression::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
+            if ($reason instanceof CellSuppressionReason) {
+                $hidden[$index] = $reason;
+            }
+        }
+
+        return $hidden;
     }
 
     /**

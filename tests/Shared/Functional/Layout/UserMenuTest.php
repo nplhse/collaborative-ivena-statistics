@@ -9,56 +9,63 @@ use App\Tests\Support\Foundry\DatabaseWebTestCase;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * The user menu in the navbar: entries per role, the own avatar and the unread badge.
+ *
+ * The avatar itself (initials, colours, fallback): User/Unit/UI/Twig/UserAvatarTest and
+ * User/Integration/Twig/UserAvatarComponentTest.
+ */
 final class UserMenuTest extends DatabaseWebTestCase
 {
     use InteractsWithAuthenticatedUser;
 
-    public function testRoleUserSeesOwnProfileButNoHospitals(): void
+    /**
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function menuEntriesByRole(): iterable
     {
-        $client = self::createClient();
-        $user = $this->loginAsRoleUser($client);
-
-        $crawler = $client->request(Request::METHOD_GET, '/settings');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(
+        yield 'user: own profile, no hospitals' => [
+            [UserRole::USER],
             ['user-menu-profile', 'user-menu-notifications', 'user-menu-settings', 'user-menu-logout'],
-            $this->menuEntries($crawler),
-        );
-        self::assertSame(
-            '/explore/user/'.$user->getUsername(),
-            $crawler->filter('[data-testid="user-menu-profile"]')->attr('href'),
-        );
-    }
-
-    public function testParticipantSeesProfileAndHospitals(): void
-    {
-        $client = $this->createClientAsParticipant();
-
-        $crawler = $client->request(Request::METHOD_GET, '/settings');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(
+        ];
+        yield 'participant: profile and hospitals' => [
+            [UserRole::USER, UserRole::PARTICIPANT],
             ['user-menu-profile', 'user-menu-hospitals', 'user-menu-requests', 'user-menu-notifications', 'user-menu-settings', 'user-menu-logout'],
-            $this->menuEntries($crawler),
-        );
+        ];
+        yield 'admin: backend in the last section' => [
+            [UserRole::USER, UserRole::ADMIN],
+            ['user-menu-profile', 'user-menu-hospitals', 'user-menu-requests', 'user-menu-notifications', 'user-menu-settings', 'user-menu-backend', 'user-menu-logout'],
+        ];
     }
 
-    public function testAdminSeesBackendInTheLastSection(): void
+    /**
+     * @param list<string> $roles
+     * @param list<string> $expectedEntries
+     */
+    #[DataProvider('menuEntriesByRole')]
+    public function testMenuEntriesFollowTheRoles(array $roles, array $expectedEntries): void
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
+        $client->loginUser(UserFactory::createOne(['roles' => $roles]));
 
         $crawler = $client->request(Request::METHOD_GET, '/settings');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(
-            ['user-menu-profile', 'user-menu-hospitals', 'user-menu-requests', 'user-menu-notifications', 'user-menu-settings', 'user-menu-backend', 'user-menu-logout'],
-            $this->menuEntries($crawler),
-        );
+        self::assertSame($expectedEntries, $this->menuEntries($crawler));
+    }
+
+    public function testProfileEntryLinksToTheOwnPublicProfile(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::createOne(['username' => 'menu-user', 'roles' => [UserRole::USER]]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/settings');
+
+        self::assertSame('/explore/user/menu-user', $crawler->filter('[data-testid="user-menu-profile"]')->attr('href'));
     }
 
     public function testNotificationsBadgeIsHiddenWithoutUnreadEntries(): void
@@ -130,8 +137,13 @@ final class UserMenuTest extends DatabaseWebTestCase
         self::assertSelectorNotExists('[data-testid="user-menu-avatar"].avatar-impersonating');
         self::assertSelectorExists('a[aria-label="Open user menu"] [data-controller="tooltip"][title="Michael Müller"]');
         self::assertSelectorNotExists('[data-bs-toggle="dropdown"][data-controller~="tooltip"]', 'a dropdown toggle carries no second Bootstrap component (#1419)');
+    }
 
-        $client->loginUser(UserFactory::createOne());
+    public function testNavbarShowsTheFallbackAvatarWithoutADisplayName(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::createOne(['username' => 'no-display-name', 'displayName' => null]));
+
         $client->request(Request::METHOD_GET, '/settings');
 
         self::assertSelectorExists('[data-testid="user-menu-avatar"][data-avatar="fallback"]');

@@ -18,6 +18,8 @@ enum ImportRunReasonCode: string
     case MissingFilePath = 'missing_file_path';
     case InvalidFilePath = 'invalid_file_path';
     case FileNotFound = 'file_not_found';
+    /** The source file has a layout the importer does not understand (#1005); checked before any row is mapped. */
+    case FormatUnsupported = 'format_unsupported';
     case InvalidFile = 'invalid_file';
     case NoRows = 'no_rows';
     case RejectionRatioExceeded = 'rejection_ratio_exceeded';
@@ -39,7 +41,8 @@ enum ImportRunReasonCode: string
             self::TypeMismatch,
             self::MissingFilePath,
             self::InvalidFilePath,
-            self::FileNotFound => true,
+            self::FileNotFound,
+            self::FormatUnsupported => true,
             default => false,
         };
     }
@@ -55,6 +58,7 @@ enum ImportRunReasonCode: string
             self::MissingFilePath => 'Import has no file path',
             self::InvalidFilePath => 'Invalid import file path',
             self::FileNotFound => 'Import source file was not found',
+            self::FormatUnsupported => 'Import file has an unsupported layout',
             self::InvalidFile => 'Import file failed validation',
             self::NoRows => 'Import file contained no rows',
             self::RejectionRatioExceeded => 'Import exceeded the maximum allowed rejection ratio',

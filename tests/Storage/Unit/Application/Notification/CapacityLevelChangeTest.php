@@ -13,38 +13,38 @@ use PHPUnit\Framework\TestCase;
 final class CapacityLevelChangeTest extends TestCase
 {
     /**
-     * Every pair of known levels.
+     * Every pair of two different known levels, ordered normal < notice < warning < critical < exceeded.
      *
-     * @return iterable<string, array{CapacityLevel, CapacityLevel, CapacityAlertDirection|null}>
+     * @return iterable<string, array{CapacityLevel, CapacityLevel, CapacityAlertDirection}>
      */
-    public static function transitions(): iterable
+    public static function changes(): iterable
     {
-        $known = array_values(array_filter(CapacityLevel::cases(), static fn (CapacityLevel $level): bool => $level->isKnown()));
-
-        foreach ($known as $from) {
-            foreach ($known as $to) {
-                $direction = match (true) {
-                    $from === $to => null,
-                    (int) $to->rank() > (int) $from->rank() => CapacityAlertDirection::Escalated,
-                    CapacityLevel::Normal === $to => CapacityAlertDirection::Resolved,
-                    default => CapacityAlertDirection::DeEscalated,
-                };
-
-                yield $from->value.' to '.$to->value => [$from, $to, $direction];
-            }
-        }
+        yield 'normal to notice' => [CapacityLevel::Normal, CapacityLevel::Notice, CapacityAlertDirection::Escalated];
+        yield 'normal to warning' => [CapacityLevel::Normal, CapacityLevel::Warning, CapacityAlertDirection::Escalated];
+        yield 'normal to critical' => [CapacityLevel::Normal, CapacityLevel::Critical, CapacityAlertDirection::Escalated];
+        yield 'normal to exceeded' => [CapacityLevel::Normal, CapacityLevel::Exceeded, CapacityAlertDirection::Escalated];
+        yield 'notice to normal' => [CapacityLevel::Notice, CapacityLevel::Normal, CapacityAlertDirection::Resolved];
+        yield 'notice to warning' => [CapacityLevel::Notice, CapacityLevel::Warning, CapacityAlertDirection::Escalated];
+        yield 'notice to critical' => [CapacityLevel::Notice, CapacityLevel::Critical, CapacityAlertDirection::Escalated];
+        yield 'notice to exceeded' => [CapacityLevel::Notice, CapacityLevel::Exceeded, CapacityAlertDirection::Escalated];
+        yield 'warning to normal' => [CapacityLevel::Warning, CapacityLevel::Normal, CapacityAlertDirection::Resolved];
+        yield 'warning to notice' => [CapacityLevel::Warning, CapacityLevel::Notice, CapacityAlertDirection::DeEscalated];
+        yield 'warning to critical' => [CapacityLevel::Warning, CapacityLevel::Critical, CapacityAlertDirection::Escalated];
+        yield 'warning to exceeded' => [CapacityLevel::Warning, CapacityLevel::Exceeded, CapacityAlertDirection::Escalated];
+        yield 'critical to normal' => [CapacityLevel::Critical, CapacityLevel::Normal, CapacityAlertDirection::Resolved];
+        yield 'critical to notice' => [CapacityLevel::Critical, CapacityLevel::Notice, CapacityAlertDirection::DeEscalated];
+        yield 'critical to warning' => [CapacityLevel::Critical, CapacityLevel::Warning, CapacityAlertDirection::DeEscalated];
+        yield 'critical to exceeded' => [CapacityLevel::Critical, CapacityLevel::Exceeded, CapacityAlertDirection::Escalated];
+        yield 'exceeded to normal' => [CapacityLevel::Exceeded, CapacityLevel::Normal, CapacityAlertDirection::Resolved];
+        yield 'exceeded to notice' => [CapacityLevel::Exceeded, CapacityLevel::Notice, CapacityAlertDirection::DeEscalated];
+        yield 'exceeded to warning' => [CapacityLevel::Exceeded, CapacityLevel::Warning, CapacityAlertDirection::DeEscalated];
+        yield 'exceeded to critical' => [CapacityLevel::Exceeded, CapacityLevel::Critical, CapacityAlertDirection::DeEscalated];
     }
 
-    #[DataProvider('transitions')]
-    public function testEveryLevelChangeAlertsInItsDirection(CapacityLevel $from, CapacityLevel $to, ?CapacityAlertDirection $direction): void
+    #[DataProvider('changes')]
+    public function testALevelChangeAlertsInItsDirection(CapacityLevel $from, CapacityLevel $to, CapacityAlertDirection $direction): void
     {
         $change = CapacityLevelChange::between($from, $to);
-
-        if (!$direction instanceof CapacityAlertDirection) {
-            self::assertNull($change, 'an unchanged level sends nothing');
-
-            return;
-        }
 
         self::assertNotNull($change);
         self::assertSame($from, $change->from);
@@ -52,19 +52,41 @@ final class CapacityLevelChangeTest extends TestCase
         self::assertSame($direction, $change->direction());
     }
 
-    public function testExamplesOfTheAdr(): void
+    /**
+     * @return iterable<string, array{CapacityLevel}>
+     */
+    public static function knownLevels(): iterable
     {
-        self::assertSame(CapacityAlertDirection::Escalated, CapacityLevelChange::between(CapacityLevel::Normal, CapacityLevel::Notice)?->direction());
-        self::assertSame(CapacityAlertDirection::Escalated, CapacityLevelChange::between(CapacityLevel::Notice, CapacityLevel::Critical)?->direction());
-        self::assertSame(CapacityAlertDirection::DeEscalated, CapacityLevelChange::between(CapacityLevel::Critical, CapacityLevel::Warning)?->direction());
-        self::assertSame(CapacityAlertDirection::Resolved, CapacityLevelChange::between(CapacityLevel::Notice, CapacityLevel::Normal)?->direction());
+        yield 'normal' => [CapacityLevel::Normal];
+        yield 'notice' => [CapacityLevel::Notice];
+        yield 'warning' => [CapacityLevel::Warning];
+        yield 'critical' => [CapacityLevel::Critical];
+        yield 'exceeded' => [CapacityLevel::Exceeded];
     }
 
-    public function testAnUnknownLevelIsNoChange(): void
+    #[DataProvider('knownLevels')]
+    public function testAnUnchangedLevelIsNoChange(CapacityLevel $level): void
     {
-        foreach (CapacityLevel::cases() as $lastNotified) {
-            self::assertNull(CapacityLevelChange::between($lastNotified, CapacityLevel::Unknown));
-        }
+        $change = CapacityLevelChange::between($level, $level);
+
+        self::assertNull($change);
+    }
+
+    /**
+     * @return iterable<string, array{CapacityLevel}>
+     */
+    public static function allLevels(): iterable
+    {
+        yield from self::knownLevels();
+        yield 'unknown' => [CapacityLevel::Unknown];
+    }
+
+    #[DataProvider('allLevels')]
+    public function testAnUnknownMeasuredLevelIsNoChange(CapacityLevel $lastNotified): void
+    {
+        $change = CapacityLevelChange::between($lastNotified, CapacityLevel::Unknown);
+
+        self::assertNull($change);
     }
 
     public function testAnUnknownLastLevelCountsAsNormal(): void
@@ -72,6 +94,12 @@ final class CapacityLevelChangeTest extends TestCase
         $change = CapacityLevelChange::between(CapacityLevel::Unknown, CapacityLevel::Warning);
 
         self::assertSame(CapacityLevel::Normal, $change?->from);
-        self::assertNull(CapacityLevelChange::between(CapacityLevel::Unknown, CapacityLevel::Normal));
+    }
+
+    public function testAnUnknownLastLevelAndANormalMeasurementIsNoChange(): void
+    {
+        $change = CapacityLevelChange::between(CapacityLevel::Unknown, CapacityLevel::Normal);
+
+        self::assertNull($change);
     }
 }

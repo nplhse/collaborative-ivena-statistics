@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller\Insights;
 
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsDataQualityReportFactory;
+use App\Statistics\UI\Http\Controller\StatisticsFilterDrawerViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsPageViewModelFactory;
+use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -19,6 +22,8 @@ final readonly class InsightsPageChromeFactory
         private OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
         private StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private AnalysisContextViewModelFactory $analysisContextViewModelFactory,
+        private StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
+        private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
     ) {
     }
 
@@ -69,6 +74,26 @@ final readonly class InsightsPageChromeFactory
                 $filter,
                 $pageViewModel->headingScope,
                 $overviewPeriodViewModel->headingLabel,
+            ),
+        ];
+    }
+
+    /**
+     * Filter drawer of an Insights page (#1041).
+     *
+     * @param list<string> $hiddenKeys drawer keys the page does not offer (the subject's own dimension)
+     *
+     * @return array<string, mixed>
+     */
+    public function drawerVars(Request $request, string $routeName, array $hiddenKeys = []): array
+    {
+        return [
+            'statsShowFilterDrawer' => true,
+            'statsFilterDrawer' => $this->filterDrawerViewModelFactory->create($request, $hiddenKeys),
+            'statsFilterDrawerResetUrl' => $this->navigationUrlBuilder->build(
+                $request,
+                $routeName,
+                removeKeys: StatisticsQueryKeys::DRAWER_FILTERS,
             ),
         ];
     }

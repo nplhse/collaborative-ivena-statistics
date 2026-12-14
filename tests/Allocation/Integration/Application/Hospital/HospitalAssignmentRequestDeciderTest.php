@@ -21,6 +21,7 @@ use App\User\Domain\Enum\TermsAcceptanceKind;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -77,6 +78,43 @@ final class HospitalAssignmentRequestDeciderTest extends KernelTestCase
         self::assertSame($this->hospital->getId(), $authority->getHospital()?->getId());
         self::assertSame('2026-11', $authority->getTermsVersion(), 'the version of the request');
         self::assertSame('2026-11-21 00:00', $authority->getAcceptedAt()->format('Y-m-d H:i'), 'the time of the request');
+    }
+
+    public function testTheUploadAuthorityKeepsTheLanguageOfTheRequestNotOfTheAccount(): void
+    {
+        $this->requester->setLocale('de');
+        $request = $this->request(uploadAuthority: true, locale: 'en');
+
+        $this->decider()->approveAsAccessGrant($request, $this->reviewer, 5, null, 1);
+
+        self::assertSame('en', $this->uploadAuthorityOf($this->requester)?->getLocale());
+    }
+
+    /**
+     * Requests from before the language was stored (#2453) fall back to the account language, otherwise English, like
+     * every other text for an account; never to a fixed German.
+     *
+     * @return iterable<string, array{string|null, string}>
+     */
+    public static function requestsWithoutStoredLanguage(): iterable
+    {
+        yield 'account language de' => ['de', 'de'];
+        yield 'account language en' => ['en', 'en'];
+        yield 'no account language' => [null, 'en'];
+    }
+
+    #[DataProvider('requestsWithoutStoredLanguage')]
+    public function testARequestWithoutStoredLanguageUsesTheAccountLanguage(?string $accountLocale, string $expected): void
+    {
+        $this->requester->setLocale($accountLocale);
+        $request = $this->request(uploadAuthority: true);
+        $this->entityManager()->getConnection()->executeStatement('UPDATE hospital_assignment_request SET upload_authority_locale = NULL WHERE id = ?', [$request->getId()]);
+        $this->entityManager()->refresh($request);
+        self::assertNull($request->getUploadAuthorityLocale());
+
+        $this->decider()->approveAsAccessGrant($request, $this->reviewer, 5, null, 1);
+
+        self::assertSame($expected, $this->uploadAuthorityOf($this->requester)?->getLocale());
     }
 
     public function testAnApprovalWithoutImportStoresNoUploadAuthority(): void
@@ -233,11 +271,11 @@ final class HospitalAssignmentRequestDeciderTest extends KernelTestCase
         self::assertSame('Klinikum Nord', $this->reload($request)->getRequestedHospitalName());
     }
 
-    private function request(?Hospital $hospital = null, bool $uploadAuthority = false): HospitalAssignmentRequest
+    private function request(?Hospital $hospital = null, bool $uploadAuthority = false, string $locale = 'en'): HospitalAssignmentRequest
     {
         $request = new HospitalAssignmentRequest($this->requester, $hospital ?? $this->hospital, null, HospitalAssignmentReason::DataSubmission, null, null, new \DateTimeImmutable('2026-11-21'));
         if ($uploadAuthority) {
-            $request->confirmUploadAuthority($request->getCreatedAt(), '2026-11');
+            $request->confirmUploadAuthority($request->getCreatedAt(), '2026-11', $locale);
         }
         $this->store($request);
 

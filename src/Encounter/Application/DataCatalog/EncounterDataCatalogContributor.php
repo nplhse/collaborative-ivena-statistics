@@ -31,7 +31,7 @@ final readonly class EncounterDataCatalogContributor implements DataCatalogContr
                     new VariableDefinition('encounter.anchor_at', 'anchorAt'),
                 ]),
                 new VariableGroupDefinition('patient', [
-                    new VariableDefinition('encounter.age', 'age', new ValueRange(1, 99, 'data_catalog.unit.years')),
+                    new VariableDefinition('encounter.age', 'age', new ValueRange(0, 130, 'data_catalog.unit.years')),
                     new VariableDefinition('encounter.sex', 'sex', codeLabels: CodeLabels::prefixed('encounter.review.value.sex_', self::DOMAIN)),
                 ]),
                 new VariableGroupDefinition('assignment', [

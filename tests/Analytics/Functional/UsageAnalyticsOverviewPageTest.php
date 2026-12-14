@@ -6,6 +6,7 @@ namespace App\Tests\Analytics\Functional;
 
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,7 +21,11 @@ final class UsageAnalyticsOverviewPageTest extends WebTestCase
 
     private const string PATH = '/admin/operations/usage-analytics/overview';
 
-    public function testShowsTranslatedTilesWithFormattedNumbersForAGermanAdmin(): void
+    /**
+     * Wiring of every overview section; the numbers themselves are tested in AnalyticsReportingQueryTest and
+     * AnalyticsRequestRepositoryTest.
+     */
+    public function testShowsEverySectionWithFormattedTileNumbersForAGermanAdmin(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-11-10 12:00:00', new \DateTimeZone('Europe/Berlin')));
         $client = self::createClient();
@@ -41,24 +46,42 @@ final class UsageAnalyticsOverviewPageTest extends WebTestCase
         self::assertContains('DAU / WAU / MAU 0 / 0 / 0', $tiles);
         self::assertContains('Sitzungen (7 Tage) 0', $tiles);
         self::assertStringNotContainsString('Requests today', $crawler->text());
+        $cells = $crawler->filter('tbody td')->each(static fn ($node): string => trim($node->text()));
+        self::assertSame(['home', '1.234', "100,0\u{a0}%", 'app_default', '1.234'], $cells, 'feature areas, top routes');
+        self::assertSame(['0', '1.234', '1.234'], $crawler->filter('dd')->each(static fn ($node): string => trim($node->text())), 'signed in, anonymous, 30 days');
     }
 
-    public function testShowsGermanHeadingsAndEmptyStatesForAGermanAdmin(): void
+    /**
+     * #2000: the feature-area shares follow the locale and always show one decimal. 787, 150 and 63 of 1000 requests
+     * are 78.7 %, 15.0 % and 6.3 %.
+     *
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function shareFormats(): iterable
     {
+        yield 'German' => ['de', ["78,7\u{a0}%", "15,0\u{a0}%", "6,3\u{a0}%"]];
+        yield 'English' => ['en', ['78.7%', '15.0%', '6.3%']];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('shareFormats')]
+    public function testFormatsTheFeatureAreaSharesPerLocale(string $locale, array $expected): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-11-10 12:00:00', new \DateTimeZone('Europe/Berlin')));
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
+        self::getContainer()->get(Connection::class)->executeStatement(<<<'SQL'
+            INSERT INTO analytics_request (occurred_at, route_name, feature_area, http_status, is_authenticated, browser_family, device_type)
+            SELECT '2026-11-10 10:00:00', 'app_default', area, 200, false, 'Other', 'Desktop'
+            FROM (VALUES ('home', 787), ('statistics', 150), ('import', 63)) AS areas (area, requests), generate_series(1, requests)
+            SQL);
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => $locale]));
 
         $crawler = $client->request(Request::METHOD_GET, self::PATH);
 
         self::assertResponseIsSuccessful();
-        $text = static fn (string $selector): array => $crawler->filter($selector)->each(static fn ($node): string => trim($node->text()));
-        self::assertContains('Nutzungsanalyse — Übersicht', $text('h1'));
-        self::assertSame(['Funktionsbereiche (7 Tage)', 'Anmeldung (7 Tage)', 'Häufigste Routen (7 Tage)'], $text('.card-header'));
-        self::assertSame(['Bereich', 'Anfragen', 'Anteil', 'Route', 'Anfragen'], $text('thead th'));
-        self::assertSame(['Angemeldet', 'Anonym', 'Anfragen (30 Tage)'], $text('dt'));
-        self::assertSame(['Noch keine Daten.', 'Noch keine Daten.'], $text('tbody td.text-secondary'));
-        foreach (['Feature areas', 'Authentication', 'Top routes', 'No data yet.', 'Usage analytics'] as $english) {
-            self::assertStringNotContainsString($english, $crawler->filter('main, #main, body')->first()->text());
-        }
+        $shares = $crawler->filter('table')->first()->filter('tbody td:nth-child(3)')->each(static fn ($node): string => trim($node->text()));
+        self::assertSame($expected, $shares);
     }
 }

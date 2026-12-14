@@ -33,6 +33,15 @@ final readonly class MatchingEncounter
     }
 
     /**
+     * The age to compare with an IVENA allocation: IVENA records at most 99, the ED visit keeps older ages as the
+     * source documents them (#1981), so a visit of a 103-year-old compares as 99.
+     */
+    public function ivenaComparableAge(): int
+    {
+        return min($this->age, 99);
+    }
+
+    /**
      * Matching anchor of ADR 030: the documented ED admission first, the first assessment contact as
      * marked substitute. (The fingerprint anchor of ADR 029 uses the opposite order.).
      *

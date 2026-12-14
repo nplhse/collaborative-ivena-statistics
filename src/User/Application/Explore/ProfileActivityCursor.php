@@ -76,10 +76,10 @@ final readonly class ProfileActivityCursor
             throw new \InvalidArgumentException('Cursor payload has invalid id.');
         }
 
-        try {
-            $occurredAt = new \DateTimeImmutable($payload['occurredAt']);
-        } catch (\Exception $exception) {
-            throw new \InvalidArgumentException('Cursor payload has invalid occurredAt.', 0, $exception);
+        // Only the format encode() writes: a relative value such as "now" would read the wall clock (#2181).
+        $occurredAt = \DateTimeImmutable::createFromFormat('!'.\DateTimeInterface::ATOM, $payload['occurredAt']);
+        if (false === $occurredAt) {
+            throw new \InvalidArgumentException('Cursor payload has invalid occurredAt.');
         }
 
         return new self($occurredAt, $payload['id'], $payload['joined']);

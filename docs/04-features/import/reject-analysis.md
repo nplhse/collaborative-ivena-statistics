@@ -29,8 +29,13 @@ Columns: `count`, `field`, `rejected_value`, `reason`, `example_file`, `example_
 - `example_file` uses `Import.filePath`, otherwise `Import.name`.
 - `example_raw_row` is only populated with `--include-examples` (max 2000 characters).
 
+The Markdown output (`--format=md`) is a readable summary table with `Count`, `Field`, `Rejected value`, `Reason` and
+`Example` (file and line, as far as known). It leaves out the transformer hint and the raw row; use CSV or JSON for
+those.
+
 ## Notes
 
 - Does not repair data, write stammdaten, or re-run imports — analysis and export only.
 - For a report of the catalog values these rejects miss, see [reference-catalog.md](reference-catalog.md).
+- For rejection reasons of recent imports in the admin area (per period, new reasons, reprocess all affected imports), see [import-quality-page.md](import-quality-page.md).
 - With very large reject volumes, only the aggregated group list is kept in memory; rejects are streamed.

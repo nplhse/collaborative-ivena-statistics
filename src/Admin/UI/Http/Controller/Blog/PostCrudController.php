@@ -75,7 +75,9 @@ final class PostCrudController extends AbstractCrudController
     #[\Override]
     public function configureAssets(Assets $assets): Assets
     {
-        return $assets->addAssetMapperEntry(Asset::new('admin-trix-media')->onlyOnForms());
+        return $assets
+            ->addCssFile(Asset::new('styles/admin/trix-content.css')->onlyOnForms())
+            ->addJsFile(Asset::new('admin-trix-blocks.js')->onlyOnForms());
     }
 
     #[\Override]
@@ -85,7 +87,7 @@ final class PostCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('label.blog.post', domain: 'content'))
             ->setEntityLabelInPlural(new TranslatableMessage('label.blog.posts', domain: 'content'))
             ->setSearchFields(['id', 'title', 'slug', 'category.name', 'tags.name'])
-            ->setDefaultSort(['publishedAt' => 'DESC']);
+            ->setDefaultSort(['publishedAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]
@@ -169,19 +171,16 @@ final class PostCrudController extends AbstractCrudController
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.content', domain: 'admin'));
         yield TextEditorField::new('content', 'label.content')
             ->setNumOfRows(20)
-            ->setTrixEditorConfig([
-                'dompurify' => [
-                    'ADD_TAGS' => ['img', 'figure', 'figcaption'],
-                    'ADD_ATTR' => ['src', 'alt', 'loading', 'class', 'data-fslightbox', 'href', 'target', 'rel'],
-                ],
-            ])
             ->setHelp($this->buildContentHelp())
             ->setFormTypeOption('help_html', true)
             ->hideOnIndex();
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.metadata', domain: 'admin'));
         yield IdField::new('id')->onlyOnDetail();
-        yield AssociationField::new('createdBy', 'label.created_by')->onlyOnDetail();
+        // The author's account was deleted; the post stays (#2104). An empty updatedBy can also mean "never edited".
+        yield AssociationField::new('createdBy', 'label.created_by')
+            ->formatValue(fn (mixed $value): mixed => $value ?? $this->translator->trans('blog.meta.deleted_author', [], 'content'))
+            ->onlyOnDetail();
         yield AssociationField::new('updatedBy', 'label.updated_by')->onlyOnDetail();
         yield DateTimeField::new('createdAt', 'label.created')->setFormat('dd.MM.yy HH:mm')->onlyOnDetail();
         yield DateTimeField::new('updatedAt', 'label.updated')->setFormat('dd.MM.yy HH:mm')->onlyOnDetail();

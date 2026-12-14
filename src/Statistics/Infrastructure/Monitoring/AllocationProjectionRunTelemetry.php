@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Monitoring;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunTrace;
@@ -58,6 +59,7 @@ final class AllocationProjectionRunTelemetry implements AllocationProjectionRunT
         private readonly Connection $connection,
         #[Target('projection_rebuild')]
         private readonly LoggerInterface $projectionRebuildLogger,
+        private readonly DurationClockInterface $durations,
     ) {
     }
 
@@ -78,6 +80,7 @@ final class AllocationProjectionRunTelemetry implements AllocationProjectionRunT
 
         $this->trace = JobRunTrace::start(
             $this->hub,
+            $this->durations,
             self::TRANSACTION,
             self::OP,
             ['trigger' => $trigger, 'scope' => null === $importId ? 'full' : 'import'],
@@ -92,7 +95,7 @@ final class AllocationProjectionRunTelemetry implements AllocationProjectionRunT
         if (!$trace instanceof JobRunTrace) {
             return $work();
         }
-        $started = hrtime(true);
+        $started = $this->durations->start();
         ++$this->depth;
         if (1 === $this->depth) {
             $this->nestedNs = [];
@@ -101,7 +104,7 @@ final class AllocationProjectionRunTelemetry implements AllocationProjectionRunT
         try {
             return $work();
         } finally {
-            $elapsed = hrtime(true) - $started;
+            $elapsed = $this->durations->elapsedNanoseconds($started);
             $step = str_replace(['projection.', '.'], ['', '_'], $op).'_ms';
             $this->stepMs[$step] = ($this->stepMs[$step] ?? 0) + (int) round((float) $elapsed / 1e6);
             if (1 === $this->depth) {

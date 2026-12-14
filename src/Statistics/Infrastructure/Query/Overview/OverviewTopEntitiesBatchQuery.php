@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\Overview;
 
+use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
 use Doctrine\DBAL\Connection;
 
 final readonly class OverviewTopEntitiesBatchQuery
@@ -23,7 +24,7 @@ final readonly class OverviewTopEntitiesBatchQuery
     }
 
     /**
-     * @return array<string, list<array{label: string, count: int}>>
+     * @return array<string, list<array{label: string, count: int, hospitalIds: list<int>}>>
      */
     public function __invoke(OverviewQueryCriteria $criteria, int $limitPerDimension): array
     {
@@ -32,10 +33,25 @@ final readonly class OverviewTopEntitiesBatchQuery
         }
 
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
+        // #1789: one row per catalogue entry (grouped by ID, like Top Lists and Explorer), not per name; rows without
+        // an entry stay one "Unknown" row. Only indications have a code, used to tell equal names apart.
+        $dimension = static fn (string $dimensionParam, string $column, string $table, string $join, string $code = 'NULL::int'): string => <<<SQL
+(
+    SELECT :{$dimensionParam} AS dimension, COALESCE(e.name, 'Unknown') AS label, {$code} AS code, SUM(g.n)::int AS cnt, STRING_AGG(g.hospital_id::text, ',') AS hospitals
+    FROM (SELECT {$column} AS id, hospital_id, COUNT(*) AS n FROM base GROUP BY 1, 2) g
+    {$join} JOIN {$table} e ON e.id = g.id
+    GROUP BY g.id, e.name, 3
+    ORDER BY 4 DESC, g.id
+    LIMIT {$limitPerDimension}
+)
+SQL;
 
-        $sql = <<<SQL
+        // Grouped by hospital first, so the hospitals behind each row (#1858) cost no DISTINCT sort.
+        $sql = implode("\nUNION ALL\n", [
+            <<<SQL
 WITH base AS (
     SELECT
+        hospital_id,
         speciality_id,
         department_id,
         assignment_id,
@@ -45,72 +61,15 @@ WITH base AS (
     FROM allocation_stats_projection
     WHERE {$where}
 )
-(
-    SELECT :dim_speciality AS dimension, COALESCE(s.name, 'Unknown') AS label, COUNT(*)::int AS cnt
-    FROM base b
-    LEFT JOIN speciality s ON s.id = b.speciality_id
-    GROUP BY s.name
-    ORDER BY 3 DESC
-    LIMIT {$limitPerDimension}
-)
-UNION ALL
-(
-    SELECT :dim_department, COALESCE(d.name, 'Unknown'), COUNT(*)::int
-    FROM base b
-    LEFT JOIN department d ON d.id = b.department_id
-    GROUP BY d.name
-    ORDER BY 3 DESC
-    LIMIT {$limitPerDimension}
-)
-UNION ALL
-(
-    SELECT :dim_assignment, COALESCE(a.name, 'Unknown'), COUNT(*)::int
-    FROM base b
-    LEFT JOIN assignment a ON a.id = b.assignment_id
-    GROUP BY a.name
-    ORDER BY 3 DESC
-    LIMIT {$limitPerDimension}
-)
-UNION ALL
-(
-    SELECT :dim_occasion, COALESCE(o.name, 'Unknown'), COUNT(*)::int
-    FROM base b
-    LEFT JOIN occasion o ON o.id = b.occasion_id
-    GROUP BY o.name
-    ORDER BY 3 DESC
-    LIMIT {$limitPerDimension}
-)
-UNION ALL
-(
-    SELECT :dim_infection, COALESCE(i.name, 'Unknown'), COUNT(*)::int
-    FROM base b
-    INNER JOIN infection i ON i.id = b.infection_id
-    GROUP BY i.name
-    ORDER BY 3 DESC
-    LIMIT {$limitPerDimension}
-)
-UNION ALL
-(
-    SELECT :dim_infection, :presence_total, COUNT(*)::int
-    FROM base b
-    WHERE b.infection_id IS NOT NULL
-)
-UNION ALL
-(
-    SELECT :dim_secondary, COALESCE(n.name, 'Unknown'), COUNT(*)::int
-    FROM base b
-    INNER JOIN indication_normalized n ON n.id = b.secondary_indication_normalized_id
-    GROUP BY n.name
-    ORDER BY 3 DESC
-    LIMIT {$limitPerDimension}
-)
-UNION ALL
-(
-    SELECT :dim_secondary, :presence_total, COUNT(*)::int
-    FROM base b
-    WHERE b.secondary_indication_normalized_id IS NOT NULL
-)
-SQL;
+SQL."\n".$dimension('dim_speciality', 'speciality_id', 'speciality', 'LEFT'),
+            $dimension('dim_department', 'department_id', 'department', 'LEFT'),
+            $dimension('dim_assignment', 'assignment_id', 'assignment', 'LEFT'),
+            $dimension('dim_occasion', 'occasion_id', 'occasion', 'LEFT'),
+            $dimension('dim_infection', 'infection_id', 'infection', 'INNER'),
+            '(SELECT :dim_infection, :presence_total, NULL::int, COUNT(*)::int, NULL FROM base WHERE infection_id IS NOT NULL)',
+            $dimension('dim_secondary', 'secondary_indication_normalized_id', 'indication_normalized', 'INNER', 'e.code'),
+            '(SELECT :dim_secondary, :presence_total, NULL::int, COUNT(*)::int, NULL FROM base WHERE secondary_indication_normalized_id IS NOT NULL)',
+        ]);
 
         $params['dim_speciality'] = self::DIMENSION_SPECIALITY;
         $params['dim_department'] = self::DIMENSION_DEPARTMENT;
@@ -120,15 +79,27 @@ SQL;
         $params['dim_secondary'] = self::DIMENSION_SECONDARY_DIAGNOSIS;
         $params['presence_total'] = self::PRESENCE_TOTAL_LABEL;
 
-        /** @var list<array{dimension: string, label: string, cnt: int|string}> $rows */
+        /** @var list<array{dimension: string, label: string, code: int|string|null, cnt: int|string, hospitals: ?string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, $params);
+
+        $labelCounts = [];
+        foreach ($rows as $row) {
+            $labelCounts[$row['dimension']][$row['label']] = ($labelCounts[$row['dimension']][$row['label']] ?? 0) + 1;
+        }
 
         $result = $this->emptyResult();
         foreach ($rows as $row) {
             $dimension = $row['dimension'];
+            $label = $row['label'];
+            // Equal names of different entries get their code, as in Insights ("Chest pain (901)").
+            if (null !== $row['code'] && ($labelCounts[$dimension][$label] ?? 0) > 1) {
+                $label .= ' ('.$row['code'].')';
+            }
+
             $result[$dimension][] = [
-                'label' => $row['label'],
+                'label' => $label,
                 'count' => (int) $row['cnt'],
+                'hospitalIds' => HospitalIdList::parse($row['hospitals'] ?? null),
             ];
         }
 
@@ -136,7 +107,7 @@ SQL;
     }
 
     /**
-     * @return array<string, list<array{label: string, count: int}>>
+     * @return array<string, list<array{label: string, count: int, hospitalIds: list<int>}>>
      */
     private function emptyResult(): array
     {

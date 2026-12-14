@@ -1,3 +1,24 @@
+/*
+ * Lets a flex or grid child shrink below its content width, so text-truncate and wrapping work inside it.
+ * Templates have used the class for a long time, but neither Bootstrap nor Tabler defines it (#954).
+ */
+.min-w-0 {
+    min-width: 0 !important;
+}
+
+/*
+ * Below lg the container has 0.5rem side padding, so a 1.5rem gutter (g-4, gx-4) pushes rows 4px past the screen.
+ * Narrow the horizontal gutter to fit the container padding (#954).
+ */
+@media (max-width: 991.98px) {
+    .row.g-4,
+    .row.gx-4,
+    .row.g-5,
+    .row.gx-5 {
+        --tblr-gutter-x: 1rem;
+    }
+}
+
 .turbo-progress-bar {
     height: 3px;
     background-color: var(--tblr-primary);
@@ -314,6 +335,13 @@
     margin-left: auto;
 }
 
+/* The list's search field (DataTable `search` block, #954): at the start of the header, sorting and columns stay on its right. */
+.data-table-header > .data-table-search {
+    flex: 1 1 8rem;
+    min-width: 0;
+    max-width: 20rem;
+}
+
 /* Same vertical pull as Tabler's .card-actions, so the header keeps its height when rows get selected. */
 .data-table-header .data-table-bulk-selection {
     margin-block: -0.5rem;
@@ -327,31 +355,40 @@
     }
 }
 
+/* Phones: sorting and columns show only their icons, so they stay beside the search field; the button keeps its
+   aria-label and title (#954). */
+@media (max-width: 575.98px) {
+    .data-table-toolbar .data-table-toolbar__label {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+
+    .data-table-toolbar .btn:has(> .data-table-toolbar__label) .icon {
+        margin: 0;
+    }
+}
+
 /* Icon-only settings buttons (tables with bulk actions): no extra icon margin, so the icon sits centered. */
 .data-table-toolbar .btn-icon-only .icon {
     margin: 0;
 }
 
+/* Header buttons have the regular size, the same height as the search field next to them (#954). */
 .data-table-toolbar > .btn,
 .data-table-toolbar > .btn-group > .btn,
 .data-table-toolbar > .btn-group > .btn-group > .btn,
 .data-table-bulk-actions .btn,
 .data-table-bulk-selection .btn {
-    font-size: 0.75rem;
-    padding: 0.125rem 0.4rem;
-    min-height: 1.5rem;
-    line-height: 1.2;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-}
-
-.data-table-toolbar > .btn .icon,
-.data-table-toolbar > .btn-group > .btn .icon,
-.data-table-toolbar > .btn-group > .btn-group > .btn .icon,
-.data-table-bulk-actions .btn .icon {
-    width: 0.8125rem;
-    height: 0.8125rem;
 }
 
 .data-table-toolbar .dropdown-toggle-no-caret::after {
@@ -2252,6 +2289,22 @@ a.catalog-year-heatmap-cell:focus-visible {
     background: var(--tblr-bg-surface, #fff);
 }
 
+/* Phones: reset, cancel and apply fit next to each other at 360 px; wrap rather than overflow (#954). */
+@media (max-width: 575.98px) {
+    .filter-drawer > .offcanvas-footer {
+        flex-wrap: wrap;
+        padding-inline: 0.75rem !important;
+    }
+
+    .filter-drawer > .offcanvas-footer > .d-flex {
+        gap: 0.25rem !important;
+    }
+
+    .filter-drawer > .offcanvas-footer .btn-link {
+        --tblr-btn-padding-x: 0.5rem;
+    }
+}
+
 .filter-drawer.offcanvas {
     display: flex;
     flex-direction: column;
@@ -3159,6 +3212,29 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
     width: 13rem;
 }
 
+/* Phones: the search gets its own full-width row above the two tabs instead of pushing them off screen (#954). */
+@media (max-width: 575.98px) {
+    .insights-directory-card .card-header-tabs {
+        flex-wrap: wrap;
+    }
+
+    .insights-directory-card .card-header-tabs .nav-item.ms-auto {
+        order: -1;
+        flex: 0 0 100%;
+        margin-bottom: 0.5rem;
+    }
+
+    .insights-directory-card .card-header-tabs .insights-directory-header-tools {
+        flex: 1 1 auto;
+        padding-right: 0;
+    }
+
+    .insights-directory-header-tools form,
+    .insights-directory-header-tools .form-control {
+        width: 100%;
+    }
+}
+
 .insights-table-icon-action.btn-icon {
     --tblr-btn-padding-y: 0.125rem;
     --tblr-btn-padding-x: 0.125rem;
@@ -3208,6 +3284,25 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
 .analysis-context-period {
     flex: 0 0 auto;
     white-space: nowrap;
+}
+
+/* Phones: in the PageHeader action row the scope and period take the full width, so the scope is not cut (#954). */
+@media (max-width: 767.98px) {
+    .page-header__actions [data-controller='statistics-analysis-context'] {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .page-header__actions .analysis-context-triggers {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .page-header__actions .analysis-context-location {
+        flex: 1 1 auto;
+        max-width: none;
+    }
 }
 
 /* Notification dropdown (ADR 016): hover actions stay reachable for keyboard users. */
@@ -3271,9 +3366,30 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
     transform: rotate(180deg);
 }
 
-/* Notification preferences on narrow screens: keep the names readable; the table scrolls sideways. */
+/* Notification preferences: equal channel columns; the names keep a readable width and the table scrolls sideways if needed. */
+.notification-preferences .notification-preferences-channel {
+    width: 7rem;
+}
+
 .notification-preferences th[scope='row'] {
     min-width: 13rem;
+}
+
+/* Notification preferences on phones (#2093): narrower names and channels, and a wrapping category name and type toggle, so all channels fit. */
+@media (max-width: 575.98px) {
+    .notification-preferences .notification-preferences-channel {
+        width: 3.75rem;
+    }
+
+    .notification-preferences th[scope='row'] {
+        min-width: 8rem;
+    }
+
+    .notification-preferences thead th:first-child,
+    .notification-preferences th[scope='row'] .btn {
+        white-space: normal;
+        text-align: start;
+    }
 }
 
 /* Notification preferences: checkboxes sit exactly in the middle of their cell, like the "–" of channels a type does not offer. */
@@ -3297,23 +3413,16 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
     outline-offset: 2px;
 }
 
-/* Match validation item (#1057): expandable alternatives with a chevron that turns when open. */
-.encounter-validation-expand > summary {
-    cursor: pointer;
-    list-style: none;
-}
+/* Decision bar of the review pages (#1402): on phones the decisions stack at full width, the main one on top, above "cancel". */
+@media (max-width: 575.98px) {
+    .review-action-bar__row,
+    .review-action-bar__buttons {
+        flex-direction: column-reverse;
+    }
 
-.encounter-validation-expand > summary::-webkit-details-marker {
-    display: none;
-}
-
-.encounter-validation-expand__chevron {
-    flex-shrink: 0;
-    transition: transform 0.15s ease;
-}
-
-.encounter-validation-expand[open] > summary .encounter-validation-expand__chevron {
-    transform: rotate(90deg);
+    .review-action-bar__buttons > .btn {
+        width: 100%;
+    }
 }
 
 /* My requests (#1483): links from the dashboard jump to one request; it stays clear of the sticky header and is marked. */
@@ -3412,4 +3521,80 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
 
 .kpi-sparkline-point:hover::after {
     opacity: 1;
+}
+
+/*
+ * Closed department context cards (#2385): label and figures share a line when they fit. Otherwise the figures move
+ * to their own line below the label, right-aligned, so the label is never truncated.
+ */
+.closed-department-feature-list__head {
+    flex-wrap: wrap;
+    column-gap: 0.5rem;
+}
+
+.closed-department-feature-list__label {
+    flex: 0 0 auto;
+    max-width: 100%;
+}
+
+.closed-department-feature-list__label > .text-truncate {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+}
+
+.closed-department-feature-list__figures {
+    flex: 1 0 auto;
+    max-width: 100%;
+}
+
+/*
+ * Comparison tables of the decision pages (#2426): feature, two values, points or match. On phones the feature takes
+ * its own line and the two values and the last column share the line below, so the last column stays in view
+ * instead of scrolling sideways out of the table.
+ */
+@media (max-width: 767.98px) {
+    /* One grid for the whole table; every row takes its columns from it (subgrid), so values line up across rows. */
+    .comparison-table {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+
+    .comparison-table > thead,
+    .comparison-table > tbody,
+    .comparison-table > tfoot {
+        display: contents;
+    }
+
+    .comparison-table > colgroup {
+        display: none;
+    }
+
+    .comparison-table tr {
+        display: grid;
+        grid-template-columns: subgrid;
+        grid-column: 1 / -1;
+        border-bottom: var(--tblr-border-width) solid var(--tblr-border-color);
+    }
+
+    .comparison-table tr > * {
+        border-bottom: 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* The feature name: a full line of its own; its column heading is not needed. */
+    .comparison-table > tbody > tr > :first-child {
+        grid-column: 1 / -1;
+        padding-bottom: 0 !important;
+    }
+
+    .comparison-table > thead > tr > :first-child {
+        display: none;
+    }
+
+    /* The total: its label over the two value columns, the badge in the last one. */
+    .comparison-table > tfoot > tr > :first-child {
+        grid-column: 1 / 3;
+    }
 }

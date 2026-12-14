@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\Query\AnalysisExplorer;
 
+use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Domain\Enum\HospitalTier;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
@@ -11,10 +12,7 @@ use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
-use App\Allocation\Infrastructure\Factory\InfectionFactory;
-use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
@@ -22,6 +20,8 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerAllocationAnalysisExecut
 use App\Statistics\AnalysisExplorer\Application\ExplorerHospitalAnalysisExecutor;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
+use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
@@ -39,14 +39,11 @@ final class TransportDistributionQueryTest extends KernelTestCase
 {
     use Factories;
 
-    public function testHospitalTransportTimeDistributionQuery(): void
+    public function testHospitalTransportTimeDistributionSummarisesOneValuePerHospital(): void
     {
-        self::bootKernel();
-        $import = $this->seedAllocationWithTransportTime();
-        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+        $this->seedAllocationsWithTransportTimes();
 
-        $executor = self::getContainer()->get(ExplorerHospitalAnalysisExecutor::class);
-        $rows = $executor->execute(new AnalysisQuery(
+        $rows = self::getContainer()->get(ExplorerHospitalAnalysisExecutor::class)->execute(new AnalysisQuery(
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::TransportTimePerHospitalDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimePerHospitalDistribution,
@@ -57,17 +54,19 @@ final class TransportDistributionQueryTest extends KernelTestCase
             hospitalPopulationMode: ExplorerHospitalPopulationMode::Participating,
         ));
 
-        self::assertNotEmpty($rows);
+        // One value per hospital: hospital 1 has 30 minutes (median of 10–50), hospital 2 has 60 minutes.
+        // [bucket, series, metric value, [count, min, p25, median, p75, max]]
+        self::assertSame(
+            [['Full', null, 45.0, [2, 30.0, 37.5, 45.0, 52.5, 60.0]]],
+            $this->summary($rows, AnalysisMetricKey::TransportTimePerHospitalDistribution),
+        );
     }
 
-    public function testAllocationTransportTimeDistributionQuery(): void
+    public function testAllocationTransportTimeDistributionPerUrgency(): void
     {
-        self::bootKernel();
-        $import = $this->seedAllocationWithTransportTime();
-        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+        $this->seedAllocationsWithTransportTimes();
 
-        $executor = self::getContainer()->get(ExplorerAllocationAnalysisExecutor::class);
-        $rows = $executor->execute(new AnalysisQuery(
+        $rows = self::getContainer()->get(ExplorerAllocationAnalysisExecutor::class)->execute(new AnalysisQuery(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
@@ -77,17 +76,19 @@ final class TransportDistributionQueryTest extends KernelTestCase
             periodBounds: new StatisticsPeriodBounds(null),
         ));
 
-        self::assertNotEmpty($rows);
+        // Urgency codes: 1 emergency (10, 20, 30), 2 inpatient (40, 50), 3 outpatient (60); quartiles are interpolated.
+        self::assertSame([
+            ['1', null, 20.0, [3, 10.0, 15.0, 20.0, 25.0, 30.0]],
+            ['2', null, 45.0, [2, 40.0, 42.5, 45.0, 47.5, 50.0]],
+            ['3', null, 60.0, [1, 60.0, 60.0, 60.0, 60.0, 60.0]],
+        ], $this->summary($rows, AnalysisMetricKey::TransportTimeDistribution));
     }
 
     public function testAllocationTransportTimeDistributionWithColumnAxis(): void
     {
-        self::bootKernel();
-        $import = $this->seedAllocationWithTransportTime();
-        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+        $this->seedAllocationsWithTransportTimes();
 
-        $executor = self::getContainer()->get(ExplorerAllocationAnalysisExecutor::class);
-        $rows = $executor->execute(new AnalysisQuery(
+        $rows = self::getContainer()->get(ExplorerAllocationAnalysisExecutor::class)->execute(new AnalysisQuery(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
@@ -97,8 +98,12 @@ final class TransportDistributionQueryTest extends KernelTestCase
             periodBounds: new StatisticsPeriodBounds(null),
         ));
 
-        self::assertNotEmpty($rows);
-        self::assertNotNull($rows[0]->seriesKey);
+        // Gender codes: 1 male, 2 female, 3 other; each urgency has a single gender in the fixture.
+        self::assertSame([
+            ['1', '1', 20.0, [3, 10.0, 15.0, 20.0, 25.0, 30.0]],
+            ['2', '2', 45.0, [2, 40.0, 42.5, 45.0, 47.5, 50.0]],
+            ['3', '3', 60.0, [1, 60.0, 60.0, 60.0, 60.0, 60.0]],
+        ], $this->summary($rows, AnalysisMetricKey::TransportTimeDistribution));
     }
 
     public function testHospitalBedsDistributionCompareMode(): void
@@ -134,39 +139,84 @@ final class TransportDistributionQueryTest extends KernelTestCase
             hospitalPopulationMode: ExplorerHospitalPopulationMode::Compare,
         ));
 
-        self::assertNotEmpty($rows);
-        self::assertNotNull($rows[0]->seriesKey);
+        // Compare mode splits the tiers into participating and non-participating hospitals.
+        self::assertSame([
+            ['Basic', 'non_participating', 40.0, [1, 40.0, 40.0, 40.0, 40.0, 40.0]],
+            ['Full', 'participating', 100.0, [1, 100.0, 100.0, 100.0, 100.0, 100.0]],
+        ], $this->summary($rows, AnalysisMetricKey::BedsDistribution));
     }
 
-    private function seedAllocationWithTransportTime(): object
+    /**
+     * Two participating full-care hospitals:
+     *  - hospital 1: emergency/male with 10, 20 and 30 minutes, inpatient/female with 40 and 50 minutes;
+     *  - hospital 2: outpatient/other with 60 minutes.
+     */
+    private function seedAllocationsWithTransportTimes(): void
     {
+        self::bootKernel();
+
         $user = UserFactory::createOne();
         $state = StateFactory::createOne(['createdBy' => $user]);
         $area = DispatchAreaFactory::createOne(['state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'tier' => HospitalTier::FULL,
-            'isParticipating' => true,
+        $common = [
             'state' => $state,
             'dispatchArea' => $area,
-        ]);
-        SpecialityFactory::createOne();
-        DepartmentFactory::createOne();
-        AssignmentFactory::createOne();
-        OccasionFactory::createOne();
-        InfectionFactory::createOne();
-        IndicationRawFactory::createOne();
-        IndicationNormalizedFactory::createOne();
-        $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
-        AllocationFactory::createOne([
-            'import' => $import,
-            'hospital' => $hospital,
-            'state' => $state,
-            'dispatchArea' => $area,
-            'urgency' => AllocationUrgency::EMERGENCY,
-            'createdAt' => new \DateTimeImmutable('2026-01-01 08:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2026-01-01 08:30:00'),
-        ]);
+            'speciality' => SpecialityFactory::createOne(),
+            'department' => DepartmentFactory::createOne(),
+            'assignment' => AssignmentFactory::createOne(),
+            'indicationRaw' => IndicationRawFactory::createOne(),
+            'indicationNormalized' => null,
+            'occasion' => null,
+            'infection' => null,
+            'secondaryTransport' => null,
+            'assessment' => null,
+        ];
+        $rebuild = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
 
-        return $import;
+        foreach ([
+            [[AllocationUrgency::EMERGENCY, AllocationGender::MALE, 10], [AllocationUrgency::EMERGENCY, AllocationGender::MALE, 20], [AllocationUrgency::EMERGENCY, AllocationGender::MALE, 30], [AllocationUrgency::INPATIENT, AllocationGender::FEMALE, 40], [AllocationUrgency::INPATIENT, AllocationGender::FEMALE, 50]],
+            [[AllocationUrgency::OUTPATIENT, AllocationGender::OTHER, 60]],
+        ] as $allocations) {
+            $hospital = HospitalFactory::createOne(['tier' => HospitalTier::FULL, 'isParticipating' => true, 'state' => $state, 'dispatchArea' => $area]);
+            $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
+            foreach ($allocations as [$urgency, $gender, $minutes]) {
+                $createdAt = new \DateTimeImmutable('2026-01-01 08:00:00');
+                AllocationFactory::createOne([
+                    ...$common,
+                    'import' => $import,
+                    'hospital' => $hospital,
+                    'urgency' => $urgency,
+                    'gender' => $gender,
+                    'createdAt' => $createdAt,
+                    'arrivalAt' => $createdAt->modify(sprintf('+%d minutes', $minutes)),
+                ]);
+            }
+            $rebuild->rebuildForImport($import->getId());
+        }
+    }
+
+    /**
+     * @param list<AnalysisResultRow> $rows
+     *
+     * @return list<array{string, ?string, float|int|null, array{int, ?float, ?float, ?float, ?float, ?float}|null}>
+     */
+    private function summary(array $rows, AnalysisMetricKey $metric): array
+    {
+        return array_map(
+            static fn (AnalysisResultRow $row): array => [
+                $row->bucket,
+                $row->seriesKey,
+                $row->metricValues[$metric->value] ?? null,
+                $row->boxPlot instanceof BoxPlotStats ? [
+                    $row->boxPlot->count,
+                    $row->boxPlot->minimum,
+                    $row->boxPlot->p25,
+                    $row->boxPlot->median,
+                    $row->boxPlot->p75,
+                    $row->boxPlot->maximum,
+                ] : null,
+            ],
+            $rows,
+        );
     }
 }

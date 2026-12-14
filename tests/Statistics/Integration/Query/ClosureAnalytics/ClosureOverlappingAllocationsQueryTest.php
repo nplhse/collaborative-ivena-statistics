@@ -106,6 +106,7 @@ final class ClosureOverlappingAllocationsQueryTest extends KernelTestCase
             'emergency',
         );
 
+        $this->rebuildProjection((int) $import->getId(), (int) $otherImport->getId());
         $query = self::getContainer()->get(ClosureOverlappingAllocationsQuery::class);
         $rows = $query->fetch([
             new ClosureOverlapWindow(
@@ -159,6 +160,7 @@ final class ClosureOverlappingAllocationsQueryTest extends KernelTestCase
             'inpatient',
         );
 
+        $this->rebuildProjection((int) $import->getId());
         $query = self::getContainer()->get(ClosureOverlappingAllocationsQuery::class);
         $berlin = new \DateTimeZone('Europe/Berlin');
         $rows = $query->fetch([
@@ -229,5 +231,16 @@ SQL,
         ]);
 
         return $intervalId;
+    }
+
+    /**
+     * Closure Analytics counts only allocations in the projection (#1790).
+     */
+    private function rebuildProjection(int ...$importIds): void
+    {
+        $rebuilder = self::getContainer()->get(\App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface::class);
+        foreach ($importIds as $importId) {
+            $rebuilder->rebuildForImport($importId);
+        }
     }
 }

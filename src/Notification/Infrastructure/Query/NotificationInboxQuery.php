@@ -25,6 +25,7 @@ final readonly class NotificationInboxQuery implements NotificationInboxQueryInt
 
     public function __construct(
         private Connection $connection,
+        private NotificationSubjectResolver $subjects,
     ) {
     }
 
@@ -171,6 +172,6 @@ final readonly class NotificationInboxQuery implements NotificationInboxQueryInt
      */
     private function fetch(string $sql, array $parameters, array $types = []): array
     {
-        return array_map(InboxEntryRowMapper::map(...), $this->connection->fetchAllAssociative($sql, $parameters, $types));
+        return $this->subjects->resolve(array_map(InboxEntryRowMapper::map(...), $this->connection->fetchAllAssociative($sql, $parameters, $types)));
     }
 }

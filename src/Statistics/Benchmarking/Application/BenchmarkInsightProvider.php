@@ -73,18 +73,19 @@ final readonly class BenchmarkInsightProvider
     private function addMetricInsights(array &$candidates, array $kpiMetrics): void
     {
         $medianAge = $this->findMetric($kpiMetrics, BenchmarkMetricKey::MedianAge);
-        if ($medianAge instanceof BenchmarkMetric
-            && $medianAge->primaryValue > 0.0
-            && $medianAge->comparisonValue > 0.0) {
-            $delta = $medianAge->primaryValue - $medianAge->comparisonValue;
+        $medianAgeRatio = $medianAge instanceof BenchmarkMetric ? $medianAge->ratio : null;
+        $primaryAge = $medianAge?->primaryValue;
+        $comparisonAge = $medianAge?->comparisonValue;
+        if (null !== $primaryAge && null !== $comparisonAge && $primaryAge > 0.0 && null !== $medianAgeRatio) {
+            $delta = $primaryAge - $comparisonAge;
             if ($delta >= 10.0) {
                 $candidates[] = $this->buildInsight(
                     'age_old',
                     BenchmarkInsightDirection::Above,
                     BenchmarkInsightSeverity::Elevated,
-                    $medianAge->ratio,
-                    $medianAge->primaryValue,
-                    $medianAge->comparisonValue,
+                    $medianAgeRatio,
+                    $primaryAge,
+                    $comparisonAge,
                     65,
                 );
             } elseif ($delta <= -10.0) {
@@ -92,35 +93,42 @@ final readonly class BenchmarkInsightProvider
                     'age_young',
                     BenchmarkInsightDirection::Below,
                     BenchmarkInsightSeverity::Elevated,
-                    abs($medianAge->ratio > 0.0 ? $medianAge->ratio : 1.0),
-                    $medianAge->primaryValue,
-                    $medianAge->comparisonValue,
+                    abs($medianAgeRatio > 0.0 ? $medianAgeRatio : 1.0),
+                    $primaryAge,
+                    $comparisonAge,
                     65,
                 );
             }
         }
 
         $meanTransport = $this->findMetric($kpiMetrics, BenchmarkMetricKey::MeanTransport);
-        if ($meanTransport instanceof BenchmarkMetric
-            && $meanTransport->comparisonValue > 0.0) {
-            if ($meanTransport->ratio >= 1.2) {
+        $meanTransportRatio = $meanTransport instanceof BenchmarkMetric ? $meanTransport->ratio : null;
+        $primaryTransport = $meanTransport?->primaryValue;
+        $comparisonTransport = $meanTransport?->comparisonValue;
+        // The ratio exists only when both values do (#1788).
+        if (null === $primaryTransport || null === $comparisonTransport) {
+            return;
+        }
+
+        if (null !== $meanTransportRatio) {
+            if ($meanTransportRatio >= 1.2) {
                 $candidates[] = $this->buildInsight(
                     'transport_time_long',
                     BenchmarkInsightDirection::Above,
                     BenchmarkInsightSeverity::Elevated,
-                    $meanTransport->ratio,
-                    $meanTransport->primaryValue,
-                    $meanTransport->comparisonValue,
+                    $meanTransportRatio,
+                    $primaryTransport,
+                    $comparisonTransport,
                     50,
                 );
-            } elseif ($meanTransport->ratio <= 0.8) {
+            } elseif ($meanTransportRatio <= 0.8) {
                 $candidates[] = $this->buildInsight(
                     'transport_time_short',
                     BenchmarkInsightDirection::Below,
                     BenchmarkInsightSeverity::Elevated,
-                    $meanTransport->ratio,
-                    $meanTransport->primaryValue,
-                    $meanTransport->comparisonValue,
+                    $meanTransportRatio,
+                    $primaryTransport,
+                    $comparisonTransport,
                     45,
                 );
             }

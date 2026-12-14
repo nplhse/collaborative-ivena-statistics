@@ -93,9 +93,9 @@
         <source>menu.users.hospital_access</source>
         <target>Hospital Access</target>
       </trans-unit>
-      <trans-unit id="menuUsersOnboardingSteps" resname="menu.users.onboarding_steps">
-        <source>menu.users.onboarding_steps</source>
-        <target>Onboarding steps</target>
+      <trans-unit id="menuUsersOnboarding" resname="menu.users.onboarding">
+        <source>menu.users.onboarding</source>
+        <target>Onboarding</target>
       </trans-unit>
       <trans-unit id="menuFeedback" resname="menu.feedback">
         <source>menu.feedback</source>
@@ -219,7 +219,15 @@
       </trans-unit>
       <trans-unit id="menuSystemMonthlyReminders" resname="menu.system.monthly_reminders">
         <source>menu.system.monthly_reminders</source>
-        <target>Monthly reminders</target>
+        <target>Import reminders</target>
+      </trans-unit>
+      <trans-unit id="menuSystemMonitoring" resname="menu.system.monitoring">
+        <source>menu.system.monitoring</source>
+        <target>Monitoring</target>
+      </trans-unit>
+      <trans-unit id="menuSystemConfiguration" resname="menu.system.configuration">
+        <source>menu.system.configuration</source>
+        <target>Configuration</target>
       </trans-unit>
       <trans-unit id="bloga001" resname="label.blog.post">
         <source>label.blog.post</source>
@@ -337,6 +345,10 @@
         <source>kpi.card.active_hospitals.detail</source>
         <target>of {participating, number} participating hospitals</target>
       </trans-unit>
+      <trans-unit id="kpiRow03T" resname="kpi.card.active_hospitals.detail_today">
+        <source>kpi.card.active_hospitals.detail_today</source>
+        <target>of {participating, number} participating hospitals · status today</target>
+      </trans-unit>
       <trans-unit id="kpiRow04" resname="kpi.card.records_imported">
         <source>kpi.card.records_imported</source>
         <target>Records imported</target>
@@ -385,6 +397,10 @@
         <source>kpi.usage_trend.mau</source>
         <target>Users in 30 days</target>
       </trans-unit>
+      <trans-unit id="kpiTrend06" resname="kpi.usage_trend.right_axis">
+        <source>kpi.usage_trend.right_axis</source>
+        <target>right axis</target>
+      </trans-unit>
       <trans-unit id="kpiPeriod01" resname="kpi.period.label">
         <source>kpi.period.label</source>
         <target>Period</target>
@@ -423,15 +439,19 @@
       </trans-unit>
       <trans-unit id="admMr01" resname="admin.hospital.action.send_reminder">
         <source>admin.hospital.action.send_reminder</source>
-        <target>Send monthly reminder</target>
+        <target>Send import reminder</target>
       </trans-unit>
       <trans-unit id="admMr02" resname="admin.hospital.action.send_reminder.confirm">
         <source>admin.hospital.action.send_reminder.confirm</source>
-        <target>Send the monthly data submission reminder for {hospital} to {owner} now?</target>
+        <target>Send the data import reminder for {hospital} to {owner} now?</target>
+      </trans-unit>
+      <trans-unit id="flash.entityNotFound" resname="flash.admin.entity_not_found">
+        <source>flash.admin.entity_not_found</source>
+        <target>This entry no longer exists. It may have been deleted.</target>
       </trans-unit>
       <trans-unit id="admMr03" resname="flash.admin.hospital.reminder.sent">
         <source>flash.admin.hospital.reminder.sent</source>
-        <target>Monthly reminder queued for delivery to the hospital owner.</target>
+        <target>Import reminder queued for delivery to the hospital owner.</target>
       </trans-unit>
       <trans-unit id="admPg001" resname="admin.page.action.view_public">
         <source>admin.page.action.view_public</source>
@@ -465,19 +485,15 @@
         <source>admin.page_translation.current</source>
         <target>Current</target>
       </trans-unit>
-      <trans-unit id="an.urTitle" resname="admin_notification.email.user_registered.title">
-        <source>admin_notification.email.user_registered.title</source>
-        <target>New user registration</target>
-      </trans-unit>
-      <trans-unit id="an.urHeading" resname="admin_notification.email.user_registered.heading">
+      <trans-unit id="cb97b8e45c" resname="admin_notification.email.user_registered.heading">
         <source>admin_notification.email.user_registered.heading</source>
-        <target>New user registered</target>
+        <target>New registration</target>
       </trans-unit>
-      <trans-unit id="an.urIntro" resname="admin_notification.email.user_registered.intro">
+      <trans-unit id="7b69b5bbbd" resname="admin_notification.email.user_registered.intro">
         <source>admin_notification.email.user_registered.intro</source>
-        <target>A new user has registered and may need participant permissions before they can fully use the platform.</target>
+        <target>A new person registered at {app}:</target>
       </trans-unit>
-      <trans-unit id="an.urManage" resname="admin_notification.email.user_registered.action.manage">
+      <trans-unit id="e589c8f7e1" resname="admin_notification.email.user_registered.action.manage">
         <source>admin_notification.email.user_registered.action.manage</source>
         <target>Manage user</target>
       </trans-unit>
@@ -485,41 +501,9 @@
         <source>admin_notification.email.user_registered.action.grant_participant</source>
         <target>Grant participant role</target>
       </trans-unit>
-      <trans-unit id="an.ifTitle" resname="admin_notification.email.import_failed.title">
-        <source>admin_notification.email.import_failed.title</source>
-        <target>Import failed</target>
-      </trans-unit>
-      <trans-unit id="an.ifHeading" resname="admin_notification.email.import_failed.heading">
-        <source>admin_notification.email.import_failed.heading</source>
-        <target>Import failed</target>
-      </trans-unit>
-      <trans-unit id="an.ifIntro" resname="admin_notification.email.import_failed.intro">
-        <source>admin_notification.email.import_failed.intro</source>
-        <target>An import has failed and may require investigation.</target>
-      </trans-unit>
-      <trans-unit id="an.ifView" resname="admin_notification.email.import_failed.action.view">
-        <source>admin_notification.email.import_failed.action.view</source>
-        <target>View import details</target>
-      </trans-unit>
       <trans-unit id="an.lblUsername" resname="admin_notification.email.label.username">
         <source>admin_notification.email.label.username</source>
         <target>Username</target>
-      </trans-unit>
-      <trans-unit id="an.lblRegisteredAt" resname="admin_notification.email.label.registered_at">
-        <source>admin_notification.email.label.registered_at</source>
-        <target>Registered at</target>
-      </trans-unit>
-      <trans-unit id="an.lblImportName" resname="admin_notification.email.label.import_name">
-        <source>admin_notification.email.label.import_name</source>
-        <target>Import</target>
-      </trans-unit>
-      <trans-unit id="an.lblHospital" resname="admin_notification.email.label.hospital">
-        <source>admin_notification.email.label.hospital</source>
-        <target>Hospital</target>
-      </trans-unit>
-      <trans-unit id="an.lblRows" resname="admin_notification.email.label.rows">
-        <source>admin_notification.email.label.rows</source>
-        <target>Rows processed</target>
       </trans-unit>
       <trans-unit id="flash.grantParticipantOk" resname="flash.admin.user.grant_participant.success">
         <source>flash.admin.user.grant_participant.success</source>
@@ -688,6 +672,10 @@
       <trans-unit id="opsNotReasonFileNotFound" resname="ops.notifications.reason.file_not_found">
         <source>ops.notifications.reason.file_not_found</source>
         <target>Import file was not found</target>
+      </trans-unit>
+      <trans-unit id="opsNotReasonFormatUnsupported" resname="ops.notifications.reason.format_unsupported">
+        <source>ops.notifications.reason.format_unsupported</source>
+        <target>Import file has an unsupported layout</target>
       </trans-unit>
       <trans-unit id="opsNotReasonInvalidFile" resname="ops.notifications.reason.invalid_file">
         <source>ops.notifications.reason.invalid_file</source>
@@ -1039,7 +1027,7 @@
       </trans-unit>
       <trans-unit id="opsRd01" resname="ops.reminder_dispatch.title">
         <source>ops.reminder_dispatch.title</source>
-        <target>Monthly reminder dispatches</target>
+        <target>Import reminder dispatches</target>
       </trans-unit>
       <trans-unit id="admFsAccount" resname="admin.fieldset.account">
         <source>admin.fieldset.account</source>
@@ -1213,10 +1201,6 @@
         <source>admin.page_translation.field.content_summary</source>
         <target>Content blocks</target>
       </trans-unit>
-      <trans-unit id="an.lblReason" resname="admin_notification.email.label.reason">
-        <source>admin_notification.email.label.reason</source>
-        <target>Reason</target>
-      </trans-unit>
       <trans-unit id="admJobRunMenu" resname="admin.job_run.menu">
         <source>admin.job_run.menu</source>
         <target>Job runs</target>
@@ -1379,7 +1363,7 @@
       </trans-unit>
       <trans-unit id="admJobRunJobMonthlyReminder" resname="admin.job_run.job.monthly_reminder">
         <source>admin.job_run.job.monthly_reminder</source>
-        <target>Monthly reminders</target>
+        <target>Import reminders</target>
       </trans-unit>
       <trans-unit id="admJobRunJobAnalyticsAggregation" resname="admin.job_run.job.analytics_aggregation">
         <source>admin.job_run.job.analytics_aggregation</source>
@@ -1404,6 +1388,14 @@
       <trans-unit id="admJobRunJobReactionCleanup" resname="admin.job_run.job.reaction_cleanup">
         <source>admin.job_run.job.reaction_cleanup</source>
         <target>Reaction cleanup</target>
+      </trans-unit>
+      <trans-unit id="admJobRunJobStatisticsMvConsistency" resname="admin.job_run.job.statistics_mv_consistency">
+        <source>admin.job_run.job.statistics_mv_consistency</source>
+        <target>Statistics view consistency</target>
+      </trans-unit>
+      <trans-unit id="admJobRunJobImportCycleCheck" resname="admin.job_run.job.import_cycle_check">
+        <source>admin.job_run.job.import_cycle_check</source>
+        <target>Import upload cycle check</target>
       </trans-unit>
       <trans-unit id="admJobRunJobMessengerQueueSample" resname="admin.job_run.job.messenger_queue_sample">
         <source>admin.job_run.job.messenger_queue_sample</source>
@@ -1708,6 +1700,18 @@
       <trans-unit id="admJobRunMetricReactionsDeleted" resname="admin.job_run.metric.reactions_deleted">
         <source>admin.job_run.metric.reactions_deleted</source>
         <target>Reactions deleted</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricViewsDrifted" resname="admin.job_run.metric.views_drifted">
+        <source>admin.job_run.metric.views_drifted</source>
+        <target>Drifted views</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricHospitalsChecked" resname="admin.job_run.metric.hospitals_checked">
+        <source>admin.job_run.metric.hospitals_checked</source>
+        <target>Hospitals checked</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricHospitalsOverdue" resname="admin.job_run.metric.hospitals_overdue">
+        <source>admin.job_run.metric.hospitals_overdue</source>
+        <target>Hospitals overdue</target>
       </trans-unit>
       <trans-unit id="admJobRunMetricOrphansKept" resname="admin.job_run.metric.orphans_kept">
         <source>admin.job_run.metric.orphans_kept</source>
@@ -2469,6 +2473,34 @@
         <source>admin.hospital.field.owner</source>
         <target>Owner</target>
       </trans-unit>
+      <trans-unit id="admHospitalFieldUploadCycle" resname="admin.hospital.field.upload_cycle">
+        <source>admin.hospital.field.upload_cycle</source>
+        <target>Import cycle</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleOnTrack" resname="admin.hospital.upload_cycle.on_track">
+        <source>admin.hospital.upload_cycle.on_track</source>
+        <target>On track</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDelayed" resname="admin.hospital.upload_cycle.delayed">
+        <source>admin.hospital.upload_cycle.delayed</source>
+        <target>Delayed ({days} days)</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleLate" resname="admin.hospital.upload_cycle.late">
+        <source>admin.hospital.upload_cycle.late</source>
+        <target>Late ({days} days)</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoCycle" resname="admin.hospital.upload_cycle.no_cycle">
+        <source>admin.hospital.upload_cycle.no_cycle</source>
+        <target>No regular cycle</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHint" resname="admin.hospital.upload_cycle.hint">
+        <source>admin.hospital.upload_cycle.hint</source>
+        <target>Last import {days, plural, one {# day} other {# days}} ago, usually every {cycle, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoCycleHint" resname="admin.hospital.upload_cycle.no_cycle_hint">
+        <source>admin.hospital.upload_cycle.no_cycle_hint</source>
+        <target>Too few imports in the last months for a usual cycle</target>
+      </trans-unit>
       <trans-unit id="admCrudHospitalFieldLatitude" resname="admin.hospital.field.latitude">
         <source>admin.hospital.field.latitude</source>
         <target>Latitude</target>
@@ -2544,6 +2576,78 @@
       <trans-unit id="admCrudImportFieldChecksum" resname="admin.import.field.checksum">
         <source>admin.import.field.checksum</source>
         <target>Checksum</target>
+      </trans-unit>
+      <trans-unit id="admCrudImportFieldsetFileFormat" resname="admin.fieldset.file_format">
+        <source>admin.fieldset.file_format</source>
+        <target>File format</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileHelp" resname="admin.import.format_profile.help">
+        <source>admin.import.format_profile.help</source>
+        <target>Facts about the source file, recorded whenever a run reads it. They show which IVENA export variant the hospital delivers and do not change the import.</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldProfile" resname="admin.import.format_profile.field.profile">
+        <source>admin.import.format_profile.field.profile</source>
+        <target>Format profile</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileNotRecorded" resname="admin.import.format_profile.not_recorded">
+        <source>admin.import.format_profile.not_recorded</source>
+        <target>Not recorded yet; the next run of this import records it, for example a reprocess.</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldEncoding" resname="admin.import.format_profile.field.encoding">
+        <source>admin.import.format_profile.field.encoding</source>
+        <target>Encoding</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldLineEndings" resname="admin.import.format_profile.field.line_endings">
+        <source>admin.import.format_profile.field.line_endings</source>
+        <target>Line endings</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldQuoting" resname="admin.import.format_profile.field.quoting">
+        <source>admin.import.format_profile.field.quoting</source>
+        <target>Quoting</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldRecords" resname="admin.import.format_profile.field.records">
+        <source>admin.import.format_profile.field.records</source>
+        <target>Records</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldClosureLayout" resname="admin.import.format_profile.field.closure_layout">
+        <source>admin.import.format_profile.field.closure_layout</source>
+        <target>Closure layout</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldColumns" resname="admin.import.format_profile.field.columns">
+        <source>admin.import.format_profile.field.columns</source>
+        <target>Columns</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldUnknownColumns" resname="admin.import.format_profile.field.unknown_columns">
+        <source>admin.import.format_profile.field.unknown_columns</source>
+        <target>Unknown columns</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueEncoding" resname="admin.import.format_profile.value.encoding">
+        <source>admin.import.format_profile.value.encoding</source>
+        <target>{bom, select, yes {{encoding} with byte order mark} other {{encoding} without byte order mark}}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueLineEndings" resname="admin.import.format_profile.value.line_endings">
+        <source>admin.import.format_profile.value.line_endings</source>
+        <target>{style, select, NONE {No line breaks} MIXED {Mixed} other {{style}}} (records ending with CRLF: {crlf}, LF: {lf}, CR: {cr}); line breaks inside fields: {in_fields}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueQuoting" resname="admin.import.format_profile.value.quoting">
+        <source>admin.import.format_profile.value.quoting</source>
+        <target>{style, select, all {All fields quoted} none {No field quoted} other {Partly quoted}} ({quoted} of {total} fields)</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueRecords" resname="admin.import.format_profile.value.records">
+        <source>admin.import.format_profile.value.records</source>
+        <target>{records, plural, one {# record} other {# records}}, {multi_line} of them over several lines (up to {max_lines, plural, one {# line} other {# lines}}); longest: record {longest} with {bytes} bytes</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueClosureLayout" resname="admin.import.format_profile.value.closure_layout">
+        <source>admin.import.format_profile.value.closure_layout</source>
+        <target>{layout, select, grouped {Grouped: {grouped, plural, one {# record lists} other {# records list}} several departments} other {Flat: one department per record}}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueColumns" resname="admin.import.format_profile.value.columns">
+        <source>admin.import.format_profile.value.columns</source>
+        <target>{columns} columns; {other, plural, =0 {no record with another column count} one {# record with another column count} other {# records with another column count}}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueNoUnknownColumns" resname="admin.import.format_profile.value.no_unknown_columns">
+        <source>admin.import.format_profile.value.no_unknown_columns</source>
+        <target>None</target>
       </trans-unit>
       <trans-unit id="admCrudImportRejectFieldLine" resname="admin.import_reject.field.line">
         <source>admin.import_reject.field.line</source>
@@ -2685,14 +2789,6 @@
         <source>admin.user.field.password_help</source>
         <target>On edit leave empty to keep the current password.</target>
       </trans-unit>
-      <trans-unit id="admCrudUserOnboardingStepFieldStep" resname="admin.user_onboarding_step.field.step">
-        <source>admin.user_onboarding_step.field.step</source>
-        <target>Step</target>
-      </trans-unit>
-      <trans-unit id="admCrudUserOnboardingStepFieldCompletedAt" resname="admin.user_onboarding_step.field.completed_at">
-        <source>admin.user_onboarding_step.field.completed_at</source>
-        <target>Completed at</target>
-      </trans-unit>
       <trans-unit id="admCrudSavedExplorerViewFieldConfigJson" resname="admin.saved_explorer_view.field.config_json">
         <source>admin.saved_explorer_view.field.config_json</source>
         <target>Config JSON</target>
@@ -2727,11 +2823,11 @@
       </trans-unit>
       <trans-unit id="admCrudMonthlyReminderDispatchEntitySingular" resname="admin.monthly_reminder_dispatch.entity.singular">
         <source>admin.monthly_reminder_dispatch.entity.singular</source>
-        <target>Monthly reminder dispatch</target>
+        <target>Import reminder dispatch</target>
       </trans-unit>
       <trans-unit id="admCrudMonthlyReminderDispatchEntityPlural" resname="admin.monthly_reminder_dispatch.entity.plural">
         <source>admin.monthly_reminder_dispatch.entity.plural</source>
-        <target>Monthly reminder dispatches</target>
+        <target>Import reminder dispatches</target>
       </trans-unit>
       <trans-unit id="admCrudUserEntitySingular" resname="admin.user.entity.singular">
         <source>admin.user.entity.singular</source>
@@ -2740,14 +2836,6 @@
       <trans-unit id="admCrudUserEntityPlural" resname="admin.user.entity.plural">
         <source>admin.user.entity.plural</source>
         <target>Users</target>
-      </trans-unit>
-      <trans-unit id="admCrudUserOnboardingStepEntitySingular" resname="admin.user_onboarding_step.entity.singular">
-        <source>admin.user_onboarding_step.entity.singular</source>
-        <target>User onboarding step</target>
-      </trans-unit>
-      <trans-unit id="admCrudUserOnboardingStepEntityPlural" resname="admin.user_onboarding_step.entity.plural">
-        <source>admin.user_onboarding_step.entity.plural</source>
-        <target>User onboarding steps</target>
       </trans-unit>
       <trans-unit id="admCrudSavedExplorerViewEntitySingular" resname="admin.saved_explorer_view.entity.singular">
         <source>admin.saved_explorer_view.entity.singular</source>
@@ -3500,6 +3588,818 @@
       <trans-unit id="geo140625c4581918" resname="admin.dispatch_area.map_shape.incomplete">
         <source>admin.dispatch_area.map_shape.incomplete</source>
         <target>{count, plural, one {# boundary missing} other {# boundaries missing}}</target>
+      </trans-unit>
+      <trans-unit id="sis22417567" resname="sign_in_security.menu">
+        <source>sign_in_security.menu</source>
+        <target>Sign-in security</target>
+      </trans-unit>
+      <trans-unit id="sis57CC0747" resname="sign_in_security.page.title">
+        <source>sign_in_security.page.title</source>
+        <target>Sign-in security</target>
+      </trans-unit>
+      <trans-unit id="sisBEE1B317" resname="sign_in_security.card.title">
+        <source>sign_in_security.card.title</source>
+        <target>Failed sign-ins</target>
+      </trans-unit>
+      <trans-unit id="sis5B3E5246" resname="sign_in_security.card.details">
+        <source>sign_in_security.card.details</source>
+        <target>Details</target>
+      </trans-unit>
+      <trans-unit id="sisF38FD59D" resname="sign_in_security.card.attempts">
+        <source>sign_in_security.card.attempts</source>
+        <target>failed attempts in {days} days</target>
+      </trans-unit>
+      <trans-unit id="sis4A55825D" resname="sign_in_security.card.bars_label">
+        <source>sign_in_security.card.bars_label</source>
+        <target>Failed sign-ins per day</target>
+      </trans-unit>
+      <trans-unit id="sis20C41B89" resname="sign_in_security.card.flagged_days">
+        <source>sign_in_security.card.flagged_days</source>
+        <target>{count, plural, =0 {No suspicious day} one {# suspicious day} other {# suspicious days}}</target>
+      </trans-unit>
+      <trans-unit id="sisAACD6847" resname="sign_in_security.card.locked_accounts">
+        <source>sign_in_security.card.locked_accounts</source>
+        <target>{count, plural, =0 {No locked account} one {# locked account} other {# locked accounts}}</target>
+      </trans-unit>
+      <trans-unit id="sisC1E3F41B" resname="sign_in_security.not_counted">
+        <source>sign_in_security.not_counted</source>
+        <target>not counted</target>
+      </trans-unit>
+      <trans-unit id="sis71D75B5A" resname="sign_in_security.lock.enabled">
+        <source>sign_in_security.lock.enabled</source>
+        <target>Account lock on</target>
+      </trans-unit>
+      <trans-unit id="sis80480B27" resname="sign_in_security.lock.disabled">
+        <source>sign_in_security.lock.disabled</source>
+        <target>Account lock off</target>
+      </trans-unit>
+      <trans-unit id="sis39C8A177" resname="sign_in_security.today.title">
+        <source>sign_in_security.today.title</source>
+        <target>Today</target>
+      </trans-unit>
+      <trans-unit id="sis54B1D9F0" resname="sign_in_security.column.date">
+        <source>sign_in_security.column.date</source>
+        <target>Day</target>
+      </trans-unit>
+      <trans-unit id="sis61B7C086" resname="sign_in_security.column.failures">
+        <source>sign_in_security.column.failures</source>
+        <target>Failed</target>
+      </trans-unit>
+      <trans-unit id="sisAD49F999" resname="sign_in_security.column.refused">
+        <source>sign_in_security.column.refused</source>
+        <target>Refused</target>
+      </trans-unit>
+      <trans-unit id="sisB6D8C517" resname="sign_in_security.column.identifiers">
+        <source>sign_in_security.column.identifiers</source>
+        <target>Usernames</target>
+      </trans-unit>
+      <trans-unit id="sis5C75DA27" resname="sign_in_security.column.ips">
+        <source>sign_in_security.column.ips</source>
+        <target>IPs</target>
+      </trans-unit>
+      <trans-unit id="sisD9C167F6" resname="sign_in_security.column.max_ips">
+        <source>sign_in_security.column.max_ips</source>
+        <target>Max. IPs / username</target>
+      </trans-unit>
+      <trans-unit id="sis2D4E71A4" resname="sign_in_security.column.max_identifiers">
+        <source>sign_in_security.column.max_identifiers</source>
+        <target>Max. usernames / IP</target>
+      </trans-unit>
+      <trans-unit id="sisDABA615C" resname="sign_in_security.column.locks">
+        <source>sign_in_security.column.locks</source>
+        <target>Locks</target>
+      </trans-unit>
+      <trans-unit id="sis98B839A6" resname="sign_in_security.locked.title">
+        <source>sign_in_security.locked.title</source>
+        <target>Locked accounts</target>
+      </trans-unit>
+      <trans-unit id="sis1558EF60" resname="sign_in_security.locked.none">
+        <source>sign_in_security.locked.none</source>
+        <target>No account is locked.</target>
+      </trans-unit>
+      <trans-unit id="sis79752C08" resname="sign_in_security.locked.username">
+        <source>sign_in_security.locked.username</source>
+        <target>Username</target>
+      </trans-unit>
+      <trans-unit id="sis358CB2D3" resname="sign_in_security.locked.until">
+        <source>sign_in_security.locked.until</source>
+        <target>Locked until</target>
+      </trans-unit>
+      <trans-unit id="sisB5F86ED8" resname="sign_in_security.locked.actions">
+        <source>sign_in_security.locked.actions</source>
+        <target>Actions</target>
+      </trans-unit>
+      <trans-unit id="sis02008358" resname="sign_in_security.locked.unlock">
+        <source>sign_in_security.locked.unlock</source>
+        <target>Lift lock</target>
+      </trans-unit>
+      <trans-unit id="sis297DFC7B" resname="sign_in_security.daily.title">
+        <source>sign_in_security.daily.title</source>
+        <target>Last {days} days</target>
+      </trans-unit>
+      <trans-unit id="sis07619A5B" resname="sign_in_security.daily.none">
+        <source>sign_in_security.daily.none</source>
+        <target>No day counted yet.</target>
+      </trans-unit>
+      <trans-unit id="sisC3A6C2C6" resname="sign_in_security.daily.flagged">
+        <source>sign_in_security.daily.flagged</source>
+        <target>Suspicious</target>
+      </trans-unit>
+      <trans-unit id="sis52FEF4DF" resname="sign_in_security.flash.unlocked">
+        <source>sign_in_security.flash.unlocked</source>
+        <target>The lock of {username} was lifted.</target>
+      </trans-unit>
+      <trans-unit id="c05d1452dd" resname="admin_notification.email.user_registered.registered_on">
+        <source>admin_notification.email.user_registered.registered_on</source>
+        <target>Registered on {date}</target>
+      </trans-unit>
+      <trans-unit id="be444a9c7e" resname="admin_notification.email.user_registered.note">
+        <source>admin_notification.email.user_registered.note</source>
+        <target>To import data and use all statistics, the person needs the participant role.</target>
+      </trans-unit>
+      <trans-unit id="admCrudHospitalFieldSubmissionRhythm" resname="admin.hospital.field.submission_rhythm">
+        <source>admin.hospital.field.submission_rhythm</source>
+        <target>Expected import rhythm</target>
+      </trans-unit>
+      <trans-unit id="admHospitalSubmissionRhythmNotChosenHint" resname="admin.hospital.submission_rhythm.not_chosen_hint">
+        <source>admin.hospital.submission_rhythm.not_chosen_hint</source>
+        <target>No rhythm chosen: the reminder is monthly and the cycle is derived from previous imports.</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHintChosen" resname="admin.hospital.upload_cycle.hint_chosen">
+        <source>admin.hospital.upload_cycle.hint_chosen</source>
+        <target>Last import {days, plural, one {# day} other {# days}} ago. Chosen: {rhythm}, observed: about every {observed, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHintChosenNoObserved" resname="admin.hospital.upload_cycle.hint_chosen_no_observed">
+        <source>admin.hospital.upload_cycle.hint_chosen_no_observed</source>
+        <target>Last import {days, plural, one {# day} other {# days}} ago. Chosen: {rhythm}, no regular cycle observed</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoImport" resname="admin.hospital.upload_cycle.no_import_hint">
+        <source>admin.hospital.upload_cycle.no_import_hint</source>
+        <target>Rhythm chosen, but no completed import yet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFilterUploadCycle" resname="admin.hospital.filter.upload_cycle">
+        <source>admin.hospital.filter.upload_cycle</source>
+        <target>Import cycle status</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoImportLabel" resname="admin.hospital.upload_cycle.no_import">
+        <source>admin.hospital.upload_cycle.no_import</source>
+        <target>No import yet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusDelayed" resname="admin.hospital.upload_cycle.status.delayed">
+        <source>admin.hospital.upload_cycle.status.delayed</source>
+        <target>Delayed</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusLate" resname="admin.hospital.upload_cycle.status.late">
+        <source>admin.hospital.upload_cycle.status.late</source>
+        <target>Late</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusNone" resname="admin.hospital.upload_cycle.status.none">
+        <source>admin.hospital.upload_cycle.status.none</source>
+        <target>No regular cycle or no import yet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldLastImport" resname="admin.hospital.field.last_import">
+        <source>admin.hospital.field.last_import</source>
+        <target>Last import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldCycleDeadlines" resname="admin.hospital.field.cycle_deadlines">
+        <source>admin.hospital.field.cycle_deadlines</source>
+        <target>Deadlines</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldObservedCycle" resname="admin.hospital.field.observed_cycle">
+        <source>admin.hospital.field.observed_cycle</source>
+        <target>Observed cycle</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDaysAgo" resname="admin.hospital.upload_cycle.days_ago">
+        <source>admin.hospital.upload_cycle.days_ago</source>
+        <target>{days, plural, =0 {today} one {# day ago} other {# days ago}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesChosen" resname="admin.hospital.upload_cycle.deadlines_chosen">
+        <source>admin.hospital.upload_cycle.deadlines_chosen</source>
+        <target>From the chosen rhythm: delayed after {delayed, plural, one {# day} other {# days}}, late after {late, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesDerived" resname="admin.hospital.upload_cycle.deadlines_derived">
+        <source>admin.hospital.upload_cycle.deadlines_derived</source>
+        <target>From the usual cycle of {cycle, plural, one {# day} other {# days}}: delayed after {delayed, plural, one {# day} other {# days}}, late after {late, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleObserved" resname="admin.hospital.upload_cycle.observed">
+        <source>admin.hospital.upload_cycle.observed</source>
+        <target>about every {days, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="impQual01" resname="import_quality.title">
+        <source>import_quality.title</source>
+        <target>Import quality</target>
+      </trans-unit>
+      <trans-unit id="impQual02" resname="import_quality.menu">
+        <source>import_quality.menu</source>
+        <target>Import quality</target>
+      </trans-unit>
+      <trans-unit id="impQual03" resname="import_quality.link">
+        <source>import_quality.link</source>
+        <target>Rejection reasons and import quality</target>
+      </trans-unit>
+      <trans-unit id="impQual04" resname="import_quality.filter.hospital">
+        <source>import_quality.filter.hospital</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="impQual05" resname="import_quality.filter.all_hospitals">
+        <source>import_quality.filter.all_hospitals</source>
+        <target>All hospitals</target>
+      </trans-unit>
+      <trans-unit id="impQual06" resname="import_quality.filter.apply">
+        <source>import_quality.filter.apply</source>
+        <target>Apply</target>
+      </trans-unit>
+      <trans-unit id="impQual07" resname="import_quality.period.label">
+        <source>import_quality.period.label</source>
+        <target>Period</target>
+      </trans-unit>
+      <trans-unit id="impQual08" resname="import_quality.period.days">
+        <source>import_quality.period.days</source>
+        <target>{days, number} days</target>
+      </trans-unit>
+      <trans-unit id="impQual09" resname="import_quality.scope">
+        <source>import_quality.scope</source>
+        <target>Allocation imports with status Partial or Completed whose export period overlaps {from} – {until}. A reason or value is new when no such import of the {comparison, number} days before had it.</target>
+      </trans-unit>
+      <trans-unit id="impQual10" resname="import_quality.kpi.imports">
+        <source>import_quality.kpi.imports</source>
+        <target>Imports</target>
+      </trans-unit>
+      <trans-unit id="impQual11" resname="import_quality.kpi.rows">
+        <source>import_quality.kpi.rows</source>
+        <target>Rows read</target>
+      </trans-unit>
+      <trans-unit id="impQual12" resname="import_quality.kpi.passed">
+        <source>import_quality.kpi.passed</source>
+        <target>Imported</target>
+      </trans-unit>
+      <trans-unit id="impQual13" resname="import_quality.kpi.rejected">
+        <source>import_quality.kpi.rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="impQual14" resname="import_quality.kpi.rate">
+        <source>import_quality.kpi.rate</source>
+        <target>Rejection rate</target>
+      </trans-unit>
+      <trans-unit id="impQual15" resname="import_quality.kpi.new_reasons">
+        <source>import_quality.kpi.new_reasons</source>
+        <target>New reasons</target>
+      </trans-unit>
+      <trans-unit id="impQual16" resname="import_quality.section.reasons">
+        <source>import_quality.section.reasons</source>
+        <target>Most frequent rejection reasons</target>
+      </trans-unit>
+      <trans-unit id="impQual17" resname="import_quality.section.latest">
+        <source>import_quality.section.latest</source>
+        <target>Latest imports (up to {count, number})</target>
+      </trans-unit>
+      <trans-unit id="impQual18" resname="import_quality.empty.reasons">
+        <source>import_quality.empty.reasons</source>
+        <target>No rejected rows in this period.</target>
+      </trans-unit>
+      <trans-unit id="impQual19" resname="import_quality.empty.imports">
+        <source>import_quality.empty.imports</source>
+        <target>No imports in this period.</target>
+      </trans-unit>
+      <trans-unit id="impQual20" resname="import_quality.table.field">
+        <source>import_quality.table.field</source>
+        <target>Field</target>
+      </trans-unit>
+      <trans-unit id="impQual21" resname="import_quality.table.reason">
+        <source>import_quality.table.reason</source>
+        <target>Reason / value</target>
+      </trans-unit>
+      <trans-unit id="impQual22" resname="import_quality.table.rows">
+        <source>import_quality.table.rows</source>
+        <target>Rows</target>
+      </trans-unit>
+      <trans-unit id="impQual23" resname="import_quality.table.imports">
+        <source>import_quality.table.imports</source>
+        <target>Imports</target>
+      </trans-unit>
+      <trans-unit id="impQual24" resname="import_quality.table.hospitals">
+        <source>import_quality.table.hospitals</source>
+        <target>Hospitals</target>
+      </trans-unit>
+      <trans-unit id="impQual25" resname="import_quality.table.actions">
+        <source>import_quality.table.actions</source>
+        <target>Actions</target>
+      </trans-unit>
+      <trans-unit id="impQual26" resname="import_quality.table.import">
+        <source>import_quality.table.import</source>
+        <target>Import</target>
+      </trans-unit>
+      <trans-unit id="impQual27" resname="import_quality.table.hospital">
+        <source>import_quality.table.hospital</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="impQual28" resname="import_quality.table.status">
+        <source>import_quality.table.status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="impQual29" resname="import_quality.table.export_period">
+        <source>import_quality.table.export_period</source>
+        <target>Export period</target>
+      </trans-unit>
+      <trans-unit id="impQual30" resname="import_quality.table.rows_read">
+        <source>import_quality.table.rows_read</source>
+        <target>Rows read</target>
+      </trans-unit>
+      <trans-unit id="impQual31" resname="import_quality.table.rows_passed">
+        <source>import_quality.table.rows_passed</source>
+        <target>Imported</target>
+      </trans-unit>
+      <trans-unit id="impQual32" resname="import_quality.table.rows_rejected">
+        <source>import_quality.table.rows_rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="impQual33" resname="import_quality.table.rejection_rate">
+        <source>import_quality.table.rejection_rate</source>
+        <target>Rejection rate</target>
+      </trans-unit>
+      <trans-unit id="impQual34" resname="import_quality.value.present">
+        <source>import_quality.value.present</source>
+        <target>value present</target>
+      </trans-unit>
+      <trans-unit id="impQual35" resname="import_quality.value.empty">
+        <source>import_quality.value.empty</source>
+        <target>(empty)</target>
+      </trans-unit>
+      <trans-unit id="impQual36" resname="import_quality.badge.new">
+        <source>import_quality.badge.new</source>
+        <target>New</target>
+      </trans-unit>
+      <trans-unit id="impQual37" resname="import_quality.badge.new_value">
+        <source>import_quality.badge.new_value</source>
+        <target>New value</target>
+      </trans-unit>
+      <trans-unit id="impQual38" resname="import_quality.action.create">
+        <source>import_quality.action.create</source>
+        <target>Create</target>
+      </trans-unit>
+      <trans-unit id="impQual39" resname="import_quality.action.imports">
+        <source>import_quality.action.imports</source>
+        <target>{count, plural, =1 {Affected import} other {# affected imports}}</target>
+      </trans-unit>
+      <trans-unit id="impQual40" resname="import_quality.action.reprocess">
+        <source>import_quality.action.reprocess</source>
+        <target>Reprocess all</target>
+      </trans-unit>
+      <trans-unit id="impQual41" resname="import_quality.action.reprocess_confirm">
+        <source>import_quality.action.reprocess_confirm</source>
+        <target>{count, plural, =1 {Reprocess the affected import?} other {Reprocess all # affected imports as one batch run?}} Creating a catalog entry does not start a reprocess on its own.</target>
+      </trans-unit>
+      <trans-unit id="impQual42" resname="import_quality.drilldown.summary">
+        <source>import_quality.drilldown.summary</source>
+        <target>{count, plural, =1 {Show the affected import} other {Show the # affected imports}}</target>
+      </trans-unit>
+      <trans-unit id="impQual43" resname="import_quality.drilldown.rows">
+        <source>import_quality.drilldown.rows</source>
+        <target>{count, plural, =1 {one rejected row} other {# rejected rows}}</target>
+      </trans-unit>
+      <trans-unit id="impQual44" resname="import_quality.footnote">
+        <source>import_quality.footnote</source>
+        <target>For administrators only. Values are shown for catalog and code fields; free text, case numbers, dates, times and age only show whether a value was present. The numbers on this page are not used in the statistics, the data quality drawer or the score.</target>
+      </trans-unit>
+      <trans-unit id="impQual45" resname="import_quality.flash.nothing_to_reprocess">
+        <source>import_quality.flash.nothing_to_reprocess</source>
+        <target>No import of this period has rejected rows with this reason any more.</target>
+      </trans-unit>
+      <trans-unit id="34e04b05db" resname="admin.feedback.reply.title">
+        <source>admin.feedback.reply.title</source>
+        <target>Reply</target>
+      </trans-unit>
+      <trans-unit id="5b7968a949" resname="admin.feedback.reply.intro">
+        <source>admin.feedback.reply.intro</source>
+        <target>Write the answer in your mail program. The text below tells the recipient which feedback you are answering; it contains the complete message.</target>
+      </trans-unit>
+      <trans-unit id="fb602a0d57" resname="admin.feedback.reply.recipient">
+        <source>admin.feedback.reply.recipient</source>
+        <target>Recipient</target>
+      </trans-unit>
+      <trans-unit id="4c14fb1614" resname="admin.feedback.reply.language">
+        <source>admin.feedback.reply.language</source>
+        <target>Language</target>
+      </trans-unit>
+      <trans-unit id="24e0f0bd9c" resname="admin.feedback.reply.subject">
+        <source>admin.feedback.reply.subject</source>
+        <target>Subject</target>
+      </trans-unit>
+      <trans-unit id="8672e1684b" resname="admin.feedback.reply.text">
+        <source>admin.feedback.reply.text</source>
+        <target>Text</target>
+      </trans-unit>
+      <trans-unit id="70828f2cbf" resname="admin.feedback.reply.copy">
+        <source>admin.feedback.reply.copy</source>
+        <target>Copy text</target>
+      </trans-unit>
+      <trans-unit id="eb5c517220" resname="admin.feedback.reply.open_mail">
+        <source>admin.feedback.reply.open_mail</source>
+        <target>Open in mail program</target>
+      </trans-unit>
+      <trans-unit id="8032948cdd" resname="admin.feedback.reply.no_recipient">
+        <source>admin.feedback.reply.no_recipient</source>
+        <target>No email address: the guest did not leave one, or the account no longer exists. The feedback cannot be answered by email.</target>
+      </trans-unit>
+      <trans-unit id="db95ab0e32" resname="admin.feedback.reply.long_text">
+        <source>admin.feedback.reply.long_text</source>
+        <target>The text is too long for a mail link. The button opens the mail with recipient and subject and copies the text at the same time.</target>
+      </trans-unit>
+      <trans-unit id="dbe6c73eca" resname="admin.feedback.reply.copied_for_mail">
+        <source>admin.feedback.reply.copied_for_mail</source>
+        <target>Text copied, paste it into the mail.</target>
+      </trans-unit>
+      <trans-unit id="1d0785e083" resname="admin.feedback.reply.mark_hint">
+        <source>admin.feedback.reply.mark_hint</source>
+        <target>Once the answer is sent, mark the feedback as answered. Opening the mail program does not change the status.</target>
+      </trans-unit>
+      <trans-unit id="8e843b5fad" resname="admin.feedback.action.mark_answered">
+        <source>admin.feedback.action.mark_answered</source>
+        <target>Mark as answered</target>
+      </trans-unit>
+      <trans-unit id="9384ac35d5" resname="admin.feedback.field.answered_at">
+        <source>admin.feedback.field.answered_at</source>
+        <target>Answered</target>
+      </trans-unit>
+      <trans-unit id="bfdf0f1eee" resname="admin.feedback.field.answered_by">
+        <source>admin.feedback.field.answered_by</source>
+        <target>Answered by</target>
+      </trans-unit>
+      <trans-unit id="9150333d9a" resname="flash.admin.feedback.answered">
+        <source>flash.admin.feedback.answered</source>
+        <target>Feedback marked as answered.</target>
+      </trans-unit>
+      <trans-unit id="85c1e9b297" resname="flash.admin.feedback.not_answered">
+        <source>flash.admin.feedback.not_answered</source>
+        <target>The feedback was not changed: it is answered already or in the quarantine.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval01" resname="admin.user.action.remove_account">
+        <source>admin.user.action.remove_account</source>
+        <target>Remove account</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval02" resname="account_removal.page.title">
+        <source>account_removal.page.title</source>
+        <target>Remove account {username}</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval03" resname="account_removal.page.irreversible">
+        <source>account_removal.page.irreversible</source>
+        <target>This cannot be undone. The account is pseudonymised at once.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval04" resname="account_removal.page.what_happens">
+        <source>account_removal.page.what_happens</source>
+        <target>What happens</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval05" resname="account_removal.page.item.identity">
+        <source>account_removal.page.item.identity</source>
+        <target>Username, e-mail address, display name, password and two-factor authentication are removed; the account can no longer sign in.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval06" resname="account_removal.page.item.state">
+        <source>account_removal.page.item.state</source>
+        <target>Settings, notifications, hospital and encounter grants, cookie choices, saved explorer views and pending hospital requests are deleted.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval07" resname="account_removal.page.item.research">
+        <source>account_removal.page.item.research</source>
+        <target>Open data extract requests of the account are withdrawn and releases to it end.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval08" resname="account_removal.page.item.references">
+        <source>account_removal.page.item.references</source>
+        <target>Imports, decisions, posts, comments and audit entries stay and show “Deleted user”; only administrators see the account id.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval09" resname="account_removal.page.item.audit">
+        <source>account_removal.page.item.audit</source>
+        <target>IP addresses and user agents leave the account's audit entries; the removal itself is recorded in the audit log.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval10" resname="account_removal.page.confirm_label">
+        <source>account_removal.page.confirm_label</source>
+        <target>Type the username {username} to confirm</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval11" resname="account_removal.page.confirm_mismatch">
+        <source>account_removal.page.confirm_mismatch</source>
+        <target>The username does not match.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval12" resname="account_removal.page.submit">
+        <source>account_removal.page.submit</source>
+        <target>Remove account permanently</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval13" resname="account_removal.page.cancel">
+        <source>account_removal.page.cancel</source>
+        <target>Cancel</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval14" resname="flash.admin.user.account_removed">
+        <source>flash.admin.user.account_removed</source>
+        <target>The account (id {id}) was removed.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval15" resname="flash.admin.user.account_removal_failed">
+        <source>flash.admin.user.account_removal_failed</source>
+        <target>The account could not be removed; nothing was changed. The audit log records the failed step.</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter01" resname="admin.user.filter.removed">
+        <source>admin.user.filter.removed</source>
+        <target>Removed account</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter02" resname="admin.user.filter.removed.no">
+        <source>admin.user.filter.removed.no</source>
+        <target>Not removed</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter03" resname="admin.user.filter.removed.yes">
+        <source>admin.user.filter.removed.yes</source>
+        <target>Removed</target>
+      </trans-unit>
+      <trans-unit id="adminUserDeleteHistory01" resname="flash.admin.user.delete.has_history">
+        <source>flash.admin.user.delete.has_history</source>
+        <target>The account has history (imports, hospital relations, comments, posts or other records) and is not deleted. Use “Remove account” instead.</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction01" resname="blog_comment_redaction.title">
+        <source>blog_comment_redaction.title</source>
+        <target>Redact blog comment</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction02" resname="admin.blog_comment.action.redact">
+        <source>admin.blog_comment.action.redact</source>
+        <target>Redact</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction03" resname="admin.blog_comment.redacted_at">
+        <source>admin.blog_comment.redacted_at</source>
+        <target>Redacted</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction04" resname="flash.admin.blog_comment.redacted">
+        <source>flash.admin.blog_comment.redacted</source>
+        <target>The comment was redacted.</target>
+      </trans-unit>
+      <trans-unit id="onbOverview01" resname="onboarding_overview.title">
+        <source>onboarding_overview.title</source>
+        <target>Onboarding</target>
+      </trans-unit>
+      <trans-unit id="onbOverview04" resname="onboarding_overview.kpi.completed">
+        <source>onboarding_overview.kpi.completed</source>
+        <target>Completed</target>
+      </trans-unit>
+      <trans-unit id="onbOverview05" resname="onboarding_overview.kpi.in_progress">
+        <source>onboarding_overview.kpi.in_progress</source>
+        <target>In progress</target>
+      </trans-unit>
+      <trans-unit id="onbOverview06" resname="onboarding_overview.kpi.not_started">
+        <source>onboarding_overview.kpi.not_started</source>
+        <target>Not started</target>
+      </trans-unit>
+      <trans-unit id="onbOverview07" resname="onboarding_overview.kpi.of_participants">
+        <source>onboarding_overview.kpi.of_participants</source>
+        <target>of {total} participants · {percent}</target>
+      </trans-unit>
+      <trans-unit id="onbOverview08" resname="onboarding_overview.funnel.title">
+        <source>onboarding_overview.funnel.title</source>
+        <target>Participants per completed step</target>
+      </trans-unit>
+      <trans-unit id="onbOverview09" resname="onboarding_overview.funnel.count">
+        <source>onboarding_overview.funnel.count</source>
+        <target>{count} of {total} · {percent}</target>
+      </trans-unit>
+      <trans-unit id="onbOverview14" resname="onboarding_overview.table.empty">
+        <source>onboarding_overview.table.empty</source>
+        <target>No participants with this status.</target>
+      </trans-unit>
+      <trans-unit id="onbOverview15" resname="onboarding_overview.table.name">
+        <source>onboarding_overview.table.name</source>
+        <target>Name</target>
+      </trans-unit>
+      <trans-unit id="onbOverview16" resname="onboarding_overview.table.registered">
+        <source>onboarding_overview.table.registered</source>
+        <target>Registered</target>
+      </trans-unit>
+      <trans-unit id="onbOverview17" resname="onboarding_overview.table.progress">
+        <source>onboarding_overview.table.progress</source>
+        <target>Progress</target>
+      </trans-unit>
+      <trans-unit id="onbOverview18" resname="onboarding_overview.table.current_step">
+        <source>onboarding_overview.table.current_step</source>
+        <target>Current step</target>
+      </trans-unit>
+      <trans-unit id="onbOverview19" resname="onboarding_overview.table.last_activity">
+        <source>onboarding_overview.table.last_activity</source>
+        <target>Last activity</target>
+      </trans-unit>
+      <trans-unit id="onbOverview20" resname="onboarding_overview.table.all_done">
+        <source>onboarding_overview.table.all_done</source>
+        <target>All steps done</target>
+      </trans-unit>
+      <trans-unit id="onbOverview22" resname="onboarding_overview.whats_new.release">
+        <source>onboarding_overview.whats_new.release</source>
+        <target>Release</target>
+      </trans-unit>
+      <trans-unit id="onbOverview23" resname="onboarding_overview.whats_new.empty">
+        <source>onboarding_overview.whats_new.empty</source>
+        <target>No release of the What's new card is installed.</target>
+      </trans-unit>
+      <trans-unit id="onbOverview25" resname="onboarding_overview.whats_new.kpi.reached">
+        <source>onboarding_overview.whats_new.kpi.reached</source>
+        <target>Reached</target>
+      </trans-unit>
+      <trans-unit id="onbOverview26" resname="onboarding_overview.whats_new.kpi.reached_detail">
+        <source>onboarding_overview.whats_new.kpi.reached_detail</source>
+        <target>accounts the card applies to</target>
+      </trans-unit>
+      <trans-unit id="onbOverview27" resname="onboarding_overview.whats_new.kpi.opened">
+        <source>onboarding_overview.whats_new.kpi.opened</source>
+        <target>At least one item opened</target>
+      </trans-unit>
+      <trans-unit id="onbOverview28" resname="onboarding_overview.whats_new.kpi.hidden">
+        <source>onboarding_overview.whats_new.kpi.hidden</source>
+        <target>Card hidden</target>
+      </trans-unit>
+      <trans-unit id="onbOverview29" resname="onboarding_overview.whats_new.kpi.of_reached">
+        <source>onboarding_overview.whats_new.kpi.of_reached</source>
+        <target>{percent} of reached</target>
+      </trans-unit>
+      <trans-unit id="onbOverview30" resname="onboarding_overview.whats_new.not_recorded">
+        <source>onboarding_overview.whats_new.not_recorded</source>
+        <target>not recorded</target>
+      </trans-unit>
+      <trans-unit id="onbOverview31" resname="onboarding_overview.whats_new.items.title">
+        <source>onboarding_overview.whats_new.items.title</source>
+        <target>Items</target>
+      </trans-unit>
+      <trans-unit id="onbOverview32" resname="onboarding_overview.whats_new.items.item">
+        <source>onboarding_overview.whats_new.items.item</source>
+        <target>Item</target>
+      </trans-unit>
+      <trans-unit id="onbOverview33" resname="onboarding_overview.whats_new.items.applies">
+        <source>onboarding_overview.whats_new.items.applies</source>
+        <target>Applies to</target>
+      </trans-unit>
+      <trans-unit id="onbOverview34" resname="onboarding_overview.whats_new.items.opened">
+        <source>onboarding_overview.whats_new.items.opened</source>
+        <target>Opened</target>
+      </trans-unit>
+      <trans-unit id="onbOverview35" resname="onboarding_overview.whats_new.items.done">
+        <source>onboarding_overview.whats_new.items.done</source>
+        <target>Done (account)</target>
+      </trans-unit>
+      <trans-unit id="onbOverview37" resname="onboarding_overview.whats_new.item.display_name">
+        <source>onboarding_overview.whats_new.item.display_name</source>
+        <target>Display name</target>
+      </trans-unit>
+      <trans-unit id="onbOverview38" resname="onboarding_overview.whats_new.item.my_hospitals">
+        <source>onboarding_overview.whats_new.item.my_hospitals</source>
+        <target>My Hospitals</target>
+      </trans-unit>
+      <trans-unit id="onbOverview39" resname="onboarding_overview.whats_new.item.allocation_export">
+        <source>onboarding_overview.whats_new.item.allocation_export</source>
+        <target>Export in Tools</target>
+      </trans-unit>
+      <trans-unit id="onbOverview40" resname="onboarding_overview.whats_new.item.help_glossary">
+        <source>onboarding_overview.whats_new.item.help_glossary</source>
+        <target>Glossary and data catalog</target>
+      </trans-unit>
+      <trans-unit id="onbOverview41" resname="onboarding_overview.whats_new.item.two_factor">
+        <source>onboarding_overview.whats_new.item.two_factor</source>
+        <target>Two-factor sign-in</target>
+      </trans-unit>
+      <trans-unit id="onbOverview42" resname="onboarding_overview.whats_new.item.settings_overview">
+        <source>onboarding_overview.whats_new.item.settings_overview</source>
+        <target>Settings overview</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV201" resname="onboarding_overview.tab.progress">
+        <source>onboarding_overview.tab.progress</source>
+        <target>Onboarding progress</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV202" resname="onboarding_overview.tab.whats_new">
+        <source>onboarding_overview.tab.whats_new</source>
+        <target>What's new for you</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV203" resname="onboarding_overview.filter.search">
+        <source>onboarding_overview.filter.search</source>
+        <target>Search name, username or e-mail</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV204" resname="onboarding_overview.filter.status">
+        <source>onboarding_overview.filter.status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV205" resname="onboarding_overview.filter.all_statuses">
+        <source>onboarding_overview.filter.all_statuses</source>
+        <target>All statuses</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV206" resname="onboarding_overview.filter.step">
+        <source>onboarding_overview.filter.step</source>
+        <target>Current step</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV207" resname="onboarding_overview.filter.all_steps">
+        <source>onboarding_overview.filter.all_steps</source>
+        <target>All steps</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV208" resname="onboarding_overview.filter.apply">
+        <source>onboarding_overview.filter.apply</source>
+        <target>Filter</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV209" resname="onboarding_overview.filter.reset">
+        <source>onboarding_overview.filter.reset</source>
+        <target>Reset</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV210" resname="onboarding_overview.table.actions">
+        <source>onboarding_overview.table.actions</source>
+        <target>Actions</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV211" resname="onboarding_overview.table.show">
+        <source>onboarding_overview.table.show</source>
+        <target>Show</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV212" resname="onboarding_overview.detail.title">
+        <source>onboarding_overview.detail.title</source>
+        <target>Onboarding of {name}</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV213" resname="onboarding_overview.detail.back">
+        <source>onboarding_overview.detail.back</source>
+        <target>Back to the overview</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV214" resname="onboarding_overview.detail.account">
+        <source>onboarding_overview.detail.account</source>
+        <target>User account</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV215" resname="onboarding_overview.detail.username">
+        <source>onboarding_overview.detail.username</source>
+        <target>Username</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV216" resname="onboarding_overview.detail.email">
+        <source>onboarding_overview.detail.email</source>
+        <target>E-mail</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV217" resname="onboarding_overview.detail.not_participant">
+        <source>onboarding_overview.detail.not_participant</source>
+        <target>This account has no participant role and therefore no onboarding steps.</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV218" resname="onboarding_overview.detail.step">
+        <source>onboarding_overview.detail.step</source>
+        <target>Step</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV219" resname="onboarding_overview.detail.state">
+        <source>onboarding_overview.detail.state</source>
+        <target>State</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV220" resname="onboarding_overview.detail.completed_at">
+        <source>onboarding_overview.detail.completed_at</source>
+        <target>Marked as done</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV221" resname="onboarding_overview.detail.state.done">
+        <source>onboarding_overview.detail.state.done</source>
+        <target>Done</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV222" resname="onboarding_overview.detail.state.auto_done">
+        <source>onboarding_overview.detail.state.auto_done</source>
+        <target>Done through clinic access</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV223" resname="onboarding_overview.detail.state.open">
+        <source>onboarding_overview.detail.state.open</source>
+        <target>Open</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV224" resname="onboarding_overview.detail.state.locked_earlier_step">
+        <source>onboarding_overview.detail.state.locked_earlier_step</source>
+        <target>Locked: an earlier step is open</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV225" resname="onboarding_overview.detail.state.locked_permission">
+        <source>onboarding_overview.detail.state.locked_permission</source>
+        <target>Locked: permission missing</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV226" resname="onboarding_overview.detail.installed">
+        <source>onboarding_overview.detail.installed</source>
+        <target>installed on {installed}</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV227" resname="onboarding_overview.detail.not_reached">
+        <source>onboarding_overview.detail.not_reached</source>
+        <target>Not reached (account created later)</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV228" resname="onboarding_overview.detail.hidden_at">
+        <source>onboarding_overview.detail.hidden_at</source>
+        <target>Hidden on {at}</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV229" resname="onboarding_overview.detail.reached">
+        <source>onboarding_overview.detail.reached</source>
+        <target>Reached</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV230" resname="onboarding_overview.detail.applies">
+        <source>onboarding_overview.detail.applies</source>
+        <target>Applies</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV231" resname="onboarding_overview.detail.opened_at">
+        <source>onboarding_overview.detail.opened_at</source>
+        <target>Opened</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV232" resname="onboarding_overview.detail.yes">
+        <source>onboarding_overview.detail.yes</source>
+        <target>Yes</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV233" resname="onboarding_overview.detail.no">
+        <source>onboarding_overview.detail.no</source>
+        <target>No</target>
+      </trans-unit>
+      <trans-unit id="admUserOnboardingAction" resname="admin.user.action.onboarding">
+        <source>admin.user.action.onboarding</source>
+        <target>Onboarding</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemRhythm" resname="onboarding_overview.whats_new.item.submission_rhythm">
+        <source>onboarding_overview.whats_new.item.submission_rhythm</source>
+        <target>Submission rhythm</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemPersonalData" resname="onboarding_overview.whats_new.item.personal_data">
+        <source>onboarding_overview.whats_new.item.personal_data</source>
+        <target>Transparency about your data</target>
       </trans-unit>
     </body>
   </file>

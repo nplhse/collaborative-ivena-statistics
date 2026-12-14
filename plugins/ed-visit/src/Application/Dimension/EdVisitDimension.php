@@ -94,7 +94,7 @@ final readonly class EdVisitDimension implements EncounterDimensionInterface
             new EncounterField('visit_fingerprint', EncounterFieldType::Hmac, true),
             new EncounterField('case_key', EncounterFieldType::Hmac, true),
             // demographics
-            new EncounterField('age', EncounterFieldType::Integer, true, [], 1, 99),
+            new EncounterField('age', EncounterFieldType::Integer, true, [], 0, 130),
             EncounterField::code('sex', Sex::class, true),
             // arrival
             EncounterField::code('arrival_mode', ArrivalMode::class),

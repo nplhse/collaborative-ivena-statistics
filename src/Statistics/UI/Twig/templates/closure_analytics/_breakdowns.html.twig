@@ -42,7 +42,7 @@
             :preferenceKey="closureUnitPreferencesPersisted ? closureUnitPreferenceKey : null"
             :preferenceSaveUrl="closureUnitPreferencesPersisted ? path('app_data_table_preferences_save') : null"
             :preferenceCsrfToken="closureUnitPreferencesPersisted ? csrf_token('data_table_preference_' ~ closureUnitPreferenceKey) : null"
-            :preferenceReturnUrl="closureUnitPreferencesPersisted ? app.request.requestUri : null"
+            :preferenceReturnUrl="closureUnitPreferencesPersisted ? overviewUrl : null"
             :cellContext="{
                 query: app.request.query.all,
             }"

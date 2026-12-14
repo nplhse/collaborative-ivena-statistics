@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Research\Functional\Controller;
 
+use App\Research\Application\DataRequest\DataRequestCommentService;
 use App\Research\Application\DataRequest\DataRequestDraft;
 use App\Research\Application\DataRequest\DataRequestService;
 use App\Research\Domain\Entity\DataRequest;
+use App\Research\Domain\Enum\Visibility;
+use App\Research\Infrastructure\Repository\DataRequestRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,89 +20,88 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The timeline on the request page (#1635, ADR 045): events and comments in order, the visibility levels and replies.
+ * Comments on the request page (#1635, ADR 045): the form, what a reader sees and who may post. Which levels each
+ * reader reads and writes is in DataRequestAccessTest, the order of the timeline in DataRequestCommentServiceTest.
  */
 #[ResetDatabase]
 final class DataRequestCommentControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testEachReaderSeesTheLevelsTheyMayRead(): void
-    {
-        $client = self::createClient();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $member = UserFactory::new()->asBoardMember()->create();
-        $request = $this->submittedRequest($applicant);
-
-        $client->loginUser($member);
-        foreach (['public' => 'Public question.', 'private' => 'Question to the applicant.', 'internal' => 'Board only.'] as $level => $body) {
-            $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-            $form = $crawler->filter('[data-testid="data-request-comment-submit"]')->form();
-            $form['body']->setValue($body);
-            $form['visibility']->setValue($level);
-            $client->submit($form);
-            self::assertResponseRedirects($this->url($request).'#comments');
-        }
-
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSame(['public', 'private', 'internal'], $this->levels($crawler));
-
-        $client->loginUser($applicant);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSame(['public', 'private'], $this->levels($crawler));
-        self::assertSame(['public', 'private'], $crawler->filter('[data-testid="data-request-comment-form"] input[name="visibility"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
-
-        $client->loginUser(UserFactory::new()->asParticipant()->create());
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSame(['public'], $this->levels($crawler));
-        self::assertSelectorNotExists('[data-testid="data-request-comment-form"]', 'other participants only read');
-        self::assertSelectorExists('[data-testid="data-request-event"][data-event="submitted"]');
-
-        $client->loginUser(UserFactory::new()->asAdmin()->create());
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSame(['public', 'private', 'internal'], $this->levels($crawler), 'administrators see everything');
-    }
-
-    public function testAReplyOffersOnlyLevelsUpToItsComment(): void
-    {
-        $client = self::createClient();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $member = UserFactory::new()->asBoardMember()->create();
-        $request = $this->submittedRequest($applicant);
-        $client->loginUser($member);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        $form = $crawler->filter('[data-testid="data-request-comment-submit"]')->form();
-        $form['body']->setValue('Which hospitals?');
-        $form['visibility']->setValue('private');
-        $client->submit($form);
-
-        $client->loginUser($applicant);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        $reply = $crawler->filter('[data-testid="data-request-reply-form"]');
-        self::assertSame('private', $reply->filter('input[name="visibility"]')->attr('value'), 'only private is left for the applicant');
-        $form = $reply->form();
-        $form['body']->setValue('All participating ones.');
-        $client->submit($form);
-
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertStringContainsString('All participating ones.', $crawler->filter('[data-testid="data-request-comment"] [data-testid="data-request-comment"]')->text());
-    }
-
-    public function testCommentsNeedTheRightAndAValidToken(): void
+    public function testABoardMemberPostsACommentThroughTheForm(): void
     {
         $client = self::createClient();
         $request = $this->submittedRequest(UserFactory::new()->asParticipant()->create());
-
-        $client->loginUser(UserFactory::new()->asParticipant()->create());
-        $client->request(Request::METHOD_POST, $this->url($request).'/comments', ['body' => 'Hi', 'visibility' => 'public', '_token' => 'x']);
-        self::assertResponseStatusCodeSame(403);
-
         $client->loginUser(UserFactory::new()->asBoardMember()->create());
-        $client->request(Request::METHOD_POST, $this->url($request).'/comments', ['body' => 'Hi', 'visibility' => 'public', '_token' => 'wrong']);
-        self::assertResponseStatusCodeSame(403);
+        $form = $client->request(Request::METHOD_GET, $this->url($request))->filter('[data-testid="data-request-comment-submit"]')->form();
+        $form['body']->setValue('Board only.');
+        $form['visibility']->setValue('internal');
 
-        $client->request(Request::METHOD_POST, '/requests/data/00000000-0000-4000-8000-000000000000/comments', ['body' => 'Hi', '_token' => 'x']);
-        self::assertResponseStatusCodeSame(404);
+        $client->submit($form);
+
+        self::assertResponseRedirects($this->url($request).'#comments');
+        $comments = $this->reload($request)->getTopLevelComments();
+        self::assertCount(1, $comments);
+        self::assertSame(Visibility::Internal, $comments[0]->getVisibility());
+    }
+
+    public function testAnEmptyCommentIsRefusedWithAMessage(): void
+    {
+        $client = self::createClient();
+        $request = $this->submittedRequest(UserFactory::new()->asParticipant()->create());
+        $client->loginUser(UserFactory::new()->asBoardMember()->create());
+        $form = $client->request(Request::METHOD_GET, $this->url($request))->filter('[data-testid="data-request-comment-submit"]')->form();
+        $form['body']->setValue(' ');
+
+        $client->submit($form);
+
+        $client->followRedirect();
+        self::assertSelectorExists('.messages .alert-danger, .messages [class*="danger"]');
+        self::assertSame([], $this->reload($request)->getTopLevelComments());
+    }
+
+    public function testTheApplicantSeesThePrivateAndPublicCommentsAndRepliesPrivatelyToAPrivateOne(): void
+    {
+        $client = self::createClient();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $member = UserFactory::new()->asBoardMember()->create();
+        $request = $this->submittedRequest($applicant);
+        $comments = self::getContainer()->get(DataRequestCommentService::class);
+        $comments->post($member, $request, 'Question to the applicant.', Visibility::Private, null);
+        $comments->post($member, $request, 'Board only.', Visibility::Internal, null);
+        $comments->post($member, $request, 'Public question.', Visibility::Public, null);
+        $client->loginUser($applicant);
+
+        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
+
+        self::assertSame(['private', 'public'], $this->levels($crawler));
+        $replyLevels = $crawler->filter('[data-testid="data-request-reply-form"]')->first()->filter('input[name="visibility"]')->each(static fn (Crawler $input): string => (string) $input->attr('value'));
+        self::assertSame(['private'], $replyLevels, 'a reply to the private comment stays private');
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(): User, string, bool, int}>
+     */
+    public static function refusedPosts(): iterable
+    {
+        yield 'a participant without the right to comment' => [static fn (): User => UserFactory::new()->asParticipant()->create(), 'x', true, 403];
+        yield 'a Board member with an invalid token' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), 'wrong', true, 403];
+        yield 'an unknown request' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), 'x', false, 404];
+    }
+
+    /**
+     * @param \Closure(): User $author
+     */
+    #[DataProvider('refusedPosts')]
+    public function testACommentIsRefused(\Closure $author, string $token, bool $known, int $status): void
+    {
+        $client = self::createClient();
+        $request = $this->submittedRequest(UserFactory::new()->asParticipant()->create());
+        $client->loginUser($author());
+
+        $client->request(Request::METHOD_POST, ($known ? $this->url($request) : '/requests/data/00000000-0000-4000-8000-000000000000').'/comments', ['body' => 'Hi', 'visibility' => 'public', '_token' => $token]);
+
+        self::assertResponseStatusCodeSame($status);
     }
 
     /**
@@ -133,6 +136,15 @@ final class DataRequestCommentControllerTest extends WebTestCase
         $service->submit($applicant, $request);
 
         return $request;
+    }
+
+    private function reload(DataRequest $request): DataRequest
+    {
+        self::getContainer()->get('doctrine')->getManager()->clear();
+        $reloaded = self::getContainer()->get(DataRequestRepository::class)->findOneByPublicId($request->getPublicIdString());
+        self::assertInstanceOf(DataRequest::class, $reloaded);
+
+        return $reloaded;
     }
 
     private function url(DataRequest $request): string

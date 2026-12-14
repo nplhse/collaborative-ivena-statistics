@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Application;
 
+use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Infrastructure\Repository\DispatchAreaRepository;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
@@ -14,6 +15,7 @@ use App\Statistics\Application\Cohort\HospitalCohortLabelResolver;
 use App\Statistics\Application\Cohort\HospitalCohortResolver;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
+use App\Statistics\Application\ScopeChoiceEligibility;
 use App\Statistics\Application\ScopePrivacyPolicy;
 use App\Statistics\Application\StatisticsHospitalScopeLabelResolver;
 use App\Statistics\Application\StatisticsPeriodNavigation;
@@ -51,6 +53,7 @@ final class StatisticsFilterFormChoiceProvider
     public function __construct(
         private readonly HospitalRepository $hospitalRepository,
         private readonly HospitalAccessInterface $hospitalAccess,
+        private readonly HospitalPermissionAccess $hospitalPermissionAccess,
         private readonly HospitalCohortResolver $hospitalCohortResolver,
         private readonly HospitalCohortEligibilityChecker $hospitalCohortEligibilityChecker,
         private readonly HospitalCohortLabelResolver $hospitalCohortLabelResolver,
@@ -62,6 +65,7 @@ final class StatisticsFilterFormChoiceProvider
         private readonly StateRepository $stateRepository,
         private readonly DispatchAreaRepository $dispatchAreaRepository,
         private readonly TranslatorInterface $translator,
+        private readonly ScopeChoiceEligibility $scopeChoiceEligibility,
     ) {
     }
 
@@ -82,15 +86,15 @@ final class StatisticsFilterFormChoiceProvider
             'public' => $this->translator->trans('stats.filter.scope.public', [], 'statistics', $locale),
         ];
 
-        if ([] !== $this->eligibleStateRows($policy)) {
+        if ([] !== $this->eligibleStateRows($user, $policy)) {
             $choices['state'] = $this->translator->trans('stats.filter.scope.state', [], 'statistics', $locale);
         }
 
-        if ([] !== $this->eligibleDispatchAreaRows($policy)) {
+        if ([] !== $this->eligibleDispatchAreaRows($user, $policy)) {
             $choices['dispatch_area'] = $this->translator->trans('stats.filter.scope.dispatch_area', [], 'statistics', $locale);
         }
 
-        if ([] !== $this->eligibleCohortChoices($locale)) {
+        if ([] !== $this->eligibleCohortChoices($user, $locale)) {
             $choices['hospital_cohort'] = $this->translator->trans('stats.filter.scope.hospital_cohort', [], 'statistics', $locale);
         }
 
@@ -113,9 +117,9 @@ final class StatisticsFilterFormChoiceProvider
         ?HospitalPermission $hospitalPermission = null,
     ): array {
         return match ($scopeGroup) {
-            'state' => $this->stateDetailChoices($policy),
-            'dispatch_area' => $this->dispatchAreaDetailChoices($policy),
-            'hospital_cohort' => $this->cohortDetailChoices($locale),
+            'state' => $this->stateDetailChoices($user, $policy),
+            'dispatch_area' => $this->dispatchAreaDetailChoices($user, $policy),
+            'hospital_cohort' => $this->cohortDetailChoices($user, $locale),
             'my_hospitals' => $this->hospitalDetailChoices($user, $side, $locale, $hospitalPermission),
             default => [],
         };
@@ -225,7 +229,7 @@ final class StatisticsFilterFormChoiceProvider
     public function periodPrimaryChoices(string $locale): array
     {
         return [
-            StatisticsFilterPeriod::AllTime->value => $this->translator->trans('stats.filter.period.all_time', [], 'statistics', $locale),
+            StatisticsFilterPeriod::AllTime->value => $this->translator->trans('stats.filter.period.all', [], 'statistics', $locale),
             StatisticsFilterPeriod::Last12Months->value => $this->translator->trans('stats.filter.period.last_12_months', [], 'statistics', $locale),
             StatisticsFilterPeriod::Year->value => $this->translator->trans('stats.filter.period.year', [], 'statistics', $locale),
             StatisticsFilterPeriod::Quarter->value => $this->translator->trans('stats.filter.period.quarter', [], 'statistics', $locale),
@@ -277,16 +281,17 @@ final class StatisticsFilterFormChoiceProvider
      * @return list<array{id: int, name: string}>
      */
     public function eligibleStateRows(
+        ?User $viewer,
         StatisticsFilterScopeChoicePolicy $policy = StatisticsFilterScopeChoicePolicy::RegisteredHospitals,
     ): array {
-        $cacheKey = $policy->value;
+        $cacheKey = $policy->value.'|'.($viewer?->getId() ?? 'anon');
         if (isset($this->eligibleStateRowsByPolicy[$cacheKey])) {
             return $this->eligibleStateRowsByPolicy[$cacheKey];
         }
 
         $ids = array_values(array_filter(
             $this->eligibleStateIds($policy),
-            static fn (int $id): bool => $id > 0,
+            fn (int $id): bool => $id > 0 && $this->scopeChoiceEligibility->allowsState($viewer, $id),
         ));
         $namesById = $this->stateRepository->findNamesByIds($ids);
         $rows = [];
@@ -306,16 +311,17 @@ final class StatisticsFilterFormChoiceProvider
      * @return list<array{id: int, name: string}>
      */
     public function eligibleDispatchAreaRows(
+        ?User $viewer,
         StatisticsFilterScopeChoicePolicy $policy = StatisticsFilterScopeChoicePolicy::RegisteredHospitals,
     ): array {
-        $cacheKey = $policy->value;
+        $cacheKey = $policy->value.'|'.($viewer?->getId() ?? 'anon');
         if (isset($this->eligibleDispatchAreaRowsByPolicy[$cacheKey])) {
             return $this->eligibleDispatchAreaRowsByPolicy[$cacheKey];
         }
 
         $ids = array_values(array_filter(
             $this->eligibleDispatchAreaIds($policy),
-            static fn (int $id): bool => $id > 0,
+            fn (int $id): bool => $id > 0 && $this->scopeChoiceEligibility->allowsDispatchArea($viewer, $id),
         ));
         $namesById = $this->dispatchAreaRepository->findNamesByIds($ids);
         $rows = [];
@@ -334,16 +340,18 @@ final class StatisticsFilterFormChoiceProvider
     /**
      * @return list<array{key: string, label: string}>
      */
-    public function eligibleCohortChoices(string $locale): array
+    public function eligibleCohortChoices(?User $viewer, string $locale): array
     {
-        if (isset($this->eligibleCohortChoicesByLocale[$locale])) {
-            return $this->eligibleCohortChoicesByLocale[$locale];
+        $cacheKey = $locale.'|'.($viewer?->getId() ?? 'anon');
+        if (isset($this->eligibleCohortChoicesByLocale[$cacheKey])) {
+            return $this->eligibleCohortChoicesByLocale[$cacheKey];
         }
 
         $choices = [];
         foreach (HospitalCohortKey::all() as $cohortKey) {
             $cohort = $this->hospitalCohortResolver->resolve($cohortKey);
-            if (!$this->hospitalCohortEligibilityChecker->hasMinimumParticipants($cohort)) {
+            if (!$this->hospitalCohortEligibilityChecker->hasMinimumParticipants($cohort)
+                || !$this->scopeChoiceEligibility->allowsCohort($viewer, $cohortKey)) {
                 continue;
             }
             $choices[] = [
@@ -352,18 +360,19 @@ final class StatisticsFilterFormChoiceProvider
             ];
         }
 
-        return $this->eligibleCohortChoicesByLocale[$locale] = $choices;
+        return $this->eligibleCohortChoicesByLocale[$cacheKey] = $choices;
     }
 
     /**
      * @return array<int|string, string>
      */
     private function stateDetailChoices(
+        ?User $viewer,
         StatisticsFilterScopeChoicePolicy $policy = StatisticsFilterScopeChoicePolicy::RegisteredHospitals,
     ): array {
         /** @var array<int|string, string> $choices */
         $choices = [];
-        foreach ($this->eligibleStateRows($policy) as $row) {
+        foreach ($this->eligibleStateRows($viewer, $policy) as $row) {
             $choices[(string) $row['id']] = $row['name'];
         }
 
@@ -374,11 +383,12 @@ final class StatisticsFilterFormChoiceProvider
      * @return array<int|string, string>
      */
     private function dispatchAreaDetailChoices(
+        ?User $viewer,
         StatisticsFilterScopeChoicePolicy $policy = StatisticsFilterScopeChoicePolicy::RegisteredHospitals,
     ): array {
         /** @var array<int|string, string> $choices */
         $choices = [];
-        foreach ($this->eligibleDispatchAreaRows($policy) as $row) {
+        foreach ($this->eligibleDispatchAreaRows($viewer, $policy) as $row) {
             $choices[(string) $row['id']] = $row['name'];
         }
 
@@ -388,10 +398,10 @@ final class StatisticsFilterFormChoiceProvider
     /**
      * @return array<int|string, string>
      */
-    private function cohortDetailChoices(string $locale): array
+    private function cohortDetailChoices(?User $viewer, string $locale): array
     {
         $choices = [];
-        foreach ($this->eligibleCohortChoices($locale) as $row) {
+        foreach ($this->eligibleCohortChoices($viewer, $locale) as $row) {
             $choices[$row['key']] = $row['label'];
         }
 
@@ -425,7 +435,10 @@ final class StatisticsFilterFormChoiceProvider
             return $this->hospitalDetailChoicesByKey[$cacheKey] = [];
         }
 
-        $hospitals = $this->hospitalRepository->findAccessibleParticipatingHospitalSummaries($user, $permission);
+        // The permission check stays in HospitalPermissionAccess, which memoizes it per request (#2313).
+        $hospitals = $this->hospitalRepository->findParticipatingHospitalSummariesByIds(
+            $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission($user, $permission),
+        );
 
         if (\count($hospitals) <= 1) {
             return $this->hospitalDetailChoicesByKey[$cacheKey] = [];

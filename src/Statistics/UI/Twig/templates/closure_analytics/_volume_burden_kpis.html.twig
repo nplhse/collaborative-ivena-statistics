@@ -8,11 +8,11 @@
                     {% if volume is null or not volume.built or volume.absoluteDeviation is null %}
                         —
                     {% else %}
-                        {{ volume.absoluteDeviation > 0 ? '+' : '' }}{{ volume.absoluteDeviation|number_format(1, ',', '.') }}
+                        {{ volume.absoluteDeviation > 0 ? '+' : '' }}{{ (volume.absoluteDeviation|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
                     {% endif %}
                 </div>
                 {% if volume and volume.built and volume.relativeDeviation is not null %}
-                    <div class="text-muted">{{ volume.relativeDeviation > 0 ? '+' : '' }}{{ (volume.relativeDeviation * 100)|number_format(1, ',', '.') }} %</div>
+                    <div class="text-muted">{{ volume.relativeDeviation > 0 ? '+' : '' }}{{ ((volume.relativeDeviation * 100)|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %</div>
                 {% endif %}
             </div>
             {% if volume and volume.built and volume.relativeDeviation is null %}
@@ -23,8 +23,8 @@
             {% if volume and volume.built %}
                 <div class="text-muted small">
                     {{ 'stats.closure.kpi.volume_pair'|trans({
-                        expected: volume.expectedArea is null ? '—' : volume.expectedArea|number_format(1, ',', '.'),
-                        observed: volume.observedArea is null ? '—' : volume.observedArea|number_format(1, ',', '.'),
+                        expected: volume.expectedArea is null ? '—' : volume.expectedArea|format_number({fraction_digit: 1, rounding_mode: 'halfup'}),
+                        observed: volume.observedArea is null ? '—' : volume.observedArea|format_number({fraction_digit: 1, rounding_mode: 'halfup'}),
                     }, 'statistics') }}
                 </div>
             {% endif %}
@@ -37,12 +37,12 @@
                 {% if volume is null or not volume.built or volume.share is null %}
                     —
                 {% else %}
-                    {{ (volume.share * 100)|number_format(1, ',', '.') }} %
+                    {{ (volume.share * 100)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %
                 {% endif %}
             </div>
             <div class="text-muted small">
                 {% if volume and volume.built and volume.expectedHospital is not null %}
-                    {{ 'stats.closure.volume.share_hint'|trans({hospital: volume.expectedHospital|number_format(1, ',', '.')}, 'statistics') }}
+                    {{ 'stats.closure.volume.share_hint'|trans({hospital: volume.expectedHospital|format_number({fraction_digit: 1, rounding_mode: 'halfup'})}, 'statistics') }}
                 {% elseif volume and volume.built %}
                     {{ 'stats.closure.volume.share_unavailable'|trans({}, 'statistics') }}
                 {% endif %}

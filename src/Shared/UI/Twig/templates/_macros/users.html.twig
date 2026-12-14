@@ -2,7 +2,7 @@
   Renders a user by name as profile link (/explore/user/{username}, #1353), optionally only for ROLE_PARTICIPANT.
   Takes a User entity, or a hash {userId, username, displayName} for read models.
   The visible name follows user_display_name() (#462): signed-in viewers see the display name, with the
-  username as title; anonymous visitors see the username.
+  username as title; anonymous visitors see the username. A removed account is "Deleted user", without link or title.
 
   Options:
     - empty: fallback when user is null (default: —)
@@ -24,7 +24,10 @@
         {%- set name = user_display_name(user.displayName, username) -%}
         {%- set showTitle = name != username -%}
         {%- if avatar -%}<span class="user-link">{% if user.userId is defined %}<twig:UserAvatar :userId="user.userId" :displayName="user.displayName" :username="user.username" :size="avatar" />{% else %}<twig:UserAvatar :user="user" :size="avatar" />{% endif %} {% endif -%}
-        {%- if (not requireParticipant or is_granted('ROLE_PARTICIPANT')) and username -%}
+        {%- if is_removed_user(username) -%}
+            {#- A removed account (ADR 052): no profile link and no username, so two removed accounts look the same. -#}
+            {{- name -}}
+        {%- elseif (not requireParticipant or is_granted('ROLE_PARTICIPANT')) and username -%}
             <a href="{{ path('app_explore_user_show', {username: username}) }}"{% if target %} target="{{ target }}"{% endif %}{% if showTitle %} title="@{{ username }}"{% endif %}>{{ name }}</a>
         {%- elseif showTitle -%}
             <span title="@{{ username }}">{{ name }}</span>
@@ -38,5 +41,5 @@
 {# Plain-text label for selects and filter badges (#1240): "Name (@username)" when the viewer sees a display name, else the username. #}
 {% macro label(displayName, username) -%}
     {%- set shown = user_display_name(displayName, username) -%}
-    {{- shown != username ? shown ~ ' (@' ~ username ~ ')' : shown -}}
+    {{- shown != username and not is_removed_user(username) ? shown ~ ' (@' ~ username ~ ')' : shown -}}
 {%- endmacro %}

@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 final class CursorPaginatorTest extends TestCase
 {
-    public function testImplementsTheUxCursorContract(): void
+    public function testExposesItsItems(): void
     {
         $paginator = new CursorPaginator([['id' => 1], ['id' => 2]], 2, 'next', 'prev', ResultCount::exact(9), 'current');
 
@@ -18,18 +18,45 @@ final class CursorPaginatorTest extends TestCase
         self::assertSame([['id' => 1], ['id' => 2]], iterator_to_array($paginator));
         self::assertCount(2, $paginator);
         self::assertFalse($paginator->isEmpty());
+    }
+
+    public function testExposesPageSizeAndCurrentCursor(): void
+    {
+        $paginator = new CursorPaginator([['id' => 1], ['id' => 2]], 2, 'next', 'prev', ResultCount::exact(9), 'current');
+
         self::assertSame(2, $paginator->getItemsPerPage());
         self::assertSame('current', $paginator->getCursor());
+    }
+
+    public function testExposesTheNeighbourCursors(): void
+    {
+        $paginator = new CursorPaginator([['id' => 1], ['id' => 2]], 2, 'next', 'prev', ResultCount::exact(9), 'current');
+
         self::assertTrue($paginator->hasNext());
         self::assertTrue($paginator->hasPrevious());
         self::assertSame('next', $paginator->getNextCursor());
         self::assertSame('prev', $paginator->getPreviousCursor());
+    }
+
+    public function testAnExactCountGivesTheLastPage(): void
+    {
+        // 9 rows at 2 per page: pages 1–4 are full, page 5 holds the last row.
+        $paginator = new CursorPaginator([['id' => 1], ['id' => 2]], 2, 'next', 'prev', ResultCount::exact(9), 'current');
+
         self::assertSame(9, $paginator->getResultCount()?->count);
         self::assertSame(5, $paginator->getLastPage());
         self::assertSame('', $paginator->getInfo());
-        self::assertSame('prev', $paginator->jsonSerialize()['previous_cursor']);
-        self::assertSame(9, $paginator->jsonSerialize()['total']);
-        self::assertFalse($paginator->jsonSerialize()['total_is_lower_bound']);
+    }
+
+    public function testSerializesThePreviousCursorAndAnExactTotal(): void
+    {
+        $paginator = new CursorPaginator([['id' => 1], ['id' => 2]], 2, 'next', 'prev', ResultCount::exact(9), 'current');
+
+        $json = $paginator->jsonSerialize();
+
+        self::assertSame('prev', $json['previous_cursor']);
+        self::assertSame(9, $json['total']);
+        self::assertFalse($json['total_is_lower_bound']);
     }
 
     public function testALowerBoundHasNoLastPage(): void
@@ -38,15 +65,16 @@ final class CursorPaginatorTest extends TestCase
 
         self::assertTrue($paginator->getResultCount()?->isLowerBound);
         self::assertNull($paginator->getLastPage());
-        self::assertSame(10_000, $paginator->jsonSerialize()['total']);
-        self::assertTrue($paginator->jsonSerialize()['total_is_lower_bound']);
     }
 
-    public function testAResultCountCannotBeNegative(): void
+    public function testSerializesALowerBoundTotal(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $paginator = new CursorPaginator([['id' => 1]], 50, 'next', null, ResultCount::moreThan(10_000));
 
-        ResultCount::exact(-1);
+        $json = $paginator->jsonSerialize();
+
+        self::assertSame(10_000, $json['total']);
+        self::assertTrue($json['total_is_lower_bound']);
     }
 
     public function testBoundaryPagesHaveNoLinks(): void
@@ -65,11 +93,14 @@ final class CursorPaginatorTest extends TestCase
     {
         $paginator = new CursorPaginator([['id' => 1]], 25, 'next', 'prev');
 
-        try {
-            $paginator->getNextUrl();
-            self::fail('Expected a LogicException without a URL generator.');
-        } catch (\LogicException) {
-        }
+        $this->expectException(\LogicException::class);
+
+        $paginator->getNextUrl();
+    }
+
+    public function testUrlsComeFromTheGenerator(): void
+    {
+        $paginator = new CursorPaginator([['id' => 1]], 25, 'next', 'prev');
 
         $withUrls = $paginator->withCursorUrlGenerator(static fn (string $cursor): string => '/list?cursor='.$cursor);
 

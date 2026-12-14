@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class StatisticsPageViewModelFactoryTest extends KernelTestCase
 {
-    public function testBuildsPublicScopeViewModel(): void
+    public function testBuildsScopeAndPeriodUrlsWithPrimaryKeys(): void
     {
         self::bootKernel();
         $factory = self::getContainer()->get(StatisticsPageViewModelFactory::class);
@@ -22,34 +22,13 @@ final class StatisticsPageViewModelFactoryTest extends KernelTestCase
             new Request(query: ['scope' => 'public', 'period' => 'last_12_months']),
             'app_stats_dashboard',
             null,
-            new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::Last12Months),
+            new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::Year, 2024),
         );
 
-        self::assertFalse($model->showScopeSecondaryPicker);
-        self::assertSame('public', $model->scopePrimaryMenu[0]['key']);
-        self::assertTrue($model->scopePrimaryMenu[0]['active']);
-        self::assertNotEmpty($model->periodUrls);
-    }
-
-    public function testBuildsMonthPeriodHeading(): void
-    {
-        self::bootKernel();
-        $factory = self::getContainer()->get(StatisticsPageViewModelFactory::class);
-
-        $model = $factory->create(
-            new Request(query: ['scope' => 'public', 'period' => 'month', 'year' => '2024', 'month' => '3']),
-            'app_stats_dashboard',
-            null,
-            new StatisticsFilter(
-                StatisticsFilterScope::Public,
-                null,
-                null,
-                StatisticsFilterPeriod::Month,
-                2024,
-                3,
-            ),
-        );
-
-        self::assertStringContainsString('2024', $model->headingPeriod);
+        self::assertStringContainsString('scope=public', $model->scopePrimaryMenu[0]['url']);
+        self::assertStringNotContainsString('comparison_', $model->scopePrimaryMenu[0]['url']);
+        self::assertStringContainsString('period=year', $model->periodUrls['year']);
+        self::assertStringContainsString('year=2024', $model->periodUrls['year']);
+        self::assertStringNotContainsString('comparison_', $model->periodUrls['year']);
     }
 }

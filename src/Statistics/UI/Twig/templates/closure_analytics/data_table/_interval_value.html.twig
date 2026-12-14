@@ -1,8 +1,5 @@
 {% if column.key == 'careLevel' %}
-    {% set label = include('@Statistics/closure_analytics/data_table/_urgency_label.html.twig', {careLevel: value})|trim %}
-    {% set badgeClass = data_table_badge('closure_care_level', value).cssClass %}
+    <span class="badge {{ data_table_badge('closure_care_level', value).cssClass }}">{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: value}) }}</span>
 {% else %}
-    {% set label = ('stats.closure.reason.' ~ value)|trans({}, 'statistics') %}
-    {% set badgeClass = data_table_badge('closure_reason', value).cssClass %}
+    <span class="badge {{ data_table_badge('closure_reason', value).cssClass }}">{{ ('stats.closure.reason.' ~ value)|trans({}, 'statistics') }}</span>
 {% endif %}
-<span class="badge {{ badgeClass }}">{{ label }}</span>

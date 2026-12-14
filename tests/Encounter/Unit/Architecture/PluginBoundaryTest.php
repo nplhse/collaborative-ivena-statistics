@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Encounter\Unit\Architecture;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -13,6 +14,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class PluginBoundaryTest extends TestCase
 {
+    /** A `use` statement that imports an application class; group 1 is the class name. */
+    private const string APP_IMPORT = '/^use (App\\\\[^;\s]+)/m';
+
     /** SQL that reads or writes a table of the ED visit plugin. */
     private const string PLUGIN_TABLE_SQL = '/\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:ed_visit|encounter_match|encounter_suspected_duplicate)\b/i';
 
@@ -49,24 +53,31 @@ final class PluginBoundaryTest extends TestCase
         'App\\Import\\Domain\\Enum\\',
         \App\Import\Application\Event\ImportCompleted::class,
         \App\Import\Application\Contracts\ImportDataRemoverInterface::class,
+        // Carry-over of match decisions on reprocess (ADR 050, #2108).
+        \App\Import\Application\Contracts\ImportRerunParticipantInterface::class,
+        \App\Import\Application\Contracts\ImportDetailSectionProviderInterface::class,
+        \App\Import\Application\DTO\ImportDetailSection::class,
+        \App\Allocation\Application\Identity\AllocationIdentityKey::class,
         'App\\User\\Domain\\Entity\\',
         \App\User\Domain\Security\UserRole::class,
         'App\\Shared\\Application\\Navigation\\',
         'App\\Shared\\Application\\DataTable\\',
         'App\\Shared\\UI\\Twig\\DataTable\\',
         \App\Shared\UI\Http\DataTablePreferenceQueryState::class,
+        // One rule for --from/--to/--days in every console command, plugin commands included (#953, D14).
+        \App\Shared\UI\Console\Input\DayRange::class,
         'App\\Shared\\Infrastructure\\Audit\\',
         \App\Allocation\Application\Contracts\HospitalLookupInterface::class,
         \App\Statistics\Application\DTO\StatisticsFilter::class,
         \App\Statistics\Application\DTO\StatisticsFilterScope::class,
         \App\Statistics\Application\StatisticsPeriodResolver::class,
+        \App\Statistics\Application\StatisticsQueryKeys::class,
         \App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller::class,
         \App\Statistics\Application\TimeSeries\TimeSeriesGrainResolver::class,
         \App\Statistics\UI\Http\Controller\AnalysisContextScopeMode::class,
         \App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory::class,
         \App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory::class,
         \App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver::class,
-        \App\Statistics\UI\Http\Navigation\StatisticsQueryKeys::class,
         // Fixture API for a plugin's synthetic data (dev, test and demo only, #1300).
         \App\DataFixtures\Allocation\FixtureHospitals::class,
         \App\DataFixtures\Allocation\PatternAllocationFixture::class,
@@ -85,7 +96,7 @@ final class PluginBoundaryTest extends TestCase
         $violations = [];
         $files = array_merge(...array_map($this->phpFiles(...), self::PLUGINS));
         foreach ($files as $file) {
-            preg_match_all('/^use (App\\\\[^;\s]+)/m', (string) file_get_contents($file), $matches);
+            preg_match_all(self::APP_IMPORT, (string) file_get_contents($file), $matches);
             foreach ($matches[1] as $import) {
                 if (!$this->allowed($import)) {
                     $violations[] = substr($file, \strlen($this->root())).': '.$import;
@@ -123,21 +134,51 @@ final class PluginBoundaryTest extends TestCase
         }
 
         self::assertSame([], $violations);
-        self::assertSame(1, preg_match(self::PLUGIN_TABLE_SQL, 'SELECT 1 FROM ed_visit WHERE encounter_id = ?'), 'The pattern finds a query.');
-        self::assertSame(0, preg_match(self::PLUGIN_TABLE_SQL, 'the ED matching history (`encounter_match`)'), 'Docs may name the tables.');
+    }
+
+    #[DataProvider('pluginTableTexts')]
+    public function testThePluginTablePatternFindsQueriesOnly(string $text, int $expected, string $message): void
+    {
+        $found = preg_match(self::PLUGIN_TABLE_SQL, $text);
+
+        self::assertSame($expected, $found, $message);
+    }
+
+    /**
+     * @return iterable<string, array{string, int, string}>
+     */
+    public static function pluginTableTexts(): iterable
+    {
+        yield 'query' => ['SELECT 1 FROM ed_visit WHERE encounter_id = ?', 1, 'The pattern finds a query.'];
+        yield 'docs' => ['the ED matching history (`encounter_match`)', 0, 'Docs may name the tables.'];
     }
 
     public function testThePatternFindsAForbiddenImport(): void
     {
-        self::assertSame(1, preg_match_all('/^use (App\\\\[^;\s]+)/m', "use App\\Allocation\\Domain\\Entity\\Hospital;\n"));
+        $source = "use App\\Allocation\\Domain\\Entity\\Hospital;\n";
+
+        $found = preg_match_all(self::APP_IMPORT, $source);
+
+        self::assertSame(1, $found);
     }
 
-    public function testTheAllowListAcceptsExactNamesAndPrefixesOnly(): void
+    #[DataProvider('imports')]
+    public function testTheAllowListAcceptsExactNamesAndPrefixesOnly(string $import, bool $expected): void
     {
-        self::assertTrue($this->allowed(\App\Encounter\Contract\Import\SchemaWriteResult::class));
-        self::assertTrue($this->allowed(\App\Encounter\Domain\Entity\Encounter::class));
-        self::assertFalse($this->allowed(\App\Encounter\Domain\Entity\EncounterKeyState::class));
-        self::assertFalse($this->allowed(\App\Encounter\Infrastructure\Assignment\EncounterAssignments::class));
+        $allowed = $this->allowed($import);
+
+        self::assertSame($expected, $allowed);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function imports(): iterable
+    {
+        yield 'class under an allowed prefix' => [\App\Encounter\Contract\Import\SchemaWriteResult::class, true];
+        yield 'allowed exact name' => [\App\Encounter\Domain\Entity\Encounter::class, true];
+        yield 'class sharing the start of an exact name' => [\App\Encounter\Domain\Entity\EncounterKeyState::class, false];
+        yield 'class outside the allow list' => [\App\Encounter\Infrastructure\Assignment\EncounterAssignments::class, false];
     }
 
     private function allowed(string $import): bool

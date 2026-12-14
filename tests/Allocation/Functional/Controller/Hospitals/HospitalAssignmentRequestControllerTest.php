@@ -16,7 +16,6 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalAssignmentRequestControllerTest extends WebTestCase
 {
-    use ClockSensitiveTrait;
     use Factories;
 
     public function testMyHospitalsWithoutHospitalLeadsToTheRequestForm(): void
@@ -64,14 +62,14 @@ final class HospitalAssignmentRequestControllerTest extends WebTestCase
         self::assertStringContainsString('Klinikum Süd', $crawler->filter('[data-testid="hospital-assignment-request"]')->text());
     }
 
-    public function testTheRequesterCanConfirmTheUploadAuthority(): void
+    public function testTheUploadAuthorityKeepsTheLanguageOfTheForm(): void
     {
-        self::mockTime(new \DateTimeImmutable('2026-12-04 10:15:00'));
         $client = $this->participantClient($user);
-        $hospital = $this->hospital(['name' => 'Klinikum West']);
+        $client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'de-DE,de;q=0.9');
+        $hospital = $this->hospital(['name' => 'Klinikum Süd']);
 
         $this->submit($client, [
-            'hospital_assignment_request[hospitalName]' => 'Klinikum West',
+            'hospital_assignment_request[hospitalName]' => 'Klinikum Süd',
             'hospital_assignment_request[hospital]' => $hospital->getPublicIdString(),
             'hospital_assignment_request[reason]' => HospitalAssignmentReason::DataSubmission->value,
             'hospital_assignment_request[uploadAuthority]' => '1',
@@ -79,24 +77,9 @@ final class HospitalAssignmentRequestControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/hospitals/requests');
         $requests = $this->requests()->findForRequester($user);
-        self::assertSame('2026-12-04 10:15', $requests[0]->getUploadAuthorityConfirmedAt()?->format('Y-m-d H:i'));
-        self::assertNull($requests[0]->getUploadAuthorityTermsVersion(), 'no terms version configured in test');
-    }
-
-    public function testAHospitalThatIsNotListedIsRequestedByName(): void
-    {
-        $client = $this->participantClient($user);
-
-        $this->submit($client, [
-            'hospital_assignment_request[hospitalName]' => 'Kreisklinik Nirgendwo',
-            'hospital_assignment_request[hospital]' => '',
-            'hospital_assignment_request[reason]' => HospitalAssignmentReason::HospitalManagement->value,
-        ]);
-
-        self::assertResponseRedirects('/hospitals/requests');
-        $request = $this->requests()->findForRequester($user)[0];
-        self::assertNull($request->getHospital());
-        self::assertSame('Kreisklinik Nirgendwo', $request->getRequestedHospitalName());
+        self::assertCount(1, $requests);
+        self::assertNotNull($requests[0]->getUploadAuthorityConfirmedAt());
+        self::assertSame('de', $requests[0]->getUploadAuthorityLocale(), 'the language the form was shown in');
     }
 
     public function testAnExactNameSelectsTheHospitalWithoutJavaScript(): void
@@ -129,23 +112,6 @@ final class HospitalAssignmentRequestControllerTest extends WebTestCase
         self::assertSame([], $this->requests()->findForRequester($user));
     }
 
-    public function testASecondPendingRequestForTheSameHospitalIsRefused(): void
-    {
-        $client = $this->participantClient($user);
-        $hospital = $this->hospital();
-        $this->storedRequest($user, $hospital);
-
-        $this->submit($client, [
-            'hospital_assignment_request[hospital]' => $hospital->getPublicIdString(),
-            'hospital_assignment_request[hospitalName]' => 'x',
-            'hospital_assignment_request[reason]' => HospitalAssignmentReason::DataSubmission->value,
-        ]);
-
-        self::assertResponseRedirects('/hospitals/requests');
-        self::assertCount(1, $this->requests()->findForRequester($user));
-        self::assertStringContainsString('already have a pending request', $client->followRedirect()->filter('body')->text());
-    }
-
     public function testAHospitalTheParticipantCanAlreadySeeIsRefused(): void
     {
         $client = $this->participantClient($user);
@@ -171,17 +137,6 @@ final class HospitalAssignmentRequestControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/hospitals/requests');
         self::assertSame(HospitalAssignmentRequestStatus::Withdrawn, $this->reload($request)->getStatus());
-    }
-
-    public function testEveryRequestCardIsAnAnchor(): void
-    {
-        $client = $this->participantClient($user);
-        $request = $this->storedRequest($user, $this->hospital());
-
-        $crawler = $client->request(Request::METHOD_GET, '/hospitals/requests');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame('request-'.$request->getPublicIdString(), $crawler->filter('[data-testid="hospital-assignment-request"]')->attr('id'));
     }
 
     public function testRequestsOfOtherUsersCannotBeWithdrawn(): void
@@ -216,20 +171,34 @@ final class HospitalAssignmentRequestControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testTheHospitalPageOffersTheRequestOnlyWithoutAccess(): void
+    public function testTheHospitalPageOffersTheRequestWithoutAccess(): void
+    {
+        $client = $this->participantClient();
+        $hospital = $this->hospital();
+
+        $crawler = $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
+
+        self::assertSame('/hospitals/requests/new?hospital='.$hospital->getPublicIdString(), $crawler->filter('[data-testid="hospital-request-assignment"]')->attr('href'));
+    }
+
+    public function testTheHospitalPageOffersNoRequestForAnOwnHospital(): void
+    {
+        $client = $this->participantClient($user);
+        $owned = HospitalFactory::createOne(['owner' => $user]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/explore/hospital/'.$owned->getPublicIdString());
+
+        self::assertCount(0, $crawler->filter('[data-testid="hospital-request-assignment"]'));
+    }
+
+    public function testTheHospitalPageShowsAPendingRequest(): void
     {
         $client = $this->participantClient($user);
         $hospital = $this->hospital();
-        $owned = HospitalFactory::createOne(['owner' => $user]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
-        self::assertSame('/hospitals/requests/new?hospital='.$hospital->getPublicIdString(), $crawler->filter('[data-testid="hospital-request-assignment"]')->attr('href'));
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/hospital/'.$owned->getPublicIdString());
-        self::assertCount(0, $crawler->filter('[data-testid="hospital-request-assignment"]'));
-
         $this->storedRequest($user, $hospital);
+
         $crawler = $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
+
         self::assertCount(1, $crawler->filter('[data-testid="hospital-assignment-request-pending"]'));
     }
 

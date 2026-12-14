@@ -22,11 +22,11 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Geo\HospitalIsochroneFileStore;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
-use App\Tests\Support\Geo\DispatchAreaShapes;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -34,7 +34,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 {
-    use DispatchAreaShapes;
+    use ClockSensitiveTrait;
     use Factories;
     use InteractsWithAuthenticatedUser;
 
@@ -101,8 +101,24 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
         }
     }
 
+    public function testWidgetIgnoresAnUnknownDimension(): void
+    {
+        // #1796: an unknown dimension is dropped silently; the widget answers like a request without it.
+        $client = self::createClient();
+        $fixture = $this->seedHospitalFixture($client, writeIsochrones: false);
+        $query = ['scope' => 'hospital', 'hospital' => (string) $fixture['hospitalId'], 'period' => 'last_12_months'];
+
+        $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', $query);
+        $withoutDimension = (string) $client->getResponse()->getContent();
+        $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', $query + ['dimension' => 'unknown', 'id' => '1']);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame($withoutDimension, (string) $client->getResponse()->getContent());
+    }
+
     public function testWidgetRendersMapWhenIsochronesExist(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
 
@@ -126,6 +142,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 
     public function testInsightsWidgetShowsOriginToggleWithIsochronesEnabledByDefault(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
 
@@ -155,11 +172,9 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             self::assertIsArray($payload);
             self::assertSame(['isochroneBands', 'hospitalPin'], $payload['compactEnabledLayers']);
             self::assertContains('originChoropleth', $payload['compactLayers']);
-            self::assertNotEmpty($payload['mapFeatures']);
-            $this->giveDispatchAreasShapes();
-            foreach ($payload['mapFeatures'] as $feature) {
-                $this->assertHasMapFeature($feature['geoKey']);
-            }
+            // Two allocations from one origin: below the threshold, so the map leaves the origin out (#1767).
+            self::assertSame([], $payload['mapFeatures']);
+            self::assertSame('no or fewer than 10 allocations', $crawler->filter('[data-testid="stats-isochrone-origin-map"]')->attr('data-geo-map-few-cases-label-value'));
             $bandCount = 0;
             foreach ($payload['bands'] as $band) {
                 $bandCount += (int) $band['count'];

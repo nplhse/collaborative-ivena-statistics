@@ -18,7 +18,6 @@ final class AppExtension extends Extension
         // General settings
         $container->setParameter('app.title', $config['title']);
         $container->setParameter('app.short_title', $config['short_title']);
-        $container->setParameter('app.default.locale', $config['default_locale']);
         $container->setParameter('app.blog.title', $config['blog']['title']);
         $container->setParameter('app.blog.description', $config['blog']['description']);
         $container->setParameter('app.content.default_locale', $config['content']['default_locale']);
@@ -31,6 +30,12 @@ final class AppExtension extends Extension
         $importConfig = $config['import'];
         $container->setParameter('app.import.reject_writer', $importConfig['reject_writer']);
         $container->setParameter('app.import.csv_reject_dir', $importConfig['csv_reject_dir']);
+        foreach ($importConfig['raw_data_retention'] as $key => $value) {
+            $container->setParameter('app.import.raw_data_retention.'.$key, $value);
+        }
+        foreach ($importConfig['cycle'] as $key => $value) {
+            $container->setParameter('app.import.cycle.'.$key, $value);
+        }
 
         // Registration settings
         $container->setParameter(
@@ -42,7 +47,11 @@ final class AppExtension extends Extension
 
         $container->setParameter('app.security.two_factor.required_for_admins', $config['security']['two_factor']['required_for_admins']);
 
+        $container->setParameter('app.security.account_lock.enabled', $config['security']['account_lock']['enabled']);
+
         $container->setParameter('app.research.vote_period_days', $config['research']['vote_period_days']);
+        $container->setParameter('app.research.expect_read_only', $config['research']['expect_read_only']);
+        $container->setParameter('app.analytics.raw_retention_days', $config['analytics']['raw_retention_days']);
 
         $container->setParameter('app.closure_volume.reference_weeks_before', $config['closure_volume']['reference_weeks_before']);
         $container->setParameter('app.closure_volume.reference_weeks_after', $config['closure_volume']['reference_weeks_after']);
@@ -60,6 +69,7 @@ final class AppExtension extends Extension
         $container->setParameter('app.encounter.matching.proposal_threshold', $matchingConfig['proposal_threshold']);
         $container->setParameter('app.encounter.matching.pass1', $matchingConfig['pass1']);
         $container->setParameter('app.encounter.matching.pass2', $matchingConfig['pass2']);
+        $container->setParameter('app.encounter.matching.carry_over_retention_days', $matchingConfig['carry_over_retention_days']);
         $container->setParameter('app.encounter.validation.score_bands', $config['encounter']['validation']['score_bands']);
         $container->setParameter('app.encounter.validation.sample_size', $config['encounter']['validation']['sample_size']);
         $container->setParameter('app.encounter.plausibility.min_observations', $config['encounter']['plausibility']['min_observations']);

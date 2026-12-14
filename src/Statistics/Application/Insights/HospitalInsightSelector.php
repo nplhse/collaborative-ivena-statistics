@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Insights;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkDistribution;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkDistributionBucket;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
@@ -26,6 +27,8 @@ final readonly class HospitalInsightSelector
 
     /**
      * @param list<BenchmarkMetric> $metrics
+     * @param string                $periodUnit month, quarter or year of the reporting period (#2101): names the
+     *                                          comparison period of the volume insights
      *
      * @return list<HospitalInsight>
      */
@@ -40,6 +43,7 @@ final readonly class HospitalInsightSelector
         string $reportingPeriodLabel,
         ?string $locale = null,
         ?string $rejectionRateNote = null,
+        string $periodUnit = 'month',
     ): array {
         $candidates = [];
 
@@ -47,15 +51,17 @@ final readonly class HospitalInsightSelector
             $candidates[] = new HospitalInsight(
                 $this->trans('monthly_reminder.insight.volume_yoy.title', [], $locale),
                 $this->trans('monthly_reminder.insight.volume_yoy.body', [
-                    'percent' => $this->formatSignedPercent($allocationYoyPercent),
+                    'percent' => $this->formatSignedPercent($allocationYoyPercent, $locale),
+                    'unit' => $periodUnit,
                 ], $locale),
                 $allocationYoyPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
             );
         } elseif (null !== $allocationMomPercent && abs($allocationMomPercent) >= self::VOLUME_CHANGE_THRESHOLD) {
             $candidates[] = new HospitalInsight(
-                $this->trans('monthly_reminder.insight.volume_mom.title', [], $locale),
+                $this->trans('monthly_reminder.insight.volume_mom.title', ['unit' => $periodUnit], $locale),
                 $this->trans('monthly_reminder.insight.volume_mom.body', [
-                    'percent' => $this->formatSignedPercent($allocationMomPercent),
+                    'percent' => $this->formatSignedPercent($allocationMomPercent, $locale),
+                    'unit' => $periodUnit,
                 ], $locale),
                 $allocationMomPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
             );
@@ -89,7 +95,7 @@ final readonly class HospitalInsightSelector
             $candidates[] = new HospitalInsight(
                 $this->trans('monthly_reminder.insight.quality.title', [], $locale),
                 $this->trans('monthly_reminder.insight.quality.body', [
-                    'delta' => number_format(abs($rejectionRateDeltaPp), 1, '.', ''),
+                    'delta' => LocaleNumberFormat::decimal(abs($rejectionRateDeltaPp), 1, $this->locale($locale)),
                 ], $locale),
                 HospitalInsightTrend::Up,
                 note: $rejectionRateNote,
@@ -110,7 +116,21 @@ final readonly class HospitalInsightSelector
             return null;
         }
 
-        if ($metric->ratio < self::BASELINE_RATIO_HIGH && $metric->ratio > self::BASELINE_RATIO_LOW) {
+        // A period without cases has no rate, not a rate of 0 % (#1252, #1788).
+        $primaryValue = $metric->primaryValue;
+        $comparisonValue = $metric->comparisonValue;
+        $absoluteDelta = $metric->absoluteDelta;
+        if ($metric->comparisonDenominator <= 0 || null === $primaryValue || null === $comparisonValue || null === $absoluteDelta) {
+            return null;
+        }
+
+        $ratio = $metric->ratio;
+        if (null === $ratio) {
+            // Baseline 0 % (#1252): no ratio. Only a positive value is a change worth a hint.
+            if ($primaryValue <= 0.0) {
+                return null;
+            }
+        } elseif ($ratio < self::BASELINE_RATIO_HIGH && $ratio > self::BASELINE_RATIO_LOW) {
             return null;
         }
 
@@ -125,12 +145,12 @@ final readonly class HospitalInsightSelector
             $this->trans($key.'.title', [], $locale),
             $this->trans($key.'.body', [
                 'period' => $reportingPeriodLabel,
-                'primary_percent' => number_format($metric->primaryValue, 1, '.', ''),
-                'baseline_percent' => number_format($metric->comparisonValue, 1, '.', ''),
-                'delta_pp' => $this->formatSignedPercentagePoints($metric->absoluteDelta, $locale),
+                'primary_percent' => LocaleNumberFormat::decimal($primaryValue, 1, $this->locale($locale)),
+                'baseline_percent' => LocaleNumberFormat::decimal($comparisonValue, 1, $this->locale($locale)),
+                'delta_pp' => $this->formatSignedPercentagePoints($absoluteDelta, $locale),
                 'baseline' => $baselinePeriodLabel,
             ], $locale),
-            $metric->absoluteDelta >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
+            $absoluteDelta >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
             $benchmarkingUrl,
         );
     }
@@ -145,6 +165,10 @@ final readonly class HospitalInsightSelector
         $top = null;
         $maxDeviation = 0.0;
         foreach ($mix->buckets as $bucket) {
+            if (null === $bucket->primaryShare || null === $bucket->comparisonShare) {
+                continue;
+            }
+
             $deviation = abs($bucket->primaryShare - $bucket->comparisonShare);
             if ($deviation > $maxDeviation) {
                 $maxDeviation = $deviation;
@@ -156,17 +180,20 @@ final readonly class HospitalInsightSelector
             return null;
         }
 
+        $primaryShare = $top->primaryShare ?? 0.0;
+        $comparisonShare = $top->comparisonShare ?? 0.0;
+
         return new HospitalInsight(
             $this->trans('monthly_reminder.insight.indication.title', [], $locale),
             $this->trans('monthly_reminder.insight.indication.body', [
                 'period' => $reportingPeriodLabel,
                 'indication' => $top->label,
-                'primary_percent' => number_format($top->primaryShare, 1, '.', ''),
-                'baseline_percent' => number_format($top->comparisonShare, 1, '.', ''),
-                'delta_pp' => $this->formatSignedPercentagePoints($top->primaryShare - $top->comparisonShare, $locale),
+                'primary_percent' => LocaleNumberFormat::decimal($primaryShare, 1, $this->locale($locale)),
+                'baseline_percent' => LocaleNumberFormat::decimal($comparisonShare, 1, $this->locale($locale)),
+                'delta_pp' => $this->formatSignedPercentagePoints($primaryShare - $comparisonShare, $locale),
                 'baseline' => $baselinePeriodLabel,
             ], $locale),
-            $top->primaryShare >= $top->comparisonShare
+            $primaryShare >= $comparisonShare
                 ? HospitalInsightTrend::Up
                 : HospitalInsightTrend::Down,
             $benchmarkingUrl,
@@ -185,11 +212,9 @@ final readonly class HospitalInsightSelector
         return $this->translator->trans($id, $parameters, 'engagement');
     }
 
-    private function formatSignedPercent(float $value): string
+    private function formatSignedPercent(float $value, ?string $locale): string
     {
-        $prefix = $value >= 0 ? '+' : '';
-
-        return $prefix.number_format($value, 1, '.', '').'%';
+        return LocaleNumberFormat::percent($value, 1, $this->locale($locale), signed: true);
     }
 
     /**
@@ -197,8 +222,13 @@ final readonly class HospitalInsightSelector
      */
     private function formatSignedPercentagePoints(float $value, ?string $locale): string
     {
-        $prefix = $value >= 0 ? '+' : '';
+        return LocaleNumberFormat::decimal($value, 1, $this->locale($locale), signed: true)
+            .' '.$this->trans('monthly_reminder.unit.percentage_points', [], $locale);
+    }
 
-        return $prefix.number_format($value, 1, '.', '').' '.$this->trans('monthly_reminder.unit.percentage_points', [], $locale);
+    /** Numbers follow the language of the text (#1242). */
+    private function locale(?string $locale): string
+    {
+        return $locale ?? $this->translator->getLocale();
     }
 }

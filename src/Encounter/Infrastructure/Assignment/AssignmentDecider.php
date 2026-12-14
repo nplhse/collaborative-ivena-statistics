@@ -11,6 +11,8 @@ use App\Encounter\Contract\Assignment\AssignmentKind;
 use App\Encounter\Contract\Assignment\EncounterHospitalLockInterface;
 use App\Encounter\Domain\Enum\AssignmentDecisionAction;
 use App\Encounter\Domain\Enum\PendingAssignmentStatus;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
@@ -42,19 +44,32 @@ final readonly class AssignmentDecider implements AssignmentDeciderInterface
         private EncounterHospitalLockInterface $lock,
         private PendingAssignmentRows $rows,
         private ClockInterface $clock,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
     #[\Override]
     public function assign(int $hospitalId, int $pendingId, AssignmentState $seen, int $encounterId, User $user): AssignmentDecisionOutcome
     {
-        return $this->decide($hospitalId, $pendingId, $seen, $user, AssignmentDecisionAction::Assigned, $encounterId);
+        return $this->counted($this->decide($hospitalId, $pendingId, $seen, $user, AssignmentDecisionAction::Assigned, $encounterId), AssignmentDecisionAction::Assigned);
     }
 
     #[\Override]
     public function defer(int $hospitalId, int $pendingId, AssignmentState $seen, User $user): AssignmentDecisionOutcome
     {
-        return $this->decide($hospitalId, $pendingId, $seen, $user, AssignmentDecisionAction::Deferred, null);
+        return $this->counted($this->decide($hospitalId, $pendingId, $seen, $user, AssignmentDecisionAction::Deferred, null), AssignmentDecisionAction::Deferred);
+    }
+
+    /**
+     * A decision that was taken counts by its action (#974); refused attempts (changed meanwhile) do not.
+     */
+    private function counted(AssignmentDecisionOutcome $outcome, AssignmentDecisionAction $action): AssignmentDecisionOutcome
+    {
+        if (AssignmentDecisionOutcome::Decided === $outcome) {
+            $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'encounter_assignment', 'action' => $action]);
+        }
+
+        return $outcome;
     }
 
     private function decide(int $hospitalId, int $pendingId, AssignmentState $seen, User $user, AssignmentDecisionAction $action, ?int $encounterId): AssignmentDecisionOutcome

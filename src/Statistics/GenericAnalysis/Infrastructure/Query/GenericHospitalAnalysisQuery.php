@@ -50,9 +50,9 @@ final readonly class GenericHospitalAnalysisQuery
             $metrics = $this->mapMetrics($row, $sqlMetricKeys, $baseMetricKey);
             $grandTotal += (int) ($metrics[$baseMetricKey] ?? 0);
             $rows[] = new AnalysisResultRow(
-                bucket: $this->normalizeBucketValue($row['bucket']),
+                bucket: GenericAnalysisRowValues::bucket($row['bucket']),
                 metrics: $metrics,
-                series: \array_key_exists('series', $row) ? $this->normalizeBucketValue($row['series']) : null,
+                series: \array_key_exists('series', $row) ? GenericAnalysisRowValues::bucket($row['series']) : null,
             );
         }
 
@@ -66,6 +66,31 @@ final readonly class GenericHospitalAnalysisQuery
             distributionBaseMetricKey: $baseMetricKey,
             dataSource: AnalysisDataSource::Hospitals,
         );
+    }
+
+    /**
+     * Hospitals per bucket and series of the query's population, each with cases = 1 (#1859).
+     *
+     * @return list<array{bucket: string|int|float|null, series: string|int|float|null, hospitalId: int, cases: int}>
+     */
+    public function casesPerHospital(AnalysisQuery $query): array
+    {
+        if ($this->hasEmptyHospitalScope($query)) {
+            return [];
+        }
+
+        [$sql, $params, $types] = $this->sqlBuilder->buildCasesPerHospital($query);
+        $rows = [];
+        foreach ($this->connection->executeQuery($sql, $params, $types)->fetchAllAssociative() as $row) {
+            $rows[] = [
+                'bucket' => GenericAnalysisRowValues::bucket($row['bucket']),
+                'series' => \array_key_exists('series', $row) ? GenericAnalysisRowValues::bucket($row['series']) : null,
+                'hospitalId' => (int) $row['hospital_id'],
+                'cases' => (int) $row['cases'],
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -97,7 +122,7 @@ final readonly class GenericHospitalAnalysisQuery
             if (!\array_key_exists($key, $row)) {
                 continue;
             }
-            $metrics[$key] = $this->normalizeMetricValue($row[$key]);
+            $metrics[$key] = GenericAnalysisRowValues::metric($row[$key]);
         }
 
         $metrics[$baseMetricKey] ??= 0;
@@ -105,52 +130,10 @@ final readonly class GenericHospitalAnalysisQuery
         return $metrics;
     }
 
-    private function normalizeMetricValue(mixed $value): int|float|null
-    {
-        if (null === $value) {
-            return null;
-        }
-
-        if (\is_int($value)) {
-            return $value;
-        }
-
-        if (\is_float($value)) {
-            return $value;
-        }
-
-        if (\is_string($value) && is_numeric($value)) {
-            return str_contains($value, '.') ? (float) $value : (int) $value;
-        }
-
-        return is_numeric($value) ? (float) $value : null;
-    }
-
     private function hasEmptyHospitalScope(AnalysisQuery $query): bool
     {
         $hospitalIds = $query->scopeCriteria->hospitalIds;
 
         return \is_array($hospitalIds) && [] === $hospitalIds;
-    }
-
-    private function normalizeBucketValue(mixed $value): int|string|float|null
-    {
-        if (null === $value) {
-            return null;
-        }
-
-        if (\is_bool($value)) {
-            return $value ? 1 : 0;
-        }
-
-        if (is_numeric($value) && !\is_string($value)) {
-            return (float) $value;
-        }
-
-        if (\is_string($value) && is_numeric($value)) {
-            return str_contains($value, '.') ? (float) $value : (int) $value;
-        }
-
-        return (string) $value;
     }
 }

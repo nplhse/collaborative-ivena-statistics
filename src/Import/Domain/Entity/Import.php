@@ -9,6 +9,7 @@ use App\Import\Domain\Enum\ImportExportPeriodSource;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportDataCoverage;
+use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Shared\Domain\Traits\Blamable;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
@@ -108,6 +109,35 @@ class Import implements \Stringable
     #[Audit\AuditIgnore]
     #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
     private ?array $dataCoverage = null;
+
+    /**
+     * Format facts of the source file (see ImportFileFormatProfile, #1993), written whenever a run reads the file.
+     * Null until a run read the file with this feature.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    private ?array $formatProfile = null;
+
+    /**
+     * When the raw data retention removed the source file and the rejected rows (#1574). The import, its counts and
+     * its allocations stay; the source file can no longer be downloaded or reprocessed.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $rawDataRemovedAt = null;
+
+    /**
+     * Classified reject reasons as counts (ImportRejectReasonCounts), kept when the rejected rows were removed, so the
+     * import quality page stays the same. Null while the rows are there.
+     *
+     * @var array<string, mixed>|null
+     *
+     * @psalm-suppress UnusedProperty Doctrine-mapped; read by ImportQualityQuery via DBAL.
+     */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    private ?array $rejectReasonCounts = null;
 
     /**
      * The target hospital was chosen through the development-only hospital override (#878).
@@ -472,6 +502,34 @@ class Import implements \Stringable
     public function getDataCoverage(): ?ImportDataCoverage
     {
         return ImportDataCoverage::fromArray($this->dataCoverage);
+    }
+
+    /**
+     * @param array<string, mixed> $rejectReasonCounts the classified reject reasons as counts, from before the removal
+     */
+    public function markRawDataRemoved(\DateTimeImmutable $removedAt, array $rejectReasonCounts): void
+    {
+        $this->rawDataRemovedAt = $removedAt;
+        $this->rejectReasonCounts = $rejectReasonCounts;
+    }
+
+    public function getRawDataRemovedAt(): ?\DateTimeImmutable
+    {
+        return $this->rawDataRemovedAt;
+    }
+
+    public function getFormatProfile(): ?ImportFileFormatProfile
+    {
+        return ImportFileFormatProfile::fromArray($this->formatProfile);
+    }
+
+    public function applyFormatProfile(?ImportFileFormatProfile $profile): void
+    {
+        $data = $profile?->toArray();
+        // Loose comparison: jsonb does not keep the key order, so an unchanged profile causes no update.
+        if ($data != $this->formatProfile) {
+            $this->formatProfile = $data;
+        }
     }
 
     /**

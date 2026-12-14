@@ -1,0 +1,8 @@
+{#- Urgency of a closure care level (emergency, inpatient, outpatient, other): the full label, for example
+    "Notfallversorgung (SK1)", and on very narrow screens only the short form "SK1" (#1021).
+    Pass careLevel, or urgency (1–3) for an allocation. -#}
+{%- set careLevel = careLevel ?? ({1: 'emergency', 2: 'inpatient', 3: 'outpatient'}[urgency ?? 0] ?? null) -%}
+{%- if careLevel is not null -%}
+    {%- set fullLabel = ('stats.closure.care_level.' ~ careLevel)|trans({}, 'statistics') -%}
+    <span class="d-none d-sm-inline">{{ fullLabel }}</span><span class="d-sm-none" title="{{ fullLabel }}">{{ ('stats.closure.care_level_short.' ~ careLevel)|trans({}, 'statistics') }}</span>
+{%- endif -%}

@@ -65,10 +65,21 @@ final class IsochroneOriginBandSqlTest extends TestCase
         );
     }
 
-    public function testMinutesForBandKeyRejectsUnknownKeys(): void
+    /**
+     * @return iterable<string, array{string, ?int}>
+     */
+    public static function bandKeys(): iterable
     {
-        self::assertSame(20, IsochroneOriginBandSql::minutesForBandKey('20'));
-        self::assertNull(IsochroneOriginBandSql::minutesForBandKey(IsochroneOriginBandSql::UNKNOWN));
-        self::assertNull(IsochroneOriginBandSql::minutesForBandKey('15'));
+        yield 'band of twenty minutes' => ['20', 20];
+        yield 'unknown band' => [IsochroneOriginBandSql::UNKNOWN, null];
+        yield 'no band' => ['15', null];
+    }
+
+    #[DataProvider('bandKeys')]
+    public function testMinutesForBandKeyRejectsUnknownKeys(string $key, ?int $expected): void
+    {
+        $minutes = IsochroneOriginBandSql::minutesForBandKey($key);
+
+        self::assertSame($expected, $minutes);
     }
 }

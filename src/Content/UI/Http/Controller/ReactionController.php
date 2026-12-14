@@ -10,9 +10,12 @@ use App\Content\Application\Reaction\ReactionNotificationTarget;
 use App\Content\Application\Reaction\ReactionService;
 use App\Content\Application\Reaction\ReactionTarget;
 use App\Content\Application\Reaction\ReactionTargetRegistry;
+use App\Content\Application\Reaction\ReactionTargetSplit;
 use App\Content\Application\Reaction\ReactionTargetUnavailableException;
+use App\Content\Application\Reaction\ReactionTargetVisibility;
 use App\Content\Domain\Enum\ReactionTargetType;
 use App\Content\Domain\Enum\ReactionType;
+use App\Content\UI\Http\ReactionReturnUrl;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -42,6 +45,7 @@ final class ReactionController extends AbstractController
         private readonly ReactionTargetRegistry $targets,
         private readonly ReactionSummaryQueryInterface $summaries,
         private readonly ReactionService $reactions,
+        private readonly ReactionTargetVisibility $visibility,
     ) {
     }
 
@@ -51,7 +55,7 @@ final class ReactionController extends AbstractController
         $viewer = $this->viewer();
         $requested = ReactionTarget::listFromString($request->query->getString('targets'), self::MAX_TARGETS);
 
-        return $this->renderStreams($request, $this->visibleTargets($requested, $viewer), $requested, $viewer);
+        return $this->renderStreams($request, $this->visibility->split($requested, $viewer), $viewer);
     }
 
     /** The link of a reaction notification (#973): opens the content, or says that it is gone. */
@@ -110,27 +114,21 @@ final class ReactionController extends AbstractController
         }
 
         if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
-            return $this->renderStreams($request, [$target], [$target], $viewer);
+            return $this->renderStreams($request, new ReactionTargetSplit([$target], []), $viewer);
         }
 
         return $this->redirectBack($request);
     }
 
-    /**
-     * @param list<ReactionTarget> $visible   targets whose bars are rendered
-     * @param list<ReactionTarget> $requested all requested targets; placeholders of the others are removed
-     */
-    private function renderStreams(Request $request, array $visible, array $requested, ?User $viewer): Response
+    /** Bars of the visible targets; the placeholders of the hidden ones are removed. */
+    private function renderStreams(Request $request, ReactionTargetSplit $targets, ?User $viewer): Response
     {
         $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
         $signedIn = $viewer instanceof User;
 
-        $visibleKeys = array_map(static fn (ReactionTarget $target): string => $target->key(), $visible);
-        $hidden = array_values(array_filter($requested, static fn (ReactionTarget $target): bool => !\in_array($target->key(), $visibleKeys, true)));
-
         $response = $this->render('@Content/reaction/streams.html.twig', [
-            'summaries' => $this->summaries->summaries($visible, $viewer?->getId(), $signedIn),
-            'hidden' => $hidden,
+            'summaries' => $this->summaries->summaries($targets->visible, $viewer?->getId(), $signedIn),
+            'hidden' => $targets->hidden,
             'canReact' => $signedIn,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
@@ -138,38 +136,14 @@ final class ReactionController extends AbstractController
         return $response;
     }
 
-    /**
-     * @param list<ReactionTarget> $requested
-     *
-     * @return list<ReactionTarget>
-     */
-    private function visibleTargets(array $requested, ?User $viewer): array
-    {
-        $idsByType = [];
-        foreach ($requested as $target) {
-            $idsByType[$target->type->value][] = $target->id;
-        }
-
-        $visibleKeys = [];
-        foreach ($idsByType as $type => $ids) {
-            $provider = $this->targets->get(ReactionTargetType::from($type));
-            foreach ($provider?->visibleIds($ids, $viewer) ?? [] as $id) {
-                $visibleKeys[$type.':'.$id] = true;
-            }
-        }
-
-        return array_values(array_filter($requested, static fn (ReactionTarget $target): bool => isset($visibleKeys[$target->key()])));
-    }
-
     /** Without JavaScript the form posts normally; go back to the page it was on. */
     private function redirectBack(Request $request): RedirectResponse
     {
-        $referer = $request->headers->get('referer');
-        if (\is_string($referer) && str_starts_with($referer, $request->getSchemeAndHttpHost().'/')) {
-            return $this->redirect($referer, Response::HTTP_SEE_OTHER);
-        }
+        $returnUrl = ReactionReturnUrl::fromReferer($request->headers->get('referer'), $request->getSchemeAndHttpHost());
 
-        return $this->redirectToRoute('app_default', [], Response::HTTP_SEE_OTHER);
+        return null !== $returnUrl
+            ? $this->redirect($returnUrl, Response::HTTP_SEE_OTHER)
+            : $this->redirectToRoute('app_default', [], Response::HTTP_SEE_OTHER);
     }
 
     private function viewer(): ?User

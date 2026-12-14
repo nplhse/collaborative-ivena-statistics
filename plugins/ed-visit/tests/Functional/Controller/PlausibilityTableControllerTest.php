@@ -95,6 +95,23 @@ final class PlausibilityTableControllerTest extends WebTestCase
         self::assertCount(1, $tools->filter('[data-tool-key="encounter_review"]'));
     }
 
+    public function testWithoutAreasAndSnapshotsTheOverviewShowsEmptyStates(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $connection);
+        // Snapshots and areas from the seed migration, with their codes, diagrams and cells (cascade).
+        $connection->executeStatement('DELETE FROM encounter_plausibility_snapshot');
+        $connection->executeStatement('DELETE FROM encounter_plausibility_area');
+        $this->client->loginUser($this->user(self::REVIEWER));
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-plausibility');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.empty[data-test="encounter-plausibility-no-snapshots"] .empty-title', 'No snapshot yet');
+        self::assertSelectorExists('.empty[data-test="encounter-plausibility-no-areas"] .empty-title');
+        self::assertCount(0, $crawler->filter('[data-test="encounter-plausibility-area"]'));
+    }
+
     public function testReviewShowsPointsAndChangesButNoCounts(): void
     {
         $this->client->loginUser($this->user(self::REVIEWER));

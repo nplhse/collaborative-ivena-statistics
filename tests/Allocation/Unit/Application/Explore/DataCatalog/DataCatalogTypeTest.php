@@ -30,20 +30,37 @@ final class DataCatalogTypeTest extends TestCase
     #[DataProvider('doctrineTypes')]
     public function testMapsDoctrineTypes(string $type, bool $hasEnum, DataCatalogType $expected): void
     {
-        self::assertSame($expected, DataCatalogType::fromDoctrine($type, $hasEnum));
+        $mapped = DataCatalogType::fromDoctrine($type, $hasEnum);
+
+        self::assertSame($expected, $mapped);
     }
 
-    public function testEveryTypeHasALocalIcon(): void
+    /**
+     * @return iterable<string, array{DataCatalogType}>
+     */
+    public static function typeCases(): iterable
     {
-        $icons = [];
         foreach (DataCatalogType::cases() as $type) {
-            $icon = $type->icon();
-            self::assertStringStartsWith('tabler:', $icon, $type->value);
-            self::assertFileExists(\dirname(__DIR__, 6).'/assets/icons/tabler/'.substr($icon, 7).'.svg', $type->value);
-            $icons[] = $icon;
+            yield $type->value => [$type];
         }
+    }
 
-        self::assertSame($icons, array_values(array_unique($icons)), 'Each type has its own icon.');
+    #[DataProvider('typeCases')]
+    public function testTypeHasALocalIcon(DataCatalogType $type): void
+    {
+        $icon = $type->icon();
+
+        self::assertStringStartsWith('tabler:', $icon);
+        self::assertFileExists(\dirname(__DIR__, 6).'/assets/icons/tabler/'.substr($icon, 7).'.svg');
+    }
+
+    public function testEachTypeHasItsOwnIcon(): void
+    {
+        $types = DataCatalogType::cases();
+
+        $icons = array_map(static fn (DataCatalogType $type): string => $type->icon(), $types);
+
+        self::assertSame($icons, array_values(array_unique($icons)));
     }
 
     public function testOnlyDateTimesAndTimesAreLocalTime(): void
@@ -55,6 +72,8 @@ final class DataCatalogTypeTest extends TestCase
 
     public function testLabelKeyFollowsTheValue(): void
     {
-        self::assertSame('data_catalog.type.reference', DataCatalogType::REFERENCE->labelKey());
+        $labelKey = DataCatalogType::REFERENCE->labelKey();
+
+        self::assertSame('data_catalog.type.reference', $labelKey);
     }
 }

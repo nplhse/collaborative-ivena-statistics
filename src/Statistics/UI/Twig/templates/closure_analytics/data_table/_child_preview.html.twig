@@ -27,7 +27,7 @@
                     {{ child.endsAt|date('d.m.Y H:i', 'Europe/Berlin') }}
                 </p>
                 <div class="closure-event-preview__badge">
-                    <span class="badge {{ data_table_badge('closure_care_level', child.careLevel).cssClass }}">{{ include('@Statistics/closure_analytics/data_table/_urgency_label.html.twig', {careLevel: child.careLevel}) }}</span>
+                    <span class="badge {{ data_table_badge('closure_care_level', child.careLevel).cssClass }}">{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: child.careLevel}) }}</span>
                 </div>
             </div>
         {% endfor %}

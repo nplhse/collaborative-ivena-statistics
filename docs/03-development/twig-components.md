@@ -7,15 +7,20 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | Need | Use |
 |------|-----|
 | Page title, scope or period context, and primary actions | `PageHeader` |
+| Tabs or a side menu between the sections of one page | [`SectionNav`](#sectionnav) |
 | A content section | `Card` |
+| A card with one chart that may be withheld | [`ChartCard`](#chartcard) |
 | A single key figure, optionally with a change | `KpiCard` |
 | An entity or catalog list (Explore, Import, Users) | `DataTable` |
 | A statistics ranking (Top Lists, Insights directories) | [`Statistics:RankingTable`](../04-features/statistics/ranking-table.md) |
 | Navigation through editorial pages (full tree or a section) | [`Content:PageNavigation`](../04-features/content/page-navigation.md) |
 | An empty result set | `EmptyState` |
+| Content that is withheld but keeps the page layout | [`Placeholder`](#placeholder) |
+| A block with an expensive calculation that loads after the page | [`LazyFrame`](#lazyframe) |
 | A notice, flash, or validation message | `Alert` |
 | A short status | `Badge` |
 | A user's generated avatar (initials or neutral icon) | [`UserAvatar`](#useravatar) (User context) |
+| The decision bar or the skip link of a review page | [`ReviewActionBar`, `ReviewSkipLink`](#reviewactionbar-and-reviewskiplink) |
 | Currently applied filters | `ActiveFilters` |
 | A dialog or a destructive confirmation | `Modal` or `ConfirmModal` |
 | Events in time order with optional expandable details | `Timeline` and `TimelineItem` |
@@ -161,6 +166,46 @@ Use for analysis pages and Explore/Import DataTable lists instead of copying `.p
 
 The `actions` slot contains only the buttons. The component wraps them in `col-auto ms-auto d-print-none` and `btn-list`. Set `actionsClass` when the toolbar needs a different layout, as the Analysis Explorer does.
 
+### Layout on small screens
+
+Since #954 the header follows one set of rules at every width. The CSS is in `assets/styles/page-header.css`.
+
+- **The title is never covered.** From 768 px it keeps at least 18rem next to the actions. When the actions do not
+  fit beside it, they wrap into a row of their own below the title; the title then uses the full width.
+- **Phones (below 768 px):** the actions are laid out in parts. The tools (leading actions and the "More" menu, plus
+  the primary action when no trailing action sits between them) stay next to the title when the title fits on one
+  line beside them, and otherwise move below it, right-aligned. Pretitle and context lines do not count; they wrap
+  within the width the title leaves. The context block is rendered in one wrapper (`.page-header__context`), so a
+  badge placed directly in it keeps its text; a badge wider than the title wraps (#2425). Trailing actions (scope, period) always take a full row of their own, and a
+  primary action after them gets its own right-aligned row. Nothing wraps only for the sake of it.
+- **Action slots, in this order at every width:**
+  - `actions`: leading actions such as the filter drawer trigger.
+  - `secondaryActions`: links to related views and mode switches such as "Compare". From xl (1200 px) they sit
+    inline. Below xl they move into a "More" dropdown (`page_header.more`, test ids `page-header-more-toggle` and
+    `page-header-more-menu`). The toggle reads "More" with a caret on tablets and shows only an icon on phones.
+  - `utilityActions`: print and help, in that order. They follow the secondary actions: inline from xl as one button
+    group, and at the
+    end of the "More" menu below xl, separated by a divider (test id `page-header-more-utilities`). A group that holds
+    only the print action, which `print.css` hides on pages without lazily loaded sections, is hidden with it, and so
+    is a "More" menu left without entries.
+  - `trailingActions`: controls that set the page's context, such as the statistics scope and period selector or a
+    hospital selection. A list's search field belongs to the list, not here: see [DataTable](#search-field).
+  - `primaryActions`: the page's primary action (`btn-primary`, for example "New import"), last in the row as is
+    usual in Tabler.
+- **Each action is rendered once.** The dropdown dissolves at xl (`display: contents`), so ids and test ids stay
+  unique. Below xl, buttons in the menu are styled as menu entries. Icon-only buttons (`btn-icon`) show their
+  `aria-label` as the entry's text, so give them one.
+- **Phones:** the "More" toggle and `FilterDrawerTrigger` show only their icons; the filter's count and clear
+  button stay. Both names
+  stay visually hidden for screen readers.
+- Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
+- **Detail pages** (a hospital, an import, an explore entry, a closure event) put their avatar or icon into the
+  `leading` slot and their `h1` with the meta line into `title`. Below 768 px the avatar is hidden, so the title gets
+  the full width. Detail pages have no "Back to list" button: the breadcrumbs lead back to the list.
+- **Breadcrumbs on phones:** below 768 px `Breadcrumbs` shows only a back link ("‹ parent page") to the nearest
+  entry with a `path`; the current page is already named by the title and the area bar. From 768 px the full trail
+  is shown. Pages without a linked parent keep the trail at every width.
+
 ### API
 
 | Property | Default | Notes |
@@ -173,7 +218,7 @@ The `actions` slot contains only the buttons. The component wraps them in `col-a
 | `actionsClass` | `btn-list` | Class of the actions wrapper |
 | `actionsTestId` | `null` | `data-testid` on the actions wrapper |
 
-Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is omitted when both slots are empty. Statistics header buttons live in `@Statistics/_header_actions.html.twig`; `@Statistics/_header_controls.html.twig` is that partial plus the column wrapper for pages that have not moved to `PageHeader`.
+Slots: `breadcrumbs`, `meta`, `leading`, `title`, `context`, `actions`, `secondaryActions`, `utilityActions`, `trailingActions`, `primaryActions`. The breadcrumbs/meta row is omitted when both slots are empty; the "More" menu is omitted when `secondaryActions` and `utilityActions` are empty. Statistics header buttons are split into `@Statistics/_header_primary_actions.html.twig` (filter drawer trigger) for `actions`, `@Statistics/_header_secondary_actions.html.twig` (related views, compare) for `secondaryActions`, `@Statistics/_header_utility_actions.html.twig` (print, help) for `utilityActions` and `@Statistics/_header_scope_actions.html.twig` (scope and period) for `trailingActions`. `@Statistics/_header_actions.html.twig` renders all four in one row, and `@Statistics/_header_controls.html.twig` adds the column wrapper, for pages that have not moved to `PageHeader` yet.
 
 ```twig
 <twig:PageHeader
@@ -182,10 +227,19 @@ Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is 
     titleTestId="stats-case-flow-heading-title"
 >
     <twig:block name="breadcrumbs">
-        <twig:Breadcrumbs :items="[{ label: 'link.statistics', path: path('app_stats_dashboard') }]" />
+        <twig:Breadcrumbs :items="[{ label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') }]" />
     </twig:block>
     <twig:block name="actions">
-        {{ include('@Statistics/_header_actions.html.twig') }}
+        {{ include('@Statistics/_header_primary_actions.html.twig') }}
+    </twig:block>
+    <twig:block name="secondaryActions">
+        {{ include('@Statistics/_header_secondary_actions.html.twig') }}
+    </twig:block>
+    <twig:block name="utilityActions">
+        {{ include('@Statistics/_header_utility_actions.html.twig') }}
+    </twig:block>
+    <twig:block name="trailingActions">
+        {{ include('@Statistics/_header_scope_actions.html.twig') }}
     </twig:block>
 </twig:PageHeader>
 ```
@@ -194,8 +248,8 @@ Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is 
 <twig:PageHeader :title="'title.state.list'|trans({}, 'allocation')">
     <twig:block name="breadcrumbs">
         <twig:Breadcrumbs :items="[
-            { label: 'link.explore', path: path('app_explore_index') },
-            { label: 'title.state.list' }
+            { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+            { label: t('title.state.list', {}, 'allocation') }
         ]" />
     </twig:block>
     <twig:block name="context">
@@ -206,6 +260,36 @@ Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is 
     </twig:block>
 </twig:PageHeader>
 ```
+
+## SectionNav
+
+In-page navigation between the sections or views of one page (#954): a tab bar (`variant: 'tabs'`, default) or a
+grouped side menu (`variant: 'list'`) from `breakpoint` upward (default `md`), and below it a full-width dropdown
+whose button names the active entry. Server-rendered Bootstrap dropdown, no custom JavaScript. With fewer than three
+entries the tabs or list are shown at every width and no dropdown is rendered.
+
+```twig
+<twig:SectionNav
+    class="mb-4"
+    navClass="analytics-library-tabs"
+    :items="[
+        {label: 'Overview', url: path('…'), active: true, testId: 'stats-closure-tab-overview'},
+        {label: 'Duration', url: path('…'), testId: 'stats-closure-tab-duration'},
+        {label: 'Groups', url: path('…'), testId: 'stats-closure-tab-groups'},
+    ]"
+    :label="'stats.closure.tabs.label'|trans({}, 'statistics')"
+    testId="stats-closure-tabs"
+/>
+```
+
+- `items`: `label` (display text), `url`, optional `active`, `testId`, `group` (title of the group the entry
+  belongs to; groups appear as subheaders in the list and as dropdown headers), `badge` with `badgeTestId` (a count
+  after the label) and `attr` (extra link attributes, for example `data-turbo-frame`).
+- `label` is the accessible name of the `nav` and is read before the active entry on the dropdown button; `caption`
+  adds a visible title above the dropdown (side menus). `card` wraps the list variant in a card from the breakpoint.
+- Test ids are only rendered on the tabs or list, so existing selectors keep matching one element.
+- Use it for link-based sections only. Tabs that switch panes on the same page (`data-bs-toggle="tab"`) stay
+  Bootstrap tabs; give them `flex-nowrap` inside an `overflow-x-auto` wrapper instead.
 
 ## Card
 
@@ -294,7 +378,7 @@ delta and whether a change is good or bad.
 
 | Property | Default | Notes |
 |----------|---------|--------|
-| `label` | required | Already translated |
+| `label` | required | Already translated; mounting without it fails and names the prop (#1977) |
 | `value` | `null` | Numbers use `format_number` with `fractionDigits`, so separators follow the locale. Strings are printed as given (pre-formatted durations, dates). `null` shows `—` and a hidden "not available"; `0` shows `0`. |
 | `unit` | `null` | Suffix after the value, and after the delta unless `deltaUnit` is set |
 | `description` | `null` | Supporting line between the value and the trend line |
@@ -307,6 +391,7 @@ delta and whether a change is good or bad.
 | `href` | `null` | Linked card, as in `Card` |
 | `fractionDigits` | `0` | Maximum fraction digits for both `value` and `delta`. Trailing zeros are dropped: with `1`, `10.0` shows as `10` and `12.5` as `12.5`. |
 | `sparkline` | `[]` | Trend across the bottom of the card, oldest first: `list<{label, value}>`. Drawn by Tabler's sparkline (`.sparkline`, `data-bs-toggle="sparkline"`) as a thin, quiet line (`.kpi-sparkline` in `app.css`), one point per entry, so the caller decides how many points there are. Hovering a point shows its label and value (native `title` on a hover target that `getSparklinePoints()` places with Tabler's line geometry); the `tabler-sparkline` Stimulus controller also draws it on pages that Turbo renders later. Screen readers get the labels and values as text. Fewer than two points show nothing. |
+| `withheld` | `false` | The figure is withheld (#1856): the label stays, a [`Placeholder`](#placeholder) replaces value, description, trend and sparkline, and screen readers hear "not shown". |
 
 How the trend is shown:
 - The direction comes from the sign of the delta after rounding to `fractionDigits`. With one fraction digit, `0.04`
@@ -473,7 +558,7 @@ Stacked lists (Tabler `avatar-list avatar-list-stacked`, for example the access 
 
 ### User links (`users.link`)
 
-For a `User` entity, prefer the macro `users.link()` in `@Shared/_macros/users.html.twig` over a hand-written avatar and name (#1240). It prints the name through `user_display_name()`, adds `title="@username"` when the visible name differs from the username, and links to the profile `/explore/user/{username}` (#1353). Build profile links from the username, never from the user's public ID: the profile lookup ignores the case and redirects to the canonical spelling, and the old UUID URLs only redirect until v0.4-beta.
+For a `User` entity, prefer the macro `users.link()` in `@Shared/_macros/users.html.twig` over a hand-written avatar and name (#1240). It prints the name through `user_display_name()`, adds `title="@username"` when the visible name differs from the username, and links to the profile `/explore/user/{username}` (#1353). Build profile links from the username: the profile lookup ignores the case and redirects to the canonical spelling. Users have no public ID since v0.4-beta; the old UUID profile URLs answer 404 (#1424).
 
 | Option | Default | Notes |
 |--------|---------|-------|
@@ -508,6 +593,39 @@ Matrices, heatmaps, and the Analysis Explorer results table stay on their own pa
 Without `columns`, the `content` block is the escape hatch for Admin Import Rejects only. Pagination still uses the DataTable footer when a paginator has rows.
 
 Not a Live Component: sort, page size, and page links are GET URLs so list state stays shareable.
+
+### Search field
+
+The list's search field goes into the `search` block. It is shown at the start of the table header, with sorting and
+columns on its right, at every width (#954). It does not go into the page header. On phones sorting and columns show
+only their icons (their names stay as `aria-label` and tooltip), so they stay beside the search field.
+
+When a Turbo frame around the table reloads on each search, the reload would replace the field and lose focus and
+characters typed in the meantime. Keep the form with `data-turbo-permanent` and an `id`, and add the
+`data-table-search` Stimulus controller with the input as its `input` target. The controller submits the form again
+when the user typed on during a request, and takes the search from the response when something else changed it.
+
+```twig
+<twig:block name="search">
+    <form id="import-search" method="GET" action="{{ path('app_import_index') }}"
+          data-controller="autosubmit query-state data-table-search" data-turbo-permanent
+          data-query-state-omit-value="{{ ['search']|json_encode }}" data-turbo-frame="import-list">
+        <input type="search" name="search" class="form-control" data-data-table-search-target="input"
+               data-action="autosubmit#debouncedSubmit" …>
+    </form>
+</twig:block>
+```
+
+`@Shared/components/data_table/_search_form.html.twig` renders this form with the query hidden fields and the
+search icon; pass `form_id`, `action` and `frame`. The tool entry pages of #1402 use it.
+
+### Rows computed in PHP
+
+Some tables show a few dozen rows that are computed in PHP and cannot be sorted in SQL, for example one row per
+hospital with the counts of a tool (#1402). Pass the rows as arrays to `PaginatorInterface::query($rows)` and
+search and sort them with `App\Shared\UI\Twig\DataTable\DataTableArrayRows::apply()`. The method takes the allowed sort keys
+from the columns class, falls back to the default for any other key, sorts empty values last and breaks ties by
+`name` and `id`. Lists from the database keep searching and sorting in their query.
 
 ### Column config
 
@@ -712,6 +830,10 @@ Limitations: declarative tables only (ignored with the `content` block). Not mea
 
 Closure events (about 1,140 px) and recurring profiles (about 1,570 px) are wider than `lg`; between 992 px and their width they still scroll. A wider breakpoint was considered and left out on purpose.
 
+### Withheld rows
+
+`withheld: true` keeps the title and replaces the rows with a table-shaped [`Placeholder`](#placeholder) with one column per visible column. Toolbar, bulk selection, sort and column menus and the footer are not rendered, so no export or count leaks the withheld rows (#1856).
+
 ### Footer
 
 Left: page-size 25/50/100, then the result range (`#result-count`) to its right. Right: offset page numbers or cursor previous/next. Hidden when there are no rows; an invisible `#result-count` remains so Turbo can update the page-header copy. Offset vs cursor is detected from the paginator type: any `Symfony\UX\Pagination\CursorPaginationInterface` (the UX `CursorPagination` or the hand-written `CursorPaginator`) gets previous/next links, every other `PaginationInterface` gets page numbers through `ux_pagination`. DataTable builds the previous/next URLs itself from `getPreviousCursor()` / `getNextCursor()` so they keep the table's route, filters, sort and page size; the query parameter is `cursorParam` (default `cursor`). The result range shows the count when the paginator offers a `resultCount` (`ResultCount`: exact, or "more than" for a lower bound), otherwise a generic line.
@@ -724,7 +846,7 @@ Which pagination a list should use is described in [pagination.md](pagination.md
 
 ## EmptyState
 
-Tabler `.empty` block: `icon`, `title`, `description`, and an `actions` slot. The component stays presentational. Pages choose the copy and the links.
+Tabler `.empty` block: `icon`, `title`, `description`, and an `actions` slot. The component stays presentational. Pages choose the copy and the links. Extra HTML attributes (`class`, `data-test`) merge onto the root `.empty` (#1402).
 
 Distinguish three reasons when a list or report has no rows:
 
@@ -747,6 +869,149 @@ Distinguish three reasons when a list or report has no rows:
 ```
 
 Statistics reports and the Analysis Explorer split "no source data" from "this scope or period is empty" and from extra filters. An import button appears only for the first of those, and only with import permission.
+
+## ReviewActionBar and ReviewSkipLink
+
+Shared controls of the review pages (#1402): the indication review, the ED match review and the ED match
+validation. The decisions themselves (labels, styles, form buttons) stay with each tool.
+
+`ReviewActionBar` is the card below a review page: on the left "Skip" (`skipUrl`, the tool's label `skipLabel`
+such as "Skip" or "Leave open", optional `skipTestId`), which saves nothing and opens the next open item; on the
+right the default block with the decisions, with a gap that also applies when the row wraps. There is no "Cancel":
+the breadcrumbs lead back to the list, and the page header carries no skip button.
+Put the decisions in a fixed order and style on every review page: on the far right the approving decision as
+`btn-success`, left of it the rejecting ones as `btn-outline-danger`, and leftmost the one that decides nothing
+("unclear", "ignore") as `btn-outline-secondary`. The style does not change with the stored decision. The optional
+`help` block holds short notes on what the decisions do; it renders below the buttons in small grey text and is
+left out when empty. On phones the buttons stack at full width with the main decision on top and "Skip" below them.
+Extra attributes (`id`, `data-test`) merge onto the root `.card`.
+
+`ReviewSkipLink` is the skip link the bar renders (a button link with the label followed by the skip icon); pages
+do not use it directly.
+
+```twig
+<twig:ReviewActionBar :skipUrl="skip_url" :skipLabel="'encounter.review.action.leave_open'|trans({}, 'encounter')" skipTestId="encounter-review-leave-open" data-test="encounter-review-actions">
+    {{ form_widget(form.reject, {…}) }}
+    {{ form_widget(form.confirm, {…}) }}
+    <twig:block name="help">
+        <p class="mb-0">{{ 'encounter.validation.item.decision_note_pair'|trans({}, 'encounter') }}</p>
+    </twig:block>
+</twig:ReviewActionBar>
+```
+
+Inside the default block `_self` is the component's template; import the page's macros by name
+(`{% import '@Allocation/indications/review_raw.html.twig' as review %}`).
+
+## LazyFrame
+
+A block of a page that loads in its own request after the page has rendered (#1012): a lazy Turbo Frame
+(`loading="lazy"`) with a loading placeholder and an error state. Use it for blocks whose calculation is expensive
+(statistics that read many rows), so the page shell, the filters and cheap figures render at once, a slow block
+delays only itself, and a failing block shows a notice instead of a 500 for the whole page. Each frame request has
+its own time and memory budget and its own trace in Sentry.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `id` | — | Frame id; the response of `src` must render a `<turbo-frame>` with the same id |
+| `src` | — | Frame URL; pass the query of the page (`generateUrl(route, request.query.all)`) |
+| `target` | `_top` | Where links inside the frame navigate; `_top` keeps sort, page and filter links on the page URL. `null` navigates inside the frame |
+
+The slot is the placeholder shown while the block loads (a skeleton with the same titles as the block, `aria-busy`).
+Extra attributes (`class`, `data-testid`) go onto the frame. When the request fails or its response has no frame with
+the id (an error page), `lazy-frame_controller` replaces the placeholder with a warning (`label.lazy_frame.failed`,
+domain `shared`).
+
+Rules for the frame action:
+
+- **Same checks as the page.** The frame URL carries the full filter and scope query; the action resolves the filter
+  with the same value resolver, runs the same scope redirect and builds the same criteria as the page, so a frame
+  URL changed by hand gets no data the page would not show.
+- **Links lead to the page.** With `target="_top"` links leave the frame; build them for the page route, not for the
+  current (frame) route: `DataTable` takes `paginationRoute`, a return URL is the page URL.
+- **Tests:** request the frame URL as a functional test (permissions, empty state), and the page without its blocks.
+  `App\Tests\Statistics\Support\LoadsLazyFrames` loads the frames of a page like a browser, so page tests can keep
+  asserting on the whole page.
+
+```twig
+<twig:LazyFrame id="stats-closure-analysis" src="{{ analysisFrameUrl }}" class="d-block mt-3">
+    {{ include('@Statistics/closure_analytics/_overview_analysis_placeholder.html.twig') }}
+</twig:LazyFrame>
+```
+
+## Placeholder
+
+Static grey shapes for content that is **withheld**, not loading: for example a comparison with too few contributing hospitals (#1856, rule in #1857). The page keeps its layout and card titles, and the placeholder never contains a value. It does not glow and is not `aria-busy`; the root is `aria-hidden`, so the page must explain the reason in text (statistics: `@Statistics/_comparison_withheld_notice.html.twig`). Loading skeletons keep `placeholder-glow` and `aria-busy`.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `shape` | `chart` | `kpi`, `chart`, `table`, `list` or `map`; unknown values fall back to `chart` |
+| `chart` | `bar` | For `shape="chart"`: `bar`, `line` or `heatmap` |
+| `rows` | `5` | Rows of a table or list (1–20), bars of a bar chart (3–12), rows of a heatmap |
+| `columns` | `4` | Columns of a table or heatmap (1–12) |
+| `size` | `lg` | `lg` or `sm`, the chart height class (`chart-lg`, `chart-sm`) the page uses for the real chart |
+
+`KpiCard`, `DataTable` and [`ChartCard`](#chartcard) have a `withheld` prop that uses it. Other hand-built content uses it directly and must not render values, payloads or lazy frames behind it. The statistics distribution cards (bars with counts) use the shared partial `@Statistics/_distribution_withheld.html.twig`, a list placeholder:
+
+```twig
+{% if comparisonWithheld|default(false) %}
+    {{ include('@Statistics/_distribution_withheld.html.twig') }}
+{% else %}
+    … bars …
+{% endif %}
+```
+
+## ChartCard
+
+A `Card` with one chart (#1876). Normally it renders its content like a `Card`. With `withheld` the title (or `header` block) stays; the chart, the `actions` and `footer` blocks and all root attributes except `id`, `class` and `data-testid` (so `data-controller` and `*-value` payloads) are dropped, and a chart `Placeholder` takes the chart's place.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `title` | `null` | Card title; use the `header` block for a linked title |
+| `withheld` | `false` | Replace the chart with a placeholder |
+| `chart` | `bar` | Placeholder shape: `bar`, `line` or `heatmap` |
+| `size` | `lg` | Placeholder height: `lg` or `sm`, matching the chart size class in the content |
+| `rows` / `columns` | `6` / `12` | Bars or heatmap rows, heatmap columns |
+| `headerClass` / `bodyClass` | `py-2` / `null` | Passed to `Card` |
+| `download` | `false` | Download action in the header: the chart as a PNG (#2356); never on a withheld card |
+| `downloadTitle` | `title` | Title in the image; set it when the card uses the `header` block |
+| `downloadContext` | page context | Context line in the image; defaults to the scope and period of the page's analysis context |
+
+Blocks: `header`, `actions`, `content` (default), `footer`. Inside these blocks `this` is the inner `Card`, and the props of `Card` and `ChartCard` (`title`, `size`, `chart`, `rows`, …) shadow outer variables of the same name. Resolve component methods and rename such variables before the tag (`{% set url = this.explorerUrl %}`).
+
+**Download as PNG** (#2356). With `download`, the card gets the `chart-download` controller and an icon button
+(`data-testid="chart-card-download"`) after its own actions, or after a custom `header`. The button exports the chart the
+page's controller drew inside the card, so that controller registers every chart it renders:
+`registerExportableChart(element, chart)` from `assets/lib/chart-export-registry.js`. The button stays hidden until a
+chart is registered in the card, so a chart without data offers no download; a controller that destroys a chart
+without drawing a new one calls `unregisterExportableChart(element)`. The image comes from
+`assets/lib/chart-png-export.js`, which the Analysis Explorer uses too:
+
+- always light, whatever the page theme: the data colours of `chart-colors.js` switch to their light values, ApexCharts
+  draws axis text and grid with its light defaults;
+- the title, and a context line with the page's scope and period (`data-chart-export-context` of
+  `Statistics:AnalysisContext`, or `downloadContext`) and the export date ("Created on 9 Dec 2026", in the page's
+  language);
+- twice the size on screen; file name from title and context plus the date, German umlauts as `ae`, `oe`, `ue`, `ss`.
+
+The image holds only what the chart on the page holds: it is built from the rendered chart's options and series.
+Maps are not exported.
+
+Comparison pages (Benchmarking, Insights compare) pass `downloadContext` with both sides
+(`stats.benchmark.export_context`, "A vs. B"). Markup that is not a `ChartCard` uses the macros in
+`@Shared/_macros/chart_download.html.twig`, which `ChartCard` uses for its button too: `attributes(title, context)` on
+the element around the chart, `button()` inside it. That covers plain `card` markup with its own header (closure
+analytics, closed departments) and cards with several charts, where each chart gets its own download (the bed box plots
+of the hospital population, the closure profile courses). Inside a Twig component's content, such as `<twig:Card>`,
+import the macros within the content: the block does not see the template's imports.
+
+A page-level chart controller with one payload for several cards (for example `indication-dashboard-charts`) stays on its wrapper; the wrapper must leave out `data-controller` and the payload when the comparison is withheld, as `@Statistics/dashboard/_overview_content.html.twig` does:
+
+```twig
+<twig:ChartCard chart="line" :withheld="comparisonWithheld" data-testid="stats-overview-time-series">
+    <twig:block name="header">…linked title…</twig:block>
+    <div class="chart-lg" data-indication-dashboard-charts-target="timeSeriesChart"></div>
+</twig:ChartCard>
+```
 
 ## Navigation:Primary, Navigation:Sidebar and Navigation:Footer
 

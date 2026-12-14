@@ -27,10 +27,6 @@ final class AppConfiguration implements ConfigurationInterface
                     ->isRequired()
                     ->cannotBeEmpty()
                 ->end()
-                ->scalarNode('default_locale')
-                    ->isRequired()
-                    ->cannotBeEmpty()
-                ->end()
                 ->arrayNode('blog')
                     ->addDefaultsIfNotSet()
                     ->children()
@@ -76,6 +72,34 @@ final class AppConfiguration implements ConfigurationInterface
                         ->scalarNode('csv_reject_dir')
                             ->defaultValue('var/import_rejects')
                         ->end()
+                        ->arrayNode('raw_data_retention')
+                            ->info('Deletes source files and rejected rows of imports after the retention period (#1574).')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->booleanNode('auto_purge')->info('Lets the daily job delete raw data after the retention period; off until v1.0.')->defaultFalse()->end()
+                                ->scalarNode('retention_period')
+                                    ->info('How long raw data is kept after the upload: a number and D, W, M or Y, for example 12M.')
+                                    ->defaultValue('12M')
+                                    ->validate()
+                                        ->ifTrue(static fn (mixed $value): bool => !\is_string($value) || 1 !== preg_match('/^[1-9]\d*[DWMY]$/', strtoupper(trim($value))))
+                                        ->thenInvalid('Expected a number followed by D, W, M or Y, for example 12M; got %s.')
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('cycle')
+                            ->info('Overdue check of allocation uploads per participating hospital (#770).')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->integerNode('factor')->info('An upload is overdue after this many usual cycles.')->defaultValue(3)->min(1)->end()
+                                ->floatNode('delay_factor')->info('An upload counts as delayed after this many usual cycles; shown in the admin hospital list only.')->defaultValue(1.5)->min(1.0)->end()
+                                ->integerNode('floor_days')->info('Lowest usual cycle in days, so daily uploaders are not flagged after a few quiet days.')->defaultValue(7)->min(1)->end()
+                                ->integerNode('minimum_days')->info('An upload is never overdue before this many days.')->defaultValue(30)->min(1)->end()
+                                ->integerNode('minimum_imports')->info('Hospitals with fewer completed imports in the history window are not judged.')->defaultValue(4)->min(2)->end()
+                                ->integerNode('history_months')->info('Months of import history the usual cycle is derived from.')->defaultValue(12)->min(1)->end()
+                                ->append($this->rhythmDeadlinesNode())
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
                 ->arrayNode('registration')
@@ -109,6 +133,15 @@ final class AppConfiguration implements ConfigurationInterface
                                 ->end()
                             ->end()
                         ->end()
+                        ->arrayNode('account_lock')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->booleanNode('enabled')
+                                    ->info('Lock sign-in for three hours after 20 wrong passwords per hour and account (#1762). Off, reaching the threshold is only logged as security.login.account_lock_threshold_reached.')
+                                    ->defaultFalse()
+                                ->end()
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
                 ->arrayNode('research')
@@ -117,6 +150,20 @@ final class AppConfiguration implements ConfigurationInterface
                         ->integerNode('vote_period_days')
                             ->info('Length of a Board voting round and of the time for a requested revision, in days (#1635, ADR 045).')
                             ->defaultValue(14)
+                            ->min(1)
+                        ->end()
+                        ->booleanNode('expect_read_only')
+                            ->info('Application Health and the export refuse a research connection whose role could change data (#1635). Only the test environment, which shares the application user, turns it off.')
+                            ->defaultTrue()
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('analytics')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('raw_retention_days')
+                            ->info('Days of detailed analytics_request rows to keep before the daily job deletes them; aggregates stay.')
+                            ->defaultValue(30)
                             ->min(1)
                         ->end()
                     ->end()
@@ -217,6 +264,11 @@ final class AppConfiguration implements ConfigurationInterface
                                 ->end()
                                 ->append($this->matchingPass('pass1', 'Pass 1: EMS arrivals only.', 20, 45, 2))
                                 ->append($this->matchingPass('pass2', 'Pass 2: remaining allocations, all arrival routes.', 30, 90, 5))
+                                ->integerNode('carry_over_retention_days')
+                                    ->info('Days the match decisions kept before a reprocess of an allocation import wait for a successful run; older ones are dropped (ADR 050, #2108).')
+                                    ->defaultValue(90)
+                                    ->min(1)
+                                ->end()
                             ->end()
                             ->validate()
                                 ->ifTrue(static fn (array $c): bool => $c['proposal_threshold'] > $c['auto_accept_threshold'])
@@ -437,5 +489,35 @@ final class AppConfiguration implements ConfigurationInterface
     private static function isVersion(mixed $value): bool
     {
         return is_string($value) && 1 === preg_match('/^\d+\.\d+\.\d+$/', $value);
+    }
+
+    /**
+     * Fixed deadlines per chosen submission rhythm (#2101, ADR 051), in days since the last completed allocation
+     * import; they replace the derived cycle for hospitals that chose a rhythm.
+     */
+    private function rhythmDeadlinesNode(): ArrayNodeDefinition
+    {
+        $node = new TreeBuilder('rhythms')->getRootNode();
+        $node
+            ->info('Deadlines in days since the last completed allocation import for hospitals with a chosen submission rhythm (ADR 051).')
+            ->addDefaultsIfNotSet();
+        $children = $node->children();
+        foreach (['monthly' => [30, 45, 90], 'quarterly' => [91, 120, 182], 'yearly' => [365, 425, 545]] as $rhythm => [$expected, $delayed, $overdue]) {
+            $children
+                ->arrayNode($rhythm)
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('expected_days')->info('Expected cycle, shown in the admin tooltip.')->defaultValue($expected)->min(1)->end()
+                        ->integerNode('delayed_after_days')->info('Delayed after this many days.')->defaultValue($delayed)->min(1)->end()
+                        ->integerNode('overdue_after_days')->info('Late (overdue) after this many days.')->defaultValue($overdue)->min(1)->end()
+                    ->end()
+                    ->validate()
+                        ->ifTrue(static fn (array $deadlines): bool => $deadlines['delayed_after_days'] > $deadlines['overdue_after_days'])
+                        ->thenInvalid('delayed_after_days must not be larger than overdue_after_days.')
+                    ->end()
+                ->end();
+        }
+
+        return $node;
     }
 }

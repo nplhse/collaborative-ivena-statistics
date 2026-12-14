@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace App\Tests\Encounter\Functional\Controller;
 
-use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Encounter\Contract\Assignment\AssignmentRequest;
+use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
+use App\Encounter\Contract\Import\SchemaWriteContext;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
+use App\Encounter\Domain\Enum\Sex;
+use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
-use App\Tests\Support\Encounter\AttachedRecordFixtures;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
-use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Encounter\MatchingDataFixtures;
-use App\Tests\Support\Encounter\Poc\InpatientStayPoc;
 use App\User\Domain\Entity\User;
+use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
+use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -28,16 +32,31 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Manual decisions on the conflict page (#1307) with the data of the #1274 proof: visits A (linked to X),
- * B (linked to Y) and C, where B and C share one case; stay row 3 has the case of B and C (conflict), row 4
- * no visit. Reviewer R (upload, review), case viewer V, beta user N without grant.
+ * The decision forms on the detail page of a conflict (#1307, #1402): access, CSRF, redirect, flash and the persisted
+ * decision.
+ * Visits B and C share one case; the stay of the test bundle with that case is an ambiguous conflict. Reviewer R
+ * (upload, review), case viewer V, beta user N without grant; all three have access to the hospital.
+ *
+ * Moved/covered:
+ * - a decision re-checks the conflict, for assign and defer, and stores the fresh state →
+ *   AssignmentDeciderTest::testANewCandidateAfterTheFormWasLoadedPreventsTheDecision; when an import's retry
+ *   already stored the new candidate (the old setup uploaded visit F) →
+ *   AssignmentDeciderTest::testAFormOlderThanTheStoredConflictDecidesNothing;
+ * - the stay assigned to B in the case file of the allocation linked to B →
+ *   SchemaContributionsControllerTest::testCaseFileShowsTheRecordSectionOfTheLinkedEncounter (attached stay in
+ *   the case file) and AssignmentDeciderTest::testAssignAttachesTheRecordAndKeepsTheDecision (the stay is B's);
+ * - reprocessing a stay import removes its decisions and the conflict returns open →
+ *   EncounterReprocessTest::testAReprocessOfAStayImportRemovesItsDecisionsAndOpensTheConflictAgain;
+ * - deleting a stay import removes its decisions and pending records →
+ *   EncounterImportDataRemoverTest::testDeletingAStayImportRemovesItsPendingRecordsAndTheDecisionsOnThem;
+ * - an ED import reopens a deferred conflict and attaches a late candidate →
+ *   RetryAssignmentsAfterImportListenerTest::testAnEdImportReopensADeferredConflictWithANewCandidate and
+ *   ::testAnEdImportAttachesARecordWhoseOnlyCandidateArrivesLate.
  */
 #[ResetDatabase]
 final class AssignmentConflictDecisionControllerTest extends WebTestCase
 {
-    use AttachedRecordFixtures;
     use EncounterDataFixtures;
-    use EncounterImportRunner;
     use EncounterTestFixtures;
     use Factories;
     use MatchingDataFixtures;
@@ -46,18 +65,17 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
 
     private Hospital $hospital;
 
+    private Import $visitImport;
+
     private User $reviewer;
 
-    private User $viewer;
+    /** @var array<string, User> */
+    private array $users = [];
 
-    private User $withoutGrant;
+    /** @var array<string, int> encounter id by label */
+    private array $encounters = [];
 
-    private Allocation $allocationY;
-
-    /** @var array<string, int> */
-    private array $visits;
-
-    private int $stayImportId;
+    private int $stayId;
 
     #[\Override]
     protected function setUp(): void
@@ -65,185 +83,289 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         $this->client = self::createClient();
         $this->hospital = $this->hospital($this->user());
         $this->reviewer = $this->user();
-        $this->viewer = $this->user();
-        $this->withoutGrant = $this->user();
+        $this->users = ['viewer' => $this->user(), 'without grant' => $this->user()];
         $this->encounterGrant($this->hospital, $this->reviewer, [EncounterGrantAction::Upload, EncounterGrantAction::Review]);
-        $this->encounterGrant($this->hospital, $this->viewer, [EncounterGrantAction::ViewCases]);
-        // The case file in Explore needs access to the hospital (#1566); the encounter grants decide the rest.
-        foreach ([$this->reviewer, $this->viewer, $this->withoutGrant] as $user) {
+        $this->encounterGrant($this->hospital, $this->users['viewer'], [EncounterGrantAction::ViewCases]);
+        foreach ([$this->reviewer, ...array_values($this->users)] as $user) {
             $this->hospitalGrant($this->hospital, $user);
         }
-        $allocations = $this->encounterImport($this->hospital, 'allocations', ImportType::ALLOCATION);
-        $allocationX = $this->allocationAt($this->hospital, $allocations, '08:30');
-        $this->allocationY = $this->allocationAt($this->hospital, $allocations, '09:30');
-
-        $edImportId = $this->uploadEncounterFile($this->hospital, $this->reviewer, InpatientStayPoc::edVisits(), 'ed visits');
-        $this->visits = $this->visitIdsOfImport($edImportId, 'A', 'B', 'C');
-        $this->linkVisit((int) $allocationX->getId(), $this->visits['A']);
-        $this->linkVisit((int) $this->allocationY->getId(), $this->visits['B']);
-        $this->stayImportId = $this->uploadEncounterFile($this->hospital, $this->reviewer, InpatientStayPoc::stays(), 'stays', schema: InpatientStayDimension::SCHEMA);
+        $this->visitImport = $this->encounterImport($this->hospital, 'ed visits');
+        $this->encounters['B'] = $this->encounter('B', 'BC');
+        $this->encounters['C'] = $this->encounter('C', 'BC');
+        $this->stayId = $this->pendingStay('BC');
     }
 
-    #[\Override]
-    protected function tearDown(): void
+    public function testAssigningAttachesTheRecordAndRedirectsWithASuccessMessage(): void
     {
-        $this->removeEncounterFiles();
+        $form = $this->assignForm($this->conflictPage(), 'B');
 
-        parent::tearDown();
-    }
+        $this->client->submit($form);
 
-    public function testAssigningToBShowsTheStayInTheCaseFileOfY(): void
-    {
-        $crawler = $this->conflictPage();
-        $this->client->submit($this->assignForm($crawler, $this->visits['B']));
-
+        // The only open conflict is decided: back to the list.
         $crawler = $this->followToConflictPage();
         self::assertSelectorTextContains('.alert-success', 'The record was assigned.');
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-conflict"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="encounter-assignment-conflict"]'));
         self::assertSame(1, $this->decisionCount());
-
-        $crawler = $this->client->request(Request::METHOD_GET, '/explore/allocation/'.$this->allocationY->getPublicId());
-        self::assertResponseIsSuccessful();
-        $stay = $crawler->filter('[data-testid="encounter-hospital-course"] [data-record-section="inpatient_stay"] [data-testid="inpatient-stay"]');
-        self::assertCount(1, $stay);
-        self::assertSame('J18.9', trim($stay->filter('[data-testid="inpatient-stay-diagnosis"]')->text()));
+        self::assertSame($this->encounters['B'], $this->stayEncounter());
     }
 
     public function testLeavingUnassignedMovesTheRecordToTheDeferredSection(): void
     {
-        $crawler = $this->conflictPage();
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-deferred"]'));
-        $this->client->submit($crawler->filter('[data-test="encounter-assignment-defer-form"]')->form());
+        $crawler = $this->listPage();
+        // Two tabs (#1402): open conflicts and the records left unassigned for now.
+        self::assertSame(['Open (1)', 'Left unassigned for now (0)'], $crawler->filter('ul.nav-tabs .nav-link')->each(static fn (Crawler $tab): string => trim($tab->text())));
+
+        $this->client->submit($this->deferForm($this->conflictPage()));
 
         $crawler = $this->followToConflictPage();
         self::assertSelectorTextContains('.alert-success', 'The record was left unassigned for now.');
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-conflict"]'));
-        $deferred = $crawler->filter('[data-test="encounter-assignment-deferred-record"]');
+        self::assertCount(0, $crawler->filter('[data-testid="encounter-assignment-conflict"]'));
+        self::assertSelectorTextContains('[data-test="encounter-assignment-conflicts"] .empty-title', 'There are no open assignment conflicts.');
+        $crawler = $this->client->click($crawler->filter('ul.nav-tabs .nav-link')->eq(1)->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('ul.nav-tabs .nav-link.active', 'Left unassigned for now (1)');
+        $deferred = $crawler->filter('[data-testid="encounter-assignment-deferred-record"]');
         self::assertCount(1, $deferred);
         self::assertStringContainsString((string) $this->reviewer->getUsername(), $deferred->filter('[data-test="encounter-assignment-deferred-decision"]')->text());
-        self::assertStringContainsString('Left unassigned for now (1)', $crawler->filter('[data-test="encounter-assignment-deferred-toggle"]')->text());
-        self::assertNull($this->stayEncounterOfRow3());
+        self::assertNull($this->stayEncounter());
     }
 
-    public function testANewCandidateAfterLoadingThePageDecidesNothing(): void
+    /**
+     * Progress of the list (#1402): open conflicts plus the records decided in the decision log. Two open
+     * conflicts: 0 of 2; one assigned: 1 of 2 (50 %); the other left unassigned for now: 2 of 2 (100 %).
+     */
+    public function testTheListShowsHowManyConflictsAreDecided(): void
     {
-        $crawler = $this->conflictPage();
-        $assign = $this->assignForm($crawler, $this->visits['B']);
-        $defer = $crawler->filter('[data-test="encounter-assignment-defer-form"]')->form();
+        $this->pendingStay('BC', 'stay|4');
+        $this->assertProgress($this->listPage(), 0, 2, '0%');
 
-        $this->uploadEncounterFile($this->hospital, $this->reviewer, EdVisitFileBuilder::create()->visit('F', '2026-10-12T20:10', 'BC')->build(), 'more visits');
+        $this->client->submit($this->assignForm($this->conflictPage(), 'B'));
+        $this->assertProgress($this->listPage(), 1, 2, '50%');
 
-        foreach ([$assign, $defer] as $form) {
-            $this->client->submit($form);
-            $crawler = $this->followToConflictPage();
-            self::assertSelectorTextContains('.alert-warning', 'The assignment has changed since the page was loaded.');
-            $conflict = $crawler->filter('[data-test="encounter-assignment-conflict"]');
-            self::assertCount(1, $conflict);
-            self::assertCount(3, $conflict->filter('[data-test="encounter-assignment-candidate"]'), 'The page shows the fresh conflict with B, C and F.');
-        }
-
-        self::assertSame(0, $this->decisionCount());
-        self::assertNull($this->stayEncounterOfRow3());
+        $this->client->submit($this->deferForm($this->conflictPage()));
+        $this->assertProgress($this->listPage(), 2, 2, '100%');
     }
 
-    public function testOnlyReviewersOfTheHospitalCanDecide(): void
+    /**
+     * The detail page (#1402): the stay compared with the chosen case B, the stay's own fields from the test bundle
+     * (extension point `encounter.pending_record_details`), the candidates on the right, the decisions in the bar.
+     */
+    public function testTheDetailPageComparesTheRecordWithTheChosenCase(): void
     {
+        $allocation = $this->allocationAt($this->hospital, $this->encounterImport($this->hospital, 'IVENA', ImportType::ALLOCATION), '08:05');
+        $this->connection()->executeStatement('UPDATE encounter SET allocation_id = ? WHERE id = ?', [$allocation->getId(), $this->encounters['C']]);
+
         $crawler = $this->conflictPage();
-        $form = $this->assignForm($crawler, $this->visits['B']);
 
-        foreach ([$this->viewer, $this->withoutGrant] as $user) {
-            $this->client->loginUser($user);
-            $this->client->request(Request::METHOD_POST, $form->getUri(), $form->getValues());
-            self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
-        }
+        self::assertSelectorTextContains('h2.page-title', 'Assign Record '.$this->stayId);
+        self::assertSelectorTextContains('[data-test="encounter-assignment-kind"]', 'Several encounters with the same case number');
+        // One panel per candidate, B (the first) shown.
+        $panels = $crawler->filter('[data-test="encounter-assignment-panel"]');
+        self::assertSame([(string) $this->encounters['B'], (string) $this->encounters['C']], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-encounter')));
+        self::assertStringNotContainsString('d-none', (string) $panels->eq(0)->attr('class'));
+        self::assertStringContainsString('d-none', (string) $panels->eq(1)->attr('class'));
+        // Stay admitted 17:20, B assessed 08:15: 9 hours apart; same case key; the stay has no allocation, age or sex.
+        $verdicts = [];
+        $panels->eq(0)->filter('[data-test^="conflict-row-"]')->each(static function (Crawler $row) use (&$verdicts): void {
+            $verdicts[substr((string) $row->attr('data-test'), \strlen('conflict-row-'))] = (string) $row->attr('data-verdict');
+        });
+        self::assertSame(['time' => 'info', 'case_key' => 'same', 'allocation' => 'missing', 'age' => 'missing', 'sex' => 'missing'], $verdicts);
+        self::assertSame('9 hours apart', trim($panels->eq(0)->filter('[data-test="conflict-distance"]')->text()));
+        self::assertStringContainsString('54', $panels->eq(0)->filter('[data-test="conflict-row-age"]')->text());
+        // C is linked to an allocation, with a link to its case file.
+        self::assertSame('/explore/allocation/'.$allocation->getPublicIdString(), $panels->eq(1)->filter('[data-test="conflict-row-allocation"] a')->attr('href'));
+        self::assertCount(1, $crawler->filter('[data-test="encounter-assignment-candidate"][data-encounter="'.$this->encounters['C'].'"] [data-test="encounter-assignment-linked"]'));
+        // The stay's own fields, below the comparison.
+        self::assertStringContainsString('J18.9', $crawler->filter('[data-test="encounter-assignment-record"]')->text());
+        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-no-details"]'));
+        // B is chosen; leave unassigned in grey, assign in green on the right; skip goes back to the list, as no other
+        // conflict is open.
+        self::assertNotNull($crawler->filter('[data-test="encounter-assignment-candidate"] input[value="'.$this->encounters['B'].'"]')->attr('checked'));
+        self::assertSame(
+            ['btn-outline-secondary', 'btn-success'],
+            $crawler->filter('[data-test="encounter-assignment-actions"] button.btn')->each(static fn (Crawler $button): string => (string) preg_replace('/^btn (\S+).*$/', '$1', (string) $button->attr('class'))),
+        );
+        self::assertSame('/tools/encounter-assignments/'.$this->hospital->getId(), $crawler->filter('[data-test="encounter-assignment-skip"]')->attr('href'));
+    }
 
-        $other = $this->hospital($this->user());
+    public function testAfterADecisionTheNextOpenConflictOpens(): void
+    {
+        $second = $this->pendingStay('BC', 'stay|4', '2026-10-13 09:05:00');
+        $secondPending = (int) $this->connection()->fetchOne('SELECT id FROM encounter_pending_assignment WHERE record_id = ?', [(string) $second]);
         $this->client->loginUser($this->reviewer);
-        $this->client->request(Request::METHOD_POST, str_replace('/encounter-assignments/'.$this->hospital->getId().'/', '/encounter-assignments/'.$other->getId().'/', $form->getUri()), $form->getValues());
-        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN, 'R has no review grant for the other hospital.');
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId().'/conflicts/'.$this->pendingId());
+        self::assertResponseIsSuccessful();
+        $nextUrl = '/tools/encounter-assignments/'.$this->hospital->getId().'/conflicts/'.$secondPending;
+        self::assertSame($nextUrl, $crawler->filter('[data-test="encounter-assignment-skip"]')->attr('href'), 'Skip opens the other conflict without deciding.');
 
-        $values = $form->getValues();
-        $values['_token'] = 'invalid';
-        $this->client->request(Request::METHOD_POST, $form->getUri(), $values);
+        $this->client->submit($this->assignForm($crawler, 'B'));
+
+        self::assertResponseRedirects($nextUrl);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-success', 'The record was assigned.');
+        self::assertSame($this->encounters['B'], $this->stayEncounter());
+    }
+
+    public function testAConflictThatIsNoLongerOpenLeadsBackToTheList(): void
+    {
+        $this->client->submit($this->deferForm($this->conflictPage()));
+        $this->client->followRedirect();
+
+        $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId().'/conflicts/'.$this->pendingId());
+
         $this->followToConflictPage();
+        self::assertSelectorTextContains('.alert-warning', 'no longer open');
+    }
+
+    public function testOnlyReviewersOfTheHospitalSeeTheDetailPage(): void
+    {
+        $this->client->loginUser($this->users['viewer']);
+        $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId().'/conflicts/'.$this->pendingId());
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    /**
+     * @return iterable<string, array{'assign'|'defer'}>
+     */
+    public static function decisionForms(): iterable
+    {
+        yield 'assign' => ['assign'];
+        yield 'defer' => ['defer'];
+    }
+
+    /**
+     * @param 'assign'|'defer' $decision
+     */
+    #[DataProvider('decisionForms')]
+    public function testANewCandidateAfterLoadingThePageDecidesNothing(string $decision): void
+    {
+        $crawler = $this->conflictPage();
+        $form = 'assign' === $decision ? $this->assignForm($crawler, 'B') : $this->deferForm($crawler);
+        $this->encounter('F', 'BC');
+
+        $this->client->submit($form);
+
+        // The conflict is still open: its detail page shows the fresh state.
+        $crawler = $this->followToDetailPage();
+        self::assertSelectorTextContains('.alert-warning', 'The assignment has changed since the page was loaded.');
+        self::assertCount(3, $crawler->filter('[data-test="encounter-assignment-candidates"] [data-test="encounter-assignment-candidate"]'), 'The page shows the fresh conflict with B, C and F.');
+        self::assertSame(0, $this->decisionCount());
+        self::assertNull($this->stayEncounter());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function usersWithoutReviewGrant(): iterable
+    {
+        yield 'case viewer' => ['viewer'];
+        yield 'beta user without grant' => ['without grant'];
+    }
+
+    #[DataProvider('usersWithoutReviewGrant')]
+    public function testOnlyReviewersOfTheHospitalCanDecide(string $user): void
+    {
+        $form = $this->assignForm($this->conflictPage(), 'B');
+        $this->client->loginUser($this->users[$user]);
+
+        $this->client->request(Request::METHOD_POST, $form->getUri(), $form->getValues());
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        self::assertSame(0, $this->decisionCount());
+        self::assertNull($this->stayEncounter());
+    }
+
+    public function testAReviewerCannotDecideThroughTheUrlOfAnotherHospital(): void
+    {
+        $form = $this->assignForm($this->conflictPage(), 'B');
+        $other = $this->hospital($this->user());
+
+        $this->client->request(Request::METHOD_POST, str_replace('/encounter-assignments/'.$this->hospital->getId().'/', '/encounter-assignments/'.$other->getId().'/', $form->getUri()), $form->getValues());
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN, 'R has no review grant for the other hospital.');
+        self::assertSame(0, $this->decisionCount());
+    }
+
+    public function testAnInvalidTokenDecidesNothing(): void
+    {
+        $form = $this->assignForm($this->conflictPage(), 'B');
+
+        $this->client->request(Request::METHOD_POST, $form->getUri(), ['_token' => 'invalid'] + $form->getValues());
+
+        $this->followToDetailPage();
         self::assertSelectorTextContains('.alert-danger', 'The form has expired.');
-
         self::assertSame(0, $this->decisionCount());
-        self::assertNull($this->stayEncounterOfRow3());
+        self::assertNull($this->stayEncounter());
     }
 
-    public function testReprocessingRemovesDecisionsAndTheConflictReturns(): void
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function malformedConflictStates(): iterable
     {
-        $crawler = $this->conflictPage();
-        $this->client->submit($crawler->filter('[data-test="encounter-assignment-defer-form"]')->form());
-        self::assertSame(1, $this->decisionCount());
-
-        // Through the real reprocess path: the import row is kept, so the decisions go explicitly.
-        $crawler = $this->client->request(Request::METHOD_GET, '/import/'.$this->stayImportId);
-        $this->client->request(Request::METHOD_POST, '/import/'.$this->stayImportId.'/reprocess', ['_token' => $crawler->filter('#import-reprocess-modal input[name="_token"]')->attr('value')]);
-        self::assertResponseRedirects('/import/'.$this->stayImportId.'/processing');
-
-        self::assertSame(0, $this->decisionCount());
-        self::assertSame(['open'], $this->connection()->fetchFirstColumn("SELECT status FROM encounter_pending_assignment WHERE import_id = ? AND kind = 'ambiguous'", [$this->stayImportId]));
-        $crawler = $this->conflictPage();
-        self::assertCount(1, $crawler->filter('[data-test="encounter-assignment-conflict"]'));
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-deferred"]'));
+        yield 'unknown kind' => [['kind' => 'unknown']];
+        yield 'candidate id not a number' => [['candidates' => '4,x']];
     }
 
-    public function testDeletingTheImportRemovesItsDecisions(): void
+    /**
+     * A form whose conflict state cannot be read (#1941); which values `AssignmentState::fromForm()` rejects is in
+     * `AssignmentStateTest`.
+     *
+     * @param array<string, string> $malformed
+     */
+    #[DataProvider('malformedConflictStates')]
+    public function testAMalformedConflictStateDecidesNothing(array $malformed): void
     {
-        $crawler = $this->conflictPage();
-        $this->client->submit($crawler->filter('[data-test="encounter-assignment-defer-form"]')->form());
-        self::assertSame(1, $this->decisionCount());
+        $form = $this->assignForm($this->conflictPage(), 'B');
 
-        $crawler = $this->client->request(Request::METHOD_GET, '/import/'.$this->stayImportId);
-        $this->client->request(Request::METHOD_POST, '/import/'.$this->stayImportId.'/delete', ['_token' => $crawler->filter('#import-delete-modal input[name="_token"]')->attr('value')]);
-        self::assertResponseRedirects('/import');
+        $this->client->request(Request::METHOD_POST, $form->getUri(), $malformed + $form->getValues());
 
+        $this->followToDetailPage();
+        self::assertSelectorTextContains('.alert-danger', 'The assignment has changed since the page was loaded.');
         self::assertSame(0, $this->decisionCount());
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_pending_assignment WHERE import_id = ?', [$this->stayImportId]));
+        self::assertNull($this->stayEncounter());
     }
 
     public function testACandidateThatDisappearsAfterLoadingThePageIsAssignedByTheTargetedRetry(): void
     {
-        $crawler = $this->conflictPage();
-        $assign = $this->assignForm($crawler, $this->visits['C']);
-        $this->connection()->executeStatement('UPDATE encounter SET case_key = ? WHERE id = ?', [EncounterFileBuilder::caseKey('other'), $this->visits['C']]);
+        $form = $this->assignForm($this->conflictPage(), 'C');
+        $this->connection()->executeStatement('UPDATE encounter SET case_key = ? WHERE id = ?', [EncounterFileBuilder::caseKey('other'), $this->encounters['C']]);
 
-        $this->client->submit($assign);
+        $this->client->submit($form);
 
+        // No longer open after the targeted retry: straight back to the list.
         $crawler = $this->followToConflictPage();
         self::assertSelectorTextContains('.alert-warning', 'The assignment has changed since the page was loaded.');
         self::assertSame(0, $this->decisionCount(), 'The old form decides nothing.');
-        self::assertSame($this->visits['B'], $this->stayEncounterOfRow3(), 'The targeted retry attached the stay to B, its only candidate now.');
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-conflict"]'), 'The conflict cannot stay open.');
+        self::assertSame($this->encounters['B'], $this->stayEncounter(), 'The targeted retry attached the stay to B, its only candidate now.');
+        self::assertCount(0, $crawler->filter('[data-testid="encounter-assignment-conflict"]'), 'The conflict cannot stay open.');
     }
 
-    public function testAnEdVisitImportReopensADeferredConflictAndAssignsALateCandidate(): void
+    private function assertProgress(Crawler $crawler, int $decided, int $conflicts, string $share): void
     {
-        $crawler = $this->conflictPage();
-        $this->client->submit($crawler->filter('[data-test="encounter-assignment-defer-form"]')->form());
-
-        // Visit F with the case of B and C, and visit D with the case of row 4, arrive in a later ED import.
-        $this->uploadEncounterFile($this->hospital, $this->reviewer, EdVisitFileBuilder::create()
-            ->visit('F', '2026-10-12T20:10', 'BC')
-            ->visit('D', '2026-10-13T07:40', 'none')
-            ->build(), 'more visits');
-
-        $crawler = $this->conflictPage();
-        $conflict = $crawler->filter('[data-test="encounter-assignment-conflict"]');
-        self::assertCount(1, $conflict, 'Visit F reopens the deferred conflict.');
-        self::assertCount(3, $conflict->filter('[data-test="encounter-assignment-candidate"]'));
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-deferred"]'));
-
-        $d = $this->visitIdsOfImport((int) $this->connection()->fetchOne("SELECT id FROM import WHERE name = 'more visits'"), 'D')['D'];
-        self::assertSame($d, (int) $this->connection()->fetchOne('SELECT encounter_id FROM test_inpatient_stay WHERE import_id = ? AND discharge_diagnosis = ?', [$this->stayImportId, 'S72.0']), 'The stay of row 4 is attached to D without a new upload.');
+        $progress = $crawler->filter('[data-test="encounter-assignment-progress"]');
+        self::assertSame([(string) $decided, (string) $conflicts], [$progress->attr('data-done'), $progress->attr('data-total')]);
+        self::assertStringContainsString(\sprintf('%d of %d conflicts decided', $decided, $conflicts), $progress->text());
+        self::assertSame($share, trim($progress->filter('[data-test="encounter-assignment-progress-share"]')->text()));
+        // What counts as decided shows on mouseover only, not as text on the card.
+        self::assertStringStartsWith('Decided: assigned to a case', (string) $progress->filter('[data-test="encounter-assignment-progress-help"]')->attr('title'));
+        self::assertStringNotContainsString('Decided:', $progress->text());
     }
 
-    private function conflictPage(): Crawler
+    private function listPage(): Crawler
     {
         $this->client->loginUser($this->reviewer);
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId());
+        self::assertResponseIsSuccessful();
+
+        return $crawler;
+    }
+
+    /** The detail page of the stay's conflict, opened from its row in the list (#1402). */
+    private function conflictPage(): Crawler
+    {
+        $crawler = $this->client->click($this->listPage()->filter('[data-testid="encounter-assignment-conflict"] [data-test="encounter-assignment-open"]')->link());
         self::assertResponseIsSuccessful();
 
         return $crawler;
@@ -256,17 +378,73 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         return $this->client->followRedirect();
     }
 
-    private function assignForm(Crawler $crawler, int $encounterId): Form
+    private function followToDetailPage(): Crawler
     {
-        $candidate = $crawler->filter('[data-test="encounter-assignment-candidate"][data-encounter="'.$encounterId.'"]');
-        self::assertCount(1, $candidate);
+        self::assertResponseRedirects('/tools/encounter-assignments/'.$this->hospital->getId().'/conflicts/'.$this->pendingId());
 
-        return $candidate->filter('[data-test="encounter-assignment-assign-form"]')->form();
+        return $this->client->followRedirect();
     }
 
-    private function stayEncounterOfRow3(): ?int
+    /** "Assign to this case" with the candidate chosen on the right. */
+    private function assignForm(Crawler $crawler, string $label): Form
     {
-        $id = $this->connection()->fetchOne('SELECT encounter_id FROM test_inpatient_stay WHERE import_id = ? AND discharge_diagnosis = ?', [$this->stayImportId, 'J18.9']);
+        self::assertCount(1, $crawler->filter('[data-test="encounter-assignment-candidate"][data-encounter="'.$this->encounters[$label].'"]'));
+        $form = $crawler->filter('[data-test="encounter-assignment-assign"]')->form();
+        $form->setValues(['encounter' => (string) $this->encounters[$label]]);
+
+        return $form;
+    }
+
+    private function deferForm(Crawler $crawler): Form
+    {
+        return $crawler->filter('[data-test="encounter-assignment-defer"]')->form();
+    }
+
+    private function pendingId(): int
+    {
+        return (int) $this->connection()->fetchOne('SELECT id FROM encounter_pending_assignment WHERE record_id = ?', [(string) $this->stayId]);
+    }
+
+    /** An ED visit with its encounter, as the ED import writes it. */
+    private function encounter(string $label, string $case): int
+    {
+        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
+            hospital: $this->hospital,
+            import: $this->visitImport,
+            keyGeneration: 1,
+            visitFingerprint: hash('sha256', 'visit|'.$label),
+            caseKey: EncounterFileBuilder::caseKey($case),
+            age: 54,
+            sex: Sex::Female,
+            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
+        ));
+        self::assertIsInt($id);
+
+        return $id;
+    }
+
+    /** A stay of the test bundle without encounter and its pending record, as the bundle's handler writes them. */
+    private function pendingStay(string $case, string $fingerprint = 'stay|3', string $admittedAt = '2026-10-12 17:20:00'): int
+    {
+        $hospitalId = (int) $this->hospital->getId();
+        $stayImport = $this->encounterImport($this->hospital, 'inpatient stays');
+        $stayId = (int) $this->connection()->fetchOne(
+            'INSERT INTO test_inpatient_stay (hospital_id, key_generation, import_id, encounter_id, stay_fingerprint, case_key, admitted_at, discharge_diagnosis, discharged_at)
+             VALUES (?, 1, ?, NULL, ?, ?, ?, ?, NULL) RETURNING id',
+            [$hospitalId, $stayImport->getId(), hash('sha256', $fingerprint), EncounterFileBuilder::caseKey($case), $admittedAt, 'J18.9'],
+        );
+        $request = new AssignmentRequest($hospitalId, 1, null, EncounterFileBuilder::caseKey($case), new \DateTimeImmutable($admittedAt));
+        $assignments = self::getContainer()->get(EncounterAssignmentsInterface::class);
+        self::assertInstanceOf(EncounterAssignmentsInterface::class, $assignments);
+        $assignments->recordPending(new SchemaWriteContext($hospitalId, (int) $stayImport->getId(), 1), InpatientStayDimension::SCHEMA, (string) $stayId, $request, $assignments->find($request));
+        $this->encounterEntityManager()->flush();
+
+        return $stayId;
+    }
+
+    private function stayEncounter(): ?int
+    {
+        $id = $this->connection()->fetchOne('SELECT encounter_id FROM test_inpatient_stay WHERE id = ?', [$this->stayId]);
 
         return null === $id ? null : (int) $id;
     }
@@ -274,5 +452,10 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
     private function decisionCount(): int
     {
         return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_assignment_decision');
+    }
+
+    private function connection(): Connection
+    {
+        return $this->encounterEntityManager()->getConnection();
     }
 }

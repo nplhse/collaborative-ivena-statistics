@@ -13,7 +13,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:geo:geocode-hospitals',
-    description: 'Geocode hospital street addresses to coordinates (hospital, dispatch area, or state; default: dry-run preview).',
+    description: 'Geocode hospital street addresses to coordinates (hospital, dispatch area, or state; preview unless --apply).',
 )]
 final readonly class GeocodeHospitalCoordinatesCommand
 {
@@ -27,9 +27,6 @@ final readonly class GeocodeHospitalCoordinatesCommand
         #[MapInput] HospitalGeoCommandInput $input,
     ): int {
         $apply = $input->apply;
-        if ($apply && $input->dryRun) {
-            $io->warning('Both --apply and --dry-run were passed; --apply takes precedence.');
-        }
 
         $scopeError = $input->scopeError();
         if (null !== $scopeError) {
@@ -40,10 +37,10 @@ final readonly class GeocodeHospitalCoordinatesCommand
 
         $io->title('Geocode hospital coordinates');
         if ($input->ignoresParticipatingOnly()) {
-            $io->warning('--participating-only is ignored when --hospital-id is set.');
+            $io->warning('--participating-only is ignored when --hospital is set.');
         }
 
-        $report = $this->geocodeService->run($input->toScope(), $apply, $input->force, $input->delayMs);
+        $report = $this->geocodeService->run($input->toScope(), $apply, $input->overwrite, $input->delayMs);
         if (!$report->success) {
             $io->error($report->error ?? 'Hospital geocoding failed.');
 
@@ -55,9 +52,9 @@ final readonly class GeocodeHospitalCoordinatesCommand
         }
 
         if ($report->dryRun) {
-            $io->note('Dry run: no OpenRouteService calls and no coordinates will be written. Existing coordinates are skipped unless --force is passed. Re-run with --apply to geocode.');
+            $io->note('Dry run: no OpenRouteService calls and no coordinates will be written. Existing coordinates are skipped unless --overwrite is passed. Re-run with --apply to geocode.');
         } else {
-            $io->warning('Apply mode: missing coordinates will be written from OpenRouteService. Use --force to overwrite existing values (including city/postal-code centroids).');
+            $io->warning('Apply mode: missing coordinates will be written from OpenRouteService. Use --overwrite to replace existing values (including city/postal-code centroids).');
         }
 
         $io->section('Hospitals');
@@ -89,7 +86,7 @@ final readonly class GeocodeHospitalCoordinatesCommand
         }
 
         if ($report->dryRun) {
-            $io->success('Dry run finished. Re-run with --apply to geocode missing coordinates, or --apply --force to overwrite existing ones.');
+            $io->success('Dry run finished. Re-run with --apply to geocode missing coordinates, or --apply --overwrite to replace existing ones.');
         } elseif ($report->failed > 0 || $report->unusableMatch > 0) {
             $io->warning(sprintf(
                 'Wrote %d coordinate pair(s); %d unusable match(es); %d request(s) failed.',

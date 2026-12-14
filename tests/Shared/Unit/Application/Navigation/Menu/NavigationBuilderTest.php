@@ -17,6 +17,7 @@ use App\Shared\Application\Navigation\Menu\NavigationProviderInterface;
 use App\Shared\Application\Navigation\Menu\NavigationSection;
 use App\Shared\Application\Navigation\Menu\NavItem;
 use App\Tests\Shared\Support\AssertsUniqueNavigationRoutes;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authorization\AccessDecision;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -143,12 +144,23 @@ final class NavigationBuilderTest extends TestCase
         self::assertSame(['overview', 'top-lists'], $builder->build(Menu::Statistics, 'app_stats_top_lists_show')->activePath);
     }
 
-    public function testRoutesAreNotMatchedByPrefix(): void
+    #[DataProvider('prefixOnlyRouteProvider')]
+    public function testRoutesAreNotMatchedByPrefix(string $route): void
     {
         $builder = $this->builder([Menu::Statistics->value => $this->statisticsTree()]);
 
-        self::assertSame([], $builder->build(Menu::Statistics, 'app_stats_top_lists_export')->activePath);
-        self::assertSame([], $builder->build(Menu::Statistics, 'app_stats')->activePath);
+        $menu = $builder->build(Menu::Statistics, $route);
+
+        self::assertSame([], $menu->activePath);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function prefixOnlyRouteProvider(): iterable
+    {
+        yield 'longer route' => ['app_stats_top_lists_export'];
+        yield 'shorter route' => ['app_stats'];
     }
 
     public function testAHiddenEntryDoesNotBecomeActive(): void
@@ -183,8 +195,21 @@ final class NavigationBuilderTest extends TestCase
             Menu::Statistics->value => $this->statisticsTree(),
         ]);
 
-        self::assertSame(['main', 'statistics'], $builder->build(Menu::Primary, 'app_other_page', Menu::Statistics)->activePath);
-        self::assertSame([], $builder->build(Menu::Primary, 'app_other_page')->activePath, 'Without area, entry or area prefix nothing is active.');
+        $menu = $builder->build(Menu::Primary, 'app_other_page', Menu::Statistics);
+
+        self::assertSame(['main', 'statistics'], $menu->activePath);
+    }
+
+    public function testARouteOutsideTheTreeWithoutAreaMarksNothing(): void
+    {
+        $builder = $this->builder([
+            Menu::Primary->value => $this->primaryTree(),
+            Menu::Statistics->value => $this->statisticsTree(),
+        ]);
+
+        $menu = $builder->build(Menu::Primary, 'app_other_page');
+
+        self::assertSame([], $menu->activePath, 'Without area, entry or area prefix nothing is active.');
     }
 
     public function testAnOwnRouteOfThePrimaryMenuWins(): void
@@ -197,30 +222,58 @@ final class NavigationBuilderTest extends TestCase
         self::assertSame(['main', 'blog'], $builder->build(Menu::Primary, 'app_blog_index', Menu::Statistics)->activePath);
     }
 
-    public function testAnAreaRoutePrefixMarksItsPrimaryEntryWhenNothingMatchesExactly(): void
+    /**
+     * @param list<string> $expectedPath
+     */
+    #[DataProvider('areaRoutePrefixProvider')]
+    public function testAnAreaRoutePrefixMarksItsPrimaryEntryWhenNothingMatchesExactly(string $route, array $expectedPath): void
     {
         $builder = $this->builder([Menu::Primary->value => $this->primaryTree()]);
 
-        self::assertSame(['main', 'statistics'], $builder->build(Menu::Primary, 'app_stats_top_lists_show')->activePath);
-        self::assertSame(['main', 'blog'], $builder->build(Menu::Primary, 'app_blog_show')->activePath);
-        self::assertSame([], $builder->build(Menu::Primary, 'app_import_index')->activePath, 'No entry claims app_import.');
+        $menu = $builder->build(Menu::Primary, $route);
+
+        self::assertSame($expectedPath, $menu->activePath);
     }
 
-    public function testTheLongestAreaRoutePrefixWins(): void
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function areaRoutePrefixProvider(): iterable
     {
-        $builder = $this->builder([
-            Menu::Primary->value => [
-                'groups' => [$this->group('main')],
-                'items' => [
-                    $this->item('hospitals', 'main', 'Kliniken', route: 'app_hospitals_index', areaRoutePrefix: 'app_hospitals'),
-                    $this->item('export', 'main', 'Export', route: 'app_hospitals_export_allocations', areaRoutePrefix: 'app_hospitals_export'),
-                ],
-            ],
-        ]);
+        yield 'statistics area' => ['app_stats_top_lists_show', ['main', 'statistics']];
+        yield 'blog area' => ['app_blog_show', ['main', 'blog']];
+        yield 'no entry claims app_import' => ['app_import_index', []];
+    }
 
-        self::assertSame(['main', 'export'], $builder->build(Menu::Primary, 'app_hospitals_export_download')->activePath);
-        self::assertSame(['main', 'hospitals'], $builder->build(Menu::Primary, 'app_hospitals_edit')->activePath);
-        self::assertSame(['"app_hospitals" (hospitals) contains "app_hospitals_export" (export)'], $builder->overlappingAreaRoutePrefixes(Menu::Primary));
+    /**
+     * @param list<string> $expectedPath
+     */
+    #[DataProvider('longestAreaRoutePrefixProvider')]
+    public function testTheLongestAreaRoutePrefixWins(string $route, array $expectedPath): void
+    {
+        $builder = $this->builder([Menu::Primary->value => $this->nestedAreaPrefixTree()]);
+
+        $menu = $builder->build(Menu::Primary, $route);
+
+        self::assertSame($expectedPath, $menu->activePath);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function longestAreaRoutePrefixProvider(): iterable
+    {
+        yield 'longer prefix matches' => ['app_hospitals_export_download', ['main', 'export']];
+        yield 'only the shorter prefix matches' => ['app_hospitals_edit', ['main', 'hospitals']];
+    }
+
+    public function testNestedAreaRoutePrefixesAreListedAsOverlapping(): void
+    {
+        $builder = $this->builder([Menu::Primary->value => $this->nestedAreaPrefixTree()]);
+
+        $overlaps = $builder->overlappingAreaRoutePrefixes(Menu::Primary);
+
+        self::assertSame(['"app_hospitals" (hospitals) contains "app_hospitals_export" (export)'], $overlaps);
     }
 
     public function testAreaRoutePrefixesOfHiddenEntriesAreIgnored(): void
@@ -235,35 +288,48 @@ final class NavigationBuilderTest extends TestCase
         self::assertSame([], $builder->build(Menu::Primary, 'app_import_show')->activePath);
     }
 
-    public function testTheMenuNamesTheRuleThatChoseTheActiveEntry(): void
+    #[DataProvider('activeRuleProvider')]
+    public function testTheMenuNamesTheRuleThatChoseTheActiveEntry(Menu $menu, string $route, ?Menu $area, ?NavigationActiveRule $expectedRule): void
     {
         $builder = $this->builder([
             Menu::Primary->value => $this->primaryTree(),
             Menu::Statistics->value => $this->statisticsTree(),
         ]);
 
-        self::assertSame(NavigationActiveRule::Route, $builder->build(Menu::Statistics, 'app_stats_top_lists')->activeRule);
-        self::assertSame(NavigationActiveRule::DetailRoute, $builder->build(Menu::Statistics, 'app_stats_top_lists_show')->activeRule);
-        self::assertSame(NavigationActiveRule::SidebarMenu, $builder->build(Menu::Primary, 'app_stats_insights')->activeRule);
-        self::assertSame(NavigationActiveRule::Area, $builder->build(Menu::Primary, 'app_other_page', Menu::Statistics)->activeRule);
-        self::assertSame(NavigationActiveRule::AreaRoutePrefix, $builder->build(Menu::Primary, 'app_blog_show')->activeRule);
-        self::assertNull($builder->build(Menu::Primary, 'app_other_page')->activeRule);
+        $built = $builder->build($menu, $route, $area);
+
+        self::assertSame($expectedRule, $built->activeRule);
+    }
+
+    /**
+     * @return iterable<string, array{Menu, string, ?Menu, ?NavigationActiveRule}>
+     */
+    public static function activeRuleProvider(): iterable
+    {
+        yield 'own route' => [Menu::Statistics, 'app_stats_top_lists', null, NavigationActiveRule::Route];
+        yield 'detail route' => [Menu::Statistics, 'app_stats_top_lists_show', null, NavigationActiveRule::DetailRoute];
+        yield 'route of a sidebar menu' => [Menu::Primary, 'app_stats_insights', null, NavigationActiveRule::SidebarMenu];
+        yield 'area of the page' => [Menu::Primary, 'app_other_page', Menu::Statistics, NavigationActiveRule::Area];
+        yield 'area route prefix' => [Menu::Primary, 'app_blog_show', null, NavigationActiveRule::AreaRoutePrefix];
+        yield 'nothing active' => [Menu::Primary, 'app_other_page', null, null];
+    }
+
+    public function testWithoutTheCurrentUsersPermissionTheEntryIsHidden(): void
+    {
+        $builder = $this->builder([Menu::Statistics->value => $this->participantOnlyTree()], granted: []);
+
+        $menu = $builder->build(Menu::Statistics);
+
+        self::assertSame([], $menu->sections);
     }
 
     public function testAGivenPermissionCheckReplacesTheCurrentUsers(): void
     {
-        $tree = [
-            'groups' => [$this->group('capacity')],
-            'items' => [$this->item('closures', 'capacity', 'Schließungen', route: 'r_closures', granted: 'ROLE_PARTICIPANT')],
-        ];
+        $builder = $this->builder([Menu::Statistics->value => $this->participantOnlyTree()], granted: []);
 
-        self::assertSame([], $this->builder([Menu::Statistics->value => $tree], granted: [])->build(Menu::Statistics)->sections);
-        self::assertSame(
-            ['capacity', 'closures'],
-            $this->builder([Menu::Statistics->value => $tree], granted: [])
-                ->build(Menu::Statistics, 'r_closures', isGranted: static fn (string $attribute): bool => 'ROLE_PARTICIPANT' === $attribute)
-                ->activePath,
-        );
+        $menu = $builder->build(Menu::Statistics, 'r_closures', isGranted: static fn (string $attribute): bool => 'ROLE_PARTICIPANT' === $attribute);
+
+        self::assertSame(['capacity', 'closures'], $menu->activePath);
     }
 
     public function testAnEntryWithAUrlIsALinkButNeverActive(): void
@@ -282,23 +348,37 @@ final class NavigationBuilderTest extends TestCase
         self::assertSame('Häufige Fragen', $menu->sections[0]->nodes[0]->item->label->trans($this->createStub(TranslatorInterface::class)));
     }
 
-    public function testEntriesOnOneRouteAreToldApartByTheirRouteParameters(): void
+    /**
+     * @param array<string, int|string> $routeParameters
+     */
+    #[DataProvider('routeParameterProvider')]
+    public function testEntriesOnOneRouteAreToldApartByTheirRouteParameters(string $route, array $routeParameters, ?string $expectedActiveId): void
     {
-        $builder = $this->builder([
-            Menu::Statistics->value => [
-                'groups' => [$this->group('allocations')],
-                'items' => [
-                    new NavItem('dim-indications', 'allocations', new TranslatableMessage('Indikationen'), 'app_stats_insights_dimension', ['dimension' => 'indications'], detailRoutes: ['app_stats_insights_show', 'app_stats_indication_dashboard']),
-                    new NavItem('dim-occasions', 'allocations', new TranslatableMessage('Anlässe'), 'app_stats_insights_dimension', ['dimension' => 'occasions'], detailRoutes: ['app_stats_insights_show']),
-                ],
-            ],
-        ]);
+        $builder = $this->builder([Menu::Statistics->value => $this->dimensionTree()]);
 
-        self::assertSame('dim-occasions', $builder->build(Menu::Statistics, 'app_stats_insights_dimension', null, ['dimension' => 'occasions'])->activeId());
-        self::assertSame('dim-occasions', $builder->build(Menu::Statistics, 'app_stats_insights_show', null, ['dimension' => 'occasions', 'id' => 7])->activeId());
-        self::assertSame('dim-indications', $builder->build(Menu::Statistics, 'app_stats_indication_dashboard', null, ['indicationId' => 7])->activeId(), 'A route without the parameter matches the entry that claims it.');
-        self::assertNull($builder->build(Menu::Statistics, 'app_stats_insights_dimension', null, ['dimension' => 'unknown'])->activeId());
-        self::assertSame([], $builder->duplicateRouteClaims(Menu::Statistics), 'Different parameters on the same route are no duplicate claim.');
+        $menu = $builder->build(Menu::Statistics, $route, null, $routeParameters);
+
+        self::assertSame($expectedActiveId, $menu->activeId());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, int|string>, ?string}>
+     */
+    public static function routeParameterProvider(): iterable
+    {
+        yield 'own route with parameter' => ['app_stats_insights_dimension', ['dimension' => 'occasions'], 'dim-occasions'];
+        yield 'detail route with parameter' => ['app_stats_insights_show', ['dimension' => 'occasions', 'id' => 7], 'dim-occasions'];
+        yield 'route without the parameter matches the entry that claims it' => ['app_stats_indication_dashboard', ['indicationId' => 7], 'dim-indications'];
+        yield 'unknown parameter value' => ['app_stats_insights_dimension', ['dimension' => 'unknown'], null];
+    }
+
+    public function testDifferentParametersOnTheSameRouteAreNoDuplicateClaim(): void
+    {
+        $builder = $this->builder([Menu::Statistics->value => $this->dimensionTree()]);
+
+        $claims = $builder->duplicateRouteClaims(Menu::Statistics);
+
+        self::assertSame([], $claims, 'Different parameters on the same route are no duplicate claim.');
     }
 
     public function testTheSameRouteWithTheSameParametersIsADuplicateClaim(): void
@@ -404,6 +484,45 @@ final class NavigationBuilderTest extends TestCase
                 $this->item('insights-overview', 'insights', 'Übersicht', route: 'app_stats_insights', weight: -100),
                 $this->item('dimensions', 'insights', 'Dimensionen'),
                 $this->item('indications', 'dimensions', 'Indikationen', route: 'app_stats_insights_dimension'),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{groups: list<NavGroup>, items: list<NavItem>}
+     */
+    private function nestedAreaPrefixTree(): array
+    {
+        return [
+            'groups' => [$this->group('main')],
+            'items' => [
+                $this->item('hospitals', 'main', 'Kliniken', route: 'app_hospitals_index', areaRoutePrefix: 'app_hospitals'),
+                $this->item('export', 'main', 'Export', route: 'app_hospitals_export_allocations', areaRoutePrefix: 'app_hospitals_export'),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{groups: list<NavGroup>, items: list<NavItem>}
+     */
+    private function participantOnlyTree(): array
+    {
+        return [
+            'groups' => [$this->group('capacity')],
+            'items' => [$this->item('closures', 'capacity', 'Schließungen', route: 'r_closures', granted: 'ROLE_PARTICIPANT')],
+        ];
+    }
+
+    /**
+     * @return array{groups: list<NavGroup>, items: list<NavItem>}
+     */
+    private function dimensionTree(): array
+    {
+        return [
+            'groups' => [$this->group('allocations')],
+            'items' => [
+                new NavItem('dim-indications', 'allocations', new TranslatableMessage('Indikationen'), 'app_stats_insights_dimension', ['dimension' => 'indications'], detailRoutes: ['app_stats_insights_show', 'app_stats_indication_dashboard']),
+                new NavItem('dim-occasions', 'allocations', new TranslatableMessage('Anlässe'), 'app_stats_insights_dimension', ['dimension' => 'occasions'], detailRoutes: ['app_stats_insights_show']),
             ],
         ];
     }

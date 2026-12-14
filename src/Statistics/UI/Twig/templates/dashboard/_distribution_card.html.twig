@@ -11,11 +11,18 @@
             title: p.titleTranslationKey,
         }) }}
     </twig:block>
+    {% if comparisonWithheld|default(false) %}
+        {{ include('@Statistics/_distribution_withheld.html.twig') }}
+    {% else %}
     {% for row in p.rows %}
         <div class="mb-2{% if loop.last %} mb-0{% endif %}">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span>{{ row.labelTranslationKey|trans({}, statistics_label_domain(row.labelTranslationKey)) }}</span>
-                <span class="text-secondary">{{ row.count|number_format(0, ',', '.') }}&nbsp;&nbsp;{{ (row.percent|default(0))|number_format(1, '.', '') }}%</span>
+                {% if row.suppressionLabel|default(null) %}
+                    <span class="text-secondary">{{ row.suppressionLabel }}</span>
+                {% else %}
+                    <span class="text-secondary">{{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}&nbsp;&nbsp;{{ (row.percent|default(0))|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
+                {% endif %}
             </div>
             <div class="progress progress-sm">
                 <div class="progress-bar"
@@ -27,4 +34,5 @@
             </div>
         </div>
     {% endfor %}
+    {% endif %}
 </twig:Card>

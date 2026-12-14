@@ -38,7 +38,7 @@ final class CookieConsentCrudController extends AbstractCrudController
             ->setPageTitle(Crud::PAGE_INDEX, new TranslatableMessage('admin.cookie_consent.entity.plural', domain: 'admin'))
             ->setPageTitle(Crud::PAGE_DETAIL, new TranslatableMessage('admin.cookie_consent.page_title.detail', domain: 'admin'))
             ->setSearchFields(['id', 'subjectId', 'consentVersion'])
-            ->setDefaultSort(['updatedAt' => 'DESC']);
+            ->setDefaultSort(['updatedAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

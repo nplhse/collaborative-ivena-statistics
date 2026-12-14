@@ -58,4 +58,8 @@
             {% endif %}
         </div>
     </div>
+    {# #1858: the frame is its own request, so it explains its hidden cells itself. #}
+    {% if stats_cells_suppressed() %}
+        {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'mt-2'}) }}
+    {% endif %}
 </turbo-frame>

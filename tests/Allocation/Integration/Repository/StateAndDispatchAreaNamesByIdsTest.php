@@ -43,4 +43,21 @@ final class StateAndDispatchAreaNamesByIdsTest extends KernelTestCase
         );
         self::assertSame([], $repo->findNamesByIds([]));
     }
+
+    public function testDispatchAreaFindByIdReturnsTheArea(): void
+    {
+        self::bootKernel();
+        $area = DispatchAreaFactory::createOne(['name' => 'Lookup Area', 'state' => StateFactory::createOne()]);
+
+        $found = self::getContainer()->get(DispatchAreaRepository::class)->findById((int) $area->getId());
+
+        self::assertSame('Lookup Area', $found?->getName());
+    }
+
+    public function testDispatchAreaFindByIdReturnsNullForAnUnknownId(): void
+    {
+        self::bootKernel();
+
+        self::assertNull(self::getContainer()->get(DispatchAreaRepository::class)->findById(999999));
+    }
 }

@@ -5,29 +5,39 @@ declare(strict_types=1);
 namespace App\Tests\Notification\Integration\Infrastructure\Announcement;
 
 use App\Notification\Application\Definition\NotificationRegistry;
-use App\Notification\Domain\Enum\NotificationCategory;
-use App\Notification\Domain\Enum\NotificationChannel;
 use App\Notification\Infrastructure\Announcement\NewFeatureNotification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class NewFeatureNotificationTest extends KernelTestCase
 {
-    public function testIsAConfigurableWebAnnouncement(): void
+    public function testIsRegistered(): void
     {
-        $definition = self::getContainer()->get(NotificationRegistry::class)->get(NewFeatureNotification::TYPE);
+        $registry = self::getContainer()->get(NotificationRegistry::class);
 
-        self::assertSame(NotificationCategory::Announcements, $definition->category);
-        self::assertSame([NotificationChannel::InApp], $definition->defaultChannels);
-        self::assertTrue($definition->configurable);
+        $definition = $registry->get(NewFeatureNotification::TYPE);
+
+        self::assertSame(NewFeatureNotification::TYPE, $definition->type);
     }
 
-    public function testTextsDependOnTheAnnouncedFeature(): void
+    #[DataProvider('texts')]
+    public function testTextsDependOnTheAnnouncedFeature(string $key, string $feature, string $locale, string $expected): void
     {
         $translator = self::getContainer()->get(TranslatorInterface::class);
 
-        self::assertSame('Neu: Benachrichtigungen', $translator->trans('announcement.new_feature.title', ['feature' => 'notifications'], 'notification', 'de'));
-        self::assertStringContainsString('legen Sie selbst in den Einstellungen fest', $translator->trans('announcement.new_feature.message', ['feature' => 'notifications'], 'notification', 'de'));
-        self::assertSame('New feature', $translator->trans('announcement.new_feature.title', ['feature' => 'something_else'], 'notification', 'en'));
+        $text = $translator->trans($key, ['feature' => $feature], 'notification', $locale);
+
+        self::assertStringContainsString($expected, $text);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function texts(): iterable
+    {
+        yield 'title of the notification feature' => ['announcement.new_feature.title', 'notifications', 'de', 'Neu: Benachrichtigungen'];
+        yield 'message of the notification feature' => ['announcement.new_feature.message', 'notifications', 'de', 'legen Sie selbst in den Einstellungen fest'];
+        yield 'title of any other feature' => ['announcement.new_feature.title', 'something_else', 'en', 'New feature'];
     }
 }

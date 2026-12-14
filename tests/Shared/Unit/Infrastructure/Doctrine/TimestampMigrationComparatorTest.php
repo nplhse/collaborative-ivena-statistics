@@ -6,6 +6,7 @@ namespace App\Tests\Shared\Unit\Infrastructure\Doctrine;
 
 use App\Shared\Infrastructure\Doctrine\TimestampMigrationComparator;
 use Doctrine\Migrations\Version\Version;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class TimestampMigrationComparatorTest extends TestCase
@@ -27,15 +28,24 @@ final class TimestampMigrationComparatorTest extends TestCase
         ], array_map(strval(...), $versions));
     }
 
-    public function testEqualTimestampsAreOrderedByTheFullName(): void
+    #[DataProvider('equalTimestamps')]
+    public function testEqualTimestampsAreOrderedByTheFullName(string $left, string $right, int $expected): void
     {
         $comparator = new TimestampMigrationComparator();
-        $core = new Version('DoctrineMigrations\Version20261115200000');
-        $plugin = new Version('Plugin\InpatientStay\Version20261115200000');
 
-        self::assertSame(-1, $comparator->compare($core, $plugin));
-        self::assertSame(1, $comparator->compare($plugin, $core));
-        self::assertSame(0, $comparator->compare($core, new Version('DoctrineMigrations\Version20261115200000')));
+        $result = $comparator->compare(new Version($left), new Version($right));
+
+        self::assertSame($expected, $result);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function equalTimestamps(): iterable
+    {
+        yield 'core before plugin' => ['DoctrineMigrations\Version20261115200000', 'Plugin\InpatientStay\Version20261115200000', -1];
+        yield 'plugin after core' => ['Plugin\InpatientStay\Version20261115200000', 'DoctrineMigrations\Version20261115200000', 1];
+        yield 'same name' => ['DoctrineMigrations\Version20261115200000', 'DoctrineMigrations\Version20261115200000', 0];
     }
 
     public function testCoreMigrationsKeepTheirAlphabeticalOrder(): void

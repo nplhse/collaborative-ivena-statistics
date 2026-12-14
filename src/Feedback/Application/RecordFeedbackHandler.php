@@ -7,6 +7,8 @@ namespace App\Feedback\Application;
 use App\Feedback\Application\Event\FeedbackReceived;
 use App\Feedback\Domain\Entity\Feedback;
 use App\Feedback\Domain\Enum\FeedbackCategory;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -23,6 +25,7 @@ final readonly class RecordFeedbackHandler
         private EntityManagerInterface $entityManager,
         private EventDispatcherInterface $eventDispatcher,
         private ClockInterface $clock,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -62,8 +65,11 @@ final readonly class RecordFeedbackHandler
             ->setMessageFingerprint(FeedbackMessageFingerprint::fromMessage($message));
 
         if ($spamCheck->isQuarantined()) {
-            $reasons = $spamCheck->getReasons();
-            $feedback->quarantine([] !== $reasons ? $reasons : ['spam_score'], $spamCheck->getScore(), null, $this->clock->now());
+            $reasons = [] !== $spamCheck->getReasons() ? $spamCheck->getReasons() : ['spam_score'];
+            $feedback->quarantine($reasons, $spamCheck->getScore(), null, $this->clock->now());
+            foreach ($reasons as $reason) {
+                $this->metrics?->count(MetricCatalog::FEEDBACK_SPAM, ['decision' => 'quarantined', 'reason' => $reason]);
+            }
         }
 
         $this->entityManager->persist($feedback);
@@ -75,12 +81,15 @@ final readonly class RecordFeedbackHandler
         }
     }
 
+    /**
+     * Cuts to at most $max characters (like the varchar columns), never inside a multibyte character (#1909).
+     */
     private function truncate(string $value, int $max): string
     {
-        if (strlen($value) <= $max) {
+        if (mb_strlen($value) <= $max) {
             return $value;
         }
 
-        return substr($value, 0, $max - 1).'…';
+        return mb_substr($value, 0, $max - 1).'…';
     }
 }

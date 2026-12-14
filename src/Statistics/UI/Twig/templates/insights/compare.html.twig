@@ -11,151 +11,44 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <div class="d-flex align-items-start justify-content-between gap-3">
+    {% set statsHeaderVars = {statsShowFilterDrawer: true} %}
+    <twig:PageHeader
+        :pretitle="'stats.insights.compare.subtitle'|trans({}, 'statistics')"
+        :title="'stats.insights.compare.title'|trans({}, 'statistics')"
+        pretitleTestId="stats-insights-compare-subtitle"
+        titleTestId="stats-insights-compare-title"
+    >
+        <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.statistics', path: path('app_stats_dashboard') },
-                { label: 'link.stats.insights', path: path('app_stats_insights') },
-                { label: 'stats.insights.compare.title' }
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('link.stats.insights', {}, 'shared'), path: path('app_stats_insights') },
+                { label: t('stats.insights.compare.title', {}, 'statistics') }
             ]" />
-
-            <div class="flex-shrink-0 d-print-none mt-2">
-                {{ include('@Statistics/_data_quality_indicator.html.twig') }}
-            </div>
-        </div>
-
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col min-w-0">
-                    <div class="page-pretitle" data-testid="stats-insights-compare-subtitle">
-                        {{ 'stats.insights.compare.subtitle'|trans({}, 'statistics') }}
-                    </div>
-                    <h2 class="page-title mb-0" data-testid="stats-insights-compare-title">
-                        {{ 'stats.insights.compare.title'|trans({}, 'statistics') }}
-                    </h2>
-                </div>
-                {{ include('@Statistics/_header_controls.html.twig') }}
-            </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="meta">
+            {{ include('@Statistics/_data_quality_indicator.html.twig') }}
+        </twig:block>
+        <twig:block name="actions">
+            {{ include('@Statistics/_header_primary_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {{ include('@Statistics/_header_secondary_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="utilityActions">
+            {{ include('@Statistics/_header_utility_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_active_badges.html.twig') }}
 
-    <div data-controller="benchmarking-charts"
-         data-benchmarking-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}"
-         data-benchmarking-charts-primary-label-value="{{ report.header.labelA|e('html_attr') }}"
-         data-benchmarking-charts-comparison-label-value="{{ report.header.labelB|e('html_attr') }}">
-
-        {{ include('@Statistics/insights/_compare_selection_card.html.twig') }}
-
-        {% if hasOverlappingPopulations|default(false) %}
-            <twig:Alert type="info" data-testid="stats-insights-compare-overlap-notice">
-                {{ 'stats.insights.compare.overlap_notice'|trans({}, 'statistics') }}
-            </twig:Alert>
-        {% endif %}
-
-        {% if report.hasInsufficientData %}
-            <twig:Alert type="warning" data-testid="stats-insights-compare-insufficient-data">
-                {{ 'stats.insights.compare.insufficient_data'|trans({}, 'statistics') }}
-            </twig:Alert>
-        {% endif %}
-
-        <div class="row g-3 align-items-start mt-1">
-            <div class="col-lg-8 d-flex flex-column gap-3">
-                {{ include('@Statistics/insights/_compare_kpi_tiles.html.twig') }}
-
-                <twig:Card
-                    title="{{ 'stats.benchmark.section.case_distribution'|trans({}, 'statistics') }}"
-                    headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
-                    data-testid="stats-insights-compare-case-distribution"
-                >
-                    <twig:block name="actions">
-                        <div class="btn-group btn-group-sm" role="group">
-                            <button type="button"
-                                    class="btn active"
-                                    data-benchmarking-charts-target="heatmapModeDayTime"
-                                    data-action="benchmarking-charts#setHeatmapMode"
-                                    data-benchmarking-charts-mode-param="dayTime">
-                                {{ 'stats.benchmark.heatmap.mode.day_time'|trans({}, 'statistics') }}
-                            </button>
-                            <button type="button"
-                                    class="btn"
-                                    data-benchmarking-charts-target="heatmapModeShift"
-                                    data-action="benchmarking-charts#setHeatmapMode"
-                                    data-benchmarking-charts-mode-param="shift">
-                                {{ 'stats.benchmark.heatmap.mode.shift'|trans({}, 'statistics') }}
-                            </button>
-                        </div>
-                    </twig:block>
-                    <div class="chart-lg"
-                         data-benchmarking-charts-target="caseDistributionHeatmap"
-                         data-testid="stats-insights-compare-heatmap"></div>
-                </twig:Card>
-
-                <twig:Card
-                    title="{{ 'stats.indication.section.age_groups'|trans({}, 'statistics') }}"
-                    headerClass="py-2"
-                    data-testid="stats-insights-compare-age-groups"
-                >
-                    <div class="chart-lg" data-benchmarking-charts-target="ageGroupsChart"></div>
-                </twig:Card>
-
-                <twig:Card
-                    title="{{ 'stats.indication.section.transport_time'|trans({}, 'statistics') }}"
-                    headerClass="py-2"
-                    data-testid="stats-insights-compare-transport-time"
-                >
-                    <div class="chart-lg" data-benchmarking-charts-target="transportTimesChart"></div>
-                </twig:Card>
-            </div>
-
-            <div class="col-lg-4 d-flex flex-column gap-3">
-                {{ include('@Statistics/insights/_compare_insights.html.twig') }}
-
-                <twig:Card
-                    title="{{ 'stats.indication.summary.gender_title'|trans({}, 'statistics') }}"
-                    headerClass="py-2"
-                    data-testid="stats-insights-compare-gender"
-                >
-                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {distribution: report.genderDistribution}) }}
-                </twig:Card>
-
-                <twig:Card
-                    title="{{ 'stats.indication.summary.urgency_title'|trans({}, 'statistics') }}"
-                    headerClass="py-2"
-                    data-testid="stats-insights-compare-urgency"
-                >
-                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {distribution: report.urgencyDistribution}) }}
-                </twig:Card>
-
-                <twig:Card
-                    title="{{ 'stats.indication.section.resources'|trans({}, 'statistics') }}"
-                    headerClass="py-2"
-                    data-testid="stats-insights-compare-resources"
-                >
-                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {distribution: report.resourcesDistribution}) }}
-                </twig:Card>
-
-                <twig:Card
-                    title="{{ 'stats.indication.section.clinical'|trans({}, 'statistics') }}"
-                    headerClass="py-2"
-                    data-testid="stats-insights-compare-clinical"
-                >
-                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {distribution: report.clinicalFeaturesDistribution}) }}
-                </twig:Card>
-
-                <twig:Card
-                    title="{{ 'stats.indication.section.transport'|trans({}, 'statistics') }}"
-                    headerClass="py-2"
-                    data-testid="stats-insights-compare-transport"
-                >
-                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {distribution: report.transportTypeDistribution}) }}
-                </twig:Card>
-            </div>
-        </div>
-    </div>
+    {{ include('@Statistics/insights/_compare_content.html.twig') }}
 
     {{ include('@Statistics/insights/_compare_modal.html.twig', {
         compareModalId: 'stats-insights-compare-edit-modal',

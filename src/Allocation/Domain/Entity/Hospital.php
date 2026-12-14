@@ -7,6 +7,7 @@ namespace App\Allocation\Domain\Entity;
 use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Shared\Domain\Traits\Blamable;
 use App\Shared\Domain\Traits\HasRequiredPublicId;
@@ -71,6 +72,18 @@ class Hospital implements \Stringable
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $participatingSince = null;
+
+    /** Set while the removal of the hospital's data runs (#1539); uploads are refused meanwhile. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $dataRemovalRequestedAt = null;
+
+    /** When the hospital's data was last removed (#1539); the hospital row itself stays. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $dataRemovedAt = null;
+
+    /** Null: not chosen, the reminder stays monthly and the upload cycle is derived from the history (ADR 051). */
+    #[ORM\Column(length: 16, nullable: true, enumType: SubmissionRhythm::class)]
+    private ?SubmissionRhythm $submissionRhythm = null;
 
     #[ORM\Column()]
     private \DateTimeImmutable $createdAt;
@@ -237,6 +250,18 @@ class Hospital implements \Stringable
         return $this;
     }
 
+    public function getSubmissionRhythm(): ?SubmissionRhythm
+    {
+        return $this->submissionRhythm;
+    }
+
+    public function setSubmissionRhythm(?SubmissionRhythm $submissionRhythm): static
+    {
+        $this->submissionRhythm = $submissionRhythm;
+
+        return $this;
+    }
+
     public function isParticipating(): bool
     {
         return $this->isParticipating;
@@ -332,5 +357,38 @@ class Hospital implements \Stringable
     public function __toString(): string
     {
         return $this->name ?? 'No name';
+    }
+
+    /**
+     * Starts the removal of the hospital's data (#1539, ADR 052 section 9): the hospital no longer participates and has
+     * no responsible person; uploads are refused until the removal has finished.
+     */
+    public function requestDataRemoval(\DateTimeImmutable $requestedAt): void
+    {
+        $this->dataRemovalRequestedAt = $requestedAt;
+        $this->isParticipating = false;
+        $this->participatingSince = null;
+        $this->owner = null;
+    }
+
+    public function completeDataRemoval(\DateTimeImmutable $removedAt): void
+    {
+        $this->dataRemovalRequestedAt = null;
+        $this->dataRemovedAt = $removedAt;
+    }
+
+    public function isDataRemovalPending(): bool
+    {
+        return $this->dataRemovalRequestedAt instanceof \DateTimeImmutable;
+    }
+
+    public function getDataRemovalRequestedAt(): ?\DateTimeImmutable
+    {
+        return $this->dataRemovalRequestedAt;
+    }
+
+    public function getDataRemovedAt(): ?\DateTimeImmutable
+    {
+        return $this->dataRemovedAt;
     }
 }

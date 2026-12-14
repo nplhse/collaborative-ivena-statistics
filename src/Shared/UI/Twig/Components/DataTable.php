@@ -102,6 +102,12 @@ final class DataTable
     /** @psalm-suppress PossiblyUnusedProperty Consumed by DataTable.html.twig. */
     public bool $loading = false;
 
+    /**
+     * The rows are withheld (for example a comparison with too few contributing hospitals, #1856): the card keeps its
+     * title and shows placeholder rows; toolbar, bulk actions and pagination are not rendered.
+     */
+    public bool $withheld = false;
+
     /** @psalm-suppress PossiblyUnusedProperty Consumed by data_table/_table.html.twig. */
     public ?string $emptyTitle = null;
 
@@ -195,7 +201,8 @@ final class DataTable
 
     public function isBulkEnabled(): bool
     {
-        return [] !== $this->bulkActions
+        return !$this->withheld
+            && [] !== $this->bulkActions
             && null !== $this->bulkFormAction
             && '' !== $this->bulkFormAction
             && null !== $this->bulkCsrfToken;
@@ -312,8 +319,16 @@ final class DataTable
 
     public function getShouldShowHeaderActions(): bool
     {
-        return $this->getShouldShowColumnVisibility()
-            || $this->getShouldShowSortMenu();
+        return !$this->withheld
+            && ($this->getShouldShowColumnVisibility() || $this->getShouldShowSortMenu());
+    }
+
+    /** Columns of the placeholder rows: the visible columns of a declarative table, otherwise four. */
+    public function getWithheldColumnCount(): int
+    {
+        $visible = \count($this->getVisibleColumns());
+
+        return $visible > 0 ? $visible : 4;
     }
 
     /**
@@ -596,7 +611,7 @@ final class DataTable
 
     public function getShouldShowFooter(): bool
     {
-        return $this->showPaginationFooter && $this->paginator instanceof PaginationInterface && $this->hasRows();
+        return !$this->withheld && $this->showPaginationFooter && $this->paginator instanceof PaginationInterface && $this->hasRows();
     }
 
     /**

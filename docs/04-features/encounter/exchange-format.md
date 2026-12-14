@@ -34,7 +34,7 @@ Timestamps: `YYYY-MM-DDTHH:MM`, Europe/Berlin local time, minute precision.
 |---|---|---|---|
 | keys | `visit_fingerprint` | hex HMAC of the fingerprint rule input, prefix `ed-visit:v1` ([ADR 029](../../02-architecture/decisions/029-encounter-import-lifecycle.md), rule [below](#visit-fingerprint-ed-visitv1)) | yes |
 | | `case_key` | hex HMAC pseudonym of the administrative case number, prefix `case:v1`; used only for the suspected-duplicate check, not for grouping or as a key | yes |
-| demographics | `age` | integer 1–99 (< 1 → 1, ≥ 100 → 99) | yes |
+| demographics | `age` | integer 0–130 in years, as the source documents it (0 for infants, ages above 99 kept; #1981) | yes |
 | | `sex` | `M`, `F`, `X` | yes |
 | arrival | `arrival_mode` | `self`, `ambulance`, `patient_transport`, `physician_vehicle`, `other`; the server derives the arrival route from it ([mapping](README.md#population)) | no |
 | | `referral_source` | `self`, `ems`, `emergency_physician`, `hospital_transfer`, `physician`, `kv_practice`, `other` | no |

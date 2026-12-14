@@ -79,6 +79,29 @@ final class ValidationReportTest extends TestCase
         self::assertSame(0.5, $row->share?->share);
     }
 
+    /**
+     * Chart of the sample page (#1402): every sampled case once, by outcome. Pairs: 1 correct, 1 wrong with another
+     * visit, 1 wrong without partner, 1 open; unlinked allocations: 1 missed, 1 without counterpart, 1 unclear.
+     */
+    public function testBreakdownCountsEveryCaseOnceByOutcome(): void
+    {
+        $items = [
+            ...$this->items(ValidationStratum::Automatic, self::TOP, [ValidationVerdict::Correct, ValidationVerdict::Wrong, null]),
+            ['stratum' => ValidationStratum::Automatic, 'band' => self::TOP, 'verdict' => ValidationVerdict::Wrong, 'replaced' => true],
+            ...$this->items(ValidationStratum::UnlinkedAllocation, null, [ValidationVerdict::Missed, ValidationVerdict::NoPartner, ValidationVerdict::Unclear]),
+        ];
+        $report = ValidationReport::build(new ScoreBands(), $items, null);
+
+        self::assertSame(
+            ['correct' => 1, 'wrong_other' => 1, 'wrong_no_partner' => 1, 'missed' => 0, 'no_counterpart' => 0, 'unclear' => 0, 'open' => 1],
+            $this->row($report, ValidationStratum::Automatic, self::TOP)->breakdown(),
+        );
+        self::assertSame(
+            ['correct' => 1, 'wrong_other' => 1, 'wrong_no_partner' => 1, 'missed' => 1, 'no_counterpart' => 1, 'unclear' => 1, 'open' => 1],
+            $report->breakdown(),
+        );
+    }
+
     public function testCombinedReportHasNoPopulationAndNoWeightedEstimate(): void
     {
         $report = ValidationReport::build(new ScoreBands(), $this->items(ValidationStratum::Automatic, self::TOP, [ValidationVerdict::Correct]), null);

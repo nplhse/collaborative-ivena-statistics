@@ -18,7 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:import:requeue-all',
-    description: 'Re-queue all allocation imports via Messenger sequentially. Exit codes: 0=all dispatched, 1=some dispatch failures, 2=critical (signal, max retries, invalid options). Requires ext-pcntl for graceful SIGINT/SIGTERM handling.',
+    description: 'Re-queue all allocation imports via Messenger sequentially (preview unless --apply). Exit codes: 0=all dispatched, 1=some dispatch failures, 2=critical (signal, max retries, invalid options). Requires ext-pcntl for graceful SIGINT/SIGTERM handling.',
 )]
 final class RequeueAllImportsCommand implements SignalableCommandInterface
 {
@@ -57,6 +57,7 @@ final class RequeueAllImportsCommand implements SignalableCommandInterface
     ): int {
         try {
             $initiatedByUserId = $this->notifyUserResolver->resolve($input->notifyUser);
+            $importIds = $input->importIds();
         } catch (\InvalidArgumentException $e) {
             $io->error($e->getMessage());
 
@@ -64,11 +65,10 @@ final class RequeueAllImportsCommand implements SignalableCommandInterface
         }
 
         $options = new ImportRequeueBatchOptions(
-            dryRun: $input->dryRun,
+            dryRun: !$input->apply,
             fromId: $input->fromId,
             limit: $input->limit,
-            onlyId: $input->onlyId,
-            onlyIds: $this->parseOnlyIds($input->onlyIds),
+            onlyIds: $importIds,
             resume: $input->resume,
             runId: $input->runId,
             maxRetriesPerImport: $input->maxRetriesPerImport,
@@ -108,14 +108,14 @@ final class RequeueAllImportsCommand implements SignalableCommandInterface
         $io->table(['Import ID', 'Name', 'File', 'Status'], $rows);
 
         if ($dryRun) {
-            $io->note('Dry-run: no checkpoints written and no messages dispatched.');
+            $io->note('Dry run: no checkpoints written and no messages dispatched.');
         }
     }
 
     private function renderSummary(SymfonyStyle $io, ImportRequeueBatchSummary $summary, bool $dryRun): void
     {
         if ($dryRun) {
-            $io->success(sprintf('Dry-run complete. Would dispatch: %d', $summary->wouldDispatch));
+            $io->success(sprintf('Dry run complete. Would dispatch: %d. Re-run with --apply to dispatch.', $summary->wouldDispatch));
 
             return;
         }
@@ -145,27 +145,5 @@ final class RequeueAllImportsCommand implements SignalableCommandInterface
         } else {
             $io->warning('Batch finished with dispatch failures.');
         }
-    }
-
-    /**
-     * @return list<int>|null
-     */
-    private function parseOnlyIds(?string $onlyIds): ?array
-    {
-        if (null === $onlyIds || '' === trim($onlyIds)) {
-            return null;
-        }
-
-        $ids = [];
-        foreach (explode(',', $onlyIds) as $part) {
-            $part = trim($part);
-            if ('' === $part || !ctype_digit($part)) {
-                continue;
-            }
-
-            $ids[] = (int) $part;
-        }
-
-        return $ids;
     }
 }

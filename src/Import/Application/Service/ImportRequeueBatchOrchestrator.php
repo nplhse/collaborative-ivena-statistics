@@ -96,32 +96,6 @@ final readonly class ImportRequeueBatchOrchestrator
                 $this->batchRunRepository->save($run);
                 $this->batchRunRepository->flush();
 
-                if ($item->getAttemptCount() > $options->maxRetriesPerImport) {
-                    $item->markSkipped(sprintf(
-                        'Max retries (%d) exceeded for import #%d',
-                        $options->maxRetriesPerImport,
-                        $import['id'],
-                    ));
-                    $run->setStatus(ImportBatchRunStatus::Failed);
-                    $run->setFinishedAt($this->clock->now());
-                    $this->batchRunRepository->flush();
-
-                    return new ImportRequeueBatchSummary(
-                        exitCode: ImportDispatchExitCode::CRITICAL,
-                        skipped: 1,
-                        runId: $run->getId(),
-                        maxRetriesExceeded: true,
-                        results: [
-                            new ImportRequeueItemResult(
-                                $import['id'],
-                                $import['name'],
-                                $import['filePath'],
-                                'skipped',
-                            ),
-                        ],
-                    );
-                }
-
                 try {
                     // Registering the run marks the item as queued in the same transaction; from then on only
                     // the run updates it, even if a fast worker already finished it.

@@ -8,69 +8,45 @@
     <twig:PageHeader :title="'title.indication.review_worklist'|trans({}, 'allocation')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-                { label: 'title.indication.review_worklist' }
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('title.indication.review_worklist', {}, 'allocation') }
             ]" />
         </twig:block>
         <twig:block name="context">
             {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
         </twig:block>
+        {# #2359: "Start reviewing" is the primary action; without review permission "Start matching" takes its place. #}
         <twig:block name="actions">
-            {% if can_edit_match %}
+            {% if can_edit_match and can_review %}
                 <a href="{{ path('app_tools_indication_review_start_matching') }}" class="btn" target="_top">
                     {{ 'btn.indication.start_matching'|trans({}, 'allocation') }}
                 </a>
             {% endif %}
+        </twig:block>
+        <twig:block name="primaryActions">
             {% if can_review %}
-                <a href="{{ path('app_tools_indication_review_start_reviewing') }}" class="btn" target="_top">
+                <a href="{{ path('app_tools_indication_review_start_reviewing') }}" class="btn btn-primary" target="_top">
                     {{ 'btn.indication.start_reviewing'|trans({}, 'allocation') }}
                 </a>
+            {% elseif can_edit_match %}
+                <a href="{{ path('app_tools_indication_review_start_matching') }}" class="btn btn-primary" target="_top">
+                    {{ 'btn.indication.start_matching'|trans({}, 'allocation') }}
+                </a>
             {% endif %}
-            <form
-                method="GET"
-                action="{{ path('app_tools_indication_review') }}"
-                data-controller="autosubmit"
-                data-turbo-frame="indication-review-list"
-            >
-                <div class="input-icon">
-                    <input
-                        type="search"
-                        name="search"
-                        value="{{ query.search }}"
-                        aria-label="{{ 'label.search'|trans({}, 'messages') }}"
-                        placeholder="{{ 'label.search'|trans({}, 'messages') }}"
-                        class="form-control d-inline-block w-9"
-                        data-action="autosubmit#debouncedSubmit"
-                    >
-                    <span class="input-icon-addon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="icon"
-                            width="24" height="24" viewBox="0 0 24 24"
-                            stroke-width="2" stroke="currentColor"
-                            fill="none"
-                            stroke-linecap="round" stroke-linejoin="round"
-                        >
-                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                            <circle cx="10" cy="10" r="7" />
-                            <line x1="21" y1="21" x2="15" y2="15" />
-                        </svg>
-                    </span>
-                </div>
-                <input type="hidden" name="segment" value="{{ query.segment.value }}">
-                {% if query.sortBy != 'createdAt' %}
-                    <input type="hidden" name="sortBy" value="{{ query.sortBy }}">
-                {% endif %}
-                {% if query.orderBy != 'asc' %}
-                    <input type="hidden" name="orderBy" value="{{ query.orderBy }}">
-                {% endif %}
-            </form>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
-    {{ include('@Allocation/catalog/_quality_warnings.html.twig', {qualityWarnings: qualityWarnings|default([])}) }}
+    {{ include('@Allocation/indications/_review_quality_warnings.html.twig', {qualityWarnings: qualityWarnings|default([])}) }}
+
+    {{ include('@Shared/tools/_progress.html.twig', {
+        done: progress.reviewed,
+        total: progress.total,
+        label: 'indication.review.progress'|trans({reviewed: progress.reviewed, total: progress.total}, 'allocation'),
+        help: 'indication.review.progress_help'|trans({}, 'allocation'),
+        test_id: 'indication-review-progress',
+    }) }}
 
     <turbo-frame id="indication-review-list" data-turbo-action="advance">
         {% if query.search is not empty %}
@@ -99,6 +75,50 @@
                 { key: 'actions', type: 'custom', label: '', align: 'end', cellTemplate: '@Allocation/indications/_cell_review_action.html.twig', mobileAction: true, mobileMenuTemplate: '@Allocation/indications/_menu_review_action.html.twig' },
             ]"
         >
+            <twig:block name="search">
+                <form
+                    id="indication-review-list-search"
+                    method="GET"
+                    action="{{ path('app_tools_indication_review') }}"
+                    data-controller="autosubmit data-table-search"
+                    data-turbo-permanent
+                    data-turbo-frame="indication-review-list"
+                >
+                    <div class="input-icon">
+                        <input
+                            type="search"
+                            name="search"
+                            data-data-table-search-target="input"
+                            value="{{ query.search }}"
+                            aria-label="{{ 'label.search'|trans({}, 'messages') }}"
+                            placeholder="{{ 'label.search'|trans({}, 'messages') }}"
+                            class="form-control"
+                            data-action="autosubmit#debouncedSubmit"
+                        >
+                        <span class="input-icon-addon">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="icon"
+                                width="24" height="24" viewBox="0 0 24 24"
+                                stroke-width="2" stroke="currentColor"
+                                fill="none"
+                                stroke-linecap="round" stroke-linejoin="round"
+                            >
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                                <circle cx="10" cy="10" r="7" />
+                                <line x1="21" y1="21" x2="15" y2="15" />
+                            </svg>
+                        </span>
+                    </div>
+                    <input type="hidden" name="segment" value="{{ query.segment.value }}">
+                    {% if query.sortBy != 'createdAt' %}
+                        <input type="hidden" name="sortBy" value="{{ query.sortBy }}">
+                    {% endif %}
+                    {% if query.orderBy != 'asc' %}
+                        <input type="hidden" name="orderBy" value="{{ query.orderBy }}">
+                    {% endif %}
+                </form>
+            </twig:block>
             <twig:block name="empty_actions">
                 {% if query.search is not empty %}
                     <a class="btn btn-primary" href="{{ path('app_tools_indication_review', {segment: query.segment.value, sortBy: query.sortBy, orderBy: query.orderBy}) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>

@@ -17,7 +17,7 @@ final class UserUsernameConstraintsTest extends TestCase
     {
         $constraints = UserUsernameConstraints::forUsername();
 
-        self::assertCount(4, $constraints);
+        self::assertCount(5, $constraints);
         self::assertInstanceOf(NotBlank::class, $constraints[0]);
         self::assertInstanceOf(Length::class, $constraints[1]);
         self::assertSame(UserUsernameConstraints::MIN_LENGTH, $constraints[1]->min);
@@ -29,61 +29,27 @@ final class UserUsernameConstraintsTest extends TestCase
         self::assertSame(UserUsernameConstraints::DIGITS_ONLY_PATTERN, $constraints[3]->pattern);
         self::assertFalse($constraints[3]->match);
         self::assertSame('validation.username.digits_only', $constraints[3]->message);
-    }
-
-    #[DataProvider('validUsernameProvider')]
-    public function testIsValidAcceptsCanonicalUsernames(string $username): void
-    {
-        self::assertTrue(UserUsernameConstraints::isValid($username));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function validUsernameProvider(): iterable
-    {
-        yield 'ascii letters' => ['Alice'];
-        yield 'digits and hyphen' => ['user-12'];
-        yield 'dot and underscore' => ['user.name_1'];
-        yield 'umlauts' => ['Müller'];
-        yield 'eszett' => ['groß-1'];
-        yield 'minimum length' => ['abc'];
-        yield 'digits with one letter' => ['1234a'];
-        yield 'digits with a dot' => ['12.34'];
-    }
-
-    #[DataProvider('invalidUsernameProvider')]
-    public function testIsValidRejectsForbiddenUsernames(string $username): void
-    {
-        self::assertFalse(UserUsernameConstraints::isValid($username));
+        self::assertInstanceOf(Regex::class, $constraints[4]);
+        self::assertSame(UserUsernameConstraints::RESERVED_PREFIX_PATTERN, $constraints[4]->pattern);
+        self::assertFalse($constraints[4]->match);
+        self::assertSame('validation.username.reserved', $constraints[4]->message);
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, string}>
      */
-    public static function invalidUsernameProvider(): iterable
+    public static function trimCases(): iterable
     {
-        yield 'internal space' => ['John Doe'];
-        yield 'nbsp' => ["John\u{00A0}Doe"];
-        yield 'at sign' => ['user@host'];
-        yield 'exclamation' => ['foo!'];
-        yield 'too short' => ['ab'];
-        yield 'empty' => [''];
-        yield 'emoji' => ['user😀'];
-        yield 'digits only, reserved for IDs' => ['1234'];
+        yield 'spaces at the edges' => ['  Müller  ', 'Müller'];
+        yield 'non-breaking spaces at the edges' => ["\u{00A0}user\u{00A0}", 'user'];
+        yield 'inner space stays' => [' John Doe ', 'John Doe'];
     }
 
-    public function testTrimRemovesUnicodeWhitespaceAtEdges(): void
+    #[DataProvider('trimCases')]
+    public function testTrimRemovesUnicodeWhitespaceAtEdges(string $input, string $expected): void
     {
-        self::assertSame('Müller', UserUsernameConstraints::trim('  Müller  '));
-        self::assertSame('user', UserUsernameConstraints::trim("\u{00A0}user\u{00A0}"));
-        self::assertSame('John Doe', UserUsernameConstraints::trim(' John Doe '));
-    }
+        $trimmed = UserUsernameConstraints::trim($input);
 
-    public function testProposeNormalizedReplacesInternalWhitespaceWithHyphen(): void
-    {
-        self::assertSame('John-Doe', UserUsernameConstraints::proposeNormalized(' John  Doe '));
-        self::assertSame('foo@bar', UserUsernameConstraints::proposeNormalized('foo@bar'));
-        self::assertSame('Müller', UserUsernameConstraints::proposeNormalized("\u{00A0}Müller\u{00A0}"));
+        self::assertSame($expected, $trimmed);
     }
 }

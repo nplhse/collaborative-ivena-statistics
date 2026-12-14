@@ -16,7 +16,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The "What's new for you" card on the dashboard (#1485). Now is 2026-11-22 10:00; the update was installed on
- * 2026-11-21, so the card is within its display window.
+ * 2026-11-21.
  */
 #[ResetDatabase]
 final class DismissWhatsNewControllerTest extends WebTestCase
@@ -41,24 +41,12 @@ final class DismissWhatsNewControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="whats-new-item-display_name"]', 'Your display name: Erika Muster');
-        self::assertSelectorExists('[data-testid="whats-new-item-settings_overview"] a[href="/settings"]');
+        self::assertSelectorExists('[data-testid="whats-new-item-settings_overview"] form[action="/whats-new/v0.3/items/settings_overview/open"]');
 
         $client->submit($crawler->filter('[data-testid="whats-new-dismiss"]')->form());
 
         self::assertResponseRedirects('/');
         $client->followRedirect();
-        self::assertSelectorNotExists('[data-testid="dashboard-whats-new-card"]');
-    }
-
-    public function testAccountCreatedAfterTheUpdateDoesNotSeeTheCard(): void
-    {
-        $client = self::createClient();
-        $this->installReleaseYesterday();
-        $client->loginUser($this->userCreated('2026-11-21 12:00:00'));
-
-        $client->request(Request::METHOD_GET, '/');
-
-        self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="dashboard-whats-new-card"]');
     }
 
@@ -95,6 +83,8 @@ final class DismissWhatsNewControllerTest extends WebTestCase
             $entityManager->persist(new WhatsNewRelease('v0.3', new \DateTimeImmutable('2026-11-21 00:00:00')));
         }
 
+        // Only v0.3 here: the migration of v0.4 installs it when the test database is built.
+        $entityManager->getConnection()->executeStatement("DELETE FROM whats_new_release WHERE release_key <> 'v0.3'");
         $entityManager->flush();
     }
 }

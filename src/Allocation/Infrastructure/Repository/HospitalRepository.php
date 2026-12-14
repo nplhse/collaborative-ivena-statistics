@@ -14,6 +14,7 @@ use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\UI\Http\DTO\HospitalQueryParametersDTO;
 use App\Shared\Infrastructure\Doctrine\SortDirections;
 use App\Shared\Infrastructure\Repository\PublicIdRepositoryTrait;
@@ -74,6 +75,37 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
         }
 
         return $names;
+    }
+
+    /**
+     * The chosen submission rhythm of the given hospitals (ADR 051); hospitals without one are left out.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, SubmissionRhythm>
+     */
+    public function findSubmissionRhythmsByIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var list<array{id: int|string, submissionRhythm: SubmissionRhythm|string}> $rows */
+        $rows = $this->createQueryBuilder('h')
+            ->select('h.id', 'h.submissionRhythm')
+            ->andWhere('h.id IN (:ids)')
+            ->andWhere('h.submissionRhythm IS NOT NULL')
+            ->setParameter('ids', array_values(array_unique($ids)))
+            ->getQuery()
+            ->getArrayResult();
+
+        $rhythms = [];
+        foreach ($rows as $row) {
+            $rhythm = $row['submissionRhythm'];
+            $rhythms[(int) $row['id']] = $rhythm instanceof SubmissionRhythm ? $rhythm : SubmissionRhythm::from($rhythm);
+        }
+
+        return $rhythms;
     }
 
     /**
@@ -162,6 +194,19 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
     }
 
     public function getQueryBuilderForHospitalsWithPermission(User $user, HospitalPermission $permission): QueryBuilder
+    {
+        $qb = $this->queryBuilderForHospitalsWithPermission($user, $permission);
+
+        // No uploads while the hospital's data is being removed (#1539), not even by administrators. Added last, so
+        // the permission conditions keep their place in the query.
+        if (HospitalPermission::Import === $permission) {
+            $qb->andWhere('h.dataRemovalRequestedAt IS NULL');
+        }
+
+        return $qb;
+    }
+
+    private function queryBuilderForHospitalsWithPermission(User $user, HospitalPermission $permission): QueryBuilder
     {
         $qb = $this->createQueryBuilder('h')
             ->orderBy('h.name', \SortDirection::Ascending);
@@ -379,6 +424,41 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
             $out[] = [
                 'id' => (int) $row['id'],
                 'name' => (string) $row['name'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Participating hospitals among the given ids, by name. The caller resolves the ids with
+     * {@see \App\Allocation\Application\Service\HospitalPermissionAccess}, so this method checks no permission (#2313).
+     *
+     * @param list<int> $ids
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function findParticipatingHospitalSummariesByIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var list<array{id: int|string, name: string}> $rows */
+        $rows = $this->createQueryBuilder('h')
+            ->select('h.id AS id', 'h.name AS name')
+            ->andWhere('h.id IN (:ids)')
+            ->andWhere('h.isParticipating = true')
+            ->setParameter('ids', array_values(array_unique($ids)))
+            ->orderBy('h.name', \SortDirection::Ascending)
+            ->getQuery()
+            ->getArrayResult();
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[] = [
+                'id' => (int) $row['id'],
+                'name' => $row['name'],
             ];
         }
 

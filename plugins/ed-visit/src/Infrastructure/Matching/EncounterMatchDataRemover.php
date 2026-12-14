@@ -8,6 +8,7 @@ use App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface;
 use App\Import\Application\Contracts\ImportDataRemoverInterface;
 use Cois\Plugin\EdVisit\Application\Matching\MatchScope;
 use Cois\Plugin\EdVisit\Application\Message\MatchEncountersMessage;
+use Cois\Plugin\EdVisit\Infrastructure\Matching\CarryOver\RerunsInProgress;
 use Cois\Plugin\EdVisit\Infrastructure\Query\MatchTriggerQuery;
 use Cois\Plugin\EdVisit\Infrastructure\Repository\EncounterMatchRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
@@ -23,8 +24,9 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * leaves the import's rows out, so it is correct even when it starts before the deletion commits; the
  * delay lets the deleting transaction finish first in production.
  *
- * Manual decisions of a deleted allocation or visit are lost with it; a reprocessed allocation import
- * gets new allocation ids and is matched again automatically.
+ * Manual decisions of a deleted allocation or visit are lost with it. Before a rerun of an allocation import,
+ * MatchDecisionSnapshot has kept its decisions (ADR 050); then no rerun is queued here, because the restore after
+ * the run queues it (otherwise the rerun could link the freed visits elsewhere before the restore).
  *
  * @psalm-suppress UnusedClass Tagged via ImportDataRemoverInterface.
  */
@@ -38,6 +40,7 @@ final readonly class EncounterMatchDataRemover implements ImportDataRemoverInter
         private MatchTriggerQuery $triggers,
         private MessageBusInterface $bus,
         private EncounterAllocationAssignmentsInterface $assignments,
+        private RerunsInProgress $reruns,
     ) {
     }
 
@@ -57,6 +60,9 @@ final readonly class EncounterMatchDataRemover implements ImportDataRemoverInter
 
         $deleted = $this->matches->deleteForImport($importId);
         $this->assignments->releaseAllocationsOfImport($importId);
+        if ($this->reruns->consume($importId)) {
+            return $deleted;
+        }
 
         $days = [...$affected['days'], ...MatchScope::aroundVisitDays($affected['hospitalId'], $affected['visitDays'])->days];
         if ([] !== $days) {

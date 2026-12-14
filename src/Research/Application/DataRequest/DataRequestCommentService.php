@@ -10,17 +10,11 @@ use App\Research\Domain\Enum\Visibility;
 use App\Research\Domain\Exception\DataRequestException;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
-use App\User\Domain\Security\UserRole;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Who reads and writes which entries of a data extract request's timeline (ADR 045).
- *
- * - Administrators read and write every level.
- * - Board members who are neither the applicant nor excluded read and write every level.
- * - The applicant reads and writes private and public entries.
- * - Everyone else who may see the request reads public entries and writes nothing.
+ * Comments on a data extract request's timeline (ADR 045). Who reads and writes which level, DataRequestAccess decides.
  *
  * A reply never reaches more readers than the comment it answers; a broader choice is narrowed to the parent's level.
  * The visibility is fixed once a comment is posted; comments are not edited.
@@ -33,36 +27,25 @@ final readonly class DataRequestCommentService
         private DataRequestChangeAnnouncer $changes,
         private AuditContext $auditContext,
         private ClockInterface $clock,
+        private DataRequestAccess $access,
     ) {
     }
 
     /** @return list<Visibility> */
     public function readableLevels(User $user, DataRequest $request): array
     {
-        if ($this->isAdmin($user) || $this->isActiveBoardMember($user, $request)) {
-            return Visibility::cases();
-        }
-
-        return $request->isRequestedBy($user) ? [Visibility::Private, Visibility::Public] : [Visibility::Public];
+        return $this->access->readableLevels($user, $request);
     }
 
     /** @return list<Visibility> */
     public function writableLevels(User $user, DataRequest $request): array
     {
-        if (!$request->wasSubmitted()) {
-            return [];
-        }
-
-        if ($this->isAdmin($user) || $this->isActiveBoardMember($user, $request)) {
-            return Visibility::cases();
-        }
-
-        return $request->isRequestedBy($user) ? [Visibility::Private, Visibility::Public] : [];
+        return $this->access->writableLevels($user, $request);
     }
 
     public function canComment(User $user, DataRequest $request): bool
     {
-        return [] !== $this->writableLevels($user, $request);
+        return $this->access->canComment($user, $request);
     }
 
     /**
@@ -101,15 +84,5 @@ final readonly class DataRequestCommentService
         }
 
         $this->changes->announce($request, $pending);
-    }
-
-    private function isActiveBoardMember(User $user, DataRequest $request): bool
-    {
-        return \in_array(UserRole::BOARD_MEMBER, $user->getRoles(), true) && !$request->isRequestedBy($user) && !$request->isExcluded($user);
-    }
-
-    private function isAdmin(User $user): bool
-    {
-        return \in_array(UserRole::ADMIN, $user->getRoles(), true);
     }
 }

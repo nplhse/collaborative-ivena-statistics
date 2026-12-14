@@ -1,6 +1,6 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% block title %}Overview – {{ parent() }}{% endblock %}
+{% block title %}{{ 'stats.overview.title'|trans({}, 'statistics') }} – {{ parent() }}{% endblock %}
 
 {% block header %}
     {% embed '@Shared/_embeds/header.html.twig' %}
@@ -11,72 +11,46 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <div class="d-flex align-items-start justify-content-between gap-3">
+    {% set statsHeaderVars = {statsHelpKey: 'statistics.overview', statsShowFilterDrawer: true} %}
+    <twig:PageHeader
+        :pretitle="'stats.overview.pretitle'|trans({}, 'statistics')"
+        :title="'link.stats.dashboard'|trans({}, 'shared')"
+        pretitleTestId="stats-heading-subtitle"
+        titleTestId="stats-heading-title"
+    >
+        <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.statistics', path: path('app_stats_dashboard') },
-                { label: 'link.stats.dashboard' }
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('link.stats.dashboard', {}, 'shared') }
             ]" />
-
-            <div class="flex-shrink-0 d-print-none mt-2">
-                {{ include('@Statistics/_data_quality_indicator.html.twig') }}
-            </div>
-        </div>
-
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col">
-                    <div class="page-pretitle" data-testid="stats-heading-subtitle">
-                        {{ 'stats.overview.pretitle'|trans({}, 'statistics') }}
-                    </div>
-                    <h2 class="page-title" data-testid="stats-heading-title">
-                        {{ 'link.stats.dashboard'|trans({}, 'shared') }}
-                    </h2>
-                </div>
-                {{ include('@Statistics/_header_controls.html.twig', {statsHelpKey: 'statistics.overview'}) }}
-            </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="meta">
+            {{ include('@Statistics/_data_quality_indicator.html.twig') }}
+        </twig:block>
+        <twig:block name="actions">
+            {{ include('@Statistics/_header_primary_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {{ include('@Statistics/_header_secondary_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="utilityActions">
+            {{ include('@Statistics/_header_utility_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig', statsHeaderVars) }}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_drawer.html.twig') }}
 
     <div class="row g-4 align-items-start">
         <div class="col-12 min-w-0" data-testid="stats-executive-dashboard">
-            <div data-testid="stats-hospital-summary">
-                {% for widget in hospitalSummaryWidgets %}
-                    {{ include('@Statistics/dashboard/_widget_renderer.html.twig', {widget: widget}) }}
-                {% endfor %}
-            </div>
+            {{ include('@Statistics/_filter_active_badges.html.twig') }}
 
-            {% set resourcesWidget = null %}
-            {% set featuresWidget = null %}
-            {% for widget in clinicalFeatureWidgets %}
-                {% if widget.id == 'clinical_resources_distribution' %}
-                    {% set resourcesWidget = widget %}
-                {% elseif widget.id == 'clinical_features_distribution' %}
-                    {% set featuresWidget = widget %}
-                {% endif %}
-            {% endfor %}
-
-            <div class="row g-3 mt-1"
-                 data-testid="stats-charts"
-                 data-controller="indication-dashboard-charts"
-                 data-indication-dashboard-charts-payload-value="{{ executiveDashboard.charts.chartPayload|json_encode|e('html_attr') }}"
-                 data-indication-dashboard-charts-cases-label-value="{{ 'stats.chart.series.cases'|trans({}, 'statistics') }}">
-                <div class="col-12">
-                    <turbo-frame id="stats-overview-self-benchmark"
-                                 src="{{ overviewSelfBenchmarkUrl }}"
-                                 loading="lazy"
-                                 target="_top"
-                                 data-testid="stats-overview-self-benchmark-frame">
-                        {{ include('@Statistics/dashboard/_overview_self_benchmark_placeholder.html.twig') }}
-                    </turbo-frame>
-                </div>
-                {{ include('@Statistics/dashboard/_overview_charts_main.html.twig') }}
-                {{ include('@Statistics/dashboard/_overview_charts_sidebar.html.twig') }}
-            </div>
+            {{ include('@Statistics/dashboard/_overview_content.html.twig') }}
 
             {% if overviewPeriodViewModel is defined %}
                 {{ include('@Statistics/dashboard/_overview_period_navigation.html.twig') }}

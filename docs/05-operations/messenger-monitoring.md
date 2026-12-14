@@ -8,8 +8,8 @@ Related: [messenger-workers.md](messenger-workers.md), [health-check.md](health-
 
 | Level | Question | Where to look |
 |-------|----------|---------------|
-| Messenger | Is message handling working? (all messages, counted per hour) | **Admin → System → Messenger** (`/admin/operations/messenger`) |
-| Job | Did the job run, how long, with what result? | **Admin → System → Job runs** (`/admin/job-run`) |
+| Messenger | Is message handling working? (all messages, counted per hour) | **Admin → System → Monitoring → Messenger** (`/admin/operations/messenger`) |
+| Job | Did the job run, how long, with what result? | **Admin → System → Monitoring → Job runs** (`/admin/job-run`) |
 | Domain | What happened to the import, the notification, the reminder? | Import list, notification deliveries, **Monthly reminders** |
 
 Sentry stays the place for exceptions and traces. No level stores message payloads.
@@ -58,12 +58,17 @@ Every scheduler job writes a `job_run` row, with the trigger `scheduler`. Jobs w
 | `research_data_request_deadlines` | `EvaluateDataRequestDeadlinesMessage` | every 15 min | 60 | `rounds_closed`, `revisions_expired`, `skipped`, `reminders_due`; `skip_reason: nothing_due` ([data extract requests](../04-features/research/README.md#voting-rounds)) |
 | `research_export_cleanup` | `CleanUpDataExportsMessage` | daily 04:50 | 1500 | `releases_expired`, `exports_expired`, `files_removed`; `skip_reason: nothing_due` ([data extract requests](../04-features/research/README.md#release-and-export-run)) |
 | `messenger_queue_sample` | `SampleMessengerQueuesMessage` | hourly :05 | 120 | `pending`, `waiting`, `failed`, `oldest_pending_age_seconds` |
+| `audit_connection_data_retention` | `EraseExpiredAuditConnectionDataMessage` | daily 04:35 | 1500 | `entries_cleared`, `retention_days` ([audit log](audit-log.md#access-and-sensitive-data)) |
 | `monitoring_retention` | `CleanUpMonitoringMessage` | daily 03:50 | 1500 | `folded_daily_rows`, `deleted_hourly_rows`, `deleted_failures`, `deleted_queue_samples`, `deleted_job_runs` |
 | `encounter_source_file_retention` | `DeleteExpiredEncounterSourceFilesMessage` | daily 03:10 | 1500 | `deleted_files`, `missing_files`, `failed_deletions`, `retention_days` ([encounter README](../04-features/encounter/README.md#upload-file-retention)) |
 | `encounter_cleanup` | `CleanUpEncountersMessage` | daily 03:30 | 1500 | `hospitals`, `removed`, `removed_with_assignment`, `skipped_hospitals` ([encounter README](../04-features/encounter/README.md#import)) |
+| `import_cycle_check` | `CheckImportCyclesMessage` | daily 06:15 | 1500 | `hospitals_checked`, `hospitals_overdue` ([upload cycle check](../04-features/import/import-pipeline.md#upload-cycle-check)) |
+| `import_raw_data_retention` | `DeleteExpiredImportRawDataMessage` | daily 04:45 | 1500 | `imports`, `files_deleted`, `reject_rows_deleted`, `retention_period`; `skip_reason` (`disabled`, `nothing_due`) ([raw data retention](import-raw-data-retention.md)) |
 | `import_pending_upload_purge` | `PurgePendingImportUploadsMessage` | hourly :25 | 120 | `deleted_files` ([import pipeline](../04-features/import/import-pipeline.md#background-upload)) |
 | `media_integrity_check` | `CheckMediaIntegrityMessage` | daily 05:10 | 1500 | `skip_reason` (`maintenance_running`), `files`, `hashed`, `missing`, `damaged`, `orphans_deleted`, `orphans_kept`, `leftovers_deleted`, `unexpected` ([media storage](../04-features/content/media-storage.md)) |
 | `reaction_cleanup` | `CleanUpReactionsMessage` | daily 05:40 | 1500 | `reactions_deleted` ([reactions](../04-features/content/reactions.md#cleanup)) |
+| `login_failure_aggregation` | `AggregateLoginFailuresMessage` | daily 02:25 | 1500 | `days_processed`, `failures`, `flagged_days`, `events_deleted`, `daily_rows_deleted` ([failed sign-in counters](../04-features/user/authentication.md#failed-sign-in-counters)) |
+| `statistics_mv_consistency` | `CheckOverviewMaterializedViews` | daily 04:20 | 1500 | `views_drifted` ([daily consistency check](../04-features/statistics/projection-and-materialized-views.md#daily-consistency-check)) |
 
 Times are Europe/Berlin.
 
@@ -147,5 +152,5 @@ Open **Recent failures** on the Messenger page: the exception class shows the ca
 
 ### `scheduled_jobs`
 
-- **Overdue:** check that the worker consumes `scheduler_default` (it is part of the systemd unit). Then look at the job's last runs in the job run list (filter by job).
+- **Overdue:** check that the worker consumes `scheduler_default` (it is part of the systemd unit). Then look at the job's last runs in the job run list (filter by job). Once the worker runs again, each job catches up once on its last missed run. Cache clears and deploys keep this, because the scheduler checkpoint is in the database ([scheduler state](../02-architecture/messenger-and-scheduler.md#scheduler-state)).
 - **Last run failed:** open the run's detail page. The error class and message are stored locally; the Sentry issue has the trace. The job runs again at its next schedule; a successful run clears the state.

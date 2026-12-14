@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Onboarding\Integration\Application\WhatsNew;
 
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Onboarding\Application\Dto\WhatsNewItemView;
 use App\Onboarding\Application\WhatsNew\WhatsNewService;
@@ -14,12 +15,14 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorSecretCipher;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The release v0.3 is installed on 2026-11-01 00:00; the card is shown for 60 days, until 2026-12-31 00:00.
+ * The release v0.3 is installed on 2026-11-01 00:00; v0.4 is removed in setUp() and installed by the tests that need it.
  */
 final class WhatsNewServiceTest extends DatabaseKernelTestCase
 {
@@ -33,6 +36,8 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         self::mockTime('2026-11-22 10:00:00');
         self::bootKernel();
         $this->installRelease('v0.3', self::INSTALLED_AT);
+        // The v0.4 tests install v0.4 themselves; its migration installs it when the test database is built.
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement("DELETE FROM whats_new_release WHERE release_key = 'v0.4'");
     }
 
     public function testAccountOlderThanTheUpdateSeesTheCard(): void
@@ -45,20 +50,47 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         self::assertSame([WhatsNewItemKey::DisplayName, WhatsNewItemKey::TwoFactor, WhatsNewItemKey::SettingsOverview], $this->itemKeys($card->items));
     }
 
-    public function testAccountCreatedAtOrAfterTheUpdateDoesNotSeeTheCard(): void
+    /** @return iterable<string, array{string}> */
+    public static function accountsNotOlderThanTheUpdate(): iterable
     {
-        self::assertNull($this->service()->buildCardForUser($this->userCreatedAt(self::INSTALLED_AT)));
-        self::assertNull($this->service()->buildCardForUser($this->userCreatedAt('2026-11-15 08:00:00')));
+        yield 'created at the update' => [self::INSTALLED_AT];
+        yield 'created after the update' => ['2026-11-15 08:00:00'];
     }
 
-    public function testCardEndsSixtyDaysAfterTheUpdate(): void
+    #[DataProvider('accountsNotOlderThanTheUpdate')]
+    public function testAccountCreatedAtOrAfterTheUpdateDoesNotSeeTheCard(string $createdAt): void
+    {
+        $user = $this->userCreatedAt($createdAt);
+
+        $card = $this->service()->buildCardForUser($user);
+
+        self::assertNull($card);
+    }
+
+    /**
+     * There is no time limit (#2488): users who sign in once a quarter or a year still see the card.
+     */
+    public function testCardIsStillShownLongAfterTheUpdate(): void
     {
         $user = $this->userCreatedAt('2026-01-01 00:00:00');
+        self::mockTime('2027-06-01 10:00:00');
 
-        self::mockTime('2026-12-30 23:59:59');
-        self::assertNotNull($this->service()->buildCardForUser($user));
+        self::assertSame('v0.3', $this->service()->buildCardForUser($user)?->releaseKey);
+    }
 
-        self::mockTime('2026-12-31 00:00:00');
+    /**
+     * Only the newest installed release is shown (#2488): v0.4 is installed nine days after v0.3; hiding v0.4 does not
+     * bring back v0.3, which the user never hid.
+     */
+    public function testHidingTheNewestReleaseDoesNotBringBackAnOlderOne(): void
+    {
+        $user = $this->userCreatedAt('2026-01-01 00:00:00');
+        $this->installRelease('v0.4', '2026-11-10 00:00:00');
+
+        self::assertSame('v0.4', $this->service()->buildCardForUser($user)?->releaseKey);
+
+        $this->service()->dismiss($user, 'v0.4');
+
         self::assertNull($this->service()->buildCardForUser($user));
     }
 
@@ -76,9 +108,20 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         $user = $this->userCreatedAt('2026-01-01 00:00:00');
 
         $this->service()->dismiss($user, 'v0.3');
+
+        $card = $this->service()->buildCardForUser($user);
+
+        self::assertNull($card);
+        self::assertTrue(self::getContainer()->get(UserWhatsNewDismissalRepository::class)->hasDismissed($user, 'v0.3'));
+    }
+
+    public function testDismissingTwiceKeepsTheDismissal(): void
+    {
+        $user = $this->userCreatedAt('2026-01-01 00:00:00');
         $this->service()->dismiss($user, 'v0.3');
 
-        self::assertNull($this->service()->buildCardForUser($user));
+        $this->service()->dismiss($user, 'v0.3');
+
         self::assertTrue(self::getContainer()->get(UserWhatsNewDismissalRepository::class)->hasDismissed($user, 'v0.3'));
     }
 
@@ -152,6 +195,128 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
             [WhatsNewItemKey::DisplayName, WhatsNewItemKey::SettingsOverview],
             $this->itemKeys($this->service()->buildCardForUser($user)->items ?? []),
         );
+    }
+
+    public function testOpeningAnItemIsRecordedOnceAndReturnsItsPage(): void
+    {
+        $user = $this->userCreatedAt('2026-01-01 00:00:00');
+
+        self::assertSame('/settings', $this->service()->open($user, 'v0.3', 'settings_overview'));
+        self::mockTime('2026-11-23 09:00:00');
+        self::assertSame('/settings', $this->service()->open($user, 'v0.3', 'settings_overview'));
+
+        $rows = self::getContainer()->get(Connection::class)->fetchAllAssociative(
+            'SELECT release_key, item_key, clicked_at FROM user_whats_new_item_click WHERE user_id = ?',
+            [$user->getId()],
+        );
+        self::assertSame([['release_key' => 'v0.3', 'item_key' => 'settings_overview', 'clicked_at' => '2026-11-22 10:00:00']], $rows);
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function itemsThatCannotBeOpened(): iterable
+    {
+        yield 'unknown item' => ['2026-01-01 00:00:00', 'v0.3', 'unknown'];
+        yield 'unknown release' => ['2026-01-01 00:00:00', 'v9.9', 'settings_overview'];
+        yield 'item that does not apply' => ['2026-01-01 00:00:00', 'v0.3', 'my_hospitals'];
+        yield 'account created after the release' => ['2026-11-15 08:00:00', 'v0.3', 'settings_overview'];
+    }
+
+    #[DataProvider('itemsThatCannotBeOpened')]
+    public function testOnlyItemsOfTheUsersCardCanBeOpened(string $createdAt, string $releaseKey, string $itemKey): void
+    {
+        $user = $this->userCreatedAt($createdAt);
+
+        try {
+            $this->service()->open($user, $releaseKey, $itemKey);
+            self::fail('The item must not open.');
+        } catch (NotFoundHttpException) {
+        }
+
+        self::assertSame(0, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM user_whats_new_item_click WHERE user_id = ?', [$user->getId()]));
+    }
+
+    public function testAppliesAndDoneFollowTheAccount(): void
+    {
+        $user = $this->userCreatedAt('2026-01-01 00:00:00', ['displayName' => 'Erika']);
+
+        self::assertTrue($this->service()->appliesTo($user, WhatsNewItemKey::TwoFactor));
+        self::assertFalse($this->service()->isDone($user, WhatsNewItemKey::TwoFactor));
+        self::assertTrue($this->service()->isDone($user, WhatsNewItemKey::DisplayName));
+        self::assertNull($this->service()->isDone($user, WhatsNewItemKey::SettingsOverview));
+        self::assertFalse($this->service()->appliesTo($user, WhatsNewItemKey::MyHospitals));
+    }
+
+    /**
+     * v0.4 (#2477) is installed on 2026-12-15; now is 2026-12-20. An owner of one hospital without a rhythm is sent to
+     * the hospital's participation page.
+     */
+    public function testOwnerWithoutRhythmSeesTheRhythmAndThePrivacyItem(): void
+    {
+        $this->installV04();
+        $owner = $this->userCreatedAt('2026-12-01 00:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => null]);
+
+        $card = $this->service()->buildCardForUser($owner);
+
+        self::assertSame('v0.4', $card?->releaseKey);
+        self::assertSame([WhatsNewItemKey::SubmissionRhythm, WhatsNewItemKey::PersonalData], $this->itemKeys($card->items));
+        self::assertSame(\sprintf('/hospitals/%d/edit/participation', $hospital->getId()), $card->items[0]->actionUrl);
+        self::assertSame('/settings/personal-data', $card->items[1]->actionUrl);
+        self::assertFalse($this->service()->isDone($owner, WhatsNewItemKey::SubmissionRhythm));
+    }
+
+    public function testRhythmItemDisappearsOnceEveryOwnedHospitalHasARhythm(): void
+    {
+        $this->installV04();
+        $owner = $this->userCreatedAt('2026-12-01 00:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => SubmissionRhythm::Monthly]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => SubmissionRhythm::Yearly]);
+
+        $card = $this->service()->buildCardForUser($owner);
+
+        self::assertSame([WhatsNewItemKey::PersonalData], $this->itemKeys($card->items ?? []));
+        self::assertTrue($this->service()->appliesTo($owner, WhatsNewItemKey::SubmissionRhythm));
+        self::assertTrue($this->service()->isDone($owner, WhatsNewItemKey::SubmissionRhythm));
+    }
+
+    public function testOwnerOfSeveralHospitalsIsSentToMyHospitals(): void
+    {
+        $this->installV04();
+        $owner = $this->userCreatedAt('2026-12-01 00:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => SubmissionRhythm::Quarterly]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => null]);
+
+        $card = $this->service()->buildCardForUser($owner);
+
+        self::assertSame(WhatsNewItemKey::SubmissionRhythm, $card?->items[0]->key);
+        self::assertSame('/hospitals', $card->items[0]->actionUrl);
+    }
+
+    public function testUserWithoutHospitalSeesOnlyThePrivacyItem(): void
+    {
+        $this->installV04();
+        $user = $this->userCreatedAt('2026-12-01 00:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+
+        $card = $this->service()->buildCardForUser($user);
+
+        self::assertSame('v0.4', $card?->releaseKey);
+        self::assertSame([WhatsNewItemKey::PersonalData], $this->itemKeys($card->items));
+        self::assertFalse($this->service()->appliesTo($user, WhatsNewItemKey::SubmissionRhythm));
+    }
+
+    public function testAccountCreatedAfterTheV04RowSeesNoCard(): void
+    {
+        $this->installV04();
+        $owner = $this->userCreatedAt('2026-12-16 08:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => null]);
+
+        self::assertNull($this->service()->buildCardForUser($owner));
+    }
+
+    private function installV04(): void
+    {
+        self::mockTime('2026-12-20 10:00:00');
+        $this->installRelease('v0.4', '2026-12-15 00:00:00');
     }
 
     private function service(): WhatsNewService
