@@ -13,6 +13,8 @@ use App\Statistics\Application\Mapping\ClinicalIndicatorDefinitions;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCategoryCount;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
 use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use Doctrine\DBAL\Connection;
 
@@ -201,6 +203,91 @@ SQL;
             $dispatchAreaMatch,
             ClinicalIndicatorDefinitions::forDimension(ClinicalIndicatorDefinitions::DIMENSION_FEATURES),
         );
+    }
+
+    /**
+     * The hospitals behind the cells of one profile tab (#2516), for the small-cell rule: one scan grouped by hospital
+     * with the same conditions as the counts. Keys are "segment.<cell>" and "reference.<cell>", with the cells
+     * "total", "urgency.<code>", "gender.<code>", "age.<bucket>" and the indicator bucket keys of the tab.
+     *
+     * @return array<string, list<int>>
+     */
+    public function hospitalsByCell(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        ?GeographicSegment $segment,
+        ?int $originStateId,
+        ?StatisticsDrawerFilter $drawerFilter,
+        CaseFlowDispatchAreaMatch $dispatchAreaMatch,
+        GeographicSegmentProfileDimension $dimension,
+    ): array {
+        $context = $this->scopeContext(
+            $from,
+            $toExclusive,
+            $scope,
+            $segment,
+            $originStateId,
+            $drawerFilter,
+            $dispatchAreaMatch,
+        );
+        if (null === $context) {
+            return [];
+        }
+
+        [$where, $params, $types, $segmentPredicate] = $context;
+        $expressions = [];
+        foreach (['total' => 'TRUE', ...$this->cellConditions($dimension)] as $cell => $condition) {
+            $expressions['reference.'.$cell] = sprintf('COUNT(*) FILTER (WHERE %s)', $condition);
+            $expressions['segment.'.$cell] = null === $segmentPredicate
+                ? $expressions['reference.'.$cell]
+                : sprintf('COUNT(*) FILTER (WHERE (%s) AND (%s))', $condition, $segmentPredicate);
+        }
+
+        return HospitalBreakdown::hospitalIds(HospitalBreakdown::fetch(
+            $this->connection,
+            $expressions,
+            'FROM allocation_stats_projection asp WHERE '.$where,
+            $params,
+            $types,
+        ));
+    }
+
+    /**
+     * @return array<string, string> cell key => SQL condition on `asp`
+     */
+    private function cellConditions(GeographicSegmentProfileDimension $dimension): array
+    {
+        $conditions = [];
+        switch ($dimension) {
+            case GeographicSegmentProfileDimension::Overview:
+                foreach (AllocationStatsUrgencyProjectionCode::cases() as $code) {
+                    $conditions['urgency.'.$code->value] = sprintf('asp.urgency_code = %d', $code->value);
+                }
+                foreach (AllocationStatsGenderProjectionCode::cases() as $code) {
+                    $conditions['gender.'.$code->value] = sprintf('asp.gender_code = %d', $code->value);
+                }
+                break;
+            case GeographicSegmentProfileDimension::Age:
+                foreach (StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS as $key) {
+                    $conditions['age.'.$key] = sprintf("(%s) = '%s'", StatisticsAgeGroupBucketSql::CASE_EXPRESSION, $key);
+                }
+                break;
+            case GeographicSegmentProfileDimension::Resources:
+            case GeographicSegmentProfileDimension::Features:
+                $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
+                $dimensionKey = GeographicSegmentProfileDimension::Resources === $dimension
+                    ? ClinicalIndicatorDefinitions::DIMENSION_RESOURCES
+                    : ClinicalIndicatorDefinitions::DIMENSION_FEATURES;
+                foreach (ClinicalIndicatorDefinitions::forDimension($dimensionKey) as $definition) {
+                    if ($hasExtended || !\in_array($definition->bucketKey, self::EXTENDED_FEATURE_BUCKETS, true)) {
+                        $conditions[$definition->bucketKey] = 'asp.'.$definition->matchSqlCondition;
+                    }
+                }
+                break;
+        }
+
+        return $conditions;
     }
 
     /**

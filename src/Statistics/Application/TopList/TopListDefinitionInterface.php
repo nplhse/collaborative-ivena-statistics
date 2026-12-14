@@ -35,6 +35,9 @@ interface TopListDefinitionInterface
     /** Explore catalog dimension this ranking describes, if any. */
     public function catalogDimension(): ?CatalogDimensionKey;
 
+    /**
+     * @param int $limit rows to show; implementations fetch one row more, see {@see TopListRanking::fromAggregates()}
+     */
     public function fetchRanking(StatisticsContext $context, int $limit): TopListRanking;
 
     public function toTableWidget(TopListRanking $ranking): StatisticWidget;

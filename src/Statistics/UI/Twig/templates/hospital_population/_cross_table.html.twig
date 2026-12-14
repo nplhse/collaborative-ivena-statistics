@@ -23,7 +23,9 @@
 {% endmacro %}
 
 {% macro allocation_cell(cell) %}
-    {% if cell.totalAllocations > 0 %}
+    {% if cell.suppressionLabel %}
+        <span class="text-secondary" data-testid="stats-hospital-population-allocation-cell-suppressed">{{ cell.suppressionLabel }}</span>
+    {% elseif cell.totalAllocations > 0 %}
         <div class="fw-semibold mb-1">{{ cell.totalAllocations|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
         {{ _self.share_badge(cell.sharePercent) }}
     {% else %}

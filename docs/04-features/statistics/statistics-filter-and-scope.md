@@ -79,7 +79,9 @@ is too small. `StatisticsFilter::$notice` still records the reason for tests and
 
 The minimum of 3 hospitals is `ScopePrivacyPolicy::MIN_HOSPITALS`. With two hospitals, a participant who knows the figures of their own hospital could subtract them from the scope total and get those of the other one (#934). The scope choices in the filter only offer states, dispatch areas and cohorts that reach the minimum, and Case Flow uses the same minimum for destination pools.
 
-Dispatch-area eligibility uses distinct hospitals that appear with that origin `dispatch_area_id` (count MV). Filtering then uses `dispatch_area_id = :id` on `allocation_stats_projection` via `StatisticsScopeCriteria.dispatchAreaId`.
+Dispatch-area eligibility uses distinct hospitals that appear with that origin `dispatch_area_id` (count MV). Filtering then uses `dispatch_area_id = :id` on `allocation_stats_projection` via `StatisticsScopeCriteria.dispatchAreaId`. Case Flow reads a dispatch area
+differently (related assignments and catchment, see [case-flow.md](case-flow.md#dispatch-area-population-this-page-only)),
+so it checks its own populations again (#2516, below).
 
 ### Invalid filter values (#1796)
 
@@ -137,6 +139,14 @@ Pages that apply it:
 - Closed-department assignments and their frames: both the assignments to closed departments and all assignments in
   scope (shares, closed versus regular) must pass (`ClosedDepartmentComparisonCheck`), both after the drawer filter.
   Frames called directly return an empty frame.
+- Case Flow in every scope (#2516, #2529, `CaseFlowComparisonCheck`, input from `CaseFlowCasesPerHospitalQuery` with
+  the Case Flow conditions): the population the page shows must pass after period and drawer filter. In state scope
+  that is the cases originating in the state; in dispatch-area scope both populations of the page, the related
+  assignments and the catchment (hospitals located in the dispatch area), must pass. The dispatch-area choice list
+  counts the hospitals that received cases from the dispatch area, which can be more than the catchment holds. A
+  single own hospital and my hospitals contain only own hospitals and always pass, as on the other pages. A withheld
+  page shows the notice without figures, map or lazy frames; the segment-profile frame called directly returns an
+  empty frame. There is no **Widen selection** link.
 - The Analysis Explorer, its saved and public views and its CSV export (#1859): every result is checked on its own
   population after scope, period, analysis filters and the reference comparison (`ExplorerComparisonGate`, see
   [analysis-explorer.md](analysis-explorer.md#comparison-rule-1859)). The hospitals data source counts each hospital
@@ -174,9 +184,12 @@ an administrator, each cell (one count of a list, table or distribution) is chec
 - cells that contain only the viewer's own hospitals, and empty cells, are always shown.
 
 Shares, deltas and share bars of a hidden cell are hidden too; ranks stay. When the cells of a list add up to its
-total (the list shows every value, i.e. fewer rows than the limit) and exactly one cell is hidden, the smallest shown
-cell with foreign hospitals is hidden as well and shows "hidden" (secondary suppression), so the hidden cell cannot be
-recovered by subtraction. Totals stay exact. A table with hidden cells explains the texts below it; the CSV export
+total (the list shows every value, also when it fills the limit exactly: lists fetch one row more than the limit and
+show at most the limit), the hidden cells together are the total minus the shown cells. So they are checked together
+by the same rule, with their cases added up and their hospitals united (#2517); while they fail it, the smallest shown
+cell with foreign hospitals is hidden as well and shows "hidden" (secondary suppression). A single hidden cell always
+gets such a complement, because subtraction would recover it. Totals stay exact. A table with hidden cells explains
+the texts below it; the CSV export
 writes the same texts. Populations, numerators, denominators and totals do not change, only how small cells are shown.
 
 Queries deliver the hospitals behind each cell, so the query results stay independent of the viewer. They group by
@@ -232,6 +245,24 @@ Pages that apply it so far:
   are single cells. Rates with a numerator < 10 are hidden on their own. The hospitals data source and per-hospital box
   plots apply only the hospital rule, never show minimum or maximum, and end whiskers at the quartiles. See
   [analysis-explorer.md](analysis-explorer.md#small-cells-1859).
+- Hospital Population, Allocations tab (#2519, `AllocationBasisSummaryCalculator`): the groups by size, tier and
+  location (bar charts) and the cells of the cross tables location × tier and size × tier count allocations of whole
+  hospitals over all time, so only the hospital rule applies, as for the hospitals data source of the Analysis
+  Explorer. The groups of a dimension with the total, and every row and every column of a cross table with the group
+  it adds up to, are partitions (`CellSuppression::partitions()`, repeated until stable). A hidden group or cell shows
+  the text instead of its total, share, hospital count, mean and median; there is no "other" bucket. Chart payloads
+  carry `null` and the text in `suppressedLabels`. The Participation, Coverage and Beds tabs count hospitals and their
+  master data, not allocations, and are not affected.
+
+- The Case Flow segment profile (#2516): the segment total is a single cell (a hidden total shows the suppressed
+  state); urgency, gender and age groups are partitions of the segment side and of the reference side; resources and
+  clinical features are single cells (a case can have several). A hidden cell hides its share, its bar and the delta.
+  The hospitals come from `GeographicSegmentDistributionQuery::hospitalsByCell()`, read only for restricted viewers.
+
+- Case Flow destination pins (#2516): a pin names one hospital, so its count and share are shown only for the
+  viewer's own hospitals and to administrators; other pins keep name and location and are drawn for every
+  participating hospital that can be a destination in the scope, independent of period, drawer filter and cases,
+  ordered by name.
 
 The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
 for their own hospitals.

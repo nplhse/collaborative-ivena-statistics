@@ -6269,6 +6269,10 @@
         <source>stats.case_flow.map.omitted_inside</source>
         <target>{count, plural, one {# weiteres Krankenhaus im Landkreis ist nicht einzeln dargestellt (n &lt; 10 oder ohne Koordinaten).} other {# weitere Krankenhäuser im Landkreis sind nicht einzeln dargestellt (n &lt; 10 oder ohne Koordinaten).}}</target>
       </trans-unit>
+      <trans-unit id="GeoFlowDe39" resname="stats.case_flow.map.pin.figures_own_only">
+        <source>stats.case_flow.map.pin.figures_own_only</source>
+        <target>Fallzahlen einzelner Krankenhäuser werden nur für Krankenhäuser angezeigt, für die Sie die Statistik-Berechtigung haben.</target>
+      </trans-unit>
       <trans-unit id="GeoFlowDe29" resname="stats.case_flow.section.hospital_flow">
         <source>stats.case_flow.section.hospital_flow</source>
         <target>Zufluss</target>

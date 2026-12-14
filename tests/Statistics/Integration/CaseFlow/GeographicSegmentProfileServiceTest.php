@@ -17,6 +17,7 @@ use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
@@ -54,7 +55,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
     {
         $this->seedHomeAreaAllocations();
 
-        $profile = $this->service()->build($this->criteria, $this->catalog, null, GeographicSegmentProfileDimension::Overview);
+        $profile = $this->service()->build($this->criteria, $this->catalog, null, GeographicSegmentProfileDimension::Overview, CellSuppressionContext::none());
 
         self::assertTrue($profile->hasSelection);
         self::assertFalse($profile->suppressed);
@@ -91,6 +92,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             $this->catalog,
             GeographicSegment::originArea($this->homeId),
             GeographicSegmentProfileDimension::Overview,
+            CellSuppressionContext::none(),
         );
 
         self::assertFalse($profile->translateLabel);
@@ -114,6 +116,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             $this->catalog,
             GeographicSegment::originArea($this->homeId),
             GeographicSegmentProfileDimension::Age,
+            CellSuppressionContext::none(),
         );
 
         self::assertCount(1, $profile->groups);
@@ -139,6 +142,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             $this->catalog,
             GeographicSegment::originArea(9_999_999),
             GeographicSegmentProfileDimension::Overview,
+            CellSuppressionContext::none(),
         );
 
         self::assertFalse($profile->translateLabel);
@@ -157,6 +161,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             $this->catalog,
             GeographicSegment::travelTimeBand('10_20'),
             GeographicSegmentProfileDimension::Resources,
+            CellSuppressionContext::none(),
         );
 
         self::assertSame('statistics.distribution.transport_time_bucket.10_20', $profile->label);
@@ -180,6 +185,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             $this->catalog,
             GeographicSegment::travelTimeBand('10_20'),
             GeographicSegmentProfileDimension::Features,
+            CellSuppressionContext::none(),
         );
 
         self::assertSame([
@@ -241,6 +247,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             $catalog,
             GeographicSegment::originArea($home->getId()),
             GeographicSegmentProfileDimension::Age,
+            CellSuppressionContext::none(),
         )->groups[0]->rows;
 
         self::assertSame(
@@ -311,6 +318,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             $catalog,
             GeographicSegment::travelTimeBand('10_20'),
             GeographicSegmentProfileDimension::Overview,
+            CellSuppressionContext::none(),
         );
 
         self::assertSame(10, $profile->segmentCases);

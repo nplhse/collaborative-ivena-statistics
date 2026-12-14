@@ -7,6 +7,8 @@ namespace App\Encounter\Infrastructure\HospitalDataRemoval;
 use App\Encounter\Application\Import\EncounterSchemaHandlerRegistry;
 use App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface;
 use App\Encounter\Domain\Entity\EncounterAccessGrant;
+use App\Encounter\Domain\Entity\EncounterImport;
+use App\Encounter\Domain\Entity\EncounterKeyState;
 use App\Encounter\Infrastructure\Repository\EncounterImportRepository;
 use App\Import\Application\HospitalDataRemoval\HospitalImportDeleter;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
@@ -21,6 +23,11 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  *    (each with its data removers, visits, links, decisions, rejects and source file);
  * 2. what each plugin keeps about the hospital beyond its imports (EncounterHospitalDataRemoverInterface);
  * 3. the remaining encounters, pending assignments, decisions, the key state and the encounter grants.
+ *
+ * The audit entries of the deleted encounter imports, key state, grants and plugin rows lose their `changes` (ADR 052,
+ * section 9). Those of the encounter imports (of every import type) and the plugin rows are cleared first, because
+ * deleting the imports already takes them (ON DELETE CASCADE); the plugins clear theirs through
+ * EncounterHospitalDataRemoverInterface::clearAuditChangesForHospital().
  *
  * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
@@ -74,6 +81,15 @@ final readonly class EncounterHospitalDataRemovalParticipant implements Hospital
     #[\Override]
     public function removeForHospital(int $hospitalId): array
     {
+        $this->auditEraser->clearChangesOfEntitiesSelectedBy(
+            EncounterImport::class,
+            'SELECT ei.id FROM encounter_import ei JOIN import i ON i.id = ei.import_id WHERE i.hospital_id = :hospital',
+            ['hospital' => $hospitalId],
+        );
+        foreach ($this->pluginRemovers->all() as $remover) {
+            $remover->clearAuditChangesForHospital($hospitalId);
+        }
+
         $removed = ['encounter_imports' => $this->importDeleter->delete($hospitalId, $this->deletionOrder($hospitalId))];
 
         foreach ($this->pluginRemovers->all() as $remover) {
@@ -84,6 +100,7 @@ final readonly class EncounterHospitalDataRemovalParticipant implements Hospital
 
         /** @var list<int|string> $grantIds */
         $grantIds = $this->connection->fetchFirstColumn('SELECT id FROM encounter_access_grant WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
+        $this->auditEraser->clearChangesOfEntitiesSelectedBy(EncounterKeyState::class, 'SELECT id FROM encounter_key_state WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
         foreach (self::TABLES as $item => $table) {
             $removed[$item] = $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
         }

@@ -11,8 +11,9 @@ use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
 use Doctrine\DBAL\Connection;
 
 /**
- * Shared part of the account removal (ADR 052): table preferences and cookie consents are deleted, and IP address and
- * user agent leave the account's audit entries, together with the consent values in the audit entries of its consents.
+ * Shared part of the account removal (ADR 052): table preferences and cookie consents are deleted, and the consent
+ * values leave the audit entries of its consents. IP address and user agent of the account's audit entries are erased
+ * by `AuditConnectionMetadataAccountRemovalParticipant`, which runs after all others.
  *
  * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
@@ -45,7 +46,6 @@ final readonly class SharedAccountRemovalParticipant implements AccountRemovalPa
             'data_table_preferences' => $this->connection->executeStatement('DELETE FROM data_table_preference WHERE user_id = :user', ['user' => $account->id]),
             'cookie_consents' => $this->connection->executeStatement('DELETE FROM cookie_consent WHERE user_id = :user', ['user' => $account->id]),
             'cookie_consent_audit_entries' => $consentAuditEntries,
-            'audit_connection_metadata' => $this->auditEraser->eraseConnectionMetadataOfActor($account->id),
         ];
     }
 }

@@ -7,9 +7,14 @@ section 9, #1539). It cannot be undone.
 ## Starting it
 
 The hospital's responsible person and the administrators start it on the hospital edit pages under **Data deletion**
-(`/hospitals/{id}/edit/data-removal`). The page shows the rows per step that would be removed and what stays; the
-button is enabled once the hospital's name is typed, and a dialog asks once more. Operators can do the same on the
-console:
+(`/hospitals/{id}/edit/data-removal`); there is no separate entry in the admin. The page shows the rows per step that
+would be removed and what stays; the button is enabled once the hospital's name is typed, and a dialog asks once more.
+Everyone, administrators included, confirms with the hospital's name, their current password and, when their
+two-factor authentication is on, a code from the authenticator app or a backup code (#2515), as for the
+[account removal](../04-features/user/account-removal.md). A backup code given together with the right password is
+used up (#2528). Wrong values are reported per field and nothing is
+queued; five attempts per account within 15 minutes are allowed, counted together with the account removal
+(`account_deletion_attempt`). Operators can do the same on the console, which asks only for the hospital's name:
 
 ```bash
 php bin/console app:hospital:remove-data <hospital-id>            # preview: rows per step
@@ -45,15 +50,31 @@ The participants run in this order ([extension points](../02-architecture/extens
 |------|---------|
 | `encounters` | encounter imports (attaching schemas first, as the key change), plugin data (ED visit: validation samples, matches, carry-overs, visits), encounters, pending assignments, decisions, key state, encounter grants |
 | `imports` | every other import with its allocations, MCI cases, closures, projection rows, rejects, source and reject files, batch run items |
-| `allocation` | allocations, MCI cases and closures without an import, hospital access grants, hospital assignment requests |
+| `allocation` | allocations with their assessments, MCI cases and closures left after the `imports` step (in imports of other hospitals, for example from fixtures), hospital access grants, hospital assignment requests |
 | `engagement` | upload reminder dispatches |
 | `notifications` | notifications scoped to the hospital, naming its id or referring to it (`hospital:<id>`) |
 | `statistics` | the hospital's projection rows and closure analysis and volume rows; then the overview materialized views are refreshed (or deferred) and the closure volume cache is cleared |
 | `user` | confirmations of the upload authority for the hospital |
 | `kpi` | recomputes the daily KPIs of every day the hospital had KPIs, platform totals included |
 
-The audit entries stay. Those about the deleted grants, requests, reminders, upload authorities and imports lose
-their `changes`; action, entity, time, actor and outcome stay.
+The audit entries stay. Those about every audited row deleted with the hospital lose their `changes`; action,
+entity, time, actor and outcome stay (ADR 052, section 9). These are:
+
+| Step | Audited rows whose entries lose their `changes` |
+|------|-------------------------------------------------|
+| `encounters` | encounter imports (`Import` with its rejected rows, and `EncounterImport`, which allocation imports have too), key state, encounter grants; ED visit plugin: matches, validation samples and validation items |
+| `imports` | imports, rejected rows (`ImportReject`), allocations, assessments, MCI cases, closures (`ClosureInterval`) |
+| `allocation` | allocations with their assessments, MCI cases and closures left after the `imports` step (in imports of other hospitals, for example from fixtures), hospital access grants, hospital assignment requests |
+| `engagement` | upload reminder dispatches |
+| `user` | upload authority confirmations (`TermsAcceptance`) |
+
+Rows that are removed together with others (encounter imports and plugin rows with their imports; rejects,
+allocations, assessments, MCI cases and closures with their import, or with the hospital when they are left after it)
+are cleared just before that deletion, while they can still be found; a step that is retried clears and deletes what
+is left. The `allocation` step deletes the allocations left and their assessments in one transaction, so a retry
+cannot leave the assessments behind. Import runs write no entries for allocations, assessments, MCI cases, closures
+and rejected rows, so these entries come from manual and administrator edits. Catalog rows the hospital's allocations
+referred to (for example raw indications) are shared by all hospitals and stay, with their entries.
 
 ## Beyond the database
 
