@@ -14,7 +14,7 @@ each release contained is listed in the [changelog](../CHANGELOG.md).
 | Foundation Complete | v0.2-beta | September – October 2026 | Done |
 | Feature Complete | v0.3-beta | November 2026 | Done |
 | Hardening Complete | v0.4-beta | December 2026 | Done |
-| Platform Ready | v0.5-beta | February 2027 | Planned |
+| Platform Ready | v0.5-beta | January 2027 | Planned |
 | Release candidate | v1.0.0-rc.1 | February 2027 | Planned |
 | Stable release | v1.0.0 | March 2027 | Planned |
 | After 1.0 | – | from 2027 | Backlog |
