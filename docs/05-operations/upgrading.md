@@ -21,7 +21,11 @@ job `audit_connection_data_retention` removes IP addresses and user agents from 
 good ([#1573](#after-the-deploy-ip-addresses-and-user-agents-leave-old-audit-entries-1573)), so take the regular backup
 before the deploy. Use the [maintenance mode](deployment.md#maintenance-mode) for the deploy and the commands after it:
 one migration rewrites 14 tables ([#1398](#deploy-public-ids-are-stored-as-uuid-1398)). On a copy of production (2.4
-million allocations, local machine) the migrations took 24 seconds and the commands after the deploy about 35 minutes.
+million allocations, local machine) the migrations took 24 seconds and the commands after the deploy about 65 minutes.
+
+Check the free disk space first. On the copy of production the database grew by about 1 GB for good. The migration of
+the public ids and the rebuild of the closure volume projection each need additional space while they run; plan 2 to 3
+GB for it. The database stops when the disk or the quota is full.
 
 Run the deploy from an up-to-date checkout of `main`: Deployer uses the `deploy.php` of the local checkout.
 
@@ -62,13 +66,20 @@ under **Data**:
    `php bin/console dbal:run-sql "SELECT h.id, h.name, h.address_city FROM hospital h JOIN dispatch_area d ON d.id = h.dispatch_area_id WHERE d.name = 'Offenbach' ORDER BY h.name"`.
 
 Existing allocations and MCI cases keep the area **Offenbach** until their import is reprocessed: the raw
-`Zuweisung durch` is not stored, so only a reprocess of the stored source file assigns them again. Imports whose source
-file is missing cannot be reassigned: their rows stay with **Offenbach**, and the time series of both areas has a break
-there. Do not reprocess them, the run would only set the import to *Failed*. This lists the imports with rows in the
-area whose source file exists, as a comma-separated list:
+`Zuweisung durch` is not stored, so only a reprocess of the stored source file assigns them again. Two groups of imports
+cannot be reprocessed; the run would only set them to *Failed*, so leave them out:
+
+- **The source file is missing** in `var/imports`. If you have the file elsewhere, put it back to the path in
+  `import.file_path` before the deploy. Otherwise the rows stay with **Offenbach**, and the time series of both areas
+  has a break there.
+- **The user who uploaded the file no longer has the import permission** for the hospital
+  ([#2545](https://github.com/nplhse/collaborative-ivena-statistics/issues/2545)). The preview does not show this.
+
+This lists the imports with rows in the area that can be reprocessed, as a comma-separated list. Run it in the
+application directory:
 
 ```bash
-php bin/console dbal:run-sql "SELECT i.id, i.file_path FROM import i WHERE EXISTS (SELECT 1 FROM allocation a JOIN dispatch_area d ON d.id = a.dispatch_area_id WHERE a.import_id = i.id AND d.name = 'Offenbach') OR EXISTS (SELECT 1 FROM mci_case m JOIN dispatch_area d ON d.id = m.dispatch_area_id WHERE m.import_id = i.id AND d.name = 'Offenbach') ORDER BY i.id" \
+php bin/console dbal:run-sql "SELECT i.id, i.file_path FROM import i JOIN hospital h ON h.id = i.hospital_id JOIN \"user\" u ON u.id = i.created_by_id WHERE (EXISTS (SELECT 1 FROM allocation a JOIN dispatch_area d ON d.id = a.dispatch_area_id WHERE a.import_id = i.id AND d.name = 'Offenbach') OR EXISTS (SELECT 1 FROM mci_case m JOIN dispatch_area d ON d.id = m.dispatch_area_id WHERE m.import_id = i.id AND d.name = 'Offenbach')) AND (u.roles::text LIKE '%ROLE_ADMIN%' OR h.owner_id = u.id OR EXISTS (SELECT 1 FROM hospital_access_grant g WHERE g.user_id = u.id AND g.hospital_id = h.id AND (g.permissions & 4) = 4)) ORDER BY i.id" \
   | awk '$2 ~ /^var\// {print $1, $2}' | while read -r id path; do [ -f "$path" ] && echo "$id"; done | paste -sd, -
 ```
 
@@ -79,8 +90,8 @@ php bin/console app:import:requeue-all --import=<ids>          # preview
 php bin/console app:import:requeue-all --import=<ids> --apply
 ```
 
-The current reader can store rows that an earlier run rejected or did not read, so totals of these imports can rise
-slightly (on the copy of production by 0.8 %).
+On the copy of production, 218 imports (738,000 rows) took about 50 minutes including the follow-up jobs. The current
+reader can store rows that an earlier run rejected or did not read, so totals of these imports can rise slightly.
 
 ### Before the deploy: every allocation and MCI case has a public id (#2354)
 
