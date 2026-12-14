@@ -36,6 +36,9 @@ interface AdministrativeUserService
     public function history(User $user): array;
 
     /**
+     * Deletes an account without history (ADR 052, section 7). Like the account removal, it first erases what other
+     * contexts keep about the account, including its personal values in the audit log.
+     *
      * @throws UserNotDeletableException
      */
     public function delete(User $user): void;

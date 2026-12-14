@@ -184,20 +184,20 @@ final readonly class MonthlyReportBuilder
                     'count' => $row['count'],
                     'hospitalIds' => $row['hospitalIds'],
                 ],
-                $this->topDiagnosesQuery->fetch($monthContext, self::TOP_LIMIT, $allocationCount)['rows'],
+                $this->topDiagnosesQuery->fetch($monthContext, self::TOP_LIMIT + 1, $allocationCount)['rows'],
             ),
             $allocationCount,
             $locale,
             $cells,
         ) : [];
         $topOccasions = $hasData ? $this->mapTopRows(
-            $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT, 'occasionId', Occasion::class, $allocationCount)['rows'],
+            $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT + 1, 'occasionId', Occasion::class, $allocationCount)['rows'],
             $allocationCount,
             $locale,
             $cells,
         ) : [];
         $topDepartments = $hasData ? $this->mapTopRows(
-            $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT, 'departmentId', Department::class, $allocationCount)['rows'],
+            $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT + 1, 'departmentId', Department::class, $allocationCount)['rows'],
             $allocationCount,
             $locale,
             $cells,
@@ -695,13 +695,16 @@ final readonly class MonthlyReportBuilder
     }
 
     /**
-     * @param list<array{label: string, count: int, entityId?: ?int, publicId?: ?string, hospitalIds?: list<int>}> $rows
+     * @param list<array{label: string, count: int, entityId?: ?int, publicId?: ?string, hospitalIds?: list<int>}> $rows up to TOP_LIMIT + 1 rows; the extra row is never shown
      *
      * @return list<MonthlyReportTopRow>
      */
     private function mapTopRows(array $rows, int $total, string $locale, ?CellSuppressionContext $cells = null): array
     {
-        // #1858: a list shorter than its limit shows every value, so its rows add up and get a complement.
+        // #1858: a complete list (no value beyond the limit, also when it fills the limit exactly) shows every value,
+        // so its rows add up and get a complement.
+        $complete = \count($rows) <= self::TOP_LIMIT;
+        $rows = \array_slice($rows, 0, self::TOP_LIMIT);
         $hidden = [];
         if ($cells instanceof CellSuppressionContext) {
             $cases = [];
@@ -711,7 +714,7 @@ final readonly class MonthlyReportBuilder
                 $hospitals['row.'.$index] = $row['hospitalIds'] ?? [];
             }
             $context = $cells->with($hospitals);
-            if (\count($rows) < self::TOP_LIMIT) {
+            if ($complete) {
                 $hidden = $context->partition($cases);
             } else {
                 foreach ($cases as $key => $count) {

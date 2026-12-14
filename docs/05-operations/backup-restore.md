@@ -199,6 +199,34 @@ docker compose exec database psql -U app -d app -c 'SELECT COUNT(*) FROM "user";
 
 If Docker is not running, the backup targets use `pg_dump` / `pg_restore` of the host (`BACKUP_PG_TOOLS=local`) with `DATABASE_URL`.
 
+### Upgrade test on a copy of production
+
+Before a release is deployed, test its upgrade on a copy of the production data in the local development
+environment. `bin/ops/upgrade-test.sh` does the parts that are the same for every release and pauses for the
+version-specific steps of [upgrading.md](upgrading.md), which you do by hand:
+
+```bash
+bin/ops/upgrade-test.sh --from v0.3.5-beta --to origin/release/0.4-beta --ssh <user>@<host> --remote-current www/current
+bin/ops/upgrade-test.sh --from v0.3.5-beta --to origin/release/0.4-beta --backup ~/Backups/ivena-stats/ivena-stats-full-…
+```
+
+1. Checks that the checkout is clean and asks you to confirm that `DATABASE_URL` is the local database.
+2. Creates a fresh backup on the server with `app:backup:create` (nothing else runs there) and copies it with
+   `bin/ops/pull-backups.sh`, which checks the checksums and deletes nothing on the server. With `--backup` it uses
+   an existing backup instead. Optionally backs up the local data first (`make backup`).
+3. Checks out `--from` (the version in production) and restores the backup with `make backup-restore`, which asks
+   first.
+4. Pauses for the steps before the deploy in the newest section of `upgrading.md` of `--to` and lists their headings.
+5. Checks out `--to` on the local branch `upgrade-test` and runs `make upgrade-dev` (migrations, assets, cache).
+6. Pauses while you start the worker (`make consume`) and do the steps after the deploy.
+7. Runs `app:check:health`, `importmap:audit` and `composer audit`.
+
+The script runs a copy of itself from the temporary directory, because it checks out other versions of the file. The
+log in `--local-backups` (default `~/Backups/ivena-stats-upgrade-test`) has the duration of every step (lines with
+`>>>`); it can contain hospital names and import ids, so summarise it instead of pasting it into a public issue. Local
+copies older than 90 days in that directory are deleted by `pull-backups.sh`, so give it a directory of its own.
+Afterwards return to your branch (`git checkout develop`) and delete the branch `upgrade-test`.
+
 ## Production (Uberspace)
 
 Deployer keeps persistent data outside release directories ([deployment.md](deployment.md)):

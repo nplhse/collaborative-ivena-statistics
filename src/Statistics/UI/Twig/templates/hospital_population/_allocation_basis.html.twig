@@ -58,4 +58,7 @@
         </div>
     </div>
     <p class="text-secondary small mb-0">{{ 'stats.hospital_population.allocation.cross_table_share_hint'|trans({}, 'statistics') }}</p>
+    {% if stats_cells_suppressed() %}
+        {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'mt-2'}) }}
+    {% endif %}
 </div>

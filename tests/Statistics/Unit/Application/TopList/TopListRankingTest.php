@@ -6,6 +6,7 @@ namespace App\Tests\Statistics\Unit\Application\TopList;
 
 use App\Statistics\Application\TopList\TopListLimit;
 use App\Statistics\Application\TopList\TopListRanking;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class TopListRankingTest extends TestCase
@@ -17,12 +18,51 @@ final class TopListRankingTest extends TestCase
             $rows[] = ['label' => 'Item '.$i, 'count' => 100 - ($i % 50), 'entityId' => $i];
         }
 
-        $ranking = TopListRanking::fromAggregates($rows, 1000, TopListLimit::ALL_SAFETY_CAP + 1);
+        $ranking = TopListRanking::fromAggregates($rows, 1000, TopListLimit::ALL_SAFETY_CAP);
 
         self::assertTrue($ranking->truncated);
         self::assertSame(TopListLimit::ALL_SAFETY_CAP, $ranking->count());
         self::assertSame(1, $ranking->rows[0]->rank);
         self::assertSame(TopListLimit::ALL_SAFETY_CAP, $ranking->rows[TopListLimit::ALL_SAFETY_CAP - 1]->rank);
+    }
+
+    public function testFromAggregatesWithExactlyTheSafetyCapIsCompleteAndNotTruncated(): void
+    {
+        $rows = [];
+        for ($i = 1; $i <= TopListLimit::ALL_SAFETY_CAP; ++$i) {
+            $rows[] = ['label' => 'Item '.$i, 'count' => 1, 'entityId' => $i];
+        }
+
+        $ranking = TopListRanking::fromAggregates($rows, TopListLimit::ALL_SAFETY_CAP, TopListLimit::ALL_SAFETY_CAP);
+
+        self::assertFalse($ranking->truncated);
+        self::assertTrue($ranking->complete);
+        self::assertSame(TopListLimit::ALL_SAFETY_CAP, $ranking->count());
+    }
+
+    /**
+     * @return iterable<string, array{int, int, bool, int}>
+     */
+    public static function rowsAndLimits(): iterable
+    {
+        yield 'fewer values than the limit' => [3, 4, true, 3];
+        yield 'exactly as many values as the limit' => [4, 4, true, 4];
+        yield 'one value more than the limit' => [5, 4, false, 4];
+    }
+
+    #[DataProvider('rowsAndLimits')]
+    public function testFromAggregatesShowsAtMostTheLimitAndIsCompleteOnlyWithoutFurtherValues(int $fetchedRows, int $limit, bool $complete, int $shownRows): void
+    {
+        $rows = [];
+        for ($i = 1; $i <= $fetchedRows; ++$i) {
+            $rows[] = ['label' => 'Item '.$i, 'count' => 10 - $i, 'entityId' => $i];
+        }
+
+        $ranking = TopListRanking::fromAggregates($rows, 100, $limit);
+
+        self::assertSame($complete, $ranking->complete);
+        self::assertFalse($ranking->truncated);
+        self::assertSame($shownRows, $ranking->count());
     }
 
     public function testPageSliceKeepsOriginalRanks(): void

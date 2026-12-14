@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Statistics\CaseFlow\Application\GeographicSegment;
 
 use App\Allocation\Domain\Enum\AllocationUrgency;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\ClinicalIndicatorDefinition;
@@ -37,14 +40,20 @@ final readonly class GeographicSegmentProfileService
     public function __construct(
         private GeographicSegmentMetricsQuery $metricsQuery,
         private GeographicSegmentDistributionQuery $distributionQuery,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
+    /**
+     * @param CellSuppressionContext $cells the viewer's small-cell rule (#2516); the hospitals behind the cells are
+     *                                      read here, only for viewers it applies to
+     */
     public function build(
         CaseFlowCriteria $criteria,
         GeographicSegmentCatalog $catalog,
         ?GeographicSegment $segment,
         GeographicSegmentProfileDimension $dimension,
+        CellSuppressionContext $cells,
     ): GeographicSegmentProfileView {
         $dispatchAreaMatch = $criteria->isDispatchAreaScope()
             ? CaseFlowDispatchAreaMatch::Catchment
@@ -62,7 +71,22 @@ final readonly class GeographicSegmentProfileService
 
         $entireArea = !$segment instanceof GeographicSegment;
         $option = $segment instanceof GeographicSegment ? $catalog->find($segment) : null;
-        $suppressed = $metrics->segmentCases < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL;
+        if ($cells->isActive()) {
+            $cells = $cells->with($this->distributionQuery->hospitalsByCell(
+                $criteria->period->from,
+                $criteria->period->toExclusive,
+                $criteria->scope,
+                $segment,
+                $criteria->originStateId(),
+                $criteria->drawerFilter,
+                $dispatchAreaMatch,
+                $dimension,
+            ));
+        }
+
+        // The segment total is a cell too: below 10 cases for everybody, and the hospital rule for restricted viewers.
+        $suppressed = $metrics->segmentCases < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL
+            || $cells->reason('segment.total', $metrics->segmentCases) instanceof CellSuppressionReason;
         if (!$segment instanceof GeographicSegment) {
             $label = self::ENTIRE_AREA_LABEL;
             $translateLabel = true;
@@ -103,6 +127,7 @@ final readonly class GeographicSegmentProfileService
             $metrics->segmentCases,
             $metrics->populationCases,
             !$entireArea,
+            $cells,
         );
 
         return new GeographicSegmentProfileView(
@@ -132,6 +157,7 @@ final readonly class GeographicSegmentProfileService
         int $segmentCases,
         int $populationCases,
         bool $compareToReference,
+        CellSuppressionContext $cells,
     ): array {
         $from = $criteria->period->from;
         $toExclusive = $criteria->period->toExclusive;
@@ -156,6 +182,7 @@ final readonly class GeographicSegmentProfileService
                         $segmentCases,
                         $populationCases,
                         $compareToReference,
+                        $cells,
                     ),
                 ),
                 new GeographicSegmentDistributionGroup(
@@ -173,6 +200,7 @@ final readonly class GeographicSegmentProfileService
                         $segmentCases,
                         $populationCases,
                         $compareToReference,
+                        $cells,
                     ),
                 ),
             ],
@@ -190,6 +218,7 @@ final readonly class GeographicSegmentProfileService
                             $dispatchAreaMatch,
                         ),
                         $compareToReference,
+                        $cells,
                     ),
                 ),
             ],
@@ -210,6 +239,7 @@ final readonly class GeographicSegmentProfileService
                         $segmentCases,
                         $populationCases,
                         $compareToReference,
+                        $cells,
                     ),
                 ),
             ],
@@ -230,6 +260,7 @@ final readonly class GeographicSegmentProfileService
                         $segmentCases,
                         $populationCases,
                         $compareToReference,
+                        $cells,
                     ),
                 ),
             ],
@@ -246,20 +277,18 @@ final readonly class GeographicSegmentProfileService
         int $segmentTotal,
         int $referenceTotal,
         bool $compareToReference,
+        CellSuppressionContext $cells,
     ): array {
-        $rows = [];
+        $categories = [];
         foreach (AllocationStatsUrgencyProjectionCode::cases() as $code) {
-            $rows[] = GeographicSegmentDistributionRow::fromCategory(
+            $categories['urgency.'.$code->value] = [
                 AllocationUrgency::from($code->value)->label(),
                 $counts[$code->value] ?? GeographicSegmentCategoryCount::empty(),
-                $segmentTotal,
-                $referenceTotal,
-                $compareToReference,
                 self::URGENCY_BAR_CLASSES[$code->value] ?? 'bg-secondary',
-            );
+            ];
         }
 
-        return $rows;
+        return $this->rows($categories, true, $segmentTotal, $referenceTotal, $compareToReference, $cells);
     }
 
     /**
@@ -272,20 +301,18 @@ final readonly class GeographicSegmentProfileService
         int $segmentTotal,
         int $referenceTotal,
         bool $compareToReference,
+        CellSuppressionContext $cells,
     ): array {
-        $rows = [];
+        $categories = [];
         foreach (AllocationStatsGenderProjectionCode::cases() as $code) {
-            $rows[] = GeographicSegmentDistributionRow::fromCategory(
+            $categories['gender.'.$code->value] = [
                 $code->labelTranslationKey(),
                 $counts[$code->value] ?? GeographicSegmentCategoryCount::empty(),
-                $segmentTotal,
-                $referenceTotal,
-                $compareToReference,
                 self::GENDER_BAR_CLASSES[$code->value] ?? 'bg-secondary',
-            );
+            ];
         }
 
-        return $rows;
+        return $this->rows($categories, true, $segmentTotal, $referenceTotal, $compareToReference, $cells);
     }
 
     /**
@@ -296,27 +323,20 @@ final readonly class GeographicSegmentProfileService
     private function ageRows(
         array $counts,
         bool $compareToReference,
+        CellSuppressionContext $cells,
     ): array {
         // #1795: shares of the cases with an age; cases without one are left out of numerator and denominator.
         $segmentTotal = 0;
         $referenceTotal = 0;
+        $categories = [];
         foreach (StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS as $key) {
-            $segmentTotal += ($counts[$key] ?? GeographicSegmentCategoryCount::empty())->segmentCount;
-            $referenceTotal += ($counts[$key] ?? GeographicSegmentCategoryCount::empty())->referenceCount;
+            $count = $counts[$key] ?? GeographicSegmentCategoryCount::empty();
+            $segmentTotal += $count->segmentCount;
+            $referenceTotal += $count->referenceCount;
+            $categories['age.'.$key] = ['stats.benchmark.age_group.'.$key, $count, ''];
         }
 
-        $rows = [];
-        foreach (StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS as $key) {
-            $rows[] = GeographicSegmentDistributionRow::fromCategory(
-                'stats.benchmark.age_group.'.$key,
-                $counts[$key] ?? GeographicSegmentCategoryCount::empty(),
-                $segmentTotal,
-                $referenceTotal,
-                $compareToReference,
-            );
-        }
-
-        return $rows;
+        return $this->rows($categories, true, $segmentTotal, $referenceTotal, $compareToReference, $cells);
     }
 
     /**
@@ -331,18 +351,76 @@ final readonly class GeographicSegmentProfileService
         int $segmentTotal,
         int $referenceTotal,
         bool $compareToReference,
+        CellSuppressionContext $cells,
     ): array {
-        $rows = [];
+        $categories = [];
         foreach ($definitions as $definition) {
-            $rows[] = GeographicSegmentDistributionRow::fromCategory(
+            $categories[$definition->bucketKey] = [
                 $definition->labelTranslationKey,
                 $counts[$definition->bucketKey] ?? GeographicSegmentCategoryCount::empty(),
+                '',
+            ];
+        }
+
+        // A case can have several resources or features, so these rows do not add up to a total: single cells.
+        return $this->rows($categories, false, $segmentTotal, $referenceTotal, $compareToReference, $cells);
+    }
+
+    /**
+     * Applies the small-cell rule (#2516) to both sides of a table. A partition (urgency, gender, age groups) adds up
+     * to the shown total and gets secondary suppression per side; overlapping rows are checked one by one.
+     *
+     * @param array<string, array{0: string, 1: GeographicSegmentCategoryCount, 2: string}> $categories cell key => [label key, counts, bar class]
+     *
+     * @return list<GeographicSegmentDistributionRow>
+     */
+    private function rows(
+        array $categories,
+        bool $partition,
+        int $segmentTotal,
+        int $referenceTotal,
+        bool $compareToReference,
+        CellSuppressionContext $cells,
+    ): array {
+        $hidden = [];
+        foreach ($compareToReference ? ['segment', 'reference'] : ['segment'] as $side) {
+            $cases = [];
+            foreach ($categories as $key => [, $count]) {
+                $cases[$side.'.'.$key] = 'segment' === $side ? $count->segmentCount : $count->referenceCount;
+            }
+
+            if ($partition) {
+                $hidden += $cells->partition($cases);
+                continue;
+            }
+
+            foreach ($cases as $key => $count) {
+                $reason = $cells->reason($key, $count);
+                if ($reason instanceof CellSuppressionReason) {
+                    $hidden[$key] = $reason;
+                }
+            }
+        }
+
+        $rows = [];
+        foreach ($categories as $key => [$labelKey, $count, $barClass]) {
+            $rows[] = GeographicSegmentDistributionRow::fromCategory(
+                $labelKey,
+                $count,
                 $segmentTotal,
                 $referenceTotal,
                 $compareToReference,
+                $barClass,
+                $this->label($hidden['segment.'.$key] ?? null),
+                $this->label($hidden['reference.'.$key] ?? null),
             );
         }
 
         return $rows;
+    }
+
+    private function label(?CellSuppressionReason $reason): ?string
+    {
+        return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($reason) : null;
     }
 }

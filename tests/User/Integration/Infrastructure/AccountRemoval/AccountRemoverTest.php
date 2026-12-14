@@ -5,9 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\User\Integration\Infrastructure\AccountRemoval;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalAssignmentRequest;
+use App\Allocation\Domain\Enum\HospitalAssignmentReason;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Notification\Infrastructure\Factory\NotificationFactory;
+use App\Research\Application\DataRequest\DataRequestDraft;
+use App\Research\Application\DataRequest\DataRequestService;
+use App\Research\Domain\Entity\DataRequest;
+use App\Research\Domain\Enum\DataRequestStatus;
 use App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface;
 use App\Shared\Application\AccountRemoval\RemovedAccount;
 use App\Shared\Infrastructure\AccountRemoval\SharedAccountRemovalParticipant;
@@ -156,6 +162,9 @@ final class AccountRemoverTest extends DatabaseKernelTestCase
         self::assertSame(AccountRemover::ROUTINE_VERSION, $intentMetadata['routine_version']);
         self::assertSame(1, $intentMetadata['steps']['account']['users']);
         self::assertArrayHasKey('shared', $intentMetadata['steps']);
+        self::assertSame(['connection_metadata' => 1], $intentMetadata['steps']['audit']);
+        // The erasure of the connection metadata is the last participant, right before the account row.
+        self::assertSame(['audit', 'account'], \array_slice(array_keys($intentMetadata['steps']), -2));
 
         $all = (string) $this->connection->fetchOne("SELECT string_agg(changes::text || ' ' || COALESCE(metadata::text, ''), ' ') FROM audit_log");
         foreach (['alice', 'Alice Example', '192.0.2.10', 'Firefox/140.0'] as $removed) {
@@ -195,6 +204,39 @@ final class AccountRemoverTest extends DatabaseKernelTestCase
         self::assertArrayNotHasKey('clientIp', $metadata);
         self::assertArrayNotHasKey('userAgent', $metadata);
         self::assertSame($alice->getId(), (int) $this->connection->fetchOne('SELECT actor_id FROM audit_log WHERE intent = :intent', ['intent' => AuditEntry::INTENT_USER_ACCOUNT_REMOVED]));
+    }
+
+    public function testEntriesWrittenDuringTheRemovalAndThoseOfDeletedRequestsKeepNoPersonalValue(): void
+    {
+        [$alice] = $this->aliceAndAdmin();
+        $aliceId = (int) $alice->getId();
+        // Alice acts in her own requests: every entry the subscriber writes from here on carries her connection data.
+        $context = self::getContainer()->get(AuditContext::class);
+        $context->setActorUserId($aliceId);
+        $context->setClientIp('192.0.2.40');
+        $context->setUserAgent('Firefox/141.0');
+        $dataRequest = $this->submittedDataRequest($alice);
+        $assignmentRequest = new HospitalAssignmentRequest($alice, null, 'Klinikum Nordrand', HospitalAssignmentReason::Other, 'I lead the stroke unit.', 'Please call me back.', new \DateTimeImmutable('2026-11-20 10:00:00'));
+        $this->entityManager->persist($assignmentRequest);
+        $this->entityManager->flush();
+        $assignmentRequestId = (string) $assignmentRequest->getId();
+
+        $this->remover()->remove($alice, AccountRemovalTrigger::Self, $alice);
+
+        // The withdrawal of the open data request wrote new entries with alice as actor during the removal.
+        self::assertSame(DataRequestStatus::Withdrawn, $dataRequest->getStatus());
+        self::assertGreaterThan(0, $this->rows("audit_log WHERE intent = 'research.data_request.withdrawn' AND actor_id = ".$aliceId));
+        // None of alice's entries keeps IP address or user agent, neither the older ones nor those of the withdrawal.
+        self::assertSame(0, $this->rows("audit_log WHERE actor_id = {$aliceId} AND metadata IS NOT NULL AND jsonb_exists_any(metadata::jsonb, ARRAY['clientIp', 'userAgent'])"));
+        // The pending assignment request is deleted; its entries stay, with empty changes.
+        self::assertSame(0, $this->rows('hospital_assignment_request WHERE requester_id = '.$aliceId));
+        $changes = $this->connection->fetchFirstColumn('SELECT changes::text FROM audit_log WHERE entity_class = :class AND entity_id = :id', ['class' => HospitalAssignmentRequest::class, 'id' => $assignmentRequestId]);
+        self::assertSame(['[]'], $changes);
+
+        $all = (string) $this->connection->fetchOne("SELECT string_agg(changes::text || ' ' || COALESCE(metadata::text, ''), ' ') FROM audit_log");
+        foreach (['192.0.2.40', 'Firefox/141.0', 'Klinikum Nordrand', 'I lead the stroke unit.', 'Please call me back.'] as $removed) {
+            self::assertStringNotContainsString($removed, $all);
+        }
     }
 
     public function testASecondRemovalChangesNothing(): void
@@ -283,6 +325,32 @@ final class AccountRemoverTest extends DatabaseKernelTestCase
         $admin = UserFactory::new()->asAdmin()->create(['username' => 'admin', 'email' => 'admin@example.test']);
 
         return [$alice, $admin];
+    }
+
+    private function submittedDataRequest(User $applicant): DataRequest
+    {
+        $draft = new DataRequestDraft();
+        $draft->title = 'Stroke pathways';
+        $draft->summary = 'Summary';
+        $draft->institution = 'University';
+        $draft->purpose = 'Purpose';
+        $draft->periodFrom = new \DateTimeImmutable('2024-01-01');
+        $draft->periodTo = new \DateTimeImmutable('2024-12-31');
+        $draft->population = 'All allocations';
+        $draft->variables = 'Month';
+        $draft->granularity = 'Month';
+        $draft->recipients = 'Team';
+        $draft->description = 'Description';
+        $draft->dataNeeds = 'Data needs';
+        $draft->responsiblePersons = 'Dr. A';
+        $draft->conflictsOfInterest = 'none';
+        $draft->ethics = 'Not needed';
+
+        $service = self::getContainer()->get(DataRequestService::class);
+        $request = $service->createDraft($applicant, $draft);
+        $service->submit($applicant, $request);
+
+        return $request;
     }
 
     /**

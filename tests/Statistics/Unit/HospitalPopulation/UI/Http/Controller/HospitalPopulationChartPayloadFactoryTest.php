@@ -7,6 +7,7 @@ namespace App\Tests\Statistics\Unit\HospitalPopulation\UI\Http\Controller;
 use App\Statistics\HospitalPopulation\Application\DescriptiveStatisticsCalculator;
 use App\Statistics\HospitalPopulation\Application\DTO\AllocationBasisSummary;
 use App\Statistics\HospitalPopulation\Application\DTO\AllocationCrossTable;
+use App\Statistics\HospitalPopulation\Application\DTO\AllocationGroupStats;
 use App\Statistics\HospitalPopulation\Application\DTO\BedsCategoryBoxPlotRow;
 use App\Statistics\HospitalPopulation\Application\DTO\DescriptiveStats;
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationAllocationsResult;
@@ -69,6 +70,26 @@ final class HospitalPopulationChartPayloadFactoryTest extends TestCase
         self::assertArrayHasKey('allocationBySize', $payload);
         self::assertArrayHasKey('allocationByLocation', $payload);
         self::assertSame([], $payload['allocationByTier']['categories']);
+    }
+
+    public function testHiddenAllocationGroupsCarryNullAndTheirText(): void
+    {
+        $payload = $this->factory->createAllocations(new HospitalPopulationAllocationsResult(
+            allocationBasis: new AllocationBasisSummary(
+                bySize: [
+                    new AllocationGroupStats('Small', 'Small', 60, 25.0, 3, 20.0, 20.0),
+                    new AllocationGroupStats('Large', 'Large', null, null, null, null, null, '< 3 hospitals'),
+                ],
+                byTier: [],
+                byLocation: [],
+                sizeByTierCrossTable: new AllocationCrossTable([], []),
+                locationByTierCrossTable: new AllocationCrossTable([], []),
+            ),
+        ));
+
+        self::assertSame(['Small', 'Large'], $payload['allocationBySize']['categories']);
+        self::assertSame([60, null], $payload['allocationBySize']['series'][0]['data']);
+        self::assertSame([null, '< 3 hospitals'], $payload['allocationBySize']['suppressedLabels']);
     }
 
     /**

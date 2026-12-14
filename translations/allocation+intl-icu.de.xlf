@@ -3349,6 +3349,10 @@
         <source>hospital_data_removal.item.allocations</source>
         <target>Zuweisungen</target>
       </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval74De" resname="hospital_data_removal.item.assessments">
+        <source>hospital_data_removal.item.assessments</source>
+        <target>ABCD-Einschätzungen</target>
+      </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval47De" resname="hospital_data_removal.item.mci_cases">
         <source>hospital_data_removal.item.mci_cases</source>
         <target>MANV-Fälle</target>
@@ -3432,6 +3436,30 @@
       <trans-unit id="allocationHospitalDataRemoval67De" resname="hospital_data_removal.item.recomputed_days">
         <source>hospital_data_removal.item.recomputed_days</source>
         <target>Neu berechnete Tage</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval68De" resname="hospital_data_removal.field.current_password">
+        <source>hospital_data_removal.field.current_password</source>
+        <target>Ihr aktuelles Passwort</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval69De" resname="hospital_data_removal.field.current_password_invalid">
+        <source>hospital_data_removal.field.current_password_invalid</source>
+        <target>Das Passwort ist nicht korrekt.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval70De" resname="hospital_data_removal.field.code">
+        <source>hospital_data_removal.field.code</source>
+        <target>Zwei-Faktor-Code</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval71De" resname="hospital_data_removal.field.code_help">
+        <source>hospital_data_removal.field.code_help</source>
+        <target>Ein Code aus Ihrer Authenticator-App oder einer Ihrer Backup-Codes.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval72De" resname="hospital_data_removal.field.code_invalid">
+        <source>hospital_data_removal.field.code_invalid</source>
+        <target>Der Code ist nicht korrekt.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval73De" resname="hospital_data_removal.too_many_attempts">
+        <source>hospital_data_removal.too_many_attempts</source>
+        <target>Zu viele Versuche. Bitte versuchen Sie es in 15 Minuten erneut.</target>
       </trans-unit>
     </body>
   </file>

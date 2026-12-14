@@ -41,7 +41,7 @@ same rules (v0.3-beta).
 | Key | Written by | Content |
 |-----|------------|---------|
 | `intent` | Doctrine subscriber, download logger | name of the business action, for example `user.settings.password_changed`, `import.run.failed` |
-| `intent_metadata` | Doctrine subscriber | free-form context of the intent, for example `hospital_id` or `section`; `import_id` and `reason` (an `ImportRunReasonCode`, in older runs an exception message) for `import.run.failed`; `hospital_id`, `owner_id`, `reporting_period`, `trigger`, `owner_locale` for `hospital.reminder_sent`; `hospital_id`, `reporting_period` (the reporting month, as for `hospital.reminder_sent`) and `reason` (a `NotificationDeliveryFailureReason`) for `hospital.reminder_failed`; `trigger` (`self` or `admin`), `routine_version`, `outcome`, `steps` (rows per participant and item) or `failed_step` for `user.account_removed`; `reason` (`personal_data`, `contact_details`, `third_party`, `other`) and `erased_entries` for `comment.redacted`; `routine_version`, `outcome`, `steps` (rows per participant and item) or `failed_step` for `hospital.data_removed` |
+| `intent_metadata` | Doctrine subscriber | free-form context of the intent, for example `hospital_id` or `section`; `import_id` and `reason` (an `ImportRunReasonCode`, in older runs an exception message) for `import.run.failed`; `hospital_id`, `owner_id`, `reporting_period`, `trigger`, `owner_locale` for `hospital.reminder_sent`; `hospital_id`, `reporting_period` (the reporting month, as for `hospital.reminder_sent`) and `reason` (a `NotificationDeliveryFailureReason`) for `hospital.reminder_failed`; `trigger` (`self` or `admin`), `routine_version`, `outcome`, `steps` (rows per participant and item, ending with `audit` and `account`) or `failed_step` for `user.account_removed`; `reason` (`personal_data`, `contact_details`, `third_party`, `other`) and `erased_entries` for `comment.redacted`; `routine_version`, `outcome`, `steps` (rows per participant and item) or `failed_step` for `hospital.data_removed` |
 | `clientIp`, `userAgent` | all producers in HTTP requests except exports | personal data; client IP depends on `SYMFONY_TRUSTED_PROXIES`; removed after 90 days |
 | `upstreamRequestId` | all producers | well-formed `X-Request-Id` the client or a proxy sent; for tracing only |
 | `exporterKey`, `hospitalIds`, `filters`, `rowCount`, `blocked`, `success` | export logger | the only recorded outcome besides the `import.run.*` intents |
@@ -224,8 +224,9 @@ Each request and intent counts once. Every event links to its request (`/admin/a
   is set to `null` in every earlier entry of that comment, including the one that created it; the change itself is
   written with the field-level audit suppressed, and one `comment.redacted` entry records actor, time and reason
   category instead.
-- When a hospital's data is removed (#1539), the entries about the deleted grants, assignment requests, reminders,
-  upload authorities and imports keep action, entity, time, actor and outcome, but their `changes` are emptied.
+- When a hospital's data is removed (#1539, ADR 052 section 9), the entries about every audited row deleted with it
+  keep action, entity, time, actor and outcome, but their `changes` are emptied (the list is in
+  [hospital-data-removal.md](hospital-data-removal.md#what-is-removed)).
 
 ## Known gaps
 

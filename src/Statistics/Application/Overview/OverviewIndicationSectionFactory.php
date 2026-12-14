@@ -37,8 +37,11 @@ final readonly class OverviewIndicationSectionFactory
      */
     public function build(Request $request, StatisticsContext $context, int $scopedTotal, ?CellSuppressionContext $cells = null): array
     {
-        $current = $this->topDiagnosesQuery->fetch($context, self::SIDEBAR_TOP_LIMIT, $scopedTotal);
-        $hidden = $this->hiddenRows($current['rows'], $cells?->ownHospitalIds);
+        // One more row, so that a list that fills the limit exactly counts as complete.
+        $current = $this->topDiagnosesQuery->fetch($context, self::SIDEBAR_TOP_LIMIT + 1, $scopedTotal);
+        $complete = \count($current['rows']) <= self::SIDEBAR_TOP_LIMIT;
+        $current['rows'] = \array_slice($current['rows'], 0, self::SIDEBAR_TOP_LIMIT);
+        $hidden = $this->hiddenRows($current['rows'], $cells?->ownHospitalIds, $complete);
 
         $rows = [];
         $rank = 1;
@@ -107,22 +110,22 @@ final readonly class OverviewIndicationSectionFactory
     }
 
     /**
-     * Small cells hidden from a restricted viewer (#1858). A list shorter than its limit shows every indication, so
-     * its rows add up to the total and a single hidden row gets a complementary one.
+     * Small cells hidden from a restricted viewer (#1858). A complete list (no indication beyond the limit) shows every
+     * indication, so its rows add up to the total and a single hidden row gets a complementary one.
      *
      * @param list<array{count: int, hospitalIds: list<int>, ...}> $rows
      * @param list<int>|null                                       $ownHospitalIds
      *
      * @return array<int, CellSuppressionReason>
      */
-    private function hiddenRows(array $rows, ?array $ownHospitalIds): array
+    private function hiddenRows(array $rows, ?array $ownHospitalIds, bool $complete): array
     {
         if (null === $ownHospitalIds) {
             return [];
         }
 
         $cells = array_map(static fn (array $row): array => ['cases' => $row['count'], 'hospitalIds' => $row['hospitalIds']], $rows);
-        if (\count($rows) < self::SIDEBAR_TOP_LIMIT) {
+        if ($complete) {
             return CellSuppression::partition($cells, $ownHospitalIds);
         }
 

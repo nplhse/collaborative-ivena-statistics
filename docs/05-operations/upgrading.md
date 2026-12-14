@@ -14,7 +14,41 @@ Commands that write data preview by default. Run them without `--apply` first, r
 
 ## v0.3.5-beta → v0.4-beta
 
-Steps collected for the next release; the release branch completes this section.
+This release contains 33 database migrations (three of them from the plugin `ed-visit`), steps before the deploy,
+one-time commands afterwards and changed console commands. Two migrations replace stored copies of usernames and e-mail addresses by account references
+([#553](#deploy-notifications-and-reminders-reference-accounts-553)). The first run of the new daily
+job `audit_connection_data_retention` removes IP addresses and user agents from audit entries older than 90 days for
+good ([#1573](#after-the-deploy-ip-addresses-and-user-agents-leave-old-audit-entries-1573)), so take the regular backup
+before the deploy. Use the [maintenance mode](deployment.md#maintenance-mode) for the deploy and the commands after it:
+one migration rewrites 14 tables ([#1398](#deploy-public-ids-are-stored-as-uuid-1398)). On a copy of production (2.4
+million allocations, local machine) the migrations took 24 seconds and the commands after the deploy about 65 minutes.
+
+Check the free disk space first. On the copy of production the database grew by about 1 GB for good. The migration of
+the public ids and the rebuild of the closure volume projection each need additional space while they run; plan 2 to 3
+GB for it. The database stops when the disk or the quota is full.
+
+Run the deploy from an up-to-date checkout of `main`: Deployer uses the `deploy.php` of the local checkout.
+
+In this order:
+
+1. **Before the deploy**
+   - Create the dispatch area **Kreis Offenbach** and assign district and hospitals ([#2109](#before-the-deploy-dispatch-area-kreis-offenbach-2109)).
+   - Check that every allocation and MCI case has a public id ([#2354](#before-the-deploy-every-allocation-and-mci-case-has-a-public-id-2354)).
+   - Count the users whose consent is asked again ([consent v3](#deploy-browser-error-and-performance-measurement-consent-v3-974), step 3).
+   - Remove `SENTRY_CSP_REPORT_URI` from `shared/.env.local`, turn on *Prevent Storing of IP Addresses* in Sentry and set the Sentry variables on the deploying machine ([CSP reports](#deploy-csp-reports-and-browser-events-through-the-application-974), [Sentry releases](#deploy-scheduler-heartbeat-and-sentry-releases-974)).
+   - Update the privacy policy in the CMS (browser measurement, opened items of the What's new card).
+   - Update scripts and notes of your own that call changed console commands ([removed](#console-commands-removed-one-time-commands-953), [preview by default](#console-commands-preview-by-default-953), [renamed](#console-commands-renamed-commands-953)).
+   - Take the regular backup.
+2. **Deploy** `main`. The migrations need no input; check the index afterwards ([#1197](#deploy-index-on-allocationcreated_at-1197)). The What's new card for v0.4 starts with the migration ([#2477](#deploy-whats-new-card-for-v04-2477)).
+3. **After the deploy**
+   - Reprocess the imports with rows of Kreis Offenbach ([#2109](#before-the-deploy-dispatch-area-kreis-offenbach-2109)).
+   - Start the closure imports again that lost every row to the hospital name check ([#2491](#after-the-deploy-run-closure-imports-again-that-lost-every-row-to-the-hospital-name-check-2491)) and those that lost line breaks ([#1987](#after-the-deploy-run-closure-imports-again-that-lost-line-breaks-1987)).
+   - When the queues are empty: rebuild the closure volume projection once. This is required; one run covers [#1018 and #2325](#after-the-deploy-rebuild-the-closure-volume-projection-once-1018-2325) and [#2301](#after-the-deploy-rebuild-the-closure-volume-projection-if-it-failed-2301).
+   - Re-aggregate the daily KPIs ([#1912](#after-the-deploy-re-aggregate-the-daily-kpis-1912)).
+   - Check CSP reports, the browser measurement, the scheduler heartbeat and the Sentry release ([#974](#deploy-csp-reports-and-browser-events-through-the-application-974)).
+   - Optional: check `work_mem` ([#1196](#optional-check-work_mem-1196)).
+
+The sections below describe each step.
 
 ### Before the deploy: dispatch area Kreis Offenbach (#2109)
 
@@ -32,14 +66,32 @@ under **Data**:
    `php bin/console dbal:run-sql "SELECT h.id, h.name, h.address_city FROM hospital h JOIN dispatch_area d ON d.id = h.dispatch_area_id WHERE d.name = 'Offenbach' ORDER BY h.name"`.
 
 Existing allocations and MCI cases keep the area **Offenbach** until their import is reprocessed: the raw
-`Zuweisung durch` is not stored, so only a reprocess of the stored source file assigns them again. Imports with rows in
-the area:
+`Zuweisung durch` is not stored, so only a reprocess of the stored source file assigns them again. Two groups of imports
+cannot be reprocessed; the run would only set them to *Failed*, so leave them out:
+
+- **The source file is missing** in `var/imports`. If you have the file elsewhere, put it back to the path in
+  `import.file_path` before the deploy. Otherwise the rows stay with **Offenbach**, and the time series of both areas
+  has a break there.
+- **The user who uploaded the file no longer has the import permission** for the hospital
+  ([#2545](https://github.com/nplhse/collaborative-ivena-statistics/issues/2545)). The preview does not show this.
+
+This lists the imports with rows in the area that can be reprocessed, as a comma-separated list. Run it in the
+application directory:
 
 ```bash
-php bin/console dbal:run-sql "SELECT import_id, COUNT(*) FROM allocation a JOIN dispatch_area d ON d.id = a.dispatch_area_id WHERE d.name = 'Offenbach' GROUP BY import_id UNION ALL SELECT import_id, COUNT(*) FROM mci_case m JOIN dispatch_area d ON d.id = m.dispatch_area_id WHERE d.name = 'Offenbach' GROUP BY import_id ORDER BY 1"
+php bin/console dbal:run-sql "SELECT i.id, i.file_path FROM import i JOIN hospital h ON h.id = i.hospital_id JOIN \"user\" u ON u.id = i.created_by_id WHERE (EXISTS (SELECT 1 FROM allocation a JOIN dispatch_area d ON d.id = a.dispatch_area_id WHERE a.import_id = i.id AND d.name = 'Offenbach') OR EXISTS (SELECT 1 FROM mci_case m JOIN dispatch_area d ON d.id = m.dispatch_area_id WHERE m.import_id = i.id AND d.name = 'Offenbach')) AND (u.roles::text LIKE '%ROLE_ADMIN%' OR h.owner_id = u.id OR EXISTS (SELECT 1 FROM hospital_access_grant g WHERE g.user_id = u.id AND g.hospital_id = h.id AND (g.permissions & 4) = 4)) ORDER BY i.id" \
+  | awk '$2 ~ /^var\// {print $1, $2}' | while read -r id path; do [ -f "$path" ] && echo "$id"; done | paste -sd, -
 ```
 
-Reprocess them after the deploy; the reprocess also refreshes the projection and views.
+Reprocess them after the deploy; the reprocess also refreshes the projection and views:
+
+```bash
+php bin/console app:import:requeue-all --import=<ids>          # preview
+php bin/console app:import:requeue-all --import=<ids> --apply
+```
+
+On the copy of production, 218 imports (738,000 rows) took about 50 minutes including the follow-up jobs. The current
+reader can store rows that an earlier run rejected or did not read, so totals of these imports can rise slightly.
 
 ### Before the deploy: every allocation and MCI case has a public id (#2354)
 
@@ -59,6 +111,13 @@ php bin/console dbal:run-sql "UPDATE mci_case SET public_id = gen_random_uuid() 
 
 The migration reads both tables once under an exclusive lock and rewrites nothing; on `allocation` this takes
 seconds.
+
+### Deploy: public ids are stored as uuid (#1398)
+
+The migration `Version20261127115529` changes `public_id` from text to `uuid` on 14 tables, `allocation` among them. It
+rewrites these tables and rebuilds their indexes under an exclusive lock, and needs free disk space for a second copy
+of the largest table while it runs. On 2.4 million allocations it took 21 seconds. It stops without changing anything
+if a `public_id` is not a lowercase UUID.
 
 ### Deploy: index on `allocation.created_at` (#1197)
 
@@ -121,19 +180,27 @@ php bin/console app:statistics:closure-rebuild-requests --retry-failed --apply
 
 A projection that was built without that error has no such hour and keeps the same numbers.
 
-### After the deploy: rebuild the closure volume projection once for elapsed context hours (#2325)
+### After the deploy: rebuild the closure volume projection once (#1018, #2325)
 
-The 6 hour context and the 1, 3 and 6 hour windows around a closure now count elapsed hours. Before, the 6 hour
-context and windows of closures within about 6 hours of a daylight-saving switch could cover 7 hours (autumn) or 5
-hours (spring). Stored rows of
-those closures keep the old bounds until the next rebuild. Rebuild once after the deploy (this also covers the step of
-#2301 above):
+Two changes alter the stored rows around closures:
+
+- The context of a closure is also cut at the edges of the 1 and 3 hour windows (#1018), so that these windows count
+  their allocations exactly. This can change the 1 and 3 hour windows of every closure that does not start or end on
+  the full hour.
+- The 6 hour context and the 1, 3 and 6 hour windows count elapsed hours (#2325). Before, those of closures within about
+  6 hours of a daylight-saving switch could cover 7 hours (autumn) or 5 hours (spring).
+
+Stored rows keep the old rules until the next rebuild. Imports only rebuild their own hospital, so without a full rebuild
+hospitals calculated by old and new rules stand side by side. Rebuild once after the deploy, when the closure imports
+below are done and the queues are empty (this also covers the step of #2301 above):
 
 ```bash
+php bin/console app:statistics:rebuild-closure-volume-projection          # preview
 php bin/console app:statistics:rebuild-closure-volume-projection --apply
 ```
 
-Other closures keep their numbers.
+On the copy of production (7,600 closure events) this took 9 minutes. `closure_volume_hour` grows, there by 11 to 15 %
+per hospital.
 
 ### After the deploy: re-aggregate the daily KPIs (#1912)
 
@@ -145,7 +212,7 @@ aggregated again. The scheduled job only re-aggregates yesterday and today. Re-a
 (30, 90 and 365 days):
 
 ```bash
-php bin/console app:kpi:aggregate --days=365          # preview: lists the days
+php bin/console app:kpi:aggregate --days=365          # preview: shows the range of days
 php bin/console app:kpi:aggregate --days=365 --apply
 ```
 
@@ -204,7 +271,18 @@ start each of them again; the source file must still be on disk:
 php bin/console app:import:start <IMPORT_ID>
 ```
 
-A successful run schedules the closure analysis of the hospital; nothing else is needed.
+A successful run schedules the closure analysis of the hospital. Start these imports before the rebuild of the closure
+volume projection.
+
+### After the deploy: run closure imports again that lost line breaks (#1987)
+
+Before v0.2.1-beta the reader joined the lines of a multi-line remark without a separator (#1006). Closure imports
+processed before that release keep such remarks until they run again; no statistic reads them. Start each of them
+again, if its source file is still on disk:
+
+```bash
+php bin/console app:import:start <IMPORT_ID>
+```
 
 ### After the deploy: IP addresses and user agents leave old audit entries (#1573)
 
@@ -282,7 +360,6 @@ without replacement; nothing scheduled calls them. Scripts or notes of your own 
 | `app:analytics:classify-accesses` | v0.2.7-beta → v0.3-beta |
 | `app:audit:backfill-derived` | v0.2.7-beta → v0.3-beta |
 | `app:import:repair-indication-corruption` | repair of issue 521 |
-| `app:import:repair-lost-line-breaks` | repair of #1006 |
 | `app:statistics:closure-volume-snapshot` | comparison runs during the closure volume rework (ADR 015) |
 | `app:content:analyze-page-images` and the Deployer task `content:analyze-page-images` | migration of page image sizes |
 

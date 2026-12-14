@@ -43,7 +43,8 @@ framework:
             policy: fixed_window
             limit: 5
             interval: '15 minutes'
-        # Confirmations of the self-service account removal (#1575), per account: password, code and username.
+        # Confirmations of the self-service account removal (#1575) and of the removal of a hospital's data (#2515),
+        # per account, both together: password, code and username or hospital name (CurrentCredentialCheck).
         account_deletion_attempt:
             policy: fixed_window
             limit: 5

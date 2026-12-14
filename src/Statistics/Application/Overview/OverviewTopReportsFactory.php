@@ -49,7 +49,7 @@ final readonly class OverviewTopReportsFactory
                 $scopeCriteria->dispatchAreaId,
                 drawerFilter: $context->drawerFilter,
             ),
-            self::TOP_LIMIT,
+            self::TOP_LIMIT + 1, // one more row, so that a card that fills the limit exactly counts as complete
         );
 
         $ownHospitalIds = $this->cellSuppressionViewer->ownHospitalIds($context->user);
@@ -68,7 +68,9 @@ final readonly class OverviewTopReportsFactory
                 $sourceRows[] = $row;
             }
 
-            $hidden = $this->hiddenRows($sourceRows, $ownHospitalIds);
+            $complete = \count($sourceRows) <= self::TOP_LIMIT;
+            $sourceRows = \array_slice($sourceRows, 0, self::TOP_LIMIT);
+            $hidden = $this->hiddenRows($sourceRows, $ownHospitalIds, $complete);
             foreach ($sourceRows as $index => $row) {
                 $label = TopListRanking::localizeLabel(
                     $row['label'],
@@ -104,15 +106,15 @@ final readonly class OverviewTopReportsFactory
     }
 
     /**
-     * Small cells hidden from a restricted viewer (#1858). A card with fewer rows than the limit lists every value,
-     * so its rows add up to the total and a single hidden row gets a complementary one.
+     * Small cells hidden from a restricted viewer (#1858). A complete card (no value beyond the limit) lists every
+     * value, so its rows add up to the total and a single hidden row gets a complementary one.
      *
      * @param list<array{label: string, count: int, hospitalIds: list<int>}> $rows
      * @param list<int>|null                                                 $ownHospitalIds
      *
      * @return array<int, CellSuppressionReason>
      */
-    private function hiddenRows(array $rows, ?array $ownHospitalIds): array
+    private function hiddenRows(array $rows, ?array $ownHospitalIds, bool $complete): array
     {
         if (null === $ownHospitalIds) {
             return [];
@@ -123,7 +125,7 @@ final readonly class OverviewTopReportsFactory
             $rows,
         );
 
-        if (\count($rows) < self::TOP_LIMIT) {
+        if ($complete) {
             return CellSuppression::partition($cells, $ownHospitalIds);
         }
 

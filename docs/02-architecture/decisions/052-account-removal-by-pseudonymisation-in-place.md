@@ -167,7 +167,11 @@ The admin hard delete and `app:user:delete` stay for registrations without histo
 account has no rows in the tables the inventory lists as *kept* (imports, hospital relations, comments, posts,
 research records, audit actor, …). The check is explicit and lists what blocks the delete; the foreign keys with
 `ON DELETE SET NULL` (#2104) stay as a safety net only. The console command follows the console conventions
-(preview by default, `--apply` to write).
+(preview by default, `--apply` to write). *Amended 2026-12-13 (#2501): both paths go through
+`AdministrativeUserService::delete()`, which first runs the account removal participants of section 1, so a hard
+delete clears the same personal values outside the account row as the pseudonymisation, the audit `changes` about the
+account included. The deletion's audit entry names the account by its id only. What stays is listed in the personal
+data inventory.*
 
 ### 8. Audit log (D10, #1573)
 
@@ -222,7 +226,10 @@ it needs no action:
 Audit entries stay, but entries whose entity was removed with the hospital lose their `changes`; action, entity,
 time, actor and outcome stay. The action sits in a danger zone on the hospital page, with a preview of the
 affected counts, confirmation by typing the hospital name and an irreversible notice; afterwards a report with the
-counts. Allowed for administrators and the hospital's owner (responsible person). Import data removers and
+counts. Allowed for administrators and the hospital's owner (responsible person). *Amended 2026-12-13 (#2515): on the
+hospital page everyone, administrators included, also confirms with the current password and, when two-factor
+authentication is on, a code, as for the removal of the own account in section 4; the same per-account attempt limit
+applies to both. The console command `app:hospital:remove-data` keeps the confirmation by the hospital name.* Import data removers and
 `ImportDeletionRefusedException` (extension points) are reused; encounter data, which survives an import deletion
 today, gets its own remover. The effect on statistics (population, scope, comparison groups that fall below the
 minimum of three hospitals) is stated in the implementing pull request as AGENTS.md requires. Backups and data

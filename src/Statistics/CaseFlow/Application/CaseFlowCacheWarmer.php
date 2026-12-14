@@ -69,7 +69,8 @@ final readonly class CaseFlowCacheWarmer
                 StatisticsQueryKeys::PERIOD => $period->value,
             ]);
             $filter = $this->filterFactory->createFromInput($this->filterInputFactory->fromQuery($request->query, null), null);
-            $this->dashboardService->build($this->criteriaFactory->create(null, $filter, $request));
+            // The cached queries do not depend on the viewer; [] is the anonymous viewer, whose pins carry no figures.
+            $this->dashboardService->build($this->criteriaFactory->create(null, $filter, $request), []);
             ++$built;
         }
 

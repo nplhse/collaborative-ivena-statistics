@@ -215,12 +215,24 @@ final class CaseFlowPrivacySuppressor
     }
 
     /**
-     * @param list<GeographicDestinationHospitalRow> $rows
+     * Destination pins (#2516, ADR 044): a pin names a single hospital, so its count and share are shown only for the
+     * viewer's own hospitals (with the Statistics permission) and to administrators; these pins come from the filtered
+     * rows and need at least MIN_CASES_PER_CELL cases. For a restricted viewer, every other hospital gets a pin with
+     * name and location only when it is a possible destination of the scope ($candidates, read without period, drawer
+     * filter or cases), so a pin does not tell whether the hospital had any case in the selection. Those pins come
+     * after the numbered ones, ordered by name, so their order does not rank them either. Hospitals without
+     * coordinates get no pin; the omitted counts of a restricted viewer only count own hospitals.
+     *
+     * @param list<GeographicDestinationHospitalRow> $rows           destinations of the filtered population
+     * @param list<int>|null                         $ownHospitalIds the viewer's own hospitals; null for administrators
+     * @param list<GeographicDestinationHospitalRow> $candidates     possible destinations of the scope (for restricted viewers)
      */
     public function suppressDestinationHospitals(
         array $rows,
         int $totalCases,
+        ?array $ownHospitalIds,
         ?int $selectedDispatchAreaId = null,
+        array $candidates = [],
     ): GeographicHospitalPinSet {
         if ($totalCases <= 0) {
             return new GeographicHospitalPinSet([]);
@@ -230,10 +242,14 @@ final class CaseFlowPrivacySuppressor
         $omittedInside = 0;
         $omittedOutside = 0;
         foreach ($rows as $row) {
-            $inside = null === $selectedDispatchAreaId || $row->hospitalDispatchAreaId === $selectedDispatchAreaId;
+            if (null !== $ownHospitalIds && !\in_array($row->hospitalId, $ownHospitalIds, true)) {
+                continue;
+            }
+
+            $inside = $this->isInside($row, $selectedDispatchAreaId);
             $lat = $row->lat;
             $lng = $row->lng;
-            if ($row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL || null === $lat || null === $lng) {
+            if (null === $lat || null === $lng || $row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL) {
                 if ($inside) {
                     ++$omittedInside;
                 } else {
@@ -257,6 +273,38 @@ final class CaseFlowPrivacySuppressor
             );
         }
 
-        return new GeographicHospitalPinSet($pins, $omittedInside, $omittedOutside);
+        $pinsWithoutFigures = [];
+        if (null !== $ownHospitalIds) {
+            foreach ($candidates as $candidate) {
+                if (\in_array($candidate->hospitalId, $ownHospitalIds, true) || null === $candidate->lat || null === $candidate->lng) {
+                    continue;
+                }
+
+                $pinsWithoutFigures[] = new GeographicHospitalPin(
+                    $candidate->hospitalId,
+                    $candidate->name,
+                    $candidate->lat,
+                    $candidate->lng,
+                    null,
+                    null,
+                    $candidate->tierCode,
+                    $candidate->locationCode,
+                    false,
+                    $this->isInside($candidate, $selectedDispatchAreaId),
+                );
+            }
+        }
+
+        usort(
+            $pinsWithoutFigures,
+            static fn (GeographicHospitalPin $a, GeographicHospitalPin $b): int => [$a->name, $a->hospitalId] <=> [$b->name, $b->hospitalId],
+        );
+
+        return new GeographicHospitalPinSet([...$pins, ...$pinsWithoutFigures], $omittedInside, $omittedOutside);
+    }
+
+    private function isInside(GeographicDestinationHospitalRow $row, ?int $selectedDispatchAreaId): bool
+    {
+        return null === $selectedDispatchAreaId || $row->hospitalDispatchAreaId === $selectedDispatchAreaId;
     }
 }

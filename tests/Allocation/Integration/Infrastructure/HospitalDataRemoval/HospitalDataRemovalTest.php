@@ -8,11 +8,14 @@ use App\Allocation\Application\HospitalDataRemoval\HospitalDataRemovalRefusedExc
 use App\Allocation\Application\HospitalDataRemoval\HospitalDataRemover;
 use App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage;
 use App\Allocation\Application\Service\HospitalPermissionAccess;
+use App\Allocation\Domain\Entity\Allocation;
+use App\Allocation\Domain\Entity\Assessment;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalDataRemovalRun;
 use App\Allocation\Domain\Enum\HospitalDataRemovalStatus;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
+use App\Allocation\Infrastructure\Factory\AssessmentFactory;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
@@ -27,6 +30,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\HospitalDataRemoval\HospitalDataRemovalProgress;
 use App\Allocation\Infrastructure\HospitalDataRemoval\RemoveHospitalDataMessageHandler;
 use App\Import\Application\HospitalDataRemoval\HospitalImportDeleter;
+use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
@@ -131,6 +135,63 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertSame(1, $metadata['intent_metadata']['steps']['user']['upload_authorities']);
         self::assertSame(1, $metadata['intent_metadata']['steps']['notifications']['notifications']);
         self::assertSame(['recomputed_days' => 1], $metadata['intent_metadata']['steps']['kpi']);
+    }
+
+    public function testTheAuditEntriesOfTheRemovedAllocationsLoseTheirChanges(): void
+    {
+        [$a, $b, , $admin] = $this->twoHospitals();
+        $importId = $this->importWithAllocation($a, returnId: true);
+        $this->importWithAllocation($b);
+        // An administrator edits A's allocation and adds an assessment: entries with clinical values.
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $allocation = $entityManager->getRepository(Allocation::class)->findOneBy(['import' => $importId]);
+        self::assertInstanceOf(Allocation::class, $allocation);
+        $assessment = AssessmentFactory::createOne();
+        $allocation->setAge(42);
+        $allocation->setAssessment($assessment);
+        $entityManager->flush();
+        $allocationId = (string) $allocation->getId();
+        $assessmentId = (string) $allocation->getAssessment()?->getId();
+        $update = $this->auditEntries(Allocation::class, $allocationId, 'update');
+        self::assertCount(1, $update);
+        self::assertSame(42, $this->changesOf($update[0])['age']['new'] ?? null, 'the edit is audited with its values');
+        $bAllocationId = (string) $this->connection->fetchOne('SELECT id FROM allocation WHERE hospital_id = :id', ['id' => $b->getId()]);
+
+        self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
+
+        $entries = [...$this->auditEntries(Allocation::class, $allocationId), ...$this->auditEntries(Assessment::class, $assessmentId)];
+        self::assertSame(['create', 'update', 'create'], array_column($entries, 'action'), 'the entries stay');
+        foreach ($entries as $entry) {
+            self::assertSame([], $this->changesOf($entry), $entry['entity_class'].' '.$entry['action'].' has no changes');
+        }
+        $bEntries = $this->auditEntries(Allocation::class, $bAllocationId);
+        self::assertCount(1, $bEntries);
+        self::assertNotSame([], $this->changesOf($bEntries[0]), 'B\'s allocation keeps its changes');
+    }
+
+    public function testAllocationsLeftAfterTheImportsGoWithTheirAssessments(): void
+    {
+        [$a, $b, , $admin] = $this->twoHospitals();
+        // An import of B holds two allocations of A, one with an assessment, and one of B with an assessment (as
+        // fixtures can create them): deleting A's imports leaves A's allocations, the allocation step removes them.
+        $bImport = ImportFactory::createOne(['hospital' => $b, 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::COMPLETED]);
+        $aAssessmentId = (string) $this->allocationIn($bImport, $a, AssessmentFactory::createOne())->getAssessment()?->getId();
+        $this->allocationIn($bImport, $a, null);
+        $bAssessmentId = (string) $this->allocationIn($bImport, $b, AssessmentFactory::createOne())->getAssessment()?->getId();
+        self::assertNotSame([], $this->changesOf($this->auditEntries(Assessment::class, $aAssessmentId, 'create')[0]), 'the assessment is audited with its values');
+
+        $run = self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
+
+        self::assertSame(0, $this->rows('allocation', (int) $a->getId()));
+        self::assertSame(['allocations' => 2, 'assessments' => 1], array_intersect_key($this->storedRun((int) $run->getId())->getSteps()['allocation']['counts'] ?? [], ['allocations' => 1, 'assessments' => 1]));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM assessment WHERE id = :id', ['id' => $aAssessmentId]), 'A\'s assessment is gone');
+        $aEntries = $this->auditEntries(Assessment::class, $aAssessmentId);
+        self::assertSame(['create'], array_column($aEntries, 'action'), 'the entry stays');
+        self::assertSame([], $this->changesOf($aEntries[0]), 'without its changes');
+
+        self::assertSame(1, $this->rows('allocation', (int) $b->getId()));
+        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM assessment WHERE id = :id', ['id' => $bAssessmentId]), 'B\'s assessment stays');
+        self::assertNotSame([], $this->changesOf($this->auditEntries(Assessment::class, $bAssessmentId, 'create')[0]), 'B\'s assessment keeps its changes');
     }
 
     public function testUploadsAreRefusedWhileTheRemovalRuns(): void
@@ -307,6 +368,11 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         return $returnId ? (int) $import->getId() : $absolutePath;
     }
 
+    private function allocationIn(Import $import, Hospital $hospital, ?Assessment $assessment): Allocation
+    {
+        return AllocationFactory::createOne(['import' => $import, 'assessment' => $assessment, 'hospital' => $hospital, 'dispatchArea' => $hospital->getDispatchArea(), 'state' => $hospital->getState(), 'indicationRaw' => IndicationRawFactory::random(), 'indicationNormalized' => IndicationNormalizedFactory::random()]);
+    }
+
     /** A requested removal whose message is not handled yet. */
     private function pendingRun(Hospital $hospital, User $requestedBy): HospitalDataRemovalRun
     {
@@ -327,6 +393,33 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertInstanceOf(HospitalDataRemovalRun::class, $run);
 
         return $run;
+    }
+
+    /**
+     * @return list<array{entity_class: string, action: string, actor_id: ?int, changes: string}>
+     */
+    private function auditEntries(string $entityClass, string $entityId, ?string $action = null): array
+    {
+        /** @var list<array{entity_class: string, action: string, actor_id: ?int, changes: string}> $entries */
+        $entries = $this->connection->fetchAllAssociative(
+            'SELECT entity_class, action, actor_id, changes FROM audit_log WHERE entity_class = :class AND entity_id = :id AND (CAST(:action AS VARCHAR) IS NULL OR action = :action) ORDER BY id',
+            ['class' => $entityClass, 'id' => $entityId, 'action' => $action],
+        );
+
+        return $entries;
+    }
+
+    /**
+     * @param array{changes: string} $entry
+     *
+     * @return array<string, mixed>
+     */
+    private function changesOf(array $entry): array
+    {
+        $changes = json_decode($entry['changes'], true);
+        self::assertIsArray($changes);
+
+        return $changes;
     }
 
     private function rows(string $table, int $hospitalId): int

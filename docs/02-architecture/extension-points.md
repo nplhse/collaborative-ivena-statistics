@@ -340,7 +340,10 @@ Onboarding, Research, Shared, Statistics, User); what each removes or clears is 
 Lets every context remove or clear its data of an account when the account is removed by pseudonymisation in place
 (ADR 052), without a dependency from `User` on that context. The participants run in one transaction before the
 account row is pseudonymised, in descending priority (`#[AsTaggedItem(priority: …)]`; Research runs last with
-`-100`, because a withdrawal removes export archives at once). They receive a `RemovedAccount` with the id and the old
+`-100` among the participants that change data, because a withdrawal removes export archives at once). After it,
+`AuditConnectionMetadataAccountRemovalParticipant` (Shared, `-1000`, step `audit`) removes IP address and user agent
+from every audit entry of the account, so entries a participant writes during the removal are covered too; a new
+participant needs a priority above it. The participants receive a `RemovedAccount` with the id and the old
 username and e-mail address, so they can find copies of them. `key()` names the step in the removal's audit entry
 (`user.account_removed`), `removeForAccount()` returns the rows per item. A participant that throws rolls the whole
 removal back; the failed step is recorded. A new personal field or reference to `user` needs an entry in the
@@ -368,18 +371,24 @@ must find nothing left when it runs again. A participant that must wait (a runni
 `RecoverableMessageHandlingException`; any other exception records the failed step in the audit entry
 `hospital.data_removed` and fails the job. `countForHospital()` feeds the preview, `removeForHospital()` returns the
 rows per item for the report. A participant that deletes audited entities clears their audit `changes`
-(`AuditPersonalValueEraser::clearChangesOfEntities()`). A new table with a hospital id needs a participant (raise
+(`AuditPersonalValueEraser`): `clearChangesOfEntities()` with ids collected before the deletion, or
+`clearChangesOfEntitiesSelectedBy()` with a query of the ids, run before the deletion, for large tables and for rows
+that go with others (an import's rows, `ON DELETE CASCADE`). A new table with a hospital id needs a participant (raise
 `RemoveHospitalDataMessageHandler::ROUTINE_VERSION`) and an entry in
 [hospital-data-removal.md](../05-operations/hospital-data-removal.md).
 
 ### Encounter plugins
 
 **Tag:** `encounter.hospital_data_remover`, **interface:** `EncounterHospitalDataRemoverInterface`
-(`src/Encounter/Contract/Plugin/`), **consumer:** the Encounter participant above, between the deletion of the
-encounter imports and that of the encounters.
+(`src/Encounter/Contract/Plugin/`), **consumer:** the Encounter participant above: `clearAuditChangesForHospital()`
+before any import of the hospital is deleted, `removeForHospital()` between the deletion of the encounter imports and
+that of the encounters.
 
 Every encounter plugin provides one for what it keeps about a hospital beyond its imports (ED visit: validation
 samples, matches, carry-overs, visits); a plugin without such data returns an empty array.
+`clearAuditChangesForHospital()` empties the audit `changes` of the plugin's audited rows of the hospital (ED visit:
+matches, validation samples and items), before deleting the imports and allocations takes some of them; a plugin
+without audited entities does nothing.
 `HospitalDataRemovalPluginTest` fails for an installed plugin without one.
 
 ## Import rerun participants

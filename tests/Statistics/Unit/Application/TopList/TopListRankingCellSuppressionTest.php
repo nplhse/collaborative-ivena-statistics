@@ -28,6 +28,8 @@ final class TopListRankingCellSuppressionTest extends TestCase
         // 4 rows below the limit of 10: the list is complete and adds up to the total of 100.
         $ranking = $this->ranking(limit: 10)->withCellSuppression([9]);
 
+        self::assertTrue($ranking->complete);
+
         self::assertSame(
             [null, CellSuppressionReason::Complementary, CellSuppressionReason::Cases, null],
             array_map(static fn (\App\Statistics\Application\TopList\TopListRankedRow $row): ?CellSuppressionReason => $row->suppression, $ranking->rows),
@@ -38,21 +40,36 @@ final class TopListRankingCellSuppressionTest extends TestCase
         self::assertSame([1, 2, 3, 4], array_map(static fn (\App\Statistics\Application\TopList\TopListRankedRow $row): int => $row->rank, $ranking->rows));
     }
 
-    public function testATruncatedRankingOnlyHidesTheSmallCell(): void
+    public function testARankingThatFillsTheLimitExactlyIsCompleteAndHidesTheSmallestShownForeignCellToo(): void
     {
-        // Limit 4 reached: further values may exist, the rows do not add up to the total.
+        // 4 values and a limit of 4: no further value exists, so the rows still add up to the total of 100.
         $ranking = $this->ranking(limit: 4)->withCellSuppression([9]);
 
+        self::assertTrue($ranking->complete);
+        self::assertSame(4, $ranking->count());
         self::assertSame(
-            [null, null, CellSuppressionReason::Cases, null],
+            [null, CellSuppressionReason::Complementary, CellSuppressionReason::Cases, null],
+            array_map(static fn (\App\Statistics\Application\TopList\TopListRankedRow $row): ?CellSuppressionReason => $row->suppression, $ranking->rows),
+        );
+    }
+
+    public function testARankingWithMoreValuesThanTheLimitOnlyHidesTheSmallCell(): void
+    {
+        // 4 values and a limit of 3: Delta is cut off, so the 3 shown rows (96 cases) do not add up to the total.
+        $ranking = $this->ranking(limit: 3)->withCellSuppression([9]);
+
+        self::assertFalse($ranking->complete);
+        self::assertSame(['Alpha', 'Beta', 'Gamma'], array_map(static fn (\App\Statistics\Application\TopList\TopListRankedRow $row): string => $row->label, $ranking->rows));
+        self::assertSame(
+            [null, null, CellSuppressionReason::Cases],
             array_map(static fn (\App\Statistics\Application\TopList\TopListRankedRow $row): ?CellSuppressionReason => $row->suppression, $ranking->rows),
         );
     }
 
     public function testComparisonHidesTheCountsAndDeltasOfAHiddenSide(): void
     {
-        $rankingA = $this->ranking(limit: 4)->withCellSuppression([9]);
-        $rankingB = $this->ranking(limit: 4)->withCellSuppression(null);
+        $rankingA = $this->ranking(limit: 3)->withCellSuppression([9]);
+        $rankingB = $this->ranking(limit: 3)->withCellSuppression(null);
 
         $gamma = new TopListComparisonAssembler()->assemble($rankingA, $rankingB)->rowsA[2];
 
