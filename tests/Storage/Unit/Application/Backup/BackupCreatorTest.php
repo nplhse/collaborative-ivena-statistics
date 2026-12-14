@@ -181,6 +181,24 @@ final class BackupCreatorTest extends TestCase
         self::assertDirectoryExists($this->target.'/.'.self::NAME.'.partial');
     }
 
+    public function testNamesTheOptionForAnotherDirectoryWhenTheTargetIsNotWritable(): void
+    {
+        $this->fixture->directory('backups');
+        chmod($this->target, 0o500);
+        $creator = $this->creator($this->dumper(), $this->archiver());
+        $plan = $creator->plan($this->target);
+
+        try {
+            $failure = $this->failure($creator, $plan);
+        } finally {
+            chmod($this->target, 0o700);
+        }
+
+        self::assertSame(BackupStep::Preflight, $failure->step);
+        self::assertSame('The backup directory '.$this->target.' is not writable.', $failure->getMessage());
+        self::assertStringContainsString('--output-dir', (string) $failure->hint);
+    }
+
     public function testRefusesWhileAnotherBackupOrRestoreHoldsTheLock(): void
     {
         $lock = $this->lockFactory->createLock(BackupCreator::LOCK);
