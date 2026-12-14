@@ -30,7 +30,9 @@ use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\CaseFlow\Application\CaseFlowComparisonCheck;
+use App\Statistics\CaseFlow\Application\CaseFlowDashboardService;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowCriteria;
+use App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMode;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowCasesPerHospitalQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
@@ -42,7 +44,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #2516, #2529: every Case Flow scope is checked on the hospitals its populations contain after period and drawer
- * filter.
+ * filter. #2541: so is the public baseline behind two insights, without the drawer filter.
  *
  * Fixture: state S with dispatch area A (hospitals A1 and A2) and dispatch area B (B1, B2 and B3). Area A sends 10
  * male cases in April 2026 to each of the five hospitals, so five hospitals received cases from A (the scope choice
@@ -118,9 +120,7 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
 
         // All time: B1 holds 20 of 60 cases. June 2026: only B1's 10 cases.
         self::assertFalse($this->check()->isWithheld(null, $this->publicCriteria()));
-        self::assertTrue($this->check()->isWithheld(null, $this->publicCriteria(
-            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-06-01'), new \DateTimeImmutable('2026-07-01')),
-        )));
+        self::assertTrue($this->check()->isWithheld(null, $this->publicCriteria($this->june())));
     }
 
     public function testPublicScopeIsWithheldWhenTheDrawerFilterLeavesTwoHospitals(): void
@@ -184,6 +184,63 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
         self::assertFalse($this->check()->isWithheld($owner, $this->hospitalScopeCriteria(StatisticsFilterScope::MyHospitals, ['A1', 'A2'])));
     }
 
+    public function testPublicBaselineIsCheckedInThePeriodForNonAdministrators(): void
+    {
+        $this->seed();
+        $this->addCases($this->hospitals['A1'], 10, createdAt: '2026-06-10 09:00:00');
+        $this->addCases($this->hospitals['B1'], 10, createdAt: '2026-06-10 09:00:00');
+
+        // All time: five hospitals. June 2026: A1 and B1 only, also withheld for the owner of A1.
+        self::assertFalse($this->check()->isPublicBaselineWithheld(new StatisticsPeriodBounds(null), []));
+        self::assertTrue($this->check()->isPublicBaselineWithheld($this->june(), []));
+        self::assertTrue($this->check()->isPublicBaselineWithheld($this->june(), [$this->id('A1')]));
+        self::assertFalse($this->check()->isPublicBaselineWithheld($this->june(), null));
+    }
+
+    /**
+     * The page of the own hospital A1 always passes; the insight about its transport time names the public mean.
+     * June 2026: A1 has 30 cases with 40 minutes, B1 30 cases with 20 minutes, so the public mean is 30 minutes. B2
+     * and B3 then add 30 cases with 20 minutes each: (40 + 20 + 20 + 20) / 4 = 25 minutes.
+     */
+    public function testTransportInsightIsLeftOutUntilThePublicBaselinePasses(): void
+    {
+        $this->seed();
+        $this->addCases($this->hospitals['A1'], 30, createdAt: '2026-06-10 09:00:00', transportMinutes: 40);
+        $this->addCases($this->hospitals['B1'], 30, createdAt: '2026-06-10 09:00:00');
+
+        self::assertNull($this->publicMeanInTransportInsight([$this->id('A1')]));
+        self::assertSame(30.0, $this->publicMeanInTransportInsight(null));
+
+        $this->addCases($this->hospitals['B2'], 30, createdAt: '2026-06-10 09:00:00');
+        $this->addCases($this->hospitals['B3'], 30, createdAt: '2026-06-10 09:00:00');
+
+        self::assertSame(25.0, $this->publicMeanInTransportInsight([$this->id('A1')]));
+    }
+
+    /**
+     * The public mean shown on the page of A1 for June 2026, null without the insight.
+     *
+     * @param list<int>|null $ownHospitalIds
+     */
+    private function publicMeanInTransportInsight(?array $ownHospitalIds): mixed
+    {
+        $criteria = new CaseFlowCriteria(
+            new StatisticsFilter(StatisticsFilterScope::Hospital, $this->id('A1'), null, StatisticsFilterPeriod::AllTime),
+            new StatisticsScopeCriteria([$this->id('A1')]),
+            $this->june(),
+            CaseFlowMode::HospitalOrigin,
+        );
+        $insights = self::getContainer()->get(CaseFlowDashboardService::class)->build($criteria, $ownHospitalIds)->insights;
+        $insight = array_find($insights, static fn (CaseFlowInsight $insight): bool => 'elevated_transport_time' === $insight->id);
+
+        return $insight?->translationParams['baselineMean'];
+    }
+
+    private function june(): StatisticsPeriodBounds
+    {
+        return new StatisticsPeriodBounds(new \DateTimeImmutable('2026-06-01'), new \DateTimeImmutable('2026-07-01'));
+    }
+
     private function seed(?User $ownerOfAreaAHospitals = null): void
     {
         self::bootKernel();
@@ -230,7 +287,8 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
     }
 
     /**
-     * $cases cases assigned to $hospital, by default male, originating in area A of state S in April 2026.
+     * $cases cases assigned to $hospital, by default male, originating in area A of state S in April 2026 and with a
+     * transport time of 20 minutes.
      */
     private function addCases(
         Hospital $hospital,
@@ -239,6 +297,7 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
         ?DispatchArea $originArea = null,
         string $createdAt = '2026-04-01 09:00:00',
         AllocationGender $gender = AllocationGender::MALE,
+        int $transportMinutes = 20,
     ): void {
         $import = ImportFactory::createOne(['name' => 'CfCheckImport'.bin2hex(random_bytes(4)), 'hospital' => $hospital, 'createdBy' => $this->creator]);
         $created = new \DateTimeImmutable($createdAt);
@@ -249,7 +308,7 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
             'dispatchArea' => $originArea ?? $this->areaA,
             'gender' => $gender,
             'createdAt' => $created,
-            'arrivalAt' => $created->modify('+20 minutes'),
+            'arrivalAt' => $created->modify(sprintf('+%d minutes', $transportMinutes)),
         ]);
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
     }

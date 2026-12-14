@@ -55,8 +55,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             [],
             [],
-            30.0,
-            40.0,
         );
 
         $payload = $this->factory->create($result);
@@ -86,8 +84,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             [
                 new CaseFlowMapFeature(1, 'Frankfurt', 'frankfurt', 40, 72.7, false),
             ],
-            30.0,
-            40.0,
         );
 
         $payload = $this->factory->create($result);
@@ -121,8 +117,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             [],
             [],
-            null,
-            null,
         );
 
         $payload = $this->factory->create($result);
@@ -147,8 +141,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             [],
             [new CaseFlowMapFeature(1, 'Kassel', 'kassel', 7, 50.0, false)],
-            null,
-            null,
             [new GeographicHospitalPin(4, 'Klinik', 51.3, 9.5, 7, 50.0, 3, 1, false, false)],
             dispatchAreaFlow: new CaseFlowDispatchAreaFlow(3, 7, 4, 14, 21.4, 50.0, 28.6, 71.4, 78.6),
             selectedDispatchAreaId: 15,
@@ -179,8 +171,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             [],
             [new CaseFlowMapFeature(1, 'Kassel', 'kassel', 7, 70.0, false)],
-            null,
-            null,
             singleHospital: true,
             hospitalFlow: new CaseFlowDispatchAreaFlow(3, 7, 0, 10, 30.0, 70.0, 0.0, 100.0, 70.0, false),
         );
@@ -209,8 +199,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             [],
             [],
-            null,
-            null,
             singleHospital: true,
         );
 

@@ -46,6 +46,13 @@ and catchment), cohort, a single hospital and my hospitals. A population of own 
 single own hospital and my hospitals are never withheld. When the population fails, the page shows the withheld
 notice instead of its figures, and the segment-profile frame returns an empty frame.
 
+Two insights compare the page with a **public baseline**: all assignments of the same period, without scope and drawer
+filter (`CaseFlowBaselineQuery`). "Above-average transport times" names the public mean, "High centralization" uses the
+public full-tier share as its threshold. The baseline is a population of its own, so it is checked separately
+(#2541, `CaseFlowComparisonCheck::isPublicBaselineWithheld()`). When it fails for a viewer who is not an administrator,
+it is not read and both insights are left out without a notice; the other insights and all figures of the page stay.
+This can also happen on the page of a single own hospital, when too few hospitals have cases in the period.
+
 ## Shared map architecture
 
 Pipeline: **Population / Scope → Geographic aggregation → Map layers → Presentation**.
