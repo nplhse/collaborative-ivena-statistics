@@ -172,7 +172,7 @@ final readonly class BackupCreator
             $filesystem->mkdir($plan->targetDirectory, 0o700);
         }
         if (!is_writable($plan->targetDirectory)) {
-            throw new BackupFailed(sprintf('The backup directory %s is not writable.', $plan->targetDirectory), 'Check the permissions of the directory or choose another one with --target-dir.');
+            throw new BackupFailed(sprintf('The backup directory %s is not writable.', $plan->targetDirectory), 'Check the permissions of the directory or choose another one with --output-dir.');
         }
         if (file_exists($plan->backupDirectory)) {
             throw new BackupFailed(sprintf('A backup named %s already exists.', basename($plan->backupDirectory)), 'Wait a second and run the command again; existing backups are never overwritten.');

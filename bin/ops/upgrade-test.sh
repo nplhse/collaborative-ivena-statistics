@@ -111,8 +111,10 @@ echo "Upgrade test ${from} -> ${to}, log: ${log}"
 echo "Run by $(git config user.name 2>/dev/null || echo unknown) in $(pwd)"
 
 step "Checks"
-if [[ -n "$(git status --porcelain)" ]]; then
-    echo "The checkout has uncommitted changes. Commit or stash them first." >&2
+# Untracked files are fine; git checkout stops by itself when one of them would be overwritten.
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    echo "The checkout has uncommitted changes. Commit or stash them first:" >&2
+    git status --short --untracked-files=no >&2
     exit 1
 fi
 git fetch --quiet origin --tags
@@ -124,9 +126,10 @@ ask "Is this DATABASE_URL your LOCAL development database? The restore replaces 
 
 step "Production backup"
 if [[ -z "$backup" ]]; then
-    # app:backup:create only reads the data; it writes the backup to the backup directory on the server.
+    # app:backup:create only reads the data; it writes the backup to the backup directory on the server. BACKUP_DIR
+    # works in every version; the option is --target-dir before v0.4-beta and --output-dir since.
     timed "Backup on the server" ssh "$ssh_target" \
-        "cd ${remote_current} && php bin/console app:backup:create --output-dir=\$HOME/${remote_backups} --env=prod --no-interaction"
+        "cd ${remote_current} && BACKUP_DIR=\$HOME/${remote_backups} php bin/console app:backup:create --env=prod --no-interaction"
     # Copies without deleting on the server; local copies older than 90 days in --local-backups are deleted.
     timed "Copy and checksum check" bin/ops/pull-backups.sh --from "${ssh_target}:${remote_backups}" --to "$local_backups"
     backup="$(find "$local_backups" -maxdepth 1 -type d -name 'ivena-stats-full-*' | sort | tail -1)"
