@@ -257,14 +257,15 @@ fix: swiss-knife rector fix-php fix-twig fix-js ## Apply Swiss Knife, Rector, PH
 
 ci: check test ## Run all checks and the complete test suite (slow, needs the test DB; changes no code)
 
-ci-full: ci audit security ## Like ci, plus composer audit (network) and the Psalm taint analysis
+ci-full: ci audit security ## Like ci, plus the dependency audit (network) and the Psalm taint analysis
 
 cs: fix ## Alias for fix
 
 static-analysis: analyse ## Alias for analyse
 
-audit: ## Check dependencies for known vulnerabilities (composer audit, needs network)
-	@$(COMPOSER) audit
+audit: ## Check the locked Composer and importmap dependencies for known vulnerabilities (needs network)
+	@$(COMPOSER) audit --locked --abandoned=report
+	@$(CONSOLE) importmap:audit
 
 security: ## Run the Psalm taint analysis (SARIF=results.sarif also writes a SARIF report)
 	@$(PSALM) --taint-analysis --no-progress $(if $(SARIF),--report=$(SARIF))
