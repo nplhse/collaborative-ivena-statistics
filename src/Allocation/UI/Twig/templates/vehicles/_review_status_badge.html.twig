@@ -1,0 +1,3 @@
+{# Status of a vehicle spelling as a badge, in the colours of the review tools (#1402). Expects `status` (the VehicleStatus value). #}
+{% set variants = {proposed: 'yellow', confirmed: 'green'} %}
+<twig:Badge :variant="variants[status] ?? 'secondary'" data-status="{{ status }}">{{ ('vehicle.review.status.' ~ status)|trans({}, 'allocation') }}</twig:Badge>

@@ -276,7 +276,8 @@ final class SitemapProviderTest extends KernelTestCase
     }
 
     /**
-     * The export is a tool in its own category since #1633, not a section of its own.
+     * The export is a tool in its own category since #1633, not a section of its own. Owners also see the vehicle
+     * review (ADR 054).
      */
     public function testAHospitalOwnerFindsTheExportAmongTheTools(): void
     {
@@ -288,7 +289,7 @@ final class SitemapProviderTest extends KernelTestCase
         $sections = $this->provider->getSections();
 
         self::assertNotContains('export', $this->sectionKeys($sections));
-        self::assertSame([['Indication review'], ['Export allocations']], $this->toolLabels($sections));
+        self::assertSame([['Indication review', 'Vehicle review'], ['Export allocations']], $this->toolLabels($sections));
         self::assertSame($this->url('app_tools_allocation_export'), $this->section($sections, 'tools')->groups[1]->entries[0]->url);
     }
 

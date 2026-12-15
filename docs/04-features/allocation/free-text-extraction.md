@@ -100,6 +100,34 @@ types are RTW 359,000, NEF 40,000, KTW 27,000 and unknown 4,000. The dry run tak
 copy of the mirror took 2.5 minutes, created 6,400 vehicle spellings (2,300 of them without code) and 430,000 links
 (about 50 MB); a second run found nothing to do.
 
+## Review
+
+The vehicle review (`/tools/vehicle-review`, ADR 054) is a tool of the Tools section and follows the shared layout of
+the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital owners see it.
+
+- **Worklist:** one row per spelling with regional code, call sign, type, dispatch centre, status and occurrences, in
+  the tabs Open, Confirmed and Rejected, most occurrences first. Owners see only spellings that occur in the
+  allocations of their own hospitals, with those counts; administrators see all. Aliases and spellings without links
+  do not appear. The progress counts confirmed and rejected spellings.
+- **Decision page:** type and dispatch centre on the left, with the context: occurrences, how the spelling was
+  written (prefix counts), the dispatch centres of the allocations and up to five sample allocations linking to
+  Explore. It never shows free text. The type is preselected from the prefix written most often, otherwise the
+  stored proposal; a different type is stored as chosen by hand (`type_basis = manual`). On the right the dispatch
+  centre candidates: dispatch centres of confirmed spellings with the same code, then those of the allocations. When
+  confirmed spellings of a code lie in two dispatch centres, a warning shows them.
+- **Without regional code** the dispatch centre stays the assumed one of the allocations and cannot be changed in
+  the review, because it is part of the unique key; a wrong one is a case for rejecting (or, later, for an alias).
+- **Unknown dispatch centre:** a spelling with a code can be confirmed with "Dispatch centre unknown". It counts as a
+  vehicle of its type; its dispatch centre stays empty and shows as "unknown" in the worklist.
+- **Bulk per code:** when a spelling with a code is confirmed with a dispatch centre, a checkbox sets it also on the
+  other open spellings of the code that have none yet: for owners only those in their own hospitals' allocations,
+  for administrators all. They stay open and are confirmed one by one. A dispatch centre already set is never
+  overwritten.
+- **Decisions:** "Confirm" stores type and dispatch centre and sets the status confirmed; "Reject" marks the spelling
+  as no vehicle. Both open the next open spelling; "Skip" moves on without a decision. Writes go through Doctrine, so
+  the audit log records person and time. Changing confirmed spellings, aliases and merges are for administrators and
+  follow in a later step.
+
 ## Change a rule
 
 1. Change the extractor and the tables above, and raise `FreeTextFactExtractor::VERSION`.
@@ -118,5 +146,8 @@ copy of the mirror took 2.5 minutes, created 6,400 vehicle spellings (2,300 of t
 | Entities | `src/Allocation/Domain/Entity/Vehicle.php`, `AllocationVehicle.php` |
 | Import resolver | `src/Import/Infrastructure/Resolver/AllocationFreeTextFactsResolver.php` |
 | Command | `src/Allocation/UI/Console/Command/ExtractFreeTextCommand.php` |
+| Review: service, type proposal | `src/Allocation/Application/FreeText/Review/` |
+| Review: query, voter, tool provider | `src/Allocation/Infrastructure/Query/FreeText/VehicleReviewQuery.php`, `Infrastructure/Security/Voter/VehicleReviewVoter.php`, `Infrastructure/Navigation/VehicleReviewToolProvider.php` |
+| Review: controllers, form, templates | `src/Allocation/UI/Http/Controller/Vehicles/`, `UI/Form/VehicleReviewType.php`, `UI/Twig/templates/vehicles/` |
 | `VehicleType`, `VehiclePrefix`, `VehicleStatus`, `VehicleTypeBasis`, `VehicleDispatchAreaBasis` | `src/Allocation/Domain/Enum/` |
 | Tests | `tests/Allocation/Unit/Application/FreeText/Extraction/`, `tests/Allocation/Integration/Query/FreeText/FreeTextNotesQueryTest.php`, `tests/Allocation/Integration/Repository/`, `tests/Import/Integration/Application/MessageHandler/ImportAllocationsMessageHandlerFreeTextTest.php` |
