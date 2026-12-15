@@ -23,6 +23,56 @@ version of the account to 8.5 with the Uberspace tools before the deploy and che
 The web server, the worker and cron jobs must use 8.5 as well. A deploy on PHP 8.4 stops at `composer install`,
 because the lock file requires 8.5.
 
+## v0.4.1-beta → v0.4.2-beta
+
+Patch release with security and bug fixes. No migrations, no configuration changes. One optional one-time command
+reprocesses imports that failed because their uploader had lost the import permission.
+
+### Before the deploy
+
+- **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+- Check that `APP_HASH_KEY` is set: `php bin/console app:check:environment --check-profile=prod`. If it is missing,
+  set it to the current value of `APP_SECRET` first ([key of the stored hashes](#before-the-deploy-key-of-the-stored-hashes-1706)).
+
+### Deploy
+
+Deploy as usual.
+
+### After the deploy: reprocess imports of a former uploader (#2545)
+
+A reprocess now needs the import permission of the user who starts it, and a console run needs none
+([import-runs.md](../04-features/import/import-runs.md#who-may-process-a-run)). Imports whose last run failed with
+`missing_import_permission` can be processed again. List them:
+
+```bash
+php bin/console dbal:run-sql "SELECT i.id, i.name FROM import i JOIN import_run r ON r.id = i.current_run_id WHERE r.reason_code = 'missing_import_permission' ORDER BY i.id"
+```
+
+Preview, then apply with the listed ids (allocation imports; closure imports one by one with `app:import:start <id>`):
+
+```bash
+php bin/console app:import:requeue-all --import=<id>,<id>
+php bin/console app:import:requeue-all --import=<id>,<id> --apply
+```
+
+The preview marks imports that would still fail before reading a row (`would_skip: file_not_found`, …); `--apply`
+skips them. Rows of these imports return to the statistics, so case numbers of the affected hospitals can rise in the
+months of these imports.
+
+The v0.4-beta upgrade also left out the imports with rows of Kreis Offenbach whose uploader had lost the import
+permission ([#2109](#before-the-deploy-dispatch-area-kreis-offenbach-2109)). They can be reprocessed now; this lists
+those with a source file, as a comma-separated list for the commands above:
+
+```bash
+php bin/console dbal:run-sql "SELECT i.id, i.file_path FROM import i JOIN hospital h ON h.id = i.hospital_id JOIN \"user\" u ON u.id = i.created_by_id WHERE (EXISTS (SELECT 1 FROM allocation a JOIN dispatch_area d ON d.id = a.dispatch_area_id WHERE a.import_id = i.id AND d.name = 'Offenbach') OR EXISTS (SELECT 1 FROM mci_case m JOIN dispatch_area d ON d.id = m.dispatch_area_id WHERE m.import_id = i.id AND d.name = 'Offenbach')) AND NOT (u.roles::text LIKE '%ROLE_ADMIN%' OR h.owner_id = u.id OR EXISTS (SELECT 1 FROM hospital_access_grant g WHERE g.user_id = u.id AND g.hospital_id = h.id AND (g.permissions & 4) = 4)) ORDER BY i.id" \
+  | awk '$2 ~ /^var\// {print $1, $2}' | while read -r id path; do [ -f "$path" ] && echo "$id"; done | paste -sd, -
+```
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.4.2-beta`.
+- The import list shows no import whose last run failed with `missing_import_permission`, except those skipped above.
+
 ## v0.4-beta → v0.4.1-beta
 
 Bug fix hotfix: two icons used by stored page content are shipped, so `/publications` renders again. No
