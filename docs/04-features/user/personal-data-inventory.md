@@ -12,7 +12,8 @@ category, with its purpose, the values worth showing, the number of records per 
 imports) and what the account removal does with it. *Overview as JSON* (`/settings/personal-data/download`) exports
 the same; *Your texts as JSON* (`/settings/personal-data/texts`) is a separate file with a copy under GDPR Art. 15 of
 the texts the person wrote: blog comments, comments on data extract requests, feedback messages and the texts of
-hospital assignment requests. Password hash, two-factor secret and
+hospital assignment requests. A session restored from the remember-me cookie may open the page, but confirms the
+password before either download (`IS_AUTHENTICATED_FULLY`, #2508). Password hash, two-factor secret and
 backup codes are never shown or exported, only whether two-factor authentication is on and how many backup codes are
 left.
 
