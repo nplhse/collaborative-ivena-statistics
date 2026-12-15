@@ -34,11 +34,13 @@ Existing installations: no migrations and no configuration changes; set `APP_HAS
 
 ### Documentation
 
+- **ops:** Describe user agent and geo data of the sentry browser sdk ([#2592](https://github.com/nplhse/collaborative-ivena-statistics/pull/2592))
 - **ops:** Set APP_HASH_KEY when upgrading to v0.4-beta (#2550) ([#2579](https://github.com/nplhse/collaborative-ivena-statistics/pull/2579))
 
 ### Tests
 
 - **allocation:** Compare factory dates in seconds across the DST change (#2523) ([#2559](https://github.com/nplhse/collaborative-ivena-statistics/pull/2559))
+- **research:** Cover the failed archive removal after the commit (#2504) ([#2591](https://github.com/nplhse/collaborative-ivena-statistics/pull/2591))
 
 ### Continuous integration
 
