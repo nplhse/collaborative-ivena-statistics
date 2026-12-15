@@ -99,8 +99,9 @@ to the next long-term support release of Symfony (8.4 LTS), so that later work g
 product instead of catching up on upgrades. That means the Symfony 8.2 upgrade with selective
 adoption of its features, no open deprecations, CI on the current PHP and PostgreSQL versions,
 current admin and frontend packages, automated update checks and a documented platform support
-policy. The regression tests from v0.4-beta are the safety net for these upgrades; anything that
-changes user-visible behaviour moves to After 1.0.
+policy ([ADR 053](02-architecture/decisions/053-platform-support-policy.md)). The regression tests from
+v0.4-beta are the safety net for these upgrades; anything that changes user-visible behaviour
+moves to After 1.0.
 
 ### Release candidate (v1.0.0-rc.1)
 

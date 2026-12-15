@@ -139,6 +139,6 @@ final class ShowValidationItemController extends AbstractController
             static fn (MatchValidationItem $other): bool => !$other->getVerdict() instanceof ValidationVerdict && $other->getId() !== $item->getId(),
         );
 
-        return array_find($open, static fn (MatchValidationItem $other): bool => $other->getPosition() > $item->getPosition()) ?? (array_values($open)[0] ?? null);
+        return array_find($open, static fn (MatchValidationItem $other): bool => $other->getPosition() > $item->getPosition()) ?? array_first($open);
     }
 }

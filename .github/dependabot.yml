@@ -33,6 +33,12 @@ updates:
                   - "weirdan/doctrine-psalm-plugin"
       ignore:
           - dependency-name: "roave/security-advisories"
+          # Framework packages stay on the current Symfony minor; a minor upgrade is its own task and
+          # moves this limit up one minor. At 8.4 LTS it becomes ">= 8.5" and stays (ADR 053).
+          # Packages with their own version line (UX 3.x, maker 1.x, monolog-bundle 4.x, polyfills 1.x)
+          # are not affected.
+          - dependency-name: "symfony/*"
+            versions: [">= 8.3"]
 
     # Composer: security updates only, against main (limit 0 disables version updates)
     - package-ecosystem: "composer"

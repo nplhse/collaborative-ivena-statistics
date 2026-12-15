@@ -112,8 +112,8 @@ final class HospitalAssignmentRequestCrudController extends AbstractCrudControll
 
         // Pending requests first, then the newest.
         return $queryBuilder->addSelect(\sprintf("CASE WHEN %s.status = 'pending' THEN 0 ELSE 1 END AS HIDDEN pendingFirst", $alias))
-            ->orderBy('pendingFirst', 'ASC')
-            ->addOrderBy($alias.'.createdAt', 'DESC');
+            ->orderBy('pendingFirst', \SortDirection::Ascending)
+            ->addOrderBy($alias.'.createdAt', \SortDirection::Descending);
     }
 
     #[\Override]
@@ -261,7 +261,7 @@ final class HospitalAssignmentRequestCrudController extends AbstractCrudControll
                 'label' => 'admin.hospital_assignment_request.form.hospital',
                 'placeholder' => 'admin.hospital_assignment_request.form.hospital_placeholder',
                 'choice_label' => static fn (Hospital $hospital): string => '' === $hospital->getAddress()->getCity() ? (string) $hospital->getName() : \sprintf('%s (%s)', (string) $hospital->getName(), $hospital->getAddress()->getCity()),
-                'query_builder' => static fn (EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder('h')->orderBy('h.name', 'ASC'),
+                'query_builder' => static fn (EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder('h')->orderBy('h.name', \SortDirection::Ascending),
                 'constraints' => [new Assert\NotNull()],
             ])
             ->add('version', HiddenType::class)

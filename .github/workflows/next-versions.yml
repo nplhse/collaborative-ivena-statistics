@@ -1,0 +1,124 @@
+name: Next versions
+
+# The next PHP version and the newest PostgreSQL major version, ahead of production (ADR 053). Informative only: it
+# runs once a week and on demand, never on pull requests, and a failure blocks nothing. The weekly maintenance review
+# reads the result and the blockers listed in the job summary.
+#
+# Versions: the next PHP version is NEXT_PHP and a value of the database matrix; the production versions (PHP in
+# composer.json, PostgreSQL in compose.yaml) are the other values of the matrix.
+on:
+    schedule:
+        # Sunday morning, after the dependency audit of security.yml (03:17)
+        - cron: '30 4 * * 0'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+env:
+    NEXT_PHP: '8.6'
+
+jobs:
+    # Scheduled runs come from the default branch only, so they check out develop, like the dependency audit in
+    # security.yml. A manual run tests the branch it is started on.
+    unit:
+        name: Unit tests on the next PHP version
+        runs-on: ubuntu-latest
+        env:
+            APP_SECRET: ci-test-placeholder-not-for-production
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ github.event_name == 'schedule' && 'develop' || github.ref }}
+
+            - name: Install PHP with extensions
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              with:
+                  coverage: none
+                  extensions: "intl, mbstring, zip"
+                  php-version: ${{ env.NEXT_PHP }}
+                  tools: composer:v2
+
+            # config.platform.php in composer.json lets the lock install although some packages do not declare
+            # support for this version yet; those are listed here.
+            - name: List the packages that do not declare support yet
+              run: |
+                  {
+                      echo "### Packages that do not declare support for PHP $NEXT_PHP"
+                      echo '```'
+                      composer why-not php "$NEXT_PHP" || true
+                      echo '```'
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Install dependencies
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+              with:
+                  composer-options: --no-scripts
+
+            - name: Execute unit tests via ParaTest
+              run: make -s test-unit
+
+    database:
+        name: Database tests on PHP ${{ matrix.php }} and PostgreSQL ${{ matrix.postgres }}
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            # Production and next versions crossed: each new version alone, so a failure names its cause, and both
+            # together, the state the project moves to. The production pair runs on every pull request in tests.yml.
+            matrix:
+                php: ['8.5', '8.6']
+                postgres: ['18', '19']
+                exclude:
+                    - php: '8.5'
+                      postgres: '18'
+        env:
+            APP_SECRET: ci-test-placeholder-not-for-production
+            APP_DEBUG: 0
+            SYMFONY_DEPRECATIONS_HELPER: 'max[total]=0&verbose=1'
+        services:
+            postgres:
+                image: postgres:${{ matrix.postgres }}
+                ports:
+                    - 5432:5432
+                env:
+                    POSTGRES_DB: app
+                    POSTGRES_USER: app
+                    POSTGRES_PASSWORD: password
+                options: >-
+                    --health-cmd pg_isready
+                    --health-interval 10s
+                    --health-timeout 5s
+                    --health-retries 5
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ github.event_name == 'schedule' && 'develop' || github.ref }}
+
+            - name: Install PHP with extensions
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              with:
+                  coverage: none
+                  extensions: "intl, mbstring, pdo_pgsql, pgsql, zip"
+                  php-version: ${{ matrix.php }}
+                  tools: composer:v2
+
+            - name: Install dependencies
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+              with:
+                  composer-options: --no-scripts
+
+            - name: Build and compile assets
+              run: |
+                  php bin/console assets:install public
+                  php bin/console importmap:install
+                  php bin/console asset-map:compile
+
+            - name: Warm test cache
+              run: php bin/console cache:warmup --env=test
+
+            - name: Execute database-backed tests via ParaTest
+              run: make -s test-database
+              env:
+                  DATABASE_URL: postgres://app:password@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/app

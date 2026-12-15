@@ -85,7 +85,7 @@ Further reading:
 
 On the server:
 
-- PHP 8.4+ and PostgreSQL 18+ (same as the web application)
+- The PHP and PostgreSQL versions the application supports: the `php` constraint in `composer.json` and the PostgreSQL major version in `compose.yaml`. Which versions production should run and when they change is recorded in [ADR 053](../02-architecture/decisions/053-platform-support-policy.md). Moving to a new PostgreSQL major version: [backup-restore.md](backup-restore.md#upgrading-the-postgresql-major-version).
 - Document root pointing at `public/` under the Deployer `current` symlink
 - Server `.env.local` (shared across releases via Deployer)
 

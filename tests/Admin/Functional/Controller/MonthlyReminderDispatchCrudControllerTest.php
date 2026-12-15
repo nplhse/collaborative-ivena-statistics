@@ -134,7 +134,8 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
 
         // A newly rendered action has a new request id, so only the sender's lock window refuses it.
         $this->client->request(Request::METHOD_POST, $this->sendReminderUrl($dispatch));
-        self::assertEmailCount(0);
+        // The mailer assertions see the mails of all requests of the client (Symfony 8.2): still only the first one.
+        self::assertEmailCount(1);
         self::assertStringContainsString('A reminder was sent recently.', $this->client->followRedirect()->filter('body')->text());
     }
 

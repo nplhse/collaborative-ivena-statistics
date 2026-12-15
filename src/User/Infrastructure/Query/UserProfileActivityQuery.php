@@ -45,7 +45,7 @@ final readonly class UserProfileActivityQuery
 
         $nextCursor = null;
         if ($hasMore && [] !== $items) {
-            $nextCursor = ProfileActivityCursor::fromActivity($items[array_key_last($items)])->encode();
+            $nextCursor = ProfileActivityCursor::fromActivity(array_last($items))->encode();
         }
 
         return new ProfileActivityPage($items, $nextCursor, $limit);

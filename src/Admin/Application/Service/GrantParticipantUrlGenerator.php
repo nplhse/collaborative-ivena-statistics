@@ -33,9 +33,7 @@ final readonly class GrantParticipantUrlGenerator implements GrantParticipantUrl
             UrlGeneratorInterface::ABSOLUTE_URL,
         );
 
-        $expires = $this->clock->now()->getTimestamp() + self::EXPIRATION_SECONDS;
-        $separator = str_contains($url, '?') ? '&' : '?';
-
-        return $this->uriSigner->sign($url.$separator.'expires='.$expires);
+        // The signer adds the expiration as `_expiration` and checks it in UriSigner::check().
+        return $this->uriSigner->sign($url, $this->clock->now()->getTimestamp() + self::EXPIRATION_SECONDS);
     }
 }

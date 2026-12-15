@@ -78,7 +78,7 @@ final class EncounterAccessGrantRepository extends ServiceEntityRepository imple
             ->innerJoin('g.user', 'u')
             ->andWhere('IDENTITY(g.hospital) = :hospitalId')
             ->setParameter('hospitalId', $hospitalId, Types::INTEGER)
-            ->orderBy('u.username', 'ASC')
+            ->orderBy('u.username', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -99,7 +99,7 @@ final class EncounterAccessGrantRepository extends ServiceEntityRepository imple
             ->innerJoin('g.hospital', 'h')
             ->andWhere('IDENTITY(g.user) = :userId')
             ->setParameter('userId', $userId, Types::INTEGER)
-            ->orderBy('h.name', 'ASC')
+            ->orderBy('h.name', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

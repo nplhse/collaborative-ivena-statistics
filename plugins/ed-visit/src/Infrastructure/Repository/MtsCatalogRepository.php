@@ -78,7 +78,7 @@ final readonly class MtsCatalogRepository implements MtsCatalogRepositoryInterfa
             ->from($this->entityClass($kind), 'e')
             ->andWhere('e.status <> :merged')
             ->setParameter('merged', MtsCatalogStatus::Merged)
-            ->orderBy('e.code', 'ASC')
+            ->orderBy('e.code', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

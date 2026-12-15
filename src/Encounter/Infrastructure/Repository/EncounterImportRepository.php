@@ -55,7 +55,7 @@ final class EncounterImportRepository extends ServiceEntityRepository implements
             ->setParameter('type', ImportType::ENCOUNTER)
             ->setParameter('cutoff', $cutoff, Types::DATETIME_IMMUTABLE)
             ->setParameter('active', [ImportStatus::PENDING->value, ImportStatus::RUNNING->value])
-            ->orderBy('i.id', 'ASC')
+            ->orderBy('i.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

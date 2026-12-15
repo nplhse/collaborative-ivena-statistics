@@ -914,10 +914,10 @@ SQL, $params, $types);
 
         $detail = [$this->departmentSummary(array_values($departments))];
         if (1 === \count($careLevels)) {
-            $detail[] = array_values($careLevels)[0];
+            $detail[] = array_first($careLevels);
         }
         if (1 === \count($reasons)) {
-            $detail[] = array_values($reasons)[0];
+            $detail[] = array_first($reasons);
         }
 
         return implode(', ', array_values($specialities))."\n".implode(' · ', array_filter(

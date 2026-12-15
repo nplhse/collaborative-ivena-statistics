@@ -206,7 +206,7 @@ final class DataCatalogMetadataTest extends KernelTestCase
     {
         $object = $this->object($key);
 
-        self::assertSame('record', $object->groups[array_key_last($object->groups)]->key);
+        self::assertSame('record', array_last($object->groups)->key);
         self::assertNull($object->variable($key.'.updated_at'));
     }
 

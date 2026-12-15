@@ -156,7 +156,7 @@ final readonly class ListAllocationsQuery
             $hasPreviousPage = $isBackward ? $slice['hasMore'] : null !== $cursor;
 
             if ($hasNextPage) {
-                $nextCursor = $this->encodeCursor($queryParametersDTO, $rows[\array_key_last($rows)], true);
+                $nextCursor = $this->encodeCursor($queryParametersDTO, array_last($rows), true);
             }
             if ($hasPreviousPage) {
                 $previousCursor = $this->encodeCursor($queryParametersDTO, $rows[0], false);
