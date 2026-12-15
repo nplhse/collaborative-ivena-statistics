@@ -255,6 +255,24 @@ final class VehicleReviewQueryTest extends KernelTestCase
         );
     }
 
+    /**
+     * MTK 3-83-2 is an alias of MTK 3-83-1. Merging MTK 3-83-1 into a no-code '3-83-1' takes its alias along: both are
+     * then aliases of the no-code spelling, aliases stay one level deep.
+     */
+    public function testMergingASpellingTakesItsAliasesAlong(): void
+    {
+        $this->allocationWithNotes('3-83-1', ['hospital' => $this->hospitalA]);
+        /** @var FreeTextExtractionBackfill $backfill */
+        $backfill = self::getContainer()->get(FreeTextExtractionBackfill::class);
+        $backfill->run(100);
+        $noCode = (int) $this->connection()->fetchOne("SELECT id FROM vehicle WHERE region_code IS NULL AND call_sign = '3-83-1'");
+
+        $this->service()->merge($this->vehicle('MTK 3-83-2'), $this->vehicle('MTK 3-83-1'));
+        $this->service()->merge($this->vehicle('MTK 3-83-1'), $this->entityManager()->find(Vehicle::class, $noCode) ?? self::fail());
+
+        self::assertSame(['MTK 3-83-1', 'MTK 3-83-2'], array_column($this->query()->aliasesOf($noCode), 'label'));
+    }
+
     public function testASpellingIsNotMergedIntoItsOwnAlias(): void
     {
         $this->service()->merge($this->vehicle('MTK 3-83-2'), $this->vehicle('MTK 3-83-1'));

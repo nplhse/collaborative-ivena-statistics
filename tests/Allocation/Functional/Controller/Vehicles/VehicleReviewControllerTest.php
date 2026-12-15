@@ -221,6 +221,63 @@ final class VehicleReviewControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="vehicle-review-alias-of"]');
     }
 
+    /**
+     * A no-code '3-83-1' in hospital A is merged into the suggested MTK 3-83-1 and unlinked again from its own page. A
+     * typed spelling that names nothing and a merge of MTK 3-83-1 into its own alias are refused with a message; a
+     * forged token and a decision on an alias are refused with 403, unlinking a spelling that is no alias changes nothing. A confirmed spelling can be rejected by an administrator.
+     */
+    public function testAdministratorsMergeBySuggestionUnlinkAndGetRefusals(): void
+    {
+        $this->allocationWithNotes('3-83-1', ['hospital' => $this->ownHospitalEntity]);
+        /** @var FreeTextExtractionBackfill $backfill */
+        $backfill = self::getContainer()->get(FreeTextExtractionBackfill::class);
+        $backfill->run(100);
+        $noCode = (int) $this->connection()->fetchOne("SELECT id FROM vehicle WHERE region_code IS NULL AND call_sign = '3-83-1'");
+        $mtk = (int) $this->connection()->fetchOne("SELECT id FROM vehicle WHERE region_code = 'MTK' AND call_sign = '3-83-1'");
+        $this->client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$noCode);
+        $this->client->submit($crawler->filter('[data-test="vehicle-review-merge"]')->form(['target' => (string) $mtk]));
+        self::assertResponseRedirects('/tools/vehicle-review/'.$mtk);
+        self::assertSame($mtk, (int) $this->connection()->fetchOne('SELECT alias_of_id FROM vehicle WHERE id = :id', ['id' => $noCode]));
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$mtk);
+        $this->client->submit($crawler->filter('[data-test="vehicle-review-merge"]')->form(['spelling' => '3-83-1']));
+        self::assertResponseRedirects('/tools/vehicle-review/'.$mtk);
+        $this->client->followRedirect();
+        self::assertSelectorExists('.alert-danger');
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$noCode);
+        $this->client->submit($crawler->filter('form[name="vehicle_review"]')->form());
+        self::assertResponseStatusCodeSame(403);
+        $unlink = $crawler->filter('#vehicle-unlink-'.$noCode)->form();
+        $this->client->submit($unlink);
+        self::assertResponseRedirects('/tools/vehicle-review/'.$mtk);
+        self::assertNull($this->connection()->fetchOne('SELECT alias_of_id FROM vehicle WHERE id = :id', ['id' => $noCode]));
+        $this->client->submit($unlink);
+        self::assertResponseRedirects('/tools/vehicle-review/'.$noCode);
+        $this->client->request(Request::METHOD_POST, '/tools/vehicle-review/'.$noCode.'/unlink', ['_token' => 'forged']);
+        self::assertResponseStatusCodeSame(403);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$noCode);
+        $this->client->submit($crawler->filter('[data-test="vehicle-review-merge"]')->form(['spelling' => 'XY 9-99-9']));
+        self::assertResponseRedirects('/tools/vehicle-review/'.$noCode);
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$noCode);
+        $this->client->submit($crawler->filter('[data-test="vehicle-review-merge"]')->form(['spelling' => 'no call sign']));
+        self::assertResponseRedirects('/tools/vehicle-review/'.$noCode);
+        self::assertNull($this->connection()->fetchOne('SELECT alias_of_id FROM vehicle WHERE id = :id', ['id' => $noCode]));
+
+        $this->client->request(Request::METHOD_POST, '/tools/vehicle-review/'.$noCode.'/merge', ['_token' => 'forged', 'target' => (string) $mtk]);
+        self::assertResponseStatusCodeSame(403);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$mtk);
+        $this->client->submit($crawler->selectButton('vehicle_review[confirm]')->form());
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$mtk);
+        $this->client->submit($crawler->selectButton('vehicle_review[reject]')->form());
+        self::assertResponseRedirects('/tools/vehicle-review/'.$mtk);
+        self::assertSame('rejected', $this->connection()->fetchOne('SELECT status FROM vehicle WHERE id = :id', ['id' => $mtk]));
+    }
+
     public function testOwnersCannotMergeSpellings(): void
     {
         $this->client->loginUser($this->owner);
