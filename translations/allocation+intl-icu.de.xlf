@@ -3409,6 +3409,22 @@
         <source>hospital_data_removal.item.encounter_grants</source>
         <target>Encounter-Berechtigungen</target>
       </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval75" resname="hospital_data_removal.item.ed_visit_validation_samples">
+        <source>hospital_data_removal.item.ed_visit_validation_samples</source>
+        <target>Stichproben der Abgleichsprüfung</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval76" resname="hospital_data_removal.item.ed_visit_matches">
+        <source>hospital_data_removal.item.ed_visit_matches</source>
+        <target>Verknüpfungen mit Notaufnahmebesuchen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval77" resname="hospital_data_removal.item.ed_visit_carry_overs">
+        <source>hospital_data_removal.item.ed_visit_carry_overs</source>
+        <target>Abgleichsentscheidungen nach erneuter Verarbeitung</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval78" resname="hospital_data_removal.item.ed_visit_visits">
+        <source>hospital_data_removal.item.ed_visit_visits</source>
+        <target>Notaufnahmebesuche</target>
+      </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval58De" resname="hospital_data_removal.item.reminder_dispatches">
         <source>hospital_data_removal.item.reminder_dispatches</source>
         <target>Versandte Erinnerungen</target>
