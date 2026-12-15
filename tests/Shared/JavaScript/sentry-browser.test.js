@@ -47,9 +47,9 @@ function fakeWindow(pathname = '/statistics/') {
     return { location: { origin: ORIGIN, pathname } };
 }
 
-function fakeSdk() {
+function fakeSdk(rootOp = 'navigation') {
     const calls = { init: [], setUser: [], closed: 0, renamed: [] };
-    const navigation = { op: 'navigation' };
+    const navigation = { op: rootOp };
     return {
         calls,
         activeOp: 'navigation',
@@ -63,7 +63,8 @@ function fakeSdk() {
             return navigation;
         },
         getRootSpan: (span) => span,
-        spanToJSON: (span) => ({ op: span.op }),
+        // The shape of @sentry/browser 11: no `op`, the operation is the attribute `sentry.op`.
+        spanToJSON: (span) => ({ name: 'navigation', attributes: { 'sentry.op': span.op } }),
         updateSpanName: (span, name) => calls.renamed.push(name),
     };
 }
@@ -264,5 +265,15 @@ describe('sentry browser: start', () => {
 
         assert.deepEqual(sdk.calls.renamed, ['app_stats_top_lists']);
         assert.equal(sdk.calls.closed, 1);
+    });
+
+    it('leaves a running page load alone on a Turbo load', async () => {
+        const sdk = fakeSdk('pageload');
+        const doc = fakeDocument(JSON.stringify(CONFIG));
+        await startSentryBrowser(fakeWindow('/statistics/top-lists'), doc, async () => sdk);
+
+        doc.dispatch('turbo:load');
+
+        assert.deepEqual(sdk.calls.renamed, []);
     });
 });

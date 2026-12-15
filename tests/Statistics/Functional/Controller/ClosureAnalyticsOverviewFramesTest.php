@@ -90,6 +90,23 @@ final class ClosureAnalyticsOverviewFramesTest extends WebTestCase
         self::assertSelectorExists('turbo-frame#'.$frame);
     }
 
+    /**
+     * A frame request releases the session before its queries (#2589, #2593); the sign-in survives it, and the frame and the
+     * next page still render.
+     */
+    public function testAFrameRequestKeepsTheSignIn(): void
+    {
+        $src = $this->frameUrl('stats-closure-analysis');
+
+        $this->client->request(Request::METHOD_GET, $src, server: ['HTTP_TURBO_FRAME' => 'stats-closure-analysis']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('turbo-frame#stats-closure-analysis');
+
+        $this->client->request(Request::METHOD_GET, $this->ownPageUrl());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('turbo-frame#stats-closure-analysis');
+    }
+
     #[DataProvider('frames')]
     public function testAFrameOfAForeignHospitalShowsNothingOfIt(string $frame): void
     {
