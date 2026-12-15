@@ -13,6 +13,9 @@ samples, no examples and no frequent values. The maintainer reviews samples loca
 positive list. Extracting the listed facts into structured fields, no longer storing the free text on import, and
 deleting the raw text are follow-up work for the release candidate and are not part of this command.
 
+What is extracted, how it is stored and who confirms it is decided in
+[ADR 054](../../02-architecture/decisions/054-free-text-extraction.md) (#2557).
+
 ## Scope
 
 - Source: `allocation.notes` only. Rejected rows (`import_reject.row`), source files and backups are not evaluated.
