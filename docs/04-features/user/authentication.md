@@ -220,6 +220,13 @@ refused. An existing `login_locked_until` is ignored while the lock is off. The 
 - Sensitive pages require `IS_AUTHENTICATED_FULLY`. A remembered user is sent to `/login/confirm`
   (`ConfirmPasswordAuthenticator`), which always asks for the password.
 - An expired password (`credentialsExpired`) leads to `app_force_change_password` after sign-in.
+- **Sign-out** is a POST to `/logout` with a CSRF token (#2461): the firewall sets `logout.enable_csrf`, and the route
+  `app_logout` takes only POST. The token id `logout` is stateless (`config/packages/csrf.yaml`), so it is checked by
+  the `Origin`/`Referer` header or a double-submitted cookie, not by the session, and a page left open longer than its
+  session can still sign out. Templates render the form with Symfony's `logout_button()`: the user menu, the
+  two-factor code form ("Cancel") and the terms acceptance page. A GET on `/logout` does not sign out; it falls through
+  to the CMS page route and answers 404. The EasyAdmin user menu would link the logout with a GET, so it is switched
+  off (`DashboardController::configureUserMenu()`); administrators sign out from the application's user menu.
 
 ## Logging
 

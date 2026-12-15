@@ -35,6 +35,12 @@ to install on them.
   new registration now carries Symfony's own expiry (`_expiration`) instead of our `expires` parameter. Links sent
   before the deploy are rejected; grant the role in the admin area instead.
 
+### Sign-out only by POST (#2461)
+
+- **`/logout` no longer signs out on GET.** The user menu, the two-factor code form and the terms page send a POST with
+  a CSRF token. Bookmarks or scripts that open `/logout` get a 404 and stay signed in.
+- **The admin area has no logout entry any more.** Sign out from the user menu of the application.
+
 ## v0.4.1-beta → v0.4.2-beta
 
 Patch release with security and bug fixes. No migrations, no configuration changes. One optional one-time command

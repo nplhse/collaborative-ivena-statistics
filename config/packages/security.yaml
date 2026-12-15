@@ -64,6 +64,8 @@ security:
 
             logout:
                 path: app_logout
+                # POST only (route methods) with a stateless CSRF token (csrf.yaml), rendered by logout_button() (#2461).
+                enable_csrf: true
                 target: app_default
 
             remember_me:

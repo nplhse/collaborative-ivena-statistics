@@ -89,7 +89,7 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->submitCode(self::BACKUP_CODE);
         $this->followRedirects();
         self::assertSelectorTextContains('#user_name', 'totp-user');
-        $this->client->request(Request::METHOD_GET, '/logout');
+        $this->logoutFrom($this->client);
         $this->loginWithPassword('totp-user');
 
         $this->submitCode(self::BACKUP_CODE);
@@ -110,7 +110,7 @@ final class TwoFactorLoginTest extends WebTestCase
             $this->submitCode($this->wrongCode());
         }
 
-        $this->client->request(Request::METHOD_GET, '/logout');
+        $this->logoutFrom($this->client, '/2fa');
         $this->loginWithPassword('totp-user');
         $this->followRedirects();
         self::assertRouteSame('app_two_factor_login');
@@ -177,7 +177,7 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/settings/email');
         $this->followRedirects();
         self::assertSelectorTextContains('h2', 'Confirm your password');
-        $csrfToken = $this->client->getCrawler()->filter('input[name="_csrf_token"]')->attr('value');
+        $csrfToken = $this->client->getCrawler()->filter('form:not([action="/logout"]) input[name="_csrf_token"]')->attr('value');
         $this->client->request(Request::METHOD_POST, '/login/confirm', [
             'confirm_password' => ['password' => 'password'],
             '_csrf_token' => $csrfToken,
@@ -206,7 +206,7 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->createUserWithTwoFactor('totp-user');
         $this->loginWithPassword('totp-user');
 
-        $this->client->request(Request::METHOD_GET, '/logout');
+        $this->logoutFrom($this->client, '/2fa');
         $this->client->request(Request::METHOD_GET, '/settings/account');
 
         self::assertResponseRedirects('/login');

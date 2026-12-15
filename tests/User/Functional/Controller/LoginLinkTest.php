@@ -152,7 +152,7 @@ final class LoginLinkTest extends WebTestCase
         $link = $this->linkFor('link-user@example.test');
 
         $this->confirm($link);
-        $this->client->request(Request::METHOD_GET, '/logout');
+        $this->logoutFrom($this->client);
 
         $this->confirm($link);
         self::assertResponseRedirects('/login');
