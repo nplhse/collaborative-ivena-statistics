@@ -38,7 +38,8 @@ audit entry of a self-removal has the account itself as actor and stores no IP a
    any removed value ([audit-log.md](../../05-operations/audit-log.md)).
 
 When a step fails, everything is rolled back, the account stays as it was, and the failed attempt is recorded with
-the failed step. Removing an account that is already removed changes nothing and records nothing.
+the failed step. Files are removed only after the commit: the export archives of the data requests the
+removal withdraws stay in place when it rolls back (#2504). Removing an account that is already removed changes nothing and records nothing.
 
 The removal cannot be undone.
 
