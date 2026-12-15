@@ -4,37 +4,48 @@ declare(strict_types=1);
 
 namespace App\Allocation\UI\Console\Command;
 
+use App\Allocation\Application\FreeText\Extraction\FreeTextExtractionBackfill;
 use App\Allocation\Application\FreeText\Extraction\FreeTextExtractionPreview;
 use App\Allocation\Application\FreeText\Extraction\FreeTextExtractionSummary;
 use App\Allocation\Application\FreeText\Extraction\FreeTextFactExtractor;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Extraction of the positive-list facts from the IVENA free text (ADR 054). This version is the dry run only: it
- * prints counts, never text or call signs, and writes nothing. Writing the facts (`--apply`) follows with their
- * storage (#2557).
+ * Extraction of the positive-list facts from the IVENA free text (ADR 054). Without `--apply` a dry run over every
+ * stored free text that writes nothing; with `--apply` the backfill of the allocations that were never extracted or
+ * with an older extractor version. Both print counts only, never text, call signs or regional codes.
  */
 #[AsCommand(
     name: 'app:allocation:extract-free-text',
-    description: 'Dry run of the free-text extraction (ADR 054): count the call signs that would be extracted from the stored free texts. Counts only, writes nothing.',
+    description: 'Extract call signs from the stored free texts (ADR 054). Without --apply a dry run over all free texts that writes nothing; with --apply the backfill of allocations not yet extracted with the current version. Counts only.',
 )]
 final readonly class ExtractFreeTextCommand
 {
     public function __construct(
         private FreeTextExtractionPreview $preview,
+        private FreeTextExtractionBackfill $backfill,
     ) {
     }
 
-    public function __invoke(SymfonyStyle $io): int
-    {
-        $summary = $this->preview->run();
-
-        $io->title(\sprintf('Free-text extraction, dry run (extractor version %d)', FreeTextFactExtractor::VERSION));
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Option(description: 'Write the vehicles of allocations not yet extracted with the current version')]
+        bool $apply = false,
+    ): int {
+        if ($apply) {
+            ['summary' => $summary, 'created_vehicles' => $createdVehicles] = $this->backfill->run();
+            $io->title(\sprintf('Free-text extraction, backfill (extractor version %d)', FreeTextFactExtractor::VERSION));
+        } else {
+            $summary = $this->preview->run();
+            $createdVehicles = null;
+            $io->title(\sprintf('Free-text extraction, dry run (extractor version %d)', FreeTextFactExtractor::VERSION));
+        }
 
         $io->table(['Count', 'Value'], [
-            ['Allocations with a filled free text', $summary->filledTexts],
+            [$apply ? 'Allocations extracted' : 'Allocations with a filled free text', $summary->filledTexts],
             ['… with at least one call sign', $this->withShare($summary->textsWithCallSign, $summary->filledTexts)],
             ['… with two or more call signs', $this->withShare($summary->textsWithSeveralCallSigns, $summary->filledTexts)],
             ['Call sign occurrences', $summary->occurrences],
@@ -46,7 +57,11 @@ final readonly class ExtractFreeTextCommand
         $io->table(['Form', 'Occurrences'], $this->rows($summary->byForm));
         $io->table(['Proposed type', 'Occurrences'], $this->rows($summary->byProposedType));
 
-        $io->note('Nothing was written. Storing the facts follows in a later step of #2557.');
+        if (null === $createdVehicles) {
+            $io->note('Nothing was written. Run with --apply to store the vehicles.');
+        } else {
+            $io->success(\sprintf('Stored the vehicles of %d allocations; %d new vehicle spellings.', $summary->filledTexts, $createdVehicles));
+        }
 
         return Command::SUCCESS;
     }
