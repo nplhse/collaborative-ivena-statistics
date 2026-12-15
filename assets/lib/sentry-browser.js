@@ -274,7 +274,8 @@ export async function startSentryBrowser(win, doc, loadSdk) {
 
         const active = sdk.getActiveSpan();
         const root = active ? sdk.getRootSpan(active) : undefined;
-        if (root && sdk.spanToJSON(root).op === 'navigation') {
+        // Since @sentry/browser 11 spanToJSON() has no `op`; the operation is the attribute `sentry.op` (#2584).
+        if (root && sdk.spanToJSON(root).attributes?.['sentry.op'] === 'navigation') {
             sdk.updateSpanName(root, spanName(next.route, win.location.pathname));
         }
     });
