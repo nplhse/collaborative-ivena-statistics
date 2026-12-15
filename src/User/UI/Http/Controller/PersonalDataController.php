@@ -21,7 +21,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * "Your data" in the settings (#1576, GDPR Art. 15): what the platform stores about the signed-in account, by category,
  * with its purpose and what the account removal does with it (ADR 052), as a JSON download, and a second download with
- * a copy of the texts the person wrote. Secrets are never shown or exported.
+ * a copy of the texts the person wrote. Secrets are never shown or exported. The page is open to a session restored from
+ * the remember-me cookie, the two downloads need a full sign-in (#2508), like the account removal.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class PersonalDataController extends AbstractController
@@ -43,6 +44,7 @@ final class PersonalDataController extends AbstractController
     }
 
     #[Route('/settings/personal-data/download', name: 'app_settings_personal_data_download', methods: ['GET'])]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function download(#[CurrentUser] User $user): JsonResponse
     {
         $now = $this->clock->now();
@@ -67,6 +69,7 @@ final class PersonalDataController extends AbstractController
      * small. The page shows only their number.
      */
     #[Route('/settings/personal-data/texts', name: 'app_settings_personal_data_texts', methods: ['GET'])]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function texts(#[CurrentUser] User $user): JsonResponse
     {
         $now = $this->clock->now();
