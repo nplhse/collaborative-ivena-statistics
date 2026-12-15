@@ -45,7 +45,7 @@ final class NotificationRegistryTest extends TestCase
     public function testGetThrowsForUnknownType(): void
     {
         $this->expectException(UnknownNotificationTypeException::class);
-        $this->expectExceptionMessage('Notification type "test.removed" is not registered.');
+        $this->expectExceptionMessageIsOrContains('Notification type "test.removed" is not registered.');
 
         new NotificationRegistry()->get('test.removed');
     }

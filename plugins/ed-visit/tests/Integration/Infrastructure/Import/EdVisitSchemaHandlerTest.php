@@ -21,7 +21,7 @@ final class EdVisitSchemaHandlerTest extends KernelTestCase
         self::assertInstanceOf(EdVisitSchemaHandler::class, $handler);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('The ed_visit handler got a row of '.ProbeRow::class.'.');
+        $this->expectExceptionMessageIsOrContains('The ed_visit handler got a row of '.ProbeRow::class.'.');
 
         $handler->write(new SchemaWriteContext(1, 1, 1), [new ProbeRow(3, 'a', 'b', null)]);
     }

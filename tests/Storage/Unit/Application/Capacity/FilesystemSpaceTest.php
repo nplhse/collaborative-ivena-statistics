@@ -33,7 +33,7 @@ final class FilesystemSpaceTest extends TestCase
     public function testRejectsImplausibleValues(int $total, int $free): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage(sprintf('Implausible filesystem space: %d free of %d.', $free, $total));
+        $this->expectExceptionMessageIsOrContains(sprintf('Implausible filesystem space: %d free of %d.', $free, $total));
 
         new FilesystemSpace($total, $free);
     }

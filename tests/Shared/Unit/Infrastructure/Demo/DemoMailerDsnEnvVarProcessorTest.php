@@ -25,7 +25,7 @@ final class DemoMailerDsnEnvVarProcessorTest extends TestCase
     public function testRefusesAnythingElse(mixed $mode): void
     {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Invalid value for "DEMO_MAIL": expected one of "mailpit", "off".');
+        $this->expectExceptionMessageIsOrContains('Invalid value for "DEMO_MAIL": expected one of "mailpit", "off".');
 
         $this->process($mode);
     }

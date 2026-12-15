@@ -98,7 +98,7 @@ final class DataPrepContributionsTest extends TestCase
     {
         $contributions = $this->registry([$this->contribution('probe', schemaExtra: ['keys' => []])]);
 
-        $this->expectExceptionMessage('must not contain key rules');
+        $this->expectExceptionMessageIsOrContains('must not contain key rules');
 
         $contributions->schemas();
     }
@@ -107,7 +107,7 @@ final class DataPrepContributionsTest extends TestCase
     {
         $contributions = $this->registry([$this->contribution('probe', schemaExtra: ['schema' => 'inpatient_stay'])]);
 
-        $this->expectExceptionMessage('does not describe a version of schema "probe"');
+        $this->expectExceptionMessageIsOrContains('does not describe a version of schema "probe"');
 
         $contributions->schemas();
     }
@@ -117,7 +117,7 @@ final class DataPrepContributionsTest extends TestCase
         $contributions = $this->registry([$this->contribution('probe', profiles: ['probe-a'], profileSchema: 'inpatient_stay')]);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('does not belong to schema "probe"');
+        $this->expectExceptionMessageIsOrContains('does not belong to schema "probe"');
 
         $contributions->profiles();
     }
@@ -126,7 +126,7 @@ final class DataPrepContributionsTest extends TestCase
     {
         $contributions = $this->registry([new InpatientStayDataPrepContribution(), $this->contribution('probe', profiles: ['inpatient-poc'])]);
 
-        $this->expectExceptionMessage('Two data preparation profiles with id "inpatient-poc"');
+        $this->expectExceptionMessageIsOrContains('Two data preparation profiles with id "inpatient-poc"');
 
         $contributions->profiles();
     }
@@ -137,7 +137,7 @@ final class DataPrepContributionsTest extends TestCase
         $contributions = $this->registry([$this->contribution('probe', catalogs: [$catalog]), $this->contribution('inpatient_stay', catalogs: [$catalog])]);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('"shared"');
+        $this->expectExceptionMessageIsOrContains('"shared"');
 
         $contributions->catalogs();
     }
@@ -147,7 +147,7 @@ final class DataPrepContributionsTest extends TestCase
         $map = new DataPrepLocalMap('t', 'e');
         $contributions = $this->registry([$this->contribution('probe', localMap: $map), $this->contribution('inpatient_stay', localMap: $map)]);
 
-        $this->expectExceptionMessage('Only one data preparation contribution may define a local map');
+        $this->expectExceptionMessageIsOrContains('Only one data preparation contribution may define a local map');
 
         $contributions->localMap();
     }
@@ -175,14 +175,14 @@ final class DataPrepContributionsTest extends TestCase
     {
         $contributions = $this->registry([]);
 
-        $this->expectExceptionMessage('Cannot read data preparation file');
+        $this->expectExceptionMessageIsOrContains('Cannot read data preparation file');
 
         $contributions->read($this->directory.'/missing.json');
     }
 
     public function testTwoContributionsForOneSchemaAreRefused(): void
     {
-        $this->expectExceptionMessage('Two data preparation contributions for schema "inpatient_stay"');
+        $this->expectExceptionMessageIsOrContains('Two data preparation contributions for schema "inpatient_stay"');
 
         $this->registry([new InpatientStayDataPrepContribution(), new InpatientStayDataPrepContribution()]);
     }

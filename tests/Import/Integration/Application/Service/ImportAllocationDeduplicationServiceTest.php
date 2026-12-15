@@ -20,7 +20,7 @@ final class ImportAllocationDeduplicationServiceTest extends KernelTestCase
         $service = $this->createService();
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Import must be persisted with a hospital before deduplication.');
+        $this->expectExceptionMessageIsOrContains('Import must be persisted with a hospital before deduplication.');
 
         $service->deduplicateForImport(new Import());
     }
@@ -32,7 +32,7 @@ final class ImportAllocationDeduplicationServiceTest extends KernelTestCase
         $service = $this->createService();
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Import must be persisted with a hospital before deduplication.');
+        $this->expectExceptionMessageIsOrContains('Import must be persisted with a hospital before deduplication.');
 
         $service->deduplicateForImport($import);
     }

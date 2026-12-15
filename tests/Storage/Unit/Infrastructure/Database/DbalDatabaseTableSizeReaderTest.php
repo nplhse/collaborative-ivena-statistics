@@ -26,7 +26,7 @@ final class DbalDatabaseTableSizeReaderTest extends TestCase
     public function testOtherPlatformsAreNotSupported(): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Table sizes are only supported on PostgreSQL.');
+        $this->expectExceptionMessageIsOrContains('Table sizes are only supported on PostgreSQL.');
 
         DbalDatabaseTableSizeReader::assertSupported(new SQLitePlatform());
     }
@@ -58,7 +58,7 @@ final class DbalDatabaseTableSizeReaderTest extends TestCase
     public function testRejectsAMalformedRow(array $row): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('PostgreSQL returned a malformed table size.');
+        $this->expectExceptionMessageIsOrContains('PostgreSQL returned a malformed table size.');
 
         DbalDatabaseTableSizeReader::toTableSize($row);
     }

@@ -48,7 +48,7 @@ final class ClosureImportFactoryEdgeTest extends DatabaseKernelTestCase
         );
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Import has no id assigned');
+        $this->expectExceptionMessageIsOrContains('Import has no id assigned');
 
         self::getContainer()->get(ClosureImportFactory::class)->fromDto($this->validDto(), $import, $this->profileFor($hospital));
     }
@@ -67,7 +67,7 @@ final class ClosureImportFactoryEdgeTest extends DatabaseKernelTestCase
         $import = new Import()->setHospital($this->em->getReference(Hospital::class, $hospitalId));
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Closure hospital profile does not match the import hospital');
+        $this->expectExceptionMessageIsOrContains('Closure hospital profile does not match the import hospital');
 
         self::getContainer()->get(ClosureImportFactory::class)->fromDto(
             $this->validDto(),
@@ -86,7 +86,7 @@ final class ClosureImportFactoryEdgeTest extends DatabaseKernelTestCase
         $import = new Import()->setHospital($hospital);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Import has no hospital');
+        $this->expectExceptionMessageIsOrContains('Import has no hospital');
 
         self::getContainer()->get(ClosureImportFactory::class)->fromDto(
             $this->validDto(),

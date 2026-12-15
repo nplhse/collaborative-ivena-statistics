@@ -53,7 +53,7 @@ final class DataPrepToolRendererTest extends TestCase
             \dirname(__DIR__, 5).'/src/Encounter/UI/DataPrep',
         );
 
-        $this->expectExceptionMessage('must not contain a closing script tag');
+        $this->expectExceptionMessageIsOrContains('must not contain a closing script tag');
 
         $renderer->render();
     }

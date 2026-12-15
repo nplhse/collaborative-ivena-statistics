@@ -54,7 +54,7 @@ final class FixtureVolumeResolverTest extends TestCase
         self::assertNull($this->resolver('large')->resolve()->closureShare, 'without it the structural shares apply');
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('closure_share of fixture profile "broken" must be a number from 0 to below 1, got 1.5.');
+        $this->expectExceptionMessageIsOrContains('closure_share of fixture profile "broken" must be a number from 0 to below 1, got 1.5.');
         $this->resolver('broken')->resolve();
     }
 

@@ -25,7 +25,7 @@ final class DbalDatabaseSizeReaderTest extends TestCase
     public function testOtherPlatformsAreNotSupported(): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Database size is only supported on PostgreSQL.');
+        $this->expectExceptionMessageIsOrContains('Database size is only supported on PostgreSQL.');
 
         DbalDatabaseSizeReader::assertSupported(new SQLitePlatform());
     }
@@ -61,7 +61,7 @@ final class DbalDatabaseSizeReaderTest extends TestCase
     public function testRejectsAMissingSize(mixed $value): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('PostgreSQL did not report a database size.');
+        $this->expectExceptionMessageIsOrContains('PostgreSQL did not report a database size.');
 
         DbalDatabaseSizeReader::toBytes($value);
     }

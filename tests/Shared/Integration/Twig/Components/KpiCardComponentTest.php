@@ -256,7 +256,7 @@ final class KpiCardComponentTest extends KernelTestCase
     public function testMissingLabelFailsWhenMountedAndNamesTheProp(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('has a required $label parameter');
+        $this->expectExceptionMessageIsOrContains('has a required $label parameter');
 
         $this->mountTwigComponent('KpiCard', ['value' => 1]);
     }

@@ -70,7 +70,7 @@ final class DoctrineRejectWriterTest extends KernelTestCase
     public function testWriteBeforeStartThrowsLogicException(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Reject writer not started. Call start() before write().');
+        $this->expectExceptionMessageIsOrContains('Reject writer not started. Call start() before write().');
 
         $this->writer->write(['age' => 'not-a-number'], ['age: Invalid age'], 1);
     }
@@ -78,7 +78,7 @@ final class DoctrineRejectWriterTest extends KernelTestCase
     public function testStartWithUnpersistedImportThrowsLogicException(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Import has no id assigned yet.');
+        $this->expectExceptionMessageIsOrContains('Import has no id assigned yet.');
 
         $this->writer->start(new Import());
     }

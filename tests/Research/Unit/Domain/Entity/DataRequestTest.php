@@ -66,7 +66,7 @@ final class DataRequestTest extends TestCase
         $request->recordSubmission(new \DateTimeImmutable('2026-11-25 12:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('A submitted version cannot change; create a new version instead.');
+        $this->expectExceptionMessageIsOrContains('A submitted version cannot change; create a new version instead.');
 
         $request->updateCurrentVersion($this->content('Second title'), new \DateTimeImmutable('2026-11-25 13:00'));
     }
@@ -93,7 +93,7 @@ final class DataRequestTest extends TestCase
     public function testAPeriodThatEndsBeforeItStartsIsRefused(): void
     {
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('The period ends before it starts.');
+        $this->expectExceptionMessageIsOrContains('The period ends before it starts.');
 
         new DataRequest(new User(), $this->content('Title', periodFrom: '2025-01-01', periodTo: '2024-12-31'), new \DateTimeImmutable('2026-11-25 10:00'));
     }

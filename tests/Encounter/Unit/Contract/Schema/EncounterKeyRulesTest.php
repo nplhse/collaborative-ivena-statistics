@@ -104,7 +104,7 @@ final class EncounterKeyRulesTest extends TestCase
     public function testUnknownPartIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('birth_date');
+        $this->expectExceptionMessageIsOrContains('birth_date');
 
         new EncounterKeyRules('f', 'r:v1', ['birth_date'], 'case_key', 'case:v1');
     }
