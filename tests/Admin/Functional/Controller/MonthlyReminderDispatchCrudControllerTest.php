@@ -115,10 +115,15 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
 
         $link = $this->sendReminderUrl($dispatch);
 
-        // #2507: a GET, for example from a link on another page, sends nothing.
+        // #2507: a GET, for example from a link on another page, and an invalid token send nothing.
         $this->client->request(Request::METHOD_GET, $link);
         // The POST-only route does not match; depending on the path the CMS page route answers 404 instead of 405.
         self::assertTrue($this->client->getResponse()->isClientError());
+        self::assertEmailCount(0);
+
+        $this->client->request(Request::METHOD_POST, (string) preg_replace('/token=[^&]+/', 'token=invalid', $link));
+        self::assertResponseRedirects();
+        self::assertStringContainsString('The reminder was not sent', $this->client->followRedirect()->filter('body')->text());
         self::assertEmailCount(0);
 
         $this->client->request(Request::METHOD_POST, $link);
