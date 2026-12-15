@@ -108,7 +108,7 @@ Checks never change source code (they may write caches, compiled containers and 
 | `make test` | PHPUnit, see [testing.md](testing.md) | no | test database |
 | `make test-unit` / `make test-database` | The two CI test groups via ParaTest | no | test database (only `test-database`) |
 | `make ci` | `check`, then the complete test suite (slow, runs in GitHub Actions on every PR) | no | test database |
-| `make audit` | `composer audit` | no | network |
+| `make audit` | `composer audit --locked` (abandoned packages only reported) and `importmap:audit`; runs weekly in the Security Scan workflow | no | network |
 | `make security` | Psalm taint analysis (`SARIF=results.sarif` writes a report) | no | — |
 | `make ci-full` | `ci`, `audit` and `security` | no | test database, network |
 | `make check-without-ed-visit` | Installs a temporary copy without the ED visit plugin and smoke-tests it (see below) | no | database server |

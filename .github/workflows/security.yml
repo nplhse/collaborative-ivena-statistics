@@ -9,7 +9,11 @@ on:
     # Docs-only pull requests run the workflow; the code jobs are skipped through the changes job (#1183).
     pull_request:
     schedule:
+        # Psalm taint analysis
         - cron: '33 20 * * 5'
+        # Dependency audit (#2542): Sunday morning, before the weekly Dependabot pull requests
+        - cron: '17 3 * * 0'
+    workflow_dispatch:
 
 # Cancel superseded runs on PR branches. On main and develop every run gets its own
 # group, so no push is cancelled or dropped from the queue.
@@ -29,7 +33,7 @@ jobs:
 
     php-security:
         needs: changes
-        if: needs.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true' && github.event.schedule != '17 3 * * 0'
         runs-on: ubuntu-latest
         permissions:
             contents: read # for actions/checkout to fetch code
@@ -63,3 +67,38 @@ jobs:
               uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
               with:
                   sarif_file: results.sarif
+
+    # A new advisory can affect a locked version without any change in the repository (#2542). Scheduled runs come
+    # from the default branch only, so the job checks out the released state and develop itself.
+    dependency-audit:
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * 0'
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                branch: [ main, develop ]
+        permissions:
+            contents: read # for actions/checkout to fetch code
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ matrix.branch }}
+
+            - name: Install PHP
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              with:
+                  coverage: none
+                  extensions: intl
+                  php-version: '8.4'
+                  tools: composer:v2
+
+            - name: Install dependencies
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+              with:
+                  composer-options: --no-scripts
+
+            # Fails on a known advisory in composer.lock or importmap.php; abandoned packages are only reported.
+            - name: Audit the locked dependencies
+              run: make -s audit
