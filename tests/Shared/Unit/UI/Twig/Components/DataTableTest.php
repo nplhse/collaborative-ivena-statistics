@@ -665,6 +665,16 @@ final class DataTableTest extends TestCase
         self::assertSame([['name' => 'Kiel']], $rows);
     }
 
+    public function testRowsFromAnIteratorBecomeAList(): void
+    {
+        $table = $this->table(Request::create('/explore/state'));
+        $table->rows = new \ArrayIterator(['kiel' => ['name' => 'Kiel'], 'mainz' => ['name' => 'Mainz']]);
+
+        $rows = $table->getRowItems();
+
+        self::assertSame([['name' => 'Kiel'], ['name' => 'Mainz']], $rows);
+    }
+
     public function testATableWithoutColumnsIsNotDeclarative(): void
     {
         $table = $this->table(Request::create('/explore/state'));

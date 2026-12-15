@@ -75,6 +75,36 @@ final class LoginFailureDayQueryTest extends DatabaseKernelTestCase
         self::assertSame(array_fill_keys(array_keys($counts), 0), $counts);
     }
 
+    public function testRetentionDeletesOnlyWhatIsOlderThanTheBoundary(): void
+    {
+        $this->insert('2026-11-25 23:59:59', 'failure', 'id-alice', 'ip-1');
+        $this->insert('2026-11-26 00:00:00', 'failure', 'id-alice', 'ip-1');
+        $this->insertDaily('2026-11-25');
+        $this->insertDaily('2026-11-26');
+
+        $boundary = new \DateTimeImmutable('2026-11-26 00:00:00');
+
+        self::assertSame(1, $this->query->deleteEventsBefore($boundary));
+        self::assertSame(1, $this->query->deleteDailyBefore($boundary));
+        self::assertSame(['2026-11-26 00:00:00'], $this->connection->fetchFirstColumn('SELECT occurred_at FROM login_failure_event'));
+        self::assertSame(['2026-11-26'], $this->connection->fetchFirstColumn('SELECT date FROM login_failure_daily'));
+    }
+
+    private function insertDaily(string $date): void
+    {
+        $this->connection->insert('login_failure_daily', [
+            'date' => $date,
+            'failures' => 1,
+            'refused' => 0,
+            'lock_thresholds_reached' => 0,
+            'accounts_locked' => 0,
+            'distinct_identifiers' => 1,
+            'distinct_ips' => 1,
+            'max_ips_per_identifier' => 1,
+            'max_identifiers_per_ip' => 1,
+        ]);
+    }
+
     private function insert(string $occurredAt, string $kind, ?string $identifierHash, ?string $ipHash): void
     {
         $this->connection->insert('login_failure_event', [
