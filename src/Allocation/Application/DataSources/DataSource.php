@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Allocation\Application\DataSources;
 
 /**
- * One geographic data source on the public page. Without a name it is the tile server the operator configured.
+ * One geographic data source or software library on the public page. Without a name it is the tile server the
+ * operator configured.
  *
  * @psalm-immutable
  *

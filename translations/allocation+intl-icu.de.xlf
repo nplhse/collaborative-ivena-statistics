@@ -3105,6 +3105,18 @@
         <source>data_sources.licence_of_provider</source>
         <target>Siehe Quellenvermerk des Anbieters</target>
       </trans-unit>
+      <trans-unit id="dataSourcesusechartsDe" resname="data_sources.use.charts">
+        <source>data_sources.use.charts</source>
+        <target>Diagramme</target>
+      </trans-unit>
+      <trans-unit id="dataSourcessoftwaretitleDe" resname="data_sources.software.title">
+        <source>data_sources.software.title</source>
+        <target>Software</target>
+      </trans-unit>
+      <trans-unit id="dataSourcessoftwareintroDe" resname="data_sources.software.intro">
+        <source>data_sources.software.intro</source>
+        <target>Die Anwendung nutzt die folgende Software unter deren eigener Lizenz. Sie fällt nicht unter die MIT-Lizenz dieses Projekts.</target>
+      </trans-unit>
       <trans-unit id="hospSubmissionRhythmLabelDe" resname="hospital.submission_rhythm.label">
         <source>hospital.submission_rhythm.label</source>
         <target>Voraussichtlicher Import-Rhythmus</target>

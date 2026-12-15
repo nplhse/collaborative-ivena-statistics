@@ -33,13 +33,23 @@ EasyAdmin updates.
 
 ### ApexCharts
 
-Charts use **ApexCharts 7.6.1**. The import map entry `apexcharts` pulls in `apexcharts/core`; [`assets/lib/load-apexcharts.js`](../../assets/lib/load-apexcharts.js) imports the main module and uses its default export. That module registers chart types and the exports feature (`dataURI`) on load. Do not import `apexcharts/core` on its own — PNG export then throws because the exports feature is not registered.
+Charts use **ApexCharts 8.10.1**. The import map entry `apexcharts` pulls in `apexcharts/core`; [`assets/lib/load-apexcharts.js`](../../assets/lib/load-apexcharts.js) imports the main module and uses its default export. That module registers chart types and the exports feature (`dataURI`) on load. Do not import `apexcharts/core` on its own — PNG export then throws because the exports feature is not registered.
 
-These version-specific details stay in place because 7.6.1 still depends on them:
+These version-specific details stay in place because 8.10.1 still depends on them:
 
-- `plotOptions.bar.borderRadiusWhenStacked: 'last'` in [`build-analysis-chart-options.js`](../../assets/lib/build-analysis-chart-options.js). The library default is `'all'`, which rounds both ends of a stacked bar. The v7.0 note that this option was removed does not match 7.6.1.
+- `plotOptions.bar.borderRadiusWhenStacked: 'last'` in [`build-analysis-chart-options.js`](../../assets/lib/build-analysis-chart-options.js). The library default is `'all'`, which rounds both ends of a stacked bar. The v7.0 note that this option was removed does not match the library: 8.10.1 still has it.
 - Axis title config always includes a `text` key. ApexCharts reads `axis.title.text` without checking that `title` exists.
 - PNG export sets an explicit font stack. Off-screen export cannot resolve `fontFamily: 'inherit'`.
+- Since 8.6 ApexCharts reserves the chart height with `min-height` on `.apexcharts-canvas` instead of on the element
+  the chart is drawn into. Chart hosts with Tabler's `.chart-sm` or `.chart-lg` (fixed heights of 2.5rem and 15rem)
+  would keep that height and the chart would overflow the card, so `charts.css` sets them to `height: auto` once a
+  chart is inside.
+
+ApexCharts is not covered by the project's MIT licence. It is used under the free terms of its
+[licence](https://apexcharts.com/license) for open-source projects, which ask to point to that licence and not to
+present ApexCharts as part of the project's licence. The README and the public page `/data-sources` (section
+"Software", `DataSourceCatalog::software()`) do that (#2466). Premium features (for example trellis, waffle,
+raincloud) need a paid key and show a watermark without one; do not use them.
 
 #### Light and dark mode
 
