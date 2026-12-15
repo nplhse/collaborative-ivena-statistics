@@ -9,17 +9,21 @@ use App\Research\Application\DataRequest\DataRequestQueryService;
 use App\Research\Application\DataRequest\DataRequestReleaseService;
 use App\Research\Application\DataRequest\DataRequestReviewService;
 use App\Research\Application\DataRequest\DataRequestService;
+use App\Research\Application\Export\ExportStorageInterface;
 use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Enum\DataRequestStatus;
 use App\Research\Domain\Enum\QueryKind;
 use App\Research\Domain\Enum\ReleaseStatus;
 use App\Research\Domain\Enum\VoteChoice;
 use App\Research\Infrastructure\AccountRemoval\ResearchAccountRemovalParticipant;
+use App\Research\Infrastructure\Repository\DataRequestRepository;
 use App\Shared\Application\AccountRemoval\RemovedAccount;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -78,6 +82,35 @@ final class ResearchAccountRemovalParticipantTest extends KernelTestCase
     public function testAnAccountWithoutResearchDataChangesNothing(): void
     {
         self::assertSame(['withdrawn_requests' => 0], $this->remove());
+    }
+
+    public function testAnUnknownAccountChangesNothing(): void
+    {
+        self::assertSame(['withdrawn_requests' => 0], self::getContainer()->get(ResearchAccountRemovalParticipant::class)
+            ->removeForAccount(new RemovedAccount(2_000_000_000, 'ghost', 'ghost@example.test')));
+    }
+
+    public function testAnArchiveThatCannotBeRemovedAfterTheCommitIsLoggedAndTheRemovalStands(): void
+    {
+        // #2504: the removal is already committed; the daily export clean-up removes the file later.
+        $container = self::getContainer();
+        $storage = $this->createStub(ExportStorageInterface::class);
+        $storage->method('remove')->willThrowException(new \RuntimeException('Disk unavailable.'));
+        $container->set(ExportStorageInterface::class, $storage);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')->with('account_removal.research.archive_removal_failed');
+        $participant = new ResearchAccountRemovalParticipant(
+            $container->get(EntityManagerInterface::class),
+            $container->get(DataRequestRepository::class),
+            $container->get(DataRequestService::class),
+            $container->get(DataRequestReleaseService::class),
+            $container->get('state_machine.data_request'),
+            $logger,
+        );
+        new \ReflectionProperty($participant, 'archives')->setValue($participant, ['data-request-1-release-1.tar.gz']);
+
+        $participant->afterCommit();
+        $participant->afterCommit();
     }
 
     /**
