@@ -168,6 +168,32 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
         $this->service()->demoteFromAdmin($user);
     }
 
+    public function testADisabledAdministratorDoesNotCountAsAnotherAdministrator(): void
+    {
+        $alice = UserFactory::new()->asAdmin()->create(['username' => 'alice', 'email' => 'alice@example.test']);
+        UserFactory::new()->asAdmin()->create(['username' => 'bob', 'email' => 'bob@example.test', 'isEnabled' => false]);
+
+        try {
+            $this->service()->demoteFromAdmin($alice);
+            self::fail('The only enabled administrator must not be demoted.');
+        } catch (LastAdministratorException) {
+        }
+
+        $this->expectExceptionMessage(UserNotDeletableException::LAST_ADMINISTRATOR);
+        $this->service()->delete($alice);
+    }
+
+    public function testADisabledAdministratorMayBeDeletedWhileAnActiveOneRemains(): void
+    {
+        UserFactory::new()->asAdmin()->create(['username' => 'alice', 'email' => 'alice@example.test']);
+        $bob = UserFactory::new()->asAdmin()->create(['username' => 'bob', 'email' => 'bob@example.test', 'isEnabled' => false]);
+        $bobId = $bob->getId();
+
+        $this->service()->delete($bob);
+
+        self::assertNull(self::getContainer()->get(UserRepository::class)->find($bobId));
+    }
+
     public function testDemoteIsNoOpWhenUserIsNotAdmin(): void
     {
         $user = UserFactory::createOne([

@@ -60,7 +60,7 @@ final readonly class DemoteUserFromAdminCommand
             return Command::SUCCESS;
         }
 
-        if (1 === $this->administrativeUsers->countAdministrators()) {
+        if (!$this->administrativeUsers->hasOtherActiveAdministrator($user)) {
             $io->error(LastAdministratorException::MESSAGE);
 
             return Command::FAILURE;

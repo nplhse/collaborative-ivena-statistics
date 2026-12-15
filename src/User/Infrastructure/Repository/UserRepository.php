@@ -165,16 +165,18 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
             ->getSingleScalarResult();
     }
 
-    public function countUsersWithRole(string $role): int
+    /**
+     * Whether an administrator other than $user can still sign in (#2505): enabled, verified and not removed. Guards
+     * that must not leave the platform without an administrator ask this instead of counting the role, because a
+     * disabled administrator does not count.
+     */
+    public function hasOtherActiveAdministrator(User $user): bool
     {
-        $count = 0;
-        foreach ($this->findAll() as $user) {
-            if (\in_array($role, $user->getRoles(), true)) {
-                ++$count;
-            }
-        }
-
-        return $count;
+        return array_any(
+            $this->findBy(['isEnabled' => true, 'isVerified' => true, 'deletedAt' => null]),
+            static fn (User $candidate): bool => $candidate->getId() !== $user->getId()
+                && \in_array(UserRole::ADMIN, $candidate->getRoles(), true),
+        );
     }
 
     #[\Override]

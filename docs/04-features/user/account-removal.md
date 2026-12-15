@@ -13,7 +13,8 @@ what other contexts store about the account is deleted or cleared. The
 | Account settings → My account → *Delete account* (`/settings/account/delete`, #1575) | the person, signed in fully | current password, a code of the second factor when it is on (app or backup code), typing the username |
 
 Refused, with nothing changed, for the owner of a hospital (the ownership is transferred first) and for the last
-administrator. Administrators remove their own account in the account settings, not in the admin.
+administrator: an administrator account is only removed while another administrator remains who can sign in
+(enabled, verified, not removed; disabled administrators do not count, #2505). Administrators remove their own account in the account settings, not in the admin.
 
 In the account settings the page lists what is removed and what stays, and shows no form when the removal is refused.
 Wrong values are reported per field; five attempts per account within 15 minutes (`account_deletion_attempt`) are

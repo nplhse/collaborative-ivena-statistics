@@ -58,7 +58,7 @@ final readonly class DeleteUserCommand
         $email = $user->getEmail() ?? '—';
 
         if (\in_array(UserRole::ADMIN, $user->getRoles(), true)
-            && 1 === $this->administrativeUsers->countAdministrators()) {
+            && !$this->administrativeUsers->hasOtherActiveAdministrator($user)) {
             $io->error(UserNotDeletableException::LAST_ADMINISTRATOR);
 
             return Command::FAILURE;
