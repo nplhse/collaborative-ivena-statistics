@@ -118,6 +118,19 @@ final readonly class DataRequestService
      */
     public function withdraw(User $applicant, DataRequest $request): void
     {
+        $this->releases->removeArchives($this->withdrawKeepingArchives($applicant, $request));
+    }
+
+    /**
+     * Withdraws like withdraw(), but leaves the archives in place for a caller whose transaction is still open; it
+     * removes them with DataRequestReleaseService::removeArchives() once that transaction has committed (#2504).
+     *
+     * @return list<string> archives to remove
+     *
+     * @throws DataRequestRefused
+     */
+    public function withdrawKeepingArchives(User $applicant, DataRequest $request): array
+    {
         $this->assertOwn($applicant, $request);
         $this->apply($request, 'withdraw');
         $this->review->cancelOpenRound($request);
@@ -127,7 +140,8 @@ final readonly class DataRequestService
         }
         $archives = $this->releases->endWithWithdrawal($request);
         $this->flush('research.data_request.withdrawn', $request);
-        $this->releases->removeArchives($archives);
+
+        return $archives;
     }
 
     /**
