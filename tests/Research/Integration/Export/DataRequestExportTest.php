@@ -20,14 +20,28 @@ use App\Research\Domain\Enum\ExportRunStatus;
 use App\Research\Domain\Enum\QueryKind;
 use App\Research\Domain\Enum\ReleaseStatus;
 use App\Research\Domain\Enum\VoteChoice;
+use App\Research\Infrastructure\AccountRemoval\ResearchAccountRemovalParticipant;
 use App\Research\Infrastructure\Scheduler\CleanUpDataExportsMessageHandler;
+use App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface;
+use App\Shared\Application\AccountRemoval\RemovedAccount;
+use App\Shared\Infrastructure\Audit\AuditContext;
+use App\User\Application\AccountRemoval\AccountRemovalFailedException;
+use App\User\Application\AccountRemoval\AccountRemovalTrigger;
+use App\User\Application\AdministrativeUser\AdministrativeUserService;
+use App\User\Application\AdministrativeUser\UserNotDeletableException;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use App\User\Infrastructure\AccountRemoval\AccountRemover;
+use App\User\Infrastructure\Repository\UserRepository;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -259,6 +273,76 @@ final class DataRequestExportTest extends KernelTestCase
         self::assertNull($this->storage()->path($archive));
         self::assertSame('export_cancelled', $this->lastEvent($request)->getType()->value);
         self::assertCount(1, $run->getDownloads(), 'earlier downloads stay recorded');
+    }
+
+    public function testTheAccountRemovalRemovesTheArchiveOnlyAfterItsCommit(): void
+    {
+        $run = $this->availableRun(['total' => self::TOTAL]);
+        $archive = (string) $run->getArchiveFile();
+
+        self::getContainer()->get(AccountRemover::class)->remove($this->applicant, AccountRemovalTrigger::Admin, $this->admin);
+
+        self::assertNull($this->storage()->path($archive));
+        self::assertSame(ExportRunStatus::Cancelled->value, $this->storedRunStatus($run));
+    }
+
+    public function testAFailedAccountRemovalKeepsTheArchiveOfTheRolledBackWithdrawal(): void
+    {
+        // #2504: the research step withdraws the request, then a later step fails and the removal rolls back.
+        $run = $this->availableRun(['total' => self::TOTAL]);
+        $archive = (string) $run->getArchiveFile();
+        $releaseStatus = fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT status FROM data_request_release WHERE id = ?', [$run->getRelease()->getId()]);
+        $releaseStatusBefore = $releaseStatus();
+        $failing = new class implements AccountRemovalParticipantInterface {
+            #[\Override]
+            public function key(): string
+            {
+                return 'failing';
+            }
+
+            #[\Override]
+            public function removeForAccount(RemovedAccount $account): array
+            {
+                throw new \RuntimeException('Step failed.');
+            }
+        };
+        $container = self::getContainer();
+        $remover = new AccountRemover(
+            $container->get(ManagerRegistry::class),
+            $container->get(EntityManagerInterface::class),
+            $container->get(UserRepository::class),
+            $container->get(AuditContext::class),
+            $container->get(UserPasswordHasherInterface::class),
+            $container->get(ClockInterface::class),
+            [$container->get(ResearchAccountRemovalParticipant::class), $failing],
+        );
+
+        try {
+            $remover->remove($this->applicant, AccountRemovalTrigger::Admin, $this->admin);
+            self::fail('The removal must fail.');
+        } catch (AccountRemovalFailedException) {
+        }
+
+        self::assertNotNull($this->storage()->path($archive), 'the archive is still there');
+        self::assertSame(ExportRunStatus::Available->value, $this->storedRunStatus($run), 'the run is available again');
+        self::assertSame($releaseStatusBefore, $releaseStatus(), 'the release keeps its status');
+    }
+
+    public function testARefusedHardDeleteKeepsTheArchiveOfTheRolledBackWithdrawal(): void
+    {
+        // The hard delete runs the same participants; the applicant's request still refers to the account, so the
+        // delete is refused and rolled back after the research step (#2504).
+        $run = $this->availableRun(['total' => self::TOTAL]);
+        $archive = (string) $run->getArchiveFile();
+
+        try {
+            self::getContainer()->get(AdministrativeUserService::class)->delete($this->applicant);
+            self::fail('The delete must be refused.');
+        } catch (UserNotDeletableException) {
+        }
+
+        self::assertNotNull($this->storage()->path($archive), 'the archive is still there');
+        self::assertSame(ExportRunStatus::Available->value, $this->storedRunStatus($run));
     }
 
     public function testAnExportFinishedAfterAChangeElsewhereProvidesNothing(): void
@@ -518,6 +602,11 @@ final class DataRequestExportTest extends KernelTestCase
         self::getContainer()->get(DataRequestQueryService::class)->add($this->admin, $request, 'cases', 'Allocations as single cases.', QueryKind::SingleCases, 'SELECT a.age, a.hospital_id AS _hospital_id FROM allocation a');
 
         return $request;
+    }
+
+    private function storedRunStatus(DataRequestExportRun $run): string
+    {
+        return (string) self::getContainer()->get(Connection::class)->fetchOne('SELECT status FROM data_request_export_run WHERE id = ?', [$run->getId()]);
     }
 
     private function cleanUp(): void

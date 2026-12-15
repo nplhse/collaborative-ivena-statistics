@@ -168,8 +168,9 @@ final class ReprocessImportControllerTest extends WebTestCase
      * The page asks the voter; why reprocessing is denied (lost permission, missing source file) is covered by
      * `ImportVoterTest`.
      */
-    public function testButtonIsHiddenWhenTheCreatorLostTheImportPermission(): void
+    public function testOwnerSeesTheButtonWhenTheCreatorLostTheImportPermission(): void
     {
+        // #2545: a reprocess needs the import permission of the user who starts it, not of the creator.
         $client = self::createClient();
         $owner = $this->participant();
         $creator = $this->participant();
@@ -179,9 +180,7 @@ final class ReprocessImportControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/import/'.$importId);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#import-delete-modal');
-        self::assertSelectorNotExists('#import-reprocess-modal');
-        self::assertSelectorTextNotContains('body', 'Reprocess import');
+        self::assertSelectorExists('#import-reprocess-modal');
     }
 
     /**

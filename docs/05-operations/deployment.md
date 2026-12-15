@@ -91,7 +91,7 @@ On the server:
 
 Required variables: see [../06-reference/configuration.md](../06-reference/configuration.md). At minimum set `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN`, `MAILER_FROM`, `APP_URL`, and `MESSENGER_TRANSPORT_DSN`.
 
-Also set `SYMFONY_TRUSTED_HOSTS` to the host of `APP_URL`. Password reset and e-mail verification links are built from the host of the request, so the application should only answer to its own host. Set `SYMFONY_TRUSTED_PROXIES` only when a reverse proxy in front of PHP forwards the client address in `X-Forwarded-For`.
+Also set `SYMFONY_TRUSTED_HOSTS` to the host of `APP_URL`. Password reset and e-mail verification links are built from the host of the request, so the application should only answer to its own host. Set `SYMFONY_TRUSTED_PROXIES` only when a reverse proxy in front of PHP forwards the client address in `X-Forwarded-For`, and then to exactly that proxy's address or range. Rate limits per IP address, such as the one of the public `/monitoring/csp-report` endpoint, depend on it: without the setting behind a proxy all visitors share the proxy's address and one limit; with too broad a setting a client can send its own `X-Forwarded-For` and get a new limit with every request.
 
 Run database migrations so the `messenger_messages` table exists (included in the default deploy workflow).
 

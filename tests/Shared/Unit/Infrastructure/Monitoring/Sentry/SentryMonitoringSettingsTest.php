@@ -59,4 +59,12 @@ final class SentryMonitoringSettingsTest extends TestCase
 
         self::assertSame('self_hosted', $settings->location());
     }
+
+    public function testTheBrowserDsnDropsTheSecretOfALegacyDsn(): void
+    {
+        self::assertSame('https://public@o1.ingest.de.sentry.io/7', new SentryMonitoringSettings(' https://public:secret@o1.ingest.de.sentry.io/7 ')->browserDsn());
+        self::assertSame('https://public@o1.ingest.de.sentry.io/7', new SentryMonitoringSettings('https://public@o1.ingest.de.sentry.io/7')->browserDsn());
+        self::assertSame('https://public:secret@o1.ingest.de.sentry.io/7', new SentryMonitoringSettings('https://public:secret@o1.ingest.de.sentry.io/7')->dsn(), 'the server keeps the full DSN');
+        self::assertNull(new SentryMonitoringSettings(null)->browserDsn());
+    }
 }

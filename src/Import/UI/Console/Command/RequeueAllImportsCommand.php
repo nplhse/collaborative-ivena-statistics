@@ -115,7 +115,11 @@ final class RequeueAllImportsCommand implements SignalableCommandInterface
     private function renderSummary(SymfonyStyle $io, ImportRequeueBatchSummary $summary, bool $dryRun): void
     {
         if ($dryRun) {
-            $io->success(sprintf('Dry run complete. Would dispatch: %d. Re-run with --apply to dispatch.', $summary->wouldDispatch));
+            $io->success(sprintf(
+                'Dry run complete. Would dispatch: %d. Would skip: %d. Re-run with --apply to dispatch.',
+                $summary->wouldDispatch,
+                $summary->skipped,
+            ));
 
             return;
         }

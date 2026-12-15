@@ -533,6 +533,10 @@
         <source>admin.hospital.action.reminder_history</source>
         <target>Erinnerungsverlauf</target>
       </trans-unit>
+      <trans-unit id="admMr05" resname="flash.admin.hospital.reminder.invalid_token">
+        <source>flash.admin.hospital.reminder.invalid_token</source>
+        <target>Die Erinnerung wurde nicht gesendet, weil die Seite veraltet war. Bitte erneut versuchen.</target>
+      </trans-unit>
       <trans-unit id="opsSec01de" resname="ops.section.title">
         <source>ops.section.title</source>
         <target>Betrieb</target>
@@ -651,7 +655,7 @@
       </trans-unit>
       <trans-unit id="opsNotReasonMissingImportPermissionde" resname="ops.notifications.reason.missing_import_permission">
         <source>ops.notifications.reason.missing_import_permission</source>
-        <target>Der Ersteller darf nicht mehr importieren</target>
+        <target>Keine Importberechtigung</target>
       </trans-unit>
       <trans-unit id="opsNotReasonMissingClosureRolede" resname="ops.notifications.reason.missing_closure_role">
         <source>ops.notifications.reason.missing_closure_role</source>

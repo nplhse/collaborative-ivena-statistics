@@ -52,7 +52,7 @@ enum ImportRunReasonCode: string
         return match ($this) {
             self::MissingCreator => 'Import has no creator user',
             self::MissingHospital => 'Import has no hospital',
-            self::MissingImportPermission => 'Creator has no current import permission',
+            self::MissingImportPermission => 'No current import permission for the hospital',
             self::MissingClosureRole => 'Creator had no closure beta role (legacy)',
             self::TypeMismatch => 'Import type does not match the processing workflow',
             self::MissingFilePath => 'Import has no file path',

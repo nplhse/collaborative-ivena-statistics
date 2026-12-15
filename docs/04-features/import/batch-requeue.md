@@ -5,6 +5,7 @@ via Symfony Messenger. The command only queues jobs; actual CSV processing happe
 asynchronously in `ImportAllocationsMessageHandler` (or synchronously in `test` env).
 
 Each dispatch uses the import creator (`Import.createdBy`) as the audit user and registers a new [import run](import-runs.md). An unfinished earlier run of the same import becomes `superseded`.
+An operator runs these commands, so their runs need no import permission; the creator only has to exist (#2545, [import-runs.md](import-runs.md#who-may-process-a-run)).
 `app:import:requeue-all` dispatches allocation jobs only. A closure import in that batch is marked dispatch-failed. Requeue it with `app:import:start`.
 
 ## Prerequisites
@@ -27,7 +28,8 @@ Exit codes: `0` = dispatched, `1` = import/creator not found, missing type, or d
 
 ### Batch requeue
 
-Without `--apply` the command only lists the imports it would dispatch (no DB checkpoints, no messages):
+Without `--apply` the command only lists the imports it would dispatch (no DB checkpoints, no messages).
+Imports that would fail before reading a row are listed as `would_skip: <reason code>`: no hospital (`missing_hospital`), no or an invalid file path (`missing_file_path`, `invalid_file_path`) or a missing source file (`file_not_found`). With `--apply` they are not queued: their batch item gets the status `skipped` with the reason, the import keeps its status, and the summary counts them under *Skipped*. A skipped item does not change the exit code.
 
 ```bash
 php bin/console app:import:requeue-all

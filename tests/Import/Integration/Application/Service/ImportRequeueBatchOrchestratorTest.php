@@ -14,6 +14,7 @@ use App\Import\Application\ImportDispatchExitCode;
 use App\Import\Application\Message\ImportAllocationsMessage;
 use App\Import\Application\Service\ImportAllocationsDispatcher;
 use App\Import\Application\Service\ImportBatchCompletion;
+use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportRequeueBatchOrchestrator;
 use App\Import\Application\Service\ImportRequeueResumeResolver;
 use App\Import\Application\Service\ImportRequeueRunControl;
@@ -22,6 +23,7 @@ use App\Import\Domain\Entity\ImportBatchRun;
 use App\Import\Domain\Entity\ImportBatchRunItem;
 use App\Import\Domain\Enum\ImportBatchRunItemStatus;
 use App\Import\Domain\Enum\ImportBatchRunStatus;
+use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportBatchRunRepository;
@@ -33,6 +35,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -49,6 +52,8 @@ final class ImportRequeueBatchOrchestratorTest extends DatabaseKernelTestCase
     private ClockInterface $clock;
     private User $creator;
     private Hospital $hospital;
+    private string $sourceFile;
+    private string $sourceDir;
 
     protected function setUp(): void
     {
@@ -60,6 +65,14 @@ final class ImportRequeueBatchOrchestratorTest extends DatabaseKernelTestCase
             'state' => $state,
             'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state]),
         ]);
+        $this->sourceFile = $this->storeSourceFile();
+    }
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->sourceDir);
+
+        parent::tearDown();
     }
 
     /**
@@ -91,6 +104,52 @@ final class ImportRequeueBatchOrchestratorTest extends DatabaseKernelTestCase
         yield 'only id' => [static fn (array $ids): ImportRequeueBatchOptions => new ImportRequeueBatchOptions(dryRun: true, onlyId: $ids[2]), [2]];
         yield 'only ids' => [static fn (array $ids): ImportRequeueBatchOptions => new ImportRequeueBatchOptions(dryRun: true, onlyIds: [$ids[0], $ids[2]]), [0, 2]];
         yield 'empty only ids' => [static fn (array $ids): ImportRequeueBatchOptions => new ImportRequeueBatchOptions(dryRun: true, onlyIds: []), []];
+    }
+
+    public function testDryRunMarksImportsThatWouldFailBeforeReadingARow(): void
+    {
+        $ready = $this->import(ImportType::ALLOCATION);
+        $missingFile = $this->import(ImportType::ALLOCATION, \dirname($this->sourceFile).'/missing.csv');
+        $outsideBase = $this->import(ImportType::ALLOCATION, '../outside.csv');
+
+        $summary = $this->containerOrchestrator()->run(new ImportRequeueBatchOptions(dryRun: true, onlyIds: [$ready, $missingFile, $outsideBase]));
+
+        self::assertSame(1, $summary->wouldDispatch);
+        self::assertSame(2, $summary->skipped);
+        self::assertSame(
+            ['would_dispatch', 'would_skip: file_not_found', 'would_skip: invalid_file_path'],
+            array_map(static fn (ImportRequeueItemResult $result): string => $result->consoleStatus, $summary->results),
+        );
+    }
+
+    public function testAnImportWithoutHospitalOrFilePathWouldBeSkipped(): void
+    {
+        // Both columns are filled for stored imports today; the check still covers the row shape it reads.
+        $predictableFailure = new \ReflectionMethod(ImportRequeueBatchOrchestrator::class, 'predictableFailure');
+        $orchestrator = $this->containerOrchestrator();
+
+        self::assertSame(ImportRunReasonCode::MissingHospital, $predictableFailure->invoke($orchestrator, ['id' => 1, 'name' => null, 'filePath' => $this->sourceFile, 'hospitalId' => null]));
+        self::assertSame(ImportRunReasonCode::MissingFilePath, $predictableFailure->invoke($orchestrator, ['id' => 1, 'name' => null, 'filePath' => null, 'hospitalId' => 1]));
+    }
+
+    public function testFullRunSkipsImportsThatWouldFailInsteadOfFailingThem(): void
+    {
+        $missingFile = $this->import(ImportType::ALLOCATION, \dirname($this->sourceFile).'/missing.csv');
+        $ready = $this->import(ImportType::ALLOCATION);
+        $imports = self::getContainer()->get(ImportRepository::class);
+        $statusBefore = $imports->find($missingFile)?->getStatus();
+        $dispatched = [];
+
+        $summary = $this->orchestrator($this->recordingBus($dispatched))->run(new ImportRequeueBatchOptions(onlyIds: [$missingFile, $ready]));
+
+        self::assertSame(ImportDispatchExitCode::SUCCESS, $summary->exitCode);
+        self::assertSame(1, $summary->dispatched);
+        self::assertSame(1, $summary->skipped);
+        self::assertSame([$ready], array_map(static fn (ImportAllocationsMessage $message): int => $message->importId, $dispatched));
+        $run = $this->reloadRun($summary->runId);
+        self::assertSame([ImportBatchRunItemStatus::Skipped, ImportBatchRunItemStatus::Queued], $this->itemStatuses($run));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame($statusBefore, $imports->find($missingFile)?->getStatus(), 'A skipped import keeps its status.');
     }
 
     public function testDryRunWritesNoBatchRun(): void
@@ -258,6 +317,7 @@ final class ImportRequeueBatchOrchestratorTest extends DatabaseKernelTestCase
             ),
             new ImportRequeueResumeResolver(),
             $container->get(ImportBatchCompletion::class),
+            $container->get(ImportFileStorage::class),
             $this->clock,
         );
     }
@@ -290,13 +350,28 @@ final class ImportRequeueBatchOrchestratorTest extends DatabaseKernelTestCase
         return $ids;
     }
 
-    private function import(ImportType $type): int
+    private function import(ImportType $type, ?string $filePath = null): int
     {
         return (int) ImportFactory::createOne([
             'hospital' => $this->hospital,
             'createdBy' => $this->creator,
             'type' => $type,
+            'filePath' => $filePath ?? $this->sourceFile,
         ])->getId();
+    }
+
+    /**
+     * One stored source file shared by the imports of a test, so the requeue does not skip them (#2545).
+     */
+    private function storeSourceFile(): string
+    {
+        $importsBaseDir = (string) self::getContainer()->getParameter('app.imports_base_dir');
+        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
+        $this->sourceDir = $importsBaseDir.'/_tests/'.(getenv('TEST_TOKEN') ?: '0').'/'.bin2hex(random_bytes(4));
+        new Filesystem()->mkdir($this->sourceDir, 0775);
+        file_put_contents($this->sourceDir.'/source.csv', "a;b\n");
+
+        return ltrim(substr($this->sourceDir.'/source.csv', \strlen($projectDir)), '/');
     }
 
     private function persistRun(ImportBatchRunStatus $status, int $importId, int $attempts, ImportBatchRunItemStatus $lastStatus): ImportBatchRun

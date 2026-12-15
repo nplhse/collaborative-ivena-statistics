@@ -37,7 +37,6 @@ final readonly class ImportBulkReprocessService
         private ImportBatchRunRepository $batchRunRepository,
         private ImportStartDispatcher $dispatcher,
         private ImportBatchCompletion $batchCompletion,
-        private ImportCreatorPermissionCheck $creatorPermissionCheck,
         private ImportFileStorage $fileStorage,
         #[Target('import')]
         private LoggerInterface $importLogger,
@@ -172,8 +171,8 @@ final readonly class ImportBulkReprocessService
             return ImportBulkSkipReason::SourceMissing;
         }
 
-        return $this->creatorPermissionCheck->failureFor($import) instanceof \App\Import\Domain\Enum\ImportRunReasonCode
-            ? ImportBulkSkipReason::CreatorPermission
-            : ImportBulkSkipReason::Forbidden;
+        // The user may manage the import, it is idle and its file exists: what is left is the user's own import
+        // permission for the hospital (#2545).
+        return ImportBulkSkipReason::MissingImportPermission;
     }
 }

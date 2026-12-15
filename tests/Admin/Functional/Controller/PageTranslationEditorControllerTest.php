@@ -115,6 +115,27 @@ final class PageTranslationEditorControllerTest extends WebTestCase
         self::assertSame([['linkUrl' => '/help/importing']], $saved['items'] ?? null, 'trimmed, the empty link text left out');
     }
 
+    public function testALearnMoreBlockWithoutHeadingIsSaved(): void
+    {
+        // #2552: the empty field arrives as null; the block then shows its default heading.
+        $client = $this->createAdminClient();
+        $translation = $this->createTranslation([
+            ['type' => 'read_more', 'enabled' => true, 'data' => ['title' => 'Related', 'items' => [
+                ['linkUrl' => '/help', 'linkLabel' => ''],
+            ]]],
+        ]);
+
+        $crawler = $this->openEditor($client, $translation);
+        $form = $crawler->selectButton('Save changes')->form();
+        $form['PageTranslation[content][0][data][title]'] = '';
+        $client->submit($form);
+
+        self::assertResponseRedirects();
+        $saved = $this->reloadTranslation($translation)->getContent()[0]['data'] ?? [];
+        self::assertArrayNotHasKey('title', $saved);
+        self::assertSame([['linkUrl' => '/help']], $saved['items'] ?? null);
+    }
+
     public function testNewBlockPrototypeIsEnabledRichText(): void
     {
         $client = $this->createAdminClient();

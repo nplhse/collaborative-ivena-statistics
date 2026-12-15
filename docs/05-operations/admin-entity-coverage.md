@@ -16,7 +16,7 @@ Legend: **Full** = create/edit/delete; **Read** = index/detail only; **—** = n
 | ImportReject | `ImportRejectCrudController` | Read | |
 | ImportBatchRun | `ImportBatchRunCrudController` | Read | |
 | ImportBatchRunItem | `ImportBatchRunItemCrudController` | Read | |
-| MonthlyReminderDispatch | `MonthlyReminderDispatchCrudController` | Read | recipient and delivery on detail; send reminder from index/detail |
+| MonthlyReminderDispatch | `MonthlyReminderDispatchCrudController` | Read | recipient and delivery on detail; send reminder from index/detail (a form: POST with CSRF token, #2507; also on the hospital detail) |
 | SavedExplorerView | `SavedExplorerViewCrudController` | Read | timestamps and config JSON on detail |
 | UserOnboardingStep, UserWhatsNewItemClick | — | — | no CRUD; summarised on the page *Users → Onboarding* ([onboarding-overview.md](../04-features/onboarding/onboarding-overview.md), #2476) |
 

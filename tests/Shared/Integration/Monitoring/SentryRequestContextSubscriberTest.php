@@ -9,6 +9,7 @@ use App\Shared\Infrastructure\Consent\CookieConsentService;
 use App\Shared\Infrastructure\Monitoring\Http\BoundedContextResolver;
 use App\Shared\Infrastructure\Monitoring\Http\SentryRequestContextSubscriber;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
+use App\Shared\Infrastructure\Monitoring\Sentry\SentryRequestPath;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryTraceUserPolicy;
 use App\Shared\Infrastructure\Repository\CookieConsentRepository;
 use App\User\Domain\Entity\User;
@@ -34,6 +35,8 @@ final class SentryRequestContextSubscriberTest extends KernelTestCase
     private string $subject = '';
 
     private SentryTraceUserPolicy $policy;
+
+    private SentryRequestPath $requestPath;
 
     public function testTagsTheGeneratedAndTheUpstreamRequestId(): void
     {
@@ -62,6 +65,16 @@ final class SentryRequestContextSubscriberTest extends KernelTestCase
         self::assertSame('app_stats_dashboard', $event->getTags()['route'] ?? null);
         self::assertSame('Statistics', $event->getTags()['bounded_context'] ?? null);
         self::assertNull($event->getUser());
+    }
+
+    public function testRecordsThePathTemplateOfTheRoutedRequest(): void
+    {
+        $request = Request::create('/reset-password/reset/abc123');
+        $request->attributes->add(['_route' => 'app_reset_password', '_route_params' => ['token' => 'abc123']]);
+
+        $this->eventAfter(new AuditContext(), null, $request);
+
+        self::assertSame('https://example.test/reset-password/reset/{token}', $this->requestPath->template('https://example.test/reset-password/reset/abc123'));
     }
 
     /**
@@ -149,6 +162,7 @@ final class SentryRequestContextSubscriberTest extends KernelTestCase
     {
         $hub = new Hub(ClientBuilder::create()->getClient());
         $this->policy = new SentryTraceUserPolicy();
+        $this->requestPath = new SentryRequestPath();
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
 
@@ -159,10 +173,12 @@ final class SentryRequestContextSubscriberTest extends KernelTestCase
             new BoundedContextResolver(),
             self::getContainer()->get(CookieConsentService::class),
             $this->policy,
+            $this->requestPath,
         );
 
         $kernel = $this->createStub(HttpKernelInterface::class);
         $subscriber->onKernelRequest(new RequestEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST));
+        $subscriber->onRoutedRequest(new RequestEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST));
         $subscriber->onAuthenticatedRequest(new RequestEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST));
 
         $event = Event::createEvent();

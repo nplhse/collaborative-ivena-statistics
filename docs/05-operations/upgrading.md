@@ -12,6 +12,24 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.4-beta → v0.4.1-beta
+
+Bug fix hotfix: two icons used by stored page content are shipped, so `/publications` renders again. No
+configuration changes, no migrations and no one-time commands.
+
+### Before the deploy
+
+**Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.4.1-beta`.
+- `/publications` and `/veroeffentlichungen` load and show the icons of their highlight blocks.
+
 ## v0.3.5-beta → v0.4-beta
 
 This release contains 33 database migrations (three of them from the plugin `ed-visit`), steps before the deploy,
@@ -32,6 +50,7 @@ Run the deploy from an up-to-date checkout of `main`: Deployer uses the `deploy.
 In this order:
 
 1. **Before the deploy**
+   - Set `APP_HASH_KEY` in `shared/.env.local` to the current value of `APP_SECRET` ([#1706](#before-the-deploy-key-of-the-stored-hashes-1706)).
    - Create the dispatch area **Kreis Offenbach** and assign district and hospitals ([#2109](#before-the-deploy-dispatch-area-kreis-offenbach-2109)).
    - Check that every allocation and MCI case has a public id ([#2354](#before-the-deploy-every-allocation-and-mci-case-has-a-public-id-2354)).
    - Count the users whose consent is asked again ([consent v3](#deploy-browser-error-and-performance-measurement-consent-v3-974), step 3).
@@ -49,6 +68,31 @@ In this order:
    - Optional: check `work_mem` ([#1196](#optional-check-work_mem-1196)).
 
 The sections below describe each step.
+
+### Before the deploy: key of the stored hashes (#1706)
+
+v0.4-beta keys the case-ID hashes of allocations and the analytics user keys with a dedicated secret, `APP_HASH_KEY`,
+instead of `APP_SECRET` ([ADR 048](../02-architecture/decisions/048-dedicated-key-for-persistent-hashes.md)). It is
+required in production ([configuration.md](../06-reference/configuration.md)). Set it in `shared/.env.local` to the
+current value of `APP_SECRET`, so every stored hash keeps matching:
+
+```dotenv
+APP_HASH_KEY=<current value of APP_SECRET>
+```
+
+Keep the value with your backup of the configuration and never change it afterwards: a new value makes re-imports miss
+earlier cases and breaks the series of the access statistics.
+
+Without the variable the application falls back to `APP_SECRET`, so the upgrade itself works and the hashes still
+match. But the configuration check fails, and a later rotation of `APP_SECRET` would change the hashes. Check after
+setting it:
+
+```bash
+php bin/console app:check:environment --check-profile=prod
+```
+
+An installation that already runs v0.4-beta without `APP_HASH_KEY` sets it the same way now, as long as `APP_SECRET`
+has not changed since the upgrade.
 
 ### Before the deploy: dispatch area Kreis Offenbach (#2109)
 

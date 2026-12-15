@@ -119,7 +119,7 @@ JavaScript errors, page loads, Turbo navigations and Web Vitals from the browser
 - **Who:** signed-in users whose cookie consent includes the error and performance measurement, given under the
   current texts (v3, [usage-analytics.md](../04-features/analytics/usage-analytics.md#consent-version-and-the-performance-option)),
   while `SENTRY_DSN` is set. Only then does [`SentryBrowserExtension`](../../src/Shared/UI/Twig/SentryBrowserExtension.php)
-  render `<meta name="sentry-browser">` (DSN, tunnel path, environment, release, sample rate, numeric user id, route
+  render `<meta name="sentry-browser">` (DSN without the secret key of a legacy DSN, #2509, tunnel path, environment, release, sample rate, numeric user id, route
   name) together with the `sentry-trace` and `baggage` meta tags of the request. Public pages, guests and users
   without that consent load nothing; the tunnel answers them `403` as well.
 - **Loading:** [`assets/lib/sentry-browser.js`](../../assets/lib/sentry-browser.js), started from `assets/app.js`,
@@ -442,7 +442,8 @@ Unhandled exceptions of a failed run still create a regular issue. "No completed
 
 Request bodies and email addresses are not sent to Sentry. Log attributes that contain paths, raw data, or reject payloads are filtered or truncated before send.
 
-- **URLs without query string:** query string and fragment are cut from `request.url`, from the `referer` header, from span and trace data (`http.url`, `url.full`) and from the description of `http.*` spans. Statistics filters, tokens or email addresses in a URL never leave the system. The path stays, so ids in the path (for example `/hospitals/7`) are still visible.
+- **URLs without query string:** query string and fragment are cut from `request.url`, from the `referer` header, from span and trace data (`http.url`, `url.full`) and from the description of `http.*` spans. Statistics filters, tokens or email addresses in a URL never leave the system.
+- **Path templates for the current request** (#2509): in these URLs the path of the request being handled is replaced by its route parameters as placeholders, for example `/reset-password/reset/{token}`, `/import/upload/{token}/discard` or `/explore/user/{username}` ([`SentryRequestPath`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryRequestPath.php), recorded right after routing). Other URLs, such as a `referer` of another page, keep their path. A request without a route (404, an error before routing) keeps its path as well, so it stays visible what was requested.
 - **Trace and span data allowlist:** on request and console transactions and on error events, `contexts.trace.data` and span data keep only `http.request.method`, `http.response.status_code`, `http.flavor`, `http.url`, `url.full`, `route`, `net.host.name`, `net.host.port`, `db.system`, the cache summary keys, the data keys of the [request spans](#request-spans) and keys starting with `sentry.` or `thread.`; other span keys are replaced by `[Filtered]`. Job runs use the allowlist of their profile instead (see [Background job runs](#background-job-runs)).
 - **Database values:** SQL is sent with placeholders; bound parameters are not collected (`send_default_pii: false`, no `data_collection` option). Prepare spans are not recorded (`ignore_prepare_spans`), only the execution of each statement.
 - **Values in error messages** (#1577): PostgreSQL quotes the offending values in constraint errors, and DBAL keeps

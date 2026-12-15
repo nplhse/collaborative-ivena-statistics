@@ -292,6 +292,7 @@ Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with 
 - Codecov: [`codecov.yml`](../../codecov.yml)
 - Linting: `.github/workflows/lint.yml`
 - Security scan: `.github/workflows/security.yml` — Psalm taint analysis (`vendor/bin/psalm --taint-analysis`, same version and `psalm.xml` as `make psalm`), results go to GitHub code scanning as SARIF
+- Dependency audit: the job `dependency-audit` in the same workflow runs `make audit` for `main` and `develop` every Sunday at 03:17 UTC, before the weekly Dependabot pull requests, and on a manual run (`workflow_dispatch`). It fails on a known advisory in `composer.lock` or `importmap.php` and only reports abandoned packages (#2542). `importmap:audit` asks the GitHub advisory API without a token; a run that hits its rate limit fails with "API rate limit exceeded" and is no finding.
 - Pushes to `main` and `develop` run Linting, Testsuite and Security Scan; the weekly security scan runs on the default branch (`main`)
 
 ## Rector and EasyAdmin CRUD lifecycle hooks

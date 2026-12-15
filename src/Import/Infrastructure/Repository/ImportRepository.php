@@ -114,12 +114,12 @@ SQL;
     /**
      * @param list<int>|null $onlyIds
      *
-     * @return list<array{id: int, name: ?string, filePath: ?string}>
+     * @return list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}>
      */
     public function findIdsForRequeue(int $fromId = 1, ?int $onlyId = null, ?array $onlyIds = null, ?int $limit = null): array
     {
         $qb = $this->createQueryBuilder('i')
-            ->select('i.id AS id', 'i.name AS name', 'i.filePath AS filePath')
+            ->select('i.id AS id', 'i.name AS name', 'i.filePath AS filePath', 'IDENTITY(i.hospital) AS hospitalId')
             ->orderBy('i.id', \SortDirection::Ascending);
 
         if (null !== $onlyId) {
@@ -141,7 +141,7 @@ SQL;
             $qb->setMaxResults($limit);
         }
 
-        /** @var list<array{id: int, name: ?string, filePath: ?string}> $rows */
+        /** @var list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}> $rows */
         $rows = $qb->getQuery()->getArrayResult();
 
         return $rows;

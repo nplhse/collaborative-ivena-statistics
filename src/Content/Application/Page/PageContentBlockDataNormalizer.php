@@ -77,6 +77,12 @@ final readonly class PageContentBlockDataNormalizer
             }
 
             if (PageContentBlockType::ReadMore->value === $type) {
+                // The heading is optional (#2552): the form sends an empty field as null; without one the block shows
+                // its default heading.
+                if (!is_string($filteredData['title'] ?? null)) {
+                    unset($filteredData['title']);
+                }
+
                 $filteredData['items'] = $this->normalizeTextItems($data['items'] ?? [], self::READ_MORE_ITEM_TEXT_FIELDS);
             }
 

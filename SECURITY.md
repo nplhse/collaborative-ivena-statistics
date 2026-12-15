@@ -28,9 +28,11 @@ policy for v1.0 and later will be defined before the v1.0 release.
     [OWASP Top 10](https://owasp.org/www-project-top-ten/) and established
     practices for Symfony and modern web applications. Findings are fixed
     before the release or tracked as follow-up issues.
--   Dependabot opens version and security updates for our dependencies, and
-    `composer audit` is part of the release checks, so known vulnerabilities
-    in dependencies are fixed quickly.
+-   Dependabot opens version and security updates for our dependencies. A
+    weekly audit checks the locked Composer and importmap dependencies of the
+    released and the development branch against known advisories, and the same
+    audit is part of the release checks, so known vulnerabilities in
+    dependencies are fixed quickly.
 -   `roave/security-advisories` prevents installing dependency versions with
     known vulnerabilities, and a Psalm taint analysis runs on every pull
     request.
