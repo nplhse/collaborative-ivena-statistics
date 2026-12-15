@@ -125,6 +125,20 @@ final class HospitalCrudControllerTest extends WebTestCase
         ));
     }
 
+    public function testASecondReminderWithinTheLockWindowIsRefusedWithTheSendersMessage(): void
+    {
+        $client = $this->createAdminClient();
+        $hospital = $this->hospitalWithOwner();
+        $client->request(Request::METHOD_POST, $this->sendReminderUrl($client, $hospital));
+
+        // A newly rendered action has a new request id, so only the sender's lock window refuses it.
+        $client->request(Request::METHOD_POST, $this->sendReminderUrl($client, $hospital));
+
+        self::assertResponseRedirects();
+        self::assertEmailCount(0);
+        self::assertStringContainsString('A reminder was sent recently.', $client->followRedirect()->filter('body')->text());
+    }
+
     /**
      * #2507: the reminder is sent only on POST with the CSRF token of the rendered action.
      */

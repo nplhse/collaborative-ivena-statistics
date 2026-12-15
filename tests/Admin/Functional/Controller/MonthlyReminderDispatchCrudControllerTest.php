@@ -131,6 +131,11 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
         self::assertResponseRedirects();
         self::assertEmailCount(1);
         self::assertEmailAddressContains(self::getMailerMessage() ?? throw new \LogicException('No mail sent.'), 'To', 'dispatch-owner@example.test');
+
+        // A newly rendered action has a new request id, so only the sender's lock window refuses it.
+        $this->client->request(Request::METHOD_POST, $this->sendReminderUrl($dispatch));
+        self::assertEmailCount(0);
+        self::assertStringContainsString('A reminder was sent recently.', $this->client->followRedirect()->filter('body')->text());
     }
 
     /** The URL the send-reminder form of the dispatch detail page posts to. */
