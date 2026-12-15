@@ -63,14 +63,13 @@ ages or addresses, and no text around a match.
 
 ### 3. Storage
 
-Two new tables and four new columns. Confirmations live on the vehicle rows, not on allocations, so confirming or
+Two new tables and three new columns. Confirmations live on the vehicle rows, not on allocations, so confirming or
 linking a call sign never rewrites allocations.
 
 | Where | What |
 |---|---|
-| Table `vehicle` | One row per spelling: `region_code` (nullable), `call_sign` (normalised), `dispatch_area_id` (nullable), `dispatch_area_basis` (`code`, `assumed`), `type`, `type_basis` (`prefix`, `middle_group`, `manual`), `status` (`proposed`, `confirmed`, `rejected`), `alias_of_id` (nullable) |
+| Table `vehicle` | One row per spelling: `region_code` (nullable), `call_sign` (normalised), `dispatch_area_id` (nullable), `dispatch_area_basis` (`assigned`, `assumed`), `type`, `type_basis` (`prefix`, `middle_group`, `manual`), `status` (`proposed`, `confirmed`, `rejected`), `alias_of_id` (nullable) |
 | Table `allocation_vehicle` | `allocation_id`, `vehicle_id`, `position` in the text, `written_prefix` (nullable). Deleted with the allocation |
-| `dispatch_area.call_sign_code` | The regional code of the dispatch centre, unique, nullable |
 | `allocation.free_text_extractor_version` | Version that extracted this allocation; `NULL` when there was no filled free text |
 | `allocation.free_text_pathogens` | JSON list of pathogen codes; `NULL` when not extracted, `[]` when extracted without a match |
 | `allocation.referring_hospital_candidate_id` | Hospital, nullable, `ON DELETE SET NULL` |
@@ -87,7 +86,7 @@ linking a call sign never rewrites allocations.
   coverage can still be shown per dispatch area and period.
 - Vehicle rows are not hospital data and have no hospital reference. Removing a hospital's data
   ([ADR 052](052-account-removal-by-pseudonymisation-in-place.md)) deletes its allocations and with them their links;
-  vehicle rows and regional codes stay. Rows without any linked allocation are hidden in the review.
+  vehicle rows stay. Rows without any linked allocation are hidden in the review.
 - Who confirmed or assigned what is recorded in the audit log, not in extra columns.
 
 ### 4. Vehicle type and dispatch centre
@@ -96,22 +95,24 @@ linking a call sign never rewrites allocations.
 - **Proposed type:** the most frequent written prefix of the spelling's occurrences; without a prefix the middle-group
   rule in code (`VehicleTypeRule`): 82 → NEF, 83 and 84 → RTW, 85, 91, 92 and 93 → KTW, everything else `unknown`. The
   rule changes only with a new extractor version, after the call sign scheme has been checked.
-- **Dispatch centre:** from the regional code when a dispatch area carries it in `call_sign_code`
-  (`dispatch_area_basis = code`). Without a regional code the allocation's dispatch area is taken as a marked
-  assumption (`assumed`). A spelling with a regional code that no dispatch area carries yet has no dispatch centre
-  until the code is assigned; assigning it updates the vehicle rows with that code, not the allocations.
-- One dispatch area has one regional code. If a dispatch centre turns out to use several codes, the column becomes a
-  list in a later change.
+- **Dispatch centre:** a spelling without a regional code gets the allocation's dispatch area as a marked assumption
+  (`dispatch_area_basis = assumed`). A spelling with a regional code has no dispatch centre until one is assigned in
+  the review (`assigned`).
+- **No separate list of regional codes.** The dispatch centre belongs to the vehicle row, not to the code. Which
+  dispatch centre a code stands for follows from the vehicles already assigned: for an open spelling with code `MTK`
+  the review proposes the dispatch centre that the confirmed vehicles with `MTK` have. A dispatch centre can therefore
+  have several codes, for example after a merger or a renaming, without any extra table or column. A query over the
+  confirmed vehicles lists the codes with their dispatch centres when needed.
+- A code whose confirmed vehicles point to more than one dispatch centre is shown as a conflict in the review.
 
 ### 5. Review and confirmation
 
 A tool in the Tools section ([ADR 031](031-tools-section-and-tool-registry.md)), similar to the indication review,
-lists open spellings and unknown regional codes with their number of occurrences. It never shows the free text.
+lists open spellings, grouped by regional code, with their number of occurrences. It never shows the free text.
 
 | Action | Who |
 |---|---|
-| Assign an unknown regional code to a dispatch area (first assignment) | Administrators; owners of a hospital in whose allocations the code occurs, for any dispatch area |
-| Change or remove an assigned regional code | Administrators |
+| Set the dispatch centre of all open spellings with one regional code at once | Administrators; owners of a hospital in whose allocations the code occurs, for any dispatch area |
 | Confirm or reject a proposed spelling, with type and dispatch centre | Administrators; owners of a hospital in whose allocations the spelling occurs |
 | Link a spelling as alias, merge, change or reject a confirmed vehicle | Administrators |
 
@@ -195,7 +196,8 @@ data catalog lists the new fields; filters in the allocation list are a follow-u
 
 - The useful content of the free text, above all the vehicles, survives the deletion of the raw text.
 - Confirming one spelling applies to all its allocations at once without a backfill job.
-- Hospital owners share the review work, both for call signs and for regional codes.
+- Hospital owners share the review work, including new regional codes, which one bulk action assigns.
+- Several regional codes per dispatch centre need no extra table or column.
 - The structured IVENA fields and all existing numbers stay unchanged.
 
 **Negative**
@@ -205,7 +207,8 @@ data catalog lists the new fields; filters in the allocation list are a follow-u
 - A rule change needs a new extractor version and a backfill while the raw text still exists; after its deletion,
   rules can no longer be applied to old allocations.
 - Pathogens and the referring hospital candidate cannot be recomputed after the raw text is gone.
-- One regional code per dispatch area is an assumption that may have to be relaxed.
+- There is no maintained list of regional codes that could travel with the reference catalog; it is derived from the
+  confirmed vehicles.
 
 ## Alternatives
 
@@ -213,8 +216,10 @@ data catalog lists the new fields; filters in the allocation list are a follow-u
    confirmation, no alias handling and no dispatch centre of the vehicle.
 2. **Raw spellings and confirmed vehicles in separate tables, with a backfill on confirmation** (like the indication
    review). Rejected: more tables and a backfill job for no gain; one table with `alias_of_id` covers both.
-3. **Curated tables for regional codes and the middle-group rule.** Rejected: one code per dispatch area fits a column,
-   and the middle-group rule is a fixed scheme that changes only with the extractor.
+3. **Regional codes as a column of the dispatch area or as their own table.** Rejected: a column allows only one code
+   per dispatch centre, which is known not to hold, and a table adds a list to maintain that the confirmed vehicles
+   already give. The middle-group rule stays in code for the same reason: it is a fixed scheme that changes only with
+   the extractor.
 4. **Overwrite `infection_id` with the refined pathogen.** Rejected: it would change existing statistics and mix
    IVENA data with derived data.
 5. **Four-eyes rule for confirmations or regional codes.** Rejected: the extractor makes the proposal, decisions are
