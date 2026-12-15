@@ -48,7 +48,7 @@ class DataRequestQuery
 
     /** @var Collection<int, DataRequestQueryVersion> */
     #[ORM\OneToMany(targetEntity: DataRequestQueryVersion::class, mappedBy: 'query', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['number' => 'ASC'])]
+    #[ORM\OrderBy(['number' => \SortDirection::Ascending])]
     private Collection $versions;
 
     /**

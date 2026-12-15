@@ -91,8 +91,8 @@ final readonly class HospitalCourseQuery implements HospitalCourseReaderInterfac
             ->andWhere('m.status = :proposed')
             ->setParameter('encounter', (int) $visit->getId(), Types::INTEGER)
             ->setParameter('proposed', MatchStatus::Proposed)
-            ->orderBy('m.score', 'DESC')
-            ->addOrderBy('m.id', 'ASC')
+            ->orderBy('m.score', \SortDirection::Descending)
+            ->addOrderBy('m.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

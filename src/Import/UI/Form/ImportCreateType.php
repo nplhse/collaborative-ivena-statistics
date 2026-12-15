@@ -240,7 +240,7 @@ final class ImportCreateType extends AbstractType
     private function hospitalQueryBuilder(array $uploadTargets): QueryBuilder
     {
         $hospitalIds = array_values(array_unique(array_merge(...array_values($uploadTargets))));
-        $queryBuilder = $this->hospitalRepository->createQueryBuilder('h')->orderBy('h.name', 'ASC');
+        $queryBuilder = $this->hospitalRepository->createQueryBuilder('h')->orderBy('h.name', \SortDirection::Ascending);
 
         return [] === $hospitalIds
             ? $queryBuilder->where('1 = 0')

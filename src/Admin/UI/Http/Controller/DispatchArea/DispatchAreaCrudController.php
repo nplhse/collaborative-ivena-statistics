@@ -81,7 +81,7 @@ final class DispatchAreaCrudController extends AbstractCrudController
             ->setQueryBuilder(function (QueryBuilder $queryBuilder): QueryBuilder {
                 $area = $this->getContext()?->getEntity()->getInstance();
                 $alias = $queryBuilder->getRootAliases()[0];
-                $queryBuilder->orderBy($alias.'.ags', 'ASC');
+                $queryBuilder->orderBy($alias.'.ags', \SortDirection::Ascending);
 
                 if ($area instanceof DispatchArea && null !== $area->getId()) {
                     return $queryBuilder
