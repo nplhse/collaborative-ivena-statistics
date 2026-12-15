@@ -62,6 +62,8 @@ final class CallSignExtractorTest extends TestCase
         // Florian with a place name
         yield 'Florian with one place word' => ['Florian Musterstadt 3-83-1', ['-|3-83-1|full|florian']];
         yield 'Florian with two place words' => ['Florian Bad Beispielheim 3-83-1', ['-|3-83-1|full|florian']];
+        yield 'long word at the start is no code' => ['Beispielheim 3-83-1', ['-|3-83-1|full|-']];
+        yield 'long words without Florian stop the reading' => ['Wache Beispielheim 3-83-1', ['-|3-83-1|full|-']];
 
         // Short and compact forms need a code
         yield 'short form with code' => ['WM 3-83', ['WM|3-83|short|-']];
