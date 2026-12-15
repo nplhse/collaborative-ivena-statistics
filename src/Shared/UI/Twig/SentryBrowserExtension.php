@@ -50,7 +50,7 @@ final readonly class SentryBrowserExtension
     {
         $request = $this->requestStack->getMainRequest();
         $user = $this->security->getUser();
-        $dsn = $this->monitoring->dsn();
+        $dsn = $this->monitoring->browserDsn();
         $userId = $user instanceof User ? $user->getId() : null;
         if (!$request instanceof Request || null === $dsn || null === $userId || !$this->tunnel->isEnabled()) {
             return null;

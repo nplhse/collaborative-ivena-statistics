@@ -6,6 +6,7 @@ namespace App\Shared\Infrastructure\Monitoring\Http;
 
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Consent\CookieConsentService;
+use App\Shared\Infrastructure\Monitoring\Sentry\SentryRequestPath;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryTraceUserPolicy;
 use App\User\Domain\Entity\User;
 use Sentry\State\HubInterface;
@@ -36,6 +37,7 @@ final readonly class SentryRequestContextSubscriber
         private BoundedContextResolver $boundedContextResolver,
         private CookieConsentService $cookieConsentService,
         private SentryTraceUserPolicy $traceUserPolicy,
+        private SentryRequestPath $requestPath,
     ) {
     }
 
@@ -69,6 +71,23 @@ final readonly class SentryRequestContextSubscriber
             $this->hub->configureScope(static function (Scope $scope) use ($upstreamRequestId): void {
                 $scope->setTag('upstream_request_id', $upstreamRequestId);
             });
+        }
+    }
+
+    /**
+     * Right after routing (priority 32), so errors in the firewall get the path template as well (#2509).
+     */
+    #[AsEventListener(event: KernelEvents::REQUEST, priority: 31)]
+    public function onRoutedRequest(RequestEvent $event): void
+    {
+        if (!$event->isMainRequest()) {
+            return;
+        }
+
+        $request = $event->getRequest();
+        $routeParams = $request->attributes->get('_route_params');
+        if (\is_string($request->attributes->get('_route')) && \is_array($routeParams)) {
+            $this->requestPath->record($request->getBaseUrl().$request->getPathInfo(), $routeParams);
         }
     }
 
