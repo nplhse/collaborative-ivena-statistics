@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Import\Infrastructure\Security\Voter;
 
 use App\Allocation\Application\Service\HospitalPermissionAccess;
-use App\Import\Application\Service\ImportCreatorPermissionCheck;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportListAccess;
+use App\Import\Application\Service\ImportRunPermissionCheck;
 use App\Import\Application\Service\ImportTypeExtensionRegistry;
 use App\Import\Domain\Entity\Import;
 use App\User\Domain\Entity\User;
@@ -33,7 +33,7 @@ final class ImportVoter extends Voter
     public function __construct(
         private readonly ImportListAccess $importListAccess,
         private readonly HospitalPermissionAccess $hospitalPermissionAccess,
-        private readonly ImportCreatorPermissionCheck $creatorPermissionCheck,
+        private readonly ImportRunPermissionCheck $runPermissionCheck,
         private readonly ImportFileStorage $fileStorage,
         private readonly ImportTypeExtensionRegistry $typeExtensions,
     ) {
@@ -81,9 +81,9 @@ final class ImportVoter extends Voter
         }
 
         if (self::REPROCESS === $attribute) {
-            // The run is processed as the creator and reads the stored file, so both must still be usable.
+            // The run needs the import permission of the user who starts it (#2545) and reads the stored file.
             return $this->canManage($subject, $user, $hospitalId)
-                && !$this->creatorPermissionCheck->failureFor($subject) instanceof \App\Import\Domain\Enum\ImportRunReasonCode
+                && !$this->runPermissionCheck->failureForReprocess($subject, $user) instanceof \App\Import\Domain\Enum\ImportRunReasonCode
                 && $this->fileStorage->exists($subject->getFilePath());
         }
 

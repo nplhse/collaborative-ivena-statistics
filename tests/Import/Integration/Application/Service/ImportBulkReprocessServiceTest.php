@@ -48,7 +48,7 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
 
     public function testQueuesEligibleImportsAsOneBatchAndReportsTheOthers(): void
     {
-        [$owner, $hospital, $first, $second, $running, $foreign, $withoutFile, $creatorWithoutGrant] = flush_after(function (): array {
+        [$owner, $hospital, $first, $second, $running, $foreign, $withoutFile, $withoutImportPermission] = flush_after(function (): array {
             $owner = $this->participant();
             $hospital = $this->hospital($owner);
 
@@ -60,12 +60,12 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
                 $this->import($owner, $hospital, 'running', ImportStatus::RUNNING),
                 $this->import($this->participant(), $this->hospital($this->participant()), 'foreign'),
                 $this->import($owner, $hospital, 'no file', filePath: 'var/imports/_tests/missing.csv'),
-                $this->import($this->participant(), $hospital, 'creator without grant'),
+                $this->import($this->participant(), $hospital, 'without import permission'),
             ];
         });
 
         $result = $this->service()->reprocess(
-            [(int) $first->getId(), (int) $running->getId(), (int) $foreign->getId(), (int) $withoutFile->getId(), (int) $creatorWithoutGrant->getId(), (int) $second->getId(), 2_000_000_000],
+            [(int) $first->getId(), (int) $running->getId(), (int) $foreign->getId(), (int) $withoutFile->getId(), (int) $withoutImportPermission->getId(), (int) $second->getId(), 2_000_000_000],
             $owner->getId(),
             static fn (Import $import): bool => $import->getHospital()?->getId() === $hospital->getId(),
             fn (Import $import): bool => \in_array($import->getId(), [$first->getId(), $second->getId(), $running->getId()], true),
@@ -76,7 +76,7 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
             ImportBulkSkipReason::Busy->value => 1,
             ImportBulkSkipReason::Forbidden->value => 2,
             ImportBulkSkipReason::SourceMissing->value => 1,
-            ImportBulkSkipReason::CreatorPermission->value => 1,
+            ImportBulkSkipReason::MissingImportPermission->value => 1,
         ], $result->skipped);
         self::assertNotNull($result->batchRunId);
         $batch = self::getContainer()->get(ImportBatchRunRepository::class)->find($result->batchRunId);

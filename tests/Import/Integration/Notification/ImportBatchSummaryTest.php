@@ -11,6 +11,7 @@ use App\Import\Application\DTO\ImportRunOutcome;
 use App\Import\Application\Message\ImportAllocationsMessage;
 use App\Import\Application\Service\ImportAllocationsDispatcher;
 use App\Import\Application\Service\ImportBatchCompletion;
+use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportRequeueBatchOrchestrator;
 use App\Import\Application\Service\ImportRequeueResumeResolver;
 use App\Import\Application\Service\ImportRunLifecycle;
@@ -30,10 +31,12 @@ use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -50,6 +53,7 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
     private ImportBatchCompletion $completion;
     private EntityManagerInterface $entityManager;
     private Connection $connection;
+    private ?string $sourceDir = null;
 
     protected function setUp(): void
     {
@@ -174,6 +178,9 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
         $importIds = array_map(static fn (ImportBatchRunItem $item): int => $item->getImportId(), $batch->getItems()->toArray());
         $this->entityManager->remove($batch);
         $this->entityManager->flush();
+        // The requeue skips imports without a stored source file (#2545).
+        $sourceFile = $this->storeSourceFile();
+        $this->connection->executeStatement('UPDATE import SET file_path = ? WHERE id IN (?)', [$sourceFile, $importIds], [1 => ArrayParameterType::INTEGER]);
         // A worker that is faster than the orchestrator: every run ends while it is being dispatched.
         $bus = $this->createStub(MessageBusInterface::class);
         $bus->method('dispatch')->willReturnCallback(function (object $message): Envelope {
@@ -191,6 +198,7 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
             new ImportAllocationsDispatcher($container->get(ImportRepository::class), $bus, $container->get(TokenStorageInterface::class), $this->lifecycle),
             new ImportRequeueResumeResolver(),
             $this->completion,
+            $container->get(ImportFileStorage::class),
             new MockClock('2026-03-15 10:00:00'),
         );
 
@@ -367,5 +375,26 @@ final class ImportBatchSummaryTest extends DatabaseKernelTestCase
     private function types(User $user): array
     {
         return array_map(strval(...), $this->connection->fetchFirstColumn('SELECT type FROM notification WHERE recipient_id = ? ORDER BY type', [$user->getId()]));
+    }
+
+    protected function tearDown(): void
+    {
+        if (null !== $this->sourceDir) {
+            new Filesystem()->remove($this->sourceDir);
+            $this->sourceDir = null;
+        }
+
+        parent::tearDown();
+    }
+
+    private function storeSourceFile(): string
+    {
+        $container = self::getContainer();
+        $projectDir = (string) $container->getParameter('kernel.project_dir');
+        $this->sourceDir = (string) $container->getParameter('app.imports_base_dir').'/_tests/'.(getenv('TEST_TOKEN') ?: '0').'/'.bin2hex(random_bytes(4));
+        new Filesystem()->mkdir($this->sourceDir, 0775);
+        file_put_contents($this->sourceDir.'/source.csv', "a;b\n");
+
+        return ltrim(substr($this->sourceDir.'/source.csv', \strlen($projectDir)), '/');
     }
 }

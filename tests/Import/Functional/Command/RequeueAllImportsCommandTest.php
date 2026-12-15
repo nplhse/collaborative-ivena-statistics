@@ -20,6 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -29,6 +30,7 @@ final class RequeueAllImportsCommandTest extends KernelTestCase
     use Factories;
 
     private EntityManagerInterface $em;
+    private ?string $sourceDir = null;
 
     protected function setUp(): void
     {
@@ -36,16 +38,29 @@ final class RequeueAllImportsCommandTest extends KernelTestCase
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
     }
 
+    protected function tearDown(): void
+    {
+        if (null !== $this->sourceDir) {
+            new Filesystem()->remove($this->sourceDir);
+            $this->sourceDir = null;
+        }
+
+        parent::tearDown();
+    }
+
     public function testWithoutApplyNothingIsDispatchedAndNoCheckpointsAreWritten(): void
     {
         $seed = $this->seedReferenceGraph();
-        ImportFactory::createMany(2, ['hospital' => $seed['hospital'], 'createdBy' => $seed['user'], 'type' => ImportType::ALLOCATION]);
+        ImportFactory::createOne(['hospital' => $seed['hospital'], 'createdBy' => $seed['user'], 'type' => ImportType::ALLOCATION, 'filePath' => $this->storedFile()]);
+        ImportFactory::createOne(['hospital' => $seed['hospital'], 'createdBy' => $seed['user'], 'type' => ImportType::ALLOCATION, 'filePath' => \dirname($this->storedFile()).'/missing.csv']);
 
         $tester = $this->commandTester();
         $exitCode = $tester->execute([]);
 
         self::assertSame(ImportDispatchExitCode::SUCCESS, $exitCode);
         self::assertStringContainsString('would_dispatch', $tester->getDisplay());
+        self::assertStringContainsString('would_skip: file_not_found', $tester->getDisplay());
+        self::assertStringContainsString('Would dispatch: 1. Would skip: 1.', $tester->getDisplay());
         self::assertSame(0, $this->countBatchRuns());
     }
 
@@ -53,7 +68,7 @@ final class RequeueAllImportsCommandTest extends KernelTestCase
     {
         $seed = $this->seedReferenceGraph();
         $admin = UserFactory::createOne(['username' => 'requeue-admin']);
-        $target = ImportFactory::createOne(['hospital' => $seed['hospital'], 'createdBy' => $seed['user'], 'type' => ImportType::ALLOCATION, 'name' => 'Run Import']);
+        $target = ImportFactory::createOne(['hospital' => $seed['hospital'], 'createdBy' => $seed['user'], 'type' => ImportType::ALLOCATION, 'name' => 'Run Import', 'filePath' => $this->storedFile()]);
 
         $tester = $this->commandTester();
         $exitCode = $tester->execute([
@@ -170,6 +185,20 @@ final class RequeueAllImportsCommandTest extends KernelTestCase
             'user' => $user,
             'hospital' => $hospital,
         ];
+    }
+
+    /**
+     * A stored source file inside the imports base directory, so the requeue does not skip the import (#2545).
+     */
+    private function storedFile(): string
+    {
+        $container = self::getContainer();
+        $projectDir = (string) $container->getParameter('kernel.project_dir');
+        $this->sourceDir ??= (string) $container->getParameter('app.imports_base_dir').'/_tests/'.(getenv('TEST_TOKEN') ?: '0').'/'.bin2hex(random_bytes(4));
+        new Filesystem()->mkdir($this->sourceDir, 0775);
+        file_put_contents($this->sourceDir.'/source.csv', "a;b\n");
+
+        return ltrim(substr($this->sourceDir.'/source.csv', \strlen($projectDir)), '/');
     }
 
     private function commandTester(): CommandTester
