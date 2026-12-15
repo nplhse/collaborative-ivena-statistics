@@ -95,13 +95,12 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
         $hospital = $this->hospitalWithOwner();
         $dispatch = $this->dispatch($hospital, '2026-08', MonthlyReminderTrigger::Cli, MonthlyReminderDispatchStatus::Sent, $hospital->getOwner()?->getId(), '2026-08-01 09:10');
 
-        $action = $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$dispatch->getId())
-            ->filter('a.action-sendMonthlyReminder')->first();
+        $detail = $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$dispatch->getId());
 
-        self::assertMatchesRegularExpression('/requestId=[0-9a-f-]{36}/', (string) $action->attr('href'));
+        self::assertMatchesRegularExpression('/requestId=[0-9a-f-]{36}/', $this->sendReminderUrl($dispatch));
         self::assertSame(
             'Send the data import reminder for Klinikum Confirm to Dr. Erin Owner now?',
-            $action->attr('data-action-confirmation-message'),
+            $detail->filter('button.action-sendMonthlyReminder')->first()->attr('data-action-confirmation-message'),
         );
     }
 
@@ -114,11 +113,36 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
         ]);
         $dispatch = $this->dispatch($hospital, '2026-05', MonthlyReminderTrigger::Scheduler, MonthlyReminderDispatchStatus::Failed, $owner->getId(), null, 'SMTP unavailable');
 
-        $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$dispatch->getId().'/send-monthly-reminder');
+        $link = $this->sendReminderUrl($dispatch);
+
+        // #2507: a GET, for example from a link on another page, and an invalid token send nothing.
+        $this->client->request(Request::METHOD_GET, $link);
+        // The POST-only route does not match; depending on the path the CMS page route answers 404 instead of 405.
+        self::assertTrue($this->client->getResponse()->isClientError());
+        self::assertEmailCount(0);
+
+        $this->client->request(Request::METHOD_POST, (string) preg_replace('/token=[^&]+/', 'token=invalid', $link));
+        self::assertResponseRedirects();
+        self::assertStringContainsString('The reminder was not sent', $this->client->followRedirect()->filter('body')->text());
+        self::assertEmailCount(0);
+
+        $this->client->request(Request::METHOD_POST, $link);
 
         self::assertResponseRedirects();
         self::assertEmailCount(1);
         self::assertEmailAddressContains(self::getMailerMessage() ?? throw new \LogicException('No mail sent.'), 'To', 'dispatch-owner@example.test');
+
+        // A newly rendered action has a new request id, so only the sender's lock window refuses it.
+        $this->client->request(Request::METHOD_POST, $this->sendReminderUrl($dispatch));
+        self::assertEmailCount(0);
+        self::assertStringContainsString('A reminder was sent recently.', $this->client->followRedirect()->filter('body')->text());
+    }
+
+    /** The URL the send-reminder form of the dispatch detail page posts to. */
+    private function sendReminderUrl(MonthlyReminderDispatch $dispatch): string
+    {
+        return (string) $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$dispatch->getId())
+            ->filter('form.action-sendMonthlyReminder')->first()->attr('action');
     }
 
     public function testCreateActionIsDisabled(): void

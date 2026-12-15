@@ -533,6 +533,10 @@
         <source>admin.hospital.action.reminder_history</source>
         <target>Reminder history</target>
       </trans-unit>
+      <trans-unit id="admMr05" resname="flash.admin.hospital.reminder.invalid_token">
+        <source>flash.admin.hospital.reminder.invalid_token</source>
+        <target>The reminder was not sent because the page was out of date. Please try again.</target>
+      </trans-unit>
       <trans-unit id="opsSec01" resname="ops.section.title">
         <source>ops.section.title</source>
         <target>Operations</target>
