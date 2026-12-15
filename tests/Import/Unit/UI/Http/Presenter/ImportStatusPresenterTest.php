@@ -39,7 +39,7 @@ final class ImportStatusPresenterTest extends TestCase
 
         $activeSteps = array_filter($view['steps'], static fn (array $step): bool => 'active' === $step['state']);
         self::assertCount(1, $activeSteps);
-        self::assertSame($activeStepKey, array_values($activeSteps)[0]['key']);
+        self::assertSame($activeStepKey, array_first($activeSteps)['key']);
     }
 
     public function testCompletedImportIsFinalWithEarlierStepsDone(): void

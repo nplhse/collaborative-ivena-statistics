@@ -152,7 +152,7 @@ final class PlausibilityCurationTest extends KernelTestCase
         self::assertSame(0, $this->lookup->bonus(331, 'brustschmerz')->points, 'a provisional diagram without rules');
 
         $thorax = $catalog->mergeTargets($variant);
-        $catalog->merge($variant, array_values(array_filter($thorax, static fn ($entry): bool => 'thoraxschmerz' === $entry->getCode()))[0]);
+        $catalog->merge($variant, array_first(array_filter($thorax, static fn ($entry): bool => 'thoraxschmerz' === $entry->getCode())));
         self::assertSame(3, $this->lookup->bonus(331, 'brustschmerz')->points, 'merged: read as thoraxschmerz');
         self::assertSame(3, $this->lookup->bonus(331, 'thoraxschmerz')->points);
         self::assertSame(0, $this->lookup->bonus(331, 'unbekannt')->points, 'an unknown code is used as it is');

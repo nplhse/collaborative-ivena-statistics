@@ -112,7 +112,7 @@ final class ImportCreateType extends AbstractType
                 'mapped' => false,
                 'required' => true,
                 'label' => 'label.import.type',
-                'data' => array_values($choices)[0],
+                'data' => array_first($choices),
                 'choices' => $choices,
                 'choice_attr' => static fn (ImportType $type): array => ['data-import-type' => $type->value],
                 'constraints' => [new Assert\NotNull()],

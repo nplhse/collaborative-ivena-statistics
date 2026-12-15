@@ -102,7 +102,7 @@ final readonly class AuditValueNormalizer
 
         return [
             'class' => $meta->getName(),
-            'id' => 1 === \count($ids) ? array_values($ids)[0] : $ids,
+            'id' => 1 === \count($ids) ? array_first($ids) : $ids,
         ];
     }
 }

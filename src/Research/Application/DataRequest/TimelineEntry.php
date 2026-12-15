@@ -38,6 +38,6 @@ final readonly class TimelineEntry
 
     public function lastEvent(): ?DataRequestEvent
     {
-        return [] === $this->events ? null : $this->events[array_key_last($this->events)];
+        return [] === $this->events ? null : array_last($this->events);
     }
 }

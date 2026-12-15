@@ -27,7 +27,7 @@ final class ClosureDevelopmentSeriesTest extends TestCase
 
         $keys = array_map(static fn (ClosureTimeBucket $bucket): string => $bucket->key, $filled);
         self::assertSame('2025-11', $keys[0]);
-        self::assertSame('2026-10', $keys[array_key_last($keys)]);
+        self::assertSame('2026-10', array_last($keys));
         self::assertCount(12, $filled);
         self::assertSame(90, $filled[0]->closedMinutes);
         self::assertSame(0, $filled[1]->closedMinutes);
