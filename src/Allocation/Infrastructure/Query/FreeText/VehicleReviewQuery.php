@@ -15,6 +15,8 @@ use Doctrine\DBAL\Query\QueryBuilder;
 /**
  * Reads of the vehicle review (ADR 054). Every count covers the allocations of the given hospitals only; null means all
  * hospitals (administrators). A spelling without links in those hospitals does not appear. Never reads free text.
+ *
+ * @psalm-suppress UnusedClass Wired via VehicleReviewReaderInterface autowiring.
  */
 final readonly class VehicleReviewQuery implements VehicleReviewReaderInterface
 {

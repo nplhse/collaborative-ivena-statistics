@@ -20,6 +20,8 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  * that occurs in the allocations of a hospital they own; administrators decide every open spelling.
  *
  * @extends Voter<string, Vehicle|null>
+ *
+ * @psalm-suppress UnusedClass Registered as a security voter; callers use VehicleReviewAttribute.
  */
 final class VehicleReviewVoter extends Voter
 {
