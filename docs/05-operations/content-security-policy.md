@@ -1,22 +1,22 @@
-# Content Security Policy (report-only)
+# Content Security Policy
 
 Related: [observability-sentry.md](observability-sentry.md) (Sentry SDK), [deployment.md](deployment.md) (pre-deploy checks)
 
-Production uses **Content-Security-Policy-Report-Only** via [NelmioSecurityBundle](https://symfony.com/bundles/NelmioSecurityBundle). The browser reports violations but **does not block** resources. This prepares beta monitoring before a future enforce phase (P2).
+Production sends an enforced **Content-Security-Policy** via [NelmioSecurityBundle](https://symfony.com/bundles/NelmioSecurityBundle) since v0.4.3-beta (#580): the browser **blocks** what the policy does not allow and reports the violation. Until then it was report-only (since v0.1-beta, #270).
 
 ## When CSP is active
 
 | Environment | CSP header | Sentry reporting |
 |-------------|------------|------------------|
 | `dev` / `test` | No | No |
-| `prod`, `SENTRY_DSN` empty | Yes (`Content-Security-Policy-Report-Only`) | DevTools only |
+| `prod`, `SENTRY_DSN` empty | Yes (`Content-Security-Policy`) | DevTools only |
 | `prod`, `SENTRY_DSN` set | Yes, includes `report-uri /monitoring/csp-report` | Browser POSTs to the application, which forwards to Sentry **Issues** (#974) |
 
 ## Configuration
 
 | Piece | Location |
 |-------|----------|
-| Policy directives | [`config/packages/nelmio_security.yaml`](../../config/packages/nelmio_security.yaml) (`when@prod` → `csp.report`) |
+| Policy directives | [`config/packages/nelmio_security.yaml`](../../config/packages/nelmio_security.yaml) (`when@prod` → `csp.enforce`) |
 | `report-uri` | Same file, `report-uri: ['%env(csp_report_uri:SENTRY_DSN)%']`: [`CspReportUriEnvVarProcessor`](../../src/Shared/Infrastructure/Monitoring/Tunnel/CspReportUriEnvVarProcessor.php) returns the application's endpoint `/monitoring/csp-report` while `SENTRY_DSN` is set and nothing otherwise, so Nelmio leaves the directive out |
 | Report endpoint | [`SentryTunnelController`](../../src/Shared/UI/Http/Controller/SentryTunnelController.php) and [`SentryTunnel`](../../src/Shared/Infrastructure/Monitoring/Tunnel/SentryTunnel.php), see [observability-sentry.md](observability-sentry.md#browser-tunnel-and-csp-reports) |
 
@@ -30,7 +30,7 @@ Browsers send their reports to the application, never to Sentry directly. The en
 fields, and forwards the report to Sentry's security endpoint of the project in `SENTRY_DSN`, tagged with environment
 and release. Sentry sees the server's address, not the visitor's. `SENTRY_CSP_REPORT_URI` is no longer read.
 
-## Current policy (report-only)
+## Current policy (enforced)
 
 | Directive | Value | Notes |
 |-----------|-------|-------|
@@ -44,8 +44,9 @@ and release. Sentry sees the server's address, not the visitor's. `SENTRY_CSP_RE
 | `font-src` | `'self'`, `data:` | |
 | `connect-src` | `'self'`, `https://*.tile.openstreetmap.org` | Fetch/XHR and OSM tiles; Sentry is reached through the application only (#974) |
 | `form-action` | `'self'` | |
+| `frame-ancestors` | `'none'` | No embedding in frames of other sites (#580) |
 
-`frame-ancestors` is intentionally omitted from report-only (browsers ignore it there). Use `X-Frame-Options: DENY` for clickjacking instead.
+`frame-ancestors 'none'` forbids embedding the application in frames of other sites; `X-Frame-Options: DENY` stays as the fallback for older browsers.
 
 ## Verification
 
@@ -55,7 +56,7 @@ and release. Sentry sees the server's address, not the visitor's. `SENTRY_CSP_RE
 curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy
 ```
 
-Expect `Content-Security-Policy-Report-Only` with `default-src 'self'`. When `SENTRY_DSN` is set, the header should also contain `report-uri /monitoring/csp-report`.
+Expect `Content-Security-Policy` with `default-src 'self'` and `frame-ancestors 'none'`, and no `Content-Security-Policy-Report-Only`. When `SENTRY_DSN` is set, the header should also contain `report-uri /monitoring/csp-report`.
 
 ### Manual violation (browser console)
 
@@ -67,7 +68,7 @@ s.src = 'https://cdn.jsdelivr.net/npm/lodash@4/lodash.min.js';
 document.body.appendChild(s);
 ```
 
-Expect `[Report Only] Refused to load …` — the page keeps working.
+Expect `Refused to load …`: the script is blocked, the rest of the page keeps working.
 
 With Sentry configured, check **Issues** (not Logs) within a few minutes. In **Network**, look for a POST to `/monitoring/csp-report` (answered with Sentry's status, usually `201`).
 
@@ -97,7 +98,7 @@ See [observability-sentry.md](observability-sentry.md) for general Sentry setup 
 |---------|-------|--------|
 | `does not specify a report-to` | Only `report-uri` is used | Ignore (reports still arrive) |
 | Report not in Sentry | `SENTRY_DSN` empty, rate limit (429), or Sentry unreachable (503, logged as `sentry.tunnel.forward_failed` at info level) | Check the response of `POST /monitoring/csp-report` in **Network** |
-| `[Report Only] Refused to load …` | Expected on policy mismatch | Normal in report-only; see triage below |
+| `Refused to load …` / `Refused to execute …` | Blocked by the policy | Check whether the page still works; see triage below |
 
 ## Triage checklist (beta)
 
@@ -135,7 +136,7 @@ Multiple users / many events / unknown domain?
 
 ### EasyAdmin and nonces
 
-EasyAdmin calls Nelmio’s `csp_nonce()` and adds `'nonce-…'` to `script-src` / `style-src` on `/admin` responses. Under **CSP Level 3**, that **disables `'unsafe-inline'`** for those directives — even though the YAML policy still lists it. Inline event handlers (`onsubmit`), bare `<script>` / `style=""` attributes, and vendor-injected `<style>` without a matching nonce therefore show up as Report-Only violations on admin pages only.
+EasyAdmin calls Nelmio’s `csp_nonce()` and adds `'nonce-…'` to `script-src` / `style-src` on `/admin` responses. Under **CSP Level 3**, that **disables `'unsafe-inline'`** for those directives — even though the YAML policy still lists it. Inline event handlers (`onsubmit`), bare `<script>` / `style=""` attributes, and vendor-injected `<style>` without a matching nonce therefore are blocked and reported on admin pages only.
 
 Style attributes are not affected: `style-src-attr 'unsafe-inline'` allows them on every page, also with a nonce in `style-src` ([ADR 047](../02-architecture/decisions/047-inline-style-attributes-allowed-by-csp.md)). Before it was added (#580), they caused nearly all reports (`style-src-attr`, `blocked_uri: inline`).
 
@@ -215,20 +216,20 @@ Reports outside these patterns on your own pages deserve a closer look.
 | New CSP issue | Label `csp` or `security` if you use labels |
 | After triage | `test`, `extension`, `policy-gap`, or `investigate` |
 | Manual tests | Resolve with note |
-| Real suspicion | Assign owner; do not only rely on report-only long term |
+| Real suspicion | Assign owner |
 
 > **CSP issue ≠ hack.** Clarify the source first: test, extension, policy gap, or genuine concern. Escalate mainly on unknown `blocked_uri`, many users/events, or suspicious URLs.
 
 ## Audit (SEC-014)
 
-Pre-beta security review **accepted** Report-Only CSP with `'unsafe-inline'` for the beta period. The policy monitors violations without breaking pages; it does **not** yet block XSS.
+Pre-beta security review **accepted** Report-Only CSP with `'unsafe-inline'` for the beta period. v0.4.3-beta switched it to `enforce` (#580) after the reports since v0.4-beta had been triaged.
 
-**Exit criteria before switching Nelmio to `enforce`** (follow-up ticket, not this rollout):
+**Exit criteria for switching Nelmio to `enforce`** (met for v0.4.3-beta):
 
 1. `SENTRY_DSN` is set in production and reports reach Sentry Issues reliably through `/monitoring/csp-report` (#974).
 2. A steady triage rhythm exists (see checklist above); unexpected issues are classified within a few days.
 3. Violation noise is low: few recurring unknown `blocked_uri`s on core routes after triage.
-4. Then: add Nelmio `csp.enforce`, reduce `'unsafe-inline'` / prefer nonces or Stimulus, and keep `report` for monitoring — see P2 roadmap below.
+4. Then: switch Nelmio to `csp.enforce` with the same `report-uri`, so violations are still reported — see P2 roadmap below.
 
 ## Inline scripts (#580)
 
@@ -236,13 +237,13 @@ The application has no inline event handlers and no `javascript:` URLs; use Stim
 
 ## P2 roadmap (enforce)
 
-Not in scope for the initial report-only rollout (and deferred while SEC-014 remains accepted for beta):
+The policy is enforced since v0.4.3-beta (#580); the remaining items tighten it further:
 
 - Remove `'unsafe-inline'` where possible (nonces, Stimulus, extracted CSS)
 - ~~Inline event handlers (`onclick`, `onsubmit`) → Stimulus~~ done (#580)
 - AssetMapper: consider `strict-dynamic` + nonces instead of `data:` in `script-src`
-- Add `enforce` block in Nelmio (keep `report` for monitoring)
-- Re-add `frame-ancestors 'none'` under enforce (with `X-Frame-Options` as fallback)
+- ~~Add `enforce` block in Nelmio~~ done (#580); one enforced policy with `report-uri`, no second report-only policy
+- ~~Re-add `frame-ancestors 'none'` under enforce (with `X-Frame-Options` as fallback)~~ done (#580)
 
 ## Further reading
 

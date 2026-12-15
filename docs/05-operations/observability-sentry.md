@@ -241,7 +241,7 @@ Dashboard "platform health": `job.runs` by `job` and `status`, `job.run.duration
 
 ## CSP violation reports
 
-CSP is configured separately via Nelmio (report-only in prod). Violations reach Sentry through the application ([above](#browser-tunnel-and-csp-reports)) and appear under **Issues**, not Logs. Setup, policy, verification, and triage: [content-security-policy.md](content-security-policy.md).
+CSP is configured separately via Nelmio (enforced in prod since v0.4.3-beta, #580). Violations reach Sentry through the application ([above](#browser-tunnel-and-csp-reports)) and appear under **Issues**, not Logs. Setup, policy, verification, and triage: [content-security-policy.md](content-security-policy.md).
 
 ## Issues vs. logs
 
