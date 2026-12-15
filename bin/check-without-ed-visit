@@ -126,7 +126,7 @@ php bin/console doctrine:migrations:migrate --env=test --no-interaction --quiet
 php bin/console doctrine:schema:validate --env=test --skip-sync
 
 step "Smoke tests: boot, import selection, allocation and closure imports, menus"
-vendor/bin/phpunit --no-coverage --do-not-cache-result \
+vendor/bin/phpunit --no-coverage --do-not-record-test-run-history \
     tests/Encounter/Functional/WithoutEdVisit \
     tests/Import/Functional/Controller/NewImportControllerTest.php
 

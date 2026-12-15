@@ -3,7 +3,7 @@
 
 declare(strict_types=1);
 
-$cacheFile = dirname(__DIR__).'/.phpunit.cache/test-results';
+$cacheFile = dirname(__DIR__).'/.phpunit.cache/test-run-history';
 
 if (!is_file($cacheFile)) {
     fwrite(STDERR, "No PHPUnit duration cache at {$cacheFile}. Run the test suite first.\n");
