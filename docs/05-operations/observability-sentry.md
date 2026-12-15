@@ -139,6 +139,12 @@ JavaScript errors, page loads, Turbo navigations and Web Vitals from the browser
 - **Privacy:** the numeric user id (covered by the consent), never a name or email address. URLs in the request,
   breadcrumbs, spans and trace data lose query string and fragment; path segments with digits or of 20 or more
   characters become `:id`, the segment after `user`/`users` becomes `:person`; the `Referer` header is removed.
+  - **User agent:** errors, transactions and Web Vitals carry the browser's user agent (browser, version, operating
+    system), which the SDK adds itself. It stays on purpose, to tell browser-specific problems apart. Together with
+    the numeric user id it is pseudonymous data and covered by the same consent.
+  - **Geo data:** Sentry adds a country and region (`user.geo.*`) after receiving the data. As everything goes through
+    the tunnel, Sentry derives them from the server's IP address, not the visitor's: they show where the server is
+    and say nothing about users. They cannot be filtered in the application, because Sentry adds them after receipt.
 - **Quota (Developer plan):** browser errors count against the 5,000 errors per month, transactions and Web Vitals
   against the spans. With the signed-in share of traffic and the default rate this is a small part of the quota;
   lower `SENTRY_BROWSER_TRACES_SAMPLE_RATE` first if spans run short.
@@ -456,7 +462,7 @@ Request bodies and email addresses are not sent to Sentry. Log attributes that c
   as `ip` would otherwise also hit `recipient_id` or `description`.
 - **Failed sign-ins are not sent** (`security.login.*`, `security.login_link.*`): the application watches them itself
   (#1487). They stay in the `security` log channel (stderr as JSON in production).
-- **Users:** the numeric user id only, never a username, name, email address or IP address. Error reports of the server always carry it; performance transactions only with the performance consent of the cookie preferences, which is only offered while Sentry is used. The browser sends nothing without that consent under the current texts ([Browser SDK](#browser-sdk)), and everything it sends goes through the application, so Sentry does not see the visitor's IP address. Operators who use Sentry should name it as a processor in their privacy policy.
+- **Users:** the numeric user id only, never a username, name, email address or IP address. Error reports of the server always carry it; performance transactions only with the performance consent of the cookie preferences, which is only offered while Sentry is used. The browser sends nothing without that consent under the current texts ([Browser SDK](#browser-sdk)), and everything it sends goes through the application, so Sentry does not see the visitor's IP address (the geo data Sentry adds to browser data is that of the server). The user agent is not filtered: error reports of the server keep the `User-Agent` header of the request (Sentry shows browser and operating system from it), also without consent, and the browser data carries it as well ([Browser SDK](#browser-sdk)). Operators who use Sentry should name it as a processor in their privacy policy.
 
 ## Local smoke test
 
