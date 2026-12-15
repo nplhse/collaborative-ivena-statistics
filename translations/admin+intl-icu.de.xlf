@@ -91,7 +91,7 @@
       </trans-unit>
       <trans-unit id="menuUsersHospitalAccessDe" resname="menu.users.hospital_access">
         <source>menu.users.hospital_access</source>
-        <target>Zugriffsberechtigungen</target>
+        <target>Berechtigungen</target>
       </trans-unit>
       <trans-unit id="menuUsersOnboardingDe" resname="menu.users.onboarding">
         <source>menu.users.onboarding</source>
@@ -204,6 +204,10 @@
       <trans-unit id="menuBlogDe" resname="menu.blog">
         <source>menu.blog</source>
         <target>Blog</target>
+      </trans-unit>
+      <trans-unit id="menuPagesDe" resname="menu.pages">
+        <source>menu.pages</source>
+        <target>Seiten &amp; Hilfe</target>
       </trans-unit>
       <trans-unit id="menuSectionSystemDe" resname="menu.section.system">
         <source>menu.section.system</source>
