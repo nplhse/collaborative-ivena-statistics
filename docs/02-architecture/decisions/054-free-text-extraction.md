@@ -99,7 +99,10 @@ linking a call sign never rewrites allocations.
 - **Types:** `RTW`, `NEF`, `KTW`, `ITW`, `NAW`, `RTH`, `unknown`.
 - **Proposed type:** the most frequent written prefix of the spelling's occurrences; without a prefix the middle-group
   rule in code (`VehicleTypeRule`): 82 → NEF, 83 and 84 → RTW, 85, 91, 92 and 93 → KTW, everything else `unknown`. The
-  rule changes only with a new extractor version, after the call sign scheme has been checked.
+  rule changes only with a new extractor version, after the call sign scheme has been checked. A new row starts with
+  the middle-group type (`type_basis = middle_group`), whatever order imports arrive in; the written prefixes stay on
+  the links (`allocation_vehicle.written_prefix`), and the review proposes the most frequent one (amended in the
+  storage step, #2557).
 - **Dispatch centre:** a spelling without a regional code gets the allocation's dispatch area as a marked assumption
   (`dispatch_area_basis = assumed`). A spelling with a regional code has no dispatch centre until one is assigned in
   the review (`assigned`).
@@ -152,8 +155,9 @@ lists open spellings, grouped by regional code, with their number of occurrences
   produces the same facts, and the links point to the same vehicle rows, which keep their confirmations. No carry-over
   as in [ADR 050](050-carry-over-of-match-decisions-on-reprocess.md) is needed.
 - **Backfill:** `app:allocation:extract-free-text` extracts the stored `notes` of every allocation that was never
-  extracted or was extracted with an older version. Without `--apply` it only prints counts. It works in batches,
-  writes a job run ([ADR 018](018-job-run-monitoring.md)) and can be repeated. It is a rollout step of v0.5 and must
+  extracted or was extracted with an older version. Without `--apply` it only prints counts. It works in batches
+  and can be repeated. It writes no job run: [ADR 018](018-job-run-monitoring.md) covers background jobs, and like the
+  other one-time console backfills it reports its counts on the console (amended in the storage step, #2557). It is a rollout step of v0.5 and must
   run in production before the raw text is removed. Rejected rows are not extracted.
 
 ### 9. Raw free text

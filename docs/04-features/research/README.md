@@ -157,11 +157,12 @@ description; check results, dry runs and the forms are for administrators. The t
   - one SELECT or WITH statement, no denied function (functions that run SQL of their own, read files or settings,
     or reach other databases). Names are matched on the code alone: comments and string literals are removed and
     quoted identifiers unquoted first, and Unicode escapes (`U&"…"`, `U&'…'`) are refused (#1690);
-  - every table from `EXPLAIN (VERBOSE, FORMAT JSON)` on the allowlist (allocations and their reference tables);
+  - every table from `EXPLAIN (VERBOSE, FORMAT JSON)` on the allowlist (allocations and their reference tables, and the vehicles read from
+    the free text, ADR 054);
   - no blocked column anywhere in the plan, not even in a filter: free text, case ID hash, import, public IDs,
     hospital name, address, coordinates, beds, participation dates and timestamps, references to user accounts,
-    review comments;
-  - hospital and allocation IDs only to join and count, never as a result column;
+    review comments, the exact vehicle call sign;
+  - hospital and allocation IDs (also `allocation_vehicle.allocation_id`) only to join and count, never as a result column;
   - the reserved column: `_hospital_ids` for aggregated queries, `_hospital_id` for single cases. The runner counts
     the contributing hospitals of every group from `_hospital_ids`, so its form is enforced on the plan (#1692): in the
     top grouping (only `Limit`, `Sort` and `Incremental Sort` may lie above it) it must be exactly

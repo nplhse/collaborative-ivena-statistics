@@ -19,6 +19,7 @@ Legend: **Full** = create/edit/delete; **Read** = index/detail only; **—** = n
 | MonthlyReminderDispatch | `MonthlyReminderDispatchCrudController` | Read | recipient and delivery on detail; send reminder from index/detail (a form: POST with CSRF token, #2507; also on the hospital detail) |
 | SavedExplorerView | `SavedExplorerViewCrudController` | Read | timestamps and config JSON on detail |
 | UserOnboardingStep, UserWhatsNewItemClick | — | — | no CRUD; summarised on the page *Users → Onboarding* ([onboarding-overview.md](../04-features/onboarding/onboarding-overview.md), #2476) |
+| Vehicle, AllocationVehicle | — | — | no CRUD; vehicle spellings from the free text are reviewed in a tool of their own (ADR 054, #2557) |
 
 ## Reference data (full CRUD)
 
