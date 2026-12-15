@@ -195,8 +195,6 @@ final class GeographicSegmentCatalogFactoryTest extends TestCase
                 new CaseFlowMapFeature(1, 'Kassel', 'kassel', 14, 58.3, false),
                 new CaseFlowMapFeature(2, 'Marburg', 'marburg', 4, 0.0, true),
             ],
-            null,
-            null,
             isochrone: new IsochroneOriginHeatmapView(
                 'Klinik',
                 51.3,

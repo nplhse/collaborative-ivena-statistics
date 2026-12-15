@@ -33,8 +33,6 @@ final readonly class CaseFlowDashboardResult
         public ?CaseFlowStructureDistributionCard $destinationSizeCard,
         public array $transportTimeDistribution,
         public array $mapFeatures,
-        public ?float $baselineMedianTransportMinutes,
-        public ?float $baselineFullTierPercent,
         public array $destinationHospitals = [],
         public ?IsochroneOriginHeatmapView $isochrone = null,
         public bool $singleHospital = false,

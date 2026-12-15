@@ -128,6 +128,29 @@ final class CaseFlowInsightEngineTest extends TestCase
         self::assertSame(10.2, $transportInsights[0]->translationParams['baselineMean']);
     }
 
+    /**
+     * 60 % full-tier share (120 of 200) is above the fixed threshold of 45 %, so treating a withheld baseline as 0 %
+     * would show the centralization insight (#2541). The regional insight (160 of 200) does not use the baseline.
+     */
+    public function testWithheldBaselineLeavesOutOnlyTheInsightsThatUseIt(): void
+    {
+        $metrics = new CaseFlowRegionalMetricsRow(200, 160, 120, 40, 48.0, 45.0);
+        $ids = static fn (array $insights): array => array_column($insights, 'id');
+
+        $withBaseline = $this->engine->build(
+            CaseFlowMode::SystemFlow,
+            $metrics,
+            [],
+            ['meanTransport' => 30.0, 'medianTransport' => 28.0, 'fullTierPercent' => 30.0],
+        );
+        self::assertEqualsCanonicalizing(
+            ['predominantly_regional', 'high_centralization', 'elevated_transport_time'],
+            $ids($withBaseline),
+        );
+
+        self::assertSame(['predominantly_regional'], $ids($this->engine->build(CaseFlowMode::SystemFlow, $metrics, [], null)));
+    }
+
     public function testBuildLimitsInsightsToFourCandidates(): void
     {
         $metrics = new CaseFlowRegionalMetricsRow(200, 160, 120, 100, 48.0, 45.0);

@@ -146,7 +146,8 @@ Pages that apply it:
   counts the hospitals that received cases from the dispatch area, which can be more than the catchment holds. A
   single own hospital and my hospitals contain only own hospitals and always pass, as on the other pages. A withheld
   page shows the notice without figures, map or lazy frames; the segment-profile frame called directly returns an
-  empty frame. There is no **Widen selection** link.
+  empty frame. There is no **Widen selection** link. The public baseline behind two insights is
+  checked separately (#2541): when it fails, both insights are left out without a notice.
 - The Analysis Explorer, its saved and public views and its CSV export (#1859): every result is checked on its own
   population after scope, period, analysis filters and the reference comparison (`ExplorerComparisonGate`, see
   [analysis-explorer.md](analysis-explorer.md#comparison-rule-1859)). The hospitals data source counts each hospital
