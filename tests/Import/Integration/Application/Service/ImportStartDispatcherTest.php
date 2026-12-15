@@ -127,7 +127,7 @@ final class ImportStartDispatcherTest extends DatabaseKernelTestCase
         );
 
         $this->expectException(UnsupportedImportTypeException::class);
-        $this->expectExceptionMessage(\sprintf('Import #%d has type "Encounter", but no workflow dispatcher is registered for it.', $importId));
+        $this->expectExceptionMessageIsOrContains(\sprintf('Import #%d has type "Encounter", but no workflow dispatcher is registered for it.', $importId));
 
         $dispatcher->dispatch($importId);
     }

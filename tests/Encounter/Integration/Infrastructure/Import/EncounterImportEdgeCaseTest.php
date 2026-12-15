@@ -94,7 +94,7 @@ final class EncounterImportEdgeCaseTest extends KernelTestCase
         $this->connection()->executeStatement('UPDATE encounter_key_state SET key_change_in_progress = true WHERE hospital_id = ?', [$this->hospital->getId()]);
 
         $this->expectException(EncounterKeyGenerationChangedException::class);
-        $this->expectExceptionMessage('with a key change in progress');
+        $this->expectExceptionMessageIsOrContains('with a key change in progress');
 
         $this->importAgain($importId);
     }
@@ -105,7 +105,7 @@ final class EncounterImportEdgeCaseTest extends KernelTestCase
         [$import, $encounterImport] = $this->importAndEncounterImport($importId);
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage(sprintf('Source file of encounter import #%d could not be read.', $importId));
+        $this->expectExceptionMessageIsOrContains(sprintf('Source file of encounter import #%d could not be read.', $importId));
 
         $this->importer()->import($import, $encounterImport, $this->projectDir().'/var/imports/test-encounter/does-not-exist.csv');
     }

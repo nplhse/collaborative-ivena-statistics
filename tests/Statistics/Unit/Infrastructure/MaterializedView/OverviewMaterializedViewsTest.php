@@ -45,7 +45,7 @@ final class OverviewMaterializedViewsTest extends TestCase
     public function testTheRetryThrowsWhileAViewStillFails(): void
     {
         $this->expectException(MaterializedViewRefreshFailed::class);
-        $this->expectExceptionMessage('view_c');
+        $this->expectExceptionMessageIsOrContains('view_c');
 
         $this->views([true, true, false], $this->createStub(MessageBusInterface::class))->refreshOrFail();
     }

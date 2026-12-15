@@ -43,7 +43,7 @@ final class ImportClosuresDispatcherTest extends DatabaseKernelTestCase
         $createdBy->setValue($import, null);
 
         $this->expectException(ImportCreatorMissingException::class);
-        $this->expectExceptionMessage('has no createdBy user');
+        $this->expectExceptionMessageIsOrContains('has no createdBy user');
 
         $this->dispatcher()->dispatch((int) $import->getId(), ImportRunTrigger::Console);
     }
@@ -54,7 +54,7 @@ final class ImportClosuresDispatcherTest extends DatabaseKernelTestCase
         $import->setType(ImportType::ALLOCATION);
 
         $this->expectException(ImportTypeMismatchException::class);
-        $this->expectExceptionMessage('app:import:start');
+        $this->expectExceptionMessageIsOrContains('app:import:start');
 
         $this->dispatcher()->dispatch((int) $import->getId(), ImportRunTrigger::Console);
     }
@@ -66,7 +66,7 @@ final class ImportClosuresDispatcherTest extends DatabaseKernelTestCase
         $bus->method('dispatch')->willThrowException(new \RuntimeException('bus down'));
 
         $this->expectException(DispatchException::class);
-        $this->expectExceptionMessage('bus down');
+        $this->expectExceptionMessageIsOrContains('bus down');
 
         $this->dispatcher($bus)->dispatch((int) $import->getId(), ImportRunTrigger::Console);
     }

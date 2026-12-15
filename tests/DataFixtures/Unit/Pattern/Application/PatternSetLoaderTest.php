@@ -86,7 +86,7 @@ final class PatternSetLoaderTest extends PatternPackageTestCase
     public function testAMissingFileFails(): void
     {
         $this->expectException(InvalidPatternPackageException::class);
-        $this->expectExceptionMessage('File not found');
+        $this->expectExceptionMessageIsOrContains('File not found');
 
         new PatternSetLoader($this->reader(), $this->projectDir)->load('missing.json');
     }

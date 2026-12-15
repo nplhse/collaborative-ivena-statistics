@@ -49,7 +49,7 @@ final class PreparedLocationTest extends TestCase
     public function testRejectsIsochronesComputedForOtherCoordinates(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('were not computed for its coordinates');
+        $this->expectExceptionMessageIsOrContains('were not computed for its coordinates');
 
         new PreparedLocation(
             slug: 'musterstadt',
@@ -74,7 +74,7 @@ final class PreparedLocationTest extends TestCase
     public function testConstructorRejectsInvalidSlug(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid prepared location slug "Muster Stadt"');
+        $this->expectExceptionMessageIsOrContains('Invalid prepared location slug "Muster Stadt"');
 
         new PreparedLocation(
             slug: 'Muster Stadt',
@@ -94,7 +94,7 @@ final class PreparedLocationTest extends TestCase
     public function testRejectsMalformedData(\Closure $break, string $message): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         PreparedLocation::fromArray($break($this->location()->toArray()));
     }

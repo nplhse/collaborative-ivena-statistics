@@ -80,7 +80,7 @@ final class PostgresToolsTest extends KernelTestCase
         $tools = new PostgresTools($this->unreachableConnection(), self::URL, PostgresTools::LOCAL, $this->fixture->path);
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('The database is not reachable.');
+        $this->expectExceptionMessageIsOrContains('The database is not reachable.');
 
         $tools->target();
     }
@@ -182,7 +182,7 @@ final class PostgresToolsTest extends KernelTestCase
         $dump = $this->fixture->file('database.dump', 10);
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage($expected);
+        $this->expectExceptionMessageIsOrContains($expected);
 
         $tools->listDump($dump);
     }

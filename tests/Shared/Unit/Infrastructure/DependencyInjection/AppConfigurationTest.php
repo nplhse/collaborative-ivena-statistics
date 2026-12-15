@@ -60,7 +60,7 @@ final class AppConfigurationTest extends TestCase
     public function testGenericHosterSettingIsRejected(): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('Unrecognized option "hoster"');
+        $this->expectExceptionMessageIsOrContains('Unrecognized option "hoster"');
 
         new Processor()->processConfiguration(new AppConfiguration(), [[
             ...$this->minimalConfig(),
@@ -197,7 +197,7 @@ final class AppConfigurationTest extends TestCase
     public function testStorageThresholdsMustIncrease(): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('Storage thresholds must increase strictly');
+        $this->expectExceptionMessageIsOrContains('Storage thresholds must increase strictly');
 
         new Processor()->processConfiguration(new AppConfiguration(), [[
             ...$this->minimalConfig(),

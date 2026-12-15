@@ -100,7 +100,7 @@ final class ExportGrantsTest extends TestCase
     public function testAMissingAllowlistedTableStopsEverything(array $owned, array $columns): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('"hospital"');
+        $this->expectExceptionMessageIsOrContains('"hospital"');
 
         ExportGrants::statements('reader', $owned, [], $columns);
     }

@@ -8,6 +8,7 @@ use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Security\UserAccountStatusChecker;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -29,11 +30,10 @@ final class UserAccountStatusCheckerTest extends TestCase
     }
 
     #[DataProvider('accountsThatMaySignIn')]
+    #[DoesNotPerformAssertions]
     public function testAccountPassesTheCheckBeforeAuthentication(UserInterface $user): void
     {
         $checker = new UserAccountStatusChecker();
-
-        $this->expectNotToPerformAssertions();
 
         $checker->checkPreAuth($user);
     }
@@ -50,11 +50,10 @@ final class UserAccountStatusCheckerTest extends TestCase
     }
 
     #[DataProvider('accountsThatKeepTheirSession')]
+    #[DoesNotPerformAssertions]
     public function testAccountPassesTheCheckAfterAuthentication(UserInterface $user): void
     {
         $checker = new UserAccountStatusChecker();
-
-        $this->expectNotToPerformAssertions();
 
         $checker->checkPostAuth($user);
     }
@@ -74,7 +73,7 @@ final class UserAccountStatusCheckerTest extends TestCase
         $checker = new UserAccountStatusChecker();
 
         $this->expectException(BadCredentialsException::class);
-        $this->expectExceptionMessage('Invalid credentials.');
+        $this->expectExceptionMessageIsOrContains('Invalid credentials.');
 
         $checker->checkPreAuth($user);
     }
@@ -84,7 +83,7 @@ final class UserAccountStatusCheckerTest extends TestCase
         $checker = new UserAccountStatusChecker();
 
         $this->expectException(BadCredentialsException::class);
-        $this->expectExceptionMessage('Invalid credentials.');
+        $this->expectExceptionMessageIsOrContains('Invalid credentials.');
 
         $checker->checkPostAuth(self::user(false, true));
     }

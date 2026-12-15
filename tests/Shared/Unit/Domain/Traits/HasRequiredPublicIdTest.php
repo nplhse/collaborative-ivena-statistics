@@ -50,7 +50,7 @@ final class HasRequiredPublicIdTest extends TestCase
         };
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('missing publicId');
+        $this->expectExceptionMessageIsOrContains('missing publicId');
 
         $entity->getPublicIdString();
     }

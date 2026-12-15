@@ -174,7 +174,7 @@ final class RankingTableRowsTest extends TestCase
     public function testFromTableWidgetRejectsEachAnalysisKey(string $key, mixed $value): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage($key);
+        $this->expectExceptionMessageIsOrContains($key);
 
         RankingTableRows::fromTableWidget([
             'rows' => [],
@@ -194,7 +194,7 @@ final class RankingTableRowsTest extends TestCase
     public function testFromTableWidgetRejectsNonListRows(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('rows must be a list');
+        $this->expectExceptionMessageIsOrContains('rows must be a list');
 
         RankingTableRows::fromTableWidget([
             'rows' => 'not-a-list',
@@ -204,7 +204,7 @@ final class RankingTableRowsTest extends TestCase
     public function testFromTableWidgetRejectsANonListRow(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('list of cells');
+        $this->expectExceptionMessageIsOrContains('list of cells');
 
         RankingTableRows::fromTableWidget([
             'rows' => ['not-a-row'],

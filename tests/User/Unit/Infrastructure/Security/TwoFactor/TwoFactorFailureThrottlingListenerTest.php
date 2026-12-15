@@ -8,6 +8,7 @@ use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorFailureThrottlingListener;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorToken;
 use Scheb\TwoFactorBundle\Security\Http\Authenticator\Passport\Credentials\TwoFactorCodeCredentials;
@@ -55,16 +56,16 @@ final class TwoFactorFailureThrottlingListenerTest extends TestCase
         $this->checkCodes($alice, 1);
     }
 
+    #[DoesNotPerformAssertions]
     public function testTheLimitIsPerAccount(): void
     {
         $this->checkCodes($this->user('alice', 7), 5);
 
         // Bob's first code still gets through although Alice has used up her five.
         $this->checkCodes($this->user('bob', 8), 1);
-
-        $this->addToAssertionCount(1);
     }
 
+    #[DoesNotPerformAssertions]
     public function testAnAcceptedCodeGivesTheFullAllowanceBack(): void
     {
         $alice = $this->user('alice', 7);
@@ -73,9 +74,9 @@ final class TwoFactorFailureThrottlingListenerTest extends TestCase
         $this->listener->onLoginSuccess($this->successEvent($this->codePassport($alice)));
 
         $this->checkCodes($alice, 5);
-        $this->addToAssertionCount(1);
     }
 
+    #[DoesNotPerformAssertions]
     public function testAPasswordCheckDoesNotCount(): void
     {
         $alice = $this->user('alice', 7);
@@ -85,7 +86,6 @@ final class TwoFactorFailureThrottlingListenerTest extends TestCase
 
         // The fifth code is still allowed.
         $this->checkCodes($alice, 1);
-        $this->addToAssertionCount(1);
     }
 
     public function testAPasswordLoginDoesNotReset(): void

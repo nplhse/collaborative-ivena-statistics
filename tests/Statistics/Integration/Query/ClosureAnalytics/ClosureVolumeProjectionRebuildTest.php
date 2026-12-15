@@ -453,7 +453,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
 
         try {
             $this->expectException(\LogicException::class);
-            $this->expectExceptionMessage('The closure volume rebuild writes with COPY and needs the pdo_pgsql driver, not PgSql\Connection.');
+            $this->expectExceptionMessageIsOrContains('The closure volume rebuild writes with COPY and needs the pdo_pgsql driver, not PgSql\Connection.');
 
             $rebuilder->rebuild();
         } finally {

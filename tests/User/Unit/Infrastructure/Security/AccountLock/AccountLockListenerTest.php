@@ -14,6 +14,7 @@ use App\User\Infrastructure\Security\AccountLock\AccountLockListener;
 use App\User\Infrastructure\Security\LoginFormAuthenticator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
@@ -102,6 +103,7 @@ final class AccountLockListenerTest extends TestCase
         $this->listener->onCheckPassport(new CheckPassportEvent($this->formAuthenticator(), $this->passport(static fn (): User => $user)));
     }
 
+    #[DoesNotPerformAssertions]
     public function testALockedAccountMayStillUseOtherAuthenticators(): void
     {
         $user = $this->user();
@@ -109,8 +111,6 @@ final class AccountLockListenerTest extends TestCase
         $event = new CheckPassportEvent($this->createStub(AuthenticatorInterface::class), $this->passport(static fn (): User => $user));
 
         $this->listener->onCheckPassport($event);
-
-        $this->addToAssertionCount(1);
     }
 
     private function failPasswords(User $user, int $times): void

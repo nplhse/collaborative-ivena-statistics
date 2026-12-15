@@ -24,7 +24,7 @@ final class SidebarTest extends TestCase
     public function testTheNavigationIsOnlyAvailableAfterMount(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('The sidebar is built on mount.');
+        $this->expectExceptionMessageIsOrContains('The sidebar is built on mount.');
 
         $this->sidebar([])->getNavigation();
     }

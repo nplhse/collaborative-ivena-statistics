@@ -44,7 +44,7 @@ final class ImportRequeueInputTest extends TestCase
         $input->import = ['4', $value];
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('--import expects IDs of imports, not "');
+        $this->expectExceptionMessageIsOrContains('--import expects IDs of imports, not "');
 
         $input->importIds();
     }

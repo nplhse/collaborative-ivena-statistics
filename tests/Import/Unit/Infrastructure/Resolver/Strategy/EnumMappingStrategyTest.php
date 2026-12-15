@@ -84,7 +84,7 @@ final class EnumMappingStrategyTest extends TestCase
         $strategy = new EnumMappingStrategy();
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Urgency must be integer after validation');
+        $this->expectExceptionMessageIsOrContains('Urgency must be integer after validation');
 
         $strategy->apply(new Allocation(), $this->allocationDto('M', 'G', null), genderOptional: false, urgencyOptional: false);
     }

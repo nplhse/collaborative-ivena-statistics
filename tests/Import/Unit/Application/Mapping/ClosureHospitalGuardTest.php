@@ -6,6 +6,7 @@ namespace App\Tests\Import\Unit\Application\Mapping;
 
 use App\Import\Application\Exception\ImportException;
 use App\Import\Application\Mapping\ClosureHospitalGuard;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 
 final class ClosureHospitalGuardTest extends TestCase
@@ -133,11 +134,10 @@ final class ClosureHospitalGuardTest extends TestCase
         self::assertSame(['Klinikum Beispiel', 'Andere Klinik'], $profile->distinctDisplays);
     }
 
+    #[DoesNotPerformAssertions]
     public function testMultipleNamesKeepRowsOfTheExactSelectedHospital(): void
     {
         $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
-
-        $this->expectNotToPerformAssertions();
 
         $this->guard->assertRow($profile, 'Klinikum Beispiel');
     }
@@ -156,29 +156,26 @@ final class ClosureHospitalGuardTest extends TestCase
         }
     }
 
+    #[DoesNotPerformAssertions]
     public function testMultipleNamesKeepRowsWhoseNameIsNoCatalogHospital(): void
     {
         $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
 
-        $this->expectNotToPerformAssertions();
-
         $this->guard->assertRow($profile, 'Andere Klinik');
     }
 
+    #[DoesNotPerformAssertions]
     public function testMultipleNamesKeepRowsWhoseNameIsShared(): void
     {
         $profile = $this->guard->profile(3, [1 => 'Klinikum Beispiel', 2 => 'Klinikum Beispiel', 3 => 'Gewähltes Haus'], ['Gewähltes Haus', 'Klinikum Beispiel']);
 
-        $this->expectNotToPerformAssertions();
-
         $this->guard->assertRow($profile, 'Klinikum Beispiel');
     }
 
+    #[DoesNotPerformAssertions]
     public function testMultipleNamesKeepRowsWithoutAName(): void
     {
         $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
-
-        $this->expectNotToPerformAssertions();
 
         $this->guard->assertRow($profile, '  ');
         $this->guard->assertRow($profile, null);
@@ -200,6 +197,7 @@ final class ClosureHospitalGuardTest extends TestCase
      * IVENA export of GPR Klinikum Rüsselsheim (#2491): the short names differ from the catalog name, and the file has
      * more than one of them. Rows that name no other catalog hospital stay with the selected hospital.
      */
+    #[DoesNotPerformAssertions]
     public function testMultipleNamesThatMissTheSelectedCatalogNameKeepTheSelectedHospitalsRows(): void
     {
         $names = [
@@ -207,8 +205,6 @@ final class ClosureHospitalGuardTest extends TestCase
             9 => 'Klinikum Weststadt',
         ];
         $profile = $this->guard->profile(7, $names, ['GPR Rüsselsheim', 'GPR Klinikum Rüsselsheim am Main']);
-
-        $this->expectNotToPerformAssertions();
 
         $this->guard->assertRow($profile, 'GPR Rüsselsheim');
         $this->guard->assertRow($profile, 'GPR Klinikum Rüsselsheim am Main');
@@ -223,7 +219,7 @@ final class ClosureHospitalGuardTest extends TestCase
         $profile = $this->guard->profile(7, $names, ['GPR Rüsselsheim', 'Klinikum Weststadt']);
 
         $this->expectException(ImportException::class);
-        $this->expectExceptionMessage('Split the file');
+        $this->expectExceptionMessageIsOrContains('Split the file');
         try {
             $this->guard->assertRow($profile, 'Klinikum Weststadt');
         } catch (ImportException $e) {

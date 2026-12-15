@@ -39,7 +39,7 @@ final class NewDemoHospitalTest extends TestCase
     public function testInvalidMasterDataIsRefused(\Closure $create, string $message): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
         $create();
     }
 
@@ -58,7 +58,7 @@ final class NewDemoHospitalTest extends TestCase
     public function testInvalidSimulationsAreRefused(\Closure $create, string $message): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
         $create();
     }
 

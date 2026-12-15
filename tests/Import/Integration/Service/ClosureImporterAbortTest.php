@@ -109,7 +109,7 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
         );
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('reader failed');
+        $this->expectExceptionMessageIsOrContains('reader failed');
 
         $importer->import(new Import(), $this->profile());
     }

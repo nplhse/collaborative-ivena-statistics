@@ -84,7 +84,7 @@ final class PagePathResolverTest extends TestCase
         $page->addTranslation($translation);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Cyclic parent reference detected.');
+        $this->expectExceptionMessageIsOrContains('Cyclic parent reference detected.');
         $this->resolver->buildPath($translation);
     }
 

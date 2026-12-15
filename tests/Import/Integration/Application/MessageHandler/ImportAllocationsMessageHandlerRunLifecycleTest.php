@@ -378,7 +378,7 @@ final class ImportAllocationsMessageHandlerRunLifecycleTest extends ImportAlloca
         \file_put_contents($csvPath, '');
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('File is empty');
+        $this->expectExceptionMessageIsOrContains('File is empty');
 
         $this->handler()->__invoke(new ImportAllocationsMessage($id));
     }
