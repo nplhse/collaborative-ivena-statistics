@@ -33,6 +33,6 @@ final class FreeTextFactExtractorTest extends TestCase
         self::assertNotNull($facts);
         self::assertCount(2, $facts->callSigns);
         self::assertSame('MTK', $facts->callSigns[0]->regionCode);
-        self::assertSame(1, $facts->callSigns[1]->position);
+        self::assertSame('3-82-1', $facts->callSigns[1]->callSign);
     }
 }

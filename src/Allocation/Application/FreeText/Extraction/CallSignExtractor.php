@@ -74,7 +74,7 @@ final class CallSignExtractor
 
         $occurrences = [];
         foreach ($candidates as [$offset, , $groups]) {
-            $occurrence = $this->occurrence(substr($text, 0, $offset), $groups, \count($occurrences));
+            $occurrence = $this->occurrence(substr($text, 0, $offset), $groups);
             if ($occurrence instanceof CallSignOccurrence) {
                 $occurrences[] = $occurrence;
             }
@@ -86,7 +86,7 @@ final class CallSignExtractor
     /**
      * @param non-empty-list<string> $groups the digit groups of the match
      */
-    private function occurrence(string $before, array $groups, int $position): ?CallSignOccurrence
+    private function occurrence(string $before, array $groups): ?CallSignOccurrence
     {
         $form = match (\count($groups)) {
             3 => CallSignForm::FULL,
@@ -140,7 +140,7 @@ final class CallSignExtractor
             ? $groups[0]
             : implode('-', array_map(static fn (string $group): string => (string) (int) $group, $groups));
 
-        return new CallSignOccurrence($code, $callSign, $form, $prefix, $position);
+        return new CallSignOccurrence($code, $callSign, $form, $prefix);
     }
 
     /**

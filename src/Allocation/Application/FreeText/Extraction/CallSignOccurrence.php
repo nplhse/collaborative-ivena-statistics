@@ -8,7 +8,7 @@ use App\Allocation\Domain\Enum\VehiclePrefix;
 
 /**
  * One call sign found in a free text (ADR 054). It holds only the facts of the positive list, never the text around
- * the match.
+ * the match. Its order in the text is its index in the extractor's result.
  */
 final readonly class CallSignOccurrence
 {
@@ -16,14 +16,12 @@ final readonly class CallSignOccurrence
      * @param string|null $regionCode regional code in upper case, such as `MTK`, or null
      * @param string      $callSign   number groups joined by `-` without leading zeros (`3-83-1`, `3-83`),
      *                                or the digits of the compact form (`382`)
-     * @param int         $position   0-based order of the call sign in the text
      */
     public function __construct(
         public ?string $regionCode,
         public string $callSign,
         public CallSignForm $form,
         public ?VehiclePrefix $writtenPrefix,
-        public int $position,
     ) {
     }
 

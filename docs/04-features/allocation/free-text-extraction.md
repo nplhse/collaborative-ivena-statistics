@@ -4,8 +4,8 @@
 
 [ADR 054](../../02-architecture/decisions/054-free-text-extraction.md) decides which facts are read from the IVENA free
 text (`allocation.notes`, CSV column `freitext`) before the raw text is no longer stored. This page describes the rules.
-Only call signs are implemented so far; storage, import, backfill, review and pathogens follow in later steps of
-#2557.
+Only call signs and a dry run are implemented so far; storage, import, backfill, review and pathogens follow in later
+steps of #2557.
 
 `FreeTextFactExtractor` (`src/Allocation/Application/FreeText/Extraction/`) is the single entry point. It returns
 nothing for a missing or blank text, and otherwise the facts of the positive list, never any other part of the text.
@@ -55,17 +55,36 @@ The scheme is derived from the data (#1571, #2557): the middle group follows the
 prefixes. Other groups (81, 87, 89) stay unknown until the call sign scheme is checked; changing the table needs a new
 extractor version.
 
+## Dry run on the stored free texts
+
+```bash
+php bin/console app:allocation:extract-free-text
+```
+
+The command runs the extractor over every filled `allocation.notes` (in batches of 5,000 by id,
+`FreeTextNotesQuery`) and prints counts only: allocations with a filled free text, with one or more call signs,
+occurrences with a regional code, distinct regional codes and those with at least 10 occurrences, occurrences per form
+and per proposed type. It never prints text, call signs or regional codes, and it writes nothing. Storing the facts
+(`--apply`) follows with their storage. On the production mirror it takes about 20 seconds.
+
+First run on the mirror (2026-12-15, extractor version 1): 61 % of the 654,000 filled free texts hold at least one call
+sign; of 430,000 occurrences 395,000 are full, 34,000 short and 900 compact; 57 % carry a regional code; the proposed
+types are RTW 359,000, NEF 40,000, KTW 27,000 and unknown 4,000.
+
 ## Change a rule
 
 1. Change the extractor and the tables above, and raise `FreeTextFactExtractor::VERSION`.
 2. Add an invented text with its expected result to `CallSignExtractorTest` or `VehicleTypeRuleTest`. Never use real
    free texts, not even shortened ones.
-3. Count the effect on the mirror with aggregates only before the change is merged, and note it in the pull request.
+3. Run `app:allocation:extract-free-text` on the mirror before and after the change and note both counts in the pull
+   request.
 
 ## Code locations
 
 | Area | Path |
 |---|---|
-| Extractor, occurrence, form, type rule | `src/Allocation/Application/FreeText/Extraction/` |
+| Extractor, occurrence, form, type rule, dry run | `src/Allocation/Application/FreeText/Extraction/` |
+| Notes reader (ADR 009) | `src/Allocation/Infrastructure/Query/FreeText/FreeTextNotesQuery.php` |
+| Command | `src/Allocation/UI/Console/Command/ExtractFreeTextCommand.php` |
 | `VehicleType`, `VehiclePrefix` | `src/Allocation/Domain/Enum/` |
-| Tests | `tests/Allocation/Unit/Application/FreeText/Extraction/` |
+| Tests | `tests/Allocation/Unit/Application/FreeText/Extraction/`, `tests/Allocation/Integration/Query/FreeText/FreeTextNotesQueryTest.php` |

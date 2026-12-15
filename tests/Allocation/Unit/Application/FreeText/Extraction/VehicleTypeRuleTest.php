@@ -17,7 +17,7 @@ final class VehicleTypeRuleTest extends TestCase
     #[DataProvider('occurrences')]
     public function testProposesType(string $callSign, CallSignForm $form, ?VehiclePrefix $prefix, VehicleType $expected): void
     {
-        $occurrence = new CallSignOccurrence(null, $callSign, $form, $prefix, 0);
+        $occurrence = new CallSignOccurrence(null, $callSign, $form, $prefix);
 
         self::assertSame($expected, VehicleTypeRule::propose($occurrence));
     }
