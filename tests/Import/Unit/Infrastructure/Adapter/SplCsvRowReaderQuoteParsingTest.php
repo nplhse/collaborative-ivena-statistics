@@ -200,7 +200,7 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
         $path = $this->writeRaw('');
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('CSV appears to be empty or header row could not be read.');
+        $this->expectExceptionMessageIsOrContains('CSV appears to be empty or header row could not be read.');
 
         $this->createReader($path);
     }

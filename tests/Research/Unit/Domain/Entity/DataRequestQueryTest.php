@@ -148,7 +148,7 @@ final class DataRequestQueryTest extends TestCase
         $request->addQuery('taken', 'Description', QueryKind::Aggregated, 'SELECT 1', null, new \DateTimeImmutable('2026-12-01'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         $request->addQuery($name, $description, QueryKind::Aggregated, $sql, null, new \DateTimeImmutable('2026-12-01'));
     }

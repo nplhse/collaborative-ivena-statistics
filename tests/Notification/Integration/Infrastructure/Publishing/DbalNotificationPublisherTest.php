@@ -383,7 +383,7 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
     public function testRejectsEmptyDeduplicationKey(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('needs a deduplication key');
+        $this->expectExceptionMessageIsOrContains('needs a deduplication key');
 
         $this->publisher->publish(new NotificationRequest('test.in_app', [1], ' '));
     }
@@ -391,7 +391,7 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
     public function testRejectsHospitalScopedTypeWithoutReference(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('needs a scope reference');
+        $this->expectExceptionMessageIsOrContains('needs a scope reference');
 
         $this->publisher->publish(new NotificationRequest('test.hospital_scoped', [1], 'key'));
     }
@@ -399,7 +399,7 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
     public function testRejectsInvalidRecipientId(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('invalid recipient id 0');
+        $this->expectExceptionMessageIsOrContains('invalid recipient id 0');
 
         $this->publisher->publish(new NotificationRequest('test.in_app', [0], 'key'));
     }

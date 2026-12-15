@@ -8,7 +8,7 @@ use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Entity\DataRequestVersion;
 use App\User\Domain\Entity\User;
 use SebastianBergmann\Diff\Differ;
-use SebastianBergmann\Diff\Output\UnifiedDiffOutputBuilder;
+use SebastianBergmann\Diff\Output\DiffOnlyOutputBuilder;
 
 /**
  * Compares two versions of a data extract request field by field (ADR 045). Readers without access to the internal
@@ -75,7 +75,7 @@ final class VersionComparison
     {
         $before = get_object_vars($from->toContent());
         $after = get_object_vars($to->toContent());
-        $differ = new Differ(new UnifiedDiffOutputBuilder());
+        $differ = new Differ(new DiffOnlyOutputBuilder());
 
         $changes = [];
         foreach (self::FIELDS as $field => [$key, $kind, $internal]) {

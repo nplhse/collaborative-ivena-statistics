@@ -163,7 +163,7 @@ final class BackupCreatorTest extends TestCase
         $plan = $creator->plan($this->target);
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('already exists');
+        $this->expectExceptionMessageIsOrContains('already exists');
 
         $creator->create($plan, $this->quiet());
     }
@@ -207,7 +207,7 @@ final class BackupCreatorTest extends TestCase
         $plan = $creator->plan($this->target);
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('Another backup or restore is running.');
+        $this->expectExceptionMessageIsOrContains('Another backup or restore is running.');
 
         $creator->create($plan, $this->quiet());
     }
@@ -217,7 +217,7 @@ final class BackupCreatorTest extends TestCase
         $creator = $this->creator($this->dumper(), $this->archiver());
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('lies below public/');
+        $this->expectExceptionMessageIsOrContains('lies below public/');
 
         $creator->plan('public/backups');
     }

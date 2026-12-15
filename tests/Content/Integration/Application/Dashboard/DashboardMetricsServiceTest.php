@@ -293,7 +293,7 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
         });
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('unexpected type');
+        $this->expectExceptionMessageIsOrContains('unexpected type');
 
         self::getContainer()->get(DashboardMetricsService::class)->get();
     }

@@ -34,7 +34,7 @@ final class DataCatalogRegistryTest extends TestCase
         ]);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Duplicate data catalog object key "allocation".');
+        $this->expectExceptionMessageIsOrContains('Duplicate data catalog object key "allocation".');
 
         $registry->definitions();
     }
@@ -47,7 +47,7 @@ final class DataCatalogRegistryTest extends TestCase
         ]);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Duplicate data catalog variable key "shared.age".');
+        $this->expectExceptionMessageIsOrContains('Duplicate data catalog variable key "shared.age".');
 
         $registry->definitions();
     }

@@ -15,7 +15,7 @@ final class ImportRequeueBatchOptionsTest extends TestCase
     public function testMaxRetriesPerImportBelowOneIsRejected(int $maxRetriesPerImport): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage(sprintf('maxRetriesPerImport must be at least 1, %d given.', $maxRetriesPerImport));
+        $this->expectExceptionMessageIsOrContains(sprintf('maxRetriesPerImport must be at least 1, %d given.', $maxRetriesPerImport));
 
         new ImportRequeueBatchOptions(maxRetriesPerImport: $maxRetriesPerImport);
     }

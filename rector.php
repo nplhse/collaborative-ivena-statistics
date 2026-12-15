@@ -25,6 +25,7 @@ $config = RectorConfig::configure()
     )
     ->withComposerBased(
         symfony: true,
+        phpunit: true,
     )
     ->withSets([
         SymfonySetList::CONFIGS,

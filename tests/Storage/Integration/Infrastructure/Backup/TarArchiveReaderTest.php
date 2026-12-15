@@ -73,7 +73,7 @@ final class TarArchiveReaderTest extends TestCase
         new Process(['tar', '-czf', $this->fixture->path.'/x.tar.gz', '-C', $this->fixture->path.'/src', '.'])->mustRun();
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('The archive contains link.csv, which is not a regular file.');
+        $this->expectExceptionMessageIsOrContains('The archive contains link.csv, which is not a regular file.');
 
         new TarArchiveReader()->entries($this->fixture->path.'/x.tar.gz');
     }
@@ -95,7 +95,7 @@ final class TarArchiveReaderTest extends TestCase
     public function testRejectsEntriesARestoreMustNotExtract(string $tar, string $message): void
     {
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         $this->read($tar.$this->end());
     }
@@ -123,7 +123,7 @@ final class TarArchiveReaderTest extends TestCase
         $tar = self::entry('./a.csv', '0', str_repeat('x', 2000)).$this->end();
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('The archive ends unexpectedly.');
+        $this->expectExceptionMessageIsOrContains('The archive ends unexpectedly.');
 
         $this->read(substr($tar, 0, 1000));
     }
@@ -134,7 +134,7 @@ final class TarArchiveReaderTest extends TestCase
         $tar[3] = 'X';
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('The archive has a damaged header.');
+        $this->expectExceptionMessageIsOrContains('The archive has a damaged header.');
 
         $this->read($tar);
     }
@@ -142,7 +142,7 @@ final class TarArchiveReaderTest extends TestCase
     public function testRejectsAMissingFile(): void
     {
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('missing.tar.gz cannot be opened.');
+        $this->expectExceptionMessageIsOrContains('missing.tar.gz cannot be opened.');
 
         new TarArchiveReader()->entries($this->fixture->path.'/missing.tar.gz');
     }

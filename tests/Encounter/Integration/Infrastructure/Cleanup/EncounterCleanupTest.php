@@ -126,7 +126,7 @@ final class EncounterCleanupTest extends KernelTestCase
         $cleanup = new EncounterCleanup($this->connection(), $this->failingLock());
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('lock failed');
+        $this->expectExceptionMessageIsOrContains('lock failed');
 
         $cleanup->run((int) $this->hospital->getId());
     }

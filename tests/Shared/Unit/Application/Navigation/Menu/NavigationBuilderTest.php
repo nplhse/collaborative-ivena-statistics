@@ -406,7 +406,7 @@ final class NavigationBuilderTest extends TestCase
         ]);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Navigation id "overview" is registered more than once in menu "statistics".');
+        $this->expectExceptionMessageIsOrContains('Navigation id "overview" is registered more than once in menu "statistics".');
 
         $builder->build(Menu::Statistics);
     }
@@ -421,7 +421,7 @@ final class NavigationBuilderTest extends TestCase
         ]);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Navigation item "benchmarking" in menu "statistics" names the unknown parent "comparisons".');
+        $this->expectExceptionMessageIsOrContains('Navigation item "benchmarking" in menu "statistics" names the unknown parent "comparisons".');
 
         $builder->build(Menu::Statistics);
     }
@@ -439,7 +439,7 @@ final class NavigationBuilderTest extends TestCase
         ]);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('is part of a parent cycle');
+        $this->expectExceptionMessageIsOrContains('is part of a parent cycle');
 
         $builder->build(Menu::Statistics);
     }

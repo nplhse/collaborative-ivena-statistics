@@ -3409,6 +3409,22 @@
         <source>hospital_data_removal.item.encounter_grants</source>
         <target>Encounter permissions</target>
       </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval75" resname="hospital_data_removal.item.ed_visit_validation_samples">
+        <source>hospital_data_removal.item.ed_visit_validation_samples</source>
+        <target>Match check samples</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval76" resname="hospital_data_removal.item.ed_visit_matches">
+        <source>hospital_data_removal.item.ed_visit_matches</source>
+        <target>ED visit matches</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval77" resname="hospital_data_removal.item.ed_visit_carry_overs">
+        <source>hospital_data_removal.item.ed_visit_carry_overs</source>
+        <target>Match decisions after reprocessing</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval78" resname="hospital_data_removal.item.ed_visit_visits">
+        <source>hospital_data_removal.item.ed_visit_visits</source>
+        <target>ED visits</target>
+      </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval58" resname="hospital_data_removal.item.reminder_dispatches">
         <source>hospital_data_removal.item.reminder_dispatches</source>
         <target>Reminders sent</target>

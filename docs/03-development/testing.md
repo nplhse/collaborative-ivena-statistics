@@ -50,6 +50,7 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 - **Arrange, Act, Assert**: three blocks separated by blank lines, one act per test. Comments only where the blocks are not obvious.
 - **Expected values can be followed by hand**: small fixtures with explicit numbers, not snapshots of the current output (see [AGENTS.md](../../AGENTS.md#changes-to-statistics) for statistics).
 - **Standards first**: PHPUnit and Symfony test tooling as documented (`TestCase`, `KernelTestCase`, `WebTestCase`, PHPUnit attributes), `zenstruck/foundry` factories for entities and `zenstruck/browser` for HTTP flows where it makes the test clearer. No project-specific test frameworks beyond thin base classes such as `DatabaseKernelTestCase`.
+- **Current PHPUnit API.** Rector's PHPUnit set for the installed version (`withComposerBased(phpunit: true)` in `rector.php`) replaces deprecated calls, so `make rector-check` flags them in new tests too. Examples on PHPUnit 13: `expectExceptionMessageIsOrContains()` instead of `expectExceptionMessage()`, and a test that only proves that nothing is thrown carries `#[DoesNotPerformAssertions]` instead of calling `expectNotToPerformAssertions()` or `addToAssertionCount()` (#2465).
 - **The regular test kernel.** A test that needs another kernel (another environment, bundles left out) makes CI compile an extra container. Avoid it; where it is needed, register the kernel in `bin/warmup-test-kernels` (see [CI reference](#ci-reference)).
 - **No dependence on the debug kernel.** The database job runs with `APP_DEBUG=0`, so a test must pass without debug: `debug:config` and other container debug commands compile the container again, and the profiler's `db` collector works only because `when@test` enables Doctrine profiling.
 
@@ -159,7 +160,7 @@ Prefer the lightest double that matches what the test asserts. PHPUnit’s `crea
 |------|--------|---------|
 | Unused constructor dependency | Dummy | `createStub()` (no method setup) or a null object |
 | Control collaborator **input**; assert SUT output | Stub | `createStub()` + `method()->willReturn(…)` |
-| Verify a **side effect** after the act | Spy | `createStub()` + `willReturnCallback` recording into an array, then `assert*` (on PHPUnit 12 a `createMock()` without `expects()` raises a "No expectations were configured" notice) |
+| Verify a **side effect** after the act | Spy | `createStub()` + `willReturnCallback` recording into an array, then `assert*` (since PHPUnit 12 a `createMock()` without `expects()` raises a "No expectations were configured" notice) |
 | Exact call count / `never()` is the spec | Mock | `createMock()` + `expects(…)` |
 | Stateful collaborator across several calls | Fake | Hand-written class under `tests/*/Doubles/` (see Import) |
 

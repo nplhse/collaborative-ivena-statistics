@@ -28,7 +28,7 @@ final class ClosureRowProcessorTest extends KernelTestCase
 
         // RowRejectException uses its first message as the exception message.
         $this->expectException(RowRejectException::class);
-        $this->expectExceptionMessage('hospitalShortName');
+        $this->expectExceptionMessageIsOrContains('hospitalShortName');
 
         $processor->process([], new Import(), $profile);
     }

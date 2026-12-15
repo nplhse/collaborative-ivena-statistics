@@ -91,7 +91,7 @@ final class ImportDetailViewFactoryTest extends TestCase
         $import = new Import()->setType(ImportType::ALLOCATION);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Import must be persisted.');
+        $this->expectExceptionMessageIsOrContains('Import must be persisted.');
 
         $this->factory()->create($import);
     }
@@ -102,7 +102,7 @@ final class ImportDetailViewFactoryTest extends TestCase
         new \ReflectionProperty(Import::class, 'id')->setValue($import, 3);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Import type must be set.');
+        $this->expectExceptionMessageIsOrContains('Import type must be set.');
 
         $this->factory()->create($import);
     }

@@ -20,16 +20,16 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 
 final class AnalysisViewConfigValidatorTest extends TestCase
 {
     use AnalysisExplorerTestSupport;
 
+    #[DoesNotPerformAssertions]
     public function testValidAllocationsConfigPasses(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $validator = new AnalysisViewConfigValidator(
             $this->createDataSourceCapabilitiesRegistry(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -52,10 +52,9 @@ final class AnalysisViewConfigValidatorTest extends TestCase
         ));
     }
 
+    #[DoesNotPerformAssertions]
     public function testTimeRowsWithGenderColumnsAndGroupedBarPasses(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $validator = new AnalysisViewConfigValidator(
             $this->createDataSourceCapabilitiesRegistry(),
             $this->createExplorerMetricCapabilityPolicy(),

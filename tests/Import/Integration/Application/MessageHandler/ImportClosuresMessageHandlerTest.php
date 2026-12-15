@@ -38,6 +38,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Driver\AbstractException;
 use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -80,10 +81,9 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
 
     // Messages without a run id (legacy path)
 
+    #[DoesNotPerformAssertions]
     public function testLegacyMessageForAnUnknownImportDoesNothing(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $this->handler->__invoke(new ImportClosuresMessage(2_147_483_647));
     }
 
@@ -433,10 +433,9 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame(ImportRunStatus::Running, $this->storedRun($run)->getStatus());
     }
 
+    #[DoesNotPerformAssertions]
     public function testRunOfAMissingImportIsIgnored(): void
     {
-        $this->expectNotToPerformAssertions();
-
         new \ReflectionMethod(ImportClosuresMessageHandler::class, 'processRun')
             ->invoke($this->handler, new ImportRunContext(2_147_483_647, Uuid::v7()));
     }

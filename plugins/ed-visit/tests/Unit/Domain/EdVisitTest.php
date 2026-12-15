@@ -65,7 +65,7 @@ final class EdVisitTest extends TestCase
     public function testVisitWithoutTimeAnchorIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('time anchor');
+        $this->expectExceptionMessageIsOrContains('time anchor');
 
         $this->encounter(times: new EncounterTimes(treatmentEndAt: new \DateTimeImmutable('2026-10-12 12:00')));
     }
@@ -83,7 +83,7 @@ final class EdVisitTest extends TestCase
     public function testAgeOutsideZeroTo130IsRejected(int $age): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Age must be 0–130');
+        $this->expectExceptionMessageIsOrContains('Age must be 0–130');
 
         $this->encounter(age: $age);
     }

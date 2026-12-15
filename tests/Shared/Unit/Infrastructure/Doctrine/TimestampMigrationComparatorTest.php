@@ -64,7 +64,7 @@ final class TimestampMigrationComparatorTest extends TestCase
     public function testANameWithoutTimestampIsRefused(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Migration "DoctrineMigrations\AddUsers" must be named');
+        $this->expectExceptionMessageIsOrContains('Migration "DoctrineMigrations\AddUsers" must be named');
 
         new TimestampMigrationComparator()->compare(new Version('DoctrineMigrations\AddUsers'), new Version('DoctrineMigrations\Version20261115200000'));
     }

@@ -149,7 +149,7 @@ final class PostgresDatabaseRestorerTest extends KernelTestCase
         self::$scratch->executeStatement("INSERT INTO messenger_messages (queue_name) VALUES ('failed'), ('async'), ('async'), ('import')");
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('The message queues still hold work: async (2), import (1).');
+        $this->expectExceptionMessageIsOrContains('The message queues still hold work: async (2), import (1).');
 
         $this->restorer()->preflight();
     }
@@ -169,7 +169,7 @@ final class PostgresDatabaseRestorerTest extends KernelTestCase
         self::$scratch->beginTransaction();
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('A database transaction is already open.');
+        $this->expectExceptionMessageIsOrContains('A database transaction is already open.');
 
         $this->restorer()->preflight();
     }

@@ -136,7 +136,7 @@ final class SyntheticEncounterImportTest extends KernelTestCase
         );
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('another key');
+        $this->expectExceptionMessageIsOrContains('another key');
         $this->write($this->generate());
     }
 

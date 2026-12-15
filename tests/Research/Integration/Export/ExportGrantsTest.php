@@ -50,7 +50,7 @@ final class ExportGrantsTest extends KernelTestCase
         $role = $this->limitedRole();
 
         $this->expectException(DriverException::class);
-        $this->expectExceptionMessage('SQLSTATE[42501]');
+        $this->expectExceptionMessageIsOrContains('SQLSTATE[42501]');
 
         $this->asRole($role, static fn (Connection $connection): array => $connection->fetchAllAssociative($sql));
     }

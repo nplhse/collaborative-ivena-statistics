@@ -78,7 +78,7 @@ final class BackupLocatorTest extends TestCase
     public function testExplainsThatThereIsNoBackupToResolve(): void
     {
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage(sprintf('There is no complete backup in %s/backups.', $this->fixture->path));
+        $this->expectExceptionMessageIsOrContains(sprintf('There is no complete backup in %s/backups.', $this->fixture->path));
 
         $this->locator()->resolve(null);
     }
@@ -86,7 +86,7 @@ final class BackupLocatorTest extends TestCase
     public function testExplainsThatTheNamedBackupDoesNotExist(): void
     {
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('The backup ivena-stats-full-x does not exist.');
+        $this->expectExceptionMessageIsOrContains('The backup ivena-stats-full-x does not exist.');
 
         $this->locator()->resolve('ivena-stats-full-x');
     }
