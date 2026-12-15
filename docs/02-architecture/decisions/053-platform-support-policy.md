@@ -65,8 +65,8 @@ kept in step.
      follow their own releases.
 4. **PostgreSQL: the production major version everywhere.**
    - Production stays on its major version while it is supported and while the hosting does not offer another one.
-     A move to a new major version comes at the earliest with its x.2 release and is planned in its own issue,
-     together with the upgrade procedure.
+     A move to a new major version comes at the earliest with its x.2 release and is planned in its own issue. The
+     procedure: [backup-restore.md](../../05-operations/backup-restore.md#upgrading-the-postgresql-major-version).
    - The local Docker setup (`compose.yaml`) and the required CI jobs use the production major version. The newest
      major version runs in the weekly workflow (rule 2).
 5. **Node, frontend packages and Docker images: detected automatically, applied by pull request.**
