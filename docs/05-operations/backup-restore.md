@@ -370,6 +370,37 @@ time, `launchd` runs the job when it wakes. The repository does not install this
 The SSH key for the server must work without a prompt (an agent or a key without a passphrase that is limited to
 this host). Check `pull.log` from time to time, or after a failed run, which `launchd` does not report.
 
+## Upgrading the PostgreSQL major version
+
+Which major version production runs, and when it changes, is decided in
+[ADR 053](../02-architecture/decisions/053-platform-support-policy.md); a move is planned in its own issue. A new major
+version cannot open the data directory of the old one, so the data has to move. This project moves it with its own
+backup and restore commands, which are tested (also on the next major version, in the weekly `next-versions.yml`
+workflow). [`pg_upgrade`](https://www.postgresql.org/docs/current/pgupgrade.html) is the alternative where both
+versions are installed side by side; it is not described here.
+
+**Production on Uberspace.** The hosting offers no choice of the major version and moves the data itself. Before the
+announced date, create a backup and copy it off the server ([pull-backups.sh](#production-uberspace)). Afterwards:
+
+1. `php bin/console app:check:environment --check-profile=prod` and `/health` report no problem.
+2. The client tools match the server: `pg_dump --version` shows the new major version or a newer one, otherwise the
+   next backup fails ([Tools](#backup-command)).
+3. Create a backup and verify it (`app:backup:create`, then `app:backup:verify`).
+4. Log in and open the statistics dashboard.
+
+**Own server or Docker.** The same steps as the [restore runbook](#restore-runbook), with the new version in between:
+
+1. Stop the worker, then create and verify a backup with the old version.
+2. Start the new major version with an empty data directory and an empty database of the same name and owner. With
+   Docker: `POSTGRES_VERSION=<new major>` and a new volume; keep the old volume until the new version runs.
+3. Restore the backup, then follow steps 4 to 6 of the [restore runbook](#restore-runbook) (migrations if needed,
+   cache, grants of the export role, worker, smoke test).
+
+**Local development.** An existing Docker volume does not start with a newer major version. To try one without
+touching the development database, start a second Compose project with its own volume and port, for example
+`COMPOSE_PROJECT_NAME=<name> POSTGRES_VERSION=<new major>` and a Compose file that publishes another port, and point
+`DATABASE_URL` at it. `docker compose down -v` with the same project name removes it again.
+
 ## Restore runbook
 
 ### Backups with a manifest (app:backup:create)
