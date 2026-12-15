@@ -928,6 +928,12 @@ Rules for the frame action:
   URL changed by hand gets no data the page would not show.
 - **Links lead to the page.** With `target="_top"` links leave the frame; build them for the page route, not for the
   current (frame) route: `DataTable` takes `paginationRoute`, a return URL is the page URL.
+- **No session lock while it calculates.** The frames of a page run in parallel for the same user, and the file
+  session handler locks the session for the whole request. `LazyFrameSessionReleaseListener` (`Shared`) therefore
+  saves the session of every GET request with the `Turbo-Frame` header before the controller runs (#2589, #2593).
+  The action may still read and write the session (a CSRF token of a form in the frame, a flash message): a write
+  opens the session again for a moment and is saved with the response. Do not hold the session open on purpose in a
+  frame action.
 - **Tests:** request the frame URL as a functional test (permissions, empty state), and the page without its blocks.
   `App\Tests\Statistics\Support\LoadsLazyFrames` loads the frames of a page like a browser, so page tests can keep
   asserting on the whole page.
