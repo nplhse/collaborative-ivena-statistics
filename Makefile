@@ -281,8 +281,11 @@ check-conflicts: ## Fail on leftover git merge conflict markers
 	@$(SWISS_KNIFE) check-conflicts . --exclude vendor --exclude var --exclude node_modules
 
 # 2. Symfony config
-lint-yaml: ## Lint YAML config files
-	@$(CONSOLE) lint:yaml config --parse-tags
+lint-yaml: ## Lint YAML config files, bundle configuration against the generated config/schema.json
+	@$(CONSOLE) lint:yaml config --parse-tags --check-schema --exclude=config/packages/app.yaml
+	@# config/schema.json has no node for AppExtension (registered in the kernel, not by a bundle), so the when@ blocks
+	@# of app.yaml would fail; AppConfiguration validates it when the container is built (#653, #2630).
+	@$(CONSOLE) lint:yaml config/packages/app.yaml --parse-tags --no-check-schema
 
 lint-container: ## Compile the prod and test containers without deprecations, lint the container
 	@./bin/check-deprecations
