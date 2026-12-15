@@ -69,13 +69,22 @@ final class ReviewVehicleController extends AbstractController
         ], ['has_region_code' => null !== $regionCode]);
         $form->handleRequest($request);
 
+        $isOpen = VehicleStatus::PROPOSED === $vehicle->getStatus();
+        $editAttribute = $isOpen ? VehicleReviewAttribute::DECIDE : VehicleReviewAttribute::CORRECT;
+        $isAlias = $vehicle->getAliasOf() instanceof Vehicle;
+
         if ($form->isSubmitted()) {
-            $this->denyAccessUnlessGranted(VehicleReviewAttribute::DECIDE, $vehicle);
+            if ($isAlias) {
+                throw $this->createAccessDeniedException();
+            }
+            $this->denyAccessUnlessGranted($editAttribute, $vehicle);
 
             if ($form->isValid()) {
-                return $this->decide($form, $vehicle, $hospitalIds, $search);
+                return $isOpen ? $this->decide($form, $vehicle, $hospitalIds, $search) : $this->correct($form, $vehicle, $search);
             }
         }
+
+        $canCorrect = $this->isGranted(VehicleReviewAttribute::CORRECT, $vehicle);
 
         return $this->render('@Allocation/vehicles/review_vehicle.html.twig', [
             'vehicle' => $vehicle,
@@ -87,9 +96,12 @@ final class ReviewVehicleController extends AbstractController
             'allocation_areas' => $allocationAreas,
             'candidates' => $candidates,
             'code_conflict' => \count($codeAreas) > 1 ? $codeAreas : [],
-            'open_without_area_of_code' => \count($this->bulkIds($vehicle, $hospitalIds)),
+            'open_without_area_of_code' => $isOpen ? \count($this->bulkIds($vehicle, $hospitalIds)) : 0,
             'sample_allocations' => $this->query->sampleAllocations($vehicleId, $hospitalIds),
-            'can_decide' => $this->isGranted(VehicleReviewAttribute::DECIDE, $vehicle),
+            'can_decide' => !$isAlias && $this->isGranted($editAttribute, $vehicle),
+            'can_correct' => $canCorrect,
+            'aliases' => $canCorrect ? $this->query->aliasesOf($vehicleId) : [],
+            'merge_candidates' => $canCorrect && !$isAlias ? $this->query->mergeCandidates($vehicleId) : [],
         ]);
     }
 
@@ -128,6 +140,31 @@ final class ReviewVehicleController extends AbstractController
         $this->addFlash('success', $this->translator->trans('flash.vehicle.review.confirmed', ['call_sign' => $this->label($vehicle), 'applied' => $applied], 'allocation'));
 
         return $this->redirectToNext($hospitalIds, $search, $vehicle->getId());
+    }
+
+    /**
+     * Change of a decided spelling by an administrator: reopen, reject, or confirm with type and dispatch area. The page
+     * stays on the spelling.
+     *
+     * @param FormInterface<mixed> $form
+     */
+    private function correct(FormInterface $form, Vehicle $vehicle, ?string $search): RedirectResponse
+    {
+        if ($this->isClicked($form, 'reopen')) {
+            $this->reviewService->reopen($vehicle);
+            $this->addFlash('success', $this->translator->trans('flash.vehicle.review.reopened', ['call_sign' => $this->label($vehicle)], 'allocation'));
+        } elseif ($this->isClicked($form, 'reject')) {
+            $this->reviewService->reject($vehicle);
+            $this->addFlash('success', $this->translator->trans('flash.vehicle.review.rejected', ['call_sign' => $this->label($vehicle)], 'allocation'));
+        } else {
+            /** @var VehicleType $type */
+            $type = $form->get('type')->getData();
+            $dispatchArea = $form->get('dispatchArea')->getData();
+            $this->reviewService->confirm($vehicle, $type, $dispatchArea instanceof DispatchArea ? $dispatchArea : null);
+            $this->addFlash('success', $this->translator->trans('flash.vehicle.review.corrected', ['call_sign' => $this->label($vehicle)], 'allocation'));
+        }
+
+        return $this->redirectToRoute('app_tools_vehicle_review_item', ['id' => $vehicle->getId(), 'search' => $search]);
     }
 
     /**

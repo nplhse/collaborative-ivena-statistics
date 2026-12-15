@@ -3577,6 +3577,10 @@
         <source>vehicle.review.status.rejected</source>
         <target>Verworfen</target>
       </trans-unit>
+      <trans-unit id="Veh7a1c3e5d20" resname="vehicle.review.status.alias">
+        <source>vehicle.review.status.alias</source>
+        <target>Alias</target>
+      </trans-unit>
       <trans-unit id="Veh2cc6a132ab" resname="vehicle.review.no_code">
         <source>vehicle.review.no_code</source>
         <target>ohne Code</target>
@@ -3736,6 +3740,66 @@
       <trans-unit id="Veh459753b88a" resname="vehicle.review.dispatch_area_unknown">
         <source>vehicle.review.dispatch_area_unknown</source>
         <target>unbekannt</target>
+      </trans-unit>
+      <trans-unit id="Veh1a20203e71" resname="btn.vehicle.reopen">
+        <source>btn.vehicle.reopen</source>
+        <target>Wieder öffnen</target>
+      </trans-unit>
+      <trans-unit id="Veh35f070e7c6" resname="btn.vehicle.unlink">
+        <source>btn.vehicle.unlink</source>
+        <target>Lösen</target>
+      </trans-unit>
+      <trans-unit id="Veh8f8c8bd0df" resname="btn.vehicle.merge">
+        <source>btn.vehicle.merge</source>
+        <target>Zusammenführen</target>
+      </trans-unit>
+      <trans-unit id="Vehf9f4092e15" resname="btn.vehicle.open_canonical">
+        <source>btn.vehicle.open_canonical</source>
+        <target>Hauptschreibweise öffnen</target>
+      </trans-unit>
+      <trans-unit id="Veh9aa48aa46b" resname="title.vehicle.aliases">
+        <source>title.vehicle.aliases</source>
+        <target>Aliase</target>
+      </trans-unit>
+      <trans-unit id="Vehc00fcdd1dd" resname="title.vehicle.merge">
+        <source>title.vehicle.merge</source>
+        <target>Gleiches Fahrzeug wie …</target>
+      </trans-unit>
+      <trans-unit id="Veh542e519562" resname="label.vehicle.merge_spelling">
+        <source>label.vehicle.merge_spelling</source>
+        <target>Oder Schreibweise eingeben</target>
+      </trans-unit>
+      <trans-unit id="Veh02368c5822" resname="vehicle.review.alias_of">
+        <source>vehicle.review.alias_of</source>
+        <target>Alias von {canonical}. Typ, Leitstelle und Status kommen von der Hauptschreibweise.</target>
+      </trans-unit>
+      <trans-unit id="Veh6910de57f4" resname="vehicle.review.no_aliases">
+        <source>vehicle.review.no_aliases</source>
+        <target>Keine Aliase.</target>
+      </trans-unit>
+      <trans-unit id="Vehedf72da8a3" resname="flash.vehicle.review.reopened">
+        <source>flash.vehicle.review.reopened</source>
+        <target>{call_sign} ist wieder offen.</target>
+      </trans-unit>
+      <trans-unit id="Veh5c451345ff" resname="flash.vehicle.review.corrected">
+        <source>flash.vehicle.review.corrected</source>
+        <target>{call_sign} wurde gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="Veh719af9fd13" resname="flash.vehicle.review.merged">
+        <source>flash.vehicle.review.merged</source>
+        <target>{call_sign} ist jetzt ein Alias von {target}.</target>
+      </trans-unit>
+      <trans-unit id="Veh9779fc9875" resname="flash.vehicle.review.unlinked">
+        <source>flash.vehicle.review.unlinked</source>
+        <target>{call_sign} ist kein Alias mehr und wieder offen.</target>
+      </trans-unit>
+      <trans-unit id="Veh5045997073" resname="flash.vehicle.review.merge_target_not_found">
+        <source>flash.vehicle.review.merge_target_not_found</source>
+        <target>Keine eindeutige Schreibweise gefunden. Wählen Sie einen Vorschlag oder geben Sie die Schreibweise mit Regionalcode ein.</target>
+      </trans-unit>
+      <trans-unit id="Veha95a72cbe8" resname="flash.vehicle.review.merge_refused">
+        <source>flash.vehicle.review.merge_refused</source>
+        <target>Eine Schreibweise kann nicht mit sich selbst oder einem ihrer Aliase zusammengeführt werden.</target>
       </trans-unit>
     </body>
   </file>

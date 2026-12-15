@@ -14,4 +14,7 @@ final class VehicleReviewAttribute
 
     /** Confirming or rejecting an open spelling; subject the Vehicle. Administrators, or an owner of a hospital it occurs in. */
     public const string DECIDE = 'VEHICLE_REVIEW_DECIDE';
+
+    /** Changing or reopening a decided spelling, merging and unlinking aliases; subject the Vehicle. Administrators only. */
+    public const string CORRECT = 'VEHICLE_REVIEW_CORRECT';
 }

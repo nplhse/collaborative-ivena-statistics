@@ -184,4 +184,45 @@ class Vehicle
         $this->dispatchAreaBasis = VehicleDispatchAreaBasis::ASSIGNED;
         $this->updatedAt = $now;
     }
+
+    /**
+     * Sends a decided spelling back to the open list (administrators, ADR 054). Type and dispatch area stay as they are.
+     */
+    public function reopen(\DateTimeImmutable $now): void
+    {
+        if ($this->aliasOf instanceof self) {
+            throw new \DomainException('An alias is reopened by unlinking it.');
+        }
+
+        $this->status = VehicleStatus::PROPOSED;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * Links the spelling as an alias of a canonical spelling (ADR 054). Aliases are one level deep: the canonical row is
+     * no alias, and the caller re-points the aliases of this row first.
+     */
+    public function linkAsAliasOf(self $canonical, \DateTimeImmutable $now): void
+    {
+        if ($canonical === $this || $canonical->aliasOf instanceof self) {
+            throw new \DomainException('A spelling can only be an alias of another canonical spelling.');
+        }
+
+        $this->aliasOf = $canonical;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * Unlinks an alias; the spelling is open again and appears in the worklist.
+     */
+    public function unlinkAlias(\DateTimeImmutable $now): void
+    {
+        if (!$this->aliasOf instanceof self) {
+            throw new \DomainException('Only an alias can be unlinked.');
+        }
+
+        $this->aliasOf = null;
+        $this->status = VehicleStatus::PROPOSED;
+        $this->updatedAt = $now;
+    }
 }

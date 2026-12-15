@@ -3577,6 +3577,10 @@
         <source>vehicle.review.status.rejected</source>
         <target>Rejected</target>
       </trans-unit>
+      <trans-unit id="Veh0b4d9f2e61" resname="vehicle.review.status.alias">
+        <source>vehicle.review.status.alias</source>
+        <target>Alias</target>
+      </trans-unit>
       <trans-unit id="Veha8d2f238bf" resname="vehicle.review.no_code">
         <source>vehicle.review.no_code</source>
         <target>no code</target>
@@ -3736,6 +3740,66 @@
       <trans-unit id="Veh6928e79e2f" resname="vehicle.review.dispatch_area_unknown">
         <source>vehicle.review.dispatch_area_unknown</source>
         <target>unknown</target>
+      </trans-unit>
+      <trans-unit id="Veh0e17cd550a" resname="btn.vehicle.reopen">
+        <source>btn.vehicle.reopen</source>
+        <target>Reopen</target>
+      </trans-unit>
+      <trans-unit id="Veh784e7a39c7" resname="btn.vehicle.unlink">
+        <source>btn.vehicle.unlink</source>
+        <target>Unlink</target>
+      </trans-unit>
+      <trans-unit id="Veh1a2a18b5a2" resname="btn.vehicle.merge">
+        <source>btn.vehicle.merge</source>
+        <target>Merge</target>
+      </trans-unit>
+      <trans-unit id="Veh74d67dcab5" resname="btn.vehicle.open_canonical">
+        <source>btn.vehicle.open_canonical</source>
+        <target>Open main spelling</target>
+      </trans-unit>
+      <trans-unit id="Veh392f0a7823" resname="title.vehicle.aliases">
+        <source>title.vehicle.aliases</source>
+        <target>Aliases</target>
+      </trans-unit>
+      <trans-unit id="Veh03d0704012" resname="title.vehicle.merge">
+        <source>title.vehicle.merge</source>
+        <target>Same vehicle as …</target>
+      </trans-unit>
+      <trans-unit id="Veh16d2d52539" resname="label.vehicle.merge_spelling">
+        <source>label.vehicle.merge_spelling</source>
+        <target>Or enter a spelling</target>
+      </trans-unit>
+      <trans-unit id="Veh1267bef57d" resname="vehicle.review.alias_of">
+        <source>vehicle.review.alias_of</source>
+        <target>Alias of {canonical}. Type, dispatch centre and status come from the main spelling.</target>
+      </trans-unit>
+      <trans-unit id="Veh40db4e2548" resname="vehicle.review.no_aliases">
+        <source>vehicle.review.no_aliases</source>
+        <target>No aliases.</target>
+      </trans-unit>
+      <trans-unit id="Veh6748a7c796" resname="flash.vehicle.review.reopened">
+        <source>flash.vehicle.review.reopened</source>
+        <target>{call_sign} is open again.</target>
+      </trans-unit>
+      <trans-unit id="Veh407eee4717" resname="flash.vehicle.review.corrected">
+        <source>flash.vehicle.review.corrected</source>
+        <target>{call_sign} was saved.</target>
+      </trans-unit>
+      <trans-unit id="Veh12d55d278c" resname="flash.vehicle.review.merged">
+        <source>flash.vehicle.review.merged</source>
+        <target>{call_sign} is now an alias of {target}.</target>
+      </trans-unit>
+      <trans-unit id="Vehff107a6212" resname="flash.vehicle.review.unlinked">
+        <source>flash.vehicle.review.unlinked</source>
+        <target>{call_sign} is no longer an alias and is open again.</target>
+      </trans-unit>
+      <trans-unit id="Veh9fdf65ebf2" resname="flash.vehicle.review.merge_target_not_found">
+        <source>flash.vehicle.review.merge_target_not_found</source>
+        <target>No single spelling matches. Choose a suggestion or enter the spelling with its regional code.</target>
+      </trans-unit>
+      <trans-unit id="Veha2f3de46e1" resname="flash.vehicle.review.merge_refused">
+        <source>flash.vehicle.review.merge_refused</source>
+        <target>A spelling cannot be merged into itself or one of its aliases.</target>
       </trans-unit>
     </body>
   </file>

@@ -189,6 +189,48 @@ final class VehicleReviewControllerTest extends WebTestCase
         self::assertSame('confirmed', $this->connection()->fetchOne("SELECT status FROM vehicle WHERE call_sign = '4-85-1'"));
     }
 
+    /**
+     * An administrator confirms MTK 3-83-1, changes its type on the same page, reopens it, then merges MTK 3-83-2 into
+     * it by typing the spelling. The page of MTK 3-83-1 then lists the alias.
+     */
+    public function testAdministratorsCorrectAndMergeSpellings(): void
+    {
+        $this->client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
+        $url = '/tools/vehicle-review/'.$this->vehicleId('3-83-1');
+
+        $crawler = $this->client->request(Request::METHOD_GET, $url);
+        $this->client->submit($crawler->selectButton('vehicle_review[confirm]')->form());
+        $crawler = $this->client->request(Request::METHOD_GET, $url);
+        $this->client->submit($crawler->selectButton('vehicle_review[confirm]')->form(['vehicle_review[type]' => 'ktw']));
+        self::assertResponseRedirects($url);
+        self::assertSame(['status' => 'confirmed', 'type' => 'ktw'], $this->connection()->fetchAssociative("SELECT status, type FROM vehicle WHERE call_sign = '3-83-1'"));
+
+        $crawler = $this->client->request(Request::METHOD_GET, $url);
+        $this->client->submit($crawler->selectButton('vehicle_review[reopen]')->form());
+        self::assertSame('proposed', $this->connection()->fetchOne("SELECT status FROM vehicle WHERE call_sign = '3-83-1'"));
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-83-2'));
+        $this->client->submit($crawler->filter('[data-test="vehicle-review-merge"]')->form(['spelling' => 'MTK 3/83/1']));
+        self::assertResponseRedirects($url);
+
+        $crawler = $this->client->followRedirect();
+        self::assertSame(['MTK 3-83-2'], $crawler->filter('[data-test="vehicle-review-alias"] a')->each(static fn ($link): string => trim($link->text())));
+
+        $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-83-2'));
+        self::assertSelectorExists('[data-status="alias"]');
+        self::assertSelectorExists('[data-test="vehicle-review-alias-of"]');
+    }
+
+    public function testOwnersCannotMergeSpellings(): void
+    {
+        $this->client->loginUser($this->owner);
+
+        $this->client->request(Request::METHOD_POST, '/tools/vehicle-review/'.$this->vehicleId('3-83-2').'/merge', ['spelling' => 'MTK 3-83-1']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNull($this->connection()->fetchOne("SELECT alias_of_id FROM vehicle WHERE call_sign = '3-83-2'"));
+    }
+
     private function ownHospital(Hospital $hospital): void
     {
         $hospital->setOwner($this->owner);

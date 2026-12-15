@@ -116,7 +116,7 @@ the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital o
   centre candidates: dispatch centres of confirmed spellings with the same code, then those of the allocations. When
   confirmed spellings of a code lie in two dispatch centres, a warning shows them.
 - **Without regional code** the dispatch centre stays the assumed one of the allocations and cannot be changed in
-  the review, because it is part of the unique key; a wrong one is a case for rejecting (or, later, for an alias).
+  the review, because it is part of the unique key; a wrong one is a case for rejecting or for an alias.
 - **Unknown dispatch centre:** a spelling with a code can be confirmed with "Dispatch centre unknown". It counts as a
   vehicle of its type; its dispatch centre stays empty and shows as "unknown" in the worklist.
 - **Bulk per code:** when a spelling with a code is confirmed with a dispatch centre, a checkbox sets it also on the
@@ -125,8 +125,16 @@ the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital o
   overwritten.
 - **Decisions:** "Confirm" stores type and dispatch centre and sets the status confirmed; "Reject" marks the spelling
   as no vehicle. Both open the next open spelling; "Skip" moves on without a decision. Writes go through Doctrine, so
-  the audit log records person and time. Changing confirmed spellings, aliases and merges are for administrators and
-  follow in a later step.
+  the audit log records person and time.
+- **Corrections (administrators only):** on a confirmed or rejected spelling the form stays active: "Confirm" saves a
+  changed type or dispatch centre (also one for "unknown"), "Reject" rejects it, "Reopen" sends it back to the open
+  list. The page stays on the spelling.
+- **Aliases (administrators only):** "Same vehicle as …" merges a spelling into a main spelling, chosen from
+  suggestions (same call sign with another or no code, same dispatch centre or none) or typed as written, for example
+  `MTK 3-83-1`; the typed spelling must name exactly one spelling. The merged spelling and its own aliases become
+  aliases of the main spelling (one level deep); the main spelling may still be open. Aliases leave the worklist, and
+  their occurrences count for the main spelling, whose status, type and dispatch centre apply to all of them. The page
+  of a main spelling lists its aliases; "Unlink" makes an alias a spelling of its own again, open in the worklist.
 
 ## Change a rule
 
