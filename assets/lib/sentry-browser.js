@@ -102,8 +102,11 @@ export function scrubUrl(value, base) {
     return relative ? path : `${url.origin}${path}`;
 }
 
-/** Keys whose values are URLs in breadcrumbs and span data. */
-const URL_KEYS = ['url', 'from', 'to', 'http.url', 'url.full', 'http.request.url'];
+/** Keys whose values are URLs (or paths) in breadcrumbs, span data and span attributes. */
+const URL_KEYS = ['url', 'from', 'to', 'http.url', 'url.full', 'url.path', 'http.request.url'];
+
+/** Keys that hold only a query string or fragment. */
+const DROPPED_KEYS = ['http.query', 'http.fragment', 'url.query', 'url.fragment'];
 
 /**
  * @param {Record<string, unknown>|undefined} data
@@ -121,8 +124,9 @@ function scrubData(data, base) {
             scrubbed[key] = scrubUrl(scrubbed[key], base);
         }
     }
-    delete scrubbed['http.query'];
-    delete scrubbed['http.fragment'];
+    for (const key of DROPPED_KEYS) {
+        delete scrubbed[key];
+    }
 
     return scrubbed;
 }
@@ -159,23 +163,43 @@ export function scrubEvent(event, base) {
 }
 
 /**
- * @template {{data?: Record<string, unknown>, description?: string}} S
+ * URLs in a span description or name, such as "GET https://..." or a URL alone.
+ *
+ * @param {string} text
+ * @param {string} base
+ * @returns {string}
+ */
+function scrubSpanText(text, base) {
+    return text
+        .split(' ')
+        .map((part) =>
+            /^(https?:\/\/|\/)/.test(part) ? /** @type {string} */ (scrubUrl(part, base)) : part,
+        )
+        .join(' ');
+}
+
+/**
+ * Scrubs a span in both shapes: a span with `data` and `description`, and a streamed span (`traceLifecycle:
+ * 'stream'`, the default of SDK 11) with `attributes` and `name` (#2624).
+ *
+ * @template {{data?: Record<string, unknown>, description?: string, attributes?: Record<string, unknown>, name?: string}} S
  * @param {S} span
  * @param {string} base
  * @returns {S}
  */
 export function scrubSpan(span, base) {
-    const scrubbed = { ...span, data: scrubData(span.data, base) };
+    const scrubbed = { ...span };
+    if ('data' in span) {
+        scrubbed.data = scrubData(span.data, base);
+    }
+    if ('attributes' in span) {
+        scrubbed.attributes = scrubData(span.attributes, base);
+    }
     if (typeof scrubbed.description === 'string') {
-        // Resource and request spans are described as "GET https://..." or by the URL alone.
-        scrubbed.description = scrubbed.description
-            .split(' ')
-            .map((part) =>
-                /^(https?:\/\/|\/)/.test(part)
-                    ? /** @type {string} */ (scrubUrl(part, base))
-                    : part,
-            )
-            .join(' ');
+        scrubbed.description = scrubSpanText(scrubbed.description, base);
+    }
+    if (typeof scrubbed.name === 'string') {
+        scrubbed.name = scrubSpanText(scrubbed.name, base);
     }
 
     return scrubbed;
