@@ -20,7 +20,7 @@ final readonly class CaseFlowBaselineQuery
     /**
      * Cached until the projection changes (#581); the period is keyed by its first and last projection row.
      *
-     * @return array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float}
+     * @return array{meanTransport: ?float, fullTierPercent: ?float}
      */
     public function fetchPublicBaseline(
         ?\DateTimeImmutable $from,
@@ -34,7 +34,7 @@ final readonly class CaseFlowBaselineQuery
     }
 
     /**
-     * @return array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float}
+     * @return array{meanTransport: ?float, fullTierPercent: ?float}
      */
     private function computePublicBaseline(
         ?\DateTimeImmutable $from,
@@ -43,12 +43,10 @@ final readonly class CaseFlowBaselineQuery
         $publicScope = StatisticsScopeCriteria::public();
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere($from, $toExclusive, $publicScope);
         $meanTransport = StatisticsTransportTimeSql::meanPreciseMinutes('asp');
-        $medianTransport = StatisticsTransportTimeSql::medianPreciseMinutes('asp');
 
         $sql = <<<SQL
 SELECT
     {$meanTransport} AS mean_transport_minutes,
-    {$medianTransport} AS median_transport_minutes,
     COUNT(*) FILTER (WHERE asp.hospital_tier_code = 3)::FLOAT / NULLIF(COUNT(*), 0) * 100 AS full_tier_percent
 FROM allocation_stats_projection asp
 WHERE {$where}
@@ -56,12 +54,11 @@ SQL;
 
         $row = $this->connection->fetchAssociative($sql, $params, $types);
         if (false === $row) {
-            return ['meanTransport' => null, 'medianTransport' => null, 'fullTierPercent' => null];
+            return ['meanTransport' => null, 'fullTierPercent' => null];
         }
 
         return [
             'meanTransport' => null !== $row['mean_transport_minutes'] ? (float) $row['mean_transport_minutes'] : null,
-            'medianTransport' => null !== $row['median_transport_minutes'] ? (float) $row['median_transport_minutes'] : null,
             'fullTierPercent' => null !== $row['full_tier_percent'] ? (float) $row['full_tier_percent'] : null,
         ];
     }

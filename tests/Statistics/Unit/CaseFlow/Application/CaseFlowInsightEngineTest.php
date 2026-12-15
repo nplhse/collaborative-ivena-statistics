@@ -27,7 +27,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
         self::assertNotEmpty($insights);
@@ -41,7 +41,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 20.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 20.0],
         );
 
         $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
@@ -55,7 +55,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
         self::assertSame([], $insights);
@@ -73,7 +73,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             $origins,
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 20.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 20.0],
         );
 
         $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
@@ -87,7 +87,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
         $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
@@ -101,7 +101,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 28.0, 'fullTierPercent' => 20.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 20.0],
         );
 
         $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
@@ -115,7 +115,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 10.16, 'medianTransport' => 10.0, 'fullTierPercent' => 20.0],
+            ['meanTransport' => 10.16, 'fullTierPercent' => 20.0],
         );
 
         $transportInsights = array_values(array_filter(
@@ -141,7 +141,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 28.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
         self::assertEqualsCanonicalizing(
             ['predominantly_regional', 'high_centralization', 'elevated_transport_time'],
@@ -162,7 +162,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             $origins,
-            ['meanTransport' => 30.0, 'medianTransport' => 28.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
         self::assertLessThanOrEqual(4, \count($insights));
@@ -175,7 +175,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::HospitalOrigin,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
         self::assertNotEmpty($insights);
