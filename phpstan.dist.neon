@@ -6,6 +6,7 @@ rules:
     - App\Tests\PHPStan\Rules\NoWallClockFunctionCallRule
     - App\Tests\PHPStan\Rules\NoWallClockCreateFromFormatRule
     - App\Tests\PHPStan\Rules\NoTypedConsoleDateInputRule
+    - App\Tests\PHPStan\Rules\SortDirectionOrderByRule
 
 parameters:
     level: 6

@@ -28,7 +28,7 @@ final readonly class LoginFailureOverviewQuery
             ->from(LoginFailureDaily::class, 'd')
             ->where('d.date >= :from')
             ->setParameter('from', $from->format('Y-m-d'))
-            ->orderBy('d.date', 'DESC')
+            ->orderBy('d.date', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
 

@@ -34,7 +34,7 @@ final readonly class OnboardingOverviewQuery
             ->select('u')
             ->from(User::class, 'u')
             ->andWhere('u.deletedAt IS NULL')
-            ->orderBy('u.id', 'ASC')
+            ->orderBy('u.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

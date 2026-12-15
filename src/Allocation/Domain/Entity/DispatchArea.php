@@ -44,7 +44,7 @@ class DispatchArea implements \Stringable
      * @var Collection<int, District>
      */
     #[ORM\OneToMany(targetEntity: District::class, mappedBy: 'dispatchArea')]
-    #[ORM\OrderBy(['ags' => 'ASC'])]
+    #[ORM\OrderBy(['ags' => \SortDirection::Ascending])]
     private Collection $districts;
 
     #[ORM\Column()]

@@ -32,7 +32,7 @@ final readonly class EncounterUploadHospitalsQuery implements EncounterUploadHos
             $hospitals = $this->entityManager->createQueryBuilder()
                 ->select('h')
                 ->from(Hospital::class, 'h')
-                ->orderBy('h.name', 'ASC')
+                ->orderBy('h.name', \SortDirection::Ascending)
                 ->getQuery()
                 ->getResult();
 

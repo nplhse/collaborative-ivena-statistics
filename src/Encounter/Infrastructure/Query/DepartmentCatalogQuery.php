@@ -29,7 +29,7 @@ final readonly class DepartmentCatalogQuery implements DepartmentCatalogInterfac
             ->from(Department::class, 'd')
             ->where('LOWER(d.name) = :name')
             ->setParameter('name', mb_strtolower(trim($name)))
-            ->orderBy('d.id', 'ASC')
+            ->orderBy('d.id', \SortDirection::Ascending)
             ->setMaxResults(2)
             ->getQuery()
             ->getResult();

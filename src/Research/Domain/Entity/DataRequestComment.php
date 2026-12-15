@@ -45,7 +45,7 @@ class DataRequestComment
 
     /** @var Collection<int, DataRequestComment> */
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent')]
-    #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['createdAt' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $children;
 
     /** Null once the account is deleted; the comment stays as part of the discussion. */

@@ -146,8 +146,8 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
         /** @var list<array{publicId: Uuid|string, name: string|null, city: string|null}> $rows */
         $rows = $this->createQueryBuilder('h')
             ->select('h.publicId', 'h.name', 'h.address.city AS city')
-            ->orderBy('h.name', 'ASC')
-            ->addOrderBy('h.id', 'ASC')
+            ->orderBy('h.name', \SortDirection::Ascending)
+            ->addOrderBy('h.id', \SortDirection::Ascending)
             ->getQuery()
             ->getArrayResult();
 
