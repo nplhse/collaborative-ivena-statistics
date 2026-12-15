@@ -92,7 +92,7 @@ final class HospitalCrudControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Access grants');
         self::assertSelectorTextContains('body', 'grant-member');
         self::assertSelectorTextContains('body', $hospital->getCreatedAt()->format('d.m.Y H:i'));
-        self::assertSelectorExists('a.action-sendMonthlyReminder');
+        self::assertSelectorExists('form[method="POST"].action-sendMonthlyReminder');
         self::assertSelectorExists('a.action-reminderHistory');
     }
 
@@ -105,7 +105,7 @@ final class HospitalCrudControllerTest extends WebTestCase
 
         self::assertSame(
             'Send the data import reminder for Klinikum Nord to hospital-owner now?',
-            $crawler->filter('a.action-sendMonthlyReminder')->first()->attr('data-action-confirmation-message'),
+            $crawler->filter('button.action-sendMonthlyReminder')->first()->attr('data-action-confirmation-message'),
         );
     }
 
@@ -113,17 +113,43 @@ final class HospitalCrudControllerTest extends WebTestCase
     {
         $client = $this->createAdminClient();
         $hospital = $this->hospitalWithOwner();
-        $link = (string) $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId())
-            ->filter('a.action-sendMonthlyReminder')->first()->attr('href');
+        $link = $this->sendReminderUrl($client, $hospital);
         self::assertMatchesRegularExpression('/requestId=[0-9a-f-]{36}/', $link);
 
-        $client->request(Request::METHOD_GET, $link);
+        $client->request(Request::METHOD_POST, $link);
 
         self::assertResponseRedirects();
         self::assertEmailCount(1);
         self::assertSame(1, (int) self::getContainer()->get(Connection::class)->fetchOne(
             "SELECT COUNT(*) FROM notification_deduplication WHERE deduplication_key LIKE 'engagement.monthly_reminder:%:manual:%'",
         ));
+    }
+
+    /**
+     * #2507: the reminder is sent only on POST with the CSRF token of the rendered action.
+     */
+    public function testTheReminderIsNotSentOnGetOrWithAnInvalidToken(): void
+    {
+        $client = $this->createAdminClient();
+        $hospital = $this->hospitalWithOwner();
+        $link = $this->sendReminderUrl($client, $hospital);
+
+        $client->request(Request::METHOD_GET, $link);
+        // The POST-only route does not match; depending on the path the CMS page route answers 404 instead of 405.
+        self::assertTrue($client->getResponse()->isClientError());
+
+        $client->request(Request::METHOD_POST, (string) preg_replace('/token=[^&]+/', 'token=invalid', $link));
+        self::assertResponseRedirects();
+        self::assertStringContainsString('The reminder was not sent', $client->followRedirect()->filter('body')->text());
+
+        self::assertEmailCount(0);
+    }
+
+    /** The URL the send-reminder form of the hospital detail page posts to. */
+    private function sendReminderUrl(KernelBrowser $client, Hospital $hospital): string
+    {
+        return (string) $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId())
+            ->filter('form.action-sendMonthlyReminder')->first()->attr('action');
     }
 
     public function testDetailShowsTheClassificationInGermanForAGermanAdmin(): void
