@@ -14,11 +14,13 @@ two-factor authentication is on, a code from the authenticator app or a backup c
 [account removal](../04-features/user/account-removal.md). A backup code given together with the right password is
 used up (#2528). Wrong values are reported per field and nothing is
 queued; five attempts per account within 15 minutes are allowed, counted together with the account removal
-(`account_deletion_attempt`). Operators can do the same on the console, which asks only for the hospital's name:
+(`account_deletion_attempt`). Operators can do the same on the console, which asks only for the hospital's name, and
+only when it runs interactively: with `--no-interaction`, for example in a script, `--apply` queues the removal without
+asking.
 
 ```bash
 php bin/console app:hospital:remove-data <hospital-id>            # preview: rows per step
-php bin/console app:hospital:remove-data <hospital-id> --apply    # asks for the hospital's name, then queues it
+php bin/console app:hospital:remove-data <hospital-id> --apply    # asks for the hospital's name (not with --no-interaction), then queues it
 ```
 
 Starting it changes the hospital at once:

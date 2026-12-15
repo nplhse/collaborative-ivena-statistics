@@ -171,7 +171,9 @@ research records, audit actor, …). The check is explicit and lists what blocks
 `AdministrativeUserService::delete()`, which first runs the account removal participants of section 1, so a hard
 delete clears the same personal values outside the account row as the pseudonymisation, the audit `changes` about the
 account included. The deletion's audit entry names the account by its id only. What stays is listed in the personal
-data inventory.*
+data inventory.* *Amended 2026-12-15 (#2503): `app:user:delete` does not preview; it shows the account and asks for an
+interactive confirmation, and refuses to run with `--no-interaction`, like the other interactive `app:user:*`
+commands ([console-commands.md](../../06-reference/console-commands.md)).*
 
 ### 8. Audit log (D10, #1573)
 

@@ -65,6 +65,10 @@ Credentials that are not stored in the database end with these changes:
 
 - **Sessions** (native PHP sessions, not indexed by user): the next request of a signed-in session reloads the user,
   the changed username and password end the authentication; `UserAccountStatusChecker` refuses the disabled account.
+  The session file itself is not rewritten: it keeps the serialized user (username, e-mail, the encrypted TOTP secret
+  and the backup code hashes; the password only as a CRC checksum, `User::__serialize()`) until PHP's session garbage
+  collection removes it. **E**: when that happens depends on `session.gc_maxlifetime` and the host's garbage
+  collection settings (operators).
 - **Remember-me cookies** are signed over `password` and `totpEnabledAt`, **login links** over `email` and `password`:
   both stop working.
 - **Rate limiter state** (`cache.app`) keyed by username, e-mail or IP: **E**, at most 24 hours
@@ -129,6 +133,7 @@ These rows describe what the person did for a hospital, the project or the Board
 | `notification.parameters.subjectUserId` of other people's notifications (registration, feedback received, hospital assignment requests, ownership transferred, encounter key change) | the account the notification is about | **K**; the name is read when shown and is "Deleted user" after the removal (ADR 052, section 10) |
 | `notification.parameters.username` of encounter key changes stored before ADR 052 section 10 | the person's username | **A** → `''`; these rows disappear with the notification retention |
 | `feedback.user_agent`, `feedback.guest_email` of feedback the person submitted | request data | **A** → cleared; `page_url`, `route_name` and `context` describe the page and stay the `message` text stays, like comments |
+| `feedback.guest_email`, `feedback.user_agent` of guest feedback (no `submitted_by_id`) whose address matches the person's | request data of an entry that is not linked to the account | **K**, on purpose (#2503): only `submitted_by_id` links feedback to an account; matching by address would be a guess and could change entries of other people. On a justified request an administrator redacts the entry by hand |
 | `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**, and the `changes` of their audit entries are emptied (hospital name, explanation, comment); decided: **K**, with comment |
 | `analytics_request.analytics_user_key` | HMAC of the account id (only with analytics consent) | **D** for the rows with the account's key; the daily aggregates hold no key. Raw rows expire after 30 days anyway |
 | `login_failure_event.identifier_hash` | keyed hash of a tried username or e-mail | **D** for the hashes of the old username and e-mail; **E** otherwise (job `login_failure_aggregation`) |
@@ -154,6 +159,8 @@ The former id resolves to nothing any more, but it is the same number as in the 
 | Application logs (`php://stderr` in production, `var/log` locally); Symfony security messages can name a tried username | **E**, after the log retention of the host (operators); not rewritten; at most 90 days |
 | Sentry | `send_default_pii: false`; user ids only |
 | Mail already sent, mail queued in `messenger_messages` | not recalled; queued mail to the account is no longer created after removal |
+| Mail in the failure queue (`messenger_messages`, queue `failed`): a `SendEmailMessage` that ran out of retries, with address and body | **kept until an operator removes or retries it**; there is no retention. `messenger:failed:retry` after a removal still sends to the old address, so operators check the queue with `messenger:failed:show` first and drop such mail with `messenger:failed:remove` ([deployment.md](../../05-operations/deployment.md#operations)) |
+| Pending import uploads (`<imports_base_dir>/pending/<user id>/`): files uploaded in the background that were not imported yet, with client file name, MIME type, size and time | not removed with the account; **E**, the hourly job `import_pending_upload_purge` deletes them after at most 24 hours ([import pipeline](../import/import-pipeline.md#background-upload)) |
 | Backups (ADR 038) | **E**, after the backup retention (planned: up to 90 days); a restore re-runs no removal |
 | Exports that left the platform (data extracts, CSV downloads) | outside the platform's reach |
 
