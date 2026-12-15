@@ -228,6 +228,9 @@ For schema changes on an existing database, prefer `make upgrade-dev` over `purg
 
 ### Dependencies and platform versions
 
+Which PHP, Symfony and PostgreSQL versions are supported and when they change is recorded in
+[ADR 053](../02-architecture/decisions/053-platform-support-policy.md). This section describes how the constraints are written.
+
 **Symfony.** All Symfony framework packages (the `symfony/*` components and bundles that carry the
 framework's version number, such as `symfony/console` or `symfony/security-bundle`) use the same minor
 version as `symfony/framework-bundle`, written as `8.2.*`. Packages with their own version line
