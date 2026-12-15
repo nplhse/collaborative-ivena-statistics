@@ -20,7 +20,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * | 3 | 2026-03-01 08:00 | 20 | 3 |
  * | 4 | 2026-04-01 08:00 | 40 | 1 |
  *
- * Period [2026-01-01, now): rows 2–4, mean 23.33 min, median 20 min, full tier 2 of 3 = 66.67 %.
+ * Period [2026-01-01, now): rows 2–4, mean 23.33 min, full tier 2 of 3 = 66.67 %.
  */
 #[ResetDatabase]
 final class CaseFlowBaselineCacheTest extends KernelTestCase
@@ -47,7 +47,7 @@ final class CaseFlowBaselineCacheTest extends KernelTestCase
         $second = $this->baseline('2026-06-15 10:00:01');
 
         self::assertSame([$first, 0], [$second, $this->aggregateQueries($holder->getData())]);
-        self::assertEqualsWithDelta([23.333, 20.0, 66.667], array_values($first), 0.001);
+        self::assertEqualsWithDelta([23.333, 66.667], array_values($first), 0.001);
     }
 
     public function testTheBaselineFollowsAWrite(): void
@@ -57,12 +57,12 @@ final class CaseFlowBaselineCacheTest extends KernelTestCase
         $this->insertRow(5, '2026-06-15 09:00:00', 30, 1);
         $after = $this->baseline('2026-06-15 10:00:01');
 
-        // Rows 2–5: mean (10 + 20 + 40 + 30) / 4 = 25, median 25, full tier 2 of 4 = 50 %.
-        self::assertEqualsWithDelta([25.0, 25.0, 50.0], array_values($after), 0.001);
+        // Rows 2–5: mean (10 + 20 + 40 + 30) / 4 = 25, full tier 2 of 4 = 50 %.
+        self::assertEqualsWithDelta([25.0, 50.0], array_values($after), 0.001);
     }
 
     /**
-     * @return array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float}
+     * @return array{meanTransport: ?float, fullTierPercent: ?float}
      */
     private function baseline(string $now): array
     {
