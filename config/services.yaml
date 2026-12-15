@@ -209,3 +209,11 @@ when@test:
             class: Symfony\Component\Lock\Store\FlockStore
             arguments:
                 - '%kernel.cache_dir%/lock%env(default::TEST_TOKEN)%'
+
+        # Tests add listeners at runtime to observe events. Symfony 8.2 deprecates that on the compiled dispatcher
+        # (APP_DEBUG=0, as in CI) and offers ScopedEventDispatcher instead: it dispatches through the compiled
+        # dispatcher and only merges in the listeners a test adds.
+        test.scoped_event_dispatcher:
+            class: Symfony\Component\EventDispatcher\ScopedEventDispatcher
+            decorates: event_dispatcher
+            arguments: ['@.inner']
