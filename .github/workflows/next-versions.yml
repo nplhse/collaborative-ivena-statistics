@@ -4,8 +4,8 @@ name: Next versions
 # runs once a week and on demand, never on pull requests, and a failure blocks nothing. The weekly maintenance review
 # reads the result and the blockers listed in the job summary.
 #
-# Versions: the next PHP version is NEXT_PHP and the PHP of the database matrix; the production versions (PHP in
-# composer.json, PostgreSQL in compose.yaml) are the other values of the matrix. Each database job changes one of them.
+# Versions: the next PHP version is NEXT_PHP and a value of the database matrix; the production versions (PHP in
+# composer.json, PostgreSQL in compose.yaml) are the other values of the matrix.
 on:
     schedule:
         # Sunday morning, after the dependency audit of security.yml (03:17)
@@ -64,14 +64,14 @@ jobs:
         runs-on: ubuntu-latest
         strategy:
             fail-fast: false
+            # Production and next versions crossed: each new version alone, so a failure names its cause, and both
+            # together, the state the project moves to. The production pair runs on every pull request in tests.yml.
             matrix:
-                include:
-                    # The next PHP version on the production PostgreSQL
-                    - php: '8.6'
-                      postgres: '18'
-                    # The production PHP version on the newest PostgreSQL
+                php: ['8.5', '8.6']
+                postgres: ['18', '19']
+                exclude:
                     - php: '8.5'
-                      postgres: '19'
+                      postgres: '18'
         env:
             APP_SECRET: ci-test-placeholder-not-for-production
             APP_DEBUG: 0
