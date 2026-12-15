@@ -58,8 +58,9 @@ kept in step.
      follows the upgrade notes and runs the complete test suite
      ([development-workflow.md](../../03-development/development-workflow.md#dependencies-and-platform-versions)).
    - Dependabot brings patch releases of the current minor version, but no new minor version of the framework
-     packages. Its configuration ignores framework versions above the current minor; each minor upgrade raises that
-     limit in the same change, and at 8.4 it stays.
+     packages: Dependabot raises packages one by one, which mixed 8.1 and 8.2 constraints before (#2479). Its
+     `ignore` entry for `symfony/*` blocks every version from the next minor on (on 8.2: `>= 8.3`). Each minor upgrade
+     moves it up one minor in the same change; the upgrade to 8.4 LTS sets it to `>= 8.5`, where it stays.
    - Packages with their own version line (Symfony UX, `symfony/maker-bundle`, `symfony/monolog-bundle`, polyfills)
      follow their own releases.
 4. **PostgreSQL: the production major version everywhere.**
