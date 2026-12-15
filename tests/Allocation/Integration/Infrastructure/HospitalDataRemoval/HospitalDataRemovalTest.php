@@ -362,7 +362,8 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
             'runCount' => 1,
             'runTime' => 50,
         ]);
-        AllocationFactory::createOne(['import' => $import, 'hospital' => $hospital, 'dispatchArea' => $hospital->getDispatchArea(), 'state' => $hospital->getState(), 'indicationRaw' => IndicationRawFactory::random(), 'indicationNormalized' => IndicationNormalizedFactory::random()]);
+        // A fixed age, so that the audited edit to 42 always changes it (#2587).
+        AllocationFactory::createOne(['import' => $import, 'hospital' => $hospital, 'age' => 30, 'dispatchArea' => $hospital->getDispatchArea(), 'state' => $hospital->getState(), 'indicationRaw' => IndicationRawFactory::random(), 'indicationNormalized' => IndicationNormalizedFactory::random()]);
         self::getContainer()->get(RebuildAllocationStatsProjectionHandler::class)(new RebuildAllocationStatsProjection((int) $import->getId()));
 
         return $returnId ? (int) $import->getId() : $absolutePath;
