@@ -121,7 +121,9 @@ Use this when `/health` returns `degraded` or when routine checks show failed me
    ```
 2. Identify the failing message class and error details.
 3. Fix the underlying cause (for example env/config mismatch, temporary dependency outage, or bad payload source).
-4. Retry safe messages:
+4. Retry safe messages. Failed mail keeps its recipient: drop mail to accounts removed in the meantime with
+   `messenger:failed:remove <id>` before retrying
+   ([personal data inventory](../04-features/user/personal-data-inventory.md#outside-the-database)):
    ```bash
    php bin/console messenger:failed:retry
    ```

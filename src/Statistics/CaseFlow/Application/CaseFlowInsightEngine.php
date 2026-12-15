@@ -15,8 +15,8 @@ final class CaseFlowInsightEngine
     private const int MAX_VISIBLE = 4;
 
     /**
-     * @param list<CaseFlowOriginRow>                                                             $originRows
-     * @param array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float}|null $baseline   null when it is withheld (#2541); the insights that use it are left out
+     * @param list<CaseFlowOriginRow>                                    $originRows
+     * @param array{meanTransport: ?float, fullTierPercent: ?float}|null $baseline   null when it is withheld (#2541); the insights that use it are left out
      *
      * @return list<CaseFlowInsight>
      */
@@ -98,8 +98,8 @@ final class CaseFlowInsightEngine
     }
 
     /**
-     * @param list<CaseFlowInsight>                                                          $candidates
-     * @param array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float} $baseline
+     * @param list<CaseFlowInsight>                                 $candidates
+     * @param array{meanTransport: ?float, fullTierPercent: ?float} $baseline
      */
     private function addCentralizationInsight(array &$candidates, CaseFlowRegionalMetricsRow $metrics, array $baseline): void
     {
@@ -125,8 +125,8 @@ final class CaseFlowInsightEngine
     }
 
     /**
-     * @param list<CaseFlowInsight>                                                          $candidates
-     * @param array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float} $baseline
+     * @param list<CaseFlowInsight>                                 $candidates
+     * @param array{meanTransport: ?float, fullTierPercent: ?float} $baseline
      */
     private function addTransportInsight(array &$candidates, CaseFlowRegionalMetricsRow $metrics, array $baseline): void
     {
