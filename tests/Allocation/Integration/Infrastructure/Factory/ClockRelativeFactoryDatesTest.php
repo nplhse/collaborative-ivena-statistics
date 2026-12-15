@@ -62,12 +62,8 @@ final class ClockRelativeFactoryDatesTest extends DatabaseKernelTestCase
 
     public function testIndicationRawDatesLieInTheTenYearsBeforeTheMockedClock(): void
     {
-        $now = new \DateTimeImmutable(self::MOCKED_NOW);
         foreach (IndicationRawFactory::createMany(20) as $raw) {
-            $createdAt = $raw->getCreatedAt();
-            self::assertNotNull($createdAt);
-            self::assertLessThanOrEqual($now, $createdAt);
-            self::assertGreaterThanOrEqual($now->modify('-3650 days'), $createdAt);
+            $this->assertBeforeMockedClock($raw->getCreatedAt(), 3650);
         }
     }
 
@@ -117,22 +113,24 @@ final class ClockRelativeFactoryDatesTest extends DatabaseKernelTestCase
         self::assertGreaterThan(0, $updated);
     }
 
+    /**
+     * The factories subtract seconds (days × 24 h) from the Unix timestamp. The lower bound does the same: modify()
+     * counts in local time, which is one hour off when the daylight saving time changes in between (#2523).
+     */
     private function assertBeforeMockedClock(?\DateTimeImmutable $date, int $days): void
     {
         self::assertNotNull($date);
         $now = new \DateTimeImmutable(self::MOCKED_NOW);
         self::assertLessThanOrEqual($now, $date);
-        self::assertGreaterThanOrEqual($now->modify(sprintf('-%d days', $days)), $date);
+        self::assertGreaterThanOrEqual($now->getTimestamp() - $days * 86400, $date->getTimestamp());
     }
 
     private function assertWindow(?\DateTimeImmutable $createdAt, ?\DateTimeImmutable $arrivalAt): void
     {
+        $this->assertBeforeMockedClock($createdAt, 3650);
         self::assertNotNull($createdAt);
         self::assertNotNull($arrivalAt);
-        $now = new \DateTimeImmutable(self::MOCKED_NOW);
 
-        self::assertLessThanOrEqual($now, $createdAt);
-        self::assertGreaterThanOrEqual($now->modify('-3650 days'), $createdAt);
         $minutes = ($arrivalAt->getTimestamp() - $createdAt->getTimestamp()) / 60;
         self::assertGreaterThanOrEqual(1, $minutes);
         self::assertLessThanOrEqual(60, $minutes);
