@@ -35,21 +35,22 @@ kept in step.
    - The minimum is the `php` constraint in `composer.json`. `config.platform.php` in `composer.json` is set to the
      minimum, so that `composer update` resolves a lock file that installs on every supported version, whatever PHP
      runs locally. Features of newer PHP versions can only be used once the minimum allows them.
-   - The production target for 1.0 is PHP 8.5. Production may switch to it as soon as a release that is tested on
-     8.5 is deployed; the switch is a step in [upgrading.md](../../05-operations/upgrading.md).
-   - The minimum is raised in a planned release, never in a patch release: when a dependency requires it, or when the
-     version is about to lose security support. For 1.0 it is raised to 8.5 with the last beta release before the
-     release candidate, so that the platform does not change during the release candidate phase. Production has to run
-     the new minimum before that release is deployed.
-   - Local development may use any supported version. Matching production locally is recommended, not required.
+   - The production target for 1.0 is PHP 8.5, and it is also the minimum for 1.0. v0.5-beta is the last beta
+     release before the release candidate, so it raises the minimum from 8.4 to 8.5; the platform does not change
+     during the release candidate phase. Production has to switch to 8.5 before v0.5-beta is deployed; the switch is
+     a step in [upgrading.md](../../05-operations/upgrading.md).
+   - Later, the minimum is raised in a planned minor release, never in a patch release: when a dependency requires it,
+     or when the version is about to lose security support. Production runs the new minimum before that release is
+     deployed.
+   - Local development uses a supported version, at least the minimum.
 2. **CI: required versions on every pull request, the next versions on a schedule.**
    - The test jobs run on every pull request on the minimum and the production target, both required. Lint and static
      analysis run once, on the production target.
    - The next PHP version and the newest PostgreSQL major version run in a separate workflow once a week and on demand,
      not on every pull request, and do not block merging. Their failures are tracked as issues. A next version becomes
      required when the dependencies declare support for it and it becomes the production target or the minimum.
-   - When the minimum is raised, the required set moves along: with the minimum at 8.5, the required versions are 8.5
-     and 8.6, as soon as the dependencies support 8.6.
+   - When the minimum and the production target are the same version, as with 8.5 for 1.0, one PHP version is
+     required. The next version (8.6) joins the required set as soon as the dependencies support it.
 3. **Symfony: every minor version up to 8.4 LTS, then the LTS.**
    - The application follows the Symfony minor releases until 8.4 LTS and then stays on 8.4. A later minor or major
      version is adopted only for a concrete benefit and is decided in its own issue.
@@ -79,18 +80,18 @@ kept in step.
 
 **Positive:**
 
-- Upgrades are planned in advance: the end of PHP 8.4 active support, the move to the 8.5 minimum and the Symfony
-  minor versions up to 8.4 LTS each have a place in the roadmap.
+- Upgrades are planned in advance: the move to PHP 8.5 before the end of 8.4 active support and the Symfony minor
+  versions up to 8.4 LTS each have a place in the roadmap.
 - The lock file installs on every supported PHP version, and production can switch PHP versions without a new
   dependency resolution.
-- CI time per pull request grows only by the second required PHP version; the next versions cost one run a week.
+- CI time per pull request stays at one PHP version until 8.6 is supported; the next versions cost one run a week.
 
 **Negative:**
 
 - With `config.platform.php` on the minimum, newer dependency releases that require a higher PHP version are held back
   until the minimum is raised.
-- Raising the minimum before the release candidate needs a production change on Uberspace before that release is
-  deployed.
+- v0.5-beta needs a production change on Uberspace (PHP 8.5) before it is deployed, and local setups have to move to
+  8.5 as well. Hotfixes for v0.4 on `main` stay on 8.4 until then.
 - Problems with the next PHP or PostgreSQL version show up up to a week late, and only when somebody follows up on the
   weekly run.
 - A scheduled workflow runs on the default branch `main` unless it checks out another branch explicitly; the weekly
