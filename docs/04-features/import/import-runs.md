@@ -93,10 +93,22 @@ The import detail page (`/import/{id}`) has a **Reprocess import** button next t
 The button is shown only when `ImportVoter::REPROCESS` grants it:
 
 - the user may delete the import (admin, hospital owner, or the creator while they can access the hospital), and
-- the creator may still process it (`ImportCreatorPermissionCheck`: import permission for the hospital; the message handlers use the same check. Runs rejected earlier with `missing_closure_role` keep that reason; the check no longer produces it since #1350), and
+- the user has the import permission for the hospital (`ImportRunPermissionCheck`, see [Who may process a run](#who-may-process-a-run); runs rejected earlier with `missing_closure_role` keep that reason, the check no longer produces it since #1350), and
 - the stored source file still exists.
 
 While the import is `Running` the button is disabled, and a request that arrives anyway is rejected with a flash message. A `Pending` import can be reprocessed; the new run supersedes the queued one.
+
+### Who may process a run
+
+`ImportRunPermissionCheck` decides for the message handlers, the reprocess button and the bulk reprocess, by the trigger of the run (#2545):
+
+| Trigger | Whose import permission for the hospital counts |
+|---|---|
+| `upload` | the creator, who uploaded the file |
+| `reprocess`, `bulk_reprocess` | the user who starts the run (`initiated_by_id`) |
+| `console`, `batch_requeue` | nobody: an operator runs the command |
+
+The creator stays the uploader in every case, so the history, notifications and the right to delete the import do not change. An import without creator or hospital is still rejected (`missing_creator`, `missing_hospital`). A run without import permission fails with `missing_import_permission`. Messages queued before import runs existed have no run and are checked like an upload.
 
 The workflow dispatchers set the import creator as audit user while they register the run and restore the previous token afterwards, so the logged-in user stays signed in.
 

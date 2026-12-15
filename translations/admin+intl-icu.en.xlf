@@ -651,7 +651,7 @@
       </trans-unit>
       <trans-unit id="opsNotReasonMissingImportPermission" resname="ops.notifications.reason.missing_import_permission">
         <source>ops.notifications.reason.missing_import_permission</source>
-        <target>Creator may no longer import</target>
+        <target>No import permission</target>
       </trans-unit>
       <trans-unit id="opsNotReasonMissingClosureRole" resname="ops.notifications.reason.missing_closure_role">
         <source>ops.notifications.reason.missing_closure_role</source>

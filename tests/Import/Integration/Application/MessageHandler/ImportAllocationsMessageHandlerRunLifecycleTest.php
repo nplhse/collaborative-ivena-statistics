@@ -227,18 +227,52 @@ final class ImportAllocationsMessageHandlerRunLifecycleTest extends ImportAlloca
         self::assertSame(1, $this->countAllocationsForImport($id), 'Data is kept for the newer run.');
     }
 
-    public function testCreatorWithoutImportPermissionEndsTheRunAsFailed(): void
+    public function testUploadOfACreatorWithoutImportPermissionEndsTheRunAsFailed(): void
     {
-        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
-        $outsider = UserFactory::createOne(['username' => 'no-permission']);
-        $this->em->getConnection()->executeStatement('UPDATE import SET created_by_id = ? WHERE id = ?', [$outsider->getId(), $id]);
-        $run = $this->lifecycle->register($id, ImportRunTrigger::Console);
+        $id = $this->arrangeImportOfACreatorWithoutPermission();
+        $run = $this->lifecycle->register($id, ImportRunTrigger::Upload);
 
         $this->handler()->__invoke(new ImportAllocationsMessage($id, $run->getId()->toRfc4122()));
 
         $this->em->clear();
         self::assertSame(ImportRunReasonCode::MissingImportPermission, $this->storedRun($run)->getReasonCode());
         self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
+    }
+
+    public function testReprocessChecksTheUserWhoStartsItInsteadOfTheCreator(): void
+    {
+        // #2545: the creator lost the import permission, an administrator reprocesses the import.
+        $id = $this->arrangeImportOfACreatorWithoutPermission();
+        $admin = UserFactory::createOne(['username' => 'reprocessing-admin', 'roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
+        $run = $this->lifecycle->register($id, ImportRunTrigger::Reprocess, (int) $admin->getId());
+
+        $this->handler()->__invoke(new ImportAllocationsMessage($id, $run->getId()->toRfc4122()));
+
+        $this->em->clear();
+        self::assertSame(ImportRunStatus::Completed, $this->storedRun($run)->getStatus());
+    }
+
+    public function testReprocessByAUserWithoutImportPermissionEndsTheRunAsFailed(): void
+    {
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $outsider = UserFactory::createOne(['username' => 'no-permission']);
+        $run = $this->lifecycle->register($id, ImportRunTrigger::Reprocess, (int) $outsider->getId());
+
+        $this->handler()->__invoke(new ImportAllocationsMessage($id, $run->getId()->toRfc4122()));
+
+        $this->em->clear();
+        self::assertSame(ImportRunReasonCode::MissingImportPermission, $this->storedRun($run)->getReasonCode());
+    }
+
+    public function testConsoleRunNeedsNoImportPermission(): void
+    {
+        $id = $this->arrangeImportOfACreatorWithoutPermission();
+        $run = $this->lifecycle->register($id, ImportRunTrigger::Console);
+
+        $this->handler()->__invoke(new ImportAllocationsMessage($id, $run->getId()->toRfc4122()));
+
+        $this->em->clear();
+        self::assertSame(ImportRunStatus::Completed, $this->storedRun($run)->getStatus());
     }
 
     public function testFilePathOutsideTheImportsBaseEndsTheRunAsFailed(): void
@@ -280,7 +314,7 @@ final class ImportAllocationsMessageHandlerRunLifecycleTest extends ImportAlloca
         new \ReflectionProperty($import, 'filePath')->setValue($import, null);
 
         $reason = new \ReflectionMethod(ImportAllocationsMessageHandler::class, 'resolveSourceFile')
-            ->invoke($this->handler(), $import);
+            ->invoke($this->handler(), $import, null);
 
         self::assertSame(ImportRunReasonCode::MissingFilePath, $reason);
         $this->em->clear();
@@ -367,6 +401,15 @@ final class ImportAllocationsMessageHandlerRunLifecycleTest extends ImportAlloca
 
         $this->em->clear();
         self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
+    }
+
+    private function arrangeImportOfACreatorWithoutPermission(): int
+    {
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $outsider = UserFactory::createOne(['username' => 'former-uploader']);
+        $this->em->getConnection()->executeStatement('UPDATE import SET created_by_id = ? WHERE id = ?', [$outsider->getId(), $id]);
+
+        return $id;
     }
 
     private function arrangeImportWithFilePath(string $filePath): int
