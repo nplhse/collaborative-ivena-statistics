@@ -57,7 +57,8 @@ final class RequestDataExtractStoryTest extends AcceptanceTestCase
             ->click('Save draft')
             ->click('#data-request-submit-modal button[type="submit"]')
             ->assertSeeIn('[data-testid="data-request-status"]', 'Submitted')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
         $request = self::getContainer()->get(DataRequestRepository::class)->findAll()[0];
         $page = '/requests/data/'.$request->getPublicIdString();
@@ -68,7 +69,8 @@ final class RequestDataExtractStoryTest extends AcceptanceTestCase
             ->selectFieldOption('choice', 'approve')
             ->click('[data-testid="data-request-vote"]')
             ->assertSeeIn('[data-testid="data-request-status"]', 'Approved')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'admin')
@@ -79,7 +81,8 @@ final class RequestDataExtractStoryTest extends AcceptanceTestCase
             ->click('[data-testid="data-request-query-add"]')
             ->click('[data-testid="data-request-release-submit"]')
             ->assertElementAttributeContains('[data-testid="data-request-release-status"]', 'data-status', 'active')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'alice')

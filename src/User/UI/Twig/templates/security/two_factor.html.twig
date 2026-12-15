@@ -35,7 +35,7 @@
                 </div>
             </form>
             <div class="text-center text-secondary mt-3">
-                <a href="{{ logoutPath }}">{{ 'label.two_factor.cancel'|trans({}, 'user') }}</a>
+                {{ logout_button('label.two_factor.cancel'|trans({}, 'user'), attr: {class: 'btn btn-link p-0 align-baseline'}, formAttr: {class: 'd-inline', 'data-turbo': 'false'}) }}
             </div>
         </twig:Card>
     </div>

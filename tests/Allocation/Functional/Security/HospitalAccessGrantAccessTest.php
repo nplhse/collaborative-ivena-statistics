@@ -76,7 +76,7 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('datalist-chooser', (string) $client->getResponse()->getContent());
 
-        $form = $crawler->filter('form')->form([
+        $form = $crawler->filter('form:not([action="/logout"])')->form([
             'hospital_access_grant[user]' => (string) $candidate->getId(),
             'hospital_access_grant[permissionChoices]' => [(string) HospitalPermission::View->value],
         ]);
@@ -118,7 +118,7 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('grant-edit-user', (string) $client->getResponse()->getContent());
 
-        $form = $crawler->filter('form')->form([
+        $form = $crawler->filter('form:not([action="/logout"])')->form([
             'hospital_access_grant[permissionChoices]' => [
                 (string) HospitalPermission::View->value,
                 (string) HospitalPermission::Statistics->value,

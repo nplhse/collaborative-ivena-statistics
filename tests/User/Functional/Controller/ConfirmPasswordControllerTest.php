@@ -56,7 +56,7 @@ final class ConfirmPasswordControllerTest extends WebTestCase
         self::assertSelectorTextContains('h2', 'Confirm your password');
 
         $crawler = $client->getCrawler();
-        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        $csrfToken = $crawler->filter('form:not([action="/logout"]) input[name="_csrf_token"]')->attr('value');
         self::assertIsString($csrfToken);
 
         $client->request(Request::METHOD_POST, '/login/confirm', [
@@ -82,7 +82,7 @@ final class ConfirmPasswordControllerTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/login/confirm');
 
-        $csrfToken = $client->getCrawler()->filter('input[name="_csrf_token"]')->attr('value');
+        $csrfToken = $client->getCrawler()->filter('form:not([action="/logout"]) input[name="_csrf_token"]')->attr('value');
         self::assertIsString($csrfToken);
 
         $client->request(Request::METHOD_POST, '/login/confirm', [

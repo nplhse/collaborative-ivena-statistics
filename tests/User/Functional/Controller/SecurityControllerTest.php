@@ -7,8 +7,11 @@ namespace App\Tests\User\Functional\Controller;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -51,6 +54,30 @@ final class SecurityControllerTest extends WebTestCase
         ;
     }
 
+    public function testLogoutNeedsAPostWithAValidCsrfToken(): void
+    {
+        $client = self::getClient();
+        self::assertInstanceOf(KernelBrowser::class, $client);
+        $client->loginUser(UserFactory::createOne(['username' => 'foo']));
+
+        // A GET, for example a prefetched or embedded link, keeps the session.
+        $client->request(Request::METHOD_GET, '/logout');
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+
+        // A POST from another origin is rejected.
+        $client->request(Request::METHOD_POST, '/logout', ['_csrf_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'https://evil.example', 'HTTP_REFERER' => 'https://evil.example/page']);
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+
+        $client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseIsSuccessful();
+
+        // The logout button of the page signs out.
+        $this->logoutFrom($client, '/settings/account');
+        self::assertResponseRedirects('/');
+        $client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseRedirects('/login');
+    }
+
     public function testYouCanLoginAndLogoutAfterEssentialConsent(): void
     {
         UserFactory::new(['username' => 'foo'])->create();
@@ -58,7 +85,8 @@ final class SecurityControllerTest extends WebTestCase
         $this->loginWithConsent($this->browser(), 'foo')
             ->assertSeeIn('#user_name', 'foo')
             ->assertNotSee('Login')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
             ->assertNotSeeElement('#user_name')
         ;
     }

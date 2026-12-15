@@ -528,7 +528,7 @@ final class NewImportControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#import_create_file.is-invalid');
-        self::assertSame('', $client->getCrawler()->filter('form')->attr('data-import-upload-pending-name-value'));
+        self::assertSame('', $client->getCrawler()->filter('form:not([action="/logout"])')->attr('data-import-upload-pending-name-value'));
         self::assertNull($this->findImportNamed('Foreign Upload'));
         self::assertFileExists($this->pendingDir().'/'.$otherOwner->getId().'/'.$foreignToken.'.upload', 'The other user keeps the file.');
     }
@@ -562,7 +562,7 @@ final class NewImportControllerTest extends WebTestCase
         self::assertSelectorExists('#import_create_name.is-invalid');
         self::assertSelectorNotExists('#import_create_file.is-invalid');
         self::assertSame($token, $client->getCrawler()->filter('#import_create_uploadToken')->attr('value'));
-        self::assertSame('allocation_import_sample.csv', $client->getCrawler()->filter('form')->attr('data-import-upload-pending-name-value'));
+        self::assertSame('allocation_import_sample.csv', $client->getCrawler()->filter('form:not([action="/logout"])')->attr('data-import-upload-pending-name-value'));
         self::assertFileExists($this->pendingDir().'/'.$owner->getId().'/'.$token.'.upload');
     }
 
@@ -640,7 +640,7 @@ final class NewImportControllerTest extends WebTestCase
         $client->request(
             Request::METHOD_POST,
             '/import/upload',
-            ['_token' => (string) $crawler->filter('form')->attr('data-import-upload-csrf-value')],
+            ['_token' => (string) $crawler->filter('form:not([action="/logout"])')->attr('data-import-upload-csrf-value')],
             ['file' => $this->sampleUpload()],
         );
         self::assertResponseStatusCodeSame(201);
@@ -659,7 +659,7 @@ final class NewImportControllerTest extends WebTestCase
             'hospital' => (string) $hospitalId,
             'type' => $this->allocationType($crawler),
             'uploadToken' => $uploadToken,
-            '_token' => $crawler->filter('form')->form()['import_create[_token]']->getValue(),
+            '_token' => $crawler->filter('form:not([action="/logout"])')->form()['import_create[_token]']->getValue(),
         ]]);
     }
 
@@ -670,7 +670,7 @@ final class NewImportControllerTest extends WebTestCase
      */
     private function postAllocationUpload(KernelBrowser $client, Crawler $crawler, string $name, int $hospitalId, array $extra = [], ?UploadedFile $file = null): void
     {
-        $token = $crawler->filter('form')->form()['import_create[_token]']->getValue();
+        $token = $crawler->filter('form:not([action="/logout"])')->form()['import_create[_token]']->getValue();
 
         $client->request(
             Request::METHOD_POST,

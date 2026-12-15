@@ -117,7 +117,7 @@ final class UserMenuTest extends DatabaseWebTestCase
     {
         return array_values(array_map(
             static fn (?string $id): string => (string) $id,
-            $crawler->filter('[data-testid="user-menu"] a.dropdown-item[data-testid]')->each(
+            $crawler->filter('[data-testid="user-menu"] .dropdown-item[data-testid]')->each(
                 static fn (Crawler $node): ?string => $node->attr('data-testid'),
             ),
         ));

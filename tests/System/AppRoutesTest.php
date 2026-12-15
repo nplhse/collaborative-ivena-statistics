@@ -32,15 +32,13 @@ final class AppRoutesTest extends SystemWebTestCase
         );
     }
 
-    public function testLogoutUrlRedirects(): void
+    public function testLogoutAcceptsOnlyPost(): void
     {
         $client = self::createClient();
         $client->request(Request::METHOD_GET, '/logout');
 
-        self::assertResponseRedirects(
-            '/',
-            Response::HTTP_FOUND
-        );
+        // The logout route takes only POST; a GET falls through to the CMS page route and finds no page.
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
     }
 
     public function testFeaturesRouteIsNotAvailable(): void
