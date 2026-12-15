@@ -20,7 +20,6 @@ use App\Import\Application\Factory\RejectWriterFactory;
 use App\Import\Application\Factory\RowReaderFactory;
 use App\Import\Application\Message\ImportAllocationsMessage;
 use App\Import\Application\Service\ImportAllocationDeduplicationService;
-use App\Import\Application\Service\ImportCreatorPermissionCheck;
 use App\Import\Application\Service\ImportDataCoverageCalculator;
 use App\Import\Application\Service\ImportExportPeriodDeriver;
 use App\Import\Application\Service\ImportFileStorage;
@@ -28,6 +27,7 @@ use App\Import\Application\Service\ImportPreviousRunCleanupService;
 use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Application\Service\ImportRunErrorClassifier;
 use App\Import\Application\Service\ImportRunLifecycle;
+use App\Import\Application\Service\ImportRunPermissionCheck;
 use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunReasonCode;
@@ -44,6 +44,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 #[AsMessageHandler]
@@ -61,7 +62,7 @@ final readonly class ImportAllocationsMessageHandler
         private EventDispatcherInterface $dispatcher,
         private ImportPreviousRunCleanupService $previousRunCleanupService,
         private ImportAllocationDeduplicationService $deduplicationService,
-        private ImportCreatorPermissionCheck $creatorPermissionCheck,
+        private ImportRunPermissionCheck $runPermissionCheck,
         private AuditContext $auditContext,
         private ManagerRegistry $managerRegistry,
         private ImportFileStorage $fileStorage,
@@ -158,7 +159,7 @@ final readonly class ImportAllocationsMessageHandler
         }
 
         $this->telemetry->begin($context, $import);
-        $source = $this->resolveSourceFile($import);
+        $source = $this->resolveSourceFile($import, $context->runId);
         if ($source instanceof ImportRunReasonCode) {
             $failed = $this->runLifecycle->fail($context, $source);
             $this->telemetry->end($failed ? ImportRunStatus::Failed->value : ImportRunStatus::Superseded->value);
@@ -298,7 +299,7 @@ final readonly class ImportAllocationsMessageHandler
             return;
         }
 
-        $source = $this->resolveSourceFile($import);
+        $source = $this->resolveSourceFile($import, null);
         if ($source instanceof ImportRunReasonCode) {
             $reason = $source->describe();
             $this->markFailed($import, $reason);
@@ -354,9 +355,9 @@ final readonly class ImportAllocationsMessageHandler
     /**
      * @return string|ImportRunReasonCode the resolved absolute path, or why the run cannot start
      */
-    private function resolveSourceFile(Import $import): string|ImportRunReasonCode
+    private function resolveSourceFile(Import $import, ?Uuid $runId): string|ImportRunReasonCode
     {
-        $permissionFailure = $this->creatorPermissionCheck->failureFor($import);
+        $permissionFailure = $this->runPermissionCheck->failureForRun($import, $runId);
         if ($permissionFailure instanceof ImportRunReasonCode) {
             return $permissionFailure;
         }

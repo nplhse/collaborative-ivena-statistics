@@ -11,9 +11,9 @@ use App\Import\Domain\Enum\ImportBatchRunItemStatus;
 final class ImportRequeueResumeResolver
 {
     /**
-     * @param list<array{id: int, name: ?string, filePath: ?string}> $imports
+     * @param list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}> $imports
      *
-     * @return list<array{id: int, name: ?string, filePath: ?string}>
+     * @return list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}>
      */
     public function resolveSlice(
         array $imports,
@@ -60,9 +60,9 @@ final class ImportRequeueResumeResolver
     }
 
     /**
-     * @param list<array{id: int, name: ?string, filePath: ?string}> $imports
+     * @param list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}> $imports
      *
-     * @return list<array{id: int, name: ?string, filePath: ?string}>
+     * @return list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}>
      */
     private function sliceForRetry(array $imports, ImportBatchRunItem $lastItem, int $maxRetriesPerImport): array
     {
@@ -74,9 +74,9 @@ final class ImportRequeueResumeResolver
     }
 
     /**
-     * @param list<array{id: int, name: ?string, filePath: ?string}> $imports
+     * @param list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}> $imports
      *
-     * @return list<array{id: int, name: ?string, filePath: ?string}>
+     * @return list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}>
      */
     private function sliceFromImport(array $imports, int $importId): array
     {
@@ -89,9 +89,9 @@ final class ImportRequeueResumeResolver
     }
 
     /**
-     * @param list<array{id: int, name: ?string, filePath: ?string}> $imports
+     * @param list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}> $imports
      *
-     * @return list<array{id: int, name: ?string, filePath: ?string}>
+     * @return list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}>
      */
     private function sliceAfterImport(array $imports, int $importId): array
     {
@@ -104,7 +104,7 @@ final class ImportRequeueResumeResolver
     }
 
     /**
-     * @param list<array{id: int, name: ?string, filePath: ?string}> $imports
+     * @param list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}> $imports
      */
     private function indexOfImportId(array $imports, int $importId): ?int
     {

@@ -6,6 +6,8 @@ namespace App\Statistics\CaseFlow\Application;
 
 use App\Statistics\Application\ComparisonPrivacyRule;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowCriteria;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowCasesPerHospitalQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
@@ -55,5 +57,29 @@ final readonly class CaseFlowComparisonCheck
         }
 
         return false;
+    }
+
+    /**
+     * The public baseline (#2541) is a population of its own: all cases of the period, without the page's scope and
+     * drawer filter, as in {@see \App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowBaselineQuery}.
+     *
+     * @param list<int>|null $ownHospitalIds the viewer's own hospitals, null for administrators
+     */
+    public function isPublicBaselineWithheld(StatisticsPeriodBounds $period, ?array $ownHospitalIds): bool
+    {
+        if (null === $ownHospitalIds) {
+            return false;
+        }
+
+        $casesByHospital = $this->casesPerHospitalQuery->fetch(
+            $period->from,
+            $period->toExclusive,
+            StatisticsScopeCriteria::public(),
+            null,
+            null,
+            CaseFlowDispatchAreaMatch::Related,
+        );
+
+        return !ComparisonPrivacyRule::isShown($casesByHospital, $ownHospitalIds);
     }
 }

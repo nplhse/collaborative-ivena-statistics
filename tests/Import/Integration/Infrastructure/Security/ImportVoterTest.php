@@ -364,7 +364,7 @@ final class ImportVoterTest extends KernelTestCase
         self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
-    public function testReprocessDeniedForAdminWhenTheCreatorLostTheImportPermission(): void
+    public function testReprocessGrantedForAdminWhenTheCreatorLostTheImportPermission(): void
     {
         $admin = UserFactory::new()->asAdmin()->create();
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
@@ -373,10 +373,10 @@ final class ImportVoterTest extends KernelTestCase
 
         $vote = $this->voter->vote($this->createToken($admin), $import, [ImportVoter::REPROCESS]);
 
-        self::assertSame(Voter::ACCESS_DENIED, $vote);
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
-    public function testReprocessDeniedForOwnerWhenTheCreatorLostTheImportPermission(): void
+    public function testReprocessGrantedForOwnerWhenTheCreatorLostTheImportPermission(): void
     {
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $creator = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
@@ -384,7 +384,7 @@ final class ImportVoterTest extends KernelTestCase
 
         $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::REPROCESS]);
 
-        self::assertSame(Voter::ACCESS_DENIED, $vote);
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testReprocessGrantedWhileTheCreatorKeepsAnImportGrant(): void
@@ -407,7 +407,7 @@ final class ImportVoterTest extends KernelTestCase
 
     public function testClosureReprocessByAdminNeedsNoExtraRoleOfTheCreator(): void
     {
-        // Closure imports left the beta (#1350): the creator's import permission is enough.
+        // Closure imports left the beta (#1350): the import permission is enough.
         $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, type: ImportType::CLOSURE, filePath: $this->storedFile());

@@ -18,7 +18,10 @@ interface AdministrativeUserService
 
     public function findById(int $id): ?User;
 
-    public function countAdministrators(): int;
+    /**
+     * Whether an administrator other than $user can still sign in (#2505): enabled, verified and not removed.
+     */
+    public function hasOtherActiveAdministrator(User $user): bool;
 
     public function promoteToAdmin(User $user): void;
 

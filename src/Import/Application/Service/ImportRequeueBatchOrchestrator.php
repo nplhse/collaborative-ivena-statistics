@@ -9,6 +9,7 @@ use App\Import\Application\DTO\ImportRequeueBatchSummary;
 use App\Import\Application\DTO\ImportRequeueItemResult;
 use App\Import\Application\Exception\DispatchException;
 use App\Import\Application\Exception\ImportCreatorMissingException;
+use App\Import\Application\Exception\ImportFilePathOutsideBaseException;
 use App\Import\Application\Exception\ImportNotFoundException;
 use App\Import\Application\Exception\ImportRequeueInterruptedException;
 use App\Import\Application\Exception\ImportTypeMismatchException;
@@ -17,6 +18,7 @@ use App\Import\Domain\Entity\ImportBatchRun;
 use App\Import\Domain\Entity\ImportBatchRunItem;
 use App\Import\Domain\Enum\ImportBatchRunItemStatus;
 use App\Import\Domain\Enum\ImportBatchRunStatus;
+use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Infrastructure\Repository\ImportBatchRunRepository;
 use App\Import\Infrastructure\Repository\ImportRepository;
@@ -30,6 +32,7 @@ final readonly class ImportRequeueBatchOrchestrator
         private ImportAllocationsDispatcher $dispatcher,
         private ImportRequeueResumeResolver $resumeResolver,
         private ImportBatchCompletion $batchCompletion,
+        private ImportFileStorage $fileStorage,
         private ClockInterface $clock,
     ) {
     }
@@ -91,6 +94,24 @@ final readonly class ImportRequeueBatchOrchestrator
                 $runControl?->throwIfStopRequested();
 
                 $item = $this->resolveItemForImport($run, $import);
+                // A run that would fail before reading a row is not queued, so the import keeps its status (#2545).
+                $failure = $this->predictableFailure($import);
+                if ($failure instanceof ImportRunReasonCode) {
+                    $item->markSkipped($failure->describe());
+                    $run->addItem($item);
+                    $this->batchRunRepository->save($run);
+                    $this->batchRunRepository->flush();
+                    ++$skipped;
+                    $results[] = new ImportRequeueItemResult(
+                        $import['id'],
+                        $import['name'],
+                        $import['filePath'],
+                        'skipped: '.$failure->value,
+                    );
+
+                    continue;
+                }
+
                 $item->markRunning();
                 $run->addItem($item);
                 $this->batchRunRepository->save($run);
@@ -156,25 +177,60 @@ final readonly class ImportRequeueBatchOrchestrator
     }
 
     /**
-     * @param list<array{id: int, name: ?string, filePath: ?string}> $imports
+     * @param list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}> $imports
      */
     private function runDry(array $imports): ImportRequeueBatchSummary
     {
         $results = [];
+        $wouldDispatch = 0;
+        $skipped = 0;
         foreach ($imports as $import) {
+            $failure = $this->predictableFailure($import);
+            if ($failure instanceof ImportRunReasonCode) {
+                ++$skipped;
+            } else {
+                ++$wouldDispatch;
+            }
+
             $results[] = new ImportRequeueItemResult(
                 $import['id'],
                 $import['name'],
                 $import['filePath'],
-                'would_dispatch',
+                $failure instanceof ImportRunReasonCode ? 'would_skip: '.$failure->value : 'would_dispatch',
             );
         }
 
         return new ImportRequeueBatchSummary(
             exitCode: ImportDispatchExitCode::SUCCESS,
-            wouldDispatch: \count($results),
+            skipped: $skipped,
+            wouldDispatch: $wouldDispatch,
             results: $results,
         );
+    }
+
+    /**
+     * Why a run would fail before reading a row, known without queuing it: no hospital, or no usable source file.
+     * A console run needs no import permission (#2545); a missing creator still fails when the run is queued.
+     *
+     * @param array{id: int, name: ?string, filePath: ?string, hospitalId: ?int} $import
+     */
+    private function predictableFailure(array $import): ?ImportRunReasonCode
+    {
+        if (null === $import['hospitalId']) {
+            return ImportRunReasonCode::MissingHospital;
+        }
+
+        if (null === $import['filePath']) {
+            return ImportRunReasonCode::MissingFilePath;
+        }
+
+        try {
+            $path = $this->fileStorage->resolve($import['filePath']);
+        } catch (ImportFilePathOutsideBaseException) {
+            return ImportRunReasonCode::InvalidFilePath;
+        }
+
+        return \is_file($path) ? null : ImportRunReasonCode::FileNotFound;
     }
 
     private function resolveRun(ImportRequeueBatchOptions $options): ?ImportBatchRun
@@ -191,7 +247,7 @@ final readonly class ImportRequeueBatchOrchestrator
     }
 
     /**
-     * @param array{id: int, name: ?string, filePath: ?string} $import
+     * @param array{id: int, name: ?string, filePath: ?string, hospitalId: ?int} $import
      */
     private function resolveItemForImport(ImportBatchRun $run, array $import): ImportBatchRunItem
     {

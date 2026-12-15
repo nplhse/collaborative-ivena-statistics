@@ -31,6 +31,7 @@ final readonly class CaseFlowDashboardService
         private CaseFlowDestinationStructureQuery $destinationStructureQuery,
         private CaseFlowTransportDistributionQuery $transportDistributionQuery,
         private CaseFlowBaselineQuery $baselineQuery,
+        private CaseFlowComparisonCheck $comparisonCheck,
         private CaseFlowPrivacySuppressor $privacySuppressor,
         private CaseFlowDistributionBuilder $distributionBuilder,
         private CaseFlowStructureDistributionAssembler $structureDistributionAssembler,
@@ -44,7 +45,7 @@ final readonly class CaseFlowDashboardService
 
     /**
      * @param list<int>|null $ownHospitalIds the viewer's own hospitals ({@see \App\Statistics\Application\CellSuppression\CellSuppressionViewer}),
-     *                                       null for administrators; only destination pins depend on it
+     *                                       null for administrators; destination pins and the public baseline depend on it
      */
     public function build(CaseFlowCriteria $criteria, ?array $ownHospitalIds): CaseFlowDashboardResult
     {
@@ -67,7 +68,9 @@ final readonly class CaseFlowDashboardService
             $drawerFilter,
             $originMatch,
         );
-        $baseline = $this->baselineQuery->fetchPublicBaseline($from, $toExclusive);
+        $baseline = $this->comparisonCheck->isPublicBaselineWithheld($criteria->period, $ownHospitalIds)
+            ? null
+            : $this->baselineQuery->fetchPublicBaseline($from, $toExclusive);
 
         $originTotal = array_sum(array_map(
             static fn (CaseFlowOriginRow $row): int => $row->caseCount,
@@ -159,8 +162,6 @@ final readonly class CaseFlowDashboardService
             $destinationSizeCard,
             $this->distributionBuilder->buildTransportTime($transportRows, $metrics->totalCases),
             $mapFeatures,
-            $baseline['medianTransport'],
-            $baseline['fullTierPercent'],
             $destinationHospitals,
             $isochrone,
             $criteria->isSingleHospital(),

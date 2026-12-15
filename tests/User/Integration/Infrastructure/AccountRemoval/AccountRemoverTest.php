@@ -277,6 +277,16 @@ final class AccountRemoverTest extends DatabaseKernelTestCase
         $this->remover()->remove($admin, AccountRemovalTrigger::Self, $admin);
     }
 
+    public function testTheOnlyEnabledAdministratorIsRefusedAlongsideADisabledOne(): void
+    {
+        [, $admin] = $this->aliceAndAdmin();
+        UserFactory::new()->asAdmin()->create(['username' => 'disabled-admin', 'email' => 'disabled@example.test', 'isEnabled' => false]);
+
+        $this->expectExceptionObject(AccountRemovalRefusedException::lastAdministrator());
+
+        $this->remover()->remove($admin, AccountRemovalTrigger::Self, $admin);
+    }
+
     public function testAFailedStepRollsEverythingBackAndIsRecorded(): void
     {
         [$alice, $admin] = $this->aliceAndAdmin();

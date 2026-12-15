@@ -153,7 +153,9 @@ final class HospitalCrudController extends AbstractCrudController
                 ->setAction('sendMonthlyReminder')
                 ->setEntityId($hospital->getId())
                 ->set('requestId', Uuid::v4()->toRfc4122())
+                ->set('token', $this->container->get('security.csrf.token_manager')->getToken(MonthlyReminderDispatchCrudController::SEND_REMINDER_CSRF_TOKEN_ID)->getValue())
                 ->generateUrl())
+            ->renderAsForm()
             ->displayIf(static fn (Hospital $hospital): bool => $hospital->isParticipating() && $hospital->getOwner() instanceof User)
             ->askConfirmation(MonthlyReminderDispatchCrudController::sendReminderConfirmation(...));
 
@@ -181,7 +183,7 @@ final class HospitalCrudController extends AbstractCrudController
             ->add(Crud::PAGE_DETAIL, $reminderHistory);
     }
 
-    #[AdminRoute(path: '/{entityId}/send-monthly-reminder', name: 'send_monthly_reminder')]
+    #[AdminRoute(path: '/{entityId}/send-monthly-reminder', name: 'send_monthly_reminder', options: ['methods' => ['POST']])]
     public function sendMonthlyReminder(
         #[MapEntity(id: 'entityId')] Hospital $hospital,
         MonthlyReminderSender $monthlyReminderSender,
@@ -189,11 +191,15 @@ final class HospitalCrudController extends AbstractCrudController
     ): RedirectResponse {
         $requestId = $request->query->getString('requestId');
         $requestId = Uuid::isValid($requestId) ? $requestId : null;
-        $errors = $monthlyReminderSender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, requestId: $requestId);
-        if ([] === $errors) {
-            $this->addFlash('success', new TranslatableMessage('flash.admin.hospital.reminder.sent', domain: 'admin'));
+        if (!$this->isCsrfTokenValid(MonthlyReminderDispatchCrudController::SEND_REMINDER_CSRF_TOKEN_ID, $request->query->getString('token'))) {
+            $this->addFlash('danger', new TranslatableMessage('flash.admin.hospital.reminder.invalid_token', domain: 'admin'));
         } else {
-            $this->addFlash('error', $this->translator->trans($errors[0], [], 'engagement'));
+            $errors = $monthlyReminderSender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, requestId: $requestId);
+            if ([] === $errors) {
+                $this->addFlash('success', new TranslatableMessage('flash.admin.hospital.reminder.sent', domain: 'admin'));
+            } else {
+                $this->addFlash('error', $this->translator->trans($errors[0], [], 'engagement'));
+            }
         }
 
         return $this->redirect(

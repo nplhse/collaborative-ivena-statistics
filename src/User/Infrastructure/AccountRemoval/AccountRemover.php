@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\AccountRemoval;
 
+use App\Shared\Application\AccountRemoval\AccountRemovalAfterCommitInterface;
 use App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface;
 use App\Shared\Application\AccountRemoval\RemovedAccount;
 use App\Shared\Infrastructure\Audit\AuditContext;
@@ -68,7 +69,7 @@ final readonly class AccountRemover
             throw AccountRemovalRefusedException::hospitalOwner();
         }
 
-        if (\in_array(UserRole::ADMIN, $user->getRoles(), true) && $this->users->countUsersWithRole(UserRole::ADMIN) <= 1) {
+        if (\in_array(UserRole::ADMIN, $user->getRoles(), true) && !$this->users->hasOtherActiveAdministrator($user)) {
             throw AccountRemovalRefusedException::lastAdministrator();
         }
     }
@@ -123,9 +124,26 @@ final readonly class AccountRemover
                 $connection->rollBack();
             }
 
+            $this->eachAfterCommit(static fn (AccountRemovalAfterCommitInterface $participant) => $participant->discard());
+
             $this->recordFailure($userId, $trigger, $actorId, $step ?? self::ACCOUNT_STEP);
 
             throw new AccountRemovalFailedException($step ?? self::ACCOUNT_STEP, $exception);
+        }
+
+        // Only now, so a rollback never leaves the database pointing at files that are already gone (#2504).
+        $this->eachAfterCommit(static fn (AccountRemovalAfterCommitInterface $participant) => $participant->afterCommit());
+    }
+
+    /**
+     * @param \Closure(AccountRemovalAfterCommitInterface): void $call
+     */
+    private function eachAfterCommit(\Closure $call): void
+    {
+        foreach ($this->participants as $participant) {
+            if ($participant instanceof AccountRemovalAfterCommitInterface) {
+                $call($participant);
+            }
         }
     }
 

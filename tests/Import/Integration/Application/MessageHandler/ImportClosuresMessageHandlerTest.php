@@ -316,12 +316,12 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
     }
 
-    public function testRunOfACreatorWithoutImportPermissionEndsAsFailedWithMissingImportPermission(): void
+    public function testReprocessByAUserWithoutImportPermissionEndsAsFailedWithMissingImportPermission(): void
     {
         $owner = $this->participant();
         $stranger = $this->participant();
-        $id = $this->persistImport($stranger, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, $this->missingFile());
-        $run = $this->lifecycle->register($id, ImportRunTrigger::Console);
+        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, $this->missingFile());
+        $run = $this->lifecycle->register($id, ImportRunTrigger::Reprocess, (int) $stranger->getId());
 
         $this->handler->__invoke($this->messageFor($id, $run));
 
@@ -329,6 +329,20 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame(ImportRunStatus::Failed, $storedRun->getStatus());
         self::assertSame(ImportRunReasonCode::MissingImportPermission, $storedRun->getReasonCode());
         self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
+    }
+
+    public function testReprocessByTheOwnerChecksTheOwnerInsteadOfTheCreator(): void
+    {
+        // #2545: the creator lost the import permission; the owner who starts the run has it, so the run gets past the
+        // permission check and ends at the missing file instead.
+        $owner = $this->participant();
+        $stranger = $this->participant();
+        $id = $this->persistImport($stranger, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, $this->missingFile());
+        $run = $this->lifecycle->register($id, ImportRunTrigger::Reprocess, (int) $owner->getId());
+
+        $this->handler->__invoke($this->messageFor($id, $run));
+
+        self::assertSame(ImportRunReasonCode::FileNotFound, $this->storedRun($run)->getReasonCode());
     }
 
     public function testSecondRunReplacesTheIntervalsOfTheFirst(): void
@@ -451,7 +465,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         new \ReflectionProperty($import, 'filePath')->setValue($import, null);
 
         $reason = new \ReflectionMethod(ImportClosuresMessageHandler::class, 'resolveSourceFile')
-            ->invoke($this->handler, $import);
+            ->invoke($this->handler, $import, null);
 
         self::assertSame(ImportRunReasonCode::MissingFilePath, $reason);
     }
@@ -500,7 +514,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         $withoutCreator = new Import()->setType(ImportType::CLOSURE);
 
         $reason = new \ReflectionMethod(ImportClosuresMessageHandler::class, 'resolvePermissionFailure')
-            ->invoke($this->handler, $withoutCreator);
+            ->invoke($this->handler, $withoutCreator, null);
 
         self::assertSame(ImportRunReasonCode::MissingCreator, $reason);
     }
@@ -513,7 +527,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
             ->setCreatedBy($this->em->getReference(User::class, $creator->getId()));
 
         $reason = new \ReflectionMethod(ImportClosuresMessageHandler::class, 'resolvePermissionFailure')
-            ->invoke($this->handler, $withoutHospital);
+            ->invoke($this->handler, $withoutHospital, null);
 
         self::assertSame(ImportRunReasonCode::MissingHospital, $reason);
     }

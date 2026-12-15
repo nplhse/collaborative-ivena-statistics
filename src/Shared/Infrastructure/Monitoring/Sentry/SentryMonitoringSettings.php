@@ -44,6 +44,17 @@ final readonly class SentryMonitoringSettings
     }
 
     /**
+     * The DSN for the browser SDK. A legacy DSN carries a secret key after the public one
+     * (`https://public:secret@host/1`); only the public key may reach the page (#2509).
+     */
+    public function browserDsn(): ?string
+    {
+        $dsn = $this->dsn();
+
+        return null === $dsn ? null : (string) preg_replace('#^([a-z][a-z0-9+.-]*://[^:@/]+):[^@/]*@#i', '$1@', $dsn);
+    }
+
+    /**
      * @return self::LOCATION_*|null null when Sentry is not used
      */
     public function location(): ?string

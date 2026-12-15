@@ -14,16 +14,16 @@ final class ImportRequeueResumeResolverTest extends TestCase
 {
     private ImportRequeueResumeResolver $resolver;
 
-    /** @var list<array{id: int, name: ?string, filePath: ?string}> */
+    /** @var list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}> */
     private array $imports;
 
     protected function setUp(): void
     {
         $this->resolver = new ImportRequeueResumeResolver();
         $this->imports = [
-            ['id' => 5, 'name' => 'A', 'filePath' => 'a.csv'],
-            ['id' => 10, 'name' => 'B', 'filePath' => 'b.csv'],
-            ['id' => 20, 'name' => 'C', 'filePath' => 'c.csv'],
+            ['id' => 5, 'name' => 'A', 'filePath' => 'a.csv', 'hospitalId' => 1],
+            ['id' => 10, 'name' => 'B', 'filePath' => 'b.csv', 'hospitalId' => 1],
+            ['id' => 20, 'name' => 'C', 'filePath' => 'c.csv', 'hospitalId' => 1],
         ];
     }
 
@@ -41,8 +41,8 @@ final class ImportRequeueResumeResolverTest extends TestCase
         $slice = $this->resolver->resolveSlice($this->imports, $run, 3);
 
         self::assertSame([
-            ['id' => 10, 'name' => 'B', 'filePath' => 'b.csv'],
-            ['id' => 20, 'name' => 'C', 'filePath' => 'c.csv'],
+            ['id' => 10, 'name' => 'B', 'filePath' => 'b.csv', 'hospitalId' => 1],
+            ['id' => 20, 'name' => 'C', 'filePath' => 'c.csv', 'hospitalId' => 1],
         ], $slice);
     }
 
@@ -53,7 +53,7 @@ final class ImportRequeueResumeResolverTest extends TestCase
         $slice = $this->resolver->resolveSlice($this->imports, $run, 3);
 
         self::assertSame([
-            ['id' => 20, 'name' => 'C', 'filePath' => 'c.csv'],
+            ['id' => 20, 'name' => 'C', 'filePath' => 'c.csv', 'hospitalId' => 1],
         ], $slice);
     }
 

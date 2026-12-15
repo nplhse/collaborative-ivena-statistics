@@ -521,9 +521,9 @@
         <source>flash.import.bulk.reason.source_missing</source>
         <target>{count} ohne Originaldatei</target>
       </trans-unit>
-      <trans-unit id="impBlkRsCrDe" resname="flash.import.bulk.reason.creator_permission">
-        <source>flash.import.bulk.reason.creator_permission</source>
-        <target>{count}, deren Ersteller keine Importberechtigung mehr hat</target>
+      <trans-unit id="impBlkRsCrDe" resname="flash.import.bulk.reason.missing_import_permission">
+        <source>flash.import.bulk.reason.missing_import_permission</source>
+        <target>{count}, für deren Krankenhaus Sie keine Importberechtigung haben</target>
       </trans-unit>
       <trans-unit id="impBlkRsDispDe" resname="flash.import.bulk.reason.dispatch_failed">
         <source>flash.import.bulk.reason.dispatch_failed</source>

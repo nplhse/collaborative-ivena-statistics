@@ -521,9 +521,9 @@
         <source>flash.import.bulk.reason.source_missing</source>
         <target>{count} without source file</target>
       </trans-unit>
-      <trans-unit id="impBlkRsCrEn" resname="flash.import.bulk.reason.creator_permission">
-        <source>flash.import.bulk.reason.creator_permission</source>
-        <target>{count} whose creator may no longer import</target>
+      <trans-unit id="impBlkRsCrEn" resname="flash.import.bulk.reason.missing_import_permission">
+        <source>flash.import.bulk.reason.missing_import_permission</source>
+        <target>{count} for whose hospital you have no import permission</target>
       </trans-unit>
       <trans-unit id="impBlkRsDispEn" resname="flash.import.bulk.reason.dispatch_failed">
         <source>flash.import.bulk.reason.dispatch_failed</source>

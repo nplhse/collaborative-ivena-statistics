@@ -4,7 +4,7 @@
         backup backup-verify backup-restore env-check \
         fixtures trans trans-de trans-all trans-de-all lint analyse check fix ci ci-full cs \
         static-analysis audit security check-phpunit-suite-dirs composer-validate check-conflicts \
-        lint-yaml lint-container check-deprecations lint-xliff lint-trans lint-trans-de lint-trans-address \
+        lint-yaml lint-container check-deprecations check-config-reference lint-xliff lint-trans lint-trans-de lint-trans-address \
         lint-templates swiss-knife swiss-knife-check rector rector-check fix-php lint-php fix-twig \
         lint-twig fix-js lint-js phpstan psalm deptrac deptrac-strict deptrac-baseline test testdox \
         demo-install demo-install-guard demo-start demo-consume demo-reminder \
@@ -244,7 +244,7 @@ trans-de-all: ## Extract missing DE translation skeletons for all application do
 # and reports. Only fix changes code. The Linting workflow calls the single targets one step at a time
 # in the order of `make check`. Add a new check as a target first, then to its group and the workflow.
 LINT_REPOSITORY = check-phpunit-suite-dirs composer-validate check-conflicts
-LINT_SYMFONY    = lint-yaml lint-container lint-xliff lint-trans lint-trans-address lint-templates
+LINT_SYMFONY    = lint-yaml lint-container check-config-reference lint-xliff lint-trans lint-trans-address lint-templates
 LINT_STYLE      = swiss-knife-check rector-check lint-php lint-twig lint-js
 
 lint: $(LINT_REPOSITORY) $(LINT_SYMFONY) $(LINT_STYLE) ## Check syntax, formatting, configuration and conventions (changes no code)
@@ -257,14 +257,15 @@ fix: swiss-knife rector fix-php fix-twig fix-js ## Apply Swiss Knife, Rector, PH
 
 ci: check test ## Run all checks and the complete test suite (slow, needs the test DB; changes no code)
 
-ci-full: ci audit security ## Like ci, plus composer audit (network) and the Psalm taint analysis
+ci-full: ci audit security ## Like ci, plus the dependency audit (network) and the Psalm taint analysis
 
 cs: fix ## Alias for fix
 
 static-analysis: analyse ## Alias for analyse
 
-audit: ## Check dependencies for known vulnerabilities (composer audit, needs network)
-	@$(COMPOSER) audit
+audit: ## Check the locked Composer and importmap dependencies for known vulnerabilities (needs network)
+	@$(COMPOSER) audit --locked --abandoned=report
+	@$(CONSOLE) importmap:audit
 
 security: ## Run the Psalm taint analysis (SARIF=results.sarif also writes a SARIF report)
 	@$(PSALM) --taint-analysis --no-progress $(if $(SARIF),--report=$(SARIF))
@@ -287,6 +288,9 @@ lint-container: ## Compile the prod and test containers without deprecations, li
 	@./bin/check-deprecations
 
 check-deprecations: lint-container ## Alias for lint-container
+
+check-config-reference: ## Fail if config/reference.php differs from what Symfony generates (restores the file)
+	@./bin/check-config-reference
 
 lint-xliff: ## Lint XLIFF translation files
 	@$(CONSOLE) lint:xliff translations

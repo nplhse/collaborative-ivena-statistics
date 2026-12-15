@@ -340,13 +340,15 @@ Onboarding, Research, Shared, Statistics, User); what each removes or clears is 
 Lets every context remove or clear its data of an account when the account is removed by pseudonymisation in place
 (ADR 052), without a dependency from `User` on that context. The participants run in one transaction before the
 account row is pseudonymised, in descending priority (`#[AsTaggedItem(priority: …)]`; Research runs last with
-`-100` among the participants that change data, because a withdrawal removes export archives at once). After it,
+`-100` among the participants that change data). After it,
 `AuditConnectionMetadataAccountRemovalParticipant` (Shared, `-1000`, step `audit`) removes IP address and user agent
 from every audit entry of the account, so entries a participant writes during the removal are covered too; a new
 participant needs a priority above it. The participants receive a `RemovedAccount` with the id and the old
 username and e-mail address, so they can find copies of them. `key()` names the step in the removal's audit entry
 (`user.account_removed`), `removeForAccount()` returns the rows per item. A participant that throws rolls the whole
-removal back; the failed step is recorded. A new personal field or reference to `user` needs an entry in the
+removal back; the failed step is recorded. Work that must not happen inside the transaction, such as removing files, goes into
+`AccountRemovalAfterCommitInterface`: the removal and the hard delete of an account call `afterCommit()` after their
+commit and `discard()` after a rollback (#2504; Research removes the export archives of the withdrawn requests there). A new personal field or reference to `user` needs an entry in the
 inventory and, where it holds personal data, a participant (raise `AccountRemover::ROUTINE_VERSION`).
 
 ## Hospital data removal participants

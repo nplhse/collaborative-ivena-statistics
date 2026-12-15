@@ -74,7 +74,7 @@ final class DeleteUserCommandTest extends TestCase
 
     public function testRefusesTheLastAdministratorBeforeAskingForConfirmation(): void
     {
-        $tester = $this->tester($this->alice()->setRoles([UserRole::USER, UserRole::ADMIN]), administrators: 1);
+        $tester = $this->tester($this->alice()->setRoles([UserRole::USER, UserRole::ADMIN]), otherActiveAdministrator: false);
 
         $status = $tester->execute(['user' => '7']);
 
@@ -99,7 +99,7 @@ final class DeleteUserCommandTest extends TestCase
     public function testAnotherAdministratorMayBeDeleted(): void
     {
         $alice = $this->alice()->setRoles([UserRole::USER, UserRole::ADMIN]);
-        $tester = $this->tester($alice, administrators: 2);
+        $tester = $this->tester($alice, otherActiveAdministrator: true);
         $tester->setInputs(['yes']);
 
         $tester->execute(['user' => '7']);
@@ -159,12 +159,12 @@ final class DeleteUserCommandTest extends TestCase
     /**
      * @param array<string, int> $history
      */
-    private function tester(?User $found, int $administrators = 1, ?UserNotDeletableException $deleteFails = null, array $history = []): CommandTester
+    private function tester(?User $found, bool $otherActiveAdministrator = false, ?UserNotDeletableException $deleteFails = null, array $history = []): CommandTester
     {
         $service = $this->createStub(AdministrativeUserService::class);
         $service->method('history')->willReturn($history);
         $service->method('findById')->willReturnCallback(static fn (int $id): ?User => 7 === $id ? $found : null);
-        $service->method('countAdministrators')->willReturn($administrators);
+        $service->method('hasOtherActiveAdministrator')->willReturn($otherActiveAdministrator);
         $service->method('delete')->willReturnCallback(function (User $user) use ($deleteFails): void {
             if ($deleteFails instanceof UserNotDeletableException) {
                 throw $deleteFails;

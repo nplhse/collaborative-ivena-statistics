@@ -15,8 +15,8 @@ final class CaseFlowInsightEngine
     private const int MAX_VISIBLE = 4;
 
     /**
-     * @param list<CaseFlowOriginRow>                                                        $originRows
-     * @param array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float} $baseline
+     * @param list<CaseFlowOriginRow>                                                             $originRows
+     * @param array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float}|null $baseline   null when it is withheld (#2541); the insights that use it are left out
      *
      * @return list<CaseFlowInsight>
      */
@@ -24,7 +24,7 @@ final class CaseFlowInsightEngine
         CaseFlowMode $mode,
         CaseFlowRegionalMetricsRow $metrics,
         array $originRows,
-        array $baseline,
+        ?array $baseline,
     ): array {
         $minCases = CaseFlowMode::HospitalOrigin === $mode
             ? CaseFlowPrivacyPolicy::MIN_HOSPITAL_INSIGHT_CASES
@@ -38,8 +38,10 @@ final class CaseFlowInsightEngine
 
         $this->addRegionalInsight($candidates, $metrics);
         $this->addInflowInsight($candidates, $metrics);
-        $this->addCentralizationInsight($candidates, $metrics, $baseline);
-        $this->addTransportInsight($candidates, $metrics, $baseline);
+        if (null !== $baseline) {
+            $this->addCentralizationInsight($candidates, $metrics, $baseline);
+            $this->addTransportInsight($candidates, $metrics, $baseline);
+        }
         $this->addUrgencyConcentrationInsight($candidates, $metrics, $originRows);
 
         usort($candidates, static fn (CaseFlowInsight $a, CaseFlowInsight $b): int => $b->sortScore <=> $a->sortScore);

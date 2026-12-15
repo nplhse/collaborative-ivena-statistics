@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\AdministrativeUser;
 
+use App\Shared\Application\AccountRemoval\AccountRemovalAfterCommitInterface;
 use App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface;
 use App\Shared\Application\AccountRemoval\RemovedAccount;
 use App\Shared\Infrastructure\Audit\AuditContext;
@@ -124,9 +125,9 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
     }
 
     #[\Override]
-    public function countAdministrators(): int
+    public function hasOtherActiveAdministrator(User $user): bool
     {
-        return $this->userRepository->countUsersWithRole(UserRole::ADMIN);
+        return $this->userRepository->hasOtherActiveAdministrator($user);
     }
 
     #[\Override]
@@ -155,7 +156,7 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
             return;
         }
 
-        if (1 === $this->countAdministrators()) {
+        if (!$this->hasOtherActiveAdministrator($user)) {
             throw new LastAdministratorException();
         }
 
@@ -182,7 +183,7 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
     #[\Override]
     public function delete(User $user): void
     {
-        if ($this->hasAdminRole($user) && 1 === $this->countAdministrators()) {
+        if ($this->hasAdminRole($user) && !$this->hasOtherActiveAdministrator($user)) {
             throw UserNotDeletableException::lastAdministrator();
         }
 
@@ -228,6 +229,9 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
         } finally {
             $this->auditContext->endIntent();
         }
+
+        // Only now, so a rollback never leaves the database pointing at files that are already gone (#2504).
+        $this->eachAfterCommit(static fn (AccountRemovalAfterCommitInterface $participant) => $participant->afterCommit());
     }
 
     private function rollBack(): void
@@ -238,6 +242,19 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
         }
 
         $this->entityManager->clear();
+        $this->eachAfterCommit(static fn (AccountRemovalAfterCommitInterface $participant) => $participant->discard());
+    }
+
+    /**
+     * @param \Closure(AccountRemovalAfterCommitInterface): void $call
+     */
+    private function eachAfterCommit(\Closure $call): void
+    {
+        foreach ($this->participants as $participant) {
+            if ($participant instanceof AccountRemovalAfterCommitInterface) {
+                $call($participant);
+            }
+        }
     }
 
     private function hasAdminRole(User $user): bool
