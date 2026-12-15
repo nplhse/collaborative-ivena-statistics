@@ -3,7 +3,7 @@
         upgrade warmup update-security-advisories start build up down logs db-readonly-role compile consume asset \
         backup backup-verify backup-restore env-check \
         fixtures trans trans-de trans-all trans-de-all lint analyse check fix ci ci-full cs \
-        static-analysis audit security check-phpunit-suite-dirs composer-validate check-conflicts \
+        static-analysis audit audit-composer audit-importmap security check-phpunit-suite-dirs composer-validate check-conflicts \
         lint-yaml lint-container check-deprecations check-config-reference lint-xliff lint-trans lint-trans-de lint-trans-address \
         lint-templates swiss-knife swiss-knife-check rector rector-check fix-php lint-php fix-twig \
         lint-twig fix-js lint-js phpstan psalm deptrac deptrac-strict deptrac-baseline test testdox \
@@ -263,8 +263,12 @@ cs: fix ## Alias for fix
 
 static-analysis: analyse ## Alias for analyse
 
-audit: ## Check the locked Composer and importmap dependencies for known vulnerabilities (needs network)
+audit: audit-composer audit-importmap ## Check the locked Composer and importmap dependencies for known vulnerabilities (needs network)
+
+audit-composer: ## Check composer.lock for known vulnerabilities, abandoned packages only reported (needs network)
 	@$(COMPOSER) audit --locked --abandoned=report
+
+audit-importmap: ## Check importmap.php for known vulnerabilities through the GitHub advisory API (needs network)
 	@$(CONSOLE) importmap:audit
 
 security: ## Run the Psalm taint analysis (SARIF=results.sarif also writes a SARIF report)
@@ -281,8 +285,11 @@ check-conflicts: ## Fail on leftover git merge conflict markers
 	@$(SWISS_KNIFE) check-conflicts . --exclude vendor --exclude var --exclude node_modules
 
 # 2. Symfony config
-lint-yaml: ## Lint YAML config files
-	@$(CONSOLE) lint:yaml config --parse-tags
+lint-yaml: ## Lint YAML config files, bundle configuration against the generated config/schema.json
+	@$(CONSOLE) lint:yaml config --parse-tags --check-schema --exclude=config/packages/app.yaml
+	@# config/schema.json has no node for AppExtension (registered in the kernel, not by a bundle), so the when@ blocks
+	@# of app.yaml would fail; AppConfiguration validates it when the container is built (#653, #2630).
+	@$(CONSOLE) lint:yaml config/packages/app.yaml --parse-tags --no-check-schema
 
 lint-container: ## Compile the prod and test containers without deprecations, lint the container
 	@./bin/check-deprecations
