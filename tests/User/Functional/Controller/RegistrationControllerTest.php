@@ -222,7 +222,8 @@ final class RegistrationControllerTest extends WebTestCase
         $this->submitRegistration($client, 'trudy', 'alice@example.test');
 
         self::assertResponseRedirects('/register/check-email');
-        self::assertCount(0, $this->mailsTo('alice@example.test'));
+        // The mailer assertions see the mails of all requests of the client (Symfony 8.2): still only the first one.
+        self::assertCount(1, $this->mailsTo('alice@example.test'));
         UserFactory::assert()->count(1, ['email' => 'alice@example.test']);
     }
 
