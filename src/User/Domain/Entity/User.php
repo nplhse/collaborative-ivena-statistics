@@ -472,7 +472,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     {
         $secret = '';
         foreach (str_split(random_bytes(20)) as $byte) {
-            $secret .= self::BASE32_ALPHABET[\ord($byte) & 31];
+            $secret .= self::BASE32_ALPHABET[\ord($byte[0]) & 31];
         }
 
         return $secret;

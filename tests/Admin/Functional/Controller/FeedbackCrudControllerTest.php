@@ -402,7 +402,7 @@ final class FeedbackCrudControllerTest extends WebTestCase
             return [
                 trim($item->filter('.ea-sidebar-item-label')->text()),
                 0 === $badge->count() ? null : trim($badge->text()),
-                array_values(array_intersect(['badge-info', 'badge-warning'], $classes))[0] ?? null,
+                array_first(array_intersect(['badge-info', 'badge-warning'], $classes)) ?? null,
             ];
         });
     }

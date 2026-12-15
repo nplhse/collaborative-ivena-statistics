@@ -75,7 +75,7 @@ final class TimeSeriesAxisFillerTest extends TestCase
 
         $keys = array_column($filled, 'key');
         self::assertSame('2026-01', $keys[0]);
-        self::assertSame('2026-08', $keys[array_key_last($keys)]);
+        self::assertSame('2026-08', array_last($keys));
         self::assertNotContains('2026-09', $keys);
         self::assertNotContains('2026-10', $keys);
         self::assertCount(8, $filled);
@@ -209,7 +209,7 @@ final class TimeSeriesAxisFillerTest extends TestCase
 
         $keys = array_column($filled, 'key');
         self::assertSame('2026-01', $keys[0]);
-        self::assertSame('2026-02', $keys[array_key_last($keys)]);
+        self::assertSame('2026-02', array_last($keys));
         self::assertSame(0, $filled[1]['count']);
         self::assertNotContains('2026-03', $keys);
         self::assertNotContains('2025-12', $keys);

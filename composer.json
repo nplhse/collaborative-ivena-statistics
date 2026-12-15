@@ -18,7 +18,7 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.4.3",
+        "php": ">=8.5.13",
         "ext-ctype": "*",
         "ext-iconv": "*",
         "azuyalabs/yasumi": "^2.11",
@@ -111,6 +111,9 @@
             "symfony/runtime": true
         },
         "bump-after-update": true,
+        "platform": {
+            "php": "8.5.13"
+        },
         "sort-packages": true
     },
     "autoload": {

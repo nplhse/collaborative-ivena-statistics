@@ -234,7 +234,7 @@ final readonly class ClosureVolumeReadModel
             }
             // Every month takes its reference from the weeks around it (ClosureVolumeHospitalBaseline).
             $loadFrom = $ranges[0][0]->modify('first day of this month')->setTime(0, 0)->modify(sprintf('-%d weeks', $window->weeksBefore));
-            $loadTo = $ranges[array_key_last($ranges)][1]->modify('first day of this month')->setTime(0, 0)
+            $loadTo = array_last($ranges)[1]->modify('first day of this month')->setTime(0, 0)
                 ->modify('+1 month')->modify(sprintf('+%d weeks', $window->weeksAfter));
             $counts = [];
             $covered = [];

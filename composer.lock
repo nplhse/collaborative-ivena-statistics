@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ad2c7634859d197b90b837311a9427b7",
+    "content-hash": "bbc36c4498a18688ddb2cdfa3ca7c8ad",
     "packages": [
         {
             "name": "azuyalabs/yasumi",
@@ -2254,10 +2254,10 @@
             "dist": {
                 "type": "path",
                 "url": "plugins/ed-visit",
-                "reference": "b51abc22d77b80a2894a65162e45fe9855460a21"
+                "reference": "114aad963f08cc128cddd6555f8bf15f92b30562"
             },
             "require": {
-                "php": ">=8.4.3"
+                "php": ">=8.5.13"
             },
             "type": "symfony-bundle",
             "autoload": {
@@ -13979,7 +13979,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T09:27:29+00:00"
+            "time": "2026-12-04T09:27:29+00:00",
+            "published-time": "2026-12-04T09:28:08+00:00"
         },
         {
             "name": "phpstan/phpstan-doctrine",
@@ -18830,10 +18831,13 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.4.3",
+        "php": ">=8.5.13",
         "ext-ctype": "*",
         "ext-iconv": "*"
     },
     "platform-dev": {},
+    "platform-overrides": {
+        "php": "8.5.13"
+    },
     "plugin-api-version": "2.11.0"
 }

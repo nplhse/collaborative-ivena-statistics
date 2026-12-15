@@ -105,7 +105,8 @@ final class SentryTunnelController extends AbstractController
     private function tooManyRequests(\DateTimeImmutable $retryAfter): Response
     {
         $response = new Response(null, Response::HTTP_TOO_MANY_REQUESTS);
-        $response->headers->set('Retry-After', $retryAfter->format(\DATE_RFC7231));
+        // HTTP date (RFC 9110): always GMT, so the time is converted first. DATE_RFC7231 is deprecated in PHP 8.5.
+        $response->headers->set('Retry-After', $retryAfter->setTimezone(new \DateTimeZone('UTC'))->format('D, d M Y H:i:s \G\M\T'));
 
         return $response;
     }
