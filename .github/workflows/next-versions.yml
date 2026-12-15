@@ -1,8 +1,11 @@
 name: Next versions
 
-# The next PHP version, ahead of the dependencies that declare support for it (ADR 053). Informative only: it runs
-# once a week and on demand, never on pull requests, and a failure blocks nothing. The weekly maintenance review reads
-# the result and the blockers listed in the job summary.
+# The next PHP version and the newest PostgreSQL major version, ahead of production (ADR 053). Informative only: it
+# runs once a week and on demand, never on pull requests, and a failure blocks nothing. The weekly maintenance review
+# reads the result and the blockers listed in the job summary.
+#
+# Versions: the next PHP version is NEXT_PHP and the PHP of the database matrix; the production versions (PHP in
+# composer.json, PostgreSQL in compose.yaml) are the other values of the matrix. Each database job changes one of them.
 on:
     schedule:
         # Sunday morning, after the dependency audit of security.yml (03:17)
@@ -57,15 +60,25 @@ jobs:
               run: make -s test-unit
 
     database:
-        name: Database tests on the next PHP version
+        name: Database tests on PHP ${{ matrix.php }} and PostgreSQL ${{ matrix.postgres }}
         runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    # The next PHP version on the production PostgreSQL
+                    - php: '8.6'
+                      postgres: '18'
+                    # The production PHP version on the newest PostgreSQL
+                    - php: '8.5'
+                      postgres: '19'
         env:
             APP_SECRET: ci-test-placeholder-not-for-production
             APP_DEBUG: 0
             SYMFONY_DEPRECATIONS_HELPER: 'max[total]=0&verbose=1'
         services:
             postgres:
-                image: postgres:18
+                image: postgres:${{ matrix.postgres }}
                 ports:
                     - 5432:5432
                 env:
@@ -88,7 +101,7 @@ jobs:
               with:
                   coverage: none
                   extensions: "intl, mbstring, pdo_pgsql, pgsql, zip"
-                  php-version: ${{ env.NEXT_PHP }}
+                  php-version: ${{ matrix.php }}
                   tools: composer:v2
 
             - name: Install dependencies
