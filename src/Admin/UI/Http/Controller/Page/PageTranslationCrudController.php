@@ -18,6 +18,9 @@ use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Infrastructure\Repository\PageRepository;
 use App\Shared\Application\Locale\SupportedLocales;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Asset;
@@ -27,6 +30,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
@@ -220,12 +224,27 @@ final class PageTranslationCrudController extends AbstractCrudController
         return $translation;
     }
 
+    /**
+     * The page column shows Page::__toString(), which reads the page's translations: load the pages and their
+     * translations with the list (#2565). The aliases differ from `page`, which EasyAdmin joins to sort by the column.
+     */
+    #[\Override]
+    public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder
+    {
+        return parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters)
+            ->leftJoin('entity.page', 'labelPage')
+            ->leftJoin('labelPage.translations', 'labelPageTranslation')
+            ->addSelect('labelPage', 'labelPageTranslation');
+    }
+
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.identity', domain: 'admin'));
         yield AssociationField::new('page', new TranslatableMessage('label.page', domain: 'content'))
             ->setCrudController(PageCrudController::class)
+            // The choice labels come from Page::__toString(), which reads the translations: load them with the pages (#2565).
+            ->setQueryBuilder(static fn (QueryBuilder $queryBuilder): QueryBuilder => $queryBuilder->leftJoin('entity.translations', 'translation')->addSelect('translation'))
             ->setRequired(true);
         yield ChoiceField::new('locale', new TranslatableMessage('admin.field.locale', domain: 'admin'))
             ->setChoices(array_combine(SupportedLocales::ALL, SupportedLocales::ALL))
