@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Allocation\Infrastructure\Security\Voter;
+
+use App\Allocation\Application\Contracts\VehicleReviewReaderInterface;
+use App\Allocation\Application\Security\VehicleReviewAttribute;
+use App\Allocation\Domain\Entity\Vehicle;
+use App\Allocation\Domain\Enum\VehicleStatus;
+use App\User\Domain\Entity\User;
+use App\User\Domain\Security\UserRole;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
+use Symfony\Component\Security\Core\Authorization\Voter\Voter;
+use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
+
+/**
+ * Vehicle review (ADR 054): administrators and owners of a hospital see the tool. An owner decides an open spelling
+ * that occurs in the allocations of a hospital they own; administrators decide every open spelling.
+ *
+ * @extends Voter<string, Vehicle|null>
+ */
+final class VehicleReviewVoter extends Voter
+{
+    public function __construct(
+        private readonly RoleHierarchyInterface $roleHierarchy,
+        private readonly VehicleReviewReaderInterface $query,
+    ) {
+    }
+
+    #[\Override]
+    protected function supports(string $attribute, mixed $subject): bool
+    {
+        return match ($attribute) {
+            VehicleReviewAttribute::VIEW => null === $subject,
+            VehicleReviewAttribute::DECIDE => $subject instanceof Vehicle,
+            default => false,
+        };
+    }
+
+    #[\Override]
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
+    {
+        $user = $token->getUser();
+        $userId = $user instanceof User ? $user->getId() : null;
+        if (null === $userId) {
+            return false;
+        }
+
+        if (VehicleReviewAttribute::DECIDE === $attribute && (!$subject instanceof Vehicle || VehicleStatus::PROPOSED !== $subject->getStatus())) {
+            return false;
+        }
+
+        if ($this->isAdministrator($token)) {
+            return true;
+        }
+
+        $ownedHospitalIds = $this->query->ownedHospitalIds($userId);
+        if (VehicleReviewAttribute::VIEW === $attribute) {
+            return [] !== $ownedHospitalIds;
+        }
+
+        $vehicleId = $subject instanceof Vehicle ? $subject->getId() : null;
+
+        return null !== $vehicleId && $this->query->hasLinksInHospitals($vehicleId, $ownedHospitalIds);
+    }
+
+    private function isAdministrator(TokenInterface $token): bool
+    {
+        return \in_array(UserRole::ADMIN, $this->roleHierarchy->getReachableRoleNames($token->getRoleNames()), true);
+    }
+}

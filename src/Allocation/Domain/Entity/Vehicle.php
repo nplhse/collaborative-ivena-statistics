@@ -63,9 +63,24 @@ class Vehicle
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    public function __construct(string $callSign, VehicleType $type, VehicleTypeBasis $typeBasis, \DateTimeImmutable $createdAt)
-    {
+    /**
+     * The import creates rows with SQL (`VehicleRegistryInterface`); the constructor mirrors it: a spelling without a
+     * code takes the dispatch area of its allocation as assumed.
+     */
+    public function __construct(
+        string $callSign,
+        VehicleType $type,
+        VehicleTypeBasis $typeBasis,
+        \DateTimeImmutable $createdAt,
+        ?string $regionCode = null,
+        ?DispatchArea $assumedDispatchArea = null,
+    ) {
         $this->callSign = $callSign;
+        $this->regionCode = $regionCode;
+        if (null === $regionCode && $assumedDispatchArea instanceof DispatchArea) {
+            $this->dispatchArea = $assumedDispatchArea;
+            $this->dispatchAreaBasis = VehicleDispatchAreaBasis::ASSUMED;
+        }
         $this->type = $type;
         $this->typeBasis = $typeBasis;
         $this->createdAt = $createdAt;
@@ -124,5 +139,49 @@ class Vehicle
     public function getUpdatedAt(): ?\DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    /**
+     * Confirms the spelling in the review (ADR 054). A type that differs from the proposal counts as chosen by hand.
+     * A spelling with a regional code takes the chosen dispatch area, or none when it is unknown. Without a code the area
+     * is part of the unique key and stays as assumed from the allocation, so it is confirmed as it is.
+     */
+    public function confirm(VehicleType $type, ?DispatchArea $dispatchArea, \DateTimeImmutable $now): void
+    {
+        if (null !== $this->regionCode) {
+            $this->dispatchArea = $dispatchArea;
+        } elseif (!$this->dispatchArea instanceof DispatchArea) {
+            throw new \DomainException('A vehicle without regional code needs the dispatch area of its allocations.');
+        }
+
+        if ($type !== $this->type) {
+            $this->type = $type;
+            $this->typeBasis = VehicleTypeBasis::MANUAL;
+        }
+
+        $this->dispatchAreaBasis = $this->dispatchArea instanceof DispatchArea ? VehicleDispatchAreaBasis::ASSIGNED : null;
+        $this->status = VehicleStatus::CONFIRMED;
+        $this->updatedAt = $now;
+    }
+
+    public function reject(\DateTimeImmutable $now): void
+    {
+        $this->status = VehicleStatus::REJECTED;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * Sets the dispatch area of an open spelling with a regional code, as the bulk action of the review does for all
+     * open spellings of one code. The spelling stays open and is confirmed on its own.
+     */
+    public function assignDispatchArea(DispatchArea $dispatchArea, \DateTimeImmutable $now): void
+    {
+        if (null === $this->regionCode || VehicleStatus::PROPOSED !== $this->status) {
+            throw new \DomainException('Only an open spelling with a regional code takes a dispatch area.');
+        }
+
+        $this->dispatchArea = $dispatchArea;
+        $this->dispatchAreaBasis = VehicleDispatchAreaBasis::ASSIGNED;
+        $this->updatedAt = $now;
     }
 }

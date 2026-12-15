@@ -14,6 +14,7 @@ State after #1201. Names are the same on the Tools card, the page title and the 
 | Tool (EN / DE) | Category | Topics | Provider (context) | Visible for | Entry |
 |---|---|---|---|---|---|
 | Indication review / Indikations-Review | Matching and review | Indications, Allocations | `IndicationReviewToolProvider` (Allocation) | `IndicationRawReviewVoter::VIEW` (participants) | `/tools/indication-review` |
+| Vehicle review / Fahrzeug-Review | Matching and review | Allocations | `VehicleReviewToolProvider` (Allocation) | `VehicleReviewAttribute::VIEW` (administrators and hospital owners) | `/tools/vehicle-review` |
 | ED match review / Abgleichsprüfung Notaufnahme | Matching and review | Allocations, Encounter data | `EncounterToolProvider` (ED visit plugin) | `ROLE_ENCOUNTER_BETA`; pages also need encounter grant `REVIEW` or `ROLE_ADMIN` | `/tools/encounter-review` (data pool per hospital) |
 | ED match validation / Abgleichsvalidierung Notaufnahme | Matching and review | Allocations, Encounter data | `EncounterToolProvider` (ED visit plugin) | as the match review | `/tools/encounter-review?mode=validation` (data pool per hospital) |
 | PZC × MTS plausibility table / Plausibilitätstabelle PZC × MTS | Matching and review | Indications, Encounter data | `EncounterToolProvider` (ED visit plugin) | `ROLE_ENCOUNTER_BETA` and `ROLE_ENCOUNTER_CATALOG_REVIEWER` | `/tools/encounter-plausibility` |
@@ -77,20 +78,21 @@ that part is the same in every tool.
 - **Page header:** every entry page uses `<twig:PageHeader>`, except the single raw indication page, which
   builds its header by hand.
 - **Decisions:** each tool has its own set of actions and labels (indication review: match and approve,
-  reject, not matchable, ignore, reopen; match review: confirm, reject, change, leave open, plus swap proposals; assignment conflicts: assign,
+  reject, not matchable, ignore, reopen; vehicle review: confirm, reject; match review: confirm, reject, change, leave open, plus swap proposals; assignment conflicts: assign,
   defer; validation: a verdict per sample item).
-  Since #1402 the decision pages (indication review, match review, validation, and the detail page of an
+  Since #1402 the decision pages (indication review, vehicle review, match review, validation, and the detail page of an
   assignment conflict) share one layout: the case
   on the left (two thirds), the candidates or alternatives on the right (one third, below the case on phones; choosing
   one shows its comparison or fills the target), and the decisions only in the shared
   [`ReviewActionBar`](../03-development/twig-components.md#reviewactionbar-and-reviewskiplink) below: approving on
   the right in green, rejecting left of it in red, deciding nothing leftmost in grey, with notes on what they do
-  underneath, and "Leave open" (match review) or "Skip" (indication review, validation) on the left of the bar
+  underneath, and "Leave open" (match review) or "Skip" (indication review, vehicle review, validation) on the left of the bar
   instead of a "Cancel". The page header carries only context links and "Reopen", in its "More" menu below `xl`.
 - **Status badges (#1402):** every status in the tools is a `<twig:Badge>` with one colour per status. The review
   status of a raw indication (`@Allocation/indications/_review_status_badge.html.twig`) is yellow for "needs review",
   green for "matched" and grey otherwise, on the review page, in the worklist and in the Explore list; the
-  plausibility snapshot status is yellow (draft), green (active) or grey (retired). PZC codes and diagram rules in
+  plausibility snapshot status is yellow (draft), green (active) or grey (retired). A vehicle spelling
+  (`@Allocation/vehicles/_review_status_badge.html.twig`) is yellow while open, green when confirmed, grey when rejected. PZC codes and diagram rules in
   the plausibility table are labels, not statuses, and keep their plain badges.
 - **Score (#1402):** the ED match review and the validation show the agreement of a pair and its points the same
   way (`@EdVisit/review/_score.html.twig`): agreement with two decimals, then the points with their sign
@@ -99,12 +101,13 @@ that part is the same in every tool.
 - **Feedback (#1402):** the pages use `<twig:Alert>` for notices, also for the swap proposal on the allocation page of
   the match review (info, without icon), and `<twig:EmptyState>` for empty lists (no snapshot and no problem area in
   the plausibility table); the DataTable lists, such as the assignment conflicts, use the DataTable's own empty state.
-- **Progress (#1402):** the worklists of the match review and the indication review show above their table how much
+- **Progress (#1402):** the worklists of the match review, the indication review and the vehicle review show above their table how much
   is done (`@Shared/tools/_progress.html.twig`: "x of y …" with a bar and the share). Match review: allocations of
   the period decided, that is linked automatically or by confirmation, or without link and open proposal after a
   person rejected a pair (`MatchReviewReaderInterface::progress()`). Indication review: raw indications reviewed,
   that is matched, not matchable or ignored; unreviewed ones and proposals waiting for approval are open
-  (`IndicationRawOccurrenceQuery::reviewProgress()`). Validation: cases of the sample judged, any verdict including
+  (`IndicationRawOccurrenceQuery::reviewProgress()`). Vehicle review: spellings confirmed or rejected, counted
+  for the viewer's scope (`VehicleReviewQuery::countsByStatus()`). Validation: cases of the sample judged, any verdict including
   unclear, above the sample's cases. Assignment conflicts: conflicts of the hospital decided, that is records with a
   decision in `encounter_assignment_decision` (assigned or left unassigned for now) that are not open again; the total
   adds the open conflicts, and conflicts the import resolved by itself do not count

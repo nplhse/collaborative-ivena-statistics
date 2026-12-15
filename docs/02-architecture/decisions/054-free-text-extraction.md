@@ -105,7 +105,8 @@ linking a call sign never rewrites allocations.
   storage step, #2557).
 - **Dispatch centre:** a spelling without a regional code gets the allocation's dispatch area as a marked assumption
   (`dispatch_area_basis = assumed`). A spelling with a regional code has no dispatch centre until one is assigned in
-  the review (`assigned`).
+  the review (`assigned`). It can also be confirmed with an unknown dispatch centre; it then counts as a vehicle of its
+  type, and its dispatch centre stays empty (amended in the review step, #2557).
 - **No separate list of regional codes.** The dispatch centre belongs to the vehicle row, not to the code. Which
   dispatch centre a code stands for follows from the vehicles already assigned: for an open spelling with code `MTK`
   the review proposes the dispatch centre that the confirmed vehicles with `MTK` have. A dispatch centre can therefore
@@ -120,7 +121,7 @@ lists open spellings, grouped by regional code, with their number of occurrences
 
 | Action | Who |
 |---|---|
-| Set the dispatch centre of all open spellings with one regional code at once | Administrators; owners of a hospital in whose allocations the code occurs, for any dispatch area |
+| Set the dispatch centre of the open spellings with one regional code that have none yet, at once | Administrators for all of them; owners of a hospital in whose allocations the code occurs, for the spellings in their own hospitals' allocations (amended in the review step, #2557) |
 | Confirm or reject a proposed spelling, with type and dispatch centre | Administrators; owners of a hospital in whose allocations the spelling occurs |
 | Link a spelling as alias, merge, change or reject a confirmed vehicle | Administrators |
 

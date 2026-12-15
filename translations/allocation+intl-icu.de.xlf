@@ -3473,6 +3473,254 @@
         <source>hospital_data_removal.too_many_attempts</source>
         <target>Zu viele Versuche. Bitte versuchen Sie es in 15 Minuten erneut.</target>
       </trans-unit>
+      <trans-unit id="Veh583cf09e24" resname="tools.vehicle_review.title">
+        <source>tools.vehicle_review.title</source>
+        <target>Fahrzeug-Review</target>
+      </trans-unit>
+      <trans-unit id="Vehafc1d31013" resname="tools.vehicle_review.description">
+        <source>tools.vehicle_review.description</source>
+        <target>Funkrufnamen aus dem Freitext prüfen und Typ und Leitstelle zuordnen.</target>
+      </trans-unit>
+      <trans-unit id="Veh32f9611c4e" resname="title.vehicle.review_worklist">
+        <source>title.vehicle.review_worklist</source>
+        <target>Fahrzeug-Review</target>
+      </trans-unit>
+      <trans-unit id="Veh8b0511d0c9" resname="title.vehicle.review_item">
+        <source>title.vehicle.review_item</source>
+        <target>Fahrzeug prüfen</target>
+      </trans-unit>
+      <trans-unit id="Veh94423a016b" resname="title.vehicle.review_item_named">
+        <source>title.vehicle.review_item_named</source>
+        <target>Fahrzeug {spelling} prüfen</target>
+      </trans-unit>
+      <trans-unit id="Vehf772f29000" resname="title.vehicle.review_decision">
+        <source>title.vehicle.review_decision</source>
+        <target>Entscheidung</target>
+      </trans-unit>
+      <trans-unit id="Veh4577df1ca2" resname="title.vehicle.review_context">
+        <source>title.vehicle.review_context</source>
+        <target>Kontext</target>
+      </trans-unit>
+      <trans-unit id="Veha7ea09d6b7" resname="title.vehicle.sample_allocations">
+        <source>title.vehicle.sample_allocations</source>
+        <target>Beispiel-Zuweisungen</target>
+      </trans-unit>
+      <trans-unit id="Veh44ac1ed77a" resname="title.vehicle.dispatch_area_candidates">
+        <source>title.vehicle.dispatch_area_candidates</source>
+        <target>Vorschläge für die Leitstelle</target>
+      </trans-unit>
+      <trans-unit id="Veh22c4307dee" resname="btn.vehicle.start_reviewing">
+        <source>btn.vehicle.start_reviewing</source>
+        <target>Review starten</target>
+      </trans-unit>
+      <trans-unit id="Vehffb4394a85" resname="btn.vehicle.review">
+        <source>btn.vehicle.review</source>
+        <target>Prüfen</target>
+      </trans-unit>
+      <trans-unit id="Vehbf25af7540" resname="btn.vehicle.skip">
+        <source>btn.vehicle.skip</source>
+        <target>Überspringen</target>
+      </trans-unit>
+      <trans-unit id="Vehe0a627532a" resname="btn.vehicle.reject">
+        <source>btn.vehicle.reject</source>
+        <target>Verwerfen</target>
+      </trans-unit>
+      <trans-unit id="Vehe143e727ea" resname="btn.vehicle.confirm">
+        <source>btn.vehicle.confirm</source>
+        <target>Bestätigen</target>
+      </trans-unit>
+      <trans-unit id="Vehf56709b123" resname="vehicle.review.progress">
+        <source>vehicle.review.progress</source>
+        <target>{decided, number} von {total, number} Schreibweisen entschieden</target>
+      </trans-unit>
+      <trans-unit id="Veh4d4968a4a5" resname="vehicle.review.progress_help">
+        <source>vehicle.review.progress_help</source>
+        <target>Entschieden heißt bestätigt oder verworfen. Gezählt werden die Zuweisungen Ihrer eigenen Kliniken.</target>
+      </trans-unit>
+      <trans-unit id="Veh88c94e7ee3" resname="vehicle.review.segment.open">
+        <source>vehicle.review.segment.open</source>
+        <target>Offen</target>
+      </trans-unit>
+      <trans-unit id="Vehe71d4097e4" resname="vehicle.review.segment.confirmed">
+        <source>vehicle.review.segment.confirmed</source>
+        <target>Bestätigt</target>
+      </trans-unit>
+      <trans-unit id="Veh63321499f1" resname="vehicle.review.segment.rejected">
+        <source>vehicle.review.segment.rejected</source>
+        <target>Verworfen</target>
+      </trans-unit>
+      <trans-unit id="Veh9939f1ba44" resname="vehicle.review.status.proposed">
+        <source>vehicle.review.status.proposed</source>
+        <target>Offen</target>
+      </trans-unit>
+      <trans-unit id="Veh2f9e45b9cb" resname="vehicle.review.status.confirmed">
+        <source>vehicle.review.status.confirmed</source>
+        <target>Bestätigt</target>
+      </trans-unit>
+      <trans-unit id="Veh8e2f370019" resname="vehicle.review.status.rejected">
+        <source>vehicle.review.status.rejected</source>
+        <target>Verworfen</target>
+      </trans-unit>
+      <trans-unit id="Veh2cc6a132ab" resname="vehicle.review.no_code">
+        <source>vehicle.review.no_code</source>
+        <target>ohne Code</target>
+      </trans-unit>
+      <trans-unit id="Veh2fcd6ffcf6" resname="vehicle.review.dispatch_area_assumed">
+        <source>vehicle.review.dispatch_area_assumed</source>
+        <target>angenommen</target>
+      </trans-unit>
+      <trans-unit id="Vehbec0cd856e" resname="vehicle.review.dispatch_area_open">
+        <source>vehicle.review.dispatch_area_open</source>
+        <target>nicht zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="Vehb560a8dab4" resname="vehicle.review.without_prefix">
+        <source>vehicle.review.without_prefix</source>
+        <target>ohne Präfix</target>
+      </trans-unit>
+      <trans-unit id="Vehf34e2b3fee" resname="vehicle.type.rtw">
+        <source>vehicle.type.rtw</source>
+        <target>RTW</target>
+      </trans-unit>
+      <trans-unit id="Veh5b171cdd4d" resname="vehicle.type.nef">
+        <source>vehicle.type.nef</source>
+        <target>NEF</target>
+      </trans-unit>
+      <trans-unit id="Veh23b5d65453" resname="vehicle.type.ktw">
+        <source>vehicle.type.ktw</source>
+        <target>KTW</target>
+      </trans-unit>
+      <trans-unit id="Veh0edbb28a8f" resname="vehicle.type.itw">
+        <source>vehicle.type.itw</source>
+        <target>ITW</target>
+      </trans-unit>
+      <trans-unit id="Veh4a6060f1a2" resname="vehicle.type.naw">
+        <source>vehicle.type.naw</source>
+        <target>NAW</target>
+      </trans-unit>
+      <trans-unit id="Veh3913e41c27" resname="vehicle.type.rth">
+        <source>vehicle.type.rth</source>
+        <target>RTH</target>
+      </trans-unit>
+      <trans-unit id="Veh0bc932cccb" resname="vehicle.type.unknown">
+        <source>vehicle.type.unknown</source>
+        <target>Unbekannt</target>
+      </trans-unit>
+      <trans-unit id="Veh2ea08a00c6" resname="vehicle.prefix.rtw">
+        <source>vehicle.prefix.rtw</source>
+        <target>RTW</target>
+      </trans-unit>
+      <trans-unit id="Veh2fed636b23" resname="vehicle.prefix.nef">
+        <source>vehicle.prefix.nef</source>
+        <target>NEF</target>
+      </trans-unit>
+      <trans-unit id="Veh806b9382f3" resname="vehicle.prefix.ktw">
+        <source>vehicle.prefix.ktw</source>
+        <target>KTW</target>
+      </trans-unit>
+      <trans-unit id="Veh6170a515a4" resname="vehicle.prefix.nktw">
+        <source>vehicle.prefix.nktw</source>
+        <target>NKTW</target>
+      </trans-unit>
+      <trans-unit id="Veh3e90767d66" resname="vehicle.prefix.naw">
+        <source>vehicle.prefix.naw</source>
+        <target>NAW</target>
+      </trans-unit>
+      <trans-unit id="Veh718693ea72" resname="vehicle.prefix.itw">
+        <source>vehicle.prefix.itw</source>
+        <target>ITW</target>
+      </trans-unit>
+      <trans-unit id="Vehce6106de9e" resname="vehicle.prefix.rth">
+        <source>vehicle.prefix.rth</source>
+        <target>RTH</target>
+      </trans-unit>
+      <trans-unit id="Vehf10a075b5f" resname="vehicle.prefix.florian">
+        <source>vehicle.prefix.florian</source>
+        <target>Florian</target>
+      </trans-unit>
+      <trans-unit id="Veh4c86025f91" resname="label.vehicle.region_code">
+        <source>label.vehicle.region_code</source>
+        <target>Regionalcode</target>
+      </trans-unit>
+      <trans-unit id="Veh816f148fb8" resname="label.vehicle.call_sign">
+        <source>label.vehicle.call_sign</source>
+        <target>Funkrufname</target>
+      </trans-unit>
+      <trans-unit id="Vehaae293338e" resname="label.vehicle.type">
+        <source>label.vehicle.type</source>
+        <target>Typ</target>
+      </trans-unit>
+      <trans-unit id="Veh31a9a6485d" resname="label.vehicle.dispatch_area">
+        <source>label.vehicle.dispatch_area</source>
+        <target>Leitstelle</target>
+      </trans-unit>
+      <trans-unit id="Veh4dc355ebe7" resname="label.vehicle.dispatch_area_placeholder">
+        <source>label.vehicle.dispatch_area_placeholder</source>
+        <target>Leitstelle unbekannt</target>
+      </trans-unit>
+      <trans-unit id="Veh432f4048ed" resname="label.vehicle.status">
+        <source>label.vehicle.status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="Veh83e75910fe" resname="label.vehicle.occurrences">
+        <source>label.vehicle.occurrences</source>
+        <target>Vorkommen</target>
+      </trans-unit>
+      <trans-unit id="Veh9b14a40b43" resname="label.vehicle.written_as">
+        <source>label.vehicle.written_as</source>
+        <target>Geschrieben als</target>
+      </trans-unit>
+      <trans-unit id="Vehfc00ecc602" resname="label.vehicle.allocation_dispatch_areas">
+        <source>label.vehicle.allocation_dispatch_areas</source>
+        <target>Leitstellen der Zuweisungen</target>
+      </trans-unit>
+      <trans-unit id="Vehb4853bb596" resname="label.vehicle.apply_to_code">
+        <source>label.vehicle.apply_to_code</source>
+        <target>Leitstelle für Code {code} übernehmen</target>
+      </trans-unit>
+      <trans-unit id="Veh54e9760099" resname="label.vehicle.candidate_from_code">
+        <source>label.vehicle.candidate_from_code</source>
+        <target>{count, plural, one {# bestätigtes Fahrzeug} other {# bestätigte Fahrzeuge}} mit {code}</target>
+      </trans-unit>
+      <trans-unit id="Vehf1b4bca35f" resname="label.vehicle.candidate_from_allocations">
+        <source>label.vehicle.candidate_from_allocations</source>
+        <target>{count, plural, one {# Zuweisung} other {# Zuweisungen}}</target>
+      </trans-unit>
+      <trans-unit id="Vehf8c47b9e2c" resname="help.vehicle.review.read_only">
+        <source>help.vehicle.review.read_only</source>
+        <target>Sie sehen diese Schreibweise, können sie aber nicht entscheiden: Sie kommt in keiner Zuweisung einer Klinik vor, deren Inhaber:in Sie sind.</target>
+      </trans-unit>
+      <trans-unit id="Veh7e4fde7f30" resname="help.vehicle.review.code_conflict">
+        <source>help.vehicle.review.code_conflict</source>
+        <target>Bestätigte Fahrzeuge mit Code {code} gehören zu mehreren Leitstellen: {areas}. Ein:e Administrator:in kann das korrigieren.</target>
+      </trans-unit>
+      <trans-unit id="Veh9e2e2fb652" resname="help.vehicle.review.no_candidates_without_code">
+        <source>help.vehicle.review.no_candidates_without_code</source>
+        <target>Eine Schreibweise ohne Regionalcode behält die Leitstelle ihrer Zuweisungen.</target>
+      </trans-unit>
+      <trans-unit id="Veh4e56cc8c81" resname="help.vehicle.review.no_candidates">
+        <source>help.vehicle.review.no_candidates</source>
+        <target>Noch keine Vorschläge. Wählen Sie die Leitstelle in der Liste.</target>
+      </trans-unit>
+      <trans-unit id="Vehedcd7225c3" resname="flash.vehicle.review.confirmed">
+        <source>flash.vehicle.review.confirmed</source>
+        <target>{call_sign} bestätigt.{applied, plural, =0 {} one { Die Leitstelle wurde auch für # weitere offene Schreibweise gesetzt.} other { Die Leitstelle wurde auch für # weitere offene Schreibweisen gesetzt.}}</target>
+      </trans-unit>
+      <trans-unit id="Veh1780b3fdc0" resname="flash.vehicle.review.rejected">
+        <source>flash.vehicle.review.rejected</source>
+        <target>{call_sign} verworfen.</target>
+      </trans-unit>
+      <trans-unit id="Vehc3e9c25eeb" resname="flash.vehicle.review.no_more_open">
+        <source>flash.vehicle.review.no_more_open</source>
+        <target>Keine offenen Schreibweisen mehr.</target>
+      </trans-unit>
+      <trans-unit id="Veh1c420f1954" resname="label.vehicle.apply_to_code_description">
+        <source>label.vehicle.apply_to_code_description</source>
+        <target>Trägt die gewählte Leitstelle auch bei {count, plural, one {der anderen offenen {code}-Schreibweise} other {den # anderen offenen {code}-Schreibweisen}} ein, die noch keine {count, plural, one {hat} other {haben}}. {count, plural, one {Sie bleibt} other {Sie bleiben}} offen und {count, plural, one {wird} other {werden}} einzeln bestätigt.</target>
+      </trans-unit>
+      <trans-unit id="Veh459753b88a" resname="vehicle.review.dispatch_area_unknown">
+        <source>vehicle.review.dispatch_area_unknown</source>
+        <target>unbekannt</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
