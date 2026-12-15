@@ -178,7 +178,7 @@ final class TwoFactorSettingsTest extends WebTestCase
         $admin = $this->createUserWithTwoFactor(admin: true);
         $this->signIn($admin);
         // A valid token from the renewal form, so the 403 comes from the obligation and not from the CSRF check.
-        $csrfToken = $this->client->request(Request::METHOD_GET, '/settings/two-factor')->filter('input[name="_csrf_token"]')->attr('value');
+        $csrfToken = $this->client->request(Request::METHOD_GET, '/settings/two-factor')->filter('form:not([action="/logout"]) input[name="_csrf_token"]')->attr('value');
 
         $this->client->request(Request::METHOD_POST, '/settings/two-factor/disable', ['_csrf_token' => $csrfToken, 'code' => $this->currentCode()]);
 

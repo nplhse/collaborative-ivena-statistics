@@ -75,7 +75,8 @@ final class SecurityController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/logout', name: 'app_logout')]
+    // Only POST with a CSRF token signs out (#2461); a GET does not match and keeps the session.
+    #[Route(path: '/logout', name: 'app_logout', methods: [Request::METHOD_POST])]
     public function logout(): never
     {
         throw new \LogicException('This method can be blank - it will be intercepted by the logout key on your firewall.');

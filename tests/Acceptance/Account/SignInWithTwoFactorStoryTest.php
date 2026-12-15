@@ -37,7 +37,8 @@ final class SignInWithTwoFactorStoryTest extends AcceptanceTestCase
             ->fillField('code', $app->now())
             ->click('Switch on')
             ->assertSeeElement('[data-test="two-factor-backup-codes"]')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'alice')

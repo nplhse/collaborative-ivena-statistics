@@ -24,7 +24,8 @@ final class SignInWithLoginLinkStoryTest extends AcceptanceTestCase
             ->visit('/settings/login-link')
             ->click('Switch on')
             ->assertSeeIn('[data-test="login-link-status"]', 'On')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $browser

@@ -254,6 +254,20 @@ configuration changes (for example PHPUnit, Psalm, ApexCharts) is its own issue 
 side effect of another change. Packages that are released together (Doctrine, scheb/2fa, PHPStan and its
 extensions, Psalm and its plugins) stay on matching versions.
 
+**Importmap packages.** Dependabot does not read `importmap.php`, so its packages are updated by hand (#2466):
+
+1. `bin/console importmap:outdated` lists the packages with a newer release.
+2. Change the versions in `importmap.php` by hand and run `bin/console importmap:install`. Do not use
+   `importmap:update`: it rewrites the file in alphabetical order and drops its comments.
+3. Keep packages that ship together on one version (`@sentry/*`, `@turf/*`, `apexcharts` and
+   `apexcharts/core`, the Tabler JS and CSS entries). A dependency that its parent package does not allow at the
+   newest major version (for example `bignumber.js`, which `polyclip-ts` requires as `^9`) gets the newest
+   allowed version instead.
+4. Read the release notes for changes to markup, CSS or the options the application uses, and check the affected
+   pages in light and dark mode. A major version, or a minor version that needs code changes, gets its own pull
+   request.
+5. `make audit` (also run weekly) reports known advisories for the locked versions.
+
 **Platform versions.** PHP, PostgreSQL and Node are defined by `composer.json` (`require.php`),
 `compose.yaml` and the GitHub workflows; do not copy the numbers into other files. Local setups,
 worktrees and the cloud environments of coding agents use the same major versions. If an environment

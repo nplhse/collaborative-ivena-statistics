@@ -59,6 +59,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Asset;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
+use EasyCorp\Bundle\EasyAdminBundle\Config\UserMenu;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Psr\Clock\ClockInterface;
@@ -68,6 +69,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -293,6 +295,14 @@ final class DashboardController extends AbstractDashboardController
     }
 
     #[\Override]
+    public function configureUserMenu(UserInterface $user): UserMenu
+    {
+        // EasyAdmin links the logout with a GET request, but the logout accepts only POST (#2461);
+        // administrators sign out from the application's user menu.
+        return parent::configureUserMenu($user)->disableLogoutLink();
+    }
+
+    #[\Override]
     public function configureMenuItems(): iterable
     {
         yield MenuItem::linkToDashboard(new TranslatableMessage('menu.dashboard', domain: 'admin'), 'fas fa-house');
@@ -337,7 +347,6 @@ final class DashboardController extends AbstractDashboardController
         $feedbackMenu->setSubItems([$inboxMenu, $quarantineMenu]);
 
         yield $feedbackMenu;
-        yield MenuItem::linkTo(MonthlyReminderDispatchCrudController::class, new TranslatableMessage('menu.system.monthly_reminders', domain: 'admin'), 'fas fa-envelope');
 
         yield MenuItem::section(new TranslatableMessage('menu.section.data', domain: 'admin'));
         // Order and icons follow the Explore catalog of the application (cases, organisation, structure,
@@ -389,9 +398,11 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(PostCommentCrudController::class, new TranslatableMessage('menu.blog.comments', domain: 'shared'), 'fas fa-comments'),
             MenuItem::linkTo(PostTagCrudController::class, new TranslatableMessage('menu.blog.tags', domain: 'shared'), 'fas fa-tags'),
         ]);
-        yield MenuItem::linkTo(PageCrudController::class, new TranslatableMessage('label.pages', domain: 'content'), 'fas fa-file');
-        yield MenuItem::linkTo(PageTranslationCrudController::class, new TranslatableMessage('label.page_translations', domain: 'content'), 'fas fa-language');
-        yield MenuItem::linkTo(HelpArticleCrudController::class, new TranslatableMessage('label.help_articles', domain: 'content'), 'fas fa-circle-question');
+        yield MenuItem::subMenu(new TranslatableMessage('menu.pages', domain: 'admin'), 'fas fa-file-lines')->setSubItems([
+            MenuItem::linkTo(PageCrudController::class, new TranslatableMessage('label.pages', domain: 'content'), 'fas fa-file'),
+            MenuItem::linkTo(PageTranslationCrudController::class, new TranslatableMessage('label.page_translations', domain: 'content'), 'fas fa-language'),
+            MenuItem::linkTo(HelpArticleCrudController::class, new TranslatableMessage('label.help_articles', domain: 'content'), 'fas fa-circle-question'),
+        ]);
         yield MenuItem::linkTo(MediaCrudController::class, new TranslatableMessage('label.media_library', domain: 'content'), 'fas fa-photo-film');
 
         yield MenuItem::section(new TranslatableMessage('usage_analytics.menu.section', domain: 'admin'));
@@ -399,6 +410,8 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkToRoute(new TranslatableMessage('usage_analytics.menu.accesses', domain: 'admin'), 'fas fa-chart-column', 'app_admin_dashboard_operations_usage_analytics_accesses');
 
         yield MenuItem::section(new TranslatableMessage('menu.section.system', domain: 'admin'));
+        // The audit timeline is the only log page, so it stays a direct entry instead of a submenu of one.
+        yield MenuItem::linkToRoute(new TranslatableMessage('audit.timeline.title', domain: 'admin'), 'fas fa-clipboard-list', 'app_admin_dashboard_audit_timeline');
         yield MenuItem::subMenu(new TranslatableMessage('menu.system.monitoring', domain: 'admin'), 'fas fa-wave-square')->setSubItems([
             MenuItem::linkToRoute(new TranslatableMessage('ops.messenger.menu', domain: 'admin'), 'fas fa-tower-broadcast', 'app_admin_dashboard_operations_messenger'),
             MenuItem::linkToRoute(new TranslatableMessage('menu.system.failed_messages', domain: 'admin'), 'fas fa-circle-exclamation', 'app_admin_dashboard_operations_failed_messages'),
@@ -406,9 +419,8 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(JobRunCrudController::class, new TranslatableMessage('admin.job_run.menu', domain: 'admin'), 'fas fa-stopwatch'),
             MenuItem::linkToRoute(new TranslatableMessage('storage.menu.disk_usage', domain: 'storage'), 'fas fa-hard-drive', 'app_admin_dashboard_operations_storage'),
             MenuItem::linkToRoute(new TranslatableMessage('sign_in_security.menu', domain: 'admin'), 'fas fa-user-lock', 'app_admin_dashboard_operations_sign_in_security_index'),
+            MenuItem::linkTo(MonthlyReminderDispatchCrudController::class, new TranslatableMessage('menu.system.monthly_reminders', domain: 'admin'), 'fas fa-envelope'),
         ]);
-        // The audit timeline is the only log page, so it stays a direct entry instead of a submenu of one.
-        yield MenuItem::linkToRoute(new TranslatableMessage('audit.timeline.title', domain: 'admin'), 'fas fa-clipboard-list', 'app_admin_dashboard_audit_timeline');
         yield MenuItem::subMenu(new TranslatableMessage('menu.system.configuration', domain: 'admin'), 'fas fa-sliders')->setSubItems([
             MenuItem::linkToRoute(new TranslatableMessage('navigation.inspector.menu_label', domain: 'admin'), 'fas fa-compass', 'app_admin_dashboard_operations_navigation_index'),
             MenuItem::linkTo(CookieConsentCrudController::class, new TranslatableMessage('menu.system.cookie_consents', domain: 'admin'), 'fas fa-cookie-bite'),

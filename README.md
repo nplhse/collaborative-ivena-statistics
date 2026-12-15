@@ -144,3 +144,7 @@ Please read the [contribution guidelines](CONTRIBUTING.md) and [code of conduct]
 ## License
 
 This project is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for details.
+
+The charts use [ApexCharts](https://apexcharts.com), which is not covered by the MIT License of this project. It is
+used under its own [licence](https://apexcharts.com/license) (free for open-source projects); anyone who runs or
+distributes this application uses ApexCharts under those terms.

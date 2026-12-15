@@ -159,7 +159,8 @@ final class TermsAcceptanceAtLoginTest extends WebTestCase
         $this->configureVersion('2026-12');
         $this->client->loginUser(UserFactory::createOne());
 
-        $this->client->request(Request::METHOD_GET, '/logout');
+        $crawler = $this->client->request(Request::METHOD_GET, '/terms/accept');
+        $this->client->submit($crawler->filter('form[action="/logout"] button')->form());
 
         self::assertResponseRedirects();
         self::assertStringNotContainsString('/terms/accept', (string) $this->client->getResponse()->headers->get('Location'));

@@ -40,7 +40,7 @@ final class PersonalDataRememberedSessionTest extends WebTestCase
             self::assertResponseHeaderSame('Content-Type', 'text/html; charset=UTF-8');
         }
 
-        $csrfToken = $client->getCrawler()->filter('input[name="_csrf_token"]')->attr('value');
+        $csrfToken = $client->getCrawler()->filter('form:not([action="/logout"]) input[name="_csrf_token"]')->attr('value');
         self::assertIsString($csrfToken);
         $client->request(Request::METHOD_POST, '/login/confirm', [
             'confirm_password' => ['password' => 'password'],

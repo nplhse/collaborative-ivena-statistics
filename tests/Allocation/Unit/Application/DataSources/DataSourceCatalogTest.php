@@ -81,4 +81,15 @@ final class DataSourceCatalogTest extends TestCase
         self::assertSame(['Own tiles'], $tiles->attributions);
         self::assertStringNotContainsString('secret', serialize($tiles));
     }
+
+    public function testApexChartsIsListedWithItsOwnLicence(): void
+    {
+        $software = new DataSourceCatalog()->software();
+
+        self::assertCount(1, $software);
+        self::assertSame('ApexCharts', $software[0]->name);
+        self::assertSame(['data_sources.use.charts'], $software[0]->uses);
+        self::assertSame('ApexCharts License', $software[0]->licence);
+        self::assertSame('https://apexcharts.com/license', $software[0]->licenceUrl);
+    }
 }

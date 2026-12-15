@@ -3105,6 +3105,18 @@
         <source>data_sources.licence_of_provider</source>
         <target>See the provider's source note</target>
       </trans-unit>
+      <trans-unit id="dataSourcesusechartsEn" resname="data_sources.use.charts">
+        <source>data_sources.use.charts</source>
+        <target>Charts</target>
+      </trans-unit>
+      <trans-unit id="dataSourcessoftwaretitleEn" resname="data_sources.software.title">
+        <source>data_sources.software.title</source>
+        <target>Software</target>
+      </trans-unit>
+      <trans-unit id="dataSourcessoftwareintroEn" resname="data_sources.software.intro">
+        <source>data_sources.software.intro</source>
+        <target>The application uses the following software under its own licence. It is not covered by the MIT licence of this project.</target>
+      </trans-unit>
       <trans-unit id="hospSubmissionRhythmLabel" resname="hospital.submission_rhythm.label">
         <source>hospital.submission_rhythm.label</source>
         <target>Expected import rhythm</target>

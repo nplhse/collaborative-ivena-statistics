@@ -58,6 +58,15 @@ trait CookieConsentTestHelper
             ->assertSuccessful();
     }
 
+    /**
+     * Signs out with the logout button of the given page, as a user does: a POST with the CSRF token (#2461).
+     */
+    protected function logoutFrom(SymfonyKernelBrowser $client, string $page = '/'): void
+    {
+        $crawler = $client->request(Request::METHOD_GET, $page);
+        $client->submit($crawler->filter('form[action="/logout"] button')->form());
+    }
+
     protected function loginWithRememberMe(SymfonyKernelBrowser $client, string $username, string $password = 'password'): void
     {
         $this->acceptEssentialCookiesOnly($client);

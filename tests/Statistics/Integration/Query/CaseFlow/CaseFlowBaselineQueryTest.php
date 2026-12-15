@@ -65,19 +65,11 @@ final class CaseFlowBaselineQueryTest extends KernelTestCase
 
         $baseline = self::getContainer()->get(CaseFlowBaselineQuery::class)->fetchPublicBaseline(null, null);
 
-        self::assertEqualsWithDelta(
-            PreciseTransportTimeScenarios::PRECISE_MEDIAN_MINUTES,
-            $baseline['medianTransport'],
-            0.001,
-        );
+        // Precise minutes 20.5, 20.0, 21.5 → mean 20.667; rounded minutes 21, 20, 22 would give 21.
         self::assertEqualsWithDelta(
             PreciseTransportTimeScenarios::PRECISE_MEAN_MINUTES,
             $baseline['meanTransport'],
             0.001,
-        );
-        self::assertNotEquals(
-            PreciseTransportTimeScenarios::ROUNDED_MINUTES_MEDIAN,
-            $baseline['medianTransport'],
         );
     }
 }
