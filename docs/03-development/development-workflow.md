@@ -233,24 +233,21 @@ Which PHP, Symfony and PostgreSQL versions are supported and when they change is
 
 **Symfony.** All Symfony framework packages (the `symfony/*` components and bundles that carry the
 framework's version number, such as `symfony/console` or `symfony/security-bundle`) use the same minor
-version as `symfony/framework-bundle`, written as `8.1.*`. Packages with their own version line
+version as `symfony/framework-bundle`, written as `8.2.*`. Packages with their own version line
 (Symfony UX, `symfony/flex`, `symfony/maker-bundle`, `symfony/monolog-bundle`, polyfills) follow their
 own releases.
 
-- Add a new framework package with the project's minor version: `composer require symfony/foo:8.1.*`.
+- Add a new framework package with the project's minor version: `composer require symfony/foo:8.2.*`.
   Without a constraint Composer picks the newest release, which can be a newer minor.
-- Framework packages that only come in as dependencies of other packages (for example `symfony/http-foundation`,
-  `symfony/http-kernel`, `symfony/security-core`) are listed in `require` with `8.1.*` as well. Without it
-  Composer installs their newest release, and a Dependabot update moved some of them to 8.2 as a side effect
-  (#2494). The usual way, `extra.symfony.require: "8.1.*"`, does not work while the exception below holds; the
-  Symfony upgrade (#654) can replace these entries with it.
-- Patch releases come through the weekly Dependabot pull request (`symfony` group).
+- `extra.symfony.require` in `composer.json` holds the same minor version, so Flex also keeps framework
+  packages that only come in as dependencies of other packages on it. Some of them (for example
+  `symfony/http-foundation`, `symfony/http-kernel`, `symfony/security-core`) are also listed in `require`,
+  after a Dependabot update had moved them to a newer minor as a side effect (#2494).
+- Patch releases come through the weekly Dependabot pull request (`symfony` group). Its `ignore` entry for
+  `symfony/*` blocks the next minor version, so Dependabot never raises framework packages to it one by one.
 - A new Symfony minor or major version is a task of its own (for 8.2: #654). It raises all framework
-  packages and `extra.symfony.require` together, follows the upgrade notes and runs the complete suite.
-- Current exception: since Dependabot updates in November and December 2026 nine packages (`browser-kit`,
-  `css-selector`, `expression-language`, `intl`, `mime`, `process`, `runtime`, `string`, `web-link`)
-  are on `8.2.*` while the rest is on `8.1.*`. The maintainer decided to keep this until the upgrade in
-  #654 aligns everything; do not change it in other pull requests.
+  packages, `extra.symfony.require` and the Dependabot `ignore` entry together, follows the upgrade notes,
+  reviews the Flex recipes and runs the complete suite.
 
 **Other dependencies.** The same applies to every package: a new minor or major version that needs code or
 configuration changes (for example PHPUnit, Psalm, ApexCharts) is its own issue and pull request, not a
