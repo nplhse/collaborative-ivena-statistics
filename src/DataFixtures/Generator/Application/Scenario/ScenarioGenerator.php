@@ -152,7 +152,7 @@ final readonly class ScenarioGenerator
         $hospitalIds = [];
         foreach ($plans as $plan) {
             $results[] = $this->write($scenario, $volume, $plan, $mciId, $lastDay);
-            $allocationImports[] = $results[array_key_last($results)]->importId;
+            $allocationImports[] = array_last($results)->importId;
             $hospitalIds[] = (int) $plan->hospital->getId();
             $this->entityManager->clear();
         }

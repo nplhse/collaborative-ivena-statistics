@@ -274,8 +274,8 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         self::assertSame(2, $unknown->count);
         self::assertSame(50.0, $unknown->percent);
         self::assertCount(count($transport->closedBuckets), $transport->totalBuckets);
-        self::assertSame(2, $transport->totalBuckets[array_key_last($transport->totalBuckets)]->count);
-        self::assertSame(50.0, $transport->totalBuckets[array_key_last($transport->totalBuckets)]->percent);
+        self::assertSame(2, array_last($transport->totalBuckets)->count);
+        self::assertSame(50.0, array_last($transport->totalBuckets)->percent);
     }
 
     public function testGenderAndUrgencyUseOverviewBarClasses(): void

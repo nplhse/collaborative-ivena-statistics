@@ -505,7 +505,7 @@ final class ClosureAnalyticsQueryTest extends KernelTestCase
         );
 
         $departments = $query->fetchBreakdown($criteria, 'department');
-        $shared = array_values(array_filter($departments, static fn ($row): bool => 'Shared Department' === $row->name))[0];
+        $shared = array_first(array_filter($departments, static fn ($row): bool => 'Shared Department' === $row->name));
         self::assertSame(420, $shared->summedMinutes);
         self::assertSame(300, $shared->actualMinutes);
         self::assertSame(480, $shared->observedMinutes);

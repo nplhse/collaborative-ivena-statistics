@@ -93,7 +93,7 @@ final class EncounterOverviewQueryTest extends KernelTestCase
         $total = $this->overview($this->period())->routeLink[3];
         self::assertSame(['total', true, null, null], [$total->route, $total->bonusDecided->count->suppressed, $total->bonusDecided->shownValue(), $total->bonusDecided->share]);
 
-        $other = array_values(array_filter(array_keys($this->query()->hospitalsWithVisits()), fn (int $id): bool => $id !== $this->hospitalId()))[0];
+        $other = array_first(array_filter(array_keys($this->query()->hospitalsWithVisits()), fn (int $id): bool => $id !== $this->hospitalId()));
         self::assertSame(['ems' => 6], $this->query()->bonusDecidedLinksByRoute($other, $this->period()));
         $factory = self::getContainer()->get(EncounterOverviewFactory::class);
         self::assertInstanceOf(EncounterOverviewFactory::class, $factory);

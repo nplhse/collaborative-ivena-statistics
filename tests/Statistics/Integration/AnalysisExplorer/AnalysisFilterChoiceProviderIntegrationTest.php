@@ -117,6 +117,6 @@ final class AnalysisFilterChoiceProviderIntegrationTest extends KernelTestCase
 
         self::assertSame($first, $second);
         self::assertCount(1, $second);
-        self::assertSame('Cached Department', $second[array_key_first($second)]);
+        self::assertSame('Cached Department', array_first($second));
     }
 }

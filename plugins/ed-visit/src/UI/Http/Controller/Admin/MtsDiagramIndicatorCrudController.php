@@ -86,7 +86,7 @@ final class MtsDiagramIndicatorCrudController extends AbstractCrudController
         $active = static fn (QueryBuilder $queryBuilder): QueryBuilder => $queryBuilder
             ->andWhere(\sprintf('%s.status <> :merged', $queryBuilder->getRootAliases()[0]))
             ->setParameter('merged', MtsCatalogStatus::Merged)
-            ->orderBy(\sprintf('%s.code', $queryBuilder->getRootAliases()[0]), 'ASC');
+            ->orderBy(\sprintf('%s.code', $queryBuilder->getRootAliases()[0]), \SortDirection::Ascending);
 
         yield AssociationField::new('diagram', new TranslatableMessage('encounter.mts_catalog.diagram.singular', domain: 'encounter'))
             ->setQueryBuilder($active)

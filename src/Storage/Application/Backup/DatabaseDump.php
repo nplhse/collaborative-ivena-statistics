@@ -26,6 +26,6 @@ final readonly class DatabaseDump
 
     public function latestMigration(): ?string
     {
-        return [] === $this->executedMigrations ? null : $this->executedMigrations[array_key_last($this->executedMigrations)];
+        return [] === $this->executedMigrations ? null : array_last($this->executedMigrations);
     }
 }

@@ -291,10 +291,10 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         $lines = preg_split('/\R/', trim($this->stripBom($csv)));
         self::assertIsArray($lines);
         self::assertNotEmpty($lines);
-        $last = str_getcsv($lines[array_key_last($lines)] ?? '', ',', '"', '\\');
+        $last = str_getcsv(array_last($lines) ?? '', ',', '"', '\\');
         self::assertSame('Total', $last[0] ?? '');
 
-        return (int) $last[array_key_last($last)];
+        return (int) array_last($last);
     }
 
     private function stripBom(string $csv): string

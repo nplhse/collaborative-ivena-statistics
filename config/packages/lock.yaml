@@ -1,2 +1,3 @@
+# yaml-language-server: $schema=../schema.json
 framework:
     #lock: 'pgsql+advisory://%env(resolve:DATABASE_URL)%'

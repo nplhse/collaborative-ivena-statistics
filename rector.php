@@ -17,7 +17,7 @@ $config = RectorConfig::configure()
         __DIR__.'/plugins',
     ])
     ->withPhpSets(
-        php84: true
+        php85: true
     )
     ->withPreparedSets(
         codeQuality: true,

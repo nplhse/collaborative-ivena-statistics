@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 # Channels are always chosen per notification type and user (ADR 016), so no
 # global channel_policy or admin_recipients are configured here.
 framework:

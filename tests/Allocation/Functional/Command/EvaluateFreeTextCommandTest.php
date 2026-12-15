@@ -70,14 +70,14 @@ final class EvaluateFreeTextCommandTest extends KernelTestCase
 
         $tester->execute(['--format' => 'json', '--by' => 'hospital']);
         $byHospital = $this->json($tester);
-        $hospitalCells = array_values($byHospital['fill'])[0];
+        $hospitalCells = array_first($byHospital['fill']);
         self::assertNull($hospitalCells['filled']);
         self::assertNull($hospitalCells['filled_share']);
         self::assertGreaterThan(0, $byHospital['suppressed_cells']);
 
         $tester->execute(['--format' => 'json', '--by' => 'hospital', '--min-cell' => '1']);
         $exact = $this->json($tester);
-        self::assertSame(5, array_values($exact['fill'])[0]['filled']);
+        self::assertSame(5, array_first($exact['fill'])['filled']);
         self::assertSame(2, $exact['middle_groups'][0]['total']);
         self::assertSame(0, $exact['suppressed_cells']);
 

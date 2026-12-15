@@ -59,7 +59,7 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
             ->select('u.id')
             ->where('u.isEnabled = true')
             ->andWhere('u.deletedAt IS NULL')
-            ->orderBy('u.id', 'ASC')
+            ->orderBy('u.id', \SortDirection::Ascending)
             ->getQuery()
             ->getSingleColumnResult();
 

@@ -73,7 +73,7 @@ Synthetic demonstration data can be used for local development without requiring
 
 | Component | Technology |
 |---|---|
-| Backend | PHP 8.4+, Symfony 8 |
+| Backend | PHP 8.5+, Symfony 8 |
 | Database | PostgreSQL 18 |
 | Persistence | Doctrine ORM |
 | Frontend | Twig, Symfony UX, Stimulus |
@@ -86,7 +86,7 @@ Synthetic demonstration data can be used for local development without requiring
 
 ### Requirements
 
-- PHP 8.4 or newer and [Composer](https://getcomposer.org/)
+- PHP 8.5 or newer and [Composer](https://getcomposer.org/)
 - [Symfony CLI](https://symfony.com/download)
 - Docker with Docker Compose (provides PostgreSQL 18 and Mailpit), or your own PostgreSQL 18 instance
 - Node.js and npm (development only, used for ESLint)

@@ -45,7 +45,7 @@ final readonly class ProjectActivityQuery implements ProjectActivityQueryInterfa
 
         $nextCursor = null;
         if ($hasMore && [] !== $items) {
-            $nextCursor = ProjectActivityCursor::fromActivity($items[array_key_last($items)])->encode();
+            $nextCursor = ProjectActivityCursor::fromActivity(array_last($items))->encode();
         }
 
         return new ProjectActivityPage($items, $nextCursor, $limit);

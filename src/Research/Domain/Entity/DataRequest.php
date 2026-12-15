@@ -57,7 +57,7 @@ class DataRequest
 
     /** @var Collection<int, DataRequestVersion> */
     #[ORM\OneToMany(targetEntity: DataRequestVersion::class, mappedBy: 'request', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['number' => 'ASC'])]
+    #[ORM\OrderBy(['number' => \SortDirection::Ascending])]
     private Collection $versions;
 
     #[ORM\Column]
@@ -73,32 +73,32 @@ class DataRequest
 
     /** @var Collection<int, DataRequestRound> */
     #[ORM\OneToMany(targetEntity: DataRequestRound::class, mappedBy: 'request', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['number' => 'ASC'])]
+    #[ORM\OrderBy(['number' => \SortDirection::Ascending])]
     private Collection $rounds;
 
     /** @var Collection<int, DataRequestExclusion> */
     #[ORM\OneToMany(targetEntity: DataRequestExclusion::class, mappedBy: 'request', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $exclusions;
 
     /** @var Collection<int, DataRequestComment> */
     #[ORM\OneToMany(targetEntity: DataRequestComment::class, mappedBy: 'request', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['createdAt' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $comments;
 
     /** @var Collection<int, DataRequestEvent> */
     #[ORM\OneToMany(targetEntity: DataRequestEvent::class, mappedBy: 'request', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['occurredAt' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['occurredAt' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $events;
 
     /** @var Collection<int, DataRequestQuery> */
     #[ORM\OneToMany(targetEntity: DataRequestQuery::class, mappedBy: 'request', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $queries;
 
     /** @var Collection<int, DataRequestRelease> */
     #[ORM\OneToMany(targetEntity: DataRequestRelease::class, mappedBy: 'request', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['number' => 'ASC'])]
+    #[ORM\OrderBy(['number' => \SortDirection::Ascending])]
     private Collection $releases;
 
     /** The version the Board approved; with its export scope it is the decision. */
