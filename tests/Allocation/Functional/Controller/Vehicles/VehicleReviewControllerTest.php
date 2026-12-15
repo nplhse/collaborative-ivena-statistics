@@ -32,12 +32,15 @@ final class VehicleReviewControllerTest extends WebTestCase
 
     private User $owner;
 
+    private Hospital $ownHospitalEntity;
+
     protected function setUp(): void
     {
         $this->client = self::createClient();
         [$hospitalA, $hospitalB] = $this->createFreeTextBase(2);
         $this->owner = UserFactory::createOne();
         $this->ownHospital($hospitalA);
+        $this->ownHospitalEntity = $hospitalA;
         foreach (['MTK 3-83-1', 'MTK 3-83-1', 'MTK 3-83-2'] as $notes) {
             $this->allocationWithNotes($notes, ['hospital' => $hospitalA]);
         }
@@ -119,6 +122,71 @@ final class VehicleReviewControllerTest extends WebTestCase
             ['status' => 'confirmed', 'dispatch_area_id' => null],
             $this->connection()->fetchAssociative("SELECT status, dispatch_area_id FROM vehicle WHERE call_sign = '3-83-2'"),
         );
+    }
+
+    /**
+     * Skipping 3-83-1 opens 3-83-2. Rejecting 3-83-2 then finds no open spelling after it and returns to the worklist.
+     */
+    public function testSkippingAndRejectingTheLastOpenSpelling(): void
+    {
+        $this->client->loginUser($this->owner);
+
+        $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-83-1').'/skip');
+        self::assertResponseRedirects('/tools/vehicle-review/'.$this->vehicleId('3-83-2'));
+
+        $crawler = $this->client->followRedirect();
+        $this->client->submit($crawler->selectButton('vehicle_review[reject]')->form());
+
+        self::assertResponseRedirects('/tools/vehicle-review');
+        self::assertSame('rejected', $this->connection()->fetchOne("SELECT status FROM vehicle WHERE call_sign = '3-83-2'"));
+    }
+
+    public function testADecidedSpellingCannotBeDecidedAgain(): void
+    {
+        $this->client->loginUser($this->owner);
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-83-2'));
+        $form = $crawler->selectButton('vehicle_review[reject]')->form();
+        $this->client->submit($form);
+
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAdministratorsSeeAndDecideSpellingsOfEveryHospital(): void
+    {
+        $this->client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-84-1'));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->selectButton('vehicle_review[confirm]'));
+    }
+
+    /**
+     * After 3-83-1 is confirmed with a dispatch centre, 3-83-2 shows that centre as its one candidate, from the confirmed
+     * MTK vehicle and its own allocation. A spelling without code (4-85-1) has no bulk option and is confirmed with the
+     * dispatch centre of its allocation.
+     */
+    public function testCandidatesComeFromConfirmedVehiclesOfTheCode(): void
+    {
+        $this->allocationWithNotes('4-85-1', ['hospital' => $this->ownHospitalEntity]);
+        /** @var FreeTextExtractionBackfill $backfill */
+        $backfill = self::getContainer()->get(FreeTextExtractionBackfill::class);
+        $backfill->run(100);
+        $this->client->loginUser($this->owner);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-83-1'));
+        $this->client->submit($crawler->selectButton('vehicle_review[confirm]')->form());
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-83-2'));
+
+        self::assertCount(1, $crawler->filter('.vehicle-candidate-pick'));
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('4-85-1'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-test="vehicle-review-apply-to-code"]'));
+        $this->client->submit($crawler->selectButton('vehicle_review[confirm]')->form());
+        self::assertSame('confirmed', $this->connection()->fetchOne("SELECT status FROM vehicle WHERE call_sign = '4-85-1'"));
     }
 
     private function ownHospital(Hospital $hospital): void

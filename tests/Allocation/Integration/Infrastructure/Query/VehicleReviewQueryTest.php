@@ -20,6 +20,7 @@ use App\User\Domain\Security\UserRole;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -89,6 +90,13 @@ final class VehicleReviewQueryTest extends KernelTestCase
             $this->worklist(null),
         );
         self::assertSame(['proposed' => 4], $this->query()->countsByStatus(null));
+    }
+
+    public function testTheWorklistSortsByCallSignOrCodeAndSearches(): void
+    {
+        self::assertSame(['3-82-1', '3-83-1', '3-83-2', '3-84-1'], $this->callSigns('callSign', 'asc', null));
+        self::assertSame(['3-82-1', '3-83-1', '3-83-2', '3-84-1'], $this->callSigns('regionCode', 'asc', null));
+        self::assertSame(['3-84-1'], $this->callSigns('occurrences', 'desc', 'wm'));
     }
 
     public function testDetailsOfASpelling(): void
@@ -183,6 +191,13 @@ final class VehicleReviewQueryTest extends KernelTestCase
 
         $this->service()->reject($this->vehicle('WM 3-84-1'));
         self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote($adminToken, $this->vehicle('WM 3-84-1'), [VehicleReviewAttribute::DECIDE]));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote(new NullToken(), null, [VehicleReviewAttribute::VIEW]));
+    }
+
+    public function testAnOwnerWithoutHospitalsReachesNothing(): void
+    {
+        self::assertSame([], $this->query()->countsByStatus([]));
+        self::assertFalse($this->query()->hasLinksInHospitals($this->ids['MTK 3-83-1'], []));
     }
 
     /**
@@ -197,6 +212,17 @@ final class VehicleReviewQueryTest extends KernelTestCase
         return array_map(
             static fn (array $row): array => [null === $row['region_code'] ? null : (string) $row['region_code'], (string) $row['call_sign'], (int) $row['occurrences']],
             $rows,
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function callSigns(string $sortBy, string $orderBy, ?string $search): array
+    {
+        return array_map(
+            static fn (array $row): string => (string) $row['call_sign'],
+            $this->query()->worklist(VehicleReviewSegment::Open, $search, $sortBy, $orderBy, null)->executeQuery()->fetchAllAssociative(),
         );
     }
 
