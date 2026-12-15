@@ -50,6 +50,10 @@ final readonly class QueryDryRunner implements QueryDryRunnerInterface
             }
 
             return ExportConnection::readOnly($connection, self::TIMEOUT_SECONDS, function (Connection $connection) use ($sql, $kind, $reserved, $started): DryRunResult {
+                /**
+                 * @psalm-suppress TaintedInput SQL an administrator wrote for a data request (ADR 045), run with the
+                 *                 export role (ADR 049), read-only and with a timeout.
+                 */
                 $result = $connection->executeQuery('SELECT * FROM ('.$sql.') AS dry_run LIMIT '.(self::MAX_ROWS + 1));
                 $rows = 0;
                 $columns = null;

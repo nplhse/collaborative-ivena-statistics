@@ -311,7 +311,7 @@ final readonly class AnalysisContextViewModelFactory
         }
 
         return [
-            $this->choiceProvider->periodYearChoices(),
+            $this->stringChoices($this->choiceProvider->periodYearChoices()),
             $this->stringChoices($this->monthNameChoices($currentYear, $locale)),
         ];
     }
@@ -437,20 +437,12 @@ final readonly class AnalysisContextViewModelFactory
      */
     private function withNumericChoice(array $choices, ?int $appliedValue): array
     {
-        $normalized = $this->stringChoices($choices);
-        if (null === $appliedValue) {
-            return $normalized;
+        if (null !== $appliedValue && !isset($choices[$appliedValue])) {
+            $choices[$appliedValue] = (string) $appliedValue;
+            krsort($choices, SORT_NUMERIC);
         }
 
-        $key = (string) $appliedValue;
-        if (!isset($normalized[$key])) {
-            $normalized[$key] = $key;
-            krsort($normalized, SORT_NUMERIC);
-
-            return $this->stringChoices($normalized);
-        }
-
-        return $normalized;
+        return $this->stringChoices($choices);
     }
 
     /**

@@ -30,8 +30,8 @@ final readonly class ContentAccountRemovalParticipant implements AccountRemovalP
     public function removeForAccount(RemovedAccount $account): array
     {
         return [
-            'reactions' => $this->connection->executeStatement('DELETE FROM reaction WHERE user_id = :user', ['user' => $account->id]),
-            'help_votes' => $this->connection->executeStatement('DELETE FROM help_feedback WHERE user_id = :user', ['user' => $account->id]),
+            'reactions' => (int) $this->connection->executeStatement('DELETE FROM reaction WHERE user_id = :user', ['user' => $account->id]),
+            'help_votes' => (int) $this->connection->executeStatement('DELETE FROM help_feedback WHERE user_id = :user', ['user' => $account->id]),
         ];
     }
 }

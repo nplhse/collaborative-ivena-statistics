@@ -45,7 +45,7 @@ final readonly class NotificationDeliveryStatusSubscriber
             return;
         }
 
-        $updated = $this->connection->executeStatement(
+        $updated = (int) $this->connection->executeStatement(
             "UPDATE notification_delivery SET status = 'sent', status_changed_at = :now WHERE id = :id AND status IN ('pending', 'queued')",
             ['now' => $this->clock->now(), 'id' => $deliveryId],
             ['now' => Types::DATETIME_IMMUTABLE],
@@ -98,7 +98,7 @@ final readonly class NotificationDeliveryStatusSubscriber
 
     private function markFailed(Connection $connection, int $deliveryId, NotificationDeliveryFailureReason $reason): int
     {
-        $updated = $connection->executeStatement(
+        $updated = (int) $connection->executeStatement(
             "UPDATE notification_delivery SET status = 'failed', reason_code = :reason, status_changed_at = :now WHERE id = :id AND status IN ('pending', 'queued')",
             ['reason' => $reason->value, 'now' => $this->clock->now(), 'id' => $deliveryId],
             ['now' => Types::DATETIME_IMMUTABLE],

@@ -70,7 +70,7 @@ final readonly class GeographicMapPayloadBuilder
             'segmentSelectionEnabled' => $segmentSelectionEnabled,
         ];
 
-        if ($isochrone instanceof IsochroneOriginHeatmapView && \is_array($isochronePayload)) {
+        if ($isochrone instanceof IsochroneOriginHeatmapView) {
             $payload['hospital'] = $isochronePayload['hospital'];
             $payload['isochrone'] = [
                 'bands' => $isochronePayload['bands'],

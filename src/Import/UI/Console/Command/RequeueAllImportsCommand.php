@@ -32,6 +32,8 @@ final class RequeueAllImportsCommand implements SignalableCommandInterface
 
     /**
      * @return list<int>
+     *
+     * @psalm-return list<\SIG*>
      */
     #[\Override]
     public function getSubscribedSignals(): array

@@ -243,7 +243,7 @@ SQL,
             $types['hospital'] = ParameterType::INTEGER;
         }
         /** @psalm-suppress InvalidArgument Doctrine DBAL parameter types */
-        $count = $this->connection->executeStatement($sql, $params, $types);
+        $count = (int) $this->connection->executeStatement($sql, $params, $types);
         if ($count > 0) {
             $this->messageBus->dispatch(new RebuildClosureVolumeProjection());
         }

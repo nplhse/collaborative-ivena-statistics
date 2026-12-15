@@ -243,6 +243,18 @@ make check     # every check, no tests, changes no code
 make analyse   # PHPStan and Psalm only
 ```
 
+Both analysers stay (#2465). PHPStan (level 6) also covers `tests/`, `bin/` and `config/` and carries the project
+rules; Psalm adds the taint analysis and finds unused code. Since Psalm 7, `make psalm` runs the taint analysis too, so
+`make check` reports a tainted flow before the Security Scan does.
+
+- **Unused code:** until [#2622](https://github.com/nplhse/collaborative-ivena-statistics/issues/2622), `psalm.xml`
+  sets `markAllNonInternalCodeAsApi`. Every public class and method counts as an entry point, so Psalm reports unused
+  private methods, properties and variables, but no unused public method.
+- **Taint findings:** fix them at the cause. Validate or escape the value, or mark a function that really sanitises it
+  with `@psalm-taint-escape <kind>`. Where the flow is intended (the SQL an administrator writes for a data request)
+  or Psalm cannot see why it is safe, put `@psalm-suppress TaintedInput` with the reason on the statement with the
+  sink. Psalm reports a taint finding at the sink, so suppressing a single `Tainted*` type there has no effect.
+
 Overview of checks, fixes and tests: [development-workflow.md](development-workflow.md#checks-fixes-and-tests).
 
 ## Translations (i18n)
@@ -292,7 +304,7 @@ Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with 
 - Workflows: `.github/workflows/tests.yml`
 - Codecov: [`codecov.yml`](../../codecov.yml)
 - Linting: `.github/workflows/lint.yml`
-- Security scan: `.github/workflows/security.yml` — Psalm taint analysis (`vendor/bin/psalm --taint-analysis`, same version and `psalm.xml` as `make psalm`), results go to GitHub code scanning as SARIF
+- Security scan: `.github/workflows/security.yml` — Psalm taint analysis (`vendor/bin/psalm --taint-analysis`, same version and `psalm.xml` as `make psalm`, which runs the same analysis in the Linting workflow since Psalm 7), results go to GitHub code scanning as SARIF
 - Dependency audit: the job `dependency-audit` in the same workflow runs `make audit` for `main` and `develop` every Sunday at 03:17 UTC, before the weekly Dependabot pull requests, and on a manual run (`workflow_dispatch`). It fails on a known advisory in `composer.lock` or `importmap.php` and only reports abandoned packages (#2542). `importmap:audit` asks the GitHub advisory API without a token; a run that hits its rate limit fails with "API rate limit exceeded" and is no finding.
 - Next versions: `.github/workflows/next-versions.yml` runs the unit and database tests on the next PHP version every Sunday at 04:30 UTC (on `develop`) and on a manual run (on the branch it is started on). It is informative only and never runs on pull requests; its job summary lists the packages that do not declare support for that version yet ([ADR 053](../02-architecture/decisions/053-platform-support-policy.md)). Like every scheduled workflow, it only runs on schedule once it is on `main`.
 - Pushes to `main` and `develop` run Linting, Testsuite and Security Scan; the weekly security scan runs on the default branch (`main`)

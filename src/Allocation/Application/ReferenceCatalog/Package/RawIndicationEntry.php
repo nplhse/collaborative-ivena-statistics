@@ -16,11 +16,13 @@ final readonly class RawIndicationEntry implements CatalogEntry
 {
     public function __construct(
         #[Assert\Uuid]
+        #[\Override]
         public string $id,
         #[Assert\Regex(pattern: '/^\d{3}$/', message: 'Expected a three-digit code.')]
         public string $code,
         /** May be empty: some source rows carry only a code. */
         #[Assert\Length(max: 255)]
+        #[\Override]
         public string $name,
         #[Assert\Valid]
         public RawIndicationReview $review,

@@ -18,11 +18,6 @@ final class NotificationDefinitionValidator
      */
     public const string RECONCILIATION_WINDOW = 'PT24H';
 
-    /**
-     * Channels the publisher can deliver today. External channels are added together with their delivery.
-     */
-    public const array DELIVERABLE_CHANNELS = [NotificationChannel::InApp, NotificationChannel::Toast, NotificationChannel::Email];
-
     private const string TYPE_PATTERN = '/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/';
 
     private const string ROLE_PATTERN = '/^ROLE_[A-Z0-9_]+$/';
@@ -46,10 +41,6 @@ final class NotificationDefinitionValidator
             foreach ($channels as $channel) {
                 if (!\in_array($channel, $definition->availableChannels, true)) {
                     $errors[] = sprintf('%s contains "%s", which is not in availableChannels', $name, $channel->value);
-                }
-
-                if (!\in_array($channel, self::DELIVERABLE_CHANNELS, true)) {
-                    $errors[] = sprintf('%s contains "%s", which cannot be delivered yet', $name, $channel->value);
                 }
             }
         }

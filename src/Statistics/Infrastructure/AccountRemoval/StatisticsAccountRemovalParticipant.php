@@ -30,8 +30,8 @@ final readonly class StatisticsAccountRemovalParticipant implements AccountRemov
     public function removeForAccount(RemovedAccount $account): array
     {
         return [
-            'saved_view_favorites' => $this->connection->executeStatement('DELETE FROM saved_explorer_view_favorite WHERE user_id = :user', ['user' => $account->id]),
-            'saved_views' => $this->connection->executeStatement('DELETE FROM saved_explorer_view WHERE created_by_id = :user', ['user' => $account->id]),
+            'saved_view_favorites' => (int) $this->connection->executeStatement('DELETE FROM saved_explorer_view_favorite WHERE user_id = :user', ['user' => $account->id]),
+            'saved_views' => (int) $this->connection->executeStatement('DELETE FROM saved_explorer_view WHERE created_by_id = :user', ['user' => $account->id]),
         ];
     }
 }

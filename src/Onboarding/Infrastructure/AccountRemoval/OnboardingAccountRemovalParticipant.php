@@ -31,9 +31,9 @@ final readonly class OnboardingAccountRemovalParticipant implements AccountRemov
     public function removeForAccount(RemovedAccount $account): array
     {
         return [
-            'onboarding_steps' => $this->connection->executeStatement('DELETE FROM user_onboarding_step WHERE user_id = :user', ['user' => $account->id]),
-            'whats_new_dismissals' => $this->connection->executeStatement('DELETE FROM user_whats_new_dismissal WHERE user_id = :user', ['user' => $account->id]),
-            'whats_new_item_clicks' => $this->connection->executeStatement('DELETE FROM user_whats_new_item_click WHERE user_id = :user', ['user' => $account->id]),
+            'onboarding_steps' => (int) $this->connection->executeStatement('DELETE FROM user_onboarding_step WHERE user_id = :user', ['user' => $account->id]),
+            'whats_new_dismissals' => (int) $this->connection->executeStatement('DELETE FROM user_whats_new_dismissal WHERE user_id = :user', ['user' => $account->id]),
+            'whats_new_item_clicks' => (int) $this->connection->executeStatement('DELETE FROM user_whats_new_item_click WHERE user_id = :user', ['user' => $account->id]),
         ];
     }
 }

@@ -40,7 +40,7 @@ final readonly class EngagementHospitalDataRemovalParticipant implements Hospita
     {
         /** @var list<int|string> $ids */
         $ids = $this->connection->fetchFirstColumn('SELECT id FROM monthly_reminder_dispatch WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
-        $removed = $this->connection->executeStatement('DELETE FROM monthly_reminder_dispatch WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
+        $removed = (int) $this->connection->executeStatement('DELETE FROM monthly_reminder_dispatch WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
         $this->auditEraser->clearChangesOfEntities(MonthlyReminderDispatch::class, $ids);
 
         return ['reminder_dispatches' => $removed];

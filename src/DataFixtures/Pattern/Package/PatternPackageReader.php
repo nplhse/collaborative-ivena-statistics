@@ -30,6 +30,11 @@ final readonly class PatternPackageReader
             return PatternPackageReadResult::invalid([new PatternPackageViolation('', sprintf('File not found or not readable: %s', $path))]);
         }
 
+        /**
+         * @psalm-suppress TaintedInput the pattern package is named on the command line (ADR 022). Psalm
+         *                 reaches it through the run settings it reads back from the database, because it can't parse
+         *                 the dynamic queries that write other tables.
+         */
         $json = file_get_contents($path);
         if (false === $json) {
             return PatternPackageReadResult::invalid([new PatternPackageViolation('', sprintf('File could not be read: %s', $path))]);

@@ -58,7 +58,7 @@ final readonly class StatisticsHospitalDataRemovalParticipant implements Hospita
     {
         $removed = [];
         foreach (self::TABLES as $item => $table) {
-            $removed[$item] = $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
+            $removed[$item] = (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
         }
 
         $this->materializedViews->refreshOrDefer('hospital_data_removed');

@@ -80,7 +80,7 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
 
         $removed = $this->removeAllocationsWithAssessments($hospitalId);
         foreach (self::TABLES as $item => $table) {
-            $removed[$item] = $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
+            $removed[$item] = (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
         }
 
         $this->auditEraser->clearChangesOfEntities(HospitalAccessGrant::class, $grantIds);
@@ -108,11 +108,11 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
     {
         /** @var list<int|string> $assessmentIds */
         $assessmentIds = $connection->fetchFirstColumn('SELECT assessment_id FROM allocation WHERE hospital_id = :hospital AND assessment_id IS NOT NULL', ['hospital' => $hospitalId]);
-        $allocations = $connection->executeStatement('DELETE FROM allocation WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
+        $allocations = (int) $connection->executeStatement('DELETE FROM allocation WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
 
         $assessments = 0;
         foreach (array_chunk($assessmentIds, self::ASSESSMENT_CHUNK_SIZE) as $chunk) {
-            $assessments += $connection->executeStatement(\sprintf('DELETE FROM assessment WHERE id IN (%s)', implode(', ', array_fill(0, \count($chunk), '?'))), $chunk);
+            $assessments += (int) $connection->executeStatement(\sprintf('DELETE FROM assessment WHERE id IN (%s)', implode(', ', array_fill(0, \count($chunk), '?'))), $chunk);
         }
 
         return ['allocations' => $allocations, 'assessments' => $assessments];

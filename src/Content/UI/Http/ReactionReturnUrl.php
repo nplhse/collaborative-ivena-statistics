@@ -14,6 +14,10 @@ final class ReactionReturnUrl
      * @param string $schemeAndHttpHost of the current request, for example `https://example.org`
      *
      * @return string|null the referer, or null to go to the homepage
+     *
+     * @psalm-taint-escape redirect
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape url_path
      */
     public static function fromReferer(?string $referer, string $schemeAndHttpHost): ?string
     {

@@ -83,7 +83,7 @@ SQL,
 
     private function updateAllocationPrimaryForRawId(int $indicationRawId): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             <<<'SQL'
 UPDATE allocation a
 SET indication_normalized_id = COALESCE(r.normalized_id, r.target_id)
@@ -99,7 +99,7 @@ SQL,
 
     private function updateAllocationSecondaryForRawId(int $indicationRawId): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             <<<'SQL'
 UPDATE allocation a
 SET secondary_indication_normalized_id = COALESCE(r.normalized_id, r.target_id)
@@ -115,7 +115,7 @@ SQL,
 
     private function updateProjectionForRawId(int $indicationRawId): int
     {
-        $primary = $this->connection->executeStatement(
+        $primary = (int) $this->connection->executeStatement(
             <<<'SQL'
 UPDATE allocation_stats_projection p
 SET indication_normalized_id = COALESCE(r.normalized_id, r.target_id)
@@ -128,7 +128,7 @@ SQL,
             ['rawId' => $indicationRawId],
         );
 
-        $secondary = $this->connection->executeStatement(
+        $secondary = (int) $this->connection->executeStatement(
             <<<'SQL'
 UPDATE allocation_stats_projection p
 SET secondary_indication_normalized_id = COALESCE(r.normalized_id, r.target_id)
@@ -159,7 +159,7 @@ SQL;
             );
         }
 
-        return $this->connection->executeStatement($sql);
+        return (int) $this->connection->executeStatement($sql);
     }
 
     private function countOrUpdateAllocationPrimary(bool $dryRun): int
@@ -185,7 +185,7 @@ SQL;
             return (int) $this->connection->fetchOne($matchSql);
         }
 
-        return $this->connection->executeStatement($updateSql);
+        return (int) $this->connection->executeStatement($updateSql);
     }
 
     private function countOrUpdateAllocationSecondary(bool $dryRun): int
@@ -211,6 +211,6 @@ SQL;
             return (int) $this->connection->fetchOne($matchSql);
         }
 
-        return $this->connection->executeStatement($updateSql);
+        return (int) $this->connection->executeStatement($updateSql);
     }
 }

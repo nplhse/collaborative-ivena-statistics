@@ -256,7 +256,7 @@ final class NewImportController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed>               $form
+     * @param FormInterface<Import>              $form
      * @param list<ImportTypeExtensionInterface> $extensions
      */
     private function renderUploadForm(FormInterface $form, array $extensions): Response
@@ -283,7 +283,7 @@ final class NewImportController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<Import> $form
      */
     private function resolveImportType(FormInterface $form): ImportType
     {
@@ -299,7 +299,7 @@ final class NewImportController extends AbstractController
     /**
      * The explicit target hospital override (#878, #1352): only where the voter grants it for this hospital.
      *
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<Import> $form
      */
     private function resolveHospitalOverride(FormInterface $form, Hospital $hospital): bool
     {
@@ -311,7 +311,7 @@ final class NewImportController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<Import> $form
      */
     private function rejectUnsupportedImportFile(FormInterface $form): void
     {

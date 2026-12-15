@@ -83,7 +83,9 @@ final class HospitalDataRemovalController extends AbstractController
      * Within the rate limit, the hospital name, the password and the code (when the second factor is on) are right. A
      * wrong value adds an error to its field.
      *
-     * @param FormInterface<array{confirmName: string|null, currentPassword: string|null, code?: string|null}|null> $form
+     * @template TData
+     *
+     * @param FormInterface<TData> $form
      */
     private function confirmed(FormInterface $form, Hospital $hospital, User $user): bool
     {

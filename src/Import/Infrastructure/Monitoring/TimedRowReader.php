@@ -59,7 +59,9 @@ final readonly class TimedRowReader implements RowReaderInterface
         $this->telemetry->addReadTime($this->durations->elapsedNanoseconds($started));
 
         while ($iterator->valid()) {
-            yield $iterator->current();
+            /** @var T $row valid() is true, so the iterator has a current element */
+            $row = $iterator->current();
+            yield $row;
 
             $started = $this->durations->start();
             $iterator->next();

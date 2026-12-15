@@ -191,7 +191,7 @@ final readonly class ExplorerConfigMapper
         $queryState = \is_array($state['query'] ?? null) ? $state['query'] : [];
         $chartRowLimit = ExplorerChartRowLimit::fromValue((string) ($state['presentation']['chartRowLimit'] ?? ExplorerChartRowLimit::All->value));
         $storedFilters = $this->analysisFilterMapper->fromStateArray(
-            \is_array($queryState['filters'] ?? null) ? $queryState['filters'] : [],
+            \is_array($queryState['filters'] ?? null) ? array_values($queryState['filters']) : [],
         );
 
         $formData = new ExplorerEditFormData(

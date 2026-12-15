@@ -87,7 +87,7 @@ final readonly class LoginFailureDayQuery
 
     public function deleteEventsBefore(\DateTimeImmutable $before): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             'DELETE FROM login_failure_event WHERE occurred_at < :before',
             ['before' => $before->format('Y-m-d H:i:s')],
         );
@@ -95,7 +95,7 @@ final readonly class LoginFailureDayQuery
 
     public function deleteDailyBefore(\DateTimeImmutable $before): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             'DELETE FROM login_failure_daily WHERE date < :before',
             ['before' => $before->format('Y-m-d')],
         );

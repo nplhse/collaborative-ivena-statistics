@@ -100,7 +100,7 @@ final readonly class GeographicSegmentProfileService
         $share = !$entireArea && $metrics->populationCases > 0
             ? round(100.0 * (float) $metrics->segmentCases / (float) $metrics->populationCases, 1)
             : null;
-        $showMedianTransport = $entireArea || ($segment instanceof GeographicSegment && !$segment->isTravelTimeBand());
+        $showMedianTransport = $entireArea || !$segment->isTravelTimeBand();
 
         if ($suppressed) {
             return new GeographicSegmentProfileView(

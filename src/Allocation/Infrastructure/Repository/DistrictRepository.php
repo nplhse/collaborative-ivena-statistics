@@ -42,7 +42,7 @@ final class DistrictRepository extends ServiceEntityRepository
         $connection = $this->getEntityManager()->getConnection();
         $connection->executeStatement('INSERT INTO district_geometry (district_id) VALUES (?) ON CONFLICT (district_id) DO NOTHING', [$districtId]);
 
-        return 1 === $connection->executeStatement(
+        return 1 === (int) $connection->executeStatement(
             "UPDATE district_geometry
              SET fetch_status = 'running', fetch_attempt_id = :attempt, fetch_error = NULL, fetch_requested_at = :now
              WHERE district_id = :district AND geometry IS NULL
@@ -73,7 +73,7 @@ final class DistrictRepository extends ServiceEntityRepository
         ?string $attribution,
         \DateTimeImmutable $fetchedAt,
     ): bool {
-        return 1 === $this->getEntityManager()->getConnection()->executeStatement(
+        return 1 === (int) $this->getEntityManager()->getConnection()->executeStatement(
             "UPDATE district_geometry
              SET geometry = :geometry, geometry_provider = :provider, geometry_licence = :licence,
                  geometry_attribution = :attribution, geometry_fetched_at = :fetchedAt,
