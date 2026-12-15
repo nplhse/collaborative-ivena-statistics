@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Public page with the geographic data sources, their licences and source notes (#1516).
+ * Public page with the geographic data sources, their licences and source notes (#1516), and the software that has a
+ * licence of its own (#2466).
  */
 final class DataSourcesController extends AbstractController
 {
@@ -31,6 +32,7 @@ final class DataSourcesController extends AbstractController
     {
         return $this->render('@Allocation/data_sources/index.html.twig', [
             'sources' => $this->catalog->all($this->boundarySources->all(), $this->tileUrl, $this->tileAttribution),
+            'software' => $this->catalog->software(),
         ]);
     }
 }

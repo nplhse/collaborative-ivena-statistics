@@ -39,6 +39,7 @@ final class DataSourcesControllerTest extends WebTestCase
         self::assertStringNotContainsString('Frankfurt', $text);
         self::assertCount(1, $crawler->filter('a[href="https://www.govdata.de/dl-de/by-2-0"]'));
         self::assertGreaterThan(0, $crawler->filter('footer a[href="/data-sources"]')->count());
+        self::assertCount(1, $crawler->filter('[data-testid="data-sources-software"] a[href="https://apexcharts.com/license"]'));
     }
 
     public function testAGeometryWithoutAttributionIsNotListed(): void

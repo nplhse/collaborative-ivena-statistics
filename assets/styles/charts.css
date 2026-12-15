@@ -15,6 +15,15 @@
     --app-chart-surface: var(--tblr-bg-surface, var(--bs-body-bg));
 }
 
+/*
+ * Since ApexCharts 8.6 the chart reserves its height on .apexcharts-canvas instead of setting min-height on the
+ * element it is drawn into (#2466). Hosts with a Tabler height class keep that height until the chart is drawn and
+ * then grow with it, as they did before.
+ */
+:is(.chart-sm, .chart-lg):has(> .apexcharts-canvas) {
+    height: auto;
+}
+
 .apexcharts-canvas .apexcharts-xaxis-label,
 .apexcharts-canvas .apexcharts-yaxis-label,
 .apexcharts-canvas .apexcharts-xaxis-title-text,

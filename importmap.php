@@ -34,7 +34,7 @@ return [
     '@hotwired/stimulus' => ['version' => '3.2.2'],
     '@hotwired/turbo' => ['version' => '8.0.23'],
     'debounce' => ['version' => '3.0.0'],
-    'apexcharts' => ['version' => '7.6.1'],
+    'apexcharts' => ['version' => '8.10.1'],
     'fslightbox' => ['version' => '3.7.5'],
     'leaflet' => ['version' => '1.9.4'],
     'leaflet/dist/leaflet.css' => ['version' => '1.9.4', 'type' => 'css'],
@@ -52,7 +52,7 @@ return [
     'es-module-shims' => ['version' => '2.8.4'],
     '@tabler/core' => ['version' => '1.7.5'],
     '@tabler/core/dist/css/tabler.min.css' => ['version' => '1.7.5', 'type' => 'css'],
-    'apexcharts/core' => ['version' => '7.6.1'],
+    'apexcharts/core' => ['version' => '8.10.1'],
     // Sentry browser SDK (#974): loaded with a dynamic import only for signed-in users with the performance consent
     // (assets/lib/sentry-browser.js). Added by hand with its dependencies; keep the versions in step.
     '@sentry/browser' => ['version' => '11.19.0'],
