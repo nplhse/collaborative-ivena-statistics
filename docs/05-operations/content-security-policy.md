@@ -203,7 +203,7 @@ These should align with the current policy:
 
 - Scripts/styles: `'self'`, `'unsafe-inline'`, `data:` (AssetMapper)
 - Images: `'self'`, `data:`, `*.tile.openstreetmap.org`
-- Connect: `'self'`, OSM tiles, `*.ingest.sentry.io`
+- Connect: `'self'`, OSM tiles (Sentry is reached through the application only, #974)
 - Import-map polyfill: `es-module-shims` from `'self'` via [`importmap.php`](../../importmap.php). AssetMapper falls back to `https://ga.jspm.io/…` only when that package is missing — a `ga.jspm.io` report after deploy is a regression, not a CDN to allow.
 
 Reports outside these patterns on your own pages deserve a closer look.
@@ -225,7 +225,7 @@ Pre-beta security review **accepted** Report-Only CSP with `'unsafe-inline'` for
 
 **Exit criteria before switching Nelmio to `enforce`** (follow-up ticket, not this rollout):
 
-1. `SENTRY_CSP_REPORT_URI` is set in production and reports reach Sentry Issues reliably.
+1. `SENTRY_DSN` is set in production and reports reach Sentry Issues reliably through `/monitoring/csp-report` (#974).
 2. A steady triage rhythm exists (see checklist above); unexpected issues are classified within a few days.
 3. Violation noise is low: few recurring unknown `blocked_uri`s on core routes after triage.
 4. Then: add Nelmio `csp.enforce`, reduce `'unsafe-inline'` / prefer nonces or Stimulus, and keep `report` for monitoring — see P2 roadmap below.
@@ -247,5 +247,5 @@ Not in scope for the initial report-only rollout (and deferred while SEC-014 rem
 ## Further reading
 
 - [deployment.md](deployment.md#pre-deploy-verification) — pre-deploy CSP header check
-- [configuration.md](../06-reference/configuration.md) — `SENTRY_CSP_REPORT_URI`
+- [configuration.md](../06-reference/configuration.md) — `SENTRY_DSN`
 - [observability-sentry.md](observability-sentry.md) — errors, logs, traces, uptime
