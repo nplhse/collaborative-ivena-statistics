@@ -68,6 +68,7 @@ Each ADR includes:
 | [050](050-carry-over-of-match-decisions-on-reprocess.md) | Carry over match decisions when an import is reprocessed | accepted |
 | [051](051-chosen-submission-rhythm.md) | Chosen submission rhythm per hospital instead of the derived upload cycle | accepted |
 | [052](052-account-removal-by-pseudonymisation-in-place.md) | Account removal by pseudonymisation in place, and removal of a hospital's data | accepted |
+| [054](054-free-text-extraction.md) | Extraction of vehicle call signs and pathogens from the IVENA free text | accepted |
 
 ## Template
 
