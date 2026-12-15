@@ -357,4 +357,17 @@ final class PageContentBlockDataNormalizerTest extends TestCase
             'data' => ['title' => ' More ', 'items' => [['linkUrl' => '/help/importing', 'linkLabel' => '']]],
         ]], $normalized);
     }
+
+    public function testDropsAReadMoreHeadingThatIsNoText(): void
+    {
+        $normalized = new PageContentBlockDataNormalizer()->normalize([[
+            'type' => 'read_more',
+            'data' => ['title' => null, 'items' => [['linkUrl' => '/help']]],
+        ]]);
+
+        self::assertSame([[
+            'type' => 'read_more',
+            'data' => ['items' => [['linkUrl' => '/help']]],
+        ]], $normalized);
+    }
 }
