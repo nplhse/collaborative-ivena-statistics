@@ -12,6 +12,24 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.4-beta → v0.4.1-beta
+
+Bug fix hotfix: two icons used by stored page content are shipped, so `/publications` renders again. No
+configuration changes, no migrations and no one-time commands.
+
+### Before the deploy
+
+**Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.4.1-beta`.
+- `/publications` and `/veroeffentlichungen` load and show the icons of their highlight blocks.
+
 ## v0.3.5-beta → v0.4-beta
 
 This release contains 33 database migrations (three of them from the plugin `ed-visit`), steps before the deploy,
