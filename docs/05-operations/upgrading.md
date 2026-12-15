@@ -14,6 +14,17 @@ Commands that write data preview by default. Run them without `--apply` first, r
 
 ## v0.4.2-beta → v0.4.3-beta
 
+Patch release: the content security policy is enforced. No migrations, no configuration changes and no one-time
+commands.
+
+### Before the deploy
+
+**Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
 ### After the deploy: the content security policy is enforced (#580)
 
 Production now sends `Content-Security-Policy` instead of `Content-Security-Policy-Report-Only`, with the same
@@ -34,6 +45,10 @@ Then open a statistics page with a map, the admin dashboard and an admin edit fo
 If a page breaks because of the policy, switch back to report-only until it is fixed: in
 `config/packages/nelmio_security.yaml` rename `enforce:` under `when@prod` → `csp` to `report:`, deploy, and record the
 blocked source in an issue.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.4.3-beta`.
 
 ## v0.4.1-beta → v0.4.2-beta
 
