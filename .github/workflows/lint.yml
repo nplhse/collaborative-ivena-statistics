@@ -100,7 +100,9 @@ jobs:
             - name: Check if any dependencies are compromised
               if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
               # Not part of `make check`: needs the network and can fail on a new advisory without a code change.
-              run: make -s audit
+              # Composer only: importmap:audit asks the GitHub advisory API without a token, and its rate limit is shared by
+              # all runners behind the same IP. The weekly dependency audit in security.yml covers importmap.php (#2629).
+              run: make -s audit-composer
 
             - name: Check for git merge conflicts
               if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
