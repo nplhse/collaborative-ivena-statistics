@@ -23,6 +23,7 @@ use App\Import\Domain\Entity\ImportBatchRun;
 use App\Import\Domain\Entity\ImportBatchRunItem;
 use App\Import\Domain\Enum\ImportBatchRunItemStatus;
 use App\Import\Domain\Enum\ImportBatchRunStatus;
+use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportBatchRunRepository;
@@ -119,6 +120,16 @@ final class ImportRequeueBatchOrchestratorTest extends DatabaseKernelTestCase
             ['would_dispatch', 'would_skip: file_not_found', 'would_skip: invalid_file_path'],
             array_map(static fn (ImportRequeueItemResult $result): string => $result->consoleStatus, $summary->results),
         );
+    }
+
+    public function testAnImportWithoutHospitalOrFilePathWouldBeSkipped(): void
+    {
+        // Both columns are filled for stored imports today; the check still covers the row shape it reads.
+        $predictableFailure = new \ReflectionMethod(ImportRequeueBatchOrchestrator::class, 'predictableFailure');
+        $orchestrator = $this->containerOrchestrator();
+
+        self::assertSame(ImportRunReasonCode::MissingHospital, $predictableFailure->invoke($orchestrator, ['id' => 1, 'name' => null, 'filePath' => $this->sourceFile, 'hospitalId' => null]));
+        self::assertSame(ImportRunReasonCode::MissingFilePath, $predictableFailure->invoke($orchestrator, ['id' => 1, 'name' => null, 'filePath' => null, 'hospitalId' => 1]));
     }
 
     public function testFullRunSkipsImportsThatWouldFailInsteadOfFailingThem(): void
