@@ -26,6 +26,13 @@ updates:
           phpstan:
               patterns:
                   - "phpstan/*"
+          # ParaTest depends on PHPUnit internals and supports only certain PHPUnit minors; sebastian/diff (a direct
+          # requirement) follows the PHPUnit major version (#2465).
+          phpunit:
+              patterns:
+                  - "phpunit/phpunit"
+                  - "brianium/paratest"
+                  - "sebastian/diff"
           psalm:
               patterns:
                   - "vimeo/psalm"
