@@ -54,10 +54,15 @@ ages or addresses, and no text around a match.
 - Call sign rules follow `CALL_SIGN_REGEX` of the evaluation: three digit groups (1–2, 1–3, 1–2) separated by `-`, `/`
   or whitespace; no further digits directly before or after; date-like candidates (`12/03/80`) do not count.
   Separators are normalised to `-` and leading zeros are removed, so `3/83/01` becomes `3-83-1`.
-- A **regional code** is 2–4 upper-case letters directly before the call sign that are not a vehicle prefix (RTW, NEF,
-  KTW, NAW, ITW, RTH) or a known word.
-- The **compact form** (`MB 382`) is recognised only with a regional code and stored as its own spelling, but never
-  gets a proposed type or an automatic assignment (see [section 5](#5-review-and-confirmation)).
+- A **regional code** is a word of 2–4 letters directly before the call sign, in any case and stored in upper case,
+  that is not a vehicle prefix (RTW, NEF, KTW, NKTW, NAW, ITW, RTH) or a stop word. Aid organisations written in front
+  of it (`DRK MKK 3-83-1`) are skipped and not stored. (Amended in the first implementation step: a count on the
+  mirror found many codes in lower or mixed case and many organisation prefixes.)
+- The **short form** with two groups (`WM 3-83`) is common in some areas and is recognised only after a regional code.
+  It is its own spelling and gets the proposed type of its middle group.
+- The **compact form** (`MB 382`) is recognised only with a regional code and stored as its own spelling. It gets a
+  proposed type only from a written prefix and is never assigned automatically (see
+  [section 5](#5-review-and-confirmation)).
 - Pathogen rules: keyword lists per code; a mention is dropped when a negation (`kein`, `keine`, `ohne`, `negativ`,
   `neg.`, `Ausschluss`) stands in the same part of the sentence. "V.a." (suspected) counts as a mention.
 
