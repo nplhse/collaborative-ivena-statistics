@@ -5,6 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Import\Integration\Application\MessageHandler;
 
 use App\Allocation\Application\FreeText\Extraction\FreeTextFactExtractor;
+use App\Allocation\Domain\Entity\Allocation;
+use App\Allocation\Domain\Entity\AllocationVehicle;
+use App\Allocation\Domain\Enum\VehicleDispatchAreaBasis;
+use App\Allocation\Domain\Enum\VehiclePrefix;
+use App\Allocation\Domain\Enum\VehicleStatus;
+use App\Allocation\Domain\Enum\VehicleType;
+use App\Allocation\Domain\Enum\VehicleTypeBasis;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -51,6 +58,47 @@ final class ImportAllocationsMessageHandlerFreeTextTest extends ImportAllocation
 
         self::assertSame($vehicleIds, $this->vehicleIds());
         self::assertSame($expectedLinks, $this->links($id));
+    }
+
+    /**
+     * The rows written with plain SQL read back through the Doctrine mapping. Row 'MTK 3-83-1, NEF 3-82-1' →
+     * position 0: MTK|3-83-1, rtw from the middle group, no dispatch area; position 1: 3-82-1 with prefix nef, nef from
+     * the middle group, the allocation's dispatch area assumed. Both proposed, not aliased, never updated.
+     */
+    public function testLinksReadBackThroughTheMapping(): void
+    {
+        ['id' => $id] = $this->arrangeCsvImport($this->csv(['10:19' => 'MTK 3-83-1, NEF 3-82-1']));
+        $this->processInNewRun($id);
+        $this->em->clear();
+
+        $allocation = $this->em->getRepository(Allocation::class)->findOneBy(['import' => $id]);
+        self::assertInstanceOf(Allocation::class, $allocation);
+        self::assertSame(FreeTextFactExtractor::VERSION, $allocation->getFreeTextExtractorVersion());
+
+        $links = $allocation->getVehicles()->toArray();
+        self::assertSame([0, 1], array_map(static fn (AllocationVehicle $link): int => $link->getPosition(), $links));
+        [$coded, $assumed] = $links;
+        self::assertNotNull($coded->getId());
+        self::assertSame($allocation, $coded->getAllocation());
+        self::assertNull($coded->getWrittenPrefix());
+        self::assertSame(VehiclePrefix::NEF, $assumed->getWrittenPrefix());
+
+        $codedVehicle = $coded->getVehicle();
+        self::assertNotNull($codedVehicle->getId());
+        self::assertSame(['MTK', '3-83-1', VehicleType::RTW, VehicleTypeBasis::MIDDLE_GROUP, VehicleStatus::PROPOSED], [
+            $codedVehicle->getRegionCode(), $codedVehicle->getCallSign(), $codedVehicle->getType(), $codedVehicle->getTypeBasis(), $codedVehicle->getStatus(),
+        ]);
+        self::assertNull($codedVehicle->getDispatchArea());
+        self::assertNull($codedVehicle->getDispatchAreaBasis());
+
+        $assumedVehicle = $assumed->getVehicle();
+        self::assertNull($assumedVehicle->getRegionCode());
+        self::assertSame(VehicleType::NEF, $assumedVehicle->getType());
+        self::assertSame(VehicleDispatchAreaBasis::ASSUMED, $assumedVehicle->getDispatchAreaBasis());
+        self::assertSame($allocation->getDispatchArea()?->getId(), $assumedVehicle->getDispatchArea()?->getId());
+        self::assertNull($assumedVehicle->getAliasOf());
+        self::assertNull($assumedVehicle->getUpdatedAt());
+        self::assertInstanceOf(\DateTimeImmutable::class, $assumedVehicle->getCreatedAt());
     }
 
     /**
