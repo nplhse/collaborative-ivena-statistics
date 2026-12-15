@@ -12,6 +12,17 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.4.x-beta → v0.5-beta
+
+This section is completed on the release branch. Collected so far:
+
+### Before the deploy: PHP 8.5 (#1744)
+
+v0.5-beta requires PHP 8.5 ([ADR 053](../02-architecture/decisions/053-platform-support-policy.md)). Switch the PHP
+version of the account to 8.5 with the Uberspace tools before the deploy and check it with `php -v` in a new shell.
+The web server, the worker and cron jobs must use 8.5 as well. A deploy on PHP 8.4 stops at `composer install`,
+because the lock file requires 8.5.
+
 ## v0.4-beta → v0.4.1-beta
 
 Bug fix hotfix: two icons used by stored page content are shipped, so `/publications` renders again. No
