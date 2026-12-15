@@ -219,6 +219,12 @@ export function buildSentryOptions(config, sdk, win) {
         integrations: (defaults) => [
             ...defaults.filter((integration) => integration.name !== 'BrowserSession'),
             sdk.browserTracingIntegration({
+                // A Turbo visit starts its navigation itself (startSentryBrowser), before it fetches the page, so the
+                // fetch belongs to the navigation. URL changes without a visit (tabs, filters) are no navigation.
+                instrumentNavigation: false,
+                // A request outside a page load or navigation (a Turbo prefetch on hover, a submitted form) would be a
+                // trace of its own that answers no question and counts against the quota: no span for it (#2586).
+                shouldCreateSpanForRequest: () => sdk.getActiveSpan() !== undefined,
                 beforeStartSpan: (options) => ({
                     ...options,
                     name:
@@ -239,8 +245,8 @@ export function buildSentryOptions(config, sdk, win) {
 }
 
 /**
- * Starts the SDK when the page carries its settings. After a Turbo visit the new page decides: its route names the
- * running navigation, and a page without settings (consent withdrawn, signed out) ends the measurement.
+ * Starts the SDK when the page carries its settings. A Turbo visit starts a navigation; the new page then decides: its
+ * route names the running navigation, and a page without settings (consent withdrawn, signed out) ends the measurement.
  *
  * @param {Window} win
  * @param {Document} doc
@@ -264,9 +270,19 @@ export async function startSentryBrowser(win, doc, loadSdk) {
     sdk.init(buildSentryOptions(config, sdk, win));
     sdk.setUser({ id: String(config.userId) });
 
+    // Turbo fires turbo:visit before it fetches the next page; the URL changes only after the fetch (#2586).
+    let stopped = false;
+    doc.addEventListener('turbo:visit', () => {
+        const client = sdk.getClient();
+        if (client && !stopped) {
+            sdk.startBrowserTracingNavigationSpan(client, { name: 'navigation' });
+        }
+    });
+
     doc.addEventListener('turbo:load', () => {
         const next = readSentryConfig(doc);
         if (!next) {
+            stopped = true;
             sdk.getClient()?.close();
 
             return;

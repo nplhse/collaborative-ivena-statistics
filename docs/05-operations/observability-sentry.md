@@ -131,7 +131,11 @@ JavaScript errors, page loads, Turbo navigations and Web Vitals from the browser
   - Errors (`sampleRate` 1.0) from the application's own scripts only (`allowUrls`: own origin); browser noise such as
     `ResizeObserver loop …` is ignored.
   - `pageload` and `navigation` transactions at `SENTRY_BROWSER_TRACES_SAMPLE_RATE`, named after the Symfony route
-    (a Turbo navigation is renamed after the route of the new page once it is shown). A page load continues the
+    (a Turbo navigation is renamed after the route of the new page once it is shown). A navigation starts on
+    `turbo:visit`, before Turbo fetches the page, so it includes the fetch; URL changes without a Turbo visit (tabs,
+    filters with `history.replaceState`) start none (#2586). Requests outside a page load or navigation, such as Turbo
+    prefetches on hover and submitted forms, get no span, so they no longer appear as separate `GET <host>` or
+    `POST <host>` transactions. A page load continues the
     trace of its request, so it is sampled exactly when the backend transaction is; requests to the own origin carry
     `sentry-trace` and `baggage`, so Turbo and Live Component requests join the trace.
   - Web Vitals as spans of the page load: `ui.webvital.lcp`, `ui.webvital.cls`, and `ui.interaction.*` for INP.
