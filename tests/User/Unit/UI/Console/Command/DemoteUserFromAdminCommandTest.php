@@ -84,7 +84,7 @@ final class DemoteUserFromAdminCommandTest extends TestCase
 
     public function testRefusesTheLastAdministratorBeforeAskingForConfirmation(): void
     {
-        $tester = $this->tester($this->alice(), administrators: 1);
+        $tester = $this->tester($this->alice(), otherActiveAdministrator: false);
 
         $status = $tester->execute(['user' => '7']);
 
@@ -123,11 +123,11 @@ final class DemoteUserFromAdminCommandTest extends TestCase
         return new User()->setUsername('alice')->setEmail('alice@example.test')->setRoles([UserRole::USER, UserRole::ADMIN]);
     }
 
-    private function tester(?User $found, int $administrators = 2, bool $demoteFails = false): CommandTester
+    private function tester(?User $found, bool $otherActiveAdministrator = true, bool $demoteFails = false): CommandTester
     {
         $service = $this->createStub(AdministrativeUserService::class);
         $service->method('findById')->willReturnCallback(static fn (int $id): ?User => 7 === $id ? $found : null);
-        $service->method('countAdministrators')->willReturn($administrators);
+        $service->method('hasOtherActiveAdministrator')->willReturn($otherActiveAdministrator);
         $service->method('demoteFromAdmin')->willReturnCallback(function (User $user) use ($demoteFails): void {
             if ($demoteFails) {
                 throw new LastAdministratorException();

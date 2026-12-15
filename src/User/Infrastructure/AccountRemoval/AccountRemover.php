@@ -68,7 +68,7 @@ final readonly class AccountRemover
             throw AccountRemovalRefusedException::hospitalOwner();
         }
 
-        if (\in_array(UserRole::ADMIN, $user->getRoles(), true) && $this->users->countUsersWithRole(UserRole::ADMIN) <= 1) {
+        if (\in_array(UserRole::ADMIN, $user->getRoles(), true) && !$this->users->hasOtherActiveAdministrator($user)) {
             throw AccountRemovalRefusedException::lastAdministrator();
         }
     }

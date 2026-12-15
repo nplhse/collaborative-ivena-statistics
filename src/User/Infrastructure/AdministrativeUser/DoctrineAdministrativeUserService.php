@@ -124,9 +124,9 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
     }
 
     #[\Override]
-    public function countAdministrators(): int
+    public function hasOtherActiveAdministrator(User $user): bool
     {
-        return $this->userRepository->countUsersWithRole(UserRole::ADMIN);
+        return $this->userRepository->hasOtherActiveAdministrator($user);
     }
 
     #[\Override]
@@ -155,7 +155,7 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
             return;
         }
 
-        if (1 === $this->countAdministrators()) {
+        if (!$this->hasOtherActiveAdministrator($user)) {
             throw new LastAdministratorException();
         }
 
@@ -182,7 +182,7 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
     #[\Override]
     public function delete(User $user): void
     {
-        if ($this->hasAdminRole($user) && 1 === $this->countAdministrators()) {
+        if ($this->hasAdminRole($user) && !$this->hasOtherActiveAdministrator($user)) {
             throw UserNotDeletableException::lastAdministrator();
         }
 
