@@ -4,7 +4,7 @@
     "type": "symfony-bundle",
     "license": "MIT",
     "require": {
-        "php": ">=8.5"
+        "php": ">=8.5.13"
     },
     "autoload": {
         "psr-4": {
