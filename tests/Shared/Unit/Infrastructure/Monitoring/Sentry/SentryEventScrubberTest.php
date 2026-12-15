@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Unit\Infrastructure\Monitoring\Sentry;
 
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryEventScrubber;
+use App\Shared\Infrastructure\Monitoring\Sentry\SentryRequestPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sentry\Breadcrumb;
@@ -99,6 +100,38 @@ final class SentryEventScrubberTest extends TestCase
         self::assertSame('https://example.test/login', $request['url']);
         self::assertSame(['https://example.test/statistics'], $request['headers']['referer']);
         self::assertSame(['Probe/1.0 (compatible; ?x=1)'], $request['headers']['user-agent'], 'Only URL keys are cut.');
+    }
+
+    /**
+     * #2509: the path of the current request is replaced by its template wherever a URL of it is sent; other URLs keep
+     * their path, and so does a request without a route.
+     */
+    public function testUrlsOfTheCurrentRequestGetThePathTemplate(): void
+    {
+        $requestPath = new SentryRequestPath();
+        $requestPath->record('/import/upload/f3c1e2/discard', ['token' => 'f3c1e2', 'id' => 7]);
+        $event = Event::createEvent(EventId::generate());
+        $event->setRequest([
+            'url' => 'https://example.test/import/upload/f3c1e2/discard?x=1',
+            'headers' => ['referer' => ['https://example.test/import/upload/f3c1e2']],
+        ]);
+        $event->setContext('trace', ['trace_id' => '771a43a4192642f0b136d5159a501700', 'span_id' => '9c2a6db8c79068a2', 'data' => [
+            'http.url' => 'https://example.test/import/upload/f3c1e2/discard',
+            'url.full' => 'https://example.test/import/upload/f3c1e2/discard',
+        ]]);
+
+        $scrubbed = new SentryEventScrubber($requestPath)->scrubEvent($event);
+
+        self::assertSame('https://example.test/import/upload/{token}/discard', $scrubbed->getRequest()['url']);
+        self::assertSame(['https://example.test/import/upload/f3c1e2'], $scrubbed->getRequest()['headers']['referer'], 'another path is kept');
+        $data = $scrubbed->getContexts()['trace']['data'] ?? [];
+        self::assertSame('https://example.test/import/upload/{token}/discard', $data['http.url'] ?? null);
+        self::assertSame('https://example.test/import/upload/{token}/discard', $data['url.full'] ?? null);
+
+        $requestPath->reset();
+        $unrouted = Event::createEvent(EventId::generate());
+        $unrouted->setRequest(['url' => 'https://example.test/import/upload/f3c1e2/discard']);
+        self::assertSame('https://example.test/import/upload/f3c1e2/discard', new SentryEventScrubber($requestPath)->scrubEvent($unrouted)->getRequest()['url']);
     }
 
     public function testScrubEventKeepsTraceDataAnObjectAndFiltersItsKeys(): void

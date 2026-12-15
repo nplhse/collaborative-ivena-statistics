@@ -9,7 +9,7 @@ use Sentry\Event;
 use Sentry\Tracing\Span;
 use Sentry\UserDataBag;
 
-final class SentryEventScrubber
+final readonly class SentryEventScrubber
 {
     /**
      * Trace and span data that may leave the system for transactions without their own allowlist
@@ -98,6 +98,12 @@ final class SentryEventScrubber
     /** Exception and log messages are cut here; database errors can be long. */
     private const int MAX_MESSAGE_LENGTH = 1024;
 
+    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
+    public function __construct(
+        private SentryRequestPath $requestPath = new SentryRequestPath(),
+    ) {
+    }
+
     /**
      * @param bool $traceDataAllowlisted true when SentryJobRunFilter already reduced trace and span data to a job's allowlist
      */
@@ -153,7 +159,7 @@ final class SentryEventScrubber
         unset($request['data'], $request['cookies'], $request['query_string'], $request['body']);
 
         if (isset($request['url']) && \is_string($request['url'])) {
-            $request['url'] = $this->stripQuery($request['url']);
+            $request['url'] = $this->scrubUrl($request['url']);
         }
 
         if (isset($request['headers']) && \is_array($request['headers'])) {
@@ -189,7 +195,7 @@ final class SentryEventScrubber
     {
         $description = $span->getDescription();
         if (null !== $description && str_starts_with((string) $span->getOp(), 'http.')) {
-            $span->setDescription($this->stripQuery($description));
+            $span->setDescription($this->scrubUrl($description));
         }
 
         $data = $span->getData();
@@ -215,7 +221,7 @@ final class SentryEventScrubber
             }
 
             if (\is_string($value)) {
-                $kept[$key] = $this->truncate($this->isUrlKey($key) ? $this->stripQuery($value) : $value);
+                $kept[$key] = $this->truncate($this->isUrlKey($key) ? $this->scrubUrl($value) : $value);
 
                 continue;
             }
@@ -275,7 +281,7 @@ final class SentryEventScrubber
             }
 
             if (\is_string($value)) {
-                $scrubbed[$key] = $this->truncate($isUrl ? $this->stripQuery($value) : $this->removeDatabaseValues($value));
+                $scrubbed[$key] = $this->truncate($isUrl ? $this->scrubUrl($value) : $this->removeDatabaseValues($value));
 
                 continue;
             }
@@ -348,11 +354,14 @@ final class SentryEventScrubber
         return 1 === preg_match(self::URL_KEY_PATTERN, (string) $key);
     }
 
-    private function stripQuery(string $url): string
+    /**
+     * Cuts query string and fragment; a URL of the current request gets its path template (#2509).
+     */
+    private function scrubUrl(string $url): string
     {
         $end = strcspn($url, '?#');
 
-        return substr($url, 0, $end);
+        return $this->requestPath->template(substr($url, 0, $end));
     }
 
     private function truncate(string $value, int $maxLength = 256): string
