@@ -23,6 +23,18 @@ version of the account to 8.5 with the Uberspace tools before the deploy and che
 The web server, the worker and cron jobs must use 8.5 as well. A deploy on PHP 8.4 stops at `composer install`,
 because the lock file requires 8.5.
 
+The minimum is PHP 8.5.13: older 8.5 releases have known security issues, and `roave/security-advisories` refuses
+to install on them.
+
+### Behaviour changes with Symfony 8.2 (#654)
+
+- **4xx errors are logged as `warning`**, no longer as `error`. In production they no longer trigger the
+  `fingers_crossed` handler, so a 404, for example, no longer writes the buffered log of the request. Server errors (5xx)
+  are logged as before.
+- **"Make participant" links from older registration mails stop working.** The signed link in the admin mail about a
+  new registration now carries Symfony's own expiry (`_expiration`) instead of our `expires` parameter. Links sent
+  before the deploy are rejected; grant the role in the admin area instead.
+
 ## v0.4.1-beta → v0.4.2-beta
 
 Patch release with security and bug fixes. No migrations, no configuration changes. One optional one-time command
