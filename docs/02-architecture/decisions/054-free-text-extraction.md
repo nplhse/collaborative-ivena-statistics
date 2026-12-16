@@ -43,7 +43,7 @@ ages or addresses, and no text around a match.
 |---|---|
 | Vehicle call sign | Regional code as written, the normalised number groups, the written vehicle prefix, the order in the text |
 | Pathogen | A code from a fixed list ([section 6](#6-pathogens)) |
-| Referring hospital | A hospital of the catalog, only from strong patterns, as an unconfirmed candidate ([section 7](#7-referring-hospital-candidate)) |
+| Referring hospital | A hospital of the catalog, from the term after a strong pattern, resolved by prioritised strategies and a review ([section 7](#7-referring-hospital-candidate)) |
 
 ### 2. One versioned extractor in the Allocation context
 
@@ -71,8 +71,9 @@ ages or addresses, and no text around a match.
 
 ### 3. Storage
 
-Two new tables and three new columns (four since the pathogen step, #2557). Confirmations live on the vehicle rows, not on allocations, so confirming or
-linking a call sign never rewrites allocations.
+Two new tables and three new columns; since the pathogen and referring hospital steps (#2557) four new tables and
+three new columns. Confirmations live on the vehicle rows, not on allocations, so confirming or linking a call sign
+never rewrites allocations.
 
 | Where | What |
 |---|---|
@@ -81,7 +82,8 @@ linking a call sign never rewrites allocations.
 | `allocation.free_text_extractor_version` | Version that extracted this allocation; `NULL` when there was no filled free text |
 | `allocation.free_text_pathogens` | JSON list of pathogen codes; `NULL` when not extracted, `[]` when extracted without a match |
 | `allocation.free_text_unknown_pathogen` | Whether an infection pattern names something on no list; `NULL` when not extracted (added in the pathogen step, #2557) |
-| `allocation.referring_hospital_candidate_id` | Hospital, nullable, `ON DELETE SET NULL` |
+| Table `referring_term` | One row per term after a strong pattern (amended in the referring hospital step, #2557; replaces the planned column `allocation.referring_hospital_candidate_id`): `term` (normalised, unique), `decision` (`NULL` while open, `hospital`, `place`, `rejected`), `hospital_id` (nullable, `ON DELETE SET NULL`), `place` (nullable) |
+| Table `allocation_referring_term` | `allocation_id`, `referring_term_id`, `resolved_hospital_id` (nullable, `ON DELETE SET NULL`), `resolved_by` (the strategy that resolved it, nullable). Deleted with the allocation |
 
 - **Identity of a spelling:** a row with a regional code is unique by (`region_code`, `call_sign`); a row without one is
   unique by (`dispatch_area_id`, `call_sign`), with the allocation's dispatch area as the assumed one. Two partial
@@ -160,10 +162,37 @@ lists open spellings, grouped by regional code, with their number of occurrences
 
 ### 7. Referring hospital candidate
 
-- Only strong patterns: "aus" or "von" followed by KH, Klinik, Klinikum or Krankenhaus and a name that matches exactly
-  one catalog hospital or one of its known names, or the full name of a catalog hospital. A town alone never counts.
-- Stored as an unconfirmed candidate. No statistic uses it and no page shows it to participants; using it needs its
-  own decision. It is kept because the information is lost for good once the raw text is deleted.
+*Rewritten in the referring hospital step (#2557). The first version stored one candidate column from strong patterns
+and a catalog name match only; a count on the mirror left about half of the strong patterns without a hospital, mostly
+licence-plate codes, district names and places of the hospital address.*
+
+- **Strong pattern only:** "aus" or "von", optionally an article, then KH, Klinik, Klinikum or Krankenhaus, and up to
+  three words. A town alone, without such a pattern, never counts.
+- **Terms, like spellings of call signs:** the words after the pattern are stored, normalised, as a row of
+  `referring_term` and linked to the allocation. Which hospital a term means is decided on the term, not on the
+  allocation, so a decision applies to every linked allocation at once, also after the raw text is deleted.
+- **Resolution by prioritised strategies** (tagged services with a priority; the first strategy with a single result
+  wins, later strategies can be added without touching the others):
+
+  | Priority | Strategy | Result |
+  |---|---|---|
+  | 1 | Decision in the review | The assigned hospital; a place goes on to strategy 4 with that place; a rejected term resolves to nothing |
+  | 2 | Catalog name | A word of the term occurs in the name of exactly one catalog hospital (generic words such as Klinikum, Krankenhaus, St. or GmbH do not count) |
+  | 3 | Catalog place | A word of the term is the place of the address of exactly one catalog hospital |
+  | 4 | Place with several hospitals | The term is the place of several catalog hospitals; without the receiving hospital exactly one is left |
+
+  Strategies 1 to 3 depend on the term only, strategy 4 also on the allocation. A result that is the receiving
+  hospital itself counts as no result. When the links of one allocation resolve to different hospitals, the
+  allocation has no candidate.
+- **Stored result:** each link keeps the resolved hospital and the strategy (`resolved_by`). A decision in the review
+  resolves the links of that term again; after changes to the catalog a console command resolves all links again.
+  Reading needs no strategy.
+- **Review:** a tool like the vehicle review lists the open terms with their proposal and number of allocations, never
+  the free text. Owners of a hospital decide the terms that occur in their own hospitals' allocations: assign a
+  hospital, mark as a place, or reject. Administrators decide all terms and change decisions. The hospital that a term
+  points to sees nothing of it. A rejected term loses all its links; the row stays, so that it is not proposed again.
+- **Use:** no statistic uses the candidate and no page shows it outside the review; using it needs its own decision.
+- **Later strategies:** the IVENA short names of #2645 can be added as a strategy once they exist.
 
 ### 8. Import, reprocess and backfill
 
@@ -185,7 +214,7 @@ lists open spellings, grouped by regional code, with their number of occurrences
   the raw text (v1.0) remain follow-up issues.
 - Direction for source files: when the raw text is removed from them, the `freitext` column is replaced by the
   extracted call signs in canonical form (`MTK 3-83-1; 3-82-1`), so that a later reprocess yields the same vehicles.
-  Pathogens and the referring hospital candidate cannot be reproduced from that and are lost on such a reprocess; the
+  Pathogens and the referring hospital terms cannot be reproduced from that and are lost on such a reprocess; the
   follow-up issue decides whether this is acceptable or whether they are carried over.
 
 ### 10. Visibility and exports
@@ -196,8 +225,10 @@ lists open spellings, grouped by regional code, with their number of occurrences
   suppression and with the coverage per dispatch area and period. Unconfirmed spellings never enter a statistic.
 - **Research exports** ([ADR 045](045-data-extract-requests.md), [ADR 049](049-column-privileges-for-the-export-role.md)):
   `vehicle.type`, `vehicle.dispatch_area_id`, `vehicle.status`, `vehicle.alias_of_id`, `vehicle.region_code`,
-  `allocation_vehicle`, `allocation.free_text_pathogens` and `allocation.free_text_unknown_pathogen` are allowed; `vehicle.call_sign` and
-  `allocation.referring_hospital_candidate_id` are blocked.
+  `allocation_vehicle`, `allocation.free_text_pathogens` and `allocation.free_text_unknown_pathogen` are allowed;
+  `vehicle.call_sign`, `referring_term` and `allocation_referring_term` are blocked.
+- **Referring hospital terms** are shown only in their review, to the owners of the receiving hospitals and to
+  administrators (section 7).
 
 ### 11. Use in statistics
 
@@ -212,9 +243,12 @@ data catalog lists the new fields; filters in the allocation list are a follow-u
 ## Data protection
 
 - The free text is treated as personal data. The extractor reads only the facts of the positive list and stores
-  nothing else; logs, command output and the review never contain free text.
+  nothing else, apart from the referring hospital terms below; logs, command output and the review never contain free text.
 - A call sign identifies a vehicle, not a person. Together with the time of an allocation it can still point to an
   incident, so exact call signs follow the visibility of allocations and are blocked in research exports.
+- Referring hospital terms are words of the free text outside a fixed positive list. Only the words directly after a
+  strong pattern are stored, which almost always name a place, a hospital or an abbreviation; a person's name cannot
+  be ruled out (`Klinik Dr. …`). They are visible only in the review, and rejecting a term deletes all its links.
 - Tests and fixtures use invented strings only; real free texts never enter the repository, issues or logs.
 - The synthetic data generator may produce invented free texts with call signs to exercise the extractor.
 
@@ -234,7 +268,9 @@ data catalog lists the new fields; filters in the allocation list are a follow-u
 - Coverage differs strongly between dispatch centres and years; every analysis has to show it.
 - A rule change needs a new extractor version and a backfill while the raw text still exists; after its deletion,
   rules can no longer be applied to old allocations.
-- Pathogens and the referring hospital candidate cannot be recomputed after the raw text is gone.
+- Pathogens cannot be recomputed after the raw text is gone. Referring hospital terms can still be decided later, but
+  terms that only a new rule would find are lost.
+- Referring hospital terms store words of the free text outside a fixed list and need a review.
 - There is no maintained list of regional codes that could travel with the reference catalog; it is derived from the
   confirmed vehicles.
 
@@ -252,4 +288,15 @@ data catalog lists the new fields; filters in the allocation list are a follow-u
    IVENA data with derived data.
 5. **Four-eyes rule for confirmations or regional codes.** Rejected: the extractor makes the proposal, decisions are
    audited, and administrators can correct them.
-6. **Referring hospital from the town name.** Rejected: town names are ambiguous with the pick-up place.
+6. **Referring hospital from the town name.** Rejected: town names are ambiguous with the pick-up place. A town counts
+   only after a strong pattern (`aus KH …`), see section 7.
+7. **One candidate column per allocation from a catalog name match only** (the first version of section 7). Replaced:
+   it found a hospital for about half of the strong patterns, could not be corrected, and new names could not be
+   applied after the raw text is deleted.
+8. **Licence-plate codes and place variants as a fixed list in code, or as reference data.** Rejected: a list in code
+   ties the matching to one state, and imports from other states should work without new code. A reference list of
+   all German codes (about 700 with the old ones) needs its own tables, a data source and maintenance, and still
+   solves neither districts of a town nor abbreviations; the terms of the review cover all of them.
+9. **A name list per hospital, shared with the IVENA short names of #2645.** Rejected for the free text: it would be
+   maintained per hospital without the context in which a name occurs, while the term review shows exactly the names
+   that occur. The short names can still become one more strategy.
