@@ -1,0 +1,7 @@
+{# Rejection rate of an import in the admin list (#2661); value is an ImportRejectionRate or null. #}
+{% set rate = field.formattedValue %}
+{% if rate is null %}
+    <span class="text-secondary">–</span>
+{% else %}
+    <twig:ea:Badge color="{{ rate.tone }}">{{ rate.percent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %</twig:ea:Badge>
+{% endif %}

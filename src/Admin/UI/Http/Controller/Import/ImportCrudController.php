@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Import;
 
+use App\Admin\Application\Service\ImportRejectionRate;
 use App\Admin\UI\Http\Controller\ImportReject\ImportRejectCrudController;
 use App\Admin\UI\Http\Controller\JobRun\JobRunCrudController;
 use App\Admin\UI\Http\Controller\TranslatedEnumChoices;
@@ -27,6 +28,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
@@ -184,7 +186,16 @@ final class ImportCrudController extends AbstractCrudController
         yield IntegerField::new('rowsPassed', new TranslatableMessage('import.field.rowsPassed', domain: 'import'))
             ->onlyOnDetail();
         yield IntegerField::new('rowsRejected', new TranslatableMessage('import.field.rowsRejected', domain: 'import'))
-            ->onlyOnDetail();
+            ->hideOnForm()
+            ->setSortable(true);
+        // Rejected per row read, coloured (#2661); computed, so it cannot be sorted.
+        yield Field::new('rejectionRate', new TranslatableMessage('import.field.rejectionRate', domain: 'import'))
+            ->onlyOnIndex()
+            ->setVirtual(true)
+            ->setSortable(false)
+            ->formatValue(static fn (mixed $value, Import $import): ?ImportRejectionRate => ImportRejectionRate::of($import->getRowCount(), $import->getRowsRejected()))
+            ->setTemplatePath('@Admin/crud/field/import_rejection_rate.html.twig')
+            ->setTextAlign('right');
         yield IntegerField::new('rowsDeduplicated', new TranslatableMessage('import.field.rowsDeduplicated', domain: 'import'))
             ->onlyOnDetail();
         yield IntegerField::new('rowsDeduplicatedDiscarded', new TranslatableMessage('import.field.rowsDeduplicatedDiscarded', domain: 'import'))

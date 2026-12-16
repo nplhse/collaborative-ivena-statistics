@@ -113,6 +113,10 @@
         <source>import.field.rowsRejected</source>
         <target>Zurückgewiesene Zeilen</target>
       </trans-unit>
+      <trans-unit id="ImpRejRate2661" resname="import.field.rejectionRate">
+        <source>import.field.rejectionRate</source>
+        <target>Quote</target>
+      </trans-unit>
       <trans-unit id="Ded3dbf6f0" resname="import.field.runCount">
         <source>import.field.runCount</source>
         <target>Anzahl Läufe</target>
