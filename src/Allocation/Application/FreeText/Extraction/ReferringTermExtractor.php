@@ -50,8 +50,9 @@ final class ReferringTermExtractor
 
     private function term(string $tail): ?string
     {
+        $tokens = preg_split('/[\s.]+/u', $tail, -1, \PREG_SPLIT_NO_EMPTY);
         $kept = [];
-        foreach (preg_split('/[\s.]+/u', $tail, -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $token) {
+        foreach (false === $tokens ? [] : $tokens as $token) {
             $word = (string) preg_replace('/^[\-\'"„“”]+|[\-\'"„“”]+$/u', '', $token);
             if (1 !== preg_match(self::WORD_REGEX, $word) || \in_array($word, self::STOP_WORDS, true)) {
                 break;

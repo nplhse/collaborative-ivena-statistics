@@ -123,7 +123,7 @@ final class FreeTextExtractionSummary
     {
         $hospitals = [];
         foreach ($results as $result) {
-            ++$this->byReferringResolution[$result?->resolvedBy->value ?? self::UNRESOLVED];
+            ++$this->byReferringResolution[null === $result ? self::UNRESOLVED : $result->resolvedBy->value];
             if (null !== $result?->hospitalId) {
                 $hospitals[$result->hospitalId] = true;
             }
