@@ -11,6 +11,7 @@ use App\Research\Application\Export\HospitalMinimum;
 use App\Research\Application\Export\PlanInspector;
 use App\Research\Domain\Entity\DataRequestQueryVersion;
 use App\Research\Domain\Enum\QueryKind;
+use App\Shared\Application\Export\CsvFormulaEscaper;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DbalException;
 use Psr\Clock\ClockInterface;
@@ -107,7 +108,8 @@ final readonly class ExportRunner implements ExportRunnerInterface
             for ($index = 0; $index < $result->columnCount(); ++$index) {
                 $name = $result->getColumnName($index);
                 if ($name !== $reserved) {
-                    $header[] = $name;
+                    // A column alias is text the administrator wrote, so it is protected like the cells (#2511).
+                    $header[] = CsvFormulaEscaper::escape($name);
                 }
             }
 

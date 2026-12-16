@@ -246,8 +246,9 @@ worker does nothing.
 - **Run** (`ExportRunner`): all query versions in one read-only `REPEATABLE READ` transaction on the export connection,
   so every file sees the same data; per query a 120 s statement timeout, at most 1,000,000 rows (limited in the SQL, so
   a larger result is never fetched) and 200 MB. Each query becomes one CSV file (UTF-8, header row, comma); the
-  reserved hospital column is counted and dropped before a row is written, and the IDs are not kept. Text cells that
-  could start a spreadsheet formula get a leading `'` (`CsvFormulaEscaper`); numbers stay as they are (#1690).
+  reserved hospital column is counted and dropped before a row is written, and the IDs are not kept. Text cells and
+  column names that could start a spreadsheet formula get a leading `'` (`CsvFormulaEscaper`); numbers stay as they
+  are (#1690, #2511).
 - **Minimum:** an aggregated file with a group of fewer than three hospitals blocks the run (`blocked`); nothing is
   provided, and the administrator sees the first such groups without IDs. A changed query needs a new version and a
   new release.
