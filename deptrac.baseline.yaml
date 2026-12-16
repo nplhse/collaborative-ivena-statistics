@@ -313,6 +313,8 @@ deptrac:
       - App\Import\Infrastructure\Repository\ImportRepository # #1102 application uses own query/repository (ADR 009)
     App\Import\Application\Service\ImportDeletionService:
       - App\Import\Infrastructure\Repository\ImportBatchRunItemRepository
+    App\Import\Application\Service\ImportFileSharing:
+      - App\Import\Infrastructure\Repository\ImportRepository # #2648 own concrete repository, like ImportRequeueBatchOrchestrator (ADR 008)
     App\Import\Application\Service\ImportRelatedDataCleanupService:
       - App\Import\Infrastructure\Repository\ImportRejectRepository
     App\Import\Application\Service\ImportRequeueBatchOrchestrator:

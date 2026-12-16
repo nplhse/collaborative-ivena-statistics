@@ -791,7 +791,7 @@
       </trans-unit>
       <trans-unit id="impForOtherHospIntroDe" resname="import.for_other_hospital.intro">
         <source>import.for_other_hospital.intro</source>
-        <target>Die Datei enthält {count, plural, one {# Zeile} other {# Zeilen}} von {hospital}. Sie wird für diesen Import kopiert.</target>
+        <target>Die Datei enthält {count, plural, one {# Zeile} other {# Zeilen}} von {hospital}. Beide Imports verwenden dieselbe gespeicherte Datei.</target>
       </trans-unit>
       <trans-unit id="impForOtherHospFileDe" resname="import.for_other_hospital.file">
         <source>import.for_other_hospital.file</source>
@@ -836,6 +836,14 @@
       <trans-unit id="impOtherHospRowsCreateDe" resname="import.other_hospital_rows.create">
         <source>import.other_hospital_rows.create</source>
         <target>Import anlegen</target>
+      </trans-unit>
+      <trans-unit id="impSourceFileSharedDe" resname="import.source_file.shared">
+        <source>import.source_file.shared</source>
+        <target>Diese Datei wird auch von {count, plural, one {einem weiteren Import} other {# weiteren Imports}} verwendet</target>
+      </trans-unit>
+      <trans-unit id="impDeleteSharedFileDe" resname="import.delete.modal.shared_file">
+        <source>import.delete.modal.shared_file</source>
+        <target>Die Datei bleibt erhalten, solange andere Imports sie verwenden.</target>
       </trans-unit>
     </body>
   </file>

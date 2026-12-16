@@ -26,25 +26,6 @@ final readonly class FileUploader
     ) {
     }
 
-    /**
-     * Copies a stored source file under a new name, for an import of the same file for another hospital (#2647). Each
-     * import keeps its own file, so deleting one import or its raw data never removes the other's file.
-     *
-     * @return string the stored path of the copy
-     */
-    public function copyStored(string $storedPath): string
-    {
-        $now = $this->clock->now();
-        $absDir = Path::join($this->baseDir, $now->format('Y'), $now->format('m'));
-        $this->filesystem->mkdir($absDir, 0775);
-
-        $ext = pathinfo($storedPath, PATHINFO_EXTENSION) ?: 'csv';
-        $targetAbs = Path::canonicalize(Path::join($absDir, sprintf('import_%s_%s.%s', uniqid('', true), $now->format('Ymd_His'), $ext)));
-        $this->filesystem->copy($this->fileStorage->resolve($storedPath), $targetAbs);
-
-        return $this->fileStorage->toRelative($targetAbs);
-    }
-
     public function upload(UploadedFile $file): string
     {
         $now = $this->clock->now();
