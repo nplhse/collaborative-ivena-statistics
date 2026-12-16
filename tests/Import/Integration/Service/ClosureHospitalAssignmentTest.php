@@ -6,6 +6,7 @@ namespace App\Tests\Import\Integration\Service;
 
 use App\Allocation\Domain\Entity\ClosureInterval;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
@@ -76,7 +77,69 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
         );
     }
 
-    public function testShortNameOfAnotherHospitalRejectsWithoutChangingTheCatalog(): void
+    /** A short name stored for another hospital skips the row and reports it (#2669); nothing is rejected. */
+    public function testShortNameOfAnotherHospitalIsSkippedAndReported(): void
+    {
+        $owner = $this->betaOwner();
+        $marburg = $this->hospitalOwnedBy($owner, 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt');
+        $kassel = $this->hospitalOwnedBy($this->betaOwner(), 'Klinikum Weststadt');
+        $this->alias('KH Weststadt', $kassel);
+        $id = $this->storeImport($owner, $marburg, [
+            $this->row('KH Weststadt'),
+        ]);
+
+        $this->handler->__invoke(new ImportClosuresMessage($id));
+
+        $import = $this->freshImport($id);
+        // No row is left for the selected hospital, so the run fails like an empty file.
+        self::assertSame(ImportStatus::FAILED, $import->getStatus());
+        self::assertSame(0, $import->getRowCount());
+        self::assertSame(0, $import->getRowsRejected());
+        self::assertSame([$kassel->getId() => 1], $import->getShortNameReport()?->otherHospitalRows);
+        self::assertSame([], $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]));
+        self::assertSame([], $this->em->getRepository(ImportReject::class)->findBy(['import' => $id]));
+    }
+
+    /**
+     * Several short names (#2491, #2669): rows with the selected hospital's short name and with an unknown name are
+     * stored on the selected hospital, the row with another hospital's short name is skipped and reported.
+     */
+    public function testSeveralShortNamesKeepTheSelectedHospitalsRowsAndSkipAnotherHospital(): void
+    {
+        $owner = $this->betaOwner();
+        $marburg = $this->hospitalOwnedBy($owner, 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt');
+        $kassel = $this->hospitalOwnedBy($this->betaOwner(), 'Klinikum Weststadt');
+        $this->alias('Universitätsklinikum Südstadt', $marburg);
+        $this->alias('KH Weststadt', $kassel);
+        $id = $this->storeImport($owner, $marburg, [
+            $this->row('Universitätsklinikum Südstadt', '01.01.2026'),
+            $this->row('Universitätsklinikum Südstadt', '02.01.2026'),
+            $this->row('UKS Standort Süd', '03.01.2026'),
+            $this->row('KH Weststadt', '04.01.2026'),
+        ]);
+
+        $this->handler->__invoke(new ImportClosuresMessage($id));
+
+        $import = $this->freshImport($id);
+        self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
+        self::assertSame(3, $import->getRowCount(), 'the skipped row is not counted');
+        self::assertSame(3, $import->getRowsPassed());
+        self::assertSame(0, $import->getRowsRejected());
+        self::assertSame([$kassel->getId() => 1], $import->getShortNameReport()?->otherHospitalRows);
+        self::assertSame(['UKS Standort Süd' => 1], $import->getShortNameReport()->unknownNameRows);
+
+        $intervals = $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]);
+        self::assertCount(3, $intervals);
+        foreach ($intervals as $interval) {
+            self::assertSame($marburg->getId(), $interval->getHospital()?->getId());
+        }
+    }
+
+    /**
+     * The catalog name of another hospital is no longer a reason to reject a row (#2669): only the stored short names
+     * decide, so a name that is no stored short name stays with the selected hospital and is reported as unknown.
+     */
+    public function testACatalogNameThatIsNoStoredShortNameStaysWithTheSelectedHospital(): void
     {
         $owner = $this->betaOwner();
         $marburg = $this->hospitalOwnedBy($owner, 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt');
@@ -87,64 +150,26 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
 
         $this->handler->__invoke(new ImportClosuresMessage($id));
 
-        $this->em->clear();
-        $import = $this->em->find(Import::class, $id);
-        self::assertInstanceOf(Import::class, $import);
-        self::assertSame(ImportStatus::FAILED, $import->getStatus());
-        self::assertSame(1, $import->getRowCount());
-        self::assertSame(0, $import->getRowsPassed());
-        self::assertSame(1, $import->getRowsRejected());
-        self::assertSame([], $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]));
-        self::assertSame(
-            'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt',
-            $this->em->find(Hospital::class, $marburg->getId())?->getName(),
-        );
-
-        $rejects = $this->em->getRepository(ImportReject::class)->findBy(['import' => $id]);
-        self::assertNotSame([], $rejects);
-        self::assertStringContainsString('HOSPITAL_CONFLICT', implode("\n", $rejects[0]->getMessages()));
+        $import = $this->freshImport($id);
+        self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
+        self::assertSame(1, $import->getRowsPassed());
+        self::assertSame([], $import->getShortNameReport()?->otherHospitalRows);
+        self::assertSame(['Klinikum Weststadt' => 1], $import->getShortNameReport()->unknownNameRows);
     }
 
-    /**
-     * Several short names, none of them the selected catalog name (#2491): the hospital's own IVENA short name is
-     * stored on the selected hospital, the row of another catalog hospital is rejected.
-     */
-    public function testSeveralShortNamesKeepTheSelectedHospitalsRowsAndRejectAnotherHospital(): void
+    private function alias(string $name, Hospital $hospital): void
     {
-        $owner = $this->betaOwner();
-        $marburg = $this->hospitalOwnedBy($owner, 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt');
-        $this->hospitalOwnedBy($this->betaOwner(), 'Klinikum Weststadt');
-        $id = $this->storeImport($owner, $marburg, [
-            $this->row('Universitätsklinikum Südstadt', '01.01.2026'),
-            $this->row('Universitätsklinikum Südstadt', '02.01.2026'),
-            $this->row('Universitätsklinikum Südstadt', '03.01.2026'),
-            $this->row('Klinikum Weststadt', '04.01.2026'),
-        ]);
+        $this->em->persist(new HospitalShortName($name, $this->em->getReference(Hospital::class, $hospital->getId())));
+        $this->em->flush();
+    }
 
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-
+    private function freshImport(int $id): Import
+    {
         $this->em->clear();
         $import = $this->em->find(Import::class, $id);
         self::assertInstanceOf(Import::class, $import);
-        // 1 of 4 rows rejected (25 %): partial, below the failure threshold of 35 % (ImportEvaluation).
-        self::assertSame(ImportStatus::PARTIAL, $import->getStatus());
-        self::assertSame(4, $import->getRowCount());
-        self::assertSame(3, $import->getRowsPassed());
-        self::assertSame(1, $import->getRowsRejected());
 
-        $intervals = $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]);
-        self::assertCount(3, $intervals);
-        foreach ($intervals as $interval) {
-            self::assertSame($marburg->getId(), $interval->getHospital()?->getId());
-        }
-        self::assertSame(
-            'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt',
-            $this->em->find(Hospital::class, $marburg->getId())?->getName(),
-        );
-
-        $rejects = $this->em->getRepository(ImportReject::class)->findBy(['import' => $id]);
-        self::assertCount(1, $rejects);
-        self::assertStringContainsString('HOSPITAL_MISMATCH', implode("\n", $rejects[0]->getMessages()));
+        return $import;
     }
 
     private function betaOwner(): User

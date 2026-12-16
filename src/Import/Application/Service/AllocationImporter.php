@@ -12,10 +12,10 @@ use App\Import\Application\Contracts\RowTypeDetectorInterface;
 use App\Import\Application\DTO\ImportSummary;
 use App\Import\Application\Exception\ImportRunSupersededException;
 use App\Import\Application\Exception\RowRejectException;
+use App\Import\Application\ShortName\ShortNameFindingsLog;
 use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\AllocationRowType;
-use App\Import\Domain\ValueObject\ImportShortNameReport;
 use Psr\Log\LoggerInterface;
 
 final readonly class AllocationImporter implements AllocationImporterInterface
@@ -93,7 +93,7 @@ final readonly class AllocationImporter implements AllocationImporterInterface
             $this->logger->info('import.summary', ['total' => $total, 'ok' => $ok, 'rejected' => $rejected]);
 
             $report = $this->shortNames->report();
-            $this->logShortNameFindings($import, $report);
+            ShortNameFindingsLog::write($this->logger, $import, $report);
 
             return new ImportSummary($total, $ok, $rejected, $rejectReasons, $report);
         } catch (ImportRunSupersededException $e) {
@@ -121,31 +121,6 @@ final readonly class AllocationImporter implements AllocationImporterInterface
 
             throw $e;
         }
-    }
-
-    /**
-     * One warning per run whose file holds rows of other hospitals or unknown short names (#2647): ids and counts only,
-     * no hospital names and no short names, so it can go to Sentry.
-     */
-    private function logShortNameFindings(Import $import, ImportShortNameReport $report): void
-    {
-        if ($report->isEmpty()) {
-            return;
-        }
-
-        $this->logger->warning('import.allocation.other_hospital_rows', [
-            'id' => $import->getId(),
-            'hospital_id' => $import->getHospital()?->getId(),
-            // "hospital id:rows" pairs as one string, so the log attribute stays a scalar.
-            'other_hospitals' => implode(',', array_map(
-                static fn (int $hospitalId, int $rows): string => $hospitalId.':'.$rows,
-                array_keys($report->otherHospitalRows),
-                $report->otherHospitalRows,
-            )),
-            'other_hospital_records' => $report->otherHospitalRowCount(),
-            'unknown_names' => \count($report->unknownNameRows),
-            'unknown_name_records' => $report->unknownNameRowCount(),
-        ]);
     }
 
     /**

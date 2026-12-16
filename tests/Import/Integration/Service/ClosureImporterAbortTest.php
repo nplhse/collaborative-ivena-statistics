@@ -13,6 +13,7 @@ use App\Import\Application\Mapping\ClosureHospitalProfile;
 use App\Import\Application\Service\ClosureImporter;
 use App\Import\Application\Service\ClosureRowProcessor;
 use App\Import\Application\Service\ImportRunCommitGuard;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Adapter\DoctrineClosureIntervalPersister;
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
@@ -88,6 +89,7 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
             new DoctrineClosureIntervalPersister($em, $guard, self::getContainer()->get(ImportRunTelemetry::class), self::getContainer()->get(DurationClockInterface::class)),
             $rejectWriter,
             self::getContainer()->get(LoggerInterface::class),
+            new ShortNameRowCheck(1, []),
         );
 
         $this->expectException(ImportRunSupersededException::class);
@@ -106,6 +108,7 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
             self::getContainer()->get(DoctrineClosureIntervalPersister::class),
             $rejectWriter,
             self::getContainer()->get(LoggerInterface::class),
+            new ShortNameRowCheck(1, []),
         );
 
         $this->expectException(\RuntimeException::class);
@@ -122,6 +125,7 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
             $persister,
             $this->createStub(RejectWriterInterface::class),
             $logger,
+            new ShortNameRowCheck(1, []),
         );
     }
 
@@ -173,6 +177,6 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
 
     private function profile(): ClosureHospitalProfile
     {
-        return new ClosureHospitalGuard()->profile(1, [1 => 'Klinikum Beispiel'], []);
+        return new ClosureHospitalGuard()->profile(1, [1 => 'Klinikum Beispiel'], [], new ShortNameRowCheck(1, []));
     }
 }

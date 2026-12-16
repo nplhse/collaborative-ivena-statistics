@@ -25,8 +25,8 @@ final readonly class SentryLogScrubber
         'import.run.retries_exhausted',
         // Daily upload cycle check (#770): hospital id and day counts only.
         'import.cycle_overdue',
-        // Rows of other hospitals and unknown IVENA short names in an allocation file (#2647): ids and counts only.
-        'import.allocation.other_hospital_rows',
+        // Rows of other hospitals and unknown IVENA short names in an allocation or closure file (#2647, #2669): ids and counts only.
+        'import.other_hospital_rows',
     ];
 
     /** @psalm-suppress PossiblyUnusedMethod */

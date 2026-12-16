@@ -36,7 +36,7 @@
             <div class="mb-3">
                 <label class="form-label required" for="import-for-other-hospital-type">{{ 'label.import.type'|trans({}, 'import') }}</label>
                 <select id="import-for-other-hospital-type" class="form-select" disabled>
-                    <option>{{ 'label.import.type.allocation'|trans({}, 'import') }}</option>
+                    <option>{{ (import.type.value == 'Closure' ? 'label.import.type.closure' : 'label.import.type.allocation')|trans({}, 'import') }}</option>
                 </select>
             </div>
             <div class="mb-3" data-test="import-for-other-hospital-file">

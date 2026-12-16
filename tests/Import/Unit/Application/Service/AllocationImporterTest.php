@@ -320,8 +320,9 @@ final class AllocationImporterTest extends TestCase
         self::assertSame(0, $summary->rejected);
         self::assertSame([2 => 2], $summary->shortNameReport?->otherHospitalRows);
         self::assertSame(['Praxis Ost' => 1], $summary->shortNameReport->unknownNameRows);
-        self::assertSame([['import.allocation.other_hospital_rows', [
+        self::assertSame([['import.other_hospital_rows', [
             'id' => null,
+            'type' => null,
             'hospital_id' => null,
             'other_hospitals' => '2:2',
             'other_hospital_records' => 2,

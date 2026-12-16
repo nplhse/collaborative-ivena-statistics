@@ -13,6 +13,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Application\DTO\ClosureRowDTO;
 use App\Import\Application\Mapping\ClosureHospitalGuard;
 use App\Import\Application\Mapping\ClosureHospitalProfile;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Mapping\ClosureImportFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
@@ -75,7 +76,7 @@ final class ClosureImportFactoryEdgeTest extends DatabaseKernelTestCase
             new ClosureHospitalGuard()->profile(999_999, [
                 $hospitalId => 'Klinikum Beispiel',
                 999_999 => 'Anderes Haus',
-            ], []),
+            ], [], new ShortNameRowCheck(999_999, [])),
         );
     }
 
@@ -91,7 +92,7 @@ final class ClosureImportFactoryEdgeTest extends DatabaseKernelTestCase
         self::getContainer()->get(ClosureImportFactory::class)->fromDto(
             $this->validDto(),
             $import,
-            new ClosureHospitalGuard()->profile(1, [1 => 'Klinikum Beispiel'], ['Klinikum Beispiel']),
+            new ClosureHospitalGuard()->profile(1, [1 => 'Klinikum Beispiel'], ['Klinikum Beispiel'], new ShortNameRowCheck(1, [])),
         );
     }
 
@@ -120,6 +121,6 @@ final class ClosureImportFactoryEdgeTest extends DatabaseKernelTestCase
         $id = $hospital->getId();
         self::assertNotNull($id);
 
-        return new ClosureHospitalGuard()->profile($id, [$id => 'Klinikum Beispiel'], ['Klinikum Beispiel']);
+        return new ClosureHospitalGuard()->profile($id, [$id => 'Klinikum Beispiel'], ['Klinikum Beispiel'], new ShortNameRowCheck($id, []));
     }
 }

@@ -10,6 +10,8 @@ use App\Import\Application\DTO\ImportSummary;
 use App\Import\Application\Exception\ImportRunSupersededException;
 use App\Import\Application\Exception\RowRejectException;
 use App\Import\Application\Mapping\ClosureHospitalProfile;
+use App\Import\Application\ShortName\ShortNameFindingsLog;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Adapter\DoctrineClosureIntervalPersister;
 use Psr\Log\LoggerInterface;
@@ -22,6 +24,7 @@ final readonly class ClosureImporter
         private DoctrineClosureIntervalPersister $persister,
         private RejectWriterInterface $rejectWriter,
         private LoggerInterface $logger,
+        private ShortNameRowCheck $shortNames,
     ) {
     }
 
@@ -58,6 +61,11 @@ final readonly class ClosureImporter
                 try {
                     $rows = $this->processor->split($record);
                 } catch (RowRejectException $e) {
+                    // #2669: a record of another hospital is skipped, even when it cannot be split.
+                    if ($this->isOtherHospital($record, $profile)) {
+                        continue;
+                    }
+
                     ++$total;
                     ++$rejected;
                     $rejectReasons[$e->reasonCategory()] = ($rejectReasons[$e->reasonCategory()] ?? 0) + 1;
@@ -67,6 +75,11 @@ final readonly class ClosureImporter
                 }
 
                 foreach ($rows as $row) {
+                    // #2669: a row of another hospital is not imported and not counted; the report names the hospital.
+                    if ($this->isOtherHospital($row, $profile)) {
+                        continue;
+                    }
+
                     ++$total;
 
                     try {
@@ -84,7 +97,10 @@ final readonly class ClosureImporter
             $this->rejectWriter->close();
             $this->logger->info('closure.import.summary', ['total' => $total, 'ok' => $ok, 'rejected' => $rejected]);
 
-            return new ImportSummary($total, $ok, $rejected, $rejectReasons);
+            $report = $this->shortNames->report();
+            ShortNameFindingsLog::write($this->logger, $import, $report);
+
+            return new ImportSummary($total, $ok, $rejected, $rejectReasons, $report);
         } catch (ImportRunSupersededException $e) {
             // A newer run owns the import now: drop the pending chunk and commit nothing more.
             $this->persister->clear();
@@ -124,6 +140,12 @@ final readonly class ClosureImporter
             'line' => $lineNo,
             'messages' => $messages,
         ], $e->context()));
+    }
+
+    /** @param array<string, string> $row */
+    private function isOtherHospital(array $row, ClosureHospitalProfile $profile): bool
+    {
+        return $profile->checkRows && null !== $this->shortNames->otherHospitalOf($row);
     }
 
     /**
