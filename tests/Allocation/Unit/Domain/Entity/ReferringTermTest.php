@@ -9,6 +9,7 @@ use App\Allocation\Domain\Entity\AllocationReferringTerm;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\ReferringTerm;
 use App\Allocation\Domain\Enum\ReferringResolution;
+use App\Allocation\Domain\Enum\ReferringTermDecision;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -27,6 +28,39 @@ final class ReferringTermTest extends TestCase
         self::assertNull($term->getHospital());
         self::assertNull($term->getPlace());
         self::assertSame($createdAt, $term->getCreatedAt());
+    }
+
+    public function testDecisionsReplaceEachOtherAndReopenClearsThem(): void
+    {
+        $term = new ReferringTerm('musterstadt', new \DateTimeImmutable('2026-12-16 10:00:00'));
+        $hospital = new Hospital();
+
+        $term->assignHospital($hospital);
+        self::assertSame(ReferringTermDecision::HOSPITAL, $term->getDecision());
+        self::assertSame($hospital, $term->getHospital());
+        self::assertNull($term->getPlace());
+
+        $term->markAsPlace(' Musterstadt ');
+        self::assertSame(ReferringTermDecision::PLACE, $term->getDecision());
+        self::assertNull($term->getHospital());
+        self::assertSame('Musterstadt', $term->getPlace());
+
+        $term->reject();
+        self::assertSame(ReferringTermDecision::REJECTED, $term->getDecision());
+        self::assertNull($term->getPlace());
+
+        $term->reopen();
+        self::assertNull($term->getDecision());
+        self::assertNull($term->getHospital());
+        self::assertNull($term->getPlace());
+    }
+
+    public function testAPlaceDecisionNeedsAPlace(): void
+    {
+        $term = new ReferringTerm('musterstadt', new \DateTimeImmutable('2026-12-16 10:00:00'));
+
+        $this->expectException(\DomainException::class);
+        $term->markAsPlace('  ');
     }
 
     public function testALinkKeepsTheStrategyOnlyWithAHospital(): void

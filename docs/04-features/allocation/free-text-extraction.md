@@ -4,9 +4,8 @@
 
 [ADR 054](../../02-architecture/decisions/054-free-text-extraction.md) decides which facts are read from the IVENA free
 text (`allocation.notes`, CSV column `freitext`) before the raw text is no longer stored. This page describes the rules.
-Call signs (with storage, import, backfill and review), pathogens and the referring hospital terms (without their
-review) are implemented; the review of the terms and the display in the case file, the data catalog and the allocation
-list follow in later steps of #2557.
+Call signs and the referring hospital terms (each with storage, import, backfill and review) and pathogens are
+implemented; the display in the case file, the data catalog and the allocation list follows in a later step of #2557.
 
 `FreeTextFactExtractor` (`src/Allocation/Application/FreeText/Extraction/`) is the single entry point. It returns
 nothing for a missing or blank text, and otherwise the facts of the positive list, never any other part of the text.
@@ -136,7 +135,7 @@ parallel runs never create a second row for one spelling or term.
 `AllocationFreeTextFactsResolver` (Import context, runs after the dispatch area resolver) extracts the free text of
 every imported row, links the vehicles, stores the pathogens and the unknown-candidate flag, links and resolves the
 referring terms (the catalog is read once per import) and sets the version. The links are saved with the allocation,
-so a rejected row leaves no link behind. A reprocess deletes the allocations with their links and links the same vehicle rows again;
+so a rejected row leaves no link behind. A referring term rejected in the review is not linked again. A reprocess deletes the allocations with their links and links the same vehicle rows again;
 the rows and their review state stay.
 
 ## Dry run and backfill
@@ -186,6 +185,8 @@ is cleaned up and the terms are resolved again.
 
 ## Review
 
+### Vehicles
+
 The vehicle review (`/tools/vehicle-review`, ADR 054) is a tool of the Tools section and follows the shared layout of
 the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital owners see it.
 
@@ -220,6 +221,30 @@ the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital o
   their occurrences count for the main spelling, whose status, type and dispatch centre apply to all of them. The page
   of a main spelling lists its aliases; "Unlink" makes an alias a spelling of its own again, open in the worklist.
 
+### Referring hospital terms
+
+The referring review (`/tools/referring-review`, ADR 054 section 7) uses the same layout and the same rights as the
+vehicle review: administrators and hospital owners see it.
+
+- **Worklist:** one row per term with the hospital (the decided one, or for an open term the proposal of the
+  strategies: one hospital, the number of hospitals when they differ per allocation, or "No proposal"), status and
+  allocations, in the tabs Open, Without proposal, Decided and Rejected, most allocations first. Owners see only terms
+  in the allocations of their own hospitals, with those counts, and no Rejected tab (a rejected term has no links any
+  more); administrators see all.
+- **Decision page:** the hospital select (all catalog hospitals) is preselected with the decided hospital or the single
+  proposal, the place select (the address cities of the catalog) with the decided place or the place the term names.
+  The context shows the allocations, the receiving hospitals and up to five sample allocations; on the right how the
+  links resolve now, with the strategy. It never shows free text.
+- **Decisions:** "Assign hospital" stores the hospital, "Mark as place" the place (its hospital then follows per
+  allocation as in `PlaceWithoutReceivingStrategy`), "Reject" marks the term as no catalog hospital and deletes its
+  links; the term row stays, so import and backfill do not link it again. After a decision the links of that term are
+  resolved again at once (`ReferringLinkReresolver` with the term id). An open term goes on to the next open one;
+  "Skip" moves on without a decision. A decision applies to every allocation with the term, also those of other
+  hospitals. Writes to the term go through Doctrine, so the audit log records person and time.
+- **Corrections (administrators only):** on a decided term the same decisions change it, and "Reopen" hands it back to
+  the strategies. A rejected term that is reopened gets its links back only with the next extraction of its
+  allocations.
+
 ## Change a rule
 
 1. Change the extractor and the tables above, and raise `FreeTextFactExtractor::VERSION`.
@@ -240,8 +265,8 @@ the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital o
 | Entities | `src/Allocation/Domain/Entity/Vehicle.php`, `AllocationVehicle.php`, `ReferringTerm.php`, `AllocationReferringTerm.php` |
 | Import resolver | `src/Import/Infrastructure/Resolver/AllocationFreeTextFactsResolver.php` |
 | Commands | `src/Allocation/UI/Console/Command/ExtractFreeTextCommand.php`, `ResolveReferringTermsCommand.php` |
-| Review: service, type proposal | `src/Allocation/Application/FreeText/Review/` |
-| Review: query, voter, tool provider | `src/Allocation/Infrastructure/Query/FreeText/VehicleReviewQuery.php`, `Infrastructure/Security/Voter/VehicleReviewVoter.php`, `Infrastructure/Navigation/VehicleReviewToolProvider.php` |
-| Review: controllers, form, templates | `src/Allocation/UI/Http/Controller/Vehicles/`, `UI/Form/VehicleReviewType.php`, `UI/Twig/templates/vehicles/` |
+| Review: services, type proposal | `src/Allocation/Application/FreeText/Review/` |
+| Review: queries, voters, tool providers | `src/Allocation/Infrastructure/Query/FreeText/VehicleReviewQuery.php`, `ReferringReviewQuery.php`, `Infrastructure/Security/Voter/VehicleReviewVoter.php`, `ReferringReviewVoter.php`, `Infrastructure/Navigation/VehicleReviewToolProvider.php`, `ReferringReviewToolProvider.php` |
+| Review: controllers, forms, templates | `src/Allocation/UI/Http/Controller/Vehicles/`, `Controller/Referring/`, `UI/Form/VehicleReviewType.php`, `ReferringReviewType.php`, `UI/Twig/templates/vehicles/`, `templates/referring/` |
 | `VehicleType`, `VehiclePrefix`, `VehicleStatus`, `VehicleTypeBasis`, `VehicleDispatchAreaBasis`, `Pathogen`, `ReferringTermDecision`, `ReferringResolution` | `src/Allocation/Domain/Enum/` |
 | Tests | `tests/Allocation/Unit/Application/FreeText/Extraction/`, `tests/Allocation/Unit/Application/FreeText/Referring/`, `tests/Allocation/Integration/Query/FreeText/FreeTextNotesQueryTest.php`, `tests/Allocation/Integration/Repository/`, `tests/Import/Integration/Application/MessageHandler/ImportAllocationsMessageHandlerFreeTextTest.php` |

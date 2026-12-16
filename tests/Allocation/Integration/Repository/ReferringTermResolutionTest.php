@@ -6,9 +6,12 @@ namespace App\Tests\Allocation\Integration\Repository;
 
 use App\Allocation\Application\FreeText\Extraction\FreeTextExtractionBackfill;
 use App\Allocation\Application\FreeText\Referring\ReferringLinkReresolver;
+use App\Allocation\Application\FreeText\Review\ReferringReviewService;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\ReferringTerm;
 use App\Tests\Support\Allocation\FreeTextAllocationFixture;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -85,6 +88,76 @@ final class ReferringTermResolutionTest extends KernelTestCase
             $this->links(),
         );
         self::assertSame(['links' => 5, 'changed' => 0], $this->reresolver()->run(2));
+    }
+
+    /**
+     * Review decisions after the backfill of the same texts: irgendwo is assigned to Musterstadt, nord is marked as the
+     * place Doppelstadt, musterstadt is rejected.
+     * Expected: irgendwo → Musterstadt by decision; nord in allocation 4 (received by Doppelstadt Nord) → St. Beispiel,
+     * the other Doppelstadt hospital, by decision; both musterstadt links deleted; doppelstadt untouched. A new
+     * extraction of all texts links the rejected term no more.
+     */
+    public function testReviewDecisionsResolveTheirTermAndRejectedTermsStayUnlinked(): void
+    {
+        $ids = $this->fixture();
+        $this->backfill()->run();
+        [, $musterstadt, $beispiel] = $this->hospitals;
+        $service = $this->reviewService();
+        $em = $this->entityManager();
+
+        $service->assignHospital($this->term('irgendwo'), $em->find(Hospital::class, $musterstadt) ?? self::fail('hospital'));
+        $service->markAsPlace($this->term('nord'), 'Doppelstadt');
+        $service->reject($this->term('musterstadt'));
+
+        $expected = [
+            [$ids[1], 'doppelstadt', $beispiel, 'place_without_receiving'],
+            [$ids[2], 'irgendwo', $musterstadt, 'decision'],
+            [$ids[3], 'nord', $beispiel, 'decision'],
+        ];
+        self::assertSame($expected, $this->links());
+
+        $this->connection()->executeStatement('UPDATE allocation SET free_text_extractor_version = NULL');
+        $this->backfill()->run();
+
+        self::assertSame($expected, $this->links());
+    }
+
+    /**
+     * Reopening a decided term hands it back to the strategies: irgendwo, assigned to St. Beispiel and reopened, is
+     * unresolved again.
+     */
+    public function testReopeningATermResolvesItByTheStrategiesAgain(): void
+    {
+        $ids = $this->fixture();
+        $this->backfill()->run();
+        [, , $beispiel] = $this->hospitals;
+        $term = $this->term('irgendwo');
+        $this->reviewService()->assignHospital($term, $this->entityManager()->find(Hospital::class, $beispiel) ?? self::fail('hospital'));
+
+        $this->reviewService()->reopen($term);
+
+        self::assertContains([$ids[2], 'irgendwo', null, null], $this->links());
+    }
+
+    private function term(string $term): ReferringTerm
+    {
+        return $this->entityManager()->getRepository(ReferringTerm::class)->findOneBy(['term' => $term]) ?? self::fail('term '.$term);
+    }
+
+    private function reviewService(): ReferringReviewService
+    {
+        /** @var ReferringReviewService $service */
+        $service = self::getContainer()->get(ReferringReviewService::class);
+
+        return $service;
+    }
+
+    private function entityManager(): EntityManagerInterface
+    {
+        /** @var EntityManagerInterface $em */
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+
+        return $em;
     }
 
     /**

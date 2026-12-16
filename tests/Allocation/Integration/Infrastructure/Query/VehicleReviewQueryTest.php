@@ -57,7 +57,7 @@ final class VehicleReviewQueryTest extends KernelTestCase
         [$hospitalA, $hospitalB] = $this->createFreeTextBase(2);
         $this->hospitalA = $hospitalA;
         $this->owner = UserFactory::createOne();
-        $hospitalA->setOwner($this->owner);
+        $this->owner->addHospital($hospitalA);
         $this->entityManager()->flush();
 
         foreach (['MTK 3-83-1', 'MTK 3-83-1', 'MTK 3-83-2', 'NEF MTK 3-82-1'] as $notes) {

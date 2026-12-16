@@ -31,7 +31,7 @@ final class ResolveReferringTermsCommandTest extends TestCase
             public array $updates = [];
 
             #[\Override]
-            public function linkBatch(int $afterId, int $limit): array
+            public function linkBatch(int $afterId, int $limit, ?int $termId = null): array
             {
                 $base = ['decision' => null, 'decided_hospital_id' => null, 'place' => null, 'receiving_hospital_id' => ReferringCatalogFixture::DOPPELSTADT_KLINIKUM];
 
@@ -45,6 +45,11 @@ final class ResolveReferringTermsCommandTest extends TestCase
             public function updateResolutions(array $resolutions): void
             {
                 $this->updates = [...$this->updates, ...$resolutions];
+            }
+
+            #[\Override]
+            public function deleteLinksOfTerm(int $termId): void
+            {
             }
         };
         $catalog = new class implements HospitalCatalogReaderInterface {

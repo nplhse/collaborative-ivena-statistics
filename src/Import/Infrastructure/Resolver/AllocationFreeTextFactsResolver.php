@@ -18,6 +18,7 @@ use App\Allocation\Domain\Entity\AllocationVehicle;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\ReferringTerm;
 use App\Allocation\Domain\Entity\Vehicle;
+use App\Allocation\Domain\Enum\ReferringTermDecision;
 use App\Import\Application\Contracts\AllocationEntityResolverInterface;
 use App\Import\Application\DTO\AllocationRowDTO;
 use App\Import\Infrastructure\ReadOnlyAssociationReferencer;
@@ -94,6 +95,10 @@ final class AllocationFreeTextFactsResolver implements AllocationEntityResolverI
         $receivingHospitalId = $entity->getHospital()?->getId();
         foreach ($facts->referringTerms as $term) {
             $state = $this->referringTerms->stateFor($term);
+            if (ReferringTermDecision::REJECTED === $state->decision) {
+                continue;
+            }
+
             $result = $this->referringResolver->resolve($state, $receivingHospitalId, $this->catalog);
             $entity->addReferringTerm(new AllocationReferringTerm(
                 $entity,

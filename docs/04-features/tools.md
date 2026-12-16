@@ -15,6 +15,7 @@ State after #1201. Names are the same on the Tools card, the page title and the 
 |---|---|---|---|---|---|
 | Indication review / Indikations-Review | Matching and review | Indications, Allocations | `IndicationReviewToolProvider` (Allocation) | `IndicationRawReviewVoter::VIEW` (participants) | `/tools/indication-review` |
 | Vehicle review / Fahrzeug-Review | Matching and review | Allocations | `VehicleReviewToolProvider` (Allocation) | `VehicleReviewAttribute::VIEW` (administrators and hospital owners) | `/tools/vehicle-review` |
+| Referring hospital review / Abgebende Klinik prüfen | Matching and review | Allocations | `ReferringReviewToolProvider` (Allocation) | `ReferringReviewAttribute::VIEW` (administrators and hospital owners) | `/tools/referring-review` |
 | ED match review / Abgleichsprüfung Notaufnahme | Matching and review | Allocations, Encounter data | `EncounterToolProvider` (ED visit plugin) | `ROLE_ENCOUNTER_BETA`; pages also need encounter grant `REVIEW` or `ROLE_ADMIN` | `/tools/encounter-review` (data pool per hospital) |
 | ED match validation / Abgleichsvalidierung Notaufnahme | Matching and review | Allocations, Encounter data | `EncounterToolProvider` (ED visit plugin) | as the match review | `/tools/encounter-review?mode=validation` (data pool per hospital) |
 | PZC × MTS plausibility table / Plausibilitätstabelle PZC × MTS | Matching and review | Indications, Encounter data | `EncounterToolProvider` (ED visit plugin) | `ROLE_ENCOUNTER_BETA` and `ROLE_ENCOUNTER_CATALOG_REVIEWER` | `/tools/encounter-plausibility` |

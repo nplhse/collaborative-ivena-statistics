@@ -1,0 +1,101 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block title %}{{ 'title.referring.review_worklist'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
+
+{% block turbo_drive %}data-turbo=true{% endblock %}
+
+{% block page_header %}
+    <twig:PageHeader :title="'title.referring.review_worklist'|trans({}, 'allocation')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('title.referring.review_worklist', {}, 'allocation') }
+            ]" />
+        </twig:block>
+        <twig:block name="context">
+            {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
+        </twig:block>
+        <twig:block name="primaryActions">
+            <a href="{{ path('app_tools_referring_review_start') }}" class="btn btn-primary" target="_top">
+                {{ 'btn.referring.start_reviewing'|trans({}, 'allocation') }}
+            </a>
+        </twig:block>
+    </twig:PageHeader>
+{% endblock %}
+
+{% block page_content %}
+    {{ include('@Shared/tools/_progress.html.twig', {
+        done: progress.decided,
+        total: progress.total,
+        label: 'referring.review.progress'|trans({decided: progress.decided, total: progress.total}, 'allocation'),
+        help: 'referring.review.progress_help'|trans({}, 'allocation'),
+        test_id: 'referring-review-progress',
+    }) }}
+
+    <turbo-frame id="referring-review-list" data-turbo-action="advance">
+        {% if query.search is not empty %}
+            <twig:Alert type="info" :message="'label.searching_for'|trans(({term: query.search}), 'messages')" />
+        {% endif %}
+
+        <twig:DataTable
+            mobileLayout="cards"
+            mobilePrimaryColumn="term"
+            :paginator="paginator"
+            :rows="results"
+            paginationRoute="app_tools_referring_review"
+            :sortBy="query.sortBy"
+            :orderBy="query.orderBy"
+            :tabs="segment_tabs"
+            emptyTitle="{{ (query.search is not empty ? 'empty.filtered.title' : 'empty.catalog.title')|trans({}, 'shared') }}"
+            emptyDescription="{{ (query.search is not empty ? 'empty.filtered.description' : 'empty.catalog.description')|trans({}, 'shared') }}"
+            emptyIcon="{{ query.search is not empty ? 'tabler:filter-off' : 'tabler:inbox' }}"
+            :cellContext="{ query: query }"
+            :columns="[
+                { key: 'term', type: 'text', labelDomain: 'allocation', label: 'label.referring.term', property: 'term', sortable: true, sortKey: 'term' },
+                { key: 'result', type: 'custom', labelDomain: 'allocation', label: 'label.referring.result', cellTemplate: '@Allocation/referring/_cell_result.html.twig' },
+                { key: 'status', type: 'custom', labelDomain: 'allocation', label: 'label.referring.status', cellTemplate: '@Allocation/referring/_cell_status.html.twig' },
+                { key: 'allocations', type: 'number', labelDomain: 'allocation', label: 'label.referring.allocations', property: 'allocations', sortable: true, sortKey: 'allocations' },
+                { key: 'actions', type: 'custom', label: '', align: 'end', cellTemplate: '@Allocation/referring/_cell_review_action.html.twig', mobileAction: true, mobileMenuTemplate: '@Allocation/referring/_menu_review_action.html.twig' },
+            ]"
+        >
+            <twig:block name="search">
+                <form
+                    id="referring-review-list-search"
+                    method="GET"
+                    action="{{ path('app_tools_referring_review') }}"
+                    data-controller="autosubmit data-table-search"
+                    data-turbo-permanent
+                    data-turbo-frame="referring-review-list"
+                >
+                    <div class="input-icon">
+                        <input
+                            type="search"
+                            name="search"
+                            data-data-table-search-target="input"
+                            value="{{ query.search }}"
+                            aria-label="{{ 'label.search'|trans({}, 'messages') }}"
+                            placeholder="{{ 'label.search'|trans({}, 'messages') }}"
+                            class="form-control"
+                            data-action="autosubmit#debouncedSubmit"
+                        >
+                        <span class="input-icon-addon">
+                            <twig:ux:icon name="tabler:search" class="icon" />
+                        </span>
+                    </div>
+                    <input type="hidden" name="segment" value="{{ segment.value }}">
+                    {% if query.sortBy != 'allocations' %}
+                        <input type="hidden" name="sortBy" value="{{ query.sortBy }}">
+                    {% endif %}
+                    {% if query.orderBy != 'desc' %}
+                        <input type="hidden" name="orderBy" value="{{ query.orderBy }}">
+                    {% endif %}
+                </form>
+            </twig:block>
+            <twig:block name="empty_actions">
+                {% if query.search is not empty %}
+                    <a class="btn btn-primary" href="{{ path('app_tools_referring_review', {segment: segment.value}) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                {% endif %}
+            </twig:block>
+        </twig:DataTable>
+    </turbo-frame>
+{% endblock %}
