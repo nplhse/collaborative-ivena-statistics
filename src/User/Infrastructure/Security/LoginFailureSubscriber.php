@@ -11,6 +11,7 @@ use App\User\Application\Contract\LoginFailureRecorderInterface;
 use App\User\Domain\Enum\LoginFailureKind;
 use App\User\Infrastructure\Security\AccountLock\AccountLockedException;
 use Psr\Log\LoggerInterface;
+use Scheb\TwoFactorBundle\Security\Http\Authenticator\Passport\Credentials\TwoFactorCodeCredentials;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
@@ -78,6 +79,13 @@ final readonly class LoginFailureSubscriber
         }
 
         if ($passport instanceof Passport) {
+            // A wrong two-factor code: since scheb/2fa-bundle 8.10 the user badge carries a keyed hash for the
+            // throttling, not the username, so the username comes from the token of the pending sign-in.
+            $twoFactorCredentials = $passport->getBadge(TwoFactorCodeCredentials::class);
+            if ($twoFactorCredentials instanceof TwoFactorCodeCredentials) {
+                return $twoFactorCredentials->getTwoFactorToken()->getUserIdentifier();
+            }
+
             $userBadge = $passport->getBadge(UserBadge::class);
             if ($userBadge instanceof UserBadge) {
                 return $userBadge->getUserIdentifier();

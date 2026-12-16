@@ -184,9 +184,10 @@ confirmed. Sign-in also requires a cookie-consent decision.
 `login_throttling` in `config/packages/security.yaml` allows 5 failed attempts per 15 minutes per IP and identifier
 (Symfony's default limiter, which keys on the `UserBadge` identifier). Because emails are resolved to the username
 first, a username and the email of the same account share one limit. Unknown identifiers are limited on the raw input.
-A successful password login resets this limiter, so two-factor codes have their own per-account limit
-`two_factor_code` ([Two-factor authentication](#two-factor-authentication)). Codes in the two-factor settings use
-`two_factor_settings_code` (5 per 15 minutes per user).
+A successful password login resets this limiter. Wrong two-factor codes count under their own key (since
+scheb/2fa-bundle 8.10 a keyed hash of the username per IP, which only an accepted code resets) and also have a
+per-account limit across IPs, `two_factor_code` ([Two-factor authentication](#two-factor-authentication)). Codes in
+the two-factor settings use `two_factor_settings_code` (5 per 15 minutes per user).
 
 ## Account lock
 
