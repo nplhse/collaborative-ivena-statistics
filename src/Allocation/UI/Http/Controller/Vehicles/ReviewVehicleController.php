@@ -118,8 +118,8 @@ final class ReviewVehicleController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
-     * @param list<int>|null       $hospitalIds
+     * @param FormInterface<array{type: VehicleType, dispatchArea: DispatchArea|null, applyToCode: bool}> $form
+     * @param list<int>|null                                                                              $hospitalIds
      */
     private function decide(FormInterface $form, Vehicle $vehicle, ?array $hospitalIds, ?string $search): RedirectResponse
     {
@@ -146,7 +146,7 @@ final class ReviewVehicleController extends AbstractController
      * Change of a decided spelling by an administrator: reopen, reject, or confirm with type and dispatch area. The page
      * stays on the spelling.
      *
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<array{type: VehicleType, dispatchArea: DispatchArea|null, applyToCode: bool}> $form
      */
     private function correct(FormInterface $form, Vehicle $vehicle, ?string $search): RedirectResponse
     {
@@ -248,7 +248,9 @@ final class ReviewVehicleController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @template TData
+     *
+     * @param FormInterface<TData> $form
      */
     private function isClicked(FormInterface $form, string $name): bool
     {
