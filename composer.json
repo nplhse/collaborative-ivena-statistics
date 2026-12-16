@@ -20,7 +20,13 @@
     "require": {
         "php": ">=8.5.13",
         "ext-ctype": "*",
+        "ext-dom": "*",
+        "ext-filter": "*",
         "ext-iconv": "*",
+        "ext-intl": "*",
+        "ext-libxml": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_pgsql": "*",
         "azuyalabs/yasumi": "^2.11",
         "bacon/bacon-qr-code": "^3.1",
         "doctrine/dbal": "^4.4.3",
@@ -193,6 +199,11 @@
             "allow-contrib": true,
             "require": "8.2.*"
         }
+    },
+    "suggest": {
+        "ext-phar": "Needed to package data extracts for download (data extract requests)",
+        "ext-sodium": "Needed for two-factor authentication (TOTP) to encrypt the secrets",
+        "ext-zlib": "Needed to verify and restore backups (app:backup:*) and to compress data extract packages"
     },
     "require-dev": {
         "brianium/paratest": "^7.31",
