@@ -44,4 +44,12 @@ final class FreeTextFactExtractorTest extends TestCase
         self::assertSame(['covid', 'vre'], $facts->pathogenCodes());
         self::assertTrue($facts->unknownPathogen);
     }
+
+    public function testFilledTextGivesReferringTerms(): void
+    {
+        $facts = new FreeTextFactExtractor()->extract('aus KH Musterstadt, MTK 3-83-1');
+
+        self::assertNotNull($facts);
+        self::assertSame(['musterstadt'], $facts->referringTerms);
+    }
 }

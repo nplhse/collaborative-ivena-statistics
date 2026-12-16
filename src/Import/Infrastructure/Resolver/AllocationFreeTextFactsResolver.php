@@ -4,11 +4,19 @@ declare(strict_types=1);
 
 namespace App\Import\Infrastructure\Resolver;
 
+use App\Allocation\Application\Contracts\HospitalCatalogReaderInterface;
+use App\Allocation\Application\Contracts\ReferringTermRegistryInterface;
 use App\Allocation\Application\Contracts\VehicleRegistryInterface;
 use App\Allocation\Application\FreeText\Extraction\FreeTextFactExtractor;
+use App\Allocation\Application\FreeText\Extraction\FreeTextFacts;
 use App\Allocation\Application\FreeText\Extraction\VehicleKey;
+use App\Allocation\Application\FreeText\Referring\HospitalCatalog;
+use App\Allocation\Application\FreeText\Referring\ReferringHospitalResolver;
 use App\Allocation\Domain\Entity\Allocation;
+use App\Allocation\Domain\Entity\AllocationReferringTerm;
 use App\Allocation\Domain\Entity\AllocationVehicle;
+use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\ReferringTerm;
 use App\Allocation\Domain\Entity\Vehicle;
 use App\Import\Application\Contracts\AllocationEntityResolverInterface;
 use App\Import\Application\DTO\AllocationRowDTO;
@@ -16,17 +24,25 @@ use App\Import\Infrastructure\ReadOnlyAssociationReferencer;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 /**
- * Reads the facts of the positive list from the row's free text (ADR 054) and links the vehicles to the allocation.
- * Runs after the dispatch area resolver, because a call sign without regional code takes the allocation's dispatch
- * area as an assumption. The links are persisted with the allocation, so a rejected row leaves nothing behind.
+ * Reads the facts of the positive list from the row's free text (ADR 054) and links the vehicles and the referring
+ * hospital terms to the allocation. Runs after the dispatch area resolver, because a call sign without regional code
+ * takes the allocation's dispatch area as an assumption; the receiving hospital, which the referring strategies leave
+ * out, is set when the allocation is created. The links are persisted with the allocation, so a rejected row leaves no
+ * link behind.
  */
 #[AsTaggedItem('allocation.import_resolver', priority: -100)]
-final readonly class AllocationFreeTextFactsResolver implements AllocationEntityResolverInterface
+final class AllocationFreeTextFactsResolver implements AllocationEntityResolverInterface
 {
+    /** Read once per import, on the first allocation with a referring term. */
+    private ?HospitalCatalog $catalog = null;
+
     public function __construct(
-        private FreeTextFactExtractor $extractor,
-        private VehicleRegistryInterface $vehicles,
-        private ReadOnlyAssociationReferencer $referencer,
+        private readonly FreeTextFactExtractor $extractor,
+        private readonly VehicleRegistryInterface $vehicles,
+        private readonly ReadOnlyAssociationReferencer $referencer,
+        private readonly ReferringTermRegistryInterface $referringTerms,
+        private readonly HospitalCatalogReaderInterface $catalogReader,
+        private readonly ReferringHospitalResolver $referringResolver,
     ) {
     }
 
@@ -34,6 +50,8 @@ final readonly class AllocationFreeTextFactsResolver implements AllocationEntity
     public function warm(): void
     {
         $this->vehicles->reset();
+        $this->referringTerms->reset();
+        $this->catalog = null;
     }
 
     #[\Override]
@@ -46,7 +64,7 @@ final readonly class AllocationFreeTextFactsResolver implements AllocationEntity
     public function apply(Allocation $entity, AllocationRowDTO $dto): void
     {
         $facts = $this->extractor->extract($dto->notes);
-        if (!$facts instanceof \App\Allocation\Application\FreeText\Extraction\FreeTextFacts) {
+        if (!$facts instanceof FreeTextFacts) {
             return;
         }
 
@@ -65,6 +83,23 @@ final readonly class AllocationFreeTextFactsResolver implements AllocationEntity
                 $this->referencer->readOnlyReference(Vehicle::class, $vehicleId),
                 $position,
                 $occurrence->writtenPrefix,
+            ));
+        }
+
+        if ([] === $facts->referringTerms) {
+            return;
+        }
+
+        $this->catalog ??= $this->catalogReader->catalog();
+        $receivingHospitalId = $entity->getHospital()?->getId();
+        foreach ($facts->referringTerms as $term) {
+            $state = $this->referringTerms->stateFor($term);
+            $result = $this->referringResolver->resolve($state, $receivingHospitalId, $this->catalog);
+            $entity->addReferringTerm(new AllocationReferringTerm(
+                $entity,
+                $this->referencer->readOnlyReference(ReferringTerm::class, $state->id),
+                null === $result?->hospitalId ? null : $this->referencer->readOnlyReference(Hospital::class, $result->hospitalId),
+                $result?->resolvedBy,
             ));
         }
     }

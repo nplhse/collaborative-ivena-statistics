@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\FreeText\Extraction;
 
+use App\Allocation\Application\FreeText\Referring\ReferringStrategyResult;
 use App\Allocation\Domain\Enum\Pathogen;
+use App\Allocation\Domain\Enum\ReferringResolution;
 use App\Allocation\Domain\Enum\VehicleType;
 
 /**
@@ -14,6 +16,9 @@ final class FreeTextExtractionSummary
 {
     /** Regional codes with at least this many occurrences are counted as frequent. */
     public const int FREQUENT_CODE_MIN = 10;
+
+    /** Key of `byReferringResolution` for links without a hospital. */
+    public const string UNRESOLVED = 'unresolved';
 
     public int $filledTexts = 0;
 
@@ -39,6 +44,14 @@ final class FreeTextExtractionSummary
     /** @var array<string, int> texts by pathogen code */
     public array $byPathogen = [];
 
+    public int $textsWithReferringTerm = 0;
+
+    /** Allocations whose resolved terms all point to one hospital; counted by the backfill only. */
+    public int $allocationsWithReferringCandidate = 0;
+
+    /** @var array<string, int> referring term links by the strategy that resolved them; counted by the backfill only */
+    public array $byReferringResolution = [];
+
     /** @var array<string, int> occurrences by regional code; kept in memory only, never printed */
     private array $byRegionCode = [];
 
@@ -54,6 +67,11 @@ final class FreeTextExtractionSummary
         foreach (Pathogen::cases() as $pathogen) {
             $this->byPathogen[$pathogen->value] = 0;
         }
+
+        foreach (ReferringResolution::cases() as $resolution) {
+            $this->byReferringResolution[$resolution->value] = 0;
+        }
+        $this->byReferringResolution[self::UNRESOLVED] = 0;
     }
 
     public function add(FreeTextFacts $facts): void
@@ -70,6 +88,10 @@ final class FreeTextExtractionSummary
 
         if ([] !== $facts->pathogens) {
             ++$this->textsWithPathogen;
+        }
+
+        if ([] !== $facts->referringTerms) {
+            ++$this->textsWithReferringTerm;
         }
 
         if ($facts->unknownPathogen) {
@@ -89,6 +111,26 @@ final class FreeTextExtractionSummary
                 ++$this->occurrencesWithRegionCode;
                 $this->byRegionCode[$occurrence->regionCode] = ($this->byRegionCode[$occurrence->regionCode] ?? 0) + 1;
             }
+        }
+    }
+
+    /**
+     * Counts the resolved links of one allocation and whether they make a candidate.
+     *
+     * @param list<ReferringStrategyResult|null> $results one per link
+     */
+    public function addReferringResults(array $results): void
+    {
+        $hospitals = [];
+        foreach ($results as $result) {
+            ++$this->byReferringResolution[$result?->resolvedBy->value ?? self::UNRESOLVED];
+            if (null !== $result?->hospitalId) {
+                $hospitals[$result->hospitalId] = true;
+            }
+        }
+
+        if (1 === \count($hospitals)) {
+            ++$this->allocationsWithReferringCandidate;
         }
     }
 

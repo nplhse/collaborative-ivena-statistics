@@ -15,11 +15,13 @@ final readonly class FreeTextFacts
      * @param list<CallSignOccurrence> $callSigns
      * @param list<Pathogen>           $pathogens       unique, in the order of the enum cases
      * @param bool                     $unknownPathogen an infection pattern names something on no list
+     * @param list<string>             $referringTerms  normalised terms after a strong referral pattern, unique
      */
     public function __construct(
         public array $callSigns,
         public array $pathogens = [],
         public bool $unknownPathogen = false,
+        public array $referringTerms = [],
     ) {
     }
 
