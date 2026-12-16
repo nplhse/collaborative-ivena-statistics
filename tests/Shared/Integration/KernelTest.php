@@ -26,7 +26,7 @@ final class KernelTest extends KernelTestCase
         $kernel = new Kernel('prdo', false);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('The environment "prdo" is not registered as allowed');
+        $this->expectExceptionMessageIsOrContains('The environment "prdo" is not registered as allowed');
 
         try {
             $kernel->boot();
