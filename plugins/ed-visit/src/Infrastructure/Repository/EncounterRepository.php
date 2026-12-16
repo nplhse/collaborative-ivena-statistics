@@ -130,21 +130,6 @@ SQL,
         ], $rows);
     }
 
-    /**
-     * Removes the ED visits created by one import (ADR 029). Their encounters stay, with the effective IVENA
-     * assignment and the records of other schemas, until the cleanup of encounters without records (#1300).
-     * The ED matching history, suspected duplicates and validation items of these visits are removed by the
-     * caller first.
-     */
-    public function deleteByImportId(int $importId): int
-    {
-        return (int) $this->getEntityManager()->getConnection()->executeStatement(
-            'DELETE FROM ed_visit WHERE import_id = ?',
-            [$importId],
-            [Types::INTEGER],
-        );
-    }
-
     public function countByImportId(int $importId): int
     {
         return (int) $this->getEntityManager()->getConnection()->fetchOne(
