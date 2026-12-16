@@ -44,15 +44,15 @@ SQL,
     }
 
     #[\Override]
-    public function replaceLinks(array $allocationIds, array $links, int $version): void
+    public function replaceFacts(array $allocations, array $links, int $version): void
     {
-        if ([] === $allocationIds) {
+        if ([] === $allocations) {
             return;
         }
 
-        $ids = '{'.implode(',', $allocationIds).'}';
+        $ids = '{'.implode(',', array_keys($allocations)).'}';
 
-        $this->connection->transactional(static function (Connection $connection) use ($ids, $links, $version): void {
+        $this->connection->transactional(static function (Connection $connection) use ($ids, $allocations, $links, $version): void {
             $connection->executeStatement(
                 'DELETE FROM allocation_vehicle WHERE allocation_id = ANY(CAST(:ids AS int[]))',
                 ['ids' => $ids],
@@ -74,10 +74,23 @@ SQL,
                 );
             }
 
-            $connection->executeStatement(
-                'UPDATE allocation SET free_text_extractor_version = :version WHERE id = ANY(CAST(:ids AS int[]))',
-                ['version' => $version, 'ids' => $ids],
-            );
+            foreach (array_chunk($allocations, 1000, true) as $chunk) {
+                $values = [];
+                $params = [$version];
+                foreach ($chunk as $id => $facts) {
+                    $values[] = '(CAST(? AS int), CAST(? AS json), CAST(? AS boolean))';
+                    $params[] = $id;
+                    $params[] = json_encode($facts['pathogens'], \JSON_THROW_ON_ERROR);
+                    $params[] = $facts['unknown_pathogen'] ? 'true' : 'false';
+                }
+
+                $connection->executeStatement(
+                    'UPDATE allocation a SET free_text_extractor_version = ?, free_text_pathogens = v.pathogens, '
+                    .'free_text_unknown_pathogen = v.unknown_pathogen FROM (VALUES '.implode(', ', $values).') '
+                    .'AS v(id, pathogens, unknown_pathogen) WHERE a.id = v.id',
+                    $params,
+                );
+            }
         });
     }
 }

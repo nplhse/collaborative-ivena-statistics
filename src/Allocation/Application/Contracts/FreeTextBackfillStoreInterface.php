@@ -17,10 +17,11 @@ interface FreeTextBackfillStoreInterface
     public function pendingBatch(int $afterId, int $limit, int $version): array;
 
     /**
-     * Replaces the vehicle links of the given allocations and sets their extractor version, in one transaction.
+     * Replaces the vehicle links and pathogens of the given allocations and sets their extractor version, in one
+     * transaction.
      *
-     * @param list<int>                                                                                    $allocationIds
+     * @param array<int, array{pathogens: list<string>, unknown_pathogen: bool}>                           $allocations by id
      * @param list<array{allocation_id: int, vehicle_id: int, position: int, written_prefix: string|null}> $links
      */
-    public function replaceLinks(array $allocationIds, array $links, int $version): void;
+    public function replaceFacts(array $allocations, array $links, int $version): void;
 }

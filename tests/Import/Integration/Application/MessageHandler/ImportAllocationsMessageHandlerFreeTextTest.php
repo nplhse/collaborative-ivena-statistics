@@ -63,17 +63,20 @@ final class ImportAllocationsMessageHandlerFreeTextTest extends ImportAllocation
     /**
      * The rows written with plain SQL read back through the Doctrine mapping. Row 'MTK 3-83-1, NEF 3-82-1' →
      * position 0: MTK|3-83-1, rtw from the middle group, no dispatch area; position 1: 3-82-1 with prefix nef, nef from
-     * the middle group, the allocation's dispatch area assumed. Both proposed, not aliased, never updated.
+     * the middle group, the allocation's dispatch area assumed. Both proposed, not aliased, never updated. The
+     * appended 'VRE pos., Isolation wegen Fantasiekeim' gives the pathogens [vre] and the unknown-pathogen flag.
      */
     public function testLinksReadBackThroughTheMapping(): void
     {
-        ['id' => $id] = $this->arrangeCsvImport($this->csv(['10:19' => 'MTK 3-83-1, NEF 3-82-1']));
+        ['id' => $id] = $this->arrangeCsvImport($this->csv(['10:19' => 'MTK 3-83-1, NEF 3-82-1, VRE pos., Isolation wegen Fantasiekeim']));
         $this->processInNewRun($id);
         $this->em->clear();
 
         $allocation = $this->em->getRepository(Allocation::class)->findOneBy(['import' => $id]);
         self::assertInstanceOf(Allocation::class, $allocation);
         self::assertSame(FreeTextFactExtractor::VERSION, $allocation->getFreeTextExtractorVersion());
+        self::assertSame(['vre'], $allocation->getFreeTextPathogens());
+        self::assertTrue($allocation->isFreeTextUnknownPathogen());
 
         $links = $allocation->getVehicles()->toArray();
         self::assertSame([0, 1], array_map(static fn (AllocationVehicle $link): int => $link->getPosition(), $links));

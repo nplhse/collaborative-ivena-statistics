@@ -19,9 +19,11 @@ use Symfony\Component\Console\Tester\CommandTester;
 final class ExtractFreeTextCommandTest extends TestCase
 {
     /**
-     * Invented texts: 'MTK 3-83-1, Tel 0612 3456789' (one call sign with code), 'liegend' (none).
+     * Invented texts: 'MTK 3-83-1, Tel 0612 3456789' (one call sign with code), 'liegend, MRSA, Isolation wegen
+     * Fantasiekeim' (no call sign, MRSA, an unknown word in an infection pattern).
      * Expected: 2 filled texts, 1 with a call sign (50.0 %), 1 occurrence with a code (100.0 %), 1 distinct code;
-     * neither the texts nor the call sign or the code appear in the output.
+     * 1 with a pathogen (50.0 %), 1 with a possible unknown pathogen (50.0 %), mrsa 1; neither the texts nor the call
+     * sign, the code or the unknown word appear in the output.
      */
     public function testPrintsCountsOnly(): void
     {
@@ -30,7 +32,7 @@ final class ExtractFreeTextCommandTest extends TestCase
             public function filledNotes(): iterable
             {
                 yield 'MTK 3-83-1, Tel 0612 3456789';
-                yield 'liegend';
+                yield 'liegend, MRSA, Isolation wegen Fantasiekeim';
             }
         };
         $tester = $this->tester($reader);
@@ -45,6 +47,10 @@ final class ExtractFreeTextCommandTest extends TestCase
         self::assertStringContainsString('Distinct regional codes 1', $display);
         self::assertStringContainsString('full 1', $display);
         self::assertStringContainsString('rtw 1', $display);
+        self::assertStringContainsString('Allocations with at least one pathogen 1 (50.0 %)', $display);
+        self::assertStringContainsString('Allocations with a possible unknown pathogen 1 (50.0 %)', $display);
+        self::assertStringContainsString('mrsa 1', $display);
+        self::assertStringNotContainsString('Fantasiekeim', $display);
         self::assertStringContainsString('Nothing was written. Run with --apply', $display);
 
         foreach (['MTK', '3-83-1', '0612', '3456789', 'liegend'] as $secret) {
@@ -86,10 +92,10 @@ final class ExtractFreeTextCommandTest extends TestCase
             }
 
             #[\Override]
-            public function replaceLinks(array $allocationIds, array $links, int $version): void
+            public function replaceFacts(array $allocations, array $links, int $version): void
             {
                 $this->links = [...$this->links, ...$links];
-                $this->version = [] === $allocationIds ? $this->version : $version;
+                $this->version = [] === $allocations ? $this->version : $version;
             }
         };
         $registry = new class implements VehicleRegistryInterface {
@@ -138,7 +144,7 @@ final class ExtractFreeTextCommandTest extends TestCase
         self::assertSame(FreeTextFactExtractor::VERSION, $store->version);
         $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
         self::assertStringContainsString('Allocations extracted 1', $display);
-        self::assertStringContainsString('Stored the vehicles of 1 allocations; 2 new vehicle spellings.', $display);
+        self::assertStringContainsString('Stored the free-text facts of 1 allocations; 2 new vehicle spellings.', $display);
         self::assertStringNotContainsString('MTK', $display);
         self::assertStringNotContainsString('3-83-1', $display);
     }
@@ -153,7 +159,7 @@ final class ExtractFreeTextCommandTest extends TestCase
             }
 
             #[\Override]
-            public function replaceLinks(array $allocationIds, array $links, int $version): void
+            public function replaceFacts(array $allocations, array $links, int $version): void
             {
                 throw new \LogicException('The dry run must not write.');
             }

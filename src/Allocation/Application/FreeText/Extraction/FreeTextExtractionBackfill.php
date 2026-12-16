@@ -34,7 +34,7 @@ final readonly class FreeTextExtractionBackfill
 
         do {
             $rows = $this->store->pendingBatch($afterId, $batchSize, FreeTextFactExtractor::VERSION);
-            $allocationIds = [];
+            $allocations = [];
             $links = [];
 
             foreach ($rows as $row) {
@@ -44,7 +44,7 @@ final readonly class FreeTextExtractionBackfill
                     continue;
                 }
 
-                $allocationIds[] = $row['id'];
+                $allocations[$row['id']] = ['pathogens' => $facts->pathogenCodes(), 'unknown_pathogen' => $facts->unknownPathogen];
                 $summary->add($facts);
 
                 foreach ($facts->callSigns as $position => $occurrence) {
@@ -57,7 +57,7 @@ final readonly class FreeTextExtractionBackfill
                 }
             }
 
-            $this->store->replaceLinks($allocationIds, $links, FreeTextFactExtractor::VERSION);
+            $this->store->replaceFacts($allocations, $links, FreeTextFactExtractor::VERSION);
         } while (\count($rows) === $batchSize);
 
         return ['summary' => $summary, 'created_vehicles' => $this->vehicles->createdCount()];

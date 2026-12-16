@@ -37,6 +37,6 @@ final class VehicleTypeProposal
             return $stored;
         }
 
-        return VehicleType::from((string) array_key_first($perType));
+        return VehicleType::from(array_key_first($perType));
     }
 }

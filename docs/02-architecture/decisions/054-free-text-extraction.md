@@ -64,11 +64,14 @@ ages or addresses, and no text around a match.
   proposed type only from a written prefix and is never assigned automatically (see
   [section 5](#5-review-and-confirmation)).
 - Pathogen rules: keyword lists per code; a mention is dropped when a negation (`kein`, `keine`, `ohne`, `negativ`,
-  `neg.`, `Ausschluss`) stands in the same part of the sentence. "V.a." (suspected) counts as a mention.
+  `neg.`, `Ausschluss`) stands in the same part of the sentence. "V.a." (suspected) counts as a mention. (Amended in
+  the pathogen step, #2557: a part of a sentence ends at a line break, semicolon, comma or sentence end, not at the
+  dot of an abbreviation such as `neg.` or `V.a.`; "Z.n." (history of) also counts as a mention; ambiguous short forms
+  such as `TB`, `C19` or `Grippe` do not count.)
 
 ### 3. Storage
 
-Two new tables and three new columns. Confirmations live on the vehicle rows, not on allocations, so confirming or
+Two new tables and three new columns (four since the pathogen step, #2557). Confirmations live on the vehicle rows, not on allocations, so confirming or
 linking a call sign never rewrites allocations.
 
 | Where | What |
@@ -77,6 +80,7 @@ linking a call sign never rewrites allocations.
 | Table `allocation_vehicle` | `allocation_id`, `vehicle_id`, `position` in the text, `written_prefix` (nullable). Deleted with the allocation |
 | `allocation.free_text_extractor_version` | Version that extracted this allocation; `NULL` when there was no filled free text |
 | `allocation.free_text_pathogens` | JSON list of pathogen codes; `NULL` when not extracted, `[]` when extracted without a match |
+| `allocation.free_text_unknown_pathogen` | Whether an infection pattern names something on no list; `NULL` when not extracted (added in the pathogen step, #2557) |
 | `allocation.referring_hospital_candidate_id` | Hospital, nullable, `ON DELETE SET NULL` |
 
 - **Identity of a spelling:** a row with a regional code is unique by (`region_code`, `call_sign`); a row without one is
@@ -135,8 +139,22 @@ lists open spellings, grouped by regional code, with their number of occurrences
 ### 6. Pathogens
 
 - Codes: `COVID`, `INFLUENZA`, `RSV`, `MRSA`, `MRGN3`, `MRGN4`, `MRGN` (without class), `VRE`, `ESBL`, `CDIFF`, `NORO`,
-  `TBC`.
+  `TBC`. A class (`3MRGN`) gives only `MRGN3` or `MRGN4`, not also `MRGN`.
 - Rule based, without a review. The rules are deterministic and versioned; the data catalog shows the coverage.
+- **Amended in the pathogen step (#2557):**
+  - **More codes.** The list adds `PSEUDOMONAS`, `SCABIES`, `VZV` (chickenpox and shingles), `STREP_A` (including
+    scarlet fever), `LICE`, `MEASLES`, `MENINGOCOCCI`, `PERTUSSIS`, `MPOX`, `SALMONELLA`, `ROTAVIRUS`, `ADENOVIRUS`,
+    `LEGIONELLA` and `EHEC`: every pathogen that the mirror shows, however rarely, because any disease can start small.
+    Analyses apply the usual small-cell rules; the list itself has no minimum.
+  - **Exclusion list.** HIV, AIDS and hepatitis (all forms) are never stored and never count as an unknown candidate.
+  - **Unknown candidates.** When an infection pattern (`Isolation wegen …`, `Keim: …`, `… positiv`) names a word that is
+    on no list and not on a stop list of non-pathogen words (`Schnelltest`, `PCR`, …), only
+    `allocation.free_text_unknown_pathogen` is set. The word itself is never stored or printed. The backfill counts
+    these allocations, so a new pathogen shows up as a number; finding out which one needs the raw text, so after the
+    raw text is gone a new code applies to new imports only.
+  - **The list stays in code.** A list maintained at runtime and a review of candidate words were rejected: they would
+    store words outside a positive list, possibly names, and a runtime list cannot be applied to allocations whose raw
+    text is gone either.
 - Stored for every extracted allocation, whatever the structured infection value is. `allocation.infection_id` (the
   IVENA field "ansteckungsfähig") is never changed.
 
@@ -178,7 +196,7 @@ lists open spellings, grouped by regional code, with their number of occurrences
   suppression and with the coverage per dispatch area and period. Unconfirmed spellings never enter a statistic.
 - **Research exports** ([ADR 045](045-data-extract-requests.md), [ADR 049](049-column-privileges-for-the-export-role.md)):
   `vehicle.type`, `vehicle.dispatch_area_id`, `vehicle.status`, `vehicle.alias_of_id`, `vehicle.region_code`,
-  `allocation_vehicle` and `allocation.free_text_pathogens` are allowed; `vehicle.call_sign` and
+  `allocation_vehicle`, `allocation.free_text_pathogens` and `allocation.free_text_unknown_pathogen` are allowed; `vehicle.call_sign` and
   `allocation.referring_hospital_candidate_id` are blocked.
 
 ### 11. Use in statistics

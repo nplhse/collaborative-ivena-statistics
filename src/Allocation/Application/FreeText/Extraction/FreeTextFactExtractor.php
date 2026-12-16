@@ -14,10 +14,11 @@ final readonly class FreeTextFactExtractor
      * Version of the extraction rules. Raise it with every rule change, so that the backfill extracts the stored
      * allocations again.
      */
-    public const int VERSION = 1;
+    public const int VERSION = 2;
 
     public function __construct(
         private CallSignExtractor $callSignExtractor = new CallSignExtractor(),
+        private PathogenExtractor $pathogenExtractor = new PathogenExtractor(),
     ) {
     }
 
@@ -30,6 +31,12 @@ final readonly class FreeTextFactExtractor
             return null;
         }
 
-        return new FreeTextFacts($this->callSignExtractor->extract($text));
+        $pathogens = $this->pathogenExtractor->extract($text);
+
+        return new FreeTextFacts(
+            $this->callSignExtractor->extract($text),
+            $pathogens->pathogens,
+            $pathogens->unknownCandidate,
+        );
     }
 }
