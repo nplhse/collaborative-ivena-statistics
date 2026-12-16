@@ -159,7 +159,7 @@ final class ReferringReviewControllerTest extends WebTestCase
 
     private function own(Hospital $hospital): void
     {
-        $hospital->setOwner($this->owner);
+        $this->owner->addHospital($hospital);
         /** @var EntityManagerInterface $em */
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->flush();

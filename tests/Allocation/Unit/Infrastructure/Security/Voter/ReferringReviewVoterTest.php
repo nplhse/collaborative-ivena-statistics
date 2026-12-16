@@ -85,6 +85,9 @@ final class ReferringReviewVoterTest extends TestCase
             'admin' => 1,
             default => 9,
         });
+        if ('owner' === $who) {
+            $user->addHospital(new Hospital());
+        }
 
         return new UsernamePasswordToken($user, 'main', 'admin' === $who ? [UserRole::ADMIN] : [UserRole::USER]);
     }

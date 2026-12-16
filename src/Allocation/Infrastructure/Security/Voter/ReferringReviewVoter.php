@@ -62,10 +62,12 @@ final class ReferringReviewVoter extends Voter
             return false;
         }
 
-        $ownedHospitalIds = $this->query->ownedHospitalIds($userId);
         if (ReferringReviewAttribute::VIEW === $attribute) {
-            return [] !== $ownedHospitalIds;
+            // The user's own hospitals are loaded once per request and shared by the tool cards of all reviews.
+            return $user instanceof User && !$user->getHospitals()->isEmpty();
         }
+
+        $ownedHospitalIds = $this->query->ownedHospitalIds($userId);
 
         $termId = $subject instanceof ReferringTerm ? $subject->getId() : null;
 
