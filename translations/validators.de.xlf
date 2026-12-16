@@ -1005,6 +1005,10 @@
         <source>data_request.period.order</source>
         <target>Der Zeitraum endet vor seinem Beginn.</target>
       </trans-unit>
+      <trans-unit id="shortName2646v01de" resname="hospital_short_name.unique">
+        <source>hospital_short_name.unique</source>
+        <target>Diesen Alias gibt es bereits. Jeder Alias gehört zu höchstens einem Krankenhaus.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -166,6 +166,26 @@ final class HospitalVoterTest extends KernelTestCase
         );
     }
 
+    public function testManageShortNamesGrantedForGranteeWithImportGrant(): void
+    {
+        [$grantee, $hospital] = $this->createHospitalWithGrantee([HospitalPermission::Import]);
+
+        self::assertSame(
+            Voter::ACCESS_GRANTED,
+            $this->voter->vote($this->createToken($grantee), $hospital, [HospitalVoter::MANAGE_SHORT_NAMES]),
+        );
+    }
+
+    public function testManageShortNamesDeniedForGranteeWithViewGrantOnly(): void
+    {
+        [$grantee, $hospital] = $this->createHospitalWithGrantee([HospitalPermission::View]);
+
+        self::assertSame(
+            Voter::ACCESS_DENIED,
+            $this->voter->vote($this->createToken($grantee), $hospital, [HospitalVoter::MANAGE_SHORT_NAMES]),
+        );
+    }
+
     public function testEditDeniedForGranteeWithViewGrant(): void
     {
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
@@ -229,6 +249,27 @@ final class HospitalVoterTest extends KernelTestCase
             'state' => $state,
             'dispatchArea' => $dispatch,
         ]);
+    }
+
+    /**
+     * @param list<HospitalPermission> $permissions
+     *
+     * @return array{User, Hospital}
+     */
+    private function createHospitalWithGrantee(array $permissions): array
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = $this->createHospitalForOwner($owner);
+        \assert($hospital instanceof Hospital);
+        HospitalAccessGrantFactory::createOne([
+            'hospital' => $hospital,
+            'user' => $grantee,
+            'permissions' => HospitalPermissionMask::fromPermissions($permissions),
+            'createdBy' => $owner,
+        ]);
+
+        return [$grantee, $hospital];
     }
 
     private function createToken(User $user): UsernamePasswordToken

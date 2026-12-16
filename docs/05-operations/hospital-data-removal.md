@@ -52,7 +52,7 @@ The participants run in this order ([extension points](../02-architecture/extens
 |------|---------|
 | `encounters` | encounter imports (attaching schemas first, as the key change), plugin data (ED visit: validation samples, matches, carry-overs, visits), encounters, pending assignments, decisions, key state, encounter grants |
 | `imports` | every other import with its allocations, MCI cases, closures, projection rows, rejects, source and reject files, batch run items |
-| `allocation` | allocations with their assessments, MCI cases and closures left after the `imports` step (in imports of other hospitals, for example from fixtures), hospital access grants, hospital assignment requests |
+| `allocation` | allocations with their assessments, MCI cases and closures left after the `imports` step (in imports of other hospitals, for example from fixtures), hospital access grants, hospital assignment requests, the counts of IVENA short names found in the hospital's files (the short names assigned to the hospital stay, like its name) |
 | `engagement` | upload reminder dispatches |
 | `notifications` | notifications scoped to the hospital, naming its id or referring to it (`hospital:<id>`) |
 | `statistics` | the hospital's projection rows and closure analysis and volume rows; then the overview materialized views are refreshed (or deferred) and the closure volume cache is cleared |

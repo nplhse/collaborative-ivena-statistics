@@ -61,7 +61,7 @@ The request adds no permission of its own. See [hospital-assignment-requests.md]
 
 | Voter | Attributes | Subject |
 |-------|------------|---------|
-| `HospitalVoter` | `ACCESS`, `EDIT`, `MANAGE_ACCESS_GRANTS` | `Hospital` |
+| `HospitalVoter` | `ACCESS`, `EDIT`, `MANAGE_ACCESS_GRANTS`, `MANAGE_SHORT_NAMES` | `Hospital` |
 | `AllocationVoter` | `VIEW` | `Allocation` |
 | `ImportVoter` | `VIEW`, `DELETE`, `DOWNLOAD_SOURCE` | `Import` |
 | `ImportCreateVoter` | `IMPORT_CREATE` | (none) or `Hospital` |
@@ -78,6 +78,8 @@ The request adds no permission of its own. See [hospital-assignment-requests.md]
 Use `$this->denyAccessUnlessGranted()` in controllers and `#[IsGranted]` attributes where appropriate.
 
 `MANAGE_ACCESS_GRANTS` also decides who sees the **Access** card on the hospital detail page (`/explore/hospital/{publicId}`, #1240): stacked avatars of the users with a grant (at most five plus "+N"), their count and a link to the access matrix. Other participants do not see who has access.
+
+`MANAGE_SHORT_NAMES` (#2646) is `HospitalPermission::Import` (owners and admins included): it opens the page "IVENA short names" in the hospital settings, where names are assigned and released ([hospital-short-names.md](../04-features/allocation/hospital-short-names.md)). The other settings pages stay with `EDIT`; their navigation entries are shown only with `EDIT`.
 
 ## Explore visibility
 
