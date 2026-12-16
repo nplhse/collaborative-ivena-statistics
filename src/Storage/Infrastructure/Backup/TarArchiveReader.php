@@ -18,6 +18,8 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * Understands the headers GNU tar and bsdtar write: ustar (with prefix), pax extended headers (`path`, `size`)
  * and GNU long names. Header checksums are checked, so a damaged header is reported, not misread.
  *
+ * Needs the `zlib` extension, which is optional (#2652): without it every archive fails with a message that names it.
+ *
  * @psalm-suppress UnusedClass Wired via #[AsAlias] for ArchiveReaderInterface.
  */
 #[AsAlias(ArchiveReaderInterface::class)]
@@ -27,9 +29,23 @@ final readonly class TarArchiveReader implements ArchiveReaderInterface
 
     private const int CHUNK = 1048576;
 
+    private bool $zlib;
+
+    /**
+     * @param ?bool $zlibLoaded only for tests; null asks PHP
+     */
+    public function __construct(?bool $zlibLoaded = null)
+    {
+        $this->zlib = $zlibLoaded ?? \extension_loaded('zlib');
+    }
+
     #[\Override]
     public function entries(string $archiveFile): array
     {
+        if (!$this->zlib) {
+            throw new BackupFailed('Reading backup archives needs the PHP extension zlib.', 'Install the PHP extension zlib to verify or restore backups.');
+        }
+
         $stream = @gzopen($archiveFile, 'rb');
         if (false === $stream) {
             throw new BackupFailed(sprintf('%s cannot be opened.', basename($archiveFile)));

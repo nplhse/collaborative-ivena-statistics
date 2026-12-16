@@ -201,9 +201,9 @@
         }
     },
     "suggest": {
-        "ext-phar": "Needed to package data extracts for download (data extract requests)",
-        "ext-sodium": "Needed for two-factor authentication (TOTP) to encrypt the secrets",
-        "ext-zlib": "Needed to verify and restore backups (app:backup:*) and to compress data extract packages"
+        "ext-phar": "Packs data extract archives; without it the application writes them itself",
+        "ext-sodium": "Needed for two-factor authentication (TOTP) to encrypt the secrets; without it the feature is not offered",
+        "ext-zlib": "Needed to verify and restore backups (app:backup:*); without it data extract archives are not compressed"
     },
     "require-dev": {
         "brianium/paratest": "^7.31",

@@ -13,8 +13,8 @@ interface ExportStorageInterface
     public function workDirectory(string $key): string;
 
     /**
-     * Packs the CSV files and the extra text files (name => content) into a `.tar.gz` archive, removes the working
-     * directory and returns the archive's file name.
+     * Packs the CSV files and the extra text files (name => content) into a `.tar.gz` archive (a `.tar` without
+     * `zlib`), removes the working directory and returns the archive's file name.
      *
      * @param list<ExportFile>      $files
      * @param array<string, string> $extras

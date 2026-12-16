@@ -48,7 +48,8 @@ to create roles with narrower rights.
    the internal record and drops the column before writing the CSV. A group below the minimum blocks the run.
 8. **The archive leaves only through the recipient.** A `.tar.gz` with CSV files, a manifest and a localised readme,
    downloadable several times for 7 days after it is provided. Downloads are events on the run. The internal record
-   keeps query versions, settings, import states, row counts and checksums.
+   keeps query versions, settings, import states, row counts and checksums. Addendum (#2652): on a server without the
+   optional `zlib` extension the archive is an uncompressed `.tar`.
 
 ## Consequences
 
