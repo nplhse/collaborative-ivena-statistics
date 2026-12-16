@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Allocation\UI\Form;
 
 use App\Allocation\Application\Filter\OptionalRelationFilter;
+use App\Allocation\Application\Filter\VehicleFilterRule;
 use App\Allocation\Domain\Enum\AllocationTransportType;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Repository\AssignmentRepository;
@@ -112,6 +113,12 @@ final class OwnHospitalAllocationsExportType extends AbstractType
                 'label' => 'field.transportType',
                 'choices' => $this->transportTypeChoices(),
                 'placeholder' => 'label.all_transport_types',
+            ]))
+            ->add('vehicle', ChoiceType::class, $this->choiceFieldOptions([
+                'label' => 'allocation.filter.vehicle',
+                'choices' => $this->vehicleChoices(),
+                'placeholder' => 'allocation.filter.vehicle.all',
+                'translation_domain' => 'allocation',
             ]))
             ->add('indication', ChoiceType::class, $this->choiceFieldOptions([
                 'label' => 'label.indication',
@@ -254,6 +261,21 @@ final class OwnHospitalAllocationsExportType extends AbstractType
         $choices = [];
         foreach (AllocationTransportType::cases() as $case) {
             $choices[$this->translator->trans($case->label(), [], 'messages')] = $case->value;
+        }
+
+        return $choices;
+    }
+
+    /**
+     * Confirmed vehicles from the free text (ADR 054): any, or one type.
+     *
+     * @return array<string, string>
+     */
+    private function vehicleChoices(): array
+    {
+        $choices = [$this->translator->trans('allocation.filter.vehicle.any', [], 'allocation') => VehicleFilterRule::ANY];
+        foreach (VehicleFilterRule::types() as $type) {
+            $choices[$this->translator->trans('vehicle.type.'.$type->value, [], 'allocation')] = $type->value;
         }
 
         return $choices;

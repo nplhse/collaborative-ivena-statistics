@@ -6,6 +6,7 @@ namespace App\Allocation\UI\Http\Controller\Allocations;
 
 use App\Allocation\Application\Allocations\AllocationListHospitalScopeOptionsProvider;
 use App\Allocation\Application\Explore\ExploreFilterOptionsProvider;
+use App\Allocation\Application\Filter\VehicleFilterRule;
 use App\Allocation\Application\ListExtension\AllocationListExtensionFilter;
 use App\Allocation\Application\ListExtension\AllocationListExtensionRegistry;
 use App\Allocation\Domain\Enum\AllocationTransportType;
@@ -106,6 +107,7 @@ final class ListAllocationsController extends AbstractController
             'urgencies' => AllocationUrgency::cases(),
             ...$filterOptions,
             'transportTypes' => AllocationTransportType::cases(),
+            'vehicleTypes' => VehicleFilterRule::types(),
             'closureAtAssignmentStates' => ClosureAtAssignment::cases(),
             'hospitalScopeOptions' => $hospitalScopeOptions,
             // Explore lists only the viewer's own hospitals (#1566); without one the empty state says so.
