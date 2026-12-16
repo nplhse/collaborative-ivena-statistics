@@ -9,6 +9,7 @@ use App\Allocation\Application\Allocations\AllocationCreatedAtRangeParser;
 use App\Allocation\Application\Allocations\AllocationListHospitalScopeResolver;
 use App\Allocation\Application\Export\DTO\AllocationListFilterCriteria;
 use App\Allocation\Application\Filter\OptionalRelationFilter;
+use App\Allocation\Application\Filter\VehicleFilterRule;
 use App\Allocation\Domain\Enum\ClosureAtAssignment;
 use App\Allocation\UI\Twig\AllocationListColumns;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -91,6 +92,9 @@ final readonly class AllocationQueryParametersDTO
 
         public ?string $transportType = null,
 
+        // `any` or a vehicle type (ADR 054); an unknown value is dropped silently by the filter rule.
+        public ?string $vehicle = null,
+
         // Legacy parameter; an empty value means no scope, like a missing one.
         #[Assert\Choice(choices: ['', AllocationListHospitalScopeResolver::SCOPE_MY_HOSPITALS])]
         public ?string $hospitalScope = null,
@@ -151,6 +155,7 @@ final readonly class AllocationQueryParametersDTO
             $this->departmentWasClosed,
             $this->closureAtAssignment,
             $this->transportType,
+            $this->vehicleFilter(),
             $this->dispatchArea,
             $this->state,
             $this->requiresResus,
@@ -208,9 +213,18 @@ final readonly class AllocationQueryParametersDTO
             departmentWasClosed: $this->departmentWasClosed,
             closureAtAssignment: $this->closureAtAssignment,
             transportType: $this->transportType,
+            vehicle: $this->vehicleFilter(),
             createdFrom: $createdAtRange->from,
             createdToExclusive: $createdAtRange->toExclusive,
         );
+    }
+
+    /**
+     * The vehicle filter value when it is valid (`any` or an offered vehicle type), otherwise null (ADR 054).
+     */
+    public function vehicleFilter(): ?string
+    {
+        return null !== VehicleFilterRule::fromQuery($this->vehicle) ? $this->vehicle : null;
     }
 
     public function createdFromDate(): ?string

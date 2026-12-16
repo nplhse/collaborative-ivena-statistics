@@ -8,6 +8,7 @@ use App\Allocation\Application\Export\DTO\AllocationListFilterCriteria;
 use App\Allocation\Application\Export\DTO\ExportDateTimeRange;
 use App\Allocation\Application\Filter\ClosureAtAssignmentRule;
 use App\Allocation\Application\Filter\OptionalRelationFilter;
+use App\Allocation\Application\Filter\VehicleFilterRule;
 use App\Allocation\Domain\Enum\AllocationTransportType;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Domain\Enum\ClosureAtAssignment;
@@ -171,6 +172,11 @@ final class AllocationListFilterApplicator
         if (null !== $criteria->transportType && '' !== $criteria->transportType) {
             $qb->andWhere('a.transportType = :transportType')
                 ->setParameter('transportType', AllocationTransportType::from($criteria->transportType));
+        }
+
+        $vehicle = VehicleFilterRule::fromQuery($criteria->vehicle);
+        if (null !== $vehicle) {
+            VehicleFilterRule::apply($qb, 'a', $vehicle);
         }
 
         if ($criteria->createdFrom instanceof \DateTimeImmutable) {

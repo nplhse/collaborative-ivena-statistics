@@ -65,6 +65,32 @@ final class VehicleReviewControllerTest extends WebTestCase
         self::assertSelectorTextNotContains('table', '3-84-1');
     }
 
+    /**
+     * The case file of an own allocation shows the named vehicle (ADR 054), and the list filter keeps a confirmed one.
+     */
+    public function testTheCaseFileShowsTheVehicleAndTheListFiltersConfirmedVehicles(): void
+    {
+        $this->owner->setRoles([UserRole::USER, UserRole::PARTICIPANT]);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->flush();
+        // The backfill writes the vehicle links with SQL; the allocations created by the factory must be read again.
+        $em->clear();
+        $this->client->loginUser($this->owner);
+        $publicId = (string) $this->connection()->fetchOne("SELECT a.public_id FROM allocation a JOIN allocation_vehicle av ON av.allocation_id = a.id JOIN vehicle v ON v.id = av.vehicle_id WHERE v.call_sign = '3-83-2'");
+
+        $this->client->request(Request::METHOD_GET, '/explore/allocation/'.$publicId);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="allocation-free-text-vehicles"]', 'MTK 3-83-2');
+        self::assertSelectorExists('[data-testid="allocation-free-text-vehicles"] [data-status="proposed"]');
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/explore/allocation?vehicle=any');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('any', $crawler->filter('[data-testid="allocation-filter-vehicle"] option[selected]')->attr('value'));
+        self::assertSelectorTextContains('body', 'With vehicle');
+    }
+
     public function testUsersWithoutOwnHospitalAreForbidden(): void
     {
         $this->client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT]]));

@@ -8,6 +8,7 @@ use App\Allocation\Application\Allocations\ClosureAtAssignmentResolver;
 use App\Allocation\Application\Explore\Catalog\CatalogOrientationMapFactory;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Infrastructure\Security\Voter\AllocationVoter;
+use App\Allocation\UI\CaseFile\FreeTextCaseFacts;
 use App\Shared\UI\Http\Routing\OpensById;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,6 +21,7 @@ final class ShowAllocationController extends AbstractController
     public function __construct(
         private readonly CatalogOrientationMapFactory $orientationMapFactory,
         private readonly ClosureAtAssignmentResolver $closureAtAssignment,
+        private readonly FreeTextCaseFacts $freeTextFacts,
     ) {
     }
 
@@ -39,6 +41,7 @@ final class ShowAllocationController extends AbstractController
             'allocation' => $allocation,
             'orientationMap' => $this->orientationMapFactory->forAllocation($allocation),
             'closureAtAssignment' => $this->closureAtAssignment->forAllocation($allocation),
+            'freeText' => $this->freeTextFacts->forAllocation($allocation),
         ]);
     }
 }

@@ -29,6 +29,7 @@
         or filters.departmentWasClosed is not null
         or filters.closureAtAssignment is not empty
         or filters.transportType is not empty
+        or filters.vehicleFilter is not null
         or filters.hasCreatedAtRange %}
     {% set clinicalActive = filters.requiresResus is not null
         or filters.requiresCathlab is not null
@@ -223,6 +224,16 @@
                                             <option value="{{ transportType.value }}" {{ filters.transportType == transportType.value ? 'selected' }}>
                                                 {{ transportType.label()|trans }}
                                             </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="allocation-filter-vehicle">{{ 'allocation.filter.vehicle'|trans({}, 'allocation') }}</label>
+                                    <select name="vehicle" id="allocation-filter-vehicle" class="form-select" data-testid="allocation-filter-vehicle">
+                                        <option value="">{{ 'allocation.filter.vehicle.all'|trans({}, 'allocation') }}</option>
+                                        <option value="any" {{ filters.vehicleFilter == 'any' ? 'selected' }}>{{ 'allocation.filter.vehicle.any'|trans({}, 'allocation') }}</option>
+                                        {% for vehicleType in vehicleTypes|default([]) %}
+                                            <option value="{{ vehicleType.value }}" {{ filters.vehicleFilter == vehicleType.value ? 'selected' }}>{{ ('vehicle.type.' ~ vehicleType.value)|trans({}, 'allocation') }}</option>
                                         {% endfor %}
                                     </select>
                                 </div>

@@ -5,7 +5,7 @@
 [ADR 054](../../02-architecture/decisions/054-free-text-extraction.md) decides which facts are read from the IVENA free
 text (`allocation.notes`, CSV column `freitext`) before the raw text is no longer stored. This page describes the rules.
 Call signs and the referring hospital terms (each with storage, import, backfill and review) and pathogens are
-implemented; the display in the case file, the data catalog and the allocation list follows in a later step of #2557.
+implemented, and the facts appear in the case file, the data catalog and the vehicle filter of the allocation list.
 
 `FreeTextFactExtractor` (`src/Allocation/Application/FreeText/Extraction/`) is the single entry point. It returns
 nothing for a missing or blank text, and otherwise the facts of the positive list, never any other part of the text.
@@ -245,6 +245,20 @@ vehicle review: administrators and hospital owners see it.
   the strategies. A rejected term that is reopened gets its links back only with the next extraction of its
   allocations.
 
+## Display
+
+- **Case file:** the facts sit where they belong (`FreeTextCaseFacts`): the vehicles with type, exact call sign and
+  dispatch centre in the transport card, the pathogens with the hint on a further one under "Infectious?" in the basic
+  information, and the catalog hospitals the referring terms resolve to next to the secondary transport. Everyone who
+  may open the case file sees them, as they see only their own hospitals' allocations (ADR 044). Rejected spellings are
+  left out, an alias shows its canonical spelling, and an open spelling carries its status and a link to the review for
+  those who may decide it. The free text and the referring terms are never shown.
+- **Data catalog:** the allocation has the group "Free text" (extractor version, pathogens as a code set, further
+  pathogen); `vehicle` (without call sign) and `allocation_vehicle` are objects of their own. The referring term tables
+  are not listed; they are only used in the review.
+- **Allocation list and export:** the filter "Vehicle type", see
+  [explore-allocation-list.md](explore-allocation-list.md#vehicle-from-the-free-text).
+
 ## Change a rule
 
 1. Change the extractor and the tables above, and raise `FreeTextFactExtractor::VERSION`.
@@ -268,5 +282,6 @@ vehicle review: administrators and hospital owners see it.
 | Review: services, type proposal | `src/Allocation/Application/FreeText/Review/` |
 | Review: queries, voters, tool providers | `src/Allocation/Infrastructure/Query/FreeText/VehicleReviewQuery.php`, `ReferringReviewQuery.php`, `Infrastructure/Security/Voter/VehicleReviewVoter.php`, `ReferringReviewVoter.php`, `Infrastructure/Navigation/VehicleReviewToolProvider.php`, `ReferringReviewToolProvider.php` |
 | Review: controllers, forms, templates | `src/Allocation/UI/Http/Controller/Vehicles/`, `Controller/Referring/`, `UI/Form/VehicleReviewType.php`, `ReferringReviewType.php`, `UI/Twig/templates/vehicles/`, `templates/referring/` |
+| Display: case file, catalog, list filter | `src/Allocation/UI/CaseFile/FreeTextCaseFacts.php`, `UI/Twig/templates/allocations/show.html.twig`, `Application/DataCatalog/AllocationDataCatalogContributor.php`, `Application/Filter/VehicleFilterRule.php` |
 | `VehicleType`, `VehiclePrefix`, `VehicleStatus`, `VehicleTypeBasis`, `VehicleDispatchAreaBasis`, `Pathogen`, `ReferringTermDecision`, `ReferringResolution` | `src/Allocation/Domain/Enum/` |
 | Tests | `tests/Allocation/Unit/Application/FreeText/Extraction/`, `tests/Allocation/Unit/Application/FreeText/Referring/`, `tests/Allocation/Integration/Query/FreeText/FreeTextNotesQueryTest.php`, `tests/Allocation/Integration/Repository/`, `tests/Import/Integration/Application/MessageHandler/ImportAllocationsMessageHandlerFreeTextTest.php` |

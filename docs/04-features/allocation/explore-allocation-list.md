@@ -60,6 +60,10 @@ Labels: `label.all_allocations` (empty infection option), `label.all_secondary_i
 
 `closureAtAssignment` (`closed`, `open`, `unknown`) filters by the imported closure intervals, not by the IVENA flag `departmentWasClosed`; both filters can be combined. The rule is described in [closure-architecture.md](../statistics/closure-architecture.md#closed-at-assignment). Empty select = no filter, and the three values add up to all allocations. The allocation detail page shows the same value under the department. The help text says that only hospitals and periods with imported closure data can be `closed` or `open`.
 
+## Vehicle from the free text
+
+`vehicle` filters by the vehicles named in the free text ([ADR 054](../../02-architecture/decisions/054-free-text-extraction.md)): `any` keeps allocations with at least one confirmed vehicle, a vehicle type (`rtw`, `nef`, `ktw`, `itw`, `naw`, `rth`) those with a confirmed vehicle of that type. An alias counts with the type and status of the spelling it points to; open and rejected spellings never count, and allocations without extraction never match. The type `unknown` is not offered, and an unknown value is dropped like a missing one. The own-hospital export offers the same filter.
+
 ## Pagination
 
 The list uses keyset (cursor) pagination, not `OFFSET`, because `allocation` is the largest table. Pages are ordered by the sort field (`arrivalAt` or `age`) plus `id` as a tie-breaker, in the same direction. That keeps the order stable when many rows share a timestamp or age.
@@ -114,6 +118,7 @@ An active encounter filter keeps only allocations of hospitals with `VIEW_CASES`
 | Created-at range | `src/Allocation/Application/Allocations/AllocationCreatedAtRangeParser.php` |
 | SQL filter | `src/Allocation/Application/Export/AllocationListFilterApplicator.php` |
 | Closed at assignment | `src/Allocation/Application/Filter/ClosureAtAssignmentRule.php`, `src/Allocation/Application/Allocations/ClosureAtAssignmentResolver.php` |
+| Vehicle from the free text | `src/Allocation/Application/Filter/VehicleFilterRule.php` |
 | Keyset query | `src/Allocation/Infrastructure/Query/ListAllocationsQuery.php`, `src/Shared/Infrastructure/Pagination/` |
 | Columns | `src/Allocation/UI/Twig/AllocationListColumns.php` |
 | UI | Shared `FilterDrawer` / `FilterDrawerTrigger` Twig components (`src/Shared/UI/Twig/Components/`); allocation-specific fields in `src/Allocation/UI/Twig/templates/allocations/_allocation_filter_drawer.html.twig` |

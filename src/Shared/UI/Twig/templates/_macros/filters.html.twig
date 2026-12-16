@@ -273,6 +273,12 @@
         {% endif %}
     {% endif %}
 
+    {# --- Vehicle from the free text (ADR 054); vehicleFilter is only set for a valid value --- #}
+    {% if filters.vehicleFilter is defined and filters.vehicleFilter is not null %}
+        {% set vehicleLabel = filters.vehicleFilter == 'any' ? 'allocation.filter.vehicle.any'|trans({}, 'allocation') : ('vehicle.type.' ~ filters.vehicleFilter)|trans({}, 'allocation') %}
+        {% set rawFilters = rawFilters|merge([{key: 'allocation.filter.vehicle', domain: 'allocation', value: vehicleLabel}]) %}
+    {% endif %}
+
     {# --- Lookup: Infection (id → name, or absence/presence sentinels) --- #}
     {% if filters.infection is not null and filters.infection != '' %}
         {% if filters.infection == 'none' %}

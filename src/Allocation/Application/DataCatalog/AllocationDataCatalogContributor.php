@@ -12,6 +12,7 @@ use App\Allocation\Application\Explore\DataCatalog\GlossaryReference;
 use App\Allocation\Application\Explore\DataCatalog\VariableDefinition;
 use App\Allocation\Application\Explore\DataCatalog\VariableGroupDefinition;
 use App\Allocation\Domain\Entity\Allocation;
+use App\Allocation\Domain\Entity\AllocationVehicle;
 use App\Allocation\Domain\Entity\Assignment;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DispatchArea;
@@ -24,6 +25,8 @@ use App\Allocation\Domain\Entity\Occasion;
 use App\Allocation\Domain\Entity\SecondaryTransport;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\State;
+use App\Allocation\Domain\Entity\Vehicle;
+use App\Allocation\Domain\Enum\Pathogen;
 
 /**
  * Core data objects and reference objects of the Allocation context (#1415, #1492, #1499). Public
@@ -53,6 +56,8 @@ final readonly class AllocationDataCatalogContributor implements DataCatalogCont
             $this->named('infection', Infection::class, 'tabler:virus'),
             $this->named('occasion', Occasion::class, 'tabler:flag'),
             $this->named('secondary_transport', SecondaryTransport::class, 'tabler:helicopter'),
+            $this->vehicle(),
+            $this->allocationVehicle(),
         ];
     }
 
@@ -111,7 +116,47 @@ final readonly class AllocationDataCatalogContributor implements DataCatalogCont
                 new VariableDefinition('allocation.dispatch_area', 'dispatchArea'),
                 new VariableDefinition('allocation.state', 'state'),
             ]),
+            // Facts of the free text (ADR 054); the vehicles are the object allocation_vehicle, the free text itself is not stored.
+            new VariableGroupDefinition('free_text', [
+                new VariableDefinition('allocation.free_text_extractor_version', 'freeTextExtractorVersion'),
+                new VariableDefinition('allocation.free_text_pathogens', 'freeTextPathogens', codeLabels: CodeLabels::prefixed('pathogen.', self::DOMAIN), codeSetEnum: Pathogen::class),
+                new VariableDefinition('allocation.free_text_unknown_pathogen', 'freeTextUnknownPathogen'),
+            ]),
             $this->record('allocation', withTimestamps: false),
+        ]);
+    }
+
+    /**
+     * Vehicles named in the free text (ADR 054). The exact call sign is left out: it is blocked in research exports.
+     */
+    private function vehicle(): DataObjectDefinition
+    {
+        return new DataObjectDefinition('vehicle', Vehicle::class, self::DOMAIN, 'tabler:ambulance', [
+            new VariableGroupDefinition('master_data', [
+                new VariableDefinition('vehicle.region_code', 'regionCode'),
+                new VariableDefinition('vehicle.type', 'type', codeLabels: CodeLabels::prefixed('vehicle.type.', self::DOMAIN)),
+                new VariableDefinition('vehicle.type_basis', 'typeBasis'),
+                new VariableDefinition('vehicle.status', 'status', codeLabels: CodeLabels::prefixed('vehicle.review.status.', self::DOMAIN)),
+                new VariableDefinition('vehicle.alias_of', 'aliasOf'),
+            ]),
+            new VariableGroupDefinition('geography', [
+                new VariableDefinition('vehicle.dispatch_area', 'dispatchArea'),
+                new VariableDefinition('vehicle.dispatch_area_basis', 'dispatchAreaBasis'),
+            ]),
+            $this->record('vehicle'),
+        ]);
+    }
+
+    private function allocationVehicle(): DataObjectDefinition
+    {
+        return new DataObjectDefinition('allocation_vehicle', AllocationVehicle::class, self::DOMAIN, 'tabler:link', [
+            new VariableGroupDefinition('identification', [
+                new VariableDefinition('allocation_vehicle.allocation', 'allocation'),
+                new VariableDefinition('allocation_vehicle.vehicle', 'vehicle'),
+                new VariableDefinition('allocation_vehicle.position', 'position'),
+                new VariableDefinition('allocation_vehicle.written_prefix', 'writtenPrefix'),
+            ]),
+            $this->record('allocation_vehicle', withTimestamps: false),
         ]);
     }
 

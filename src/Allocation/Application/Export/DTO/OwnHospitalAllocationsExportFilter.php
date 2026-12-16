@@ -34,6 +34,7 @@ final readonly class OwnHospitalAllocationsExportFilter
         public ?string $occasion = null,
         public ?int $departmentWasClosed = null,
         public ?string $transportType = null,
+        public ?string $vehicle = null,
         public bool $includeIndicationRaw = false,
     ) {
     }
@@ -60,6 +61,7 @@ final readonly class OwnHospitalAllocationsExportFilter
             occasion: $this->occasion,
             departmentWasClosed: $this->departmentWasClosed,
             transportType: $this->transportType,
+            vehicle: $this->vehicle,
         );
     }
 
@@ -93,6 +95,7 @@ final readonly class OwnHospitalAllocationsExportFilter
             'occasion' => $this->occasion,
             'departmentWasClosed' => $this->departmentWasClosed,
             'transportType' => $this->transportType,
+            'vehicle' => $this->vehicle,
             'includeIndicationRaw' => $this->includeIndicationRaw,
         ];
     }

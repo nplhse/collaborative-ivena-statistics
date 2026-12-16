@@ -52,6 +52,7 @@ final readonly class AllocationListFilterCriteriaFactory
             departmentWasClosed: $base->departmentWasClosed,
             closureAtAssignment: $base->closureAtAssignment,
             transportType: $base->transportType,
+            vehicle: $base->vehicle,
             hospitalIds: $hospitalIds,
             createdFrom: $base->createdFrom,
             createdToExclusive: $base->createdToExclusive,

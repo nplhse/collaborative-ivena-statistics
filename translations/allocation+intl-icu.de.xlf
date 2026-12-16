@@ -4009,6 +4009,306 @@
         <source>flash.referring.review.no_more_open</source>
         <target>Keine offenen Begriffe mehr.</target>
       </trans-unit>
+      <trans-unit id="Ft7f008074c6" resname="allocation.free_text.vehicles">
+        <source>allocation.free_text.vehicles</source>
+        <target>Fahrzeuge</target>
+      </trans-unit>
+      <trans-unit id="Ft69368286d9" resname="allocation.free_text.unknown_pathogen">
+        <source>allocation.free_text.unknown_pathogen</source>
+        <target>Der Freitext nennt einen weiteren Erreger, der nicht auf der Liste steht.</target>
+      </trans-unit>
+      <trans-unit id="Ft926884e779" resname="allocation.free_text.referring_hospital">
+        <source>allocation.free_text.referring_hospital</source>
+        <target>Laut Freitext verlegt aus</target>
+      </trans-unit>
+      <trans-unit id="Ft1a75cd112a" resname="allocation.free_text.review">
+        <source>allocation.free_text.review</source>
+        <target>Prüfen</target>
+      </trans-unit>
+      <trans-unit id="Ftf930689394" resname="pathogen.covid">
+        <source>pathogen.covid</source>
+        <target>COVID-19</target>
+      </trans-unit>
+      <trans-unit id="Ftb379348c43" resname="pathogen.influenza">
+        <source>pathogen.influenza</source>
+        <target>Influenza</target>
+      </trans-unit>
+      <trans-unit id="Ft6fd460455f" resname="pathogen.rsv">
+        <source>pathogen.rsv</source>
+        <target>RSV</target>
+      </trans-unit>
+      <trans-unit id="Ftdb391cdf8e" resname="pathogen.mrsa">
+        <source>pathogen.mrsa</source>
+        <target>MRSA</target>
+      </trans-unit>
+      <trans-unit id="Ft7542f493be" resname="pathogen.mrgn3">
+        <source>pathogen.mrgn3</source>
+        <target>3MRGN</target>
+      </trans-unit>
+      <trans-unit id="Ftbaf17e7e48" resname="pathogen.mrgn4">
+        <source>pathogen.mrgn4</source>
+        <target>4MRGN</target>
+      </trans-unit>
+      <trans-unit id="Ftcfe315dfe8" resname="pathogen.mrgn">
+        <source>pathogen.mrgn</source>
+        <target>MRGN (ohne Klasse)</target>
+      </trans-unit>
+      <trans-unit id="Ft0ef3b889b5" resname="pathogen.vre">
+        <source>pathogen.vre</source>
+        <target>VRE</target>
+      </trans-unit>
+      <trans-unit id="Ft5da536c3e8" resname="pathogen.esbl">
+        <source>pathogen.esbl</source>
+        <target>ESBL</target>
+      </trans-unit>
+      <trans-unit id="Ft51ecfaa4ba" resname="pathogen.cdiff">
+        <source>pathogen.cdiff</source>
+        <target>Clostridioides difficile</target>
+      </trans-unit>
+      <trans-unit id="Ft47fb56a255" resname="pathogen.noro">
+        <source>pathogen.noro</source>
+        <target>Norovirus</target>
+      </trans-unit>
+      <trans-unit id="Ft57b688eaeb" resname="pathogen.tbc">
+        <source>pathogen.tbc</source>
+        <target>Tuberkulose</target>
+      </trans-unit>
+      <trans-unit id="Ft65fe616ebd" resname="pathogen.pseudomonas">
+        <source>pathogen.pseudomonas</source>
+        <target>Pseudomonas</target>
+      </trans-unit>
+      <trans-unit id="Ft3631ed9042" resname="pathogen.scabies">
+        <source>pathogen.scabies</source>
+        <target>Krätze</target>
+      </trans-unit>
+      <trans-unit id="Ft931f9dab52" resname="pathogen.vzv">
+        <source>pathogen.vzv</source>
+        <target>Varizella-Zoster</target>
+      </trans-unit>
+      <trans-unit id="Ft8420338d5f" resname="pathogen.strep_a">
+        <source>pathogen.strep_a</source>
+        <target>A-Streptokokken</target>
+      </trans-unit>
+      <trans-unit id="Ft3375205197" resname="pathogen.lice">
+        <source>pathogen.lice</source>
+        <target>Läuse</target>
+      </trans-unit>
+      <trans-unit id="Fte47748e64d" resname="pathogen.measles">
+        <source>pathogen.measles</source>
+        <target>Masern</target>
+      </trans-unit>
+      <trans-unit id="Ft0984325bb5" resname="pathogen.meningococci">
+        <source>pathogen.meningococci</source>
+        <target>Meningokokken</target>
+      </trans-unit>
+      <trans-unit id="Ft0a7ffd77b2" resname="pathogen.pertussis">
+        <source>pathogen.pertussis</source>
+        <target>Keuchhusten</target>
+      </trans-unit>
+      <trans-unit id="Ft961671d837" resname="pathogen.mpox">
+        <source>pathogen.mpox</source>
+        <target>Mpox</target>
+      </trans-unit>
+      <trans-unit id="Ft875a64ba95" resname="pathogen.salmonella">
+        <source>pathogen.salmonella</source>
+        <target>Salmonellen</target>
+      </trans-unit>
+      <trans-unit id="Fta95f0bee69" resname="pathogen.rotavirus">
+        <source>pathogen.rotavirus</source>
+        <target>Rotavirus</target>
+      </trans-unit>
+      <trans-unit id="Ftfdd90e9464" resname="pathogen.adenovirus">
+        <source>pathogen.adenovirus</source>
+        <target>Adenovirus</target>
+      </trans-unit>
+      <trans-unit id="Ft0b1befd8a2" resname="pathogen.legionella">
+        <source>pathogen.legionella</source>
+        <target>Legionellen</target>
+      </trans-unit>
+      <trans-unit id="Ft03d757ecc1" resname="pathogen.ehec">
+        <source>pathogen.ehec</source>
+        <target>EHEC</target>
+      </trans-unit>
+      <trans-unit id="Ft236cc64bf7" resname="data_catalog.group.free_text">
+        <source>data_catalog.group.free_text</source>
+        <target>Freitext</target>
+      </trans-unit>
+      <trans-unit id="Ft0841c6686b" resname="data_catalog.variable.allocation.free_text_extractor_version.label">
+        <source>data_catalog.variable.allocation.free_text_extractor_version.label</source>
+        <target>Version der Freitext-Auswertung</target>
+      </trans-unit>
+      <trans-unit id="Ft5a5605ee1a" resname="data_catalog.variable.allocation.free_text_extractor_version.description">
+        <source>data_catalog.variable.allocation.free_text_extractor_version.description</source>
+        <target>Version der Regeln, mit denen Fahrzeuge, Erreger und abgebende Klinik aus dem Freitext gelesen wurden; leer, solange der Einsatz noch nicht ausgewertet ist.</target>
+      </trans-unit>
+      <trans-unit id="Ftdc32602cb7" resname="data_catalog.variable.allocation.free_text_pathogens.label">
+        <source>data_catalog.variable.allocation.free_text_pathogens.label</source>
+        <target>Erreger aus dem Freitext</target>
+      </trans-unit>
+      <trans-unit id="Ft164d39193e" resname="data_catalog.variable.allocation.free_text_pathogens.description">
+        <source>data_catalog.variable.allocation.free_text_pathogens.description</source>
+        <target>Erreger einer festen Liste, die im Freitext genannt sind; leere Liste, wenn keiner genannt ist, leer, solange nicht ausgewertet.</target>
+      </trans-unit>
+      <trans-unit id="Fte2d2f2ed26" resname="data_catalog.variable.allocation.free_text_unknown_pathogen.label">
+        <source>data_catalog.variable.allocation.free_text_unknown_pathogen.label</source>
+        <target>Weiterer Erreger genannt</target>
+      </trans-unit>
+      <trans-unit id="Ftecf4c66adc" resname="data_catalog.variable.allocation.free_text_unknown_pathogen.description">
+        <source>data_catalog.variable.allocation.free_text_unknown_pathogen.description</source>
+        <target>Ob der Freitext eine Infektion nennt, die nicht auf der Liste steht; das Wort selbst wird nicht gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="Ft7030d82c58" resname="data_catalog.object.vehicle.title">
+        <source>data_catalog.object.vehicle.title</source>
+        <target>Fahrzeug</target>
+      </trans-unit>
+      <trans-unit id="Ft964b2eaea0" resname="data_catalog.object.vehicle.description">
+        <source>data_catalog.object.vehicle.description</source>
+        <target>Ein Fahrzeug, das im Freitext mit seinem Funkrufnamen genannt ist, mit Typ und Leitstelle, wie Klinik-Inhaber:innen und Administrator:innen sie geprüft haben. Der Funkrufname selbst ist hier nicht aufgeführt.</target>
+      </trans-unit>
+      <trans-unit id="Ft181f453502" resname="data_catalog.variable.vehicle.region_code.label">
+        <source>data_catalog.variable.vehicle.region_code.label</source>
+        <target>Regionalcode</target>
+      </trans-unit>
+      <trans-unit id="Ft8678ce1b81" resname="data_catalog.variable.vehicle.region_code.description">
+        <source>data_catalog.variable.vehicle.region_code.description</source>
+        <target>Buchstaben vor dem Funkrufnamen, meist ein Kfz-Kennzeichen; leer, wenn der Funkrufname keine nennt.</target>
+      </trans-unit>
+      <trans-unit id="Ft3e2fa004bd" resname="data_catalog.variable.vehicle.type.label">
+        <source>data_catalog.variable.vehicle.type.label</source>
+        <target>Fahrzeugtyp</target>
+      </trans-unit>
+      <trans-unit id="Ft7b2cddad07" resname="data_catalog.variable.vehicle.type.description">
+        <source>data_catalog.variable.vehicle.type.description</source>
+        <target>Art des Fahrzeugs, zum Beispiel Rettungswagen oder Notarzteinsatzfahrzeug.</target>
+      </trans-unit>
+      <trans-unit id="Fte0370d91e3" resname="data_catalog.variable.vehicle.type_basis.label">
+        <source>data_catalog.variable.vehicle.type_basis.label</source>
+        <target>Grundlage des Typs</target>
+      </trans-unit>
+      <trans-unit id="Ftffe438d93c" resname="data_catalog.variable.vehicle.type_basis.description">
+        <source>data_catalog.variable.vehicle.type_basis.description</source>
+        <target>Woher der Typ stammt: aus dem geschriebenen Präfix, aus der mittleren Gruppe des Funkrufnamens oder aus einer Prüfung von Hand.</target>
+      </trans-unit>
+      <trans-unit id="Ftc878665b06" resname="data_catalog.variable.vehicle.status.label">
+        <source>data_catalog.variable.vehicle.status.label</source>
+        <target>Prüfstatus</target>
+      </trans-unit>
+      <trans-unit id="Ft9e6601d261" resname="data_catalog.variable.vehicle.status.description">
+        <source>data_catalog.variable.vehicle.status.description</source>
+        <target>Ob die Schreibweise offen, bestätigt oder verworfen ist; Statistiken nutzen nur bestätigte Fahrzeuge.</target>
+      </trans-unit>
+      <trans-unit id="Ft688d4bc8b1" resname="data_catalog.variable.vehicle.alias_of.label">
+        <source>data_catalog.variable.vehicle.alias_of.label</source>
+        <target>Alias von</target>
+      </trans-unit>
+      <trans-unit id="Ft3948c4eab4" resname="data_catalog.variable.vehicle.alias_of.description">
+        <source>data_catalog.variable.vehicle.alias_of.description</source>
+        <target>Das Fahrzeug, für das diese Schreibweise steht, wenn sie denselben Funkrufnamen anders schreibt.</target>
+      </trans-unit>
+      <trans-unit id="Ft45552ef436" resname="data_catalog.variable.vehicle.dispatch_area.label">
+        <source>data_catalog.variable.vehicle.dispatch_area.label</source>
+        <target>Leitstelle</target>
+      </trans-unit>
+      <trans-unit id="Ftf6332bea0d" resname="data_catalog.variable.vehicle.dispatch_area.description">
+        <source>data_catalog.variable.vehicle.dispatch_area.description</source>
+        <target>Leitstelle, zu der das Fahrzeug gehört; leer, wenn unbekannt.</target>
+      </trans-unit>
+      <trans-unit id="Ftfcb9b07c2a" resname="data_catalog.variable.vehicle.dispatch_area_basis.label">
+        <source>data_catalog.variable.vehicle.dispatch_area_basis.label</source>
+        <target>Grundlage der Leitstelle</target>
+      </trans-unit>
+      <trans-unit id="Ft98fe1698c5" resname="data_catalog.variable.vehicle.dispatch_area_basis.description">
+        <source>data_catalog.variable.vehicle.dispatch_area_basis.description</source>
+        <target>Ob die Leitstelle aus dem Einsatz angenommen oder in der Prüfung zugeordnet wurde.</target>
+      </trans-unit>
+      <trans-unit id="Ft3faa1f3561" resname="data_catalog.variable.vehicle.id.label">
+        <source>data_catalog.variable.vehicle.id.label</source>
+        <target>ID</target>
+      </trans-unit>
+      <trans-unit id="Ft621509968b" resname="data_catalog.variable.vehicle.id.description">
+        <source>data_catalog.variable.vehicle.id.description</source>
+        <target>Eindeutiger numerischer Schlüssel des Fahrzeugs in der Datenbank; andere Tabellen verweisen darauf.</target>
+      </trans-unit>
+      <trans-unit id="Ft9ab0c8113b" resname="data_catalog.variable.vehicle.created_at.label">
+        <source>data_catalog.variable.vehicle.created_at.label</source>
+        <target>Angelegt am</target>
+      </trans-unit>
+      <trans-unit id="Ft3f96be3e1e" resname="data_catalog.variable.vehicle.created_at.description">
+        <source>data_catalog.variable.vehicle.created_at.description</source>
+        <target>Zeitpunkt, zu dem das Fahrzeug zuerst in der Datenbank gespeichert wurde.</target>
+      </trans-unit>
+      <trans-unit id="Ft1cd3f13ee6" resname="data_catalog.variable.vehicle.updated_at.label">
+        <source>data_catalog.variable.vehicle.updated_at.label</source>
+        <target>Geändert am</target>
+      </trans-unit>
+      <trans-unit id="Fte9f0908cfe" resname="data_catalog.variable.vehicle.updated_at.description">
+        <source>data_catalog.variable.vehicle.updated_at.description</source>
+        <target>Zeitpunkt der letzten Änderung, zum Beispiel einer Prüfung; leer, wenn nie geändert.</target>
+      </trans-unit>
+      <trans-unit id="Ft393419e2dd" resname="data_catalog.object.allocation_vehicle.title">
+        <source>data_catalog.object.allocation_vehicle.title</source>
+        <target>Fahrzeug im Einsatz</target>
+      </trans-unit>
+      <trans-unit id="Ft407ae8e098" resname="data_catalog.object.allocation_vehicle.description">
+        <source>data_catalog.object.allocation_vehicle.description</source>
+        <target>Verknüpft einen Einsatz mit den Fahrzeugen, die sein Freitext nennt, in ihrer Reihenfolge.</target>
+      </trans-unit>
+      <trans-unit id="Ft9901d55c4c" resname="data_catalog.variable.allocation_vehicle.allocation.label">
+        <source>data_catalog.variable.allocation_vehicle.allocation.label</source>
+        <target>Einsatz</target>
+      </trans-unit>
+      <trans-unit id="Ft4ec13d769d" resname="data_catalog.variable.allocation_vehicle.allocation.description">
+        <source>data_catalog.variable.allocation_vehicle.allocation.description</source>
+        <target>Der Einsatz, dessen Freitext das Fahrzeug nennt.</target>
+      </trans-unit>
+      <trans-unit id="Ft3a49b25544" resname="data_catalog.variable.allocation_vehicle.vehicle.label">
+        <source>data_catalog.variable.allocation_vehicle.vehicle.label</source>
+        <target>Fahrzeug</target>
+      </trans-unit>
+      <trans-unit id="Ft1496baf569" resname="data_catalog.variable.allocation_vehicle.vehicle.description">
+        <source>data_catalog.variable.allocation_vehicle.vehicle.description</source>
+        <target>Das genannte Fahrzeug.</target>
+      </trans-unit>
+      <trans-unit id="Ft8dd8a41b05" resname="data_catalog.variable.allocation_vehicle.position.label">
+        <source>data_catalog.variable.allocation_vehicle.position.label</source>
+        <target>Position</target>
+      </trans-unit>
+      <trans-unit id="Ft05be16952a" resname="data_catalog.variable.allocation_vehicle.position.description">
+        <source>data_catalog.variable.allocation_vehicle.position.description</source>
+        <target>Reihenfolge des Fahrzeugs im Freitext, beginnend bei 1.</target>
+      </trans-unit>
+      <trans-unit id="Ft9be71c9b88" resname="data_catalog.variable.allocation_vehicle.written_prefix.label">
+        <source>data_catalog.variable.allocation_vehicle.written_prefix.label</source>
+        <target>Geschriebenes Präfix</target>
+      </trans-unit>
+      <trans-unit id="Fta06709c9fc" resname="data_catalog.variable.allocation_vehicle.written_prefix.description">
+        <source>data_catalog.variable.allocation_vehicle.written_prefix.description</source>
+        <target>Fahrzeugpräfix vor dem Funkrufnamen, zum Beispiel RTW; leer, wenn keins.</target>
+      </trans-unit>
+      <trans-unit id="Ft66b3160d7c" resname="data_catalog.variable.allocation_vehicle.id.label">
+        <source>data_catalog.variable.allocation_vehicle.id.label</source>
+        <target>ID</target>
+      </trans-unit>
+      <trans-unit id="Ft7e9a524f17" resname="data_catalog.variable.allocation_vehicle.id.description">
+        <source>data_catalog.variable.allocation_vehicle.id.description</source>
+        <target>Eindeutiger numerischer Schlüssel der Verknüpfung in der Datenbank.</target>
+      </trans-unit>
+      <trans-unit id="Ftcf6f4b2e5f" resname="allocation.filter.vehicle">
+        <source>allocation.filter.vehicle</source>
+        <target>Fahrzeugtyp</target>
+      </trans-unit>
+      <trans-unit id="Fta71e5ef88d" resname="allocation.filter.vehicle.all">
+        <source>allocation.filter.vehicle.all</source>
+        <target>Alle Einsätze</target>
+      </trans-unit>
+      <trans-unit id="Ft12690d67a0" resname="allocation.filter.vehicle.any">
+        <source>allocation.filter.vehicle.any</source>
+        <target>Mit Fahrzeug</target>
+      </trans-unit>
+      <trans-unit id="Ftae18f01313" resname="allocation.free_text.according">
+        <source>allocation.free_text.according</source>
+        <target>Laut Freitext</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

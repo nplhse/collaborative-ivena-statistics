@@ -237,8 +237,10 @@ Analyses that use the new fields (for example vehicle type and physician involve
 centres, pathogens within "Sonstiges") are follow-up issues. Each states its population, scope, numerator,
 denominator, missing values and comparison groups as required by
 [statistics-filter-and-scope.md](../../04-features/statistics/statistics-filter-and-scope.md). The denominator for
-coverage is the allocations with `free_text_extractor_version` set. The case file shows vehicles and pathogens, and the
-data catalog lists the new fields; filters in the allocation list are a follow-up.
+coverage is the allocations with `free_text_extractor_version` set. The case file shows vehicles, pathogens and the
+catalog hospitals the referring terms resolve to, and the data catalog lists the new fields. The allocation list and the
+own-hospital export filter by confirmed vehicles, of any type or one type; this filter changes no statistic (amended in
+the display step, #2557).
 
 ## Data protection
 

@@ -49,7 +49,7 @@ final class DataCatalogMetadataTest extends KernelTestCase
     public static function variableCountProvider(): array
     {
         return [
-            'allocation' => ['key' => 'allocation', 'expected' => 33],
+            'allocation' => ['key' => 'allocation', 'expected' => 36],
             'MCI case' => ['key' => 'mci_case', 'expected' => 26],
             'hospital' => ['key' => 'hospital', 'expected' => 16],
             'dispatch area' => ['key' => 'dispatch_area', 'expected' => 5],
@@ -62,6 +62,8 @@ final class DataCatalogMetadataTest extends KernelTestCase
             'infection' => ['key' => 'infection', 'expected' => 4],
             'occasion' => ['key' => 'occasion', 'expected' => 4],
             'secondary transport' => ['key' => 'secondary_transport', 'expected' => 4],
+            'vehicle' => ['key' => 'vehicle', 'expected' => 10],
+            'vehicle of an allocation' => ['key' => 'allocation_vehicle', 'expected' => 5],
         ];
     }
 
@@ -86,6 +88,8 @@ final class DataCatalogMetadataTest extends KernelTestCase
             'allocation.urgency' => ['allocation', 'urgency', DataCatalogType::CODE, false],
             'allocation.created_at' => ['allocation', 'created_at', DataCatalogType::DATETIME, false],
             'allocation.assessment_airway' => ['assessment', 'airway', DataCatalogType::CODE, true],
+            'allocation.free_text_pathogens' => ['allocation', 'free_text_pathogens', DataCatalogType::CODE_SET, true],
+            'vehicle.status' => ['vehicle', 'status', DataCatalogType::CODE, false],
             'mci_case.id' => ['mci_case', 'id', DataCatalogType::INTEGER, false],
             'mci_case.mci_id' => ['mci_case', 'mci_id', DataCatalogType::TEXT, false],
             'hospital.size' => ['hospital', 'size', DataCatalogType::CODE, false],
