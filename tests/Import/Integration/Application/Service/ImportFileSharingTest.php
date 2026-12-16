@@ -106,6 +106,14 @@ final class ImportFileSharingTest extends DatabaseKernelTestCase
         self::assertFalse($this->storage()->exists($stored), 'the last import takes the file with it');
     }
 
+    public function testAnImportWithoutAStoredFileSharesNothing(): void
+    {
+        $import = $this->import(ImportType::ALLOCATION, '');
+
+        self::assertSame([], $this->sharing()->otherImports($import));
+        self::assertFalse($this->sharing()->isUsedByOthers('', (int) $import->getId()));
+    }
+
     private function import(ImportType $type, string $filePath): Import
     {
         return ImportFactory::createOne([
