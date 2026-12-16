@@ -51,7 +51,7 @@ framework:
             interval: '15 minutes'
         # Codes entered at sign-in (/2fa/check), per account (#1691, TwoFactorFailureThrottlingListener). Every code
         # takes a token; only an accepted code resets it, a password login or login link does not. They also count
-        # towards login_throttling (IP + username) in security.yaml, which a password login resets.
+        # towards login_throttling in security.yaml, per IP and account, apart from the passwords.
         two_factor_code:
             policy: sliding_window
             limit: 5

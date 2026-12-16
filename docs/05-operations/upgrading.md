@@ -12,7 +12,7 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
-## v0.4.3-beta → v0.4.4-beta
+## v0.4.4-beta → v0.4.5-beta
 
 Patch release: the content security policy is enforced. No migrations, no configuration changes and no one-time
 commands.
@@ -48,7 +48,26 @@ blocked source in an issue.
 
 ### Check
 
+- `GET /health` reports `ok` and the footer shows `v0.4.5-beta`.
+
+## v0.4.3-beta → v0.4.4-beta
+
+Security hotfix: `scheb/2fa-bundle` (two-factor authentication) is updated to 8.10.0, which fixes the published
+security advisories. No migrations, no configuration changes and no one-time commands. Users with two-factor
+authentication sign in as before, and sessions stay valid.
+
+### Before the deploy
+
+- **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### Check
+
 - `GET /health` reports `ok` and the footer shows `v0.4.4-beta`.
+- An account with two-factor authentication signs in with password and code.
 
 ## v0.4.2-beta → v0.4.3-beta
 

@@ -27,7 +27,7 @@ when@prod:
             hsts_subdomains: true
             hsts_preload: false
         csp:
-            # Enforced since v0.4.4-beta (#580); violations are still reported (docs/05-operations/content-security-policy.md).
+            # Enforced since v0.4.5-beta (#580); violations are still reported (docs/05-operations/content-security-policy.md).
             enforce:
                 default-src: ["'self'"]
                 base-uri: ["'self'"]
