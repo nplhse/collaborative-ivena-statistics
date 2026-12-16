@@ -32,6 +32,9 @@ class Kernel extends BaseKernel
      * An unknown APP_ENV fails at boot instead of running without its configuration (#2578); `demo` is ADR 023.
      *
      * @return list<string>
+     *
+     * @psalm-suppress UnusedMethod Called by Symfony's KernelTrait::getKernelParameters(), which Psalm does not
+     *                 trace to this override of the trait's private method.
      */
     private function getAllowedEnvs(): array
     {
