@@ -189,7 +189,7 @@ final class ImportCrudController extends AbstractCrudController
             ->hideOnForm()
             ->setSortable(true);
         // Rejected per row read, coloured (#2661); computed, so it cannot be sorted.
-        yield Field::new('rejectionRate', new TranslatableMessage('import.field.rejectionRate', domain: 'import'))
+        yield Field::new('rejectionRate', new TranslatableMessage('import.field.rejectionRateShort', domain: 'import'))
             ->onlyOnIndex()
             ->setVirtual(true)
             ->setSortable(false)
