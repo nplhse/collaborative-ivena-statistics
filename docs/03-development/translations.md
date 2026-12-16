@@ -198,7 +198,9 @@ When a prefix could belong to two domains, choose the domain of the **controller
 2. Use `messages` only for generic actions and labels shared across multiple contexts.
 3. Always pass the domain explicitly in PHP, Twig, and forms.
 4. Use `TranslatableMessage` when a DTO or flash carries a key for deferred rendering in Twig.
-5. Add EN and DE in the same change; run `make lint-trans` before pushing.
+5. Add EN and DE in the same change; run `make lint-trans` before pushing. Search for a key before you add it: a
+   second unit with the same key silently replaces the first one. `make lint-trans-keys` (part of `make lint`) fails
+   when a file defines a key twice (#2671).
 6. German texts name the people who administer the platform with the gender colon: "Administrator:in",
    "ein:e Administrator:in", "Administrator:innen". Do not write "die Administration" for them; that word is
    only the name of the area (for example the notification category). Other roles are not gendered yet.
