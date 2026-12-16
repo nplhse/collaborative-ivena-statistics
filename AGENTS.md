@@ -62,6 +62,18 @@ The maintainer decides; agents prepare and implement. These rules come first.
   [development-workflow.md](docs/03-development/development-workflow.md#dependencies-and-platform-versions).
 - Respect context boundaries and use the existing extension points
   ([extension-points.md](docs/02-architecture/extension-points.md)) instead of new mechanisms.
+- Prefer attributes to configuration files: `#[Route]`, `#[IsGranted]`, `#[AsCommand]`,
+  `#[AsEventListener]`, `#[AsMessageHandler]`, `#[Autowire]`, `#[Target]`. Services are autowired and
+  autoconfigured, so a service definition in YAML is the last resort.
+- Do not set an option to its default value. `config/reference.php` shows the defaults.
+- Write a comment only for what the code cannot say: a reason, a reference to a spec or an issue, a
+  constraint that is not obvious. Do not narrate the code.
+- Makers (`bin/console make:*`) ask for missing arguments, and a non-interactive shell then waits
+  forever. Pass all arguments, with `--no-interaction`.
+- Symfony's APIs change between versions, and what you remember may be outdated. Look up what exists
+  (`debug:*` commands, `vendor/symfony/<package>/CHANGELOG.md`, the docs for the installed version), and
+  when something fails, read `var/log/dev.log` and the profiler before you change code
+  ([development-workflow.md](docs/03-development/development-workflow.md#debug-and-look-things-up)).
 - Project rules that differ from Symfony defaults:
   - Twig templates live next to their context in `src/{Context}/UI/Twig/templates/` and are
     referenced as `@Context/...`; root `templates/` only holds bundle overrides (ADR 004).
@@ -79,8 +91,24 @@ The maintainer decides; agents prepare and implement. These rules come first.
   discard it: commit it on its own as `chore(config): regenerate config/reference.php`. Regenerate it
   in the same change when you touch `composer.lock` or `config/bundles.php`; never edit it by hand
   ([development-workflow.md](docs/03-development/development-workflow.md#keep-configreferencephp-current)).
+  Read it, or `config/schema.json`, to look up an option instead of guessing.
 - Migrations: never edit one that is already on `develop` or `main`; new ones follow
   [development-workflow.md](docs/03-development/development-workflow.md#migrations).
+
+## When a package gets in the way
+
+This applies to bugs, missing features, slow code paths and awkward APIs, in Symfony or in any other
+package.
+
+- Before you write a workaround, check that the problem is real: reproduce it in a few lines, compare
+  the installed version with the latest release, and search the project's issues and pull requests. For
+  a performance problem, measure it first (profiler or benchmark) and keep the numbers.
+- Keep the workaround small and link it in a comment to the upstream issue or pull request, so it can
+  be removed once the fix is released.
+- Offer to report it upstream and draft the issue or pull request with the reproduction or the numbers.
+  Ask before you post anything: it is published under the maintainer's name.
+- Report security problems only privately, as the package's security policy says, never in a public
+  issue (Symfony: https://symfony.com/doc/current/contributing/code/security.html).
 
 ## Changes to statistics
 
@@ -134,6 +162,15 @@ Details and the single check targets: [development-workflow.md](docs/03-developm
   - Breaking changes get `!` after the type/scope and a `BREAKING CHANGE:` footer.
 - One logical change per commit; the pull request title summarises the whole change in the same
   format.
+- Write plain, factual English, because many readers are not native speakers. This applies to
+  comments, commit messages, docs, issues and pull requests:
+  - One idea per sentence, verbs in their everyday sense. Repeat the noun instead of a pronoun that
+    makes the reader look back.
+  - State facts, not how good they are: no "robust", "seamless", "powerful" or "simply", no
+    exclamation marks, no emoji.
+  - Start with what changes for the reader, then explain why. Do not repeat what the code or the
+    diff already shows.
+  - Use commas, colons and parentheses, not em-dashes.
 
 ## Classifying issues and pull requests
 
