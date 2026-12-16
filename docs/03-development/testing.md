@@ -168,6 +168,7 @@ Heuristics:
 
 - Asserting on a return value or domain state → stubs for queries; real value objects / entities (do not mock them).
 - Asserting that mail / messages / writes happened → spy before a strict mock.
+- Seal a mock (`->seal()` on its last configured method, PHPUnit 13) only when "no other call may happen" is what the test is about, for example a store or client whose extra write or request would be a bug. Then every method that was not configured fails when called. Do not seal loggers, URL generators or the DBAL `Connection`: an incidental extra call would break the test without a bug behind it. Existing tests are not converted (#2639).
 - Persistence → a fake behind an interface we own, or an integration test with Foundry; see below.
 
 Do not introduce Mockery or Prophecy for application tests.
@@ -277,12 +278,12 @@ Reviewed for the upgrade to PHPUnit 13 and Psalm 7 (#2465), with Foundry 2.17 an
 
 - Rector's PHPUnit set for the installed version and `#[DoesNotPerformAssertions]`, see [Structure](#structure).
 - The new array assertions of PHPUnit 13 (for example `assertArraysAreIdenticalIgnoringOrder()`, `assertArraysHaveIdenticalValues()`) in new tests where they say more than `assertSame()` with a sorted array. Existing tests are not converted.
+- Sealed mock objects, only where an extra call would be a bug, see [Test doubles](#test-doubles). Existing tests are not converted, because sealing makes them assert more than before (#2639).
 - `withParameterSetsInOrder()` for a mock that must see given arguments in a given order. No test needs it today.
 - One Dependabot group for PHPUnit, ParaTest and `sebastian/diff`, so they move together.
 
 **Left to their own issues**
 
-- Sealed mock objects (`->seal()`): they make a test assert that no other method is called, which changes what tests assert (#2639).
 - The deprecation filters of `phpunit.dist.xml` (`<deprecationFilters>`) belong to the work towards a deprecation-free code base (#1746).
 - Foundry's `memoize()` and the `auto` reset mode belong to the shared data setup (#2201).
 
