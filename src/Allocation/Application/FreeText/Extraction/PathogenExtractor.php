@@ -149,9 +149,7 @@ final class PathogenExtractor
     private function hasCandidate(string $part): bool
     {
         foreach (self::CANDIDATE_REGEXES as $regex) {
-            if (false === preg_match_all($regex, $part, $matches)) {
-                continue;
-            }
+            preg_match_all($regex, $part, $matches);
 
             foreach ($matches[1] as $word) {
                 if (!\in_array($word, self::CANDIDATE_STOP_WORDS, true)) {
