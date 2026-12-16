@@ -25,7 +25,7 @@ means "not recorded yet"; a profile of an unknown version reads as `null` too.
 
 | Fact | Field(s) | How it is determined |
 |---|---|---|
-| Encoding | `encoding` | The encoding the reader converts from: `UTF-8` or `ISO-8859-1` (`EncodingDetector`, first 8 KB). A file with only ASCII characters reads as `UTF-8`. |
+| Encoding | `encoding` | The encoding the reader converts from: `UTF-8`, `ISO-8859-1` or `CP850` (`EncodingDetector`, first 8 KB; CP850 when the bytes spell more German umlauts in CP850 than in ISO-8859-1, #2653). A file with only ASCII characters reads as `UTF-8`. |
 | Byte order mark | `byte_order_mark` | The file starts with the UTF-8 byte order mark `EF BB BF`. |
 | Line endings | `record_endings` (`crlf`, `lf`, `cr`) | How the header and each data record end. A last record without a line break is not counted. Shown as one style, `mixed` when several occur, or `none`. A file with CR line endings is read with CR converted to LF (#2338); the profile still counts the file's own CRs (an LF in such a file would be counted as CR as well). |
 | Line breaks inside fields | `line_breaks_in_fields` | Line breaks inside the header and the data records, i.e. inside quoted fields. |

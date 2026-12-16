@@ -14,7 +14,7 @@ use App\Import\Infrastructure\Charset\EncodingDetector;
  * A streaming CSV reader built on top of PHP's SplFileObject with the following features:
  *
  *  - Streams rows without loading the entire file into memory
- *  - Converts input encoding (e.g. ISO-8859-1) to UTF-8
+ *  - Converts input encoding (ISO-8859-1 or CP850) to UTF-8
  *  - Automatically normalizes header names into snake_case, replacing German umlauts and ß
  *    with ASCII equivalents (ä→ae, ö→oe, ü→ue, ß→ss)
  *  - Provides both raw rows (numeric arrays) and associative rows with normalized headers

@@ -50,7 +50,7 @@ final readonly class SplCsvStreamFactory
             return $f;
         }
 
-        $from = rawurlencode('ISO-8859-1');
+        $from = rawurlencode($sourceEncoding);
         $to = rawurlencode('UTF-8');
         $uri = sprintf('php://filter/read=convert.iconv.%s.%s/resource=%s', $from, $to, $path);
 
@@ -60,7 +60,7 @@ final readonly class SplCsvStreamFactory
 
         $this->stripBomAtStreamStart($f);
 
-        $this->logger->info('CSV opened with iconv filter (ISO-8859-1 → UTF-8).', [
+        $this->logger->info(\sprintf('CSV opened with iconv filter (%s → UTF-8).', $sourceEncoding), [
             'path' => $path,
             'detected_encoding' => $sourceEncoding,
             'used_filter' => true,
@@ -71,7 +71,7 @@ final readonly class SplCsvStreamFactory
 
     /**
      * Whether the file ends its lines with CR only (classic Mac, some macOS tools; #2338): the first line break in its
-     * first bytes is a CR that no LF follows. CR and LF are the same bytes in UTF-8 and ISO-8859-1.
+     * first bytes is a CR that no LF follows. CR and LF are the same bytes in UTF-8, ISO-8859-1 and CP850.
      */
     public function usesCrLineEndings(string $path): bool
     {
@@ -97,7 +97,7 @@ final readonly class SplCsvStreamFactory
         CrLineEndingFilter::register();
         $filters = 'UTF-8' === $sourceEncoding
             ? CrLineEndingFilter::NAME
-            : \sprintf('convert.iconv.%s.%s|%s', rawurlencode('ISO-8859-1'), rawurlencode('UTF-8'), CrLineEndingFilter::NAME);
+            : \sprintf('convert.iconv.%s.%s|%s', rawurlencode($sourceEncoding), rawurlencode('UTF-8'), CrLineEndingFilter::NAME);
 
         $f = new \SplFileObject(\sprintf('php://filter/read=%s/resource=%s', $filters, $path), 'r');
         $f->setFlags($flags);

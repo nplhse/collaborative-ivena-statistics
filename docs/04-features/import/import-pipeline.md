@@ -18,7 +18,9 @@ Source: CSV or plain-text files (`.csv`, `.txt`) uploaded through the import UI.
 
 Excel files (`.xls`, `.xlsx`) are **not** supported. The importer reads rows via `SplCsvRowReader`; users must export spreadsheet data as CSV first.
 
-The reader accepts UTF-8 (with or without byte order mark) and ISO-8859-1 (`EncodingDetector`), and LF, CRLF or CR
+The reader accepts UTF-8 (with or without byte order mark), ISO-8859-1 and the DOS code page CP850 (`EncodingDetector`;
+a file that is not UTF-8 counts as CP850 when its first 8 KB spell more German umlauts in CP850 than in ISO-8859-1,
+#2653), and LF, CRLF or CR
 line endings. A file that ends its lines with CR only (classic Mac, some macOS tools; #2338) is recognised by its first
 line break (`SplCsvStreamFactory::usesCrLineEndings()`, first 8 KB) and read through the stream filter
 `CrLineEndingFilter` after the conversion to UTF-8, which turns every lone CR into LF; a CR at the end of a read chunk
