@@ -5,8 +5,9 @@
 IVENA writes a short name of the hospital (column `Krankenhaus-Kurzname`) into every row of an allocation and closure
 export. It is often not the catalog name of the hospital, and one hospital can appear under several spellings. Each
 hospital therefore has a list of its IVENA short names (#2646,
-[ADR 055](../../02-architecture/decisions/055-one-hospital-per-import-and-ivena-short-names.md)). Imports do not use
-the list yet; checking rows against it follows in #2647.
+[ADR 055](../../02-architecture/decisions/055-one-hospital-per-import-and-ivena-short-names.md)). Allocation imports
+check every row against the list ([Checking allocation rows](#checking-allocation-rows), #2647); closure imports do
+not use it yet.
 
 The interface calls the short names **aliases** (German *IVENA-Aliase*), the term users and researchers find more
 natural; code, tables, routes and the command keep *short name*, the name of the IVENA column.
@@ -60,3 +61,52 @@ spellings that appear later are added unassigned or assigned by the same rule.
 Where a name was found is shown only for hospitals the user may view. To move a name from one hospital to another, a
 user releases it in the settings of the first hospital and assigns it in the settings of the second; that needs the
 import permission for both. Users who only hold the import permission see only this page in the hospital settings.
+
+## Checking allocation rows
+
+Every run of an allocation import (upload, reprocess, bulk reprocess, batch requeue, `app:import:start`) loads the list
+once and checks the `Krankenhaus-Kurzname` of each row before the row is mapped (`ShortNameRowCheck`). MCI rows are
+checked the same way.
+
+| Short name of the row | What happens |
+|-----------------------|--------------|
+| a name of the import's hospital | the row is imported |
+| a name of another hospital | the row is not imported, not counted in the import's rows and not a reject; the import counts it for that hospital |
+| a name nobody has, or an unassigned name | the row is imported; the import counts it under the name |
+| empty | left to the row validation, which rejects the row as before |
+
+The counts are stored on the import (`import.short_name_report`, `ImportShortNameReport`): rows per other hospital and
+rows per unknown name, nothing else. Names assigned while a run is in progress apply from the next run.
+
+The import page shows, to everyone who may view the import:
+
+- one notice per other hospital, for example "The file also holds 240 rows of Kreiskrankenhaus Süd". Users with the
+  import permission for that hospital get **Create import for …**, which opens a form with type, hospital and file
+  fixed and only the name editable, and asks for the upload authority like the upload form. The suggested name is the
+  source import's name with the source hospital's catalog name, city and short names replaced by the target
+  hospital's name and city (longest first, ignoring case; unchanged when nothing matches). The new import gets a copy
+  of the stored file, so deleting one import or its raw data never removes the other's file. When an allocation import
+  of that hospital with the same file content (checksum) exists, the notice links to it instead.
+- a notice with the unknown names and their rows, with a link to the alias settings for users who may manage them.
+
+After a run that found unknown names, `RefreshHospitalShortNamesMessage` (queue `async_priority_low`) reads all stored
+files of the import's hospital like the backfill command and stores the names, except that **new names stay
+unassigned**: a file uploaded for the wrong hospital must not give that hospital the other's name. The names then
+appear in the alias settings, ready to be assigned.
+
+Each run with rows of other hospitals or unknown names writes the warning log `import.allocation.other_hospital_rows`
+(ids and counts only) and counts the rows in the metric `import.rows` with the results `other_hospital` and
+`unknown_short_name` ([observability-sentry.md](../../05-operations/observability-sentry.md)).
+
+### Effect on statistics
+
+- **Population:** a reprocessed or new allocation import no longer contains rows whose short name belongs to another
+  hospital, so those rows stop counting for the selected hospital. Imports that were not run again keep their rows
+  until they are reprocessed; no import is requeued automatically.
+- **Filters, scope and comparison groups:** unchanged; the rows of the other hospital count for it only once its own
+  import of the file exists.
+- **Numerator and denominator:** the import's row count, rejects and the failed rule (≥ 35 % rejects) are computed on
+  the rows of the selected hospital only.
+- **Unknown values:** rows with an unknown or unassigned name stay with the selected hospital, as before.
+- **Period and coverage:** the export period and the data coverage of the import come from the imported rows, so they
+  can become shorter when the other hospital's rows covered other days.

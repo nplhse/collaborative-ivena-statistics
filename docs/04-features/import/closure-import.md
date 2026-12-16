@@ -56,7 +56,7 @@ The import is always stored on the hospital selected when the upload starts. Tha
 - One short name that matches the selected hospital, or that matches no catalog hospital exactly, is accepted. A different spelling is logged and does not reject the row. This covers IVENA short names that are not the catalog name.
 - Several short names follow the same rule row by row (#2491): a row is rejected only when its short name exactly matches a different catalog hospital (`HOSPITAL_MISMATCH`; split the file and import each hospital on its own). Rows whose name matches the selected hospital, no catalog hospital, or several catalog hospitals, and rows without a name, are stored on the selected hospital. IVENA exports can use more than one spelling of a hospital's own name (for example `GPR Rüsselsheim` for the catalog name `GPR Klinikum Rüsselsheim`); before #2491 such a file lost every row.
 
-A catalog name that normalizes to more than one hospital is not treated as a unique contradiction. The check compares with catalog names only; it does not use the [IVENA short names](../allocation/hospital-short-names.md) of the hospitals yet, and there is no fuzzy match. Hospitals have no external id. The long `Krankenhaus` column is an address line, not an id.
+A catalog name that normalizes to more than one hospital is not treated as a unique contradiction. The check compares with catalog names only; it does not use the [IVENA short names](../allocation/hospital-short-names.md) of the hospitals yet (#2669; allocation imports do since #2647), and there is no fuzzy match. Hospitals have no external id. The long `Krankenhaus` column is an address line, not an id.
 
 ### Target hospital override (dev and demo)
 

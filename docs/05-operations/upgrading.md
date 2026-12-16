@@ -70,6 +70,22 @@ entries that carry another hospital's IVENA short name. The command reads every 
 import. The hospital data removal now also deletes the short name counts of the hospital (routine version 2). See
 [hospital-short-names.md](../04-features/allocation/hospital-short-names.md).
 
+### After the deploy: rows of other hospitals in allocation files (#2647)
+
+The migration adds the column `import.short_name_report`. Run the backfill above **before** allocation imports run
+again: from now on every allocation run skips rows whose IVENA short name belongs to another hospital, so names left
+unassigned keep their rows with the selected hospital, and wrongly assigned names drop correct rows.
+
+- Reprocessing an existing import (also bulk reprocess and `app:import:start`) applies the check, so its row count
+  and the statistics of the hospital can go down. Nothing is requeued automatically; correcting imports stored for
+  the wrong hospital stays a separate data correction.
+- The import page names the other hospitals and offers **Create import for …** to users with the import permission
+  for them.
+- After a run with unknown names the worker on `async_priority_low` stores them unassigned
+  (`RefreshHospitalShortNamesMessage`).
+- Sentry gets the warning log `import.allocation.other_hospital_rows` and the `import.rows` results
+  `other_hospital` and `unknown_short_name`; add an alert on them if wanted.
+
 ## v0.4.2-beta → v0.4.3-beta
 
 Security hotfix: Symfony and Symfony UX are updated to patch releases that fix the published security advisories. No
