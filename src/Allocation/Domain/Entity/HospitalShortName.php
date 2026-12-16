@@ -52,7 +52,8 @@ class HospitalShortName implements \Stringable
 
     public function __construct(string $name, ?Hospital $hospital = null)
     {
-        $this->setName($name);
+        $this->name = trim($name);
+        $this->normalizedName = self::normalize($this->name);
         $this->hospital = $hospital;
         $this->createdAt = Clock::get()->now();
     }

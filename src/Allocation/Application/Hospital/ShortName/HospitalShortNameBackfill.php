@@ -110,8 +110,9 @@ final readonly class HospitalShortNameBackfill
      */
     private function replaceSightings(HospitalShortName $shortName, array $byHospital, array $existingSightings): void
     {
+        $shortNameId = $shortName->getId();
         foreach ($byHospital as $hospitalId => $counts) {
-            $sighting = null === $shortName->getId() ? null : ($existingSightings[$shortName->getId().':'.$hospitalId] ?? null);
+            $sighting = null === $shortNameId ? null : ($existingSightings[\sprintf('%d:%d', $shortNameId, $hospitalId)] ?? null);
             if ($sighting instanceof HospitalShortNameSighting) {
                 $sighting->replaceCounts($counts['imports'], $counts['rows']);
                 continue;

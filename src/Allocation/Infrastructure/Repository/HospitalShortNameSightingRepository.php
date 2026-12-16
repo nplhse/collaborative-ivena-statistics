@@ -27,7 +27,7 @@ final class HospitalShortNameSightingRepository extends ServiceEntityRepository
     {
         $byKey = [];
         foreach ($this->findAll() as $sighting) {
-            $byKey[$sighting->getShortName()->getId().':'.$sighting->getHospital()->getId()] = $sighting;
+            $byKey[\sprintf('%d:%d', (int) $sighting->getShortName()->getId(), (int) $sighting->getHospital()->getId())] = $sighting;
         }
 
         return $byKey;
