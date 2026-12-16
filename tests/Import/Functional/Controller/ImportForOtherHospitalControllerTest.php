@@ -123,6 +123,22 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testWithoutTheStoredFileTheImportPageSaysSo(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        unlink(self::getContainer()->get(ImportFileStorage::class)->resolve((string) $import->getFilePath()));
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $sued->getId()));
+
+        self::assertResponseRedirects(\sprintf('/import/%d', $import->getId()));
+        $client->followRedirect();
+        self::assertSelectorTextContains('body', 'The stored file of this import is no longer there.');
+        self::assertSame([], $this->importsOf($sued));
+    }
+
     public function testOnlyAHospitalWhoseRowsTheFileHeldCanBeChosen(): void
     {
         $client = self::createClient();
