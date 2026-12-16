@@ -2,7 +2,16 @@
 
 ## Requirements
 
-- PHP `>=8.4`
+- PHP `>=8.5.13` with these extensions, which `composer install` checks:
+  `ctype`, `dom`, `filter`, `iconv`, `intl`, `libxml`, `mbstring`, `pdo_pgsql`.
+  `mbstring` may also come from `symfony/polyfill-mbstring`, which is installed. `intl` has no complete polyfill:
+  dates and numbers are formatted for the German locale, which the Symfony polyfill does not support.
+- Optional PHP extensions, needed only by single features (listed under `suggest` in `composer.json`; the application
+  installs and runs without them):
+  - `sodium`: two-factor authentication (TOTP); without it, setting up or using a second factor fails
+  - `zlib`: verifying and restoring backups (`app:backup:*`) and compressing data extract packages
+  - `phar`: packaging data extracts for download
+  Check an installation with `composer check-platform-reqs`.
 - PostgreSQL `>=18`
 - Composer
 - Node.js `>=22.13` and npm (required for JavaScript linting in development)

@@ -86,7 +86,7 @@ Synthetic demonstration data can be used for local development without requiring
 
 ### Requirements
 
-- PHP 8.5 or newer and [Composer](https://getcomposer.org/)
+- PHP 8.5.13 or newer with the extensions `ctype`, `dom`, `filter`, `iconv`, `intl`, `libxml`, `mbstring` and `pdo_pgsql`, and [Composer](https://getcomposer.org/). Some features need more extensions, see [local setup](docs/01-getting-started/local-setup.md#requirements).
 - [Symfony CLI](https://symfony.com/download)
 - Docker with Docker Compose (provides PostgreSQL 18 and Mailpit), or your own PostgreSQL 18 instance
 - Node.js and npm (development only, used for ESLint)
