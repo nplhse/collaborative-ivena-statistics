@@ -178,13 +178,13 @@ final class DataRequestExportTest extends KernelTestCase
         self::assertStringContainsString('Zitiervorschlag', $readme);
     }
 
-    public function testTextCellsAreProtectedAgainstFormulasButNumbersStayNumbers(): void
+    public function testTextCellsAndColumnNamesAreProtectedAgainstFormulasButNumbersStayNumbers(): void
     {
-        $run = $this->availableRun(['cells' => "SELECT '=1+1' AS label, -42 AS delta, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a"]);
+        $run = $this->availableRun(['cells' => "SELECT '=1+1' AS label, -42 AS delta, count(*) AS \"=allocations\", array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a"]);
 
         $archive = new \PharData($this->releases()->download($this->applicant, $run));
 
-        self::assertSame("label,delta,allocations\n'=1+1,-42,6\n", file_get_contents($archive[$this->folder($run).'/cells.csv']->getPathname()));
+        self::assertSame("label,delta,'=allocations\n'=1+1,-42,6\n", file_get_contents($archive[$this->folder($run).'/cells.csv']->getPathname()));
     }
 
     public function testADownloadIsRecorded(): void

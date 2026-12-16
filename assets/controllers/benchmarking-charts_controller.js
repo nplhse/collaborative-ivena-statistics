@@ -3,6 +3,7 @@ import {
     buildHeatmapSeries,
     heatmapColumnIndexFromSeriesIndex,
 } from '../lib/build-heatmap-series.js';
+import { buildHeatmapTooltipContent } from '../lib/benchmark-heatmap-tooltip.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import {
@@ -11,14 +12,6 @@ import {
 } from '../lib/chart-export-registry.js';
 import { groupedBarPlotOptions } from '../lib/grouped-bar-plot-options.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
-
-function escapeHtml(value) {
-    if (!value) {
-        return '';
-    }
-
-    return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -105,38 +98,11 @@ export default class extends Controller {
         tooltip.style.top = `${Math.max(8, top)}px`;
     }
 
-    buildHeatmapTooltipContent({
-        weekday,
-        bucket,
-        primaryLabel,
-        comparisonLabel,
-        primaryShare,
-        comparisonShare,
-        delta,
-        primarySuppressed = null,
-        comparisonSuppressed = null,
-    }) {
-        const formatPercent = (value) => this.formatPercent(value);
-        const formatDelta = (value) => this.formatDelta(value);
-        const deltaClass =
-            delta > 0 ? 'text-danger' : delta < 0 ? 'text-success' : 'text-secondary';
-        // #1858: a hidden side shows its text, and the difference is left out.
-        // #1788: a side without cases has no share (null) and shows a dash.
-        const shareText = (value) => (value === null ? '—' : `${formatPercent(value)}%`);
-        const primaryText = escapeHtml(primarySuppressed) || shareText(primaryShare);
-        const comparisonText = escapeHtml(comparisonSuppressed) || shareText(comparisonShare);
-        const deltaLine =
-            primarySuppressed || comparisonSuppressed || delta === null
-                ? `<div class="fw-bold mt-1 text-secondary">Δ —</div>`
-                : `<div class="fw-bold mt-1 ${deltaClass}">Δ ${formatDelta(delta)}%</div>`;
-
-        return (
-            '' +
-            `<div class="fw-medium mb-1">${weekday} · ${bucket}</div>` +
-            `<div class="small text-secondary">${primaryLabel}: ${primaryText}</div>` +
-            `<div class="small text-secondary">${comparisonLabel}: ${comparisonText}</div>` +
-            deltaLine
-        );
+    buildHeatmapTooltipContent(cell) {
+        return buildHeatmapTooltipContent(cell, {
+            formatPercent: (value) => this.formatPercent(value),
+            formatDelta: (value) => this.formatDelta(value),
+        });
     }
 
     buildDeltaHeatmapColorScale(maxAbsDelta) {
