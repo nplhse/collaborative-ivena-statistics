@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Import\UI\Console\Command;
+
+use App\Allocation\Application\Hospital\ShortName\HospitalShortNameBackfill;
+use App\Allocation\Application\Hospital\ShortName\ShortNameBackfillEntry;
+use App\Allocation\Application\Hospital\ShortName\ShortNameMatchOutcome;
+use App\Allocation\Infrastructure\Repository\HospitalRepository;
+use App\Import\Application\ShortName\ImportShortNameCollector;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+/**
+ * Collects the IVENA hospital short names from the stored allocation and closure files and stores them (#2646,
+ * ADR 055). A dry run by default; --force writes. Names stored before keep their assignment.
+ */
+#[AsCommand(
+    name: 'app:import:backfill-hospital-short-names',
+    description: 'Collect the IVENA hospital short names from the stored import files and assign the clear ones.',
+)]
+final readonly class BackfillHospitalShortNamesCommand
+{
+    public function __construct(
+        private ImportShortNameCollector $collector,
+        private HospitalShortNameBackfill $backfill,
+        private HospitalRepository $hospitalRepository,
+    ) {
+    }
+
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Option(description: 'Store the names; without it the command only reports what it would do')]
+        bool $force = false,
+    ): int {
+        $collection = $this->collector->collect();
+        $entries = $this->backfill->run($collection->observations, $force);
+        $hospitalNames = $this->hospitalRepository->findIdNameMap();
+
+        $io->table(
+            ['Short name', 'Hospital', 'Decision', 'Score', 'Found in (rows)'],
+            array_map(fn (ShortNameBackfillEntry $entry): array => [
+                $entry->name,
+                null === $entry->hospitalId ? '–' : $this->hospitalLabel($hospitalNames, $entry->hospitalId),
+                $this->decision($entry),
+                \sprintf('%.2f / %.2f', $entry->match->bestScore, $entry->match->secondScore),
+                implode(', ', array_map(
+                    fn (int $hospitalId, int $rows): string => \sprintf('%s (%d)', $this->hospitalLabel($hospitalNames, $hospitalId), $rows),
+                    array_keys($entry->rowsByHospital),
+                    $entry->rowsByHospital,
+                )),
+            ], $entries),
+        );
+
+        $conflicts = array_values(array_filter($entries, static fn (ShortNameBackfillEntry $entry): bool => $entry->isCatalogConflict()));
+        foreach ($conflicts as $conflict) {
+            $io->warning(\sprintf(
+                'The short name "%s" is the catalog name of %s, but it was found only in files of other hospitals. Check the catalog entry.',
+                $conflict->name,
+                $this->hospitalLabel($hospitalNames, (int) $conflict->match->bestHospitalId),
+            ));
+        }
+
+        $new = array_filter($entries, static fn (ShortNameBackfillEntry $entry): bool => !$entry->existing);
+        $io->writeln(\sprintf(
+            'Files read: %d, missing: %d. Names: %d (new: %d, of them assigned: %d, unassigned: %d). Conflicts with catalog names: %d.',
+            $collection->filesRead,
+            $collection->filesMissing,
+            \count($entries),
+            \count($new),
+            \count(array_filter($new, static fn (ShortNameBackfillEntry $entry): bool => null !== $entry->hospitalId)),
+            \count(array_filter($new, static fn (ShortNameBackfillEntry $entry): bool => null === $entry->hospitalId)),
+            \count($conflicts),
+        ));
+
+        if (!$force) {
+            $io->note('Dry run: nothing was stored. Run again with --force to store the names.');
+        }
+
+        return Command::SUCCESS;
+    }
+
+    private function decision(ShortNameBackfillEntry $entry): string
+    {
+        if ($entry->existing) {
+            return 'kept';
+        }
+
+        return match ($entry->match->outcome) {
+            ShortNameMatchOutcome::Assigned => 'assigned',
+            ShortNameMatchOutcome::NotSimilar => 'unassigned: no similar catalog name',
+            ShortNameMatchOutcome::Ambiguous => 'unassigned: ambiguous',
+            ShortNameMatchOutcome::NotInOwnFiles => 'unassigned: only in files of other hospitals',
+        };
+    }
+
+    /**
+     * @param array<int, string> $hospitalNames
+     */
+    private function hospitalLabel(array $hospitalNames, int $hospitalId): string
+    {
+        return \sprintf('%s [%d]', $hospitalNames[$hospitalId] ?? '?', $hospitalId);
+    }
+}

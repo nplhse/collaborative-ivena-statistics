@@ -29,6 +29,10 @@ deptrac:
       - App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository # #1102 application uses own query/repository (ADR 009)
     App\Allocation\Application\Hospital\AssignmentRequest\HospitalAssignmentRequestService:
       - App\Allocation\Infrastructure\Repository\HospitalAssignmentRequestRepository # #1102 application uses own query/repository (ADR 009)
+    App\Allocation\Application\Hospital\ShortName\HospitalShortNameBackfill:
+      - App\Allocation\Infrastructure\Repository\HospitalRepository # #2646 application uses own query/repository (ADR 009)
+      - App\Allocation\Infrastructure\Repository\HospitalShortNameRepository # #2646 application uses own query/repository (ADR 009)
+      - App\Allocation\Infrastructure\Repository\HospitalShortNameSightingRepository # #2646 application uses own query/repository (ADR 009)
     App\Allocation\Application\Indication\IndicationMatchSuggestionService:
       - App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository
     App\Allocation\Application\Indication\IndicationRawReviewNavigator:
@@ -57,6 +61,10 @@ deptrac:
       - App\Allocation\Infrastructure\Repository\HospitalRepository
     App\Allocation\Domain\Entity\HospitalAccessGrant:
       - App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository
+    App\Allocation\Domain\Entity\HospitalShortName:
+      - App\Allocation\Infrastructure\Repository\HospitalShortNameRepository # #2646 entity repositoryClass (ADR 008)
+    App\Allocation\Domain\Entity\HospitalShortNameSighting:
+      - App\Allocation\Infrastructure\Repository\HospitalShortNameSightingRepository # #2646 entity repositoryClass (ADR 008)
     App\Allocation\Domain\Entity\IndicationGroup:
       - App\Allocation\Infrastructure\Repository\IndicationGroupRepository
     App\Allocation\Domain\Entity\IndicationNormalized:
@@ -167,10 +175,15 @@ deptrac:
     App\Allocation\UI\Http\Controller\Hospitals\NewHospitalAccessGrantController:
       - App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository
       - App\Allocation\Infrastructure\Security\Voter\HospitalVoter
+    App\Allocation\UI\Http\Controller\Hospitals\HospitalShortNamesController:
+      - App\Allocation\Infrastructure\Repository\HospitalShortNameRepository # #2646 UI uses own repository/query/voter (ADR 009)
+      - App\Allocation\Infrastructure\Repository\HospitalShortNameSightingRepository # #2646 UI uses own repository/query/voter (ADR 009)
+      - App\Allocation\Infrastructure\Security\Voter\HospitalVoter # #2646 UI uses own repository/query/voter (ADR 009)
     App\Allocation\UI\Http\Controller\Hospitals\ShowHospitalController:
       - App\Allocation\Infrastructure\Query\Catalog\CatalogCoverageQuery # #1102 UI uses own repository/query/voter (ADR 009)
       - App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository # #1102 UI uses own repository/query/voter (ADR 009)
       - App\Allocation\Infrastructure\Repository\HospitalAssignmentRequestRepository # #1102 UI uses own repository/query/voter (ADR 009)
+      - App\Allocation\Infrastructure\Repository\HospitalShortNameRepository # #2646 UI uses own repository/query/voter (ADR 009)
       - App\Allocation\Infrastructure\Security\Voter\HospitalVoter # #1102 UI uses own repository/query/voter (ADR 009)
     App\Allocation\UI\Http\Controller\Indications\IndicationRawReviewWorklistController:
       - App\Allocation\Infrastructure\Query\IndicationRawOccurrenceQuery

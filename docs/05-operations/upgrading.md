@@ -41,6 +41,22 @@ to install on them.
   a CSRF token. Bookmarks or scripts that open `/logout` get a 404 and stay signed in.
 - **The admin area has no logout entry any more.** Sign out from the user menu of the application.
 
+### After the deploy: IVENA short names (#2646)
+
+The migration creates the empty tables `hospital_short_name` and `hospital_short_name_sighting`. Fill them from the
+stored import files, first as a dry run, then for real:
+
+```bash
+php bin/console app:import:backfill-short-names
+php bin/console app:import:backfill-short-names --force
+```
+
+Check the report: names it leaves unassigned are assigned in the admin area (Data › IVENA aliases; the interface calls the short names aliases) or by users
+with the import permission in the hospital settings; warnings name catalog entries that carry another hospital's IVENA
+short name. The command reads every stored file once and changes no import. The hospital data removal now also
+deletes the short name counts of the hospital (routine version 2). See
+[hospital-short-names.md](../04-features/allocation/hospital-short-names.md).
+
 ## v0.4.1-beta → v0.4.2-beta
 
 Patch release with security and bug fixes. No migrations, no configuration changes. One optional one-time command

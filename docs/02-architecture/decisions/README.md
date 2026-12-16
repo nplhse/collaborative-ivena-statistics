@@ -69,6 +69,7 @@ Each ADR includes:
 | [051](051-chosen-submission-rhythm.md) | Chosen submission rhythm per hospital instead of the derived upload cycle | accepted |
 | [052](052-account-removal-by-pseudonymisation-in-place.md) | Account removal by pseudonymisation in place, and removal of a hospital's data | accepted |
 | [053](053-platform-support-policy.md) | Platform support policy for 1.0 | accepted |
+| [055](055-one-hospital-per-import-and-ivena-short-names.md) | One hospital per import, matched by IVENA short names | accepted |
 
 ## Template
 

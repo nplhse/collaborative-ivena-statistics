@@ -1,0 +1,37 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block title %}{{ 'hospital_short_names.title'|trans({}, 'allocation') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
+
+{% block page_header %}
+    {{ include('@Allocation/hospitals/_hospital_edit_page_header.html.twig') }}
+{% endblock %}
+
+{% block page_body %}
+    {% embed '@Allocation/hospitals/_edit_shell.html.twig' with {
+        hospital: hospital,
+        activeSection: 'short_names',
+        names: names,
+        unassigned: unassigned,
+        sightings: sightings,
+        csrfPrefix: csrfPrefix,
+    } %}
+        {% block edit_card_title %}{{ 'hospital_short_names.title'|trans({}, 'allocation') }}{% endblock %}
+        {% block edit_content %}
+            <p class="text-secondary" data-test="hospital-short-names-purpose">{{ 'hospital_short_names.purpose'|trans({}, 'allocation') }}</p>
+
+            <h4>{{ 'hospital_short_names.assigned.title'|trans({}, 'allocation') }}</h4>
+            {% if names is empty %}
+                <p class="text-secondary" data-test="hospital-short-names-assigned-empty">{{ 'hospital_short_names.assigned.empty'|trans({}, 'allocation') }}</p>
+            {% else %}
+                {{ include('@Allocation/hospitals/short_names/_table.html.twig', {names: names, action: 'release', testId: 'hospital-short-names-assigned'}) }}
+            {% endif %}
+
+            <h4 class="mt-4">{{ 'hospital_short_names.unassigned.title'|trans({}, 'allocation') }}</h4>
+            {% if unassigned is empty %}
+                <p class="text-secondary mb-0" data-test="hospital-short-names-unassigned-empty">{{ 'hospital_short_names.unassigned.empty'|trans({}, 'allocation') }}</p>
+            {% else %}
+                {{ include('@Allocation/hospitals/short_names/_table.html.twig', {names: unassigned, action: 'assign', testId: 'hospital-short-names-unassigned'}) }}
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
