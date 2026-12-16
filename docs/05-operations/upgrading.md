@@ -26,6 +26,19 @@ because the lock file requires 8.5.
 The minimum is PHP 8.5.13: older 8.5 releases have known security issues, and `roave/security-advisories` refuses
 to install on them.
 
+### Before the deploy: PHP extensions (#2633)
+
+`composer.json` now lists the PHP extensions the application needs: `ctype`, `dom`, `filter`, `iconv`, `intl`,
+`libxml`, `mbstring` and `pdo_pgsql`. A deploy on a PHP without one of them stops at `composer install`. Check the
+server before the deploy, with the PHP version the deploy uses:
+
+```bash
+composer check-platform-reqs --no-dev
+```
+
+`sodium` (two-factor authentication), `zlib` (backups, data extract packages) and `phar` (data extract packages) are
+only suggested; check them as well if these features are in use.
+
 ### Behaviour changes with Symfony 8.2 (#654)
 
 - **4xx errors are logged as `warning`**, no longer as `error`. In production they no longer trigger the
@@ -40,6 +53,27 @@ to install on them.
 - **`/logout` no longer signs out on GET.** The user menu, the two-factor code form and the terms page send a POST with
   a CSRF token. Bookmarks or scripts that open `/logout` get a 404 and stay signed in.
 - **The admin area has no logout entry any more.** Sign out from the user menu of the application.
+
+## v0.4.2-beta → v0.4.3-beta
+
+Security hotfix: Symfony and Symfony UX are updated to patch releases that fix the published security advisories. No
+migrations, no configuration changes and no one-time commands.
+
+Symfony now binds remember-me cookies and login links to their purpose. After the deploy, existing remember-me
+cookies and login links that were sent but not used yet are no longer valid: users without an active session sign in
+again, and a login link has to be requested again.
+
+### Before the deploy
+
+- **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.4.3-beta`.
 
 ## v0.4.1-beta → v0.4.2-beta
 
