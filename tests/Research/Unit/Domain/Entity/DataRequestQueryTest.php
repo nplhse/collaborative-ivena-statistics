@@ -25,6 +25,7 @@ final class DataRequestQueryTest extends TestCase
     {
         yield 'taken name' => ['taken', 'Description', 'SELECT 1', 'Another query of this request has that name.'];
         yield 'uppercase name' => ['ByMonth', 'Description', 'SELECT 1', 'A query name is a lowercase identifier, for example "allocations_by_month".'];
+        yield 'name with a trailing newline' => ["by_month\n", 'Description', 'SELECT 1', 'A query name is a lowercase identifier, for example "allocations_by_month".'];
         yield 'empty description' => ['a', '  ', 'SELECT 1', 'A query needs a description in plain language.'];
         yield 'empty SQL' => ['b', 'Description', '  ', 'A query needs between 1 and 20000 characters of SQL.'];
         yield 'too long SQL' => ['c', 'Description', str_repeat('x', DataRequestQueryVersion::MAX_SQL_LENGTH + 1), 'A query needs between 1 and 20000 characters of SQL.'];
