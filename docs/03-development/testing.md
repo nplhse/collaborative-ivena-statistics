@@ -34,6 +34,7 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 
 - Write the tests together with the code, in the same pull request, mostly as unit tests (see the pyramid
   above).
+- Fix a bug by writing a test that reproduces it first, and check that it fails without the fix.
 - Cover the core of the change: its rules, calculations, branches and edge cases, with expected values
   that follow from the input by hand. Do not add tests that only execute code to raise the coverage, that
   mock everything, or that snapshot the current output.

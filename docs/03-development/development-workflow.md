@@ -113,7 +113,7 @@ Checks never change source code (they may write caches, compiled containers and 
 | `make ci-full` | `ci`, `audit` and `security` | no | test database, network |
 | `make check-without-ed-visit` | Installs a temporary copy without the ED visit plugin and smoke-tests it (see below) | no | database server |
 
-Console-based targets run `symfony console` when the Symfony CLI is installed and `php bin/console` otherwise (CI, cloud environments); set `CONSOLE='…'` to choose yourself (#2276).
+Console-based targets run `symfony console` when the Symfony CLI is installed and `php bin/console` otherwise (CI, cloud environments); set `CONSOLE='…'` to choose yourself (#2276). When you run a command yourself outside `make`, use `symfony console …` and `symfony php …` too if the CLI is installed: they expose the environment variables of the services that `compose.yaml` runs (database, Mailpit), which `php bin/console` does not see.
 
 Day to day and before a pull request: `make check` and the tests of every context whose behaviour can change (`make test PATH_ARG=tests/<Context>`). The complete suite runs in GitHub Actions on every pull request; run `make ci` locally only for changes to central infrastructure or to reproduce a CI failure. `make check` stops at the first failing check; `make -k check` runs all of them and lists every failure.
 
@@ -238,6 +238,22 @@ make warmup   # does not touch the database
 ```
 
 For schema changes on an existing database, prefer `make upgrade-dev` over `purge` or `reset`.
+
+### Debug and look things up
+
+When something fails, read `var/log/dev.log` and the profiler (`/_profiler` lists the last requests) before you change code.
+
+Symfony's APIs change between versions. The application tells what exists in the installed version:
+
+- `bin/console debug:autowiring <keyword>`: the services you can type-hint;
+- `bin/console debug:autoconfiguration <keyword>`: the attributes and interfaces that make a class a command, a listener, a voter or a message handler;
+- `bin/console debug:config <root key>`: the configuration as resolved;
+- `bin/console debug:router`, `debug:container --env-vars`, `debug:messenger`, `debug:event-dispatcher`;
+- `config/reference.php` and `config/schema.json`: every option of the installed bundles, with defaults;
+- `vendor/symfony/<package>/CHANGELOG.md`: what each version added, deprecated or removed; read the recent sections before you use a component;
+- the source and docblocks in `vendor/`, and https://symfony.com/doc/current/ switched to the version in `composer.json`.
+
+The `debug:*` commands compile the container in debug mode. Use them in development, not in tests: the database tests run without the debug kernel ([testing.md](testing.md)). The `lint:*` checks run through `make check` (see [Checks, fixes and tests](#checks-fixes-and-tests)).
 
 ### Dependencies and platform versions
 
