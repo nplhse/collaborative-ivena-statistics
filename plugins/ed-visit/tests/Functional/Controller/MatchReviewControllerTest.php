@@ -59,7 +59,7 @@ final class MatchReviewControllerTest extends WebTestCase
     {
         $this->client = self::createClient();
         self::mockTime('2026-11-12 09:00:00');
-        $this->hospital = $this->hospital($this->user());
+        $this->hospital = $this->hospital($this->user(), 'Klinikum Nord');
         $this->reviewer = $this->user();
         $this->hospitalGrant($this->hospital, $this->reviewer);
         $this->encounterGrant($this->hospital, $this->reviewer, [EncounterGrantAction::ViewCases, EncounterGrantAction::Review]);
@@ -74,7 +74,7 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertResponseIsSuccessful('One reviewable hospital also gets the table, no redirect (#1402).');
         self::assertSame([$this->hospitalUrl().'/validation'], $this->poolLinks($crawler));
 
-        $second = $this->hospital($this->user());
+        $second = $this->hospital($this->user(), 'Kreiskrankenhaus Süd');
         $this->hospitalGrant($second, $this->reviewer);
         $this->encounterGrant($second, $this->reviewer, [EncounterGrantAction::Review]);
 
