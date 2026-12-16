@@ -72,8 +72,8 @@ kept in step.
 5. **Node, frontend packages and Docker images: detected automatically, applied by pull request.**
    - CI and the `engines` field in `package.json` use the active Node LTS.
    - New versions of Composer, npm, importmap packages, GitHub Actions and Docker images are detected automatically
-     and arrive as pull requests into `develop` or as an issue. Where Dependabot cannot do this (importmap, Docker
-     images), a scheduled check reports them (#1749, #2466).
+     and arrive as pull requests into `develop` or as an issue. Dependabot covers the Docker images in the compose
+     files; for `importmap.php`, which it cannot read, a scheduled check reports them in an issue (#1749, #2466).
    - Patch updates are applied through those pull requests. A new minor or major version that needs code or
      configuration changes is an issue of its own, as for every dependency.
 
