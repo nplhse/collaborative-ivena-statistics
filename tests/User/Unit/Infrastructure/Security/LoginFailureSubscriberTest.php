@@ -13,14 +13,18 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorToken;
+use Scheb\TwoFactorBundle\Security\Http\Authenticator\Passport\Credentials\TwoFactorCodeCredentials;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
+use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 
 #[CoversClass(LoginFailureSubscriber::class)]
@@ -68,6 +72,25 @@ final class LoginFailureSubscriberTest extends TestCase
             'user_agent' => 'TestAgent/1.0',
             'exception' => BadCredentialsException::class,
         ]]], $this->warnings);
+    }
+
+    /**
+     * A wrong two-factor code: since scheb/2fa-bundle 8.10 the user badge holds a keyed hash for the bundle's throttling,
+     * so the username comes from the pending two-factor token. Without it the failure could not be matched to the
+     * account, for the counters nor for the account removal (ADR 052).
+     */
+    public function testRecordsAWrongTwoFactorCodeWithTheUsernameOfThePendingSignIn(): void
+    {
+        $recorder = new InMemoryLoginFailureRecorder();
+        $subscriber = new LoginFailureSubscriber($this->loggerSpy(), $recorder, new KeyedHash(self::SECRET));
+        $request = Request::create('/2fa/check', Request::METHOD_POST, ['_auth_code' => '000000'], server: ['REMOTE_ADDR' => '203.0.113.10']);
+        $token = new TwoFactorToken(new PostAuthenticationToken(new InMemoryUser('Alice', null), 'main', []), null, 'main', ['totp']);
+        $passport = new Passport(new UserBadge('3f2a-keyed-throttling-hash'), new TwoFactorCodeCredentials($token, '000000'));
+
+        $subscriber->onLoginFailure($this->failureEvent($request, $passport));
+
+        self::assertSame([['kind' => LoginFailureKind::Failure, 'identifier' => 'alice', 'ip' => '203.0.113.10']], $recorder->records);
+        self::assertSame(hash_hmac('sha256', 'identifier:alice', self::SECRET), $this->warnings[0][1]['username_hash']);
     }
 
     /**
