@@ -42,13 +42,17 @@ trait EncounterTestFixtures
         return $this->user(['ROLE_USER', 'ROLE_ADMIN']);
     }
 
-    private function hospital(?User $owner): Hospital
+    /**
+     * @param string|null $name a fixed name for tests that search by name; the factory's random names can contain each other
+     */
+    private function hospital(?User $owner, ?string $name = null): Hospital
     {
         return HospitalFactory::createOne([
             'owner' => $owner,
             'createdBy' => UserFactory::createOne(),
             'state' => StateFactory::createOne(),
             'dispatchArea' => DispatchAreaFactory::createOne(),
+            ...(null !== $name ? ['name' => $name] : []),
         ]);
     }
 
