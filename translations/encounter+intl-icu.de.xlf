@@ -3171,7 +3171,7 @@
       </trans-unit>
       <trans-unit id="Enc06D0A793" resname="encounter.mts_catalog.alias.plural">
         <source>encounter.mts_catalog.alias.plural</source>
-        <target>MTS-Aliasse</target>
+        <target>MTS-Aliase</target>
       </trans-unit>
       <trans-unit id="EncC7ED6A92" resname="encounter.mts_catalog.assignment.singular">
         <source>encounter.mts_catalog.assignment.singular</source>
@@ -3307,7 +3307,7 @@
       </trans-unit>
       <trans-unit id="Enc0752DBA4" resname="encounter.mts_catalog.error.merge_has_aliases">
         <source>encounter.mts_catalog.error.merge_has_aliases</source>
-        <target>{code} kann nicht zusammengeführt werden, solange {count, plural, one {# Alias darauf verweist} other {# Aliasse darauf verweisen}}.</target>
+        <target>{code} kann nicht zusammengeführt werden, solange {count, plural, one {# Alias darauf verweist} other {# Aliase darauf verweisen}}.</target>
       </trans-unit>
       <trans-unit id="Enc7649E914" resname="encounter.mts_catalog.error.merge_has_assignments">
         <source>encounter.mts_catalog.error.merge_has_assignments</source>
@@ -3715,7 +3715,7 @@
       </trans-unit>
       <trans-unit id="EncB65C30FC" resname="encounter.data_prep.js.catalog_counts">
         <source>encounter.data_prep.js.catalog_counts</source>
-        <target>Diagramme: {diagrams}, Indikatoren: {indicators}, Aliasse: {aliases}.</target>
+        <target>Diagramme: {diagrams}, Indikatoren: {indicators}, Aliase: {aliases}.</target>
       </trans-unit>
       <trans-unit id="Enc38A681FD" resname="encounter.data_prep.js.report_aliases_title">
         <source>encounter.data_prep.js.report_aliases_title</source>
