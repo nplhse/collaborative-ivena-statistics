@@ -269,6 +269,32 @@ make lint-trans     # lint EN + DE catalogues
 make lint-trans-de  # lint DE catalogue only
 ```
 
+## Testing tools: adopted and rejected features
+
+Reviewed for the upgrade to PHPUnit 13 and Psalm 7 (#2465), with Foundry 2.17 and Zenstruck Browser 1.15 installed. New tests use what is adopted; what is rejected stays out unless a new reason comes up.
+
+**Adopted**
+
+- Rector's PHPUnit set for the installed version and `#[DoesNotPerformAssertions]`, see [Structure](#structure).
+- The new array assertions of PHPUnit 13 (for example `assertArraysAreIdenticalIgnoringOrder()`, `assertArraysHaveIdenticalValues()`) in new tests where they say more than `assertSame()` with a sorted array. Existing tests are not converted.
+- `withParameterSetsInOrder()` for a mock that must see given arguments in a given order. No test needs it today.
+- One Dependabot group for PHPUnit, ParaTest and `sebastian/diff`, so they move together.
+
+**Left to their own issues**
+
+- Sealed mock objects (`->seal()`): they make a test assert that no other method is called, which changes what tests assert (#2639).
+- The deprecation filters of `phpunit.dist.xml` (`<deprecationFilters>`) belong to the work towards a deprecation-free code base (#1746).
+- Foundry's `memoize()` and the `auto` reset mode belong to the shared data setup (#2201).
+
+**Rejected**
+
+- `#[Retry]` and `--retry`: a retried test hides a flaky test instead of fixing it. Flaky tests get an issue.
+- `zenstruck/mailer-test`: the Symfony mailer assertions (`assertEmailCount()` and the others) cover what the tests check.
+- `zenstruck/messenger-test`: tests of chained Messenger work follow the approach that #2456 settles, so there is one way and no extra package.
+- The HTML and API browsers of Zenstruck Browser 1.16: functional tests use the kernel browser only.
+
+**Suite duration.** The upgrade did not change the CI time measurably. The database job of the Testsuite workflow on `develop` took 7.6 to 11.7 min (median 9.8 min, 8 runs) on PHPUnit 12 and 10.0 to 12.4 min (median 10.4 min, 4 runs) on PHPUnit 13, inside the usual spread of the GitHub runners. The unit job stayed at about 1 min. PHPUnit 13 ships php-code-coverage 14, which counts executable lines differently: the project coverage moved from 96.43 % to 96.53 % without new tests.
+
 ## Relevant configuration
 
 - PHPUnit: `phpunit.dist.xml`
