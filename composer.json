@@ -20,7 +20,13 @@
     "require": {
         "php": ">=8.5.13",
         "ext-ctype": "*",
+        "ext-dom": "*",
+        "ext-filter": "*",
         "ext-iconv": "*",
+        "ext-intl": "*",
+        "ext-libxml": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_pgsql": "*",
         "azuyalabs/yasumi": "^2.11",
         "bacon/bacon-qr-code": "^3.1",
         "doctrine/dbal": "^4.4.3",
@@ -87,11 +93,11 @@
         "symfony/twig-bridge": "8.2.*",
         "symfony/twig-bundle": "8.2.*",
         "symfony/uid": "8.2.*",
-        "symfony/ux-icons": "^3.8.1",
-        "symfony/ux-live-component": "^3.8.1",
+        "symfony/ux-icons": "^3.9.1",
+        "symfony/ux-live-component": "^3.9.1",
         "symfony/ux-pagination": "^3.5",
-        "symfony/ux-turbo": "^3.2",
-        "symfony/ux-twig-component": "^3.2",
+        "symfony/ux-turbo": "^3.9.1",
+        "symfony/ux-twig-component": "^3.9.1",
         "symfony/validator": "8.2.*",
         "symfony/var-dumper": "8.2.*",
         "symfony/web-link": "8.2.*",
@@ -193,6 +199,11 @@
             "allow-contrib": true,
             "require": "8.2.*"
         }
+    },
+    "suggest": {
+        "ext-phar": "Needed to package data extracts for download (data extract requests)",
+        "ext-sodium": "Needed for two-factor authentication (TOTP) to encrypt the secrets",
+        "ext-zlib": "Needed to verify and restore backups (app:backup:*) and to compress data extract packages"
     },
     "require-dev": {
         "brianium/paratest": "^7.31",

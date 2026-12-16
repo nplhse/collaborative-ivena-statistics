@@ -26,6 +26,19 @@ because the lock file requires 8.5.
 The minimum is PHP 8.5.13: older 8.5 releases have known security issues, and `roave/security-advisories` refuses
 to install on them.
 
+### Before the deploy: PHP extensions (#2633)
+
+`composer.json` now lists the PHP extensions the application needs: `ctype`, `dom`, `filter`, `iconv`, `intl`,
+`libxml`, `mbstring` and `pdo_pgsql`. A deploy on a PHP without one of them stops at `composer install`. Check the
+server before the deploy, with the PHP version the deploy uses:
+
+```bash
+composer check-platform-reqs --no-dev
+```
+
+`sodium` (two-factor authentication), `zlib` (backups, data extract packages) and `phar` (data extract packages) are
+only suggested; check them as well if these features are in use.
+
 ### Behaviour changes with Symfony 8.2 (#654)
 
 - **4xx errors are logged as `warning`**, no longer as `error`. In production they no longer trigger the
@@ -51,11 +64,32 @@ php bin/console app:import:backfill-short-names
 php bin/console app:import:backfill-short-names --force
 ```
 
-Check the report: names it leaves unassigned are assigned in the admin area (Data › IVENA aliases; the interface calls the short names aliases) or by users
-with the import permission in the hospital settings; warnings name catalog entries that carry another hospital's IVENA
-short name. The command reads every stored file once and changes no import. The hospital data removal now also
-deletes the short name counts of the hospital (routine version 2). See
+Check the report: names it leaves unassigned are assigned in the admin area (Data › IVENA aliases; the interface
+calls the short names aliases) or by users with the import permission in the hospital settings; warnings name catalog
+entries that carry another hospital's IVENA short name. The command reads every stored file once and changes no
+import. The hospital data removal now also deletes the short name counts of the hospital (routine version 2). See
 [hospital-short-names.md](../04-features/allocation/hospital-short-names.md).
+
+## v0.4.2-beta → v0.4.3-beta
+
+Security hotfix: Symfony and Symfony UX are updated to patch releases that fix the published security advisories. No
+migrations, no configuration changes and no one-time commands.
+
+Symfony now binds remember-me cookies and login links to their purpose. After the deploy, existing remember-me
+cookies and login links that were sent but not used yet are no longer valid: users without an active session sign in
+again, and a login link has to be requested again.
+
+### Before the deploy
+
+- **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.4.3-beta`.
 
 ## v0.4.1-beta → v0.4.2-beta
 
