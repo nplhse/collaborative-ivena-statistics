@@ -74,6 +74,19 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
         self::assertStringContainsString('Delivered at', $crawler->text());
     }
 
+    public function testReminderDispatchDetailShowsMarkupInTheRecipientNameAsText(): void
+    {
+        // The username pattern rules out markup today (UserUsernameConstraints); the detail must not rely on it (#2511).
+        $owner = UserFactory::createOne(['username' => '<b>bold-owner</b>']);
+        $dispatch = $this->dispatch(HospitalFactory::createOne(), '2026-08', MonthlyReminderTrigger::Cli, MonthlyReminderDispatchStatus::Sent, $owner->getId(), '2026-08-01 09:10');
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$dispatch->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('<b>bold-owner</b>', $crawler->text());
+        self::assertStringContainsString('&lt;b&gt;bold-owner&lt;/b&gt;', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testReminderDispatchDetailShowsARemovedOrMissingRecipientWithoutAName(): void
     {
         $admin = UserFactory::new()->asAdmin()->create(['username' => 'remover']);

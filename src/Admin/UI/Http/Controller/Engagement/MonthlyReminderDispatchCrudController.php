@@ -180,11 +180,12 @@ final class MonthlyReminderDispatchCrudController extends AbstractCrudController
             ])
             ->setBadgeVariant(BadgeVariant::Dot);
         // The dispatch keeps the account id (ADR 052, section 10): the current username, or the removed account with id.
+        // EasyAdmin prints the formatted value as markup, so it is escaped here (#1688, #2511).
         yield TextField::new('recipient', new TranslatableMessage('admin.monthly_reminder_dispatch.field.recipient', domain: 'admin'))
             ->setVirtual(true)
             ->setValue('')
             ->hideOnIndex()
-            ->formatValue(fn (mixed $_, MonthlyReminderDispatch $dispatch): string => $this->recipientLabel($dispatch->getRecipientId()));
+            ->formatValue(fn (mixed $_, MonthlyReminderDispatch $dispatch): string => htmlspecialchars($this->recipientLabel($dispatch->getRecipientId()), \ENT_QUOTES));
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.metadata', domain: 'admin'));
         yield IdField::new('id')
