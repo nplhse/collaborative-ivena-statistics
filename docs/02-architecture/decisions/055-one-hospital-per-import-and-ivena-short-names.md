@@ -63,8 +63,12 @@ clash with catalog entries; weighting rare words higher assigned none of them ei
   a row with another hospital's name is not imported and is counted on the import; rows with an unknown or unassigned
   name stay with the selected hospital, which keeps new hospitals and new spellings from losing rows. Every run checks,
   reprocessing included, so a reprocessed import can lose rows it had before; nothing is requeued automatically. The
-  same stored file can be imported for the other hospital as an import of its own with a copy of the file. Unknown
-  names are added to the list unassigned. Closure imports keep their catalog name check for now.
+  same stored file can be imported for the other hospital as an import of its own. Unknown names are added to the
+  list unassigned. Closure imports keep their catalog name check for now.
+- Imports with the same file content share one stored file (#2648): an allocation or closure upload whose content
+  (SHA-256) is already stored for an import of the same type refers to that file and the upload is discarded, and the
+  import for another hospital refers to the source import's file. A shared file is deleted only with the last import
+  that still has its raw data, so after the retention period it can outlive the upload it came from.
 - Rows already stored for a wrong hospital are not moved by this decision; correcting them is a separate data
   correction.
 - A new hospital or a new IVENA spelling needs its name assigned once, by an administrator or a user with import
