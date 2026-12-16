@@ -41,6 +41,9 @@ final class LoginLinkController extends AbstractController
     /** Must match `login_link.signature_properties` in `config/packages/security.yaml`. */
     private const array SIGNATURE_PROPERTIES = ['email', 'password', 'loginLinkAllowed'];
 
+    /** Must match the purpose of the firewall's login link signature hasher in SecurityBundle. */
+    private const string SIGNATURE_PURPOSE = 'login_link';
+
     public function __construct(
         private readonly UserRepository $userRepository,
         private readonly LoginLinkHandlerInterface $loginLinkHandler,
@@ -158,7 +161,7 @@ final class LoginLinkController extends AbstractController
         }
 
         try {
-            new SignatureHasher($this->propertyAccessor, self::SIGNATURE_PROPERTIES, $this->secret)
+            new SignatureHasher($this->propertyAccessor, self::SIGNATURE_PROPERTIES, $this->secret, purpose: self::SIGNATURE_PURPOSE)
                 ->verifySignatureHash($user, (int) $expires, $hash);
         } catch (InvalidSignatureException|ExpiredSignatureException) {
             return null;

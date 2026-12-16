@@ -2,7 +2,7 @@
 
 Related: [observability-sentry.md](observability-sentry.md) (Sentry SDK), [deployment.md](deployment.md) (pre-deploy checks)
 
-Production sends an enforced **Content-Security-Policy** via [NelmioSecurityBundle](https://symfony.com/bundles/NelmioSecurityBundle) since v0.4.3-beta (#580): the browser **blocks** what the policy does not allow and reports the violation. Until then it was report-only (since v0.1-beta, #270).
+Production sends an enforced **Content-Security-Policy** via [NelmioSecurityBundle](https://symfony.com/bundles/NelmioSecurityBundle) since v0.4.4-beta (#580): the browser **blocks** what the policy does not allow and reports the violation. Until then it was report-only (since v0.1-beta, #270).
 
 ## When CSP is active
 
@@ -222,9 +222,9 @@ Reports outside these patterns on your own pages deserve a closer look.
 
 ## Audit (SEC-014)
 
-Pre-beta security review **accepted** Report-Only CSP with `'unsafe-inline'` for the beta period. v0.4.3-beta switched it to `enforce` (#580) after the reports since v0.4-beta had been triaged.
+Pre-beta security review **accepted** Report-Only CSP with `'unsafe-inline'` for the beta period. v0.4.4-beta switched it to `enforce` (#580) after the reports since v0.4-beta had been triaged.
 
-**Exit criteria for switching Nelmio to `enforce`** (met for v0.4.3-beta):
+**Exit criteria for switching Nelmio to `enforce`** (met for v0.4.4-beta):
 
 1. `SENTRY_DSN` is set in production and reports reach Sentry Issues reliably through `/monitoring/csp-report` (#974).
 2. A steady triage rhythm exists (see checklist above); unexpected issues are classified within a few days.
@@ -237,7 +237,7 @@ The application has no inline event handlers and no `javascript:` URLs; use Stim
 
 ## P2 roadmap (enforce)
 
-The policy is enforced since v0.4.3-beta (#580); the remaining items tighten it further:
+The policy is enforced since v0.4.4-beta (#580); the remaining items tighten it further:
 
 - Remove `'unsafe-inline'` where possible (nonces, Stimulus, extracted CSS)
 - ~~Inline event handlers (`onclick`, `onsubmit`) → Stimulus~~ done (#580)
