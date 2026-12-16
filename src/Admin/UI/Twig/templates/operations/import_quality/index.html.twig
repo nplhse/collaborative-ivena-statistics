@@ -172,48 +172,6 @@
         {% endif %}
     </div>
 
-    <div class="card mb-4" data-testid="import-quality-latest">
-        <div class="card-header">{{ 'import_quality.section.latest'|trans({count: latest_limit}, 'admin') }}</div>
-        {% set latest = report.latestImports(latest_limit) %}
-        {% if latest is empty %}
-            <div class="card-body text-secondary">{{ 'import_quality.empty.imports'|trans({}, 'admin') }}</div>
-        {% else %}
-            <div class="table-responsive">
-                <table class="table mb-0 align-middle">
-                    <thead>
-                        <tr>
-                            <th>{{ 'import_quality.table.import'|trans({}, 'admin') }}</th>
-                            <th>{{ 'import_quality.table.hospital'|trans({}, 'admin') }}</th>
-                            <th>{{ 'import_quality.table.status'|trans({}, 'admin') }}</th>
-                            <th>{{ 'import_quality.table.export_period'|trans({}, 'admin') }}</th>
-                            <th class="text-end">{{ 'import_quality.table.rows_read'|trans({}, 'admin') }}</th>
-                            <th class="text-end">{{ 'import_quality.table.rows_passed'|trans({}, 'admin') }}</th>
-                            <th class="text-end">{{ 'import_quality.table.rows_rejected'|trans({}, 'admin') }}</th>
-                            <th class="text-end">{{ 'import_quality.table.rejection_rate'|trans({}, 'admin') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for import in latest %}
-                            <tr data-import-quality-import="{{ import.id }}">
-                                <th scope="row" class="fw-normal">
-                                    <a href="{{ ea_url().unsetAll().setController('App\\Admin\\UI\\Http\\Controller\\Import\\ImportCrudController').setAction('detail').setEntityId(import.id) }}">{{ import.name }}</a>
-                                    <div class="small text-secondary">{{ import.createdAt|date('d.m.Y H:i') }}</div>
-                                </th>
-                                <td>{{ import.hospitalName }}</td>
-                                <td>{{ ('import.status.label.' ~ import.status|lower)|trans({}, 'import') }}</td>
-                                <td class="text-nowrap">{{ import.exportStartsAt ? import.exportStartsAt|date('d.m.Y') : '–' }} – {{ import.exportEndsAt ? import.exportEndsAt|date('d.m.Y') : '–' }}</td>
-                                <td class="text-end">{{ import.rowCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
-                                <td class="text-end">{{ import.rowsPassed|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
-                                <td class="text-end{{ import.rowsRejected > 0 ? ' text-danger' : '' }}">{{ import.rowsRejected|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
-                                <td class="text-end">{{ _self.rate(import.rejectionRate) }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% endif %}
-    </div>
-
     <p class="text-secondary small">{{ 'import_quality.footnote'|trans({}, 'admin') }}</p>
 
     </div>

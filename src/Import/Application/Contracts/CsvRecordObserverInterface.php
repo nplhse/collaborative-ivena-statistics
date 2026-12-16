@@ -6,14 +6,14 @@ namespace App\Import\Application\Contracts;
 
 /**
  * Sees the raw text of a CSV file while a row reader reads it, so facts about the file format can be collected in the
- * same pass (#1993). The text is UTF-8 (after any conversion from ISO-8859-1) and keeps its line breaks.
+ * same pass (#1993). The text is UTF-8 (after any conversion from ISO-8859-1 or CP850) and keeps its line breaks.
  */
 interface CsvRecordObserverInterface
 {
     /**
      * Called once when the file is opened.
      *
-     * @param string $encoding      the encoding the reader converts from (`UTF-8` or `ISO-8859-1`)
+     * @param string $encoding      the encoding the reader converts from (`UTF-8`, `ISO-8859-1` or `CP850`)
      * @param bool   $byteOrderMark whether the file starts with a UTF-8 byte order mark
      */
     public function fileOpened(string $encoding, bool $byteOrderMark): void;

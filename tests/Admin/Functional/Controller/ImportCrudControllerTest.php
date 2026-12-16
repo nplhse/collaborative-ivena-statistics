@@ -116,9 +116,9 @@ final class ImportCrudControllerTest extends WebTestCase
     {
         $client = $this->createAdminClient();
         $hospital = HospitalFactory::createOne();
-        ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Failed run', 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::FAILED]);
-        ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Partial run', 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::PARTIAL]);
-        ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Completed run', 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::COMPLETED]);
+        ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Failed run', 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::FAILED, 'rowCount' => 0, 'rowsRejected' => 0]);
+        ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Partial run', 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::PARTIAL, 'rowCount' => 100, 'rowsRejected' => 10]);
+        ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Completed run', 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::COMPLETED, 'rowCount' => 200, 'rowsRejected' => 2]);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import');
 
@@ -127,15 +127,17 @@ final class ImportCrudControllerTest extends WebTestCase
             trim($row->filter('td.field-text')->first()->text()) => [
                 (string) $row->filter('.badge')->eq(0)->attr('class'),
                 (string) $row->filter('.badge')->eq(1)->attr('class'),
+                $row->filter('.badge')->eq(2)->count() > 0 ? (string) $row->filter('.badge')->eq(2)->attr('class').' '.trim($row->filter('.badge')->eq(2)->text()) : null,
             ],
         ]));
         ksort($badges);
 
-        // Status: coloured dot per outcome; type: the default light badge without a variant class.
+        // Status: coloured dot per outcome; type: the default light badge without a variant class;
+        // rejection rate (#2661): green up to 1 %, red above 5 %, no badge without rows read.
         self::assertSame([
-            'Completed run' => ['badge badge-success badge-variant-dot', 'badge badge-secondary'],
-            'Failed run' => ['badge badge-danger badge-variant-dot', 'badge badge-secondary'],
-            'Partial run' => ['badge badge-warning badge-variant-dot', 'badge badge-secondary'],
+            'Completed run' => ['badge badge-success badge-variant-dot', 'badge badge-secondary', 'badge badge-success 1.0 %'],
+            'Failed run' => ['badge badge-danger badge-variant-dot', 'badge badge-secondary', null],
+            'Partial run' => ['badge badge-warning badge-variant-dot', 'badge badge-secondary', 'badge badge-danger 10.0 %'],
         ], $badges);
     }
 
@@ -318,7 +320,8 @@ final class ImportCrudControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $badges = $crawler->filter('tbody tr .badge')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(['Fehlgeschlagen', 'Schließung'], $badges);
+        // Status, type and the rejection rate (#2661) in German number format.
+        self::assertSame(['Fehlgeschlagen', 'Schließung', '0,0 %'], $badges);
     }
 
     public function testDetailShowsTranslatedStatusAndTypeForAGermanAdmin(): void

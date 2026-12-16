@@ -57,9 +57,19 @@ final class TwoFactorHealthCheckTest extends DatabaseKernelTestCase
         self::assertSame('ok', $result->value);
     }
 
-    private function checkWithKey(string $key): HealthCheckResult
+    public function testKeyWithoutTheSodiumExtensionIsDegraded(): void
     {
-        return new TwoFactorHealthCheck(self::getContainer()->get(Connection::class), new TwoFactorSecretCipher($key))->check();
+        $this->createTwoFactorUser('one');
+
+        $result = $this->checkWithKey(self::KEY, false);
+
+        self::assertSame(HealthCheckStatus::Degraded, $result->status);
+        self::assertSame('missing_sodium users=1', $result->value);
+    }
+
+    private function checkWithKey(string $key, bool $sodium = true): HealthCheckResult
+    {
+        return new TwoFactorHealthCheck(self::getContainer()->get(Connection::class), new TwoFactorSecretCipher($key, $sodium))->check();
     }
 
     private function createTwoFactorUser(string $username): void

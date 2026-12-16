@@ -9,7 +9,8 @@ use App\User\Domain\Security\UserRole;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Whether users can set up two-factor authentication (#1357): only with a valid `APP_TWO_FACTOR_KEY` and never in the
+ * Whether users can set up two-factor authentication (#1357): only with a valid `APP_TWO_FACTOR_KEY` and the `sodium`
+ * extension (#2652), and never in the
  * demo environment, whose accounts are shared (ADR 023). Accounts that already use it keep being asked for a code.
  * Administrators must use it when `app.security.two_factor.required_for_admins` is on and it is available.
  */
@@ -27,7 +28,7 @@ final readonly class TwoFactorAvailability
 
     public function isAvailable(): bool
     {
-        return !$this->demoMode && $this->cipher->isConfigured();
+        return !$this->demoMode && $this->cipher->isConfigured() && $this->cipher->hasSodium();
     }
 
     /** Whether the obligation for administrators applies at all; cheap, no user needed. */

@@ -97,6 +97,10 @@
         <source>import.field.rowsRejected</source>
         <target>Rejected rows</target>
       </trans-unit>
+      <trans-unit id="ImpRejRate2661" resname="import.field.rejectionRateShort">
+        <source>import.field.rejectionRateShort</source>
+        <target>Rate</target>
+      </trans-unit>
       <trans-unit id="DdupTotal01" resname="import.field.rowsDeduplicated">
         <source>import.field.rowsDeduplicated</source>
         <target>Deduplicated rows (total)</target>
