@@ -167,7 +167,7 @@ SQL;
             ->getQuery()
             ->getArrayResult();
 
-        return [] === $rows ? null : (int) $rows[0]['id'];
+        return [] === $rows ? null : $rows[0]['id'];
     }
 
     public function findLatestSuccessfulByHospital(int $hospitalId): ?Import
