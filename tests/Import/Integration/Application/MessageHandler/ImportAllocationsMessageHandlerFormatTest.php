@@ -69,14 +69,15 @@ final class ImportAllocationsMessageHandlerFormatTest extends ImportAllocationsM
 
     public function testEveryRunStoresTheFormatProfileOfTheFileItRead(): void
     {
-        // One row with 27 columns; cells with spaces are quoted. Four columns are not read by the import.
+        // One row with 27 columns; cells with spaces are quoted. Four columns are not read by the import, all of
+        // them known IVENA columns (#2331).
         ['id' => $id, 'csvPath' => $csvPath] = $this->arrangeSingleRowSuccessfulCsvImport();
 
         $this->processInNewRun($id);
 
         $profile = $this->storedProfile($id);
         self::assertSame([1, 27, ImportFileFormatProfile::LINE_ENDING_LF, ImportFileFormatProfile::QUOTING_PARTIAL], [$profile->records, $profile->headerColumns, $profile->lineEnding(), $profile->quoting()]);
-        self::assertSame(['datum', 'uhrzeit'], $profile->unknownColumns, 'krankenhaus and khs_versorgungsgebiet are known IVENA columns the importer leaves out.');
+        self::assertSame([], $profile->unknownColumns, 'krankenhaus, khs_versorgungsgebiet, datum and uhrzeit are known IVENA columns the importer leaves out.');
 
         // A reprocess of the same import reads the file again and replaces the profile.
         file_put_contents($csvPath, str_replace("\n", "\r\n", $this->singleRowCsv()));
