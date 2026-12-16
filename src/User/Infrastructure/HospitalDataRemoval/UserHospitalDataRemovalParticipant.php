@@ -41,7 +41,7 @@ final readonly class UserHospitalDataRemovalParticipant implements HospitalDataR
     {
         /** @var list<int|string> $ids */
         $ids = $this->connection->fetchFirstColumn('SELECT id FROM terms_acceptance WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
-        $removed = $this->connection->executeStatement('DELETE FROM terms_acceptance WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
+        $removed = (int) $this->connection->executeStatement('DELETE FROM terms_acceptance WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
         $this->auditEraser->clearChangesOfEntities(TermsAcceptance::class, $ids);
 
         return ['upload_authorities' => $removed];

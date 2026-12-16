@@ -52,7 +52,7 @@ final readonly class AllocationDuplicateWriter implements AllocationDuplicateWri
     #[\Override]
     public function deleteOrphanProjections(): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             <<<'SQL'
 DELETE FROM allocation_stats_projection p
 WHERE NOT EXISTS (
@@ -73,7 +73,7 @@ SQL
 
         $placeholders = implode(', ', array_fill(0, \count($ids), '?'));
 
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             sprintf('DELETE FROM %s WHERE id IN (%s)', $table, $placeholders),
             $ids,
         );

@@ -88,7 +88,6 @@ final class PlanInspector
             }
         }
 
-        /** @var list<mixed> $outputs */
         $outputs = \is_array($plan['Output'] ?? null) ? array_values($plan['Output']) : [];
         foreach ($outputs as $index => $expression) {
             $name = $columns[$index] ?? '';

@@ -15,7 +15,6 @@ use App\User\UI\Form\ResetPasswordRequestFormType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -149,17 +148,17 @@ final class ResetPasswordController extends AbstractController
         ]);
     }
 
-    private function processSendingPasswordResetEmail(string $emailFormData): RedirectResponse
+    private function processSendingPasswordResetEmail(string $emailFormData): void
     {
         $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => mb_strtolower(trim($emailFormData))]);
         if (!$user instanceof User || !$user->isVerified() || !$user->isEnabled()) {
-            return $this->redirectToRoute('app_check_email');
+            return;
         }
 
         try {
             $resetToken = $this->resetPasswordHelper->generateResetToken($user);
         } catch (ResetPasswordExceptionInterface) {
-            return $this->redirectToRoute('app_check_email');
+            return;
         }
 
         $this->transactionalMailer->sendPasswordResetEmail(
@@ -169,7 +168,5 @@ final class ResetPasswordController extends AbstractController
         );
 
         $this->setTokenObjectInSession($resetToken);
-
-        return $this->redirectToRoute('app_check_email');
     }
 }

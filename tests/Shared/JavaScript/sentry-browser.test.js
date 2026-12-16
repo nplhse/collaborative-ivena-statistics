@@ -155,6 +155,33 @@ describe('sentry browser: scrubbing', () => {
         assert.deepEqual(event.contexts.trace.data, { 'url.full': `${ORIGIN}/statistics/` });
     });
 
+    it('scrubs the attributes and the name of a streamed span (#2624)', () => {
+        assert.deepEqual(
+            scrubSpan(
+                {
+                    name: 'GET /explore/user/jdoe?tab=imports',
+                    attributes: {
+                        'url.full': `${ORIGIN}/explore/user/jdoe?tab=imports#top`,
+                        'url.path': '/explore/user/jdoe',
+                        'url.query': 'tab=imports',
+                        'sentry.op': 'pageload',
+                        'http.response.status_code': 200,
+                    },
+                },
+                ORIGIN,
+            ),
+            {
+                name: 'GET /explore/user/:person',
+                attributes: {
+                    'url.full': `${ORIGIN}/explore/user/:person`,
+                    'url.path': '/explore/user/:person',
+                    'sentry.op': 'pageload',
+                    'http.response.status_code': 200,
+                },
+            },
+        );
+    });
+
     it('scrubs a standalone span (Web Vitals)', () => {
         assert.deepEqual(
             scrubSpan(

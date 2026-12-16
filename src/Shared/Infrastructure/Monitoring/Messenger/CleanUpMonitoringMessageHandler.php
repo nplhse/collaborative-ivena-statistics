@@ -71,23 +71,23 @@ SQL;
             $cutoff = ['cutoff' => $this->format($hourlyCutoff)];
 
             return [
-                'folded_daily_rows' => $connection->executeStatement(self::FOLD, $cutoff),
-                'deleted_hourly_rows' => $connection->executeStatement("DELETE FROM messenger_metric WHERE granularity = 'hour' AND bucket_start < :cutoff", $cutoff),
+                'folded_daily_rows' => (int) $connection->executeStatement(self::FOLD, $cutoff),
+                'deleted_hourly_rows' => (int) $connection->executeStatement("DELETE FROM messenger_metric WHERE granularity = 'hour' AND bucket_start < :cutoff", $cutoff),
             ];
         });
 
-        $metrics['deleted_failures'] = $this->connection->executeStatement(
+        $metrics['deleted_failures'] = (int) $this->connection->executeStatement(
             'DELETE FROM messenger_failure WHERE occurred_at < :cutoff',
             ['cutoff' => $this->daysAgo($now, $this->retention['failure_days'])],
         );
-        $metrics['deleted_queue_samples'] = $this->connection->executeStatement(
+        $metrics['deleted_queue_samples'] = (int) $this->connection->executeStatement(
             'DELETE FROM messenger_queue_sample WHERE sampled_at < :cutoff',
             ['cutoff' => $this->daysAgo($now, $this->retention['queue_sample_days'])],
         );
-        $metrics['deleted_job_runs'] = $this->connection->executeStatement(
+        $metrics['deleted_job_runs'] = (int) $this->connection->executeStatement(
             "DELETE FROM job_run WHERE status IN ('succeeded', 'skipped') AND thresholds_exceeded IS NULL AND started_at < :cutoff",
             ['cutoff' => $this->daysAgo($now, $this->jobRunRetention['routine_days'])],
-        ) + $this->connection->executeStatement(
+        ) + (int) $this->connection->executeStatement(
             'DELETE FROM job_run WHERE started_at < :cutoff',
             ['cutoff' => $this->daysAgo($now, $this->jobRunRetention['other_days'])],
         );

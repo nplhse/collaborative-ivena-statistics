@@ -393,7 +393,7 @@ final readonly class ScenarioGenerator
     {
         $weights = array_map(static fn (Hospital $hospital): float => self::MCI_TIER_WEIGHT[($hospital->getTier() ?? HospitalTier::BASIC)->value]
             * self::MCI_SIZE_WEIGHT[($hospital->getSize() ?? HospitalSize::MEDIUM)->value], $hospitals);
-        $total = array_sum($weights);
+        $total = (float) array_sum($weights);
 
         $shares = array_fill(0, \count($hospitals), 0);
         for ($i = 0; $i < $patients; ++$i) {

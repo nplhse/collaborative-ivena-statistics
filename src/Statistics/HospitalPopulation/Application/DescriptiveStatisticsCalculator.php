@@ -30,7 +30,7 @@ final readonly class DescriptiveStatisticsCalculator
         $sorted = $values;
         sort($sorted, SORT_NUMERIC);
         $count = \count($sorted);
-        $mean = array_sum($sorted) / (float) $count;
+        $mean = (float) array_sum($sorted) / (float) $count;
 
         return new DTO\DescriptiveStats(
             count: $count,

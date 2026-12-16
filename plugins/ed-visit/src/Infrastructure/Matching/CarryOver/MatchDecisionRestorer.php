@@ -218,7 +218,7 @@ final readonly class MatchDecisionRestorer
             }
 
             // An automatic link or proposal of the pair gives way; a pair already decided this way stays as it is.
-            $replaced = $connection->executeStatement(
+            $replaced = (int) $connection->executeStatement(
                 "DELETE FROM encounter_match WHERE allocation_id = ? AND encounter_id = ? AND status NOT IN ('confirmed', 'rejected')",
                 [$allocationId, $item->encounterId],
                 [Types::INTEGER, Types::INTEGER],

@@ -24,7 +24,7 @@ final readonly class OpenRouteServiceCallPacer
         }
 
         $milliseconds = null !== $retryAfterSeconds
-            ? min($retryAfterSeconds, self::RETRY_AFTER_CAP_SECONDS) * 1000
+            ? $this->cappedRetryAfter($retryAfterSeconds) * 1000
             : $delayMs;
 
         if ($milliseconds <= 0) {
@@ -32,5 +32,15 @@ final readonly class OpenRouteServiceCallPacer
         }
 
         usleep($milliseconds * 1000);
+    }
+
+    /**
+     * The pause a server asks for, at most RETRY_AFTER_CAP_SECONDS, so a large Retry-After cannot hold the worker.
+     *
+     * @psalm-taint-escape sleep
+     */
+    private function cappedRetryAfter(int $seconds): int
+    {
+        return min($seconds, self::RETRY_AFTER_CAP_SECONDS);
     }
 }

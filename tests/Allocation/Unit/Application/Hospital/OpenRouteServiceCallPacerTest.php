@@ -21,4 +21,15 @@ final class OpenRouteServiceCallPacerTest extends TestCase
         $elapsedMs = (hrtime(true) - $started) / 1_000_000;
         self::assertLessThan(50, $elapsedMs);
     }
+
+    public function testDoesNotPauseWhenTheServerAsksForNoWait(): void
+    {
+        $pacer = new OpenRouteServiceCallPacer();
+        $started = hrtime(true);
+
+        $pacer->pauseForRetryAfter(0, 3500);
+
+        $elapsedMs = (hrtime(true) - $started) / 1_000_000;
+        self::assertLessThan(50, $elapsedMs);
+    }
 }

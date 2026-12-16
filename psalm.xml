@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <psalm
     errorLevel="3"
+    markAllNonInternalCodeAsApi="true"
     cacheDirectory="var/cache/psalm"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns="https://getpsalm.org/schema/config"
@@ -30,103 +31,6 @@
                 <directory name="src/Shared/Application/Export/"/>
             </errorLevel>
         </ClassMustBeFinal>
-        <PossiblyUnusedMethod>
-            <errorLevel type="suppress">
-                <file name="src/Shared/Infrastructure/Pagination/CursorPaginator.php" />
-                <file name="src/Analytics/Infrastructure/Http/AnalyticsCookieManager.php" />
-                <file name="src/Shared/Infrastructure/Locale/LocaleCookieManager.php" />
-                <directory name="src/Shared/Application/Export/" />
-                <directory name="src/*/Application/Contracts/" />
-                <directory name="src/*/Application/DTO/" />
-                <!-- Linux is case-sensitive: some contexts name the folder Dto. -->
-                <directory name="src/*/Application/Dto/" />
-                <directory name="src/*/Application/Page/" />
-                <directory name="src/*/Application/Sitemap/" />
-                <directory name="src/*/Application/Exception/" />
-                <directory name="src/*/Domain/Entity/" />
-                <directory name="plugins/ed-visit/src/Domain/Entity/"/>
-                <directory name="src/*/Domain/Enum/" />
-                <directory name="plugins/ed-visit/src/Domain/Enum/"/>
-                <directory name="src/*/Domain/Validation/" />
-                <directory name="src/*/Infrastructure/Repository/" />
-                <directory name="plugins/ed-visit/src/Infrastructure/Repository/"/>
-                <directory name="src/*/Infrastructure/Query/" />
-                <directory name="plugins/ed-visit/src/Infrastructure/Query/"/>
-                <directory name="src/*/UI/Console/Command/" />
-                <directory name="plugins/ed-visit/src/UI/Console/Command/"/>
-                <directory name="src/*/UI/Http/Controller" />
-                <directory name="plugins/ed-visit/src/UI/Http/Controller"/>
-                <directory name="src/*/UI/Http/DTO/" />
-                <directory name="src/Allocation/Application/" />
-                <directory name="src/*/Infrastructure/Security/Voter/" />
-                <directory name="src/*/UI/Form/" />
-                <directory name="plugins/ed-visit/src/UI/Form/"/>
-                <directory name="src/Allocation/Infrastructure/Faker/Provider/" />
-                <directory name="src/DataFixtures"/>
-                <directory name="plugins/ed-visit/src/DataFixtures"/>
-                <directory name="src/Import/Application/Factory" />
-                <directory name="src/Import/Application/Service/" />
-                <directory name="src/Import/Application/Analysis/" />
-                <directory name="src/Import/Application/ReferenceCatalog/" />
-                <directory name="src/Import/Infrastructure/Adapter/" />
-                <directory name="src/Import/Infrastructure/Analysis/" />
-                <directory name="src/Import/Infrastructure/Indication/" />
-                <directory name="src/Import/Infrastructure/Mapping/" />
-                <directory name="src/Import/Infrastructure/Resolver/" />
-                <directory name="src/Statistics/" />
-                <directory name="src/Kpi/" />
-                <directory name="src/Engagement/" />
-                <directory name="src/Admin/Application/Service/" />
-                <directory name="src/Shared/Application/Navigation/" />
-            </errorLevel>
-        </PossiblyUnusedMethod>
-        <PossiblyUnusedProperty>
-            <errorLevel type="suppress">
-                <directory name="src/*/Application/DTO/" />
-                <!-- Linux is case-sensitive: some contexts name the folder Dto. -->
-                <directory name="src/*/Application/Dto/" />
-                <directory name="src/Allocation/Application/Export/DTO/" />
-                <directory name="src/Shared/Application/Export/" />
-                <directory name="src/*/Application/Page/DTO/" />
-                <directory name="src/*/Application/Sitemap/DTO/" />
-                <directory name="src/Shared/Application/Navigation/DTO/" />
-                <directory name="src/*/UI/Http/DTO/" />
-                <directory name="src/Allocation/Application/ReferenceCatalog/Package/" />
-                <directory name="src/Import/Infrastructure/Adapter/" />
-                <directory name="src/Statistics/" />
-            </errorLevel>
-        </PossiblyUnusedProperty>
-        <UnusedClass>
-            <errorLevel type="suppress">
-                <directory name="src/*/Application/Contracts/" />
-                <directory name="src/*/Application/MessageHandler/" />
-                <directory name="src/*/Infrastructure/EventSubscriber/" />
-                <directory name="src/*/Infrastructure/Factory/" />
-                <directory name="src/*/UI/Twig/Components" />
-                <directory name="src/*/UI/Form/" />
-                <directory name="plugins/ed-visit/src/UI/Form/"/>
-                <directory name="src/Allocation/Application/ReferenceCatalog/Package/Validation/" />
-                <directory name="src/*/UI/Twig" />
-                <directory name="plugins/ed-visit/src/UI/Twig"/>
-                <directory name="src/*/UI/Http/Controller" />
-                <!-- Data catalog contributors are only wired through the allocation.data_catalog_object tag (#1415). -->
-                <directory name="src/*/Application/DataCatalog/" />
-                <directory name="plugins/ed-visit/src/Application/DataCatalog/" />
-                <directory name="plugins/ed-visit/src/UI/Http/Controller"/>
-                <directory name="src/*/UI/Console/Command" />
-                <directory name="plugins/ed-visit/src/UI/Console/Command"/>
-                <directory name="src/DataFixtures" />
-                <directory name="plugins/ed-visit/src/DataFixtures" />
-                <directory name="src/Import/Infrastructure/Adapter/" />
-                <directory name="src/Import/Infrastructure/Mapping/" />
-                <directory name="src/Import/Infrastructure/Resolver/" />
-                <directory name="src/Import/Infrastructure/Repository/" />
-                <directory name="src/Import/Infrastructure/Query/" />
-                <directory name="src/Import/Infrastructure/Analysis/" />
-                <directory name="src/Statistics/" />
-                <directory name="src/Engagement/" />
-            </errorLevel>
-        </UnusedClass>
         <UnusedMethodCall>
             <errorLevel type="suppress">
                 <file name="src/Shared/Infrastructure/DependencyInjection/AppConfiguration.php" />
@@ -138,11 +42,5 @@
                 <directory name="src/Shared/Domain/Entity/" />
             </errorLevel>
         </UnusedProperty>
-        <UnusedConstructor>
-            <errorLevel type="suppress">
-                <file name="src/Import/Application/ImportDispatchExitCode.php" />
-                <file name="src/Import/Application/ImportAllowedFileTypes.php" />
-            </errorLevel>
-        </UnusedConstructor>
     </issueHandlers>
 </psalm>

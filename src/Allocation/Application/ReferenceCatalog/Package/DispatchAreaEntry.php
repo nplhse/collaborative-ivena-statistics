@@ -10,9 +10,11 @@ final readonly class DispatchAreaEntry implements CatalogEntry
 {
     public function __construct(
         #[Assert\Uuid]
+        #[\Override]
         public string $id,
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
+        #[\Override]
         public string $name,
         /** Public id of the state. */
         #[Assert\Uuid]

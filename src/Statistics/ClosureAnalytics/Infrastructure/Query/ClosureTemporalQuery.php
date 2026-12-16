@@ -645,7 +645,7 @@ SQL, $params, $types);
             (int) $row['summed_minutes'],
             (int) $row['actual_minutes'],
             (int) $row['observed_minutes'],
-            \is_string($row['hospital_name'] ?? null) && '' !== $row['hospital_name'] ? (string) $row['hospital_name'] : null,
+            \is_string($row['hospital_name'] ?? null) && '' !== $row['hospital_name'] ? $row['hospital_name'] : null,
             'closure_unit' === $kind ? (int) $row['closure_count'] : null,
             is_numeric($row['sole_hospital_id'] ?? null) ? (int) $row['sole_hospital_id'] : null,
         ), $rows);

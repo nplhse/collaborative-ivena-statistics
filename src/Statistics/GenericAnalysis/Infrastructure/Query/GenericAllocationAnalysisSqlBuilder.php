@@ -354,7 +354,7 @@ final readonly class GenericAllocationAnalysisSqlBuilder
 
         $dimension = $this->dimensionRegistry->get($filter->dimensionKey);
         $expr = $usesAllocationAlias ? $this->aliasedSelectExpression($dimension) : $dimension->selectExpression();
-        $paramBase = 'filter_'.(preg_replace('/[^a-z0-9_]/', '_', $filter->dimensionKey) ?? $filter->dimensionKey);
+        $paramBase = 'filter_'.(preg_replace('/[^a-z0-9_]/', '_', $dimension->key) ?? $dimension->key);
 
         return match ($filter->operator) {
             AnalysisFilterOperator::Equals => [

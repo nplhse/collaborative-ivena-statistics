@@ -43,8 +43,8 @@ final readonly class AllocationAccountRemovalParticipant implements AccountRemov
         );
 
         $removed = [
-            'access_grants' => $this->connection->executeStatement('DELETE FROM hospital_access_grant WHERE user_id = :user', ['user' => $account->id]),
-            'pending_assignment_requests' => $this->connection->executeStatement(
+            'access_grants' => (int) $this->connection->executeStatement('DELETE FROM hospital_access_grant WHERE user_id = :user', ['user' => $account->id]),
+            'pending_assignment_requests' => (int) $this->connection->executeStatement(
                 'DELETE FROM hospital_assignment_request WHERE requester_id = :user AND status = :pending',
                 $pending,
             ),

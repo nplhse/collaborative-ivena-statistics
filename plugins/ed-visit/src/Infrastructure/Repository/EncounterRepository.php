@@ -138,7 +138,7 @@ SQL,
      */
     public function deleteByImportId(int $importId): int
     {
-        return $this->getEntityManager()->getConnection()->executeStatement(
+        return (int) $this->getEntityManager()->getConnection()->executeStatement(
             'DELETE FROM ed_visit WHERE import_id = ?',
             [$importId],
             [Types::INTEGER],

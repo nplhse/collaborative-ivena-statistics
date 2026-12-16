@@ -106,7 +106,9 @@ final class ShowAllocationReviewController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @template TData
+     *
+     * @param FormInterface<TData> $form
      */
     private function clicked(FormInterface $form, string $button): bool
     {

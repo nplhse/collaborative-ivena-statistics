@@ -6,7 +6,6 @@ namespace App\Statistics\Application;
 
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
-use App\Statistics\Application\Cohort\HospitalCohortResolver;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
@@ -22,7 +21,6 @@ final readonly class ComparisonScopeResolver
         private StatisticsFilterFactory $statisticsFilterFactory,
         private ComparisonFilterInputFactory $comparisonFilterInputFactory,
         private HospitalAccessInterface $hospitalAccess,
-        private HospitalCohortResolver $hospitalCohortResolver,
         private AllocationStatsProjectionScopeQuery $projectionScopeQuery,
     ) {
     }
@@ -59,11 +57,6 @@ final readonly class ComparisonScopeResolver
                 : [],
             StatisticsFilterScope::DispatchArea => null !== $primaryFilter->dispatchAreaId
                 ? $this->projectionScopeQuery->distinctHospitalIdsForDispatchArea($primaryFilter->dispatchAreaId)
-                : [],
-            StatisticsFilterScope::HospitalCohort => $primaryFilter->cohortType instanceof HospitalCohortKey
-                ? $this->projectionScopeQuery->distinctHospitalIdsForCohort(
-                    $this->hospitalCohortResolver->resolve($primaryFilter->cohortType),
-                )
                 : [],
             default => [],
         };

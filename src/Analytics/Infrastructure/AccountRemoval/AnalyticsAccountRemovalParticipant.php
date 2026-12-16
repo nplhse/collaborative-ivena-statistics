@@ -33,7 +33,7 @@ final readonly class AnalyticsAccountRemovalParticipant implements AccountRemova
     public function removeForAccount(RemovedAccount $account): array
     {
         return [
-            'requests' => $this->connection->executeStatement(
+            'requests' => (int) $this->connection->executeStatement(
                 'DELETE FROM analytics_request WHERE analytics_user_key = :key',
                 ['key' => $this->keyGenerator->generate($account->id)],
             ),

@@ -215,7 +215,7 @@ visible objects for `/help/data-catalog`
 reference objects),
 `EncounterDataCatalogContributor` (encounter base data), `EdVisitDataCatalogContributor` (ed-visit plugin), both
 gated by `ENCOUNTER_VIEW_CASES_IN_ANY_HOSPITAL`, #1415; contributors live in
-`Application/DataCatalog/`, which `psalm.xml` exempts from `UnusedClass` (tag-only wiring)
+`Application/DataCatalog/` (tag-only wiring)
 
 Each context documents the stored fields of its data objects through the same interface, the core
 included. A `DataObjectDefinition` names the entity, translation domain, icon, groups of

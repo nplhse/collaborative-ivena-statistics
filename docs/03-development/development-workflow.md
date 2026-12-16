@@ -108,7 +108,7 @@ Checks never change source code (they may write caches, compiled containers and 
 | `make test` | PHPUnit, see [testing.md](testing.md) | no | test database |
 | `make test-unit` / `make test-database` | The two CI test groups via ParaTest | no | test database (only `test-database`) |
 | `make ci` | `check`, then the complete test suite (slow, runs in GitHub Actions on every PR) | no | test database |
-| `make audit` | `composer audit --locked` (abandoned packages only reported) and `importmap:audit`; runs weekly in the Security Scan workflow | no | network |
+| `make audit` | `make audit-composer` (`composer audit --locked`, abandoned packages only reported) and `make audit-importmap` (`importmap:audit`); runs weekly in the Security Scan workflow, pull requests run only `audit-composer` | no | network |
 | `make security` | Psalm taint analysis (`SARIF=results.sarif` writes a report) | no | — |
 | `make ci-full` | `ci`, `audit` and `security` | no | test database, network |
 | `make check-without-ed-visit` | Installs a temporary copy without the ED visit plugin and smoke-tests it (see below) | no | database server |
@@ -124,10 +124,19 @@ The checks in the order of `make check`:
 | # | Group | Check targets (fix variant) |
 |---|---|---|
 | 1 | Repository | `check-phpunit-suite-dirs`, `composer-validate`, `check-conflicts` |
-| 2 | Symfony config | `lint-yaml`, `lint-container` (deprecations + `lint:container`), `check-config-reference` (`config/reference.php` current), `lint-xliff`, `lint-trans`, `lint-trans-address` (formal "Sie" in German texts), `lint-templates` (Twig syntax) |
+| 2 | Symfony config | `lint-yaml` (syntax, and the schema, see below), `lint-container` (deprecations + `lint:container`), `check-config-reference` (`config/reference.php` current), `lint-xliff`, `lint-trans`, `lint-trans-address` (formal "Sie" in German texts), `lint-templates` (Twig syntax) |
 | 3 | Code style and refactoring | `swiss-knife-check` (`swiss-knife`), `rector-check` (`rector`), `lint-php` (`fix-php`), `lint-twig` (`fix-twig`, twig-cs-fixer), `lint-js` (`fix-js`; also runs the Node tests of the data preparation tool, `npm run test:js`) |
 | 4 | Analysis | `phpstan` (with the project rules in `tests/PHPStan/Rules`: wall clock, see [testing.md](testing.md#time-in-code-and-tests), and `\SortDirection` instead of strings in `QueryBuilder::orderBy()`, #1738), `psalm` |
 | 5 | Architecture | `deptrac-strict`: fails on violations outside the baseline, part of `make check` and CI since #1102 ([ADR 010](../02-architecture/decisions/010-architecture-guardrails-and-beta-scope.md), [deptrac.md](../02-architecture/deptrac.md)); `deptrac` prints the same report without failing |
+
+`lint-yaml` also validates the YAML configuration against JSON schemas (#653, needs `opis/json-schema`): files in
+`config/packages/` against `config/schema.json`, routes and services against the schemas Symfony ships. Symfony writes
+`config/schema.json` whenever it builds a container in debug mode, so the console call of `lint-yaml` creates it in a
+fresh checkout and in CI; it is not committed (`.gitignore`). The schema catches what the dev container never compiles,
+for example a misspelled option in a `when@prod` block. It does not cover files without a schema (they only get the
+syntax check) and `config/packages/app.yaml`: the schema has no node for the application's own `AppExtension`, so the
+file is excluded and checked for syntax only; `AppConfiguration` validates it when the container is built (#2630).
+Editors that understand the `# yaml-language-server: $schema=…` header of the config files use the same schemas.
 
 Every target also runs on its own, for example `make phpstan` or `make lint-templates`. The Swiss Knife targets run without Xdebug and with a memory limit of 2 GB, because Swiss Knife parses all of `src`, `tests` and `plugins` at once (#2001); raise the limit in the `Makefile` if it runs out of memory again. Fix a failing check at its cause; do not regenerate `deptrac.baseline.yaml` or `phpstan-baseline.neon` to make it pass.
 

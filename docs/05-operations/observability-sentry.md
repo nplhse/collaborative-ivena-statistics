@@ -143,6 +143,9 @@ JavaScript errors, page loads, Turbo navigations and Web Vitals from the browser
 - **Privacy:** the numeric user id (covered by the consent), never a name or email address. URLs in the request,
   breadcrumbs, spans and trace data lose query string and fragment; path segments with digits or of 20 or more
   characters become `:id`, the segment after `user`/`users` becomes `:person`; the `Referer` header is removed.
+  The SDK streams spans (`traceLifecycle: 'stream'`, the default of SDK 11): `beforeSendSpan` scrubs their name and
+  their `url.*` attributes the same way and drops `url.query` and `url.fragment` (#2624); `beforeSendTransaction` is
+  not called in this mode.
   - **User agent:** errors, transactions and Web Vitals carry the browser's user agent (browser, version, operating
     system), which the SDK adds itself. It stays on purpose, to tell browser-specific problems apart. Together with
     the numeric user id it is pseudonymous data and covered by the same consent.
