@@ -52,21 +52,30 @@ These columns are listed in `ImportFileStructureCheck::KNOWN_IGNORED_HEADERS` (#
 
 The import is always stored on the hospital selected when the upload starts. That selection does not change, and the file cannot assign rows to a different hospital.
 
-`Krankenhaus-Kurzname` is read once before writing. Comparison trims, case-folds, and collapses whitespace. Empty values are ignored for this check.
+Since #2669 closure imports check `Krankenhaus-Kurzname` against the hospitals'
+[IVENA short names](../allocation/hospital-short-names.md#checking-import-rows), like allocation imports:
 
-- One short name that exactly matches a different catalog hospital rejects every row (`HOSPITAL_CONFLICT`). Start the import for that hospital, or export the list for the selected one.
-- One short name that matches the selected hospital, or that matches no catalog hospital exactly, is accepted. A different spelling is logged and does not reject the row. This covers IVENA short names that are not the catalog name.
-- Several short names follow the same rule row by row (#2491): a row is rejected only when its short name exactly matches a different catalog hospital (`HOSPITAL_MISMATCH`; split the file and import each hospital on its own). Rows whose name matches the selected hospital, no catalog hospital, or several catalog hospitals, and rows without a name, are stored on the selected hospital. IVENA exports can use more than one spelling of a hospital's own name (for example `GPR Rüsselsheim` for the catalog name `GPR Klinikum Rüsselsheim`); before #2491 such a file lost every row.
+- A row whose short name belongs to another hospital is not stored, not counted in the import's rows and not a reject.
+  The import page names that hospital with its rows and offers **Create import for …** (a closure import of the same
+  file). A file that holds only such rows ends with no row for the selected hospital and fails like an empty file.
+- Rows with the selected hospital's short name, with an unknown or unassigned name, and rows without a name are stored
+  on the selected hospital. Unknown names are listed on the import page and added to the list unassigned after the run.
+- In the grouped layout every department and care level of a record counts as one row of that hospital; a record that
+  cannot be split counts once.
 
-A catalog name that normalizes to more than one hospital is not treated as a unique contradiction. The check compares with catalog names only; it does not use the [IVENA short names](../allocation/hospital-short-names.md) of the hospitals yet (#2669; allocation imports do since #2647), and there is no fuzzy match. Hospitals have no external id. The long `Krankenhaus` column is an address line, not an id.
+The catalog names of the hospitals no longer decide: the former rejects `HOSPITAL_CONFLICT` (one name of another
+catalog hospital) and `HOSPITAL_MISMATCH` (several names, one of them another catalog hospital, #2491) are no longer
+written. Rejects stored by earlier runs keep their message. There is no fuzzy match. Hospitals have no external id.
+The long `Krankenhaus` column is an address line, not an id. A single name that differs from the selected hospital's
+catalog name is still logged (`closure.import.hospital_label`).
 
 ### Target hospital override (dev and demo)
 
-A real closure export can be loaded into a fictional demo hospital (#878). In the `dev` and `demo` environments the Options section of the upload form offers **Override target hospital** to everyone who may upload to the selected hospital (#1352, [import-pipeline.md](import-pipeline.md#import-options-and-the-target-hospital-override)). When it is ticked, a single `Krankenhaus-Kurzname` that names a different catalog hospital no longer rejects the rows (`HOSPITAL_CONFLICT`); the rows are stored on the selected hospital.
+A real closure export can be loaded into a fictional demo hospital (#878). In the `dev` and `demo` environments the Options section of the upload form offers **Override target hospital** to everyone who may upload to the selected hospital (#1352, [import-pipeline.md](import-pipeline.md#import-options-and-the-target-hospital-override)). When it is ticked and the file holds a single `Krankenhaus-Kurzname`, its rows are stored on the selected hospital even when that name belongs to another hospital (#2669: no rows are skipped).
 
 - Only the hospital assignment changes. Parsing, the closure catalogs, speciality and department resolution, duplicate handling and rejects stay as without the override. Specialities and departments are one global catalog; there is no per-hospital list of departments, so a row with an unknown speciality or department is rejected as usual.
-- A file with several hospital names is still checked row by row (`HOSPITAL_MISMATCH`). The override does not spread one file across hospitals.
-- The import records `hospital_override = true`; when a conflicting name was bypassed, `hospital_override_source_label` keeps it. The import page shows a notice with that name.
+- A file with several hospital names is still checked row by row, and rows of other hospitals are skipped. The override does not spread one file across hospitals.
+- The import records `hospital_override = true`; when the name belongs to another hospital, `hospital_override_source_label` keeps it. The import page shows a notice with that name.
 - Outside `dev` and `demo` the field does not exist (a posted value makes the form invalid) and a stored flag is ignored: the run applies the normal checks and logs `closure.import.hospital_override.ignored`. The check is `ImportHospitalOverride`.
 - The rows stay real operational data. Assigning them to a fictional hospital does not make them synthetic ([synthetic-data-generator.md](../../03-development/synthetic-data-generator.md)).
 

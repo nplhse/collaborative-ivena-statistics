@@ -289,7 +289,7 @@ Unexpected errors inside voters, permission services, or other authorization log
 | `import.run.threshold_exceeded` | yes (allowlisted attributes only) |
 | `import.run.retries_exhausted` | yes (allowlisted attributes only) |
 | `import.cycle_overdue` | yes (hospital id and day counts, #770) |
-| `import.allocation.other_hospital_rows` | yes (warning, one per allocation run whose file holds rows of other hospitals or unknown IVENA short names: import id, hospital id, `other_hospitals` as `hospital id:rows` pairs, `other_hospital_records`, `unknown_names`, `unknown_name_records`; no hospital or short names, #2647) |
+| `import.other_hospital_rows` | yes (warning, one per allocation or closure run whose file holds rows of other hospitals or unknown IVENA short names: import id, import `type`, hospital id, `other_hospitals` as `hospital id:rows` pairs, `other_hospital_records`, `unknown_names`, `unknown_name_records`; no hospital or short names, #2647, #2669) |
 | `reject.row_rejected` | no (local only) |
 | `reject.row_type_unknown` | no (local only) |
 | `closure.import.summary` | yes (one per closure import run: `total`, `ok`, `rejected`) |

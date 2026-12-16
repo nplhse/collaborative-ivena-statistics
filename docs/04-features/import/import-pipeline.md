@@ -132,8 +132,8 @@ The first option is **Override target hospital** (#878). It lets a real allocati
 - `ImportAllocationsMessageHandler`
 - `ImportClosuresMessageHandler`
 - `ImportRunLifecycle`, `ImportRunCommitGuard`, `ImportRunErrorClassifier` (see [import-runs.md](import-runs.md))
-- `AllocationImporter`, `ShortNameRowCheck` (rows of other hospitals by their
-  [IVENA short name](../allocation/hospital-short-names.md#checking-allocation-rows), #2647)
+- `AllocationImporter`, `ClosureImporter`, `ShortNameRowCheck` (rows of other hospitals by their
+  [IVENA short name](../allocation/hospital-short-names.md#checking-import-rows), #2647, #2669)
 - `RuleBasedRowTypeDetector`
 - `ImportRequeueBatchOrchestrator`
 - `ImportAllowedFileTypes`, `ImportUploadGuard`, `ImportSourceFile` / `ImportSourceFileValidator` (upload validation)
@@ -230,8 +230,8 @@ Imports rejected before this change keep their rejects until they are reprocesse
 - Previous run data may be cleaned up before a re-run
 - Missing file / invalid preconditions end the run as `failed` with a reason code and mark the import as failed
 - Row-level business errors become rejects
-- Allocation rows whose IVENA short name belongs to another hospital are skipped and counted on the import, not
-  rejected ([hospital-short-names.md](../allocation/hospital-short-names.md#checking-allocation-rows))
+- Allocation and closure rows whose IVENA short name belongs to another hospital are skipped and counted on the
+  import, not rejected ([hospital-short-names.md](../allocation/hospital-short-names.md#checking-import-rows))
 - Non-retryable errors end the run as `failed`; retryable database errors (connection loss, deadlock, lock timeout) are rethrown so Messenger retries the run. Details: [import-runs.md](import-runs.md#errors)
 
 ## Deletion cleanup

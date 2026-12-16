@@ -85,8 +85,17 @@ unassigned keep their rows with the selected hospital, and wrongly assigned name
   for them.
 - After a run with unknown names the worker on `async_priority_low` stores them unassigned
   (`RefreshHospitalShortNamesMessage`).
-- Sentry gets the warning log `import.allocation.other_hospital_rows` and the `import.rows` results
+- Sentry gets the warning log `import.other_hospital_rows` and the `import.rows` results
   `other_hospital` and `unknown_short_name`; add an alert on them if wanted.
+
+### Rows of other hospitals in closure files (#2669)
+
+No migration and no command. Closure imports now check rows against the IVENA short names like allocation imports
+(run the backfill above first): rows of another hospital are skipped and reported on the import page, with **Create
+import for …** for a closure import of the same file. The former closure rejects `HOSPITAL_CONFLICT` and
+`HOSPITAL_MISMATCH` are no longer written; a row whose name is only the catalog name of another hospital is stored on
+the selected hospital. Reprocessing an existing closure import applies the check, so its rows and the closure
+statistics of the hospital can go down or, for formerly rejected rows, up. Nothing is requeued automatically.
 
 ### Shared source files (#2648)
 

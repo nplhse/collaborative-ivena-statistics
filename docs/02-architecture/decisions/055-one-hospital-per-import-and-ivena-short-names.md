@@ -64,7 +64,8 @@ clash with catalog entries; weighting rare words higher assigned none of them ei
   name stay with the selected hospital, which keeps new hospitals and new spellings from losing rows. Every run checks,
   reprocessing included, so a reprocessed import can lose rows it had before; nothing is requeued automatically. The
   same stored file can be imported for the other hospital as an import of its own. Unknown names are added to the
-  list unassigned. Closure imports keep their catalog name check for now.
+  list unassigned. Closure imports check their rows the same way since #2669; their former check against the catalog
+  names (`HOSPITAL_CONFLICT`, `HOSPITAL_MISMATCH`) is gone.
 - Imports with the same file content share one stored file (#2648): an allocation or closure upload whose content
   (SHA-256) is already stored for an import of the same type refers to that file and the upload is discarded, and the
   import for another hospital refers to the source import's file. A shared file is deleted only with the last import
