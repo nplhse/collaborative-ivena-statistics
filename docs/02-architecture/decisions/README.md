@@ -70,6 +70,7 @@ Each ADR includes:
 | [052](052-account-removal-by-pseudonymisation-in-place.md) | Account removal by pseudonymisation in place, and removal of a hospital's data | accepted |
 | [053](053-platform-support-policy.md) | Platform support policy for 1.0 | accepted |
 | [054](054-free-text-extraction.md) | Extraction of vehicle call signs and pathogens from the IVENA free text | accepted |
+| [055](055-one-hospital-per-import-and-ivena-short-names.md) | One hospital per import, matched by IVENA short names | accepted |
 
 ## Template
 

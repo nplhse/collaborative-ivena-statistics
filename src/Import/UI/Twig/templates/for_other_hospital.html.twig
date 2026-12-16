@@ -1,0 +1,56 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block title %}{{ 'title.import.for_other_hospital'|trans({hospital: target.name}, 'import') }} - {{ parent() }}{% endblock %}
+
+{% block page_header %}
+        <div class="container-xl">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('title.import.index', {}, 'import'), path: path('app_import_index') },
+                    { label: import.name, path: path('app_import_show', {id: import.id}) },
+                    { label: t('title.import.for_other_hospital', {hospital: target.name}, 'import') }
+                ]"
+            />
+
+            <div class="page-header d-print-none">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h2 class="page-title">{{ 'title.import.for_other_hospital'|trans({hospital: target.name}, 'import') }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+{% endblock %}
+
+{% block page_content %}
+    {# Laid out like the upload form (new.html.twig); hospital, type and file are fixed (#2647). #}
+    <twig:Card>
+        {{ form_start(form, {attr: {'data-turbo': 'false'}}) }}
+            {{ form_row(form.name) }}
+            <div class="mb-3">
+                <label class="form-label required" for="import-for-other-hospital-hospital">{{ 'label.import.hospital'|trans({}, 'import') }}</label>
+                <select id="import-for-other-hospital-hospital" class="form-select" disabled>
+                    <option>{{ target.name }}</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label required" for="import-for-other-hospital-type">{{ 'label.import.type'|trans({}, 'import') }}</label>
+                <select id="import-for-other-hospital-type" class="form-select" disabled>
+                    <option>{{ 'label.import.type.allocation'|trans({}, 'import') }}</option>
+                </select>
+            </div>
+            <div class="mb-3" data-test="import-for-other-hospital-file">
+                <div class="form-label required">{{ 'label.import.file'|trans({}, 'import') }}</div>
+                <div class="import-dropzone import-dropzone-fixed">
+                    <twig:ux:icon name="tabler:file-import" class="import-dropzone-icon text-secondary" />
+                    <div class="fw-medium mb-1">{{ 'import.for_other_hospital.file'|trans({source: import.name}, 'import') }}</div>
+                    <div class="text-secondary">{{ 'import.for_other_hospital.intro'|trans({count: rows, hospital: target.name}, 'import') }}</div>
+                </div>
+            </div>
+            {% if form.uploadAuthority is defined %}
+                {{ form_row(form.uploadAuthority) }}
+            {% endif %}
+            <button type="submit" class="btn btn-primary">{{ 'label.btn.import'|trans({}, 'import') }}</button>
+        {{ form_end(form) }}
+    </twig:Card>
+{% endblock %}

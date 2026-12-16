@@ -56,6 +56,45 @@ that already use two-factor authentication can sign in only with a backup code
   a CSRF token. Bookmarks or scripts that open `/logout` get a 404 and stay signed in.
 - **The admin area has no logout entry any more.** Sign out from the user menu of the application.
 
+### After the deploy: IVENA short names (#2646)
+
+The migration creates the empty tables `hospital_short_name` and `hospital_short_name_sighting`. Fill them from the
+stored import files, first as a dry run, then for real:
+
+```bash
+php bin/console app:import:backfill-short-names
+php bin/console app:import:backfill-short-names --force
+```
+
+Check the report: names it leaves unassigned are assigned in the admin area (Data › IVENA aliases; the interface
+calls the short names aliases) or by users with the import permission in the hospital settings; warnings name catalog
+entries that carry another hospital's IVENA short name. The command reads every stored file once and changes no
+import. The hospital data removal now also deletes the short name counts of the hospital (routine version 2). See
+[hospital-short-names.md](../04-features/allocation/hospital-short-names.md).
+
+### After the deploy: rows of other hospitals in allocation files (#2647)
+
+The migration adds the column `import.short_name_report`. Run the backfill above **before** allocation imports run
+again: from now on every allocation run skips rows whose IVENA short name belongs to another hospital, so names left
+unassigned keep their rows with the selected hospital, and wrongly assigned names drop correct rows.
+
+- Reprocessing an existing import (also bulk reprocess and `app:import:start`) applies the check, so its row count
+  and the statistics of the hospital can go down. Nothing is requeued automatically; correcting imports stored for
+  the wrong hospital stays a separate data correction.
+- The import page names the other hospitals and offers **Create import for …** to users with the import permission
+  for them.
+- After a run with unknown names the worker on `async_priority_low` stores them unassigned
+  (`RefreshHospitalShortNamesMessage`).
+- Sentry gets the warning log `import.allocation.other_hospital_rows` and the `import.rows` results
+  `other_hospital` and `unknown_short_name`; add an alert on them if wanted.
+
+### Shared source files (#2648)
+
+No migration and no command. From now on an allocation or closure upload with the same content as a stored file of
+the same type refers to that file instead of storing it again, and **Create import for …** uses the source import's
+file. Deleting an import, removing a hospital's data and the raw data retention keep a file as long as another import
+with raw data uses it. Files stored twice before stay as they are.
+
 ## v0.4.2-beta → v0.4.3-beta
 
 Security hotfix: Symfony and Symfony UX are updated to patch releases that fix the published security advisories. No

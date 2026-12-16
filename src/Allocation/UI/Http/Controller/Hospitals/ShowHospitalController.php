@@ -13,6 +13,7 @@ use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Infrastructure\Query\Catalog\CatalogCoverageQuery;
 use App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository;
 use App\Allocation\Infrastructure\Repository\HospitalAssignmentRequestRepository;
+use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
 use App\Allocation\Infrastructure\Security\Voter\HospitalVoter;
 use App\Shared\UI\Http\Routing\OpensById;
 use App\User\Domain\Entity\User;
@@ -32,6 +33,7 @@ final class ShowHospitalController extends AbstractController
         private readonly HospitalPermissionAccess $hospitalPermissionAccess,
         private readonly HospitalAccessGrantRepository $hospitalAccessGrantRepository,
         private readonly HospitalAssignmentRequestRepository $assignmentRequestRepository,
+        private readonly HospitalShortNameRepository $shortNameRepository,
     ) {
     }
 
@@ -85,6 +87,8 @@ final class ShowHospitalController extends AbstractController
             ),
             'canImport' => $canViewImports,
             'accessGrants' => $accessGrants,
+            // IVENA short names (#2646): only for users with access to the hospital, not public.
+            'shortNames' => $revealSensitiveMetrics ? $this->shortNameRepository->findForHospital($hospital) : null,
             'yearExploreUrls' => $revealSensitiveMetrics
                 ? $this->yearUrlFactory->forYears(['hospitalFilter' => (string) $id], $coverage->years)
                 : [],

@@ -23,6 +23,9 @@ final class HospitalVoter extends Voter
 
     public const string MANAGE_ACCESS_GRANTS = 'MANAGE_ACCESS_GRANTS';
 
+    /** Assigning IVENA short names to the hospital and releasing them (#2646): import permission. */
+    public const string MANAGE_SHORT_NAMES = 'MANAGE_SHORT_NAMES';
+
     /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly ImportListAccess $importListAccess,
@@ -40,7 +43,7 @@ final class HospitalVoter extends Voter
     protected function supports(string $attribute, mixed $subject): bool
     {
         return $subject instanceof Hospital
-            && \in_array($attribute, [self::ACCESS, self::EDIT, self::MANAGE_ACCESS_GRANTS], true);
+            && \in_array($attribute, [self::ACCESS, self::EDIT, self::MANAGE_ACCESS_GRANTS, self::MANAGE_SHORT_NAMES], true);
     }
 
     #[\Override]
@@ -60,6 +63,7 @@ final class HospitalVoter extends Voter
             self::ACCESS => $this->importListAccess->canAccessHospital($user, $hospitalId),
             self::EDIT => $this->hospitalPermissionAccess->canEditHospital($user, $subject),
             self::MANAGE_ACCESS_GRANTS => $this->hospitalPermissionAccess->canManageAccessGrants($user, $subject),
+            self::MANAGE_SHORT_NAMES => $this->importListAccess->canAccessImportHospital($user, $hospitalId),
             default => false,
         };
     }

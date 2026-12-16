@@ -197,7 +197,7 @@ Operational counters and distributions go to Sentry as metrics (`\Sentry\traceMe
 |--------|------|------------|---------|
 | `job.runs` | counter | `job` (job name, e.g. `closure_rebuild`, `allocation_import`), `status` (`succeeded`, `skipped`, `failed`, `abandoned`, `retrying`, `completed`, `partial`, `superseded`) | `JobRunRecorder::finish()`; `abandoned` from `abandonRunning()` |
 | `job.run.duration` | distribution, ms | `job`, `status` | `JobRunRecorder::finish()` |
-| `import.rows` | counter (rows) | `kind` (`allocation`, `closure`, `encounter`), `result` (`accepted`, `rejected`, `deduplicated`) | `ImportRunTelemetry::end()` |
+| `import.rows` | counter (rows) | `kind` (`allocation`, `closure`, `encounter`), `result` (`accepted`, `rejected`, `deduplicated`; for allocation imports also `other_hospital`, rows not imported because their IVENA short name belongs to another hospital, and `unknown_short_name`, imported rows whose short name belongs to no hospital, #2647) | `ImportRunTelemetry::end()` |
 | `import.rejected_rows` | counter (rows) | `kind`, `reason` (`validation`, `row_type_unknown`, or the lower-case error code: `invalid_date`, `ref_not_found`, `invalid_enum`, `grouped_list_mismatch`, `interval_order`, `duration_mismatch`, `unknown_facility_kind`, `unknown_reason`, `unknown_care_level`, `hospital_mismatch`, `hospital_conflict`) | `ImportRunTelemetry::end()` from `ImportSummary::$rejectReasons` |
 | `import.retries_exhausted` | counter | `kind` | `ImportRunTelemetry::retriesExhausted()` |
 | `messenger.dispatched` | counter | `transport` (`async_priority_high`, `async_priority_low`, `async_mail`, `scheduler_default`, `failed`, `sync`) | `MessengerDispatchMetricSubscriber` (not for retries) |
@@ -289,6 +289,7 @@ Unexpected errors inside voters, permission services, or other authorization log
 | `import.run.threshold_exceeded` | yes (allowlisted attributes only) |
 | `import.run.retries_exhausted` | yes (allowlisted attributes only) |
 | `import.cycle_overdue` | yes (hospital id and day counts, #770) |
+| `import.allocation.other_hospital_rows` | yes (warning, one per allocation run whose file holds rows of other hospitals or unknown IVENA short names: import id, hospital id, `other_hospitals` as `hospital id:rows` pairs, `other_hospital_records`, `unknown_names`, `unknown_name_records`; no hospital or short names, #2647) |
 | `reject.row_rejected` | no (local only) |
 | `reject.row_type_unknown` | no (local only) |
 | `closure.import.summary` | yes (one per closure import run: `total`, `ok`, `rejected`) |

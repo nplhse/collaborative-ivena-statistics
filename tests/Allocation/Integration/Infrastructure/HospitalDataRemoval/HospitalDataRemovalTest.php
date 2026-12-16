@@ -95,6 +95,9 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         HospitalAccessGrantFactory::createOne(['hospital' => $a, 'createdBy' => $admin]);
         $this->connection->insert('terms_acceptance', ['user_id' => $owner->getId(), 'hospital_id' => $aId, 'kind' => 'upload_authority', 'terms_version' => '1', 'accepted_at' => '2026-11-01 10:00:00', 'locale' => 'en', 'content_hash' => str_repeat('a', 64)]);
         $this->connection->insert('notification', ['recipient_id' => $owner->getId(), 'type' => 'import.completed', 'category' => 'import', 'priority' => 'normal', 'translation_domain' => 'import', 'title_key' => 't', 'message_key' => 'm', 'parameters' => '{}', 'action_parameters' => '{}', 'access_scope' => 'hospital', 'scope_reference_id' => $aId, 'metadata' => '{}', 'in_app_visible' => true, 'created_at' => '2026-12-01 10:00:00']);
+        // A short name of A found in A's files (#2646): the count goes, the name stays.
+        $this->connection->insert('hospital_short_name', ['name' => 'KH A', 'normalized_name' => 'kh a', 'hospital_id' => $aId, 'created_at' => '2026-11-01 10:00:00']);
+        $this->connection->insert('hospital_short_name_sighting', ['short_name_id' => (int) $this->connection->lastInsertId(), 'hospital_id' => $aId, 'import_count' => 1, 'row_count' => 2]);
         $this->connection->insert('kpi_daily', ['date' => '2026-11-05', 'imports_count' => 1, 'successful_imports_count' => 1, 'records_total' => 1, 'records_processed' => 1, 'records_rejected' => 0, 'failed_imports_count' => 0, 'created_at' => '2026-11-05 10:00:00', 'updated_at' => '2026-11-05 10:00:00', 'hospital_id' => $aId]);
         $remover = self::getContainer()->get(HospitalDataRemover::class);
 
@@ -102,9 +105,10 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
 
         $run = $remover->request($a, $admin);
 
-        foreach (['import', 'allocation', 'allocation_stats_projection', 'hospital_access_grant', 'terms_acceptance', 'kpi_daily'] as $table) {
+        foreach (['import', 'allocation', 'allocation_stats_projection', 'hospital_access_grant', 'terms_acceptance', 'kpi_daily', 'hospital_short_name_sighting'] as $table) {
             self::assertSame(0, $this->rows($table, $aId), $table.' of A');
         }
+        self::assertSame(1, $this->rows('hospital_short_name', $aId), 'the short name of A stays');
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM notification WHERE scope_reference_id = :id', ['id' => $aId]));
         self::assertFileDoesNotExist($sourceFile);
         foreach (['import', 'allocation', 'allocation_stats_projection'] as $table) {
@@ -132,6 +136,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         $metadata = json_decode((string) $entry['metadata'], true);
         self::assertSame(2, $metadata['intent_metadata']['steps']['imports']['imports']);
         self::assertSame(1, $metadata['intent_metadata']['steps']['allocation']['access_grants']);
+        self::assertSame(1, $metadata['intent_metadata']['steps']['allocation']['short_name_sightings']);
         self::assertSame(1, $metadata['intent_metadata']['steps']['user']['upload_authorities']);
         self::assertSame(1, $metadata['intent_metadata']['steps']['notifications']['notifications']);
         self::assertSame(['recomputed_days' => 1], $metadata['intent_metadata']['steps']['kpi']);
@@ -294,7 +299,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertEquals(new \DateTimeImmutable('2026-12-10 12:00:00'), $failed->getRequestedAt());
         self::assertTrue($this->reload((int) $a->getId())->isDataRemovalPending(), 'the hospital stays blocked until the removal succeeds');
         $metadata = json_decode((string) $this->connection->fetchOne("SELECT metadata FROM audit_log WHERE intent = 'hospital.data_removed'"), true);
-        self::assertSame(['routine_version' => 1, 'outcome' => 'failed', 'failed_step' => 'imports'], $metadata['intent_metadata']);
+        self::assertSame(['routine_version' => 2, 'outcome' => 'failed', 'failed_step' => 'imports'], $metadata['intent_metadata']);
         self::assertSame(
             [['recipient_id' => $admin->getId(), 'parameters' => '{"hospitalName":"'.$a->getName().'","outcome":"failed"}']],
             $this->connection->fetchAllAssociative("SELECT recipient_id, parameters FROM notification WHERE type = 'hospital_data_removal.finished'"),
