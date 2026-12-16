@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Path;
 
 /**
- * The same header in UTF-8, UTF-8 with BOM and ISO-8859-1, read with encoding detection.
+ * The same header in UTF-8, UTF-8 with BOM, ISO-8859-1 and CP850, read with encoding detection.
  */
 final class SplCsvRowReaderAllEncodingsTest extends TestCase
 {
@@ -66,6 +66,7 @@ final class SplCsvRowReaderAllEncodingsTest extends TestCase
         yield 'UTF-8' => ['utf8.csv'];
         yield 'UTF-8 with BOM' => ['utf8_bom.csv'];
         yield 'ISO-8859-1' => ['iso8859_1.csv'];
+        yield 'CP850' => ['cp850.csv'];
     }
 
     /**
@@ -76,6 +77,7 @@ final class SplCsvRowReaderAllEncodingsTest extends TestCase
         yield 'UTF-8' => ['utf8.csv', 'CSV opened as UTF-8 (no conversion).'];
         yield 'UTF-8 with BOM' => ['utf8_bom.csv', 'CSV opened as UTF-8 (no conversion).'];
         yield 'ISO-8859-1' => ['iso8859_1.csv', 'CSV opened with iconv filter (ISO-8859-1 → UTF-8).'];
+        yield 'CP850' => ['cp850.csv', 'CSV opened with iconv filter (CP850 → UTF-8).'];
     }
 
     private function createReader(string $file): SplCsvRowReader

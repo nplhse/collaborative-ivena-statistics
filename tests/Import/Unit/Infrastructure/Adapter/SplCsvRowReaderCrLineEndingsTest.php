@@ -54,6 +54,7 @@ final class SplCsvRowReaderCrLineEndingsTest extends TestCase
         yield 'CR' => [str_replace("\n", "\r", self::CSV)];
         yield 'CR with byte order mark' => ["\xEF\xBB\xBF".str_replace("\n", "\r", self::CSV)];
         yield 'CR, ISO-8859-1' => [(string) iconv('UTF-8', 'ISO-8859-1', str_replace("\n", "\r", self::CSV))];
+        yield 'CR, CP850' => [(string) iconv('UTF-8', 'CP850', str_replace("\n", "\r", self::CSV))];
         yield 'CR, last line without line break' => [rtrim(str_replace("\n", "\r", self::CSV), "\r")];
     }
 
