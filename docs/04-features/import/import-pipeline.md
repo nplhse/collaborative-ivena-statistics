@@ -158,6 +158,30 @@ A legacy message without run id ([import-runs.md](import-runs.md#legacy-messages
 The same read records the [format profile](format-profile.md) of the file on the import (#1993), whether the check
 passes or not.
 
+### Ignored columns
+
+Allocation exports carry many columns the importer leaves out on purpose
+(`ImportFileStructureCheck::KNOWN_IGNORED_HEADERS`, #2331). The format profile does not list them as unknown. By
+normalized header name:
+
+- hospital address and supply area: `krankenhaus`, `khs_versorgungsgebiet`;
+- derived calendar fields: `datum`, `uhrzeit`, `erstellungsdatum`, and `tag_`, `wochentag_`, `monat_`, `monatsname_`,
+  `jahr_`, `stunde_` and `minute_` each of `erstellungsdatum` and `eintreffzeit`;
+- facility, practice and accessibility fields: `art_der_einrichtung`, `typ`, `partnerpraxisnummer`, `praxis_typ`,
+  `praxis_art`, `praxis_kooperationsform`, `praxis_oeffnungszeiten`, `barrierefreiheit`,
+  `bemerkungen_zu_barrierefreiheit`, `mehrsprachigkeit`;
+- identifiers and personal references, never read: `disponent`, `funkrufname`, `funkrufname_leitstelle`,
+  `kfz_kennzeichen`, `kis_nr`, `leitstelle_tel`, `vak_nr`, `vak_nr_leitstelle`, `plt_nr`, `transportnummer`,
+  `masterfall_id`, `smed_url`;
+- process and clinical fields that no analysis uses yet: `fms_status_0`, `fms_status_3`, `fms_status_4`,
+  `fms_status_7`, `fms_status_8`, `transportbereit`, `transportprioritaet`, `patientenankunft`, `bestaetigt_am`,
+  `alarmierungsbestaetigung`, `qualifiziert_gesichtet`, `assessment_vorhanden`, `pzc_synonym`, `pzc_text`,
+  `manv_abschnitt`, `manv_patientenablage_zeitpunkt`, `arztbegleitung_notwendig` (older exports:
+  `arztbegleitung_erforderlich`), `gewichtsklasse`, `polizeibegleitet`, `patienten_uebergabepunkt_puep`,
+  `schockraum_2`, `schockraum_art`.
+
+Reading one of them later is a change of its own; the list only says that a column is known.
+
 ## Allocation rows: incomplete source values
 
 Some IVENA exports leave fields empty (#127). The allocation mapper and `AllocationRowDTO` handle them as follows:
