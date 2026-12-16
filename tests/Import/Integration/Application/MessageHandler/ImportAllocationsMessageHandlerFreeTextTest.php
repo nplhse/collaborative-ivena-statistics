@@ -64,11 +64,12 @@ final class ImportAllocationsMessageHandlerFreeTextTest extends ImportAllocation
      * The rows written with plain SQL read back through the Doctrine mapping. Row 'MTK 3-83-1, NEF 3-82-1' →
      * position 0: MTK|3-83-1, rtw from the middle group, no dispatch area; position 1: 3-82-1 with prefix nef, nef from
      * the middle group, the allocation's dispatch area assumed. Both proposed, not aliased, never updated. The
-     * appended 'VRE pos., Isolation wegen Fantasiekeim' gives the pathogens [vre] and the unknown-pathogen flag.
+     * appended 'VRE pos., Isolation wegen Fantasiekeim' gives the pathogens [vre] and the unknown-pathogen flag; 'aus KH
+     * Irgendwo' gives the open term irgendwo, which no catalog hospital matches.
      */
     public function testLinksReadBackThroughTheMapping(): void
     {
-        ['id' => $id] = $this->arrangeCsvImport($this->csv(['10:19' => 'MTK 3-83-1, NEF 3-82-1, VRE pos., Isolation wegen Fantasiekeim']));
+        ['id' => $id] = $this->arrangeCsvImport($this->csv(['10:19' => 'MTK 3-83-1, NEF 3-82-1, VRE pos., Isolation wegen Fantasiekeim, aus KH Irgendwo']));
         $this->processInNewRun($id);
         $this->em->clear();
 
@@ -77,6 +78,14 @@ final class ImportAllocationsMessageHandlerFreeTextTest extends ImportAllocation
         self::assertSame(FreeTextFactExtractor::VERSION, $allocation->getFreeTextExtractorVersion());
         self::assertSame(['vre'], $allocation->getFreeTextPathogens());
         self::assertTrue($allocation->isFreeTextUnknownPathogen());
+
+        $terms = $allocation->getReferringTerms()->toArray();
+        self::assertCount(1, $terms);
+        $term = reset($terms);
+        self::assertSame('irgendwo', $term->getReferringTerm()->getTerm());
+        self::assertNull($term->getReferringTerm()->getDecision());
+        self::assertNull($term->getResolvedHospital());
+        self::assertNull($term->getResolvedBy());
 
         $links = $allocation->getVehicles()->toArray();
         self::assertSame([0, 1], array_map(static fn (AllocationVehicle $link): int => $link->getPosition(), $links));

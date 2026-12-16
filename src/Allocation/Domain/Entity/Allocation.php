@@ -169,9 +169,14 @@ class Allocation
     #[ORM\OrderBy(['position' => 'ASC'])]
     private Collection $vehicles;
 
+    /** @var Collection<int, AllocationReferringTerm> referring hospital terms named in the free text (ADR 054) */
+    #[ORM\OneToMany(targetEntity: AllocationReferringTerm::class, mappedBy: 'allocation', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
+    private Collection $referringTerms;
+
     public function __construct()
     {
         $this->vehicles = new ArrayCollection();
+        $this->referringTerms = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -617,6 +622,23 @@ class Allocation
     {
         if (!$this->vehicles->contains($vehicle)) {
             $this->vehicles->add($vehicle);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, AllocationReferringTerm>
+     */
+    public function getReferringTerms(): Collection
+    {
+        return $this->referringTerms;
+    }
+
+    public function addReferringTerm(AllocationReferringTerm $referringTerm): static
+    {
+        if (!$this->referringTerms->contains($referringTerm)) {
+            $this->referringTerms->add($referringTerm);
         }
 
         return $this;

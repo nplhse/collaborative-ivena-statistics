@@ -20,7 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:allocation:extract-free-text',
-    description: 'Extract call signs from the stored free texts (ADR 054). Without --apply a dry run over all free texts that writes nothing; with --apply the backfill of allocations not yet extracted with the current version. Counts only.',
+    description: 'Extract call signs, pathogens and referring hospital terms from the stored free texts (ADR 054). Without --apply a dry run over all free texts that writes nothing; with --apply the backfill of allocations not yet extracted with the current version. Counts only.',
 )]
 final readonly class ExtractFreeTextCommand
 {
@@ -36,11 +36,12 @@ final readonly class ExtractFreeTextCommand
         bool $apply = false,
     ): int {
         if ($apply) {
-            ['summary' => $summary, 'created_vehicles' => $createdVehicles] = $this->backfill->run();
+            ['summary' => $summary, 'created_vehicles' => $createdVehicles, 'created_referring_terms' => $createdTerms] = $this->backfill->run();
             $io->title(\sprintf('Free-text extraction, backfill (extractor version %d)', FreeTextFactExtractor::VERSION));
         } else {
             $summary = $this->preview->run();
             $createdVehicles = null;
+            $createdTerms = 0;
             $io->title(\sprintf('Free-text extraction, dry run (extractor version %d)', FreeTextFactExtractor::VERSION));
         }
 
@@ -54,16 +55,26 @@ final readonly class ExtractFreeTextCommand
             [\sprintf('… with at least %d occurrences', FreeTextExtractionSummary::FREQUENT_CODE_MIN), $summary->frequentRegionCodes()],
             ['Allocations with at least one pathogen', $this->withShare($summary->textsWithPathogen, $summary->filledTexts)],
             ['Allocations with a possible unknown pathogen', $this->withShare($summary->textsWithUnknownPathogen, $summary->filledTexts)],
+            ['Allocations with a referring hospital term', $this->withShare($summary->textsWithReferringTerm, $summary->filledTexts)],
+            ...($apply ? [['… with a referring hospital candidate', $this->withShare($summary->allocationsWithReferringCandidate, $summary->textsWithReferringTerm)]] : []),
         ]);
 
         $io->table(['Form', 'Occurrences'], $this->rows($summary->byForm));
         $io->table(['Proposed type', 'Occurrences'], $this->rows($summary->byProposedType));
         $io->table(['Pathogen', 'Allocations'], $this->rows($summary->byPathogen));
+        if ($apply) {
+            $io->table(['Referring term resolved by', 'Links'], $this->rows($summary->byReferringResolution));
+        }
 
         if (null === $createdVehicles) {
             $io->note('Nothing was written. Run with --apply to store the facts.');
         } else {
-            $io->success(\sprintf('Stored the free-text facts of %d allocations; %d new vehicle spellings.', $summary->filledTexts, $createdVehicles));
+            $io->success(\sprintf(
+                'Stored the free-text facts of %d allocations; %d new vehicle spellings, %d new referring terms.',
+                $summary->filledTexts,
+                $createdVehicles,
+                $createdTerms,
+            ));
         }
 
         return Command::SUCCESS;

@@ -23,10 +23,10 @@ final readonly class FreeTextBackfillStore implements FreeTextBackfillStoreInter
     #[\Override]
     public function pendingBatch(int $afterId, int $limit, int $version): array
     {
-        /** @var list<array{id: int|string, notes: string, dispatch_area_id: int|string}> $rows */
+        /** @var list<array{id: int|string, notes: string, dispatch_area_id: int|string, hospital_id: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
-SELECT a.id, a.notes, a.dispatch_area_id
+SELECT a.id, a.notes, a.dispatch_area_id, a.hospital_id
 FROM allocation a
 WHERE a.id > :after
   AND a.notes !~ '^\s*$'
@@ -38,13 +38,18 @@ SQL,
         );
 
         return array_map(
-            static fn (array $row): array => ['id' => (int) $row['id'], 'notes' => $row['notes'], 'dispatch_area_id' => (int) $row['dispatch_area_id']],
+            static fn (array $row): array => [
+                'id' => (int) $row['id'],
+                'notes' => $row['notes'],
+                'dispatch_area_id' => (int) $row['dispatch_area_id'],
+                'hospital_id' => (int) $row['hospital_id'],
+            ],
             $rows,
         );
     }
 
     #[\Override]
-    public function replaceFacts(array $allocations, array $links, int $version): void
+    public function replaceFacts(array $allocations, array $links, int $version, array $referringLinks): void
     {
         if ([] === $allocations) {
             return;
@@ -52,9 +57,13 @@ SQL,
 
         $ids = '{'.implode(',', array_keys($allocations)).'}';
 
-        $this->connection->transactional(static function (Connection $connection) use ($ids, $allocations, $links, $version): void {
+        $this->connection->transactional(static function (Connection $connection) use ($ids, $allocations, $links, $version, $referringLinks): void {
             $connection->executeStatement(
                 'DELETE FROM allocation_vehicle WHERE allocation_id = ANY(CAST(:ids AS int[]))',
+                ['ids' => $ids],
+            );
+            $connection->executeStatement(
+                'DELETE FROM allocation_referring_term WHERE allocation_id = ANY(CAST(:ids AS int[]))',
                 ['ids' => $ids],
             );
 
@@ -70,6 +79,22 @@ SQL,
                 }
                 $connection->executeStatement(
                     'INSERT INTO allocation_vehicle (allocation_id, vehicle_id, position, written_prefix) VALUES '.implode(', ', $values),
+                    $params,
+                );
+            }
+
+            foreach (array_chunk($referringLinks, 1000) as $chunk) {
+                $values = [];
+                $params = [];
+                foreach ($chunk as $link) {
+                    $values[] = '(?, ?, ?, ?)';
+                    $params[] = $link['allocation_id'];
+                    $params[] = $link['referring_term_id'];
+                    $params[] = $link['resolved_hospital_id'];
+                    $params[] = $link['resolved_by'];
+                }
+                $connection->executeStatement(
+                    'INSERT INTO allocation_referring_term (allocation_id, referring_term_id, resolved_hospital_id, resolved_by) VALUES '.implode(', ', $values),
                     $params,
                 );
             }

@@ -4,8 +4,9 @@
 
 [ADR 054](../../02-architecture/decisions/054-free-text-extraction.md) decides which facts are read from the IVENA free
 text (`allocation.notes`, CSV column `freitext`) before the raw text is no longer stored. This page describes the rules.
-Call signs (with storage, import, backfill and review) and pathogens are implemented; the referring hospital candidate
-and the display in the case file, the data catalog and the allocation list follow in later steps of #2557.
+Call signs (with storage, import, backfill and review), pathogens and the referring hospital terms (without their
+review) are implemented; the review of the terms and the display in the case file, the data catalog and the allocation
+list follow in later steps of #2557.
 
 `FreeTextFactExtractor` (`src/Allocation/Application/FreeText/Extraction/`) is the single entry point. It returns
 nothing for a missing or blank text, and otherwise the facts of the positive list, never any other part of the text.
@@ -76,6 +77,34 @@ text:
 The codes are stored unique and in the order of the enum cases, whatever the structured infection value is;
 `allocation.infection_id` is never changed.
 
+## Referring hospital terms
+
+`ReferringTermExtractor` reads the terms of ADR 054, section 7, from the lower-cased text:
+
+1. A strong pattern starts a term: `aus` or `von`, optionally `der`, `dem`, `den` or `d.`, then `KH`, `Klinik`,
+   `Klinikum` or `Krankenhaus` as a whole word (`Klinikverbund` does not count). A town without such a pattern never
+   counts.
+2. Up to three words follow. Dots become spaces (`St. Beispiel` → `st beispiel`), quotes and outer hyphens are removed,
+   hyphens inside a word stay. The term ends at a line break, `,`, `;`, `:`, `!`, `?`, a bracket or slash, at a token
+   that is not a word (a digit, for example) and at a stop word (`nach`, `zur`, `zum`, `mit`, `wegen`, `bei`, `und`,
+   `verlegt`, `übernommen`, `kommend`, `Pat`, …).
+3. Each term is kept once per text, at most 120 characters.
+
+`ReferringHospitalResolver` asks the strategies, tagged services of `ReferringStrategyInterface`, by their priority;
+the first one with a result settles the term:
+
+| Priority | Strategy | Rule |
+|---|---|---|
+| 400 | `DecisionStrategy` | The decision of the review: the assigned hospital; a place resolves like `PlaceWithoutReceivingStrategy` with that place; a rejected term resolves to nothing. Open terms go on |
+| 300 | `CatalogNameStrategy` | A word of the term with at least four letters occurs in the name of exactly one catalog hospital. Generic words (`Klinikum`, `Krankenhaus`, `Kliniken`, `GmbH`, `Zentrum`, `Standort`, `Sankt`, `Main`, …, `HospitalCatalog::GENERIC_NAME_WORDS`) do not count; words that point to different hospitals give no result |
+| 200 | `CatalogPlaceStrategy` | A word of the term is the place of the address of exactly one catalog hospital |
+| 100 | `PlaceWithoutReceivingStrategy` | The term is the place of several catalog hospitals; without the receiving hospital exactly one is left |
+
+The place of an address is its city in lower case without additions such as `am Main`, `an der Lahn` or `(Oder)`; a
+word of the place counts with at least three letters and not `Bad` (`Nordtal` finds `Bad Nordtal am Fluss`). A result
+that is the receiving hospital itself counts as none. A new strategy is a class with the interface and an
+`#[AsTaggedItem(priority: …)]`; the others stay untouched.
+
 ## Storage
 
 Since extractor version 1 the vehicles are stored (ADR 054, migration `Version20261215142941`):
@@ -92,14 +121,22 @@ Since extractor version 1 the vehicles are stored (ADR 054, migration `Version20
   codes as a JSON list (`[]` without a match) and `allocation.free_text_unknown_pathogen` the unknown-candidate flag;
   both stay `NULL` until the allocation is extracted.
 
-Rows are created by `VehicleRegistryInterface` (`VehicleRegistry`, `INSERT … ON CONFLICT DO NOTHING`), shared by the
-import and the backfill, so parallel runs never create a second row for one spelling.
+- Since extractor version 3 (migration `Version20261216111110`) `referring_term` holds one row per normalised term
+  with the decision of the review (`decision`, `hospital_id`, `place`; all empty while the term is open), and
+  `allocation_referring_term` links an allocation to its terms with the resolved hospital (`resolved_hospital_id`) and
+  the strategy that resolved it (`resolved_by`: `decision`, `catalog_name`, `catalog_place`,
+  `place_without_receiving`); both stay empty for an unresolved link. Neither table is part of research exports.
+
+Rows are created by `VehicleRegistryInterface` (`VehicleRegistry`) and `ReferringTermRegistryInterface`
+(`ReferringTermRegistry`), both with `INSERT … ON CONFLICT DO NOTHING` and shared by the import and the backfill, so
+parallel runs never create a second row for one spelling or term.
 
 ## Import
 
 `AllocationFreeTextFactsResolver` (Import context, runs after the dispatch area resolver) extracts the free text of
-every imported row, links the vehicles, stores the pathogens and the unknown-candidate flag and sets the version. The links are saved with the allocation, so a rejected
-row leaves nothing behind. A reprocess deletes the allocations with their links and links the same vehicle rows again;
+every imported row, links the vehicles, stores the pathogens and the unknown-candidate flag, links and resolves the
+referring terms (the catalog is read once per import) and sets the version. The links are saved with the allocation,
+so a rejected row leaves no link behind. A reprocess deletes the allocations with their links and links the same vehicle rows again;
 the rows and their review state stay.
 
 ## Dry run and backfill
@@ -112,12 +149,21 @@ php bin/console app:allocation:extract-free-text --apply
 Without `--apply` the command runs the extractor over every filled `allocation.notes` (in batches of 5,000 by id,
 `FreeTextNotesQuery`) and writes nothing. With `--apply` it extracts the allocations that were never extracted or with
 an older version (`FreeTextExtractionBackfill`, `FreeTextBackfillStore`): per batch of 5,000 it replaces their links,
-stores their pathogens and sets their version in one transaction, so a run can stop at any time and be repeated. It writes no job run.
+stores their pathogens, resolves their referring terms and sets their version in one transaction, so a run can stop at
+any time and be repeated. It writes no job run.
 
 Both print counts only: allocations with a filled free text (or extracted), with one or more call signs, occurrences
 with a regional code, distinct regional codes and those with at least 10 occurrences, occurrences per form and per
-proposed type, allocations with a pathogen and with an unknown candidate, and allocations per pathogen; `--apply` also
-the new vehicle spellings. They never print text, call signs, regional codes or unknown words.
+proposed type, allocations with a pathogen and with an unknown candidate, allocations per pathogen and allocations with
+a referring term; `--apply` also the allocations with a referring hospital candidate, the term links per strategy and
+the new vehicle spellings and terms. They never print text, call signs, regional codes, unknown words or terms.
+
+After hospitals were added, renamed or moved, resolve the stored terms again; this needs no free text and writes only
+the links whose result changed (`ReferringLinkReresolver`, `ReferringLinkStore`):
+
+```bash
+php bin/console app:allocation:resolve-referring-terms
+```
 
 First run on the mirror (2026-12-15, extractor version 1): 61 % of the 654,000 filled free texts hold at least one call
 sign; of 430,000 occurrences 395,000 are full, 34,000 short and 900 compact; 57 % carry a regional code; the proposed
@@ -130,6 +176,13 @@ Dry run with extractor version 2 (2026-12-16, 18 seconds): the call-sign counts 
 684; 170 allocations carry the unknown-candidate flag, and no unknown word reaches 10 allocations. About two thirds of
 the allocations with a pathogen have the structured infection value "Sonstiges". Raising the version makes the backfill
 read every filled allocation again; the vehicle links stay the same.
+
+Count of the referring terms on the mirror with extractor version 3 (2026-12-16, no decisions yet): 6,613 allocations
+(1.0 %) hold a term, 6,614 links with 492 distinct terms (76 of them in at least 10 allocations). The catalog name
+resolves 3,366 links, the catalog place 317, the place without the receiving hospital 7; 2,924 stay open for the
+review. 3,690 allocations get a candidate, none has two different hospitals, and 49 catalog hospitals occur. About 450
+of the open links name places where the catalog holds the same hospital twice (#2655); they resolve once the catalog
+is cleaned up and the terms are resolved again.
 
 ## Review
 
@@ -170,8 +223,8 @@ the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital o
 ## Change a rule
 
 1. Change the extractor and the tables above, and raise `FreeTextFactExtractor::VERSION`.
-2. Add an invented text with its expected result to `CallSignExtractorTest`, `VehicleTypeRuleTest` or
-   `PathogenExtractorTest`. Never use real
+2. Add an invented text with its expected result to `CallSignExtractorTest`, `VehicleTypeRuleTest`,
+   `PathogenExtractorTest`, `ReferringTermExtractorTest` or `ReferringHospitalResolverTest`. Never use real
    free texts, not even shortened ones.
 3. Run `app:allocation:extract-free-text` on the mirror before and after the change and note both counts in the pull
    request.
@@ -180,14 +233,15 @@ the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital o
 
 | Area | Path |
 |---|---|
-| Extractor, occurrence, form, type rule, vehicle key, pathogen extractor, dry run, backfill | `src/Allocation/Application/FreeText/Extraction/` |
-| Notes reader (ADR 009) | `src/Allocation/Infrastructure/Query/FreeText/FreeTextNotesQuery.php` |
-| Vehicle registry, backfill store | `src/Allocation/Infrastructure/Repository/VehicleRegistry.php`, `FreeTextBackfillStore.php` |
-| Entities | `src/Allocation/Domain/Entity/Vehicle.php`, `AllocationVehicle.php` |
+| Extractor, occurrence, form, type rule, vehicle key, pathogen and referring term extractors, dry run, backfill | `src/Allocation/Application/FreeText/Extraction/` |
+| Referring hospital: catalog, strategies, resolver, re-resolve | `src/Allocation/Application/FreeText/Referring/` |
+| Notes reader, hospital catalog reader (ADR 009) | `src/Allocation/Infrastructure/Query/FreeText/FreeTextNotesQuery.php`, `HospitalCatalogQuery.php` |
+| Vehicle and term registries, backfill and link stores | `src/Allocation/Infrastructure/Repository/VehicleRegistry.php`, `ReferringTermRegistry.php`, `FreeTextBackfillStore.php`, `ReferringLinkStore.php` |
+| Entities | `src/Allocation/Domain/Entity/Vehicle.php`, `AllocationVehicle.php`, `ReferringTerm.php`, `AllocationReferringTerm.php` |
 | Import resolver | `src/Import/Infrastructure/Resolver/AllocationFreeTextFactsResolver.php` |
-| Command | `src/Allocation/UI/Console/Command/ExtractFreeTextCommand.php` |
+| Commands | `src/Allocation/UI/Console/Command/ExtractFreeTextCommand.php`, `ResolveReferringTermsCommand.php` |
 | Review: service, type proposal | `src/Allocation/Application/FreeText/Review/` |
 | Review: query, voter, tool provider | `src/Allocation/Infrastructure/Query/FreeText/VehicleReviewQuery.php`, `Infrastructure/Security/Voter/VehicleReviewVoter.php`, `Infrastructure/Navigation/VehicleReviewToolProvider.php` |
 | Review: controllers, form, templates | `src/Allocation/UI/Http/Controller/Vehicles/`, `UI/Form/VehicleReviewType.php`, `UI/Twig/templates/vehicles/` |
-| `VehicleType`, `VehiclePrefix`, `VehicleStatus`, `VehicleTypeBasis`, `VehicleDispatchAreaBasis`, `Pathogen` | `src/Allocation/Domain/Enum/` |
-| Tests | `tests/Allocation/Unit/Application/FreeText/Extraction/`, `tests/Allocation/Integration/Query/FreeText/FreeTextNotesQueryTest.php`, `tests/Allocation/Integration/Repository/`, `tests/Import/Integration/Application/MessageHandler/ImportAllocationsMessageHandlerFreeTextTest.php` |
+| `VehicleType`, `VehiclePrefix`, `VehicleStatus`, `VehicleTypeBasis`, `VehicleDispatchAreaBasis`, `Pathogen`, `ReferringTermDecision`, `ReferringResolution` | `src/Allocation/Domain/Enum/` |
+| Tests | `tests/Allocation/Unit/Application/FreeText/Extraction/`, `tests/Allocation/Unit/Application/FreeText/Referring/`, `tests/Allocation/Integration/Query/FreeText/FreeTextNotesQueryTest.php`, `tests/Allocation/Integration/Repository/`, `tests/Import/Integration/Application/MessageHandler/ImportAllocationsMessageHandlerFreeTextTest.php` |

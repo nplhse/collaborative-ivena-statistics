@@ -11,7 +11,10 @@ namespace App\Research\Application\Export;
  */
 final class ExportAllowlist
 {
-    /** Allocations and their reference tables. MCI cases and closures stay out (#1637). */
+    /**
+     * Allocations and their reference tables. MCI cases and closures stay out (#1637), and so do the referring hospital
+     * terms of the free text, `referring_term` and `allocation_referring_term` (ADR 054).
+     */
     /** Raise with every change of the lists below; the internal record of an export keeps it. */
     public const int VERSION = 2;
 
