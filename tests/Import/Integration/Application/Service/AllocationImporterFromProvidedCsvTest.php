@@ -20,6 +20,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Repository\AllocationRepository;
 use App\Allocation\Infrastructure\Repository\MciCaseRepository;
 use App\Import\Application\Factory\AllocationImporterFactory;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\Adapter\SplCsvRejectWriter;
@@ -110,7 +111,7 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         $reader = $this->reader($projectDir.'/tests/Import/Fixtures/'.$fixtureFile);
         $rejectWriter = $this->startedRejectWriter();
 
-        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $rejectWriter)->import($this->import);
+        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $rejectWriter, new ShortNameRowCheck((int) $this->import->getHospital()?->getId(), []))->import($this->import);
 
         self::assertSame(5, $summary->total);
         self::assertSame(4, $summary->ok);
@@ -141,7 +142,7 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         $row = '"Test Area";"1";"Testkrankenhaus Musterstadt, Teststraße 1, 12345 Musterstadt";"KH Test";"07.01.2025";"13:14";"W";"74";"S+";"H+";"R+";"B-";"";"Schwanger";"N+";"Boden";"07.01.2025";"10:19";"332731";"Innere Medizin";"Kardiologie";"Ja";"Häuslicher Einsatz";"RD";"Noro";"332 STEMI / "OMI"";"";""';
         $reader = $this->reader($this->writeCsv(self::OMI_HEADER."\n".$row."\n"));
 
-        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter())->import($this->import);
+        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter(), new ShortNameRowCheck((int) $this->import->getHospital()?->getId(), []))->import($this->import);
 
         self::assertSame(1, $summary->total);
         self::assertSame(1, $summary->ok);
@@ -157,7 +158,7 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         $row = '"Test Area";"1";"Testkrankenhaus Musterstadt, Teststraße 1, 12345 Musterstadt";"KH Test";"07.01.2025";"13:14";"W";"74";"S+";"H+";"R+";"B-";"";"Schwanger";"N+";"Boden";"07.01.2025";"10:19";"332731";"Innere Medizin";"Kardiologie";"Ja";"Häuslicher Einsatz";"RD";"Noro";"332 STEMI / \\OMI\\"""";"";""';
         $reader = $this->reader($this->writeCsv(self::OMI_HEADER."\n".$row."\n"));
 
-        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter())->import($this->import);
+        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter(), new ShortNameRowCheck((int) $this->import->getHospital()?->getId(), []))->import($this->import);
 
         self::assertSame(1, $summary->total);
         self::assertSame(1, $summary->ok);
@@ -179,7 +180,7 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         self::assertIsString($csv);
         $reader = $this->reader($this->writeCsv($csv), encodingHint: 'auto');
 
-        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter())->import($this->import);
+        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter(), new ShortNameRowCheck((int) $this->import->getHospital()?->getId(), []))->import($this->import);
 
         self::assertSame(1, $summary->ok);
         self::assertSame(0, $summary->rejected);

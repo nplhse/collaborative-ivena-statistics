@@ -14,11 +14,12 @@ final readonly class ImportDeletionService
         private EntityManagerInterface $em,
         private ImportRelatedDataCleanupService $relatedDataCleanup,
         private ImportBatchRunItemRepository $importBatchRunItemRepository,
+        private ImportFileSharing $fileSharing,
     ) {
     }
 
     /**
-     * Deletes the import with its result rows, files and batch items.
+     * Deletes the import with its result rows, files and batch items. A source file that other imports use is kept.
      *
      * @param bool $refreshMaterializedView false defers a needed view refresh to the caller (bulk deletion)
      *
@@ -30,7 +31,10 @@ final readonly class ImportDeletionService
 
         $deferredRefresh = $this->relatedDataCleanup->removeAll($import, refreshMaterializedView: $refreshMaterializedView);
         $this->relatedDataCleanup->deleteRejectFile($import);
-        $this->relatedDataCleanup->deleteSourceFile($import);
+        // A file shared with other imports stays until the last of them goes (#2648).
+        if (!$this->fileSharing->isUsedByOthers($import->getFilePath(), $importId)) {
+            $this->relatedDataCleanup->deleteSourceFile($import);
+        }
         $this->importBatchRunItemRepository->deleteByImportId($importId);
 
         $this->em->remove($import);

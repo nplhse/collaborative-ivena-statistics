@@ -6,6 +6,7 @@ namespace App\Import\Infrastructure\Repository;
 
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\User\Domain\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -145,6 +146,77 @@ SQL;
         $rows = $qb->getQuery()->getArrayResult();
 
         return $rows;
+    }
+
+    /**
+     * Stored files with this content: the path per import of the type whose raw data is still there, oldest first
+     * (#2648).
+     *
+     * @return array<int, string> path by import id
+     */
+    public function findStoredFilesWithChecksum(ImportType $type, string $checksum): array
+    {
+        /** @var list<array{id: int, filePath: string}> $rows */
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.id', 'i.filePath')
+            ->where('i.type = :type')
+            ->andWhere('i.fileChecksum = :checksum')
+            ->andWhere('i.rawDataRemovedAt IS NULL')
+            ->andWhere('i.filePath IS NOT NULL')
+            ->setParameter('type', $type->value)
+            ->setParameter('checksum', $checksum)
+            ->orderBy('i.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_column($rows, 'filePath', 'id');
+    }
+
+    /**
+     * Ids of the imports other than the given ones that use the stored file at this path: those whose raw data is
+     * still there (#2648).
+     *
+     * @param non-empty-list<int> $exceptImportIds
+     *
+     * @return list<int>
+     */
+    public function findIdsUsingFile(string $path, array $exceptImportIds): array
+    {
+        /** @var list<array{id: int}> $rows */
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.id')
+            ->where('i.filePath = :path')
+            ->andWhere('i.id NOT IN (:ids)')
+            ->andWhere('i.rawDataRemovedAt IS NULL')
+            ->setParameter('path', $path)
+            ->setParameter('ids', $exceptImportIds)
+            ->orderBy('i.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_column($rows, 'id');
+    }
+
+    /**
+     * An allocation import of the hospital with the same file content, so the same file is not imported twice (#2647).
+     */
+    public function findAllocationIdWithChecksum(int $hospitalId, string $checksum): ?int
+    {
+        /** @var list<array{id: int}> $rows */
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.id')
+            ->where('IDENTITY(i.hospital) = :hospitalId')
+            ->andWhere('i.type = :type')
+            ->andWhere('i.fileChecksum = :checksum')
+            ->setParameter('hospitalId', $hospitalId)
+            ->setParameter('type', ImportType::ALLOCATION)
+            ->setParameter('checksum', $checksum)
+            ->orderBy('i.id', \SortDirection::Descending)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getArrayResult();
+
+        return [] === $rows ? null : $rows[0]['id'];
     }
 
     public function findLatestSuccessfulByHospital(int $hospitalId): ?Import

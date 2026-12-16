@@ -4369,6 +4369,42 @@
         <source>onboarding_overview.whats_new.item.personal_data</source>
         <target>Transparenz über Ihre Daten</target>
       </trans-unit>
+      <trans-unit id="admHospitalShortName01De" resname="menu.data.hospital_short_names">
+        <source>menu.data.hospital_short_names</source>
+        <target>IVENA-Aliase</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName02De" resname="admin.hospital_short_name.entity.singular">
+        <source>admin.hospital_short_name.entity.singular</source>
+        <target>IVENA-Alias</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName03De" resname="admin.hospital_short_name.entity.plural">
+        <source>admin.hospital_short_name.entity.plural</source>
+        <target>IVENA-Aliase</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName04De" resname="admin.hospital_short_name.field.name">
+        <source>admin.hospital_short_name.field.name</source>
+        <target>Alias</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName05De" resname="admin.hospital_short_name.field.found_in">
+        <source>admin.hospital_short_name.field.found_in</source>
+        <target>Gefunden in Dateien von</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName06De" resname="admin.hospital_short_name.unassigned">
+        <source>admin.hospital_short_name.unassigned</source>
+        <target>Nicht zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName07De" resname="admin.hospital_short_name.filter.assignment">
+        <source>admin.hospital_short_name.filter.assignment</source>
+        <target>Zuordnung</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName08De" resname="admin.hospital_short_name.filter.unassigned">
+        <source>admin.hospital_short_name.filter.unassigned</source>
+        <target>Nicht zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName09De" resname="admin.hospital_short_name.filter.assigned">
+        <source>admin.hospital_short_name.filter.assigned</source>
+        <target>Zugeordnet</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

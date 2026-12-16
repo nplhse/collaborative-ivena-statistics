@@ -64,6 +64,9 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
     /** @var array<string, int> */
     private array $rejectReasons = [];
 
+    /** @var array<string, int> rows not imported for another hospital and rows with unknown short names (#2647) */
+    private array $shortNameRows = [];
+
     /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly JobRunRecorder $recorder,
@@ -158,6 +161,10 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
         }
         $this->rowsNs = $this->durations->elapsedNanoseconds($this->rowsStartedNs);
         $this->rejectReasons = $summary->rejectReasons;
+        $this->shortNameRows = [
+            'other_hospital' => $summary->shortNameReport?->otherHospitalRowCount() ?? 0,
+            'unknown_short_name' => $summary->shortNameReport?->unknownNameRowCount() ?? 0,
+        ];
         $this->trace->addPhaseSpans([
             'import.read' => ['seconds' => (float) $this->readNs / 1e9, 'data' => ['ms' => $this->ms($this->readNs), 'rows' => $summary->total]],
             'import.map' => ['seconds' => (float) $this->mapNs() / 1e9, 'data' => ['ms' => $this->ms($this->mapNs()), 'rows' => $summary->total]],
@@ -288,6 +295,11 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
                 $this->metrics->count(MetricCatalog::IMPORT_ROWS, ['kind' => $kind, 'result' => $result], $rows);
             }
         }
+        foreach ($this->shortNameRows as $result => $rows) {
+            if ($rows > 0) {
+                $this->metrics->count(MetricCatalog::IMPORT_ROWS, ['kind' => $kind, 'result' => $result], $rows);
+            }
+        }
         foreach ($this->rejectReasons as $reason => $rows) {
             $this->metrics->count(MetricCatalog::IMPORT_REJECTED_ROWS, ['kind' => $kind, 'reason' => $reason], $rows);
         }
@@ -371,6 +383,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
     {
         $this->trace = null;
         $this->rejectReasons = [];
+        $this->shortNameRows = [];
         $this->runId = '';
         $this->job = '';
         $this->trigger = '';

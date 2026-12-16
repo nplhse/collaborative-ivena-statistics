@@ -66,6 +66,23 @@ The file input uses `accept=".csv,.txt"`. Windows may report CSV exports as `app
 
 User-facing messages are in the `validators` domain (`validation.import.*`); help text on the form uses `label.import.helpFile` in the `import` domain.
 
+## Shared source files
+
+An allocation or closure upload whose content is already stored is not stored again (#2648, ADR 055).
+`ImportFileSharing::storedPathFor()` compares the SHA-256 checksum (`import.file_checksum`) with the imports of the
+same type whose raw data is still there; when one of their files still exists, the new import refers to it
+(`import.file_path`) and the upload is deleted (log `import.upload.duplicate_discarded`, with the id of the import
+whose file is used). There is no time window: any such stored file counts. The import itself is created as before, so
+the same file uploaded twice for the same hospital still gives two imports. Encounter uploads are never shared; their
+files follow their own deletion rules ([encounter README](../encounter/README.md#upload-file-retention)). Files stored
+twice before #2648 stay as they are.
+
+A stored file is used by every import with its path whose raw data has not been removed. It is deleted only when the
+last of them goes: [deleting an import](#deletion-cleanup) (also through hospital data removal) and the
+[raw data retention](../../05-operations/import-raw-data-retention.md) keep a file that another import still uses. The
+import page names the other imports of the file (linked when the user may view them, otherwise counted), and the
+delete dialog says that the file stays.
+
 ## Background upload
 
 The file field of the upload form is a drop area around the native file input (#977). Selecting or dropping a file uploads it at once, while the user fills in the rest of the form; the submission then sends only a token. Without JavaScript the form is the plain file upload it was before.
@@ -115,7 +132,8 @@ The first option is **Override target hospital** (#878). It lets a real allocati
 - `ImportAllocationsMessageHandler`
 - `ImportClosuresMessageHandler`
 - `ImportRunLifecycle`, `ImportRunCommitGuard`, `ImportRunErrorClassifier` (see [import-runs.md](import-runs.md))
-- `AllocationImporter`
+- `AllocationImporter`, `ShortNameRowCheck` (rows of other hospitals by their
+  [IVENA short name](../allocation/hospital-short-names.md#checking-allocation-rows), #2647)
 - `RuleBasedRowTypeDetector`
 - `ImportRequeueBatchOrchestrator`
 - `ImportAllowedFileTypes`, `ImportUploadGuard`, `ImportSourceFile` / `ImportSourceFileValidator` (upload validation)
@@ -212,6 +230,8 @@ Imports rejected before this change keep their rejects until they are reprocesse
 - Previous run data may be cleaned up before a re-run
 - Missing file / invalid preconditions end the run as `failed` with a reason code and mark the import as failed
 - Row-level business errors become rejects
+- Allocation rows whose IVENA short name belongs to another hospital are skipped and counted on the import, not
+  rejected ([hospital-short-names.md](../allocation/hospital-short-names.md#checking-allocation-rows))
 - Non-retryable errors end the run as `failed`; retryable database errors (connection loss, deadlock, lock timeout) are rethrown so Messenger retries the run. Details: [import-runs.md](import-runs.md#errors)
 
 ## Deletion cleanup
@@ -225,7 +245,8 @@ When an import is deleted (UI, admin or a [bulk deletion](bulk-actions.md#delete
   created ([encounter README](../encounter/README.md#model)) and the encounter links of its allocations or
   visits ([matching](../encounter/README.md#matching))
 - Batch-run history entries for that import
-- The uploaded source file under `var/imports/...`
+- The uploaded source file under `var/imports/...`, unless another import still uses it
+  ([shared source files](#shared-source-files))
 - The reject CSV file, if one was written during processing
 
 A data remover can refuse the deletion (`ImportDeletionRefusedException`,

@@ -789,6 +789,66 @@
         <source>import.raw_data.removed</source>
         <target>Source file and rejected rows removed on {date} (kept for {unit, select, D {{amount, plural, one {# day} other {# days}}} W {{amount, plural, one {# week} other {# weeks}}} Y {{amount, plural, one {# year} other {# years}}} other {{amount, plural, one {# month} other {# months}}}}).</target>
       </trans-unit>
+      <trans-unit id="impForOtherHospTitleEn" resname="title.import.for_other_hospital">
+        <source>title.import.for_other_hospital</source>
+        <target>Create import for {hospital}</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospIntroEn" resname="import.for_other_hospital.intro">
+        <source>import.for_other_hospital.intro</source>
+        <target>The file holds {count, plural, one {# row} other {# rows}} of {hospital}. Both imports use the same stored file.</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospFileEn" resname="import.for_other_hospital.file">
+        <source>import.for_other_hospital.file</source>
+        <target>Stored file of “{source}”</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospMissingEn" resname="flash.import.for_other_hospital.file_missing">
+        <source>flash.import.for_other_hospital.file_missing</source>
+        <target>The stored file of this import is no longer there.</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsNoticeEn" resname="import.other_hospital_rows.notice">
+        <source>import.other_hospital_rows.notice</source>
+        <target>{count, plural, one {The file also holds rows of another hospital:} other {The file also holds rows of # other hospitals:}}</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsNotImportedEn" resname="import.other_hospital_rows.not_imported">
+        <source>import.other_hospital_rows.not_imported</source>
+        <target>These rows were not imported because their IVENA alias belongs to another hospital.</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsExistingEn" resname="import.other_hospital_rows.show_existing">
+        <source>import.other_hospital_rows.show_existing</source>
+        <target>View import</target>
+      </trans-unit>
+      <trans-unit id="impUnknownShortNamesNoticeEn" resname="import.unknown_short_names.notice">
+        <source>import.unknown_short_names.notice</source>
+        <target>{count, plural, one {One IVENA alias of the file belongs} other {# IVENA aliases of the file belong}} to no hospital:</target>
+      </trans-unit>
+      <trans-unit id="impUnknownShortNamesRowsEn" resname="import.unknown_short_names.rows">
+        <source>import.unknown_short_names.rows</source>
+        <target>{count, plural, one {# row} other {# rows}}</target>
+      </trans-unit>
+      <trans-unit id="impUnknownShortNamesImportedEn" resname="import.unknown_short_names.imported">
+        <source>import.unknown_short_names.imported</source>
+        <target>These rows were imported for this hospital.</target>
+      </trans-unit>
+      <trans-unit id="impUnknownShortNamesManageEn" resname="import.unknown_short_names.manage">
+        <source>import.unknown_short_names.manage</source>
+        <target>Manage aliases</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsRowsEn" resname="import.other_hospital_rows.rows">
+        <source>import.other_hospital_rows.rows</source>
+        <target>{count, plural, one {# row} other {# rows}}</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsCreateEn" resname="import.other_hospital_rows.create">
+        <source>import.other_hospital_rows.create</source>
+        <target>Create import</target>
+      </trans-unit>
+      <trans-unit id="impSourceFileSharedEn" resname="import.source_file.shared">
+        <source>import.source_file.shared</source>
+        <target>This file is also used by {count, plural, one {one other import} other {# other imports}}</target>
+      </trans-unit>
+      <trans-unit id="impDeleteSharedFileEn" resname="import.delete.modal.shared_file">
+        <source>import.delete.modal.shared_file</source>
+        <target>The file is kept as long as other imports use it.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

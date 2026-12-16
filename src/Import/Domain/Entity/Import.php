@@ -10,6 +10,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportDataCoverage;
 use App\Import\Domain\ValueObject\ImportFileFormatProfile;
+use App\Import\Domain\ValueObject\ImportShortNameReport;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Shared\Domain\Traits\Blamable;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
@@ -145,6 +146,16 @@ class Import implements \Stringable
      */
     #[ORM\Column(options: ['default' => false])]
     private bool $hospitalOverride = false;
+
+    /**
+     * Rows of other hospitals and rows with unknown IVENA short names found by the last run of an allocation import
+     * (ImportShortNameReport, #2647). Null for other import types and before a run with this feature.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    private ?array $shortNameReport = null;
 
     /**
      * Hospital label of the source file that the development override replaced, when one conflicted.
@@ -545,6 +556,20 @@ class Import implements \Stringable
         $this->dataCoverage = $data;
 
         return true;
+    }
+
+    public function getShortNameReport(): ?ImportShortNameReport
+    {
+        return ImportShortNameReport::fromArray($this->shortNameReport);
+    }
+
+    public function applyShortNameReport(?ImportShortNameReport $report): void
+    {
+        $data = $report?->toArray();
+        // Loose comparison: jsonb does not keep the key order.
+        if ($data != $this->shortNameReport) {
+            $this->shortNameReport = $data;
+        }
     }
 
     public function hasRunBefore(): bool

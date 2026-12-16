@@ -24,6 +24,7 @@ use App\Admin\UI\Http\Controller\Feedback\FeedbackQuarantineCrudController;
 use App\Admin\UI\Http\Controller\Hospital\HospitalAccessGrantCrudController;
 use App\Admin\UI\Http\Controller\Hospital\HospitalAssignmentRequestCrudController;
 use App\Admin\UI\Http\Controller\Hospital\HospitalCrudController;
+use App\Admin\UI\Http\Controller\Hospital\HospitalShortNameCrudController;
 use App\Admin\UI\Http\Controller\Import\ImportBatchRunCrudController;
 use App\Admin\UI\Http\Controller\Import\ImportBatchRunItemCrudController;
 use App\Admin\UI\Http\Controller\Import\ImportCrudController;
@@ -355,6 +356,7 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(AllocationCrudController::class, new TranslatableMessage('menu.data.allocations', domain: 'admin'), 'fas fa-truck-medical'),
             MenuItem::linkTo(MciCaseCrudController::class, new TranslatableMessage('menu.data.mci_cases', domain: 'admin'), 'fas fa-triangle-exclamation'),
             MenuItem::linkTo(HospitalCrudController::class, new TranslatableMessage('menu.data.hospitals', domain: 'admin'), 'fas fa-hospital'),
+            MenuItem::linkTo(HospitalShortNameCrudController::class, new TranslatableMessage('menu.data.hospital_short_names', domain: 'admin'), 'fas fa-tag'),
             MenuItem::linkTo(StateCrudController::class, new TranslatableMessage('menu.data.states', domain: 'admin'), 'fas fa-map'),
             MenuItem::linkTo(DispatchAreaCrudController::class, new TranslatableMessage('menu.data.dispatch_areas', domain: 'admin'), 'fas fa-location-dot'),
             MenuItem::linkTo(DistrictCrudController::class, new TranslatableMessage('menu.data.districts', domain: 'admin'), 'fas fa-map-location-dot'),

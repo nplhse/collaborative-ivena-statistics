@@ -10,6 +10,7 @@ use App\Import\Application\Contracts\RowReaderInterface;
 use App\Import\Application\Contracts\RowTypeDetectorInterface;
 use App\Import\Application\Service\AllocationImporter;
 use App\Import\Application\Service\AllocationRowProcessorRegistry;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 
@@ -27,6 +28,7 @@ final readonly class AllocationImporterFactory
     public function create(
         RowReaderInterface $reader,
         RejectWriterInterface $rejectWriter,
+        ShortNameRowCheck $shortNames,
     ): AllocationImporter {
         return new AllocationImporter(
             reader: $reader,
@@ -35,6 +37,7 @@ final readonly class AllocationImporterFactory
             persister: $this->persister,
             rejectWriter: $rejectWriter,
             logger: $this->importLogger,
+            shortNames: $shortNames,
         );
     }
 }

@@ -33,6 +33,8 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
         'closures' => 'closure_interval',
         'access_grants' => 'hospital_access_grant',
         'assignment_requests' => 'hospital_assignment_request',
+        // Counts of the short names found in the hospital's files (#2646); the names themselves stay with the hospital.
+        'short_name_sightings' => 'hospital_short_name_sighting',
     ];
 
     /** Audited rows whose audit entries are cleared before the deletion, and the query that selects their ids. */

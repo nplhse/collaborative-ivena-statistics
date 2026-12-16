@@ -11,6 +11,7 @@ use App\Import\Application\Message\ImportAllocationsMessage;
 use App\Import\Application\Message\ImportClosuresMessage;
 use App\Import\Application\Service\FileChecksumCalculator;
 use App\Import\Application\Service\FileUploader;
+use App\Import\Application\Service\ImportFileSharing;
 use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportStartDispatcher;
 use App\Import\Application\Service\ImportTypeExtensionRegistry;
@@ -62,6 +63,7 @@ final class NewImportController extends AbstractController
         private readonly ImportStartDispatcher $startDispatcher,
         private readonly PendingImportUploadStore $pendingUploads,
         private readonly UploadAuthority $uploadAuthority,
+        private readonly ImportFileSharing $fileSharing,
     ) {
     }
 
@@ -209,6 +211,8 @@ final class NewImportController extends AbstractController
 
         $checksum = $this->checksumCalculator->forPath($targetPath);
         $import->setFileChecksum($checksum);
+        // A file with the same content that is already stored is used instead of the upload (#2648).
+        $import->setFilePath($this->fileSharing->storedPathFor($importType, $targetPath, $checksum));
 
         $this->em->persist($import);
         if ($confirmsAuthority) {
