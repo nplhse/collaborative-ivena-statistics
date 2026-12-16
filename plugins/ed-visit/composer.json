@@ -4,7 +4,10 @@
     "type": "symfony-bundle",
     "license": "MIT",
     "require": {
-        "php": ">=8.5.13"
+        "php": ">=8.5.13",
+        "ext-ctype": "*",
+        "ext-intl": "*",
+        "ext-mbstring": "*"
     },
     "autoload": {
         "psr-4": {

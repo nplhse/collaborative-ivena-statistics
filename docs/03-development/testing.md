@@ -168,6 +168,7 @@ Heuristics:
 
 - Asserting on a return value or domain state → stubs for queries; real value objects / entities (do not mock them).
 - Asserting that mail / messages / writes happened → spy before a strict mock.
+- Seal a mock (`->seal()` on its last configured method, PHPUnit 13) only when "no other call may happen" is what the test is about, for example a store or client whose extra write or request would be a bug. Then every method that was not configured fails when called. Do not seal loggers, URL generators or the DBAL `Connection`: an incidental extra call would break the test without a bug behind it. Existing tests are not converted (#2639).
 - Persistence → a fake behind an interface we own, or an integration test with Foundry; see below.
 
 Do not introduce Mockery or Prophecy for application tests.
@@ -269,6 +270,32 @@ make lint-trans     # lint EN + DE catalogues
 make lint-trans-de  # lint DE catalogue only
 ```
 
+## Testing tools: adopted and rejected features
+
+Reviewed for the upgrade to PHPUnit 13 and Psalm 7 (#2465), with Foundry 2.17 and Zenstruck Browser 1.15 installed. New tests use what is adopted; what is rejected stays out unless a new reason comes up.
+
+**Adopted**
+
+- Rector's PHPUnit set for the installed version and `#[DoesNotPerformAssertions]`, see [Structure](#structure).
+- The new array assertions of PHPUnit 13 (for example `assertArraysAreIdenticalIgnoringOrder()`, `assertArraysHaveIdenticalValues()`) in new tests where they say more than `assertSame()` with a sorted array. Existing tests are not converted.
+- Sealed mock objects, only where an extra call would be a bug, see [Test doubles](#test-doubles). Existing tests are not converted, because sealing makes them assert more than before (#2639).
+- `withParameterSetsInOrder()` for a mock that must see given arguments in a given order. No test needs it today.
+- One Dependabot group for PHPUnit, ParaTest and `sebastian/diff`, so they move together.
+
+**Left to their own issues**
+
+- The deprecation filters of `phpunit.dist.xml` (`<deprecationFilters>`) belong to the work towards a deprecation-free code base (#1746).
+- Foundry's `memoize()` and the `auto` reset mode belong to the shared data setup (#2201).
+
+**Rejected**
+
+- `#[Retry]` and `--retry`: a retried test hides a flaky test instead of fixing it. Flaky tests get an issue.
+- `zenstruck/mailer-test`: the Symfony mailer assertions (`assertEmailCount()` and the others) cover what the tests check.
+- `zenstruck/messenger-test`: tests of chained Messenger work follow the approach that #2456 settles, so there is one way and no extra package.
+- The HTML and API browsers of Zenstruck Browser 1.16: functional tests use the kernel browser only.
+
+**Suite duration.** The upgrade did not change the CI time measurably. The database job of the Testsuite workflow on `develop` took 7.6 to 11.7 min (median 9.8 min, 8 runs) on PHPUnit 12 and 10.0 to 12.4 min (median 10.4 min, 4 runs) on PHPUnit 13, inside the usual spread of the GitHub runners. The unit job stayed at about 1 min. PHPUnit 13 ships php-code-coverage 14, which counts executable lines differently: the project coverage moved from 96.43 % to 96.53 % without new tests.
+
 ## Relevant configuration
 
 - PHPUnit: `phpunit.dist.xml`
@@ -306,6 +333,7 @@ Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with 
 - Linting: `.github/workflows/lint.yml`
 - Security scan: `.github/workflows/security.yml` — Psalm taint analysis (`vendor/bin/psalm --taint-analysis`, same version and `psalm.xml` as `make psalm`, which runs the same analysis in the Linting workflow since Psalm 7), results go to GitHub code scanning as SARIF
 - Dependency audit: the job `dependency-audit` in the same workflow runs `make audit` for `main` and `develop` every Sunday at 03:17 UTC, before the weekly Dependabot pull requests, and on a manual run (`workflow_dispatch`). It fails on a known advisory in `composer.lock` or `importmap.php` and only reports abandoned packages (#2542). This job is the only place that runs `importmap:audit`: it asks the GitHub advisory API without a token, and the rate limit is shared by all runners behind the same IP, so the Linting workflow runs only `make audit-composer` on pull requests (#2629). A package with a known advisory pinned in `importmap.php` therefore shows up in the next Sunday run, not in the pull request. A run that hits the rate limit fails with "API rate limit exceeded" and is no finding.
+- Importmap updates: the job `importmap-outdated` in the same workflow and at the same time runs `importmap:outdated` on `develop` and creates, updates or closes the issue "Outdated importmap packages" (`.github/scripts/report-outdated-importmap.sh`, #1749). It is the only job with `issues: write`.
 - Next versions: `.github/workflows/next-versions.yml` runs the unit and database tests on the next PHP version every Sunday at 04:30 UTC (on `develop`) and on a manual run (on the branch it is started on). It is informative only and never runs on pull requests; its job summary lists the packages that do not declare support for that version yet ([ADR 053](../02-architecture/decisions/053-platform-support-policy.md)). Like every scheduled workflow, it only runs on schedule once it is on `main`.
 - Pushes to `main` and `develop` run Linting, Testsuite and Security Scan; the weekly security scan runs on the default branch (`main`)
 

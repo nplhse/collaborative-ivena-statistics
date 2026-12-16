@@ -102,3 +102,39 @@ jobs:
             # Fails on a known advisory in composer.lock or importmap.php; abandoned packages are only reported.
             - name: Audit the locked dependencies
               run: make -s audit
+
+    # Dependabot does not read importmap.php, so this job reports newer releases in one issue (#1749, ADR 053 rule 5).
+    # Importmap updates go into develop, so only develop is checked.
+    importmap-outdated:
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * 0'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read # for actions/checkout to fetch code
+            issues: write # to create, update or close the report issue
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: develop
+
+            - name: Install PHP
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              with:
+                  coverage: none
+                  extensions: intl
+                  php-version: '8.5'
+                  tools: composer:v2
+
+            - name: Install dependencies
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+              with:
+                  composer-options: --no-scripts
+
+            - name: List outdated importmap packages
+              run: php bin/console importmap:outdated --format=json > outdated.json
+
+            - name: Create, update or close the report issue
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: .github/scripts/report-outdated-importmap.sh outdated.json

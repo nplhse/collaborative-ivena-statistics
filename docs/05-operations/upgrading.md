@@ -26,6 +26,19 @@ because the lock file requires 8.5.
 The minimum is PHP 8.5.13: older 8.5 releases have known security issues, and `roave/security-advisories` refuses
 to install on them.
 
+### Before the deploy: PHP extensions (#2633)
+
+`composer.json` now lists the PHP extensions the application needs: `ctype`, `dom`, `filter`, `iconv`, `intl`,
+`libxml`, `mbstring` and `pdo_pgsql`. A deploy on a PHP without one of them stops at `composer install`. Check the
+server before the deploy, with the PHP version the deploy uses:
+
+```bash
+composer check-platform-reqs --no-dev
+```
+
+`sodium` (two-factor authentication), `zlib` (backups, data extract packages) and `phar` (data extract packages) are
+only suggested; check them as well if these features are in use.
+
 ### Behaviour changes with Symfony 8.2 (#654)
 
 - **4xx errors are logged as `warning`**, no longer as `error`. In production they no longer trigger the

@@ -93,6 +93,18 @@ updates:
       commit-message:
           prefix: "fix(security)"
 
+    # Docker images in compose.yaml and compose.override.yaml: version updates into develop (#1749). PostgreSQL stays
+    # on the production major version (ADR 053, rule 4); its tag already follows the minor and patch releases.
+    - package-ecosystem: "docker-compose"
+      directory: "/"
+      target-branch: "develop"
+      schedule:
+          interval: "weekly"
+          day: "sunday"
+      ignore:
+          - dependency-name: "postgres"
+            update-types: [ "version-update:semver-major" ]
+
     # GitHub Actions: version updates into develop. Workflows pin actions to a commit SHA with
     # the release as a comment (`@<sha> # v1.2.3`); Dependabot updates both. Pinned actions get
     # an update for every release, so all of them go into one weekly pull request.
