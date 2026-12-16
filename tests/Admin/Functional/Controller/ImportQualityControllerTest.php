@@ -85,8 +85,7 @@ final class ImportQualityControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, self::URL);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="import-quality-latest"]', 'November export');
-        self::assertSelectorTextContains('[data-testid="import-quality-latest"]', 'Klinikum Nord');
+        self::assertSelectorNotExists('[data-testid="import-quality-latest"]', 'the import list in the admin menu covers the latest imports (#2661)');
         self::assertSame('3', $crawler->filter('[data-import-quality-kpi="rejected"]')->text());
 
         $reasons = $crawler->filter('[data-testid="import-quality-reasons"]');
@@ -153,8 +152,8 @@ final class ImportQualityControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, self::URL, ['hospital' => (string) $north->getId(), 'period' => '90']);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="import-quality-latest"]', 'North import');
-        self::assertSelectorTextNotContains('[data-testid="import-quality-latest"]', 'South import');
+        self::assertSelectorTextContains('[data-testid="import-quality-reasons"]', 'Geriatrie');
+        self::assertSelectorTextNotContains('[data-testid="import-quality-reasons"]', 'Palliativ');
         self::assertSame((string) $north->getId(), $crawler->filter('#import-quality-hospital option[selected]')->attr('value'));
         self::assertSame('true', $crawler->filter('a[aria-current="true"]')->last()->attr('aria-current'));
         $form = $crawler->filter('[data-import-quality-value="Geriatrie"] form');
@@ -168,7 +167,6 @@ final class ImportQualityControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="import-quality-reasons"]', 'No rejected rows in this period.');
-        self::assertSelectorTextContains('[data-testid="import-quality-latest"]', 'No imports in this period.');
     }
 
     public function testReprocessWithoutAffectedImportsReturnsToThePage(): void

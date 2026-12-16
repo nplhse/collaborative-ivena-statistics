@@ -35,7 +35,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Import quality (#2113): latest allocation imports, the most frequent rejection reasons with their values,
+ * Import quality (#2113): the most frequent rejection reasons with their values,
  * new reasons, and per reason the affected imports with "Create", "Affected imports" and "Reprocess all affected
  * imports". For administrators only; nothing here feeds the statistics, the data quality drawer or the score.
  */
@@ -47,8 +47,6 @@ final class ImportQualityController extends AbstractController
 
     /** Query parameter the catalog CRUDs read to prefill the name of a new entry. */
     public const string PREFILL_NAME = 'prefillName';
-
-    private const int LATEST_IMPORTS = 20;
 
     /**
      * Catalog CRUDs a rejected value can be added to, by field.
@@ -87,7 +85,6 @@ final class ImportQualityController extends AbstractController
             'scope' => $scope,
             'periods' => ImportQualityPeriod::cases(),
             'hospitals' => $hospitals,
-            'latest_limit' => self::LATEST_IMPORTS,
             'catalog_cruds' => self::CATALOG_CRUDS,
             'prefill_parameter' => self::PREFILL_NAME,
         ]);

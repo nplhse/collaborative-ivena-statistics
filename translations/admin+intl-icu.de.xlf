@@ -3857,17 +3857,9 @@
         <source>import_quality.section.reasons</source>
         <target>Häufigste Ablehnungsgründe</target>
       </trans-unit>
-      <trans-unit id="impQualDe17" resname="import_quality.section.latest">
-        <source>import_quality.section.latest</source>
-        <target>Letzte Importe (bis zu {count, number})</target>
-      </trans-unit>
       <trans-unit id="impQualDe18" resname="import_quality.empty.reasons">
         <source>import_quality.empty.reasons</source>
         <target>Keine abgelehnten Zeilen in diesem Zeitraum.</target>
-      </trans-unit>
-      <trans-unit id="impQualDe19" resname="import_quality.empty.imports">
-        <source>import_quality.empty.imports</source>
-        <target>Keine Importe in diesem Zeitraum.</target>
       </trans-unit>
       <trans-unit id="impQualDe20" resname="import_quality.table.field">
         <source>import_quality.table.field</source>
@@ -3892,38 +3884,6 @@
       <trans-unit id="impQualDe25" resname="import_quality.table.actions">
         <source>import_quality.table.actions</source>
         <target>Aktionen</target>
-      </trans-unit>
-      <trans-unit id="impQualDe26" resname="import_quality.table.import">
-        <source>import_quality.table.import</source>
-        <target>Import</target>
-      </trans-unit>
-      <trans-unit id="impQualDe27" resname="import_quality.table.hospital">
-        <source>import_quality.table.hospital</source>
-        <target>Krankenhaus</target>
-      </trans-unit>
-      <trans-unit id="impQualDe28" resname="import_quality.table.status">
-        <source>import_quality.table.status</source>
-        <target>Status</target>
-      </trans-unit>
-      <trans-unit id="impQualDe29" resname="import_quality.table.export_period">
-        <source>import_quality.table.export_period</source>
-        <target>Exportzeitraum</target>
-      </trans-unit>
-      <trans-unit id="impQualDe30" resname="import_quality.table.rows_read">
-        <source>import_quality.table.rows_read</source>
-        <target>Gelesene Zeilen</target>
-      </trans-unit>
-      <trans-unit id="impQualDe31" resname="import_quality.table.rows_passed">
-        <source>import_quality.table.rows_passed</source>
-        <target>Importiert</target>
-      </trans-unit>
-      <trans-unit id="impQualDe32" resname="import_quality.table.rows_rejected">
-        <source>import_quality.table.rows_rejected</source>
-        <target>Abgelehnt</target>
-      </trans-unit>
-      <trans-unit id="impQualDe33" resname="import_quality.table.rejection_rate">
-        <source>import_quality.table.rejection_rate</source>
-        <target>Ablehnungsquote</target>
       </trans-unit>
       <trans-unit id="impQualDe34" resname="import_quality.value.present">
         <source>import_quality.value.present</source>
