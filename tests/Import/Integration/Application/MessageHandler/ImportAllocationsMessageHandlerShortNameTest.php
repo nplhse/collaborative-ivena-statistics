@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Import\Integration\Application\MessageHandler;
+
+use App\Allocation\Domain\Entity\HospitalShortName;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Import\Domain\Entity\Import;
+use App\Import\Domain\Enum\ImportStatus;
+
+/**
+ * #2647: a run imports only the rows whose IVENA short name is not another hospital's; the others are counted on the
+ * import, and unknown names are added to the short name list unassigned.
+ */
+final class ImportAllocationsMessageHandlerShortNameTest extends ImportAllocationsMessageHandlerTestCase
+{
+    public function testRowsOfAnotherHospitalAreNotImportedAndAreReported(): void
+    {
+        // Five rows: two of the import's hospital ("KH Test"), two of Kreiskrankenhaus Süd ("KKH Süd"), one unknown.
+        $rows = [];
+        foreach ([['KH Test', '10:19'], ['KKH Süd', '10:20'], ['KH Test', '10:21'], ['Praxis Ost', '10:22'], ['KKH Süd', '10:23']] as [$name, $time]) {
+            $rows[] = array_values([...self::ROW, 'Krankenhaus-Kurzname' => $name, 'Uhrzeit' => $time, 'Uhrzeit (Erstellungsdatum)' => $time]);
+        }
+        ['id' => $id] = $this->arrangeCsvImport($this->encodeCsvRows(array_keys(self::ROW), $rows));
+        $import = $this->imports->find($id);
+        self::assertInstanceOf(Import::class, $import);
+        $own = $import->getHospital();
+        $sued = HospitalFactory::createOne(['name' => 'Kreiskrankenhaus Süd']);
+        $this->em->persist(new HospitalShortName('KH Test', $own));
+        $this->em->persist(new HospitalShortName('KKH Süd', $sued));
+        $this->em->flush();
+
+        $this->processInNewRun($id);
+
+        $this->em->clear();
+        $import = $this->imports->find($id);
+        self::assertInstanceOf(Import::class, $import);
+        self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
+        self::assertSame(3, $this->countAllocationsForImport($id));
+        self::assertSame(3, $import->getRowCount());
+        self::assertSame(0, $import->getRowsRejected());
+        self::assertSame([(int) $sued->getId() => 2], $import->getShortNameReport()?->otherHospitalRows);
+        self::assertSame(['Praxis Ost' => 1], $import->getShortNameReport()->unknownNameRows);
+        // The unknown name is stored unassigned; the sightings of the import's hospital come from its stored file.
+        $sightings = $this->sightingsOf((int) $own?->getId());
+        self::assertSame(['KH Test' => [$own?->getId(), 2], 'KKH Süd' => [$sued->getId(), 2], 'Praxis Ost' => [null, 1]], $sightings);
+    }
+
+    public function testAFileWithOnlyOwnRowsLeavesAnEmptyReportAndStoresNoNames(): void
+    {
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $import = $this->imports->find($id);
+        self::assertInstanceOf(Import::class, $import);
+        $this->em->persist(new HospitalShortName('KH Test', $import->getHospital()));
+        $this->em->flush();
+
+        $this->processInNewRun($id);
+
+        $this->em->clear();
+        self::assertTrue($this->imports->find($id)?->getShortNameReport()?->isEmpty());
+        self::assertSame([], $this->sightingsOf((int) $import->getHospital()?->getId()));
+    }
+
+    /**
+     * Names found in the hospital's stored files, with the hospital each name belongs to and its rows there.
+     *
+     * @return array<string, array{int|null, int}>
+     */
+    private function sightingsOf(int $hospitalId): array
+    {
+        /** @var list<array{name: string, owner: int|string|null, rows: int|string}> $rows */
+        $rows = $this->em->getConnection()->fetchAllAssociative(
+            'SELECT n.name, n.hospital_id AS owner, s.row_count AS rows FROM hospital_short_name_sighting s JOIN hospital_short_name n ON n.id = s.short_name_id WHERE s.hospital_id = ? ORDER BY n.name',
+            [$hospitalId],
+        );
+
+        $sightings = [];
+        foreach ($rows as $row) {
+            $sightings[$row['name']] = [null === $row['owner'] ? null : (int) $row['owner'], (int) $row['rows']];
+        }
+
+        return $sightings;
+    }
+}

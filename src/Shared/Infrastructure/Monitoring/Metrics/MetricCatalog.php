@@ -63,7 +63,8 @@ final class MetricCatalog
         'succeeded', 'skipped', 'failed', 'abandoned', 'retrying', 'completed', 'partial', 'superseded',
     ];
     public const array IMPORT_KINDS = ['allocation', 'closure', 'encounter'];
-    public const array IMPORT_ROW_RESULTS = ['accepted', 'rejected', 'deduplicated'];
+    /** `other_hospital`: not imported, the IVENA short name belongs to another hospital; `unknown_short_name`: imported (#2647). */
+    public const array IMPORT_ROW_RESULTS = ['accepted', 'rejected', 'deduplicated', 'other_hospital', 'unknown_short_name'];
     /** Bounded reject categories: the error codes of ImportException, validation failures and unknown row types. */
     public const array IMPORT_REJECT_REASONS = [
         'validation', 'row_type_unknown', 'invalid_date', 'ref_not_found', 'invalid_enum', 'grouped_list_mismatch',

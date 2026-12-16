@@ -36,6 +36,27 @@ final class HospitalShortNameRepository extends ServiceEntityRepository
     }
 
     /**
+     * The hospital of every stored short name, for checking import rows (#2647).
+     *
+     * @return array<string, int|null> normalized name => hospital id, null when unassigned
+     */
+    public function findHospitalIdsByNormalizedName(): array
+    {
+        /** @var list<array{normalizedName: string, hospitalId: int|string|null}> $rows */
+        $rows = $this->createQueryBuilder('n')
+            ->select('n.normalizedName AS normalizedName', 'IDENTITY(n.hospital) AS hospitalId')
+            ->getQuery()
+            ->getArrayResult();
+
+        $byName = [];
+        foreach ($rows as $row) {
+            $byName[$row['normalizedName']] = null === $row['hospitalId'] ? null : (int) $row['hospitalId'];
+        }
+
+        return $byName;
+    }
+
+    /**
      * @return list<HospitalShortName>
      */
     public function findForHospital(Hospital $hospital): array

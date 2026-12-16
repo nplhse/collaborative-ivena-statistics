@@ -367,10 +367,15 @@ deptrac:
       - App\Import\Infrastructure\Security\Voter\ImportCreateVoter # #1102 UI uses own repository/query/voter (ADR 009)
     App\Import\UI\Http\Controller\ProcessingImportController:
       - App\Import\Infrastructure\Security\Voter\ImportVoter
+    App\Import\UI\Http\Controller\ImportForOtherHospitalController:
+      - App\Import\Infrastructure\Repository\ImportRepository # #2647 UI uses own repository/voter (ADR 009)
+      - App\Import\Infrastructure\Security\Voter\ImportVoter # #2647 UI uses own repository/voter (ADR 009)
     App\Import\UI\Http\Controller\ReprocessImportController:
       - App\Import\Infrastructure\Security\Voter\ImportVoter
     App\Import\UI\Http\Controller\ShowImportController:
       - App\Import\Infrastructure\Security\Voter\ImportVoter
+    App\Import\UI\Http\Presenter\ShortName\ImportOtherHospitalRowsViewFactory:
+      - App\Import\Infrastructure\Repository\ImportRepository # #2647 UI uses own repository/voter (ADR 009)
     App\Kpi\Application\Service\KpiAggregationService:
       - App\Allocation\Domain\Entity\Hospital
       - App\Allocation\Infrastructure\Repository\HospitalRepository

@@ -59,8 +59,12 @@ clash with catalog entries; weighting rare words higher assigned none of them ei
 
 ## Consequences
 
-- Imports can tell the rows of the selected hospital from rows of other hospitals by the stored names instead of the
-  catalog names (#2647). How unknown names, reprocessed imports and closure imports are treated is decided there.
+- Allocation imports tell the rows of the selected hospital from rows of other hospitals by the stored names (#2647):
+  a row with another hospital's name is not imported and is counted on the import; rows with an unknown or unassigned
+  name stay with the selected hospital, which keeps new hospitals and new spellings from losing rows. Every run checks,
+  reprocessing included, so a reprocessed import can lose rows it had before; nothing is requeued automatically. The
+  same stored file can be imported for the other hospital as an import of its own with a copy of the file. Unknown
+  names are added to the list unassigned. Closure imports keep their catalog name check for now.
 - Rows already stored for a wrong hospital are not moved by this decision; correcting them is a separate data
   correction.
 - A new hospital or a new IVENA spelling needs its name assigned once, by an administrator or a user with import

@@ -6,6 +6,7 @@ namespace App\Import\Infrastructure\Repository;
 
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\User\Domain\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -145,6 +146,28 @@ SQL;
         $rows = $qb->getQuery()->getArrayResult();
 
         return $rows;
+    }
+
+    /**
+     * An allocation import of the hospital with the same file content, so the same file is not imported twice (#2647).
+     */
+    public function findAllocationIdWithChecksum(int $hospitalId, string $checksum): ?int
+    {
+        /** @var list<array{id: int}> $rows */
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.id')
+            ->where('IDENTITY(i.hospital) = :hospitalId')
+            ->andWhere('i.type = :type')
+            ->andWhere('i.fileChecksum = :checksum')
+            ->setParameter('hospitalId', $hospitalId)
+            ->setParameter('type', ImportType::ALLOCATION)
+            ->setParameter('checksum', $checksum)
+            ->orderBy('i.id', \SortDirection::Descending)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getArrayResult();
+
+        return [] === $rows ? null : $rows[0]['id'];
     }
 
     public function findLatestSuccessfulByHospital(int $hospitalId): ?Import
