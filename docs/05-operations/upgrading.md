@@ -12,6 +12,27 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.4.2-beta → v0.4.3-beta
+
+Security hotfix: Symfony and Symfony UX are updated to patch releases that fix the published security advisories. No
+migrations, no configuration changes and no one-time commands.
+
+Symfony now binds remember-me cookies and login links to their purpose. After the deploy, existing remember-me
+cookies and login links that were sent but not used yet are no longer valid: users without an active session sign in
+again, and a login link has to be requested again.
+
+### Before the deploy
+
+- **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.4.3-beta`.
+
 ## v0.4.1-beta → v0.4.2-beta
 
 Patch release with security and bug fixes. No migrations, no configuration changes. One optional one-time command
