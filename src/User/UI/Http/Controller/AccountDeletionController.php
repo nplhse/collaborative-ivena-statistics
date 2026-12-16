@@ -85,7 +85,7 @@ final class AccountDeletionController extends AbstractController
      * Within the rate limit, the password, the code (when the second factor is on) and the username are right. A wrong
      * value adds an error to its field.
      *
-     * @param FormInterface<array<string, mixed>|null> $form
+     * @param FormInterface<array<string, mixed>> $form
      */
     private function confirmed(FormInterface $form, User $user): bool
     {

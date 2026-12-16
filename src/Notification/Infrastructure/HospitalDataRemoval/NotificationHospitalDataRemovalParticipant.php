@@ -41,6 +41,6 @@ final readonly class NotificationHospitalDataRemovalParticipant implements Hospi
     #[\Override]
     public function removeForHospital(int $hospitalId): array
     {
-        return ['notifications' => $this->connection->executeStatement('DELETE FROM notification WHERE '.self::MATCH, ['hospital' => $hospitalId])];
+        return ['notifications' => (int) $this->connection->executeStatement('DELETE FROM notification WHERE '.self::MATCH, ['hospital' => $hospitalId])];
     }
 }

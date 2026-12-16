@@ -30,7 +30,7 @@ final readonly class FeedbackAccountRemovalParticipant implements AccountRemoval
     public function removeForAccount(RemovedAccount $account): array
     {
         return [
-            'feedback' => $this->connection->executeStatement(
+            'feedback' => (int) $this->connection->executeStatement(
                 'UPDATE feedback SET user_agent = NULL, guest_email = NULL WHERE submitted_by_id = :user AND (user_agent IS NOT NULL OR guest_email IS NOT NULL)',
                 ['user' => $account->id],
             ),

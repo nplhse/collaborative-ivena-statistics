@@ -238,15 +238,13 @@ final class StatisticsFilterFormChoiceProvider
     }
 
     /**
-     * @return array<string, string>
+     * @return array<int, string> year => label; PHP stores the numeric keys as int
      */
     public function periodYearChoices(): array
     {
-        /** @var array<string, string> $choices */
         $choices = [];
         for ($year = $this->periodNavigation->currentYear(); $year >= $this->periodNavigation->earliestYear(); --$year) {
-            $key = (string) $year;
-            $choices[$key] = $key;
+            $choices[$year] = (string) $year;
         }
 
         return $choices;

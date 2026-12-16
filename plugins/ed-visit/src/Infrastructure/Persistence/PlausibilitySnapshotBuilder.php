@@ -73,7 +73,7 @@ final readonly class PlausibilitySnapshotBuilder implements PlausibilitySnapshot
                 'positives' => $cell->positives,
                 'negatives' => $cell->negatives,
             ];
-            $updated = $this->connection->executeStatement(
+            $updated = (int) $this->connection->executeStatement(
                 'UPDATE encounter_plausibility_cell SET points = :points, source = :source, positives = :positives, negatives = :negatives
                  WHERE snapshot_id = :id AND diagram_code = :diagram AND indicator_code IS NULL
                    AND pzc IS NOT DISTINCT FROM CAST(:pzc AS SMALLINT) AND area_code IS NOT DISTINCT FROM CAST(:area AS VARCHAR)',

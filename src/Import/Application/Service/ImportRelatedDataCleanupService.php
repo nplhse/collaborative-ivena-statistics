@@ -223,7 +223,7 @@ SQL,
 
         $placeholders = implode(', ', array_fill(0, \count($assessmentIds), '?'));
 
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             'DELETE FROM assessment WHERE id IN ('.$placeholders.')',
             $assessmentIds,
         );

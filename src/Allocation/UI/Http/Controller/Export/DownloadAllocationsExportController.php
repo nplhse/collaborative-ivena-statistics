@@ -8,6 +8,7 @@ use App\Allocation\Application\Export\ExportHospitalFormOptionsProvider;
 use App\Allocation\Application\Export\OwnHospitalAllocationsExporter;
 use App\Allocation\Application\Export\OwnHospitalAllocationsExportFilterMapper;
 use App\Allocation\Infrastructure\Security\Voter\ExportVoter;
+use App\Allocation\UI\Form\Model\OwnHospitalAllocationsExportFormData;
 use App\Allocation\UI\Form\OwnHospitalAllocationsExportType;
 use App\Shared\Application\Export\ExportBlockedException;
 use App\Shared\Application\Export\ExportOrchestrator;
@@ -58,9 +59,10 @@ final class DownloadAllocationsExportController extends AbstractController
             throw new BadRequestHttpException('Invalid CSRF token.');
         }
 
+        $formData = new OwnHospitalAllocationsExportFormData();
         $form = $this->createForm(
             OwnHospitalAllocationsExportType::class,
-            null,
+            $formData,
             $this->exportHospitalFormOptionsProvider->formOptionsFor($user, $request->getLocale()),
         );
         $form->handleRequest($request);
@@ -69,7 +71,7 @@ final class DownloadAllocationsExportController extends AbstractController
             throw new BadRequestHttpException('Invalid export filter.');
         }
 
-        $filter = $this->filterMapper->fromFormData($form->getData());
+        $filter = $this->filterMapper->fromFormData($formData);
 
         try {
             return $this->exportOrchestrator->download(

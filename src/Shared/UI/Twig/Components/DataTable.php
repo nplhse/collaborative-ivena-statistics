@@ -1045,6 +1045,6 @@ final class DataTable
             return array_values($items);
         }
 
-        return array_values(iterator_to_array($items, false));
+        return iterator_to_array($items, false);
     }
 }

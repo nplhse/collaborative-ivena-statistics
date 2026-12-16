@@ -79,7 +79,7 @@ final readonly class DbalNotificationInboxWriter implements NotificationInboxWri
     private function markReadWhere(int $recipientId, string $condition, array $parameters): int
     {
         return $this->connection->transactional(function (Connection $connection) use ($recipientId, $condition, $parameters): int {
-            $changed = $connection->executeStatement(
+            $changed = (int) $connection->executeStatement(
                 \sprintf('UPDATE notification SET read_at = :now WHERE %s%s AND read_at IS NULL', self::OWN_VISIBLE, $condition),
                 ['now' => $this->clock->now(), 'recipient' => $recipientId, ...$parameters],
                 ['now' => Types::DATETIME_IMMUTABLE],

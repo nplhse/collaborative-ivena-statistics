@@ -94,7 +94,7 @@ final readonly class MessengerStatsRepository
 
     public function deleteFailedMessageById(int $id): bool
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             'DELETE FROM messenger_messages WHERE id = :id AND queue_name = :queue',
             ['id' => $id, 'queue' => 'failed'],
         ) > 0;
@@ -110,7 +110,7 @@ final readonly class MessengerStatsRepository
         }
 
         /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             'DELETE FROM messenger_messages WHERE queue_name = :queue AND id IN (:ids)',
             ['queue' => 'failed', 'ids' => $ids],
             ['ids' => ArrayParameterType::INTEGER],
@@ -119,7 +119,7 @@ final readonly class MessengerStatsRepository
 
     public function deleteAllFailedMessages(): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             'DELETE FROM messenger_messages WHERE queue_name = :queue',
             ['queue' => 'failed'],
         );

@@ -25,6 +25,9 @@ final class AssessmentFactory extends PersistentObjectFactory
         return Assessment::class;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     #[\Override]
     protected function defaults(): array
     {

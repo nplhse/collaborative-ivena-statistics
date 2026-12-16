@@ -7,6 +7,8 @@ namespace App\Shared\Infrastructure\Monitoring\Tunnel;
 /**
  * The parts of a Sentry DSN the tunnel needs (#974): where to send envelopes and CSP reports, and whether an envelope
  * was made for this project. Format: `{scheme}://{public_key}@{host}[:{port}]/[{path}/]{project_id}`.
+ *
+ * @psalm-immutable
  */
 final readonly class SentryDsn
 {

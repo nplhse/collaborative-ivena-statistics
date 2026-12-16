@@ -59,7 +59,7 @@ final readonly class JobRunRecorder
                 $sql .= ' AND import_id = :import';
                 $params['import'] = $importId;
             }
-            $abandoned = $this->connection->executeStatement($sql, $params);
+            $abandoned = (int) $this->connection->executeStatement($sql, $params);
         });
         if ($abandoned > 0) {
             $this->metrics?->count(MetricCatalog::JOB_RUNS, ['job' => $job, 'status' => self::STATUS_ABANDONED], $abandoned);

@@ -65,7 +65,11 @@ final class PageFactory extends PersistentObjectFactory
         return $factory;
     }
 
-    /** @psalm-suppress MoreSpecificReturnType */
+    /**
+     * @psalm-suppress MoreSpecificReturnType
+     * @psalm-suppress InvalidArgument Psalm 7 reads Foundry's `@phpstan-param InstantiatorCallable` as a class name
+     *                 because it does not resolve the `@phpstan-type` alias; an Instantiator is a valid argument.
+     */
     #[\Override]
     protected function initialize(): static
     {

@@ -46,6 +46,9 @@ final class CrLineEndingFilter extends \php_user_filter
      * @param resource $in
      * @param resource $out
      * @param int      $consumed
+     *
+     * @psalm-suppress InaccessibleProperty Psalm's PHP 8.4 stub marks StreamBucket::$data as readonly; PHP does not,
+     *                 and replacing the data of a bucket is how a stream filter works (php_user_filter::filter()).
      */
     #[\Override]
     public function filter($in, $out, &$consumed, bool $closing): int

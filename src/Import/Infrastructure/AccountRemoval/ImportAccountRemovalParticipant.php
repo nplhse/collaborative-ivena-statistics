@@ -30,7 +30,7 @@ final readonly class ImportAccountRemovalParticipant implements AccountRemovalPa
     public function removeForAccount(RemovedAccount $account): array
     {
         return [
-            'milestones' => $this->connection->executeStatement('DELETE FROM user_import_milestone WHERE user_id = :user', ['user' => $account->id]),
+            'milestones' => (int) $this->connection->executeStatement('DELETE FROM user_import_milestone WHERE user_id = :user', ['user' => $account->id]),
         ];
     }
 }

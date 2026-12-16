@@ -39,7 +39,7 @@ final readonly class FeedbackQuarantinePurge implements FeedbackQuarantinePurgeI
     #[\Override]
     public function purge(): int
     {
-        return $this->connection->executeStatement('DELETE '.self::EXPIRED, $this->parameters());
+        return (int) $this->connection->executeStatement('DELETE '.self::EXPIRED, $this->parameters());
     }
 
     /** @return array{quarantined: string, cutoff: string} */

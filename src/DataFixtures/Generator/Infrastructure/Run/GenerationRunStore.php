@@ -295,7 +295,7 @@ final readonly class GenerationRunStore
 
     public function completeHospital(string $runId, int $hospitalId, \DateTimeImmutable $now): bool
     {
-        $completed = $this->connection->executeStatement(
+        $completed = (int) $this->connection->executeStatement(
             'UPDATE generation_run_hospital SET status = :completed, reason_code = NULL, error = NULL, finished_at = :now,
                  projection_step = NULL, projection_done = projection_total
              WHERE run_id = :run AND hospital_id = :hospital AND status = :projecting',

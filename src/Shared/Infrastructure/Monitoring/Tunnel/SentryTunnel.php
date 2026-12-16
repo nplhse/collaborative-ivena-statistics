@@ -114,10 +114,15 @@ final readonly class SentryTunnel
                 'body' => $body,
             ]);
             $status = $response->getStatusCode();
-            $headers = array_intersect_key(
-                array_map(static fn (array $values): string => implode(', ', $values), $response->getHeaders(false)),
-                array_flip(self::FORWARDED_RESPONSE_HEADERS),
-            );
+            $received = $response->getHeaders(false);
+            $headers = [];
+            foreach (self::FORWARDED_RESPONSE_HEADERS as $name) {
+                $value = implode(', ', $received[$name] ?? []);
+                // Printable ASCII only: Sentry's back-off headers are numbers and short tokens.
+                if ('' !== $value && 1 === preg_match('/^[\x20-\x7E]+$/D', $value)) {
+                    $headers[$name] = $value;
+                }
+            }
         } catch (ExceptionInterface $e) {
             $this->logger->info('sentry.tunnel.forward_failed', ['kind' => $kind, 'reason' => 'transport', 'exception' => $e::class]);
 

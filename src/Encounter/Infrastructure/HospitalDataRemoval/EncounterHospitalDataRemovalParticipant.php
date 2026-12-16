@@ -102,7 +102,7 @@ final readonly class EncounterHospitalDataRemovalParticipant implements Hospital
         $grantIds = $this->connection->fetchFirstColumn('SELECT id FROM encounter_access_grant WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
         $this->auditEraser->clearChangesOfEntitiesSelectedBy(EncounterKeyState::class, 'SELECT id FROM encounter_key_state WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
         foreach (self::TABLES as $item => $table) {
-            $removed[$item] = $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
+            $removed[$item] = (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
         }
         $this->auditEraser->clearChangesOfEntities(EncounterAccessGrant::class, $grantIds);
 

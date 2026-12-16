@@ -102,7 +102,7 @@ final readonly class AnalyticsRawRetentionService
 
     private function deleteRawBetween(string $table, \DateTimeImmutable $from, \DateTimeImmutable $to): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             sprintf(
                 'DELETE FROM %s WHERE occurred_at >= :from AND occurred_at < :to',
                 $table,

@@ -72,7 +72,7 @@ interface ImportTypeExtensionInterface
     /**
      * Checks a submitted upload for this type before anything is stored.
      *
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<Import> $form
      *
      * @return array<string, string> translated error message by form field name; empty when the upload may proceed
      */
@@ -81,7 +81,7 @@ interface ImportTypeExtensionInterface
     /**
      * Persists the type's own state for a new import; the caller flushes it together with the import.
      *
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<Import> $form
      */
     public function onImportCreated(Import $import, FormInterface $form, User $user): void;
 

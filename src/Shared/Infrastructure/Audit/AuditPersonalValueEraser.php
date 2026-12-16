@@ -30,7 +30,7 @@ final readonly class AuditPersonalValueEraser
      */
     public function eraseConnectionMetadataOfActor(int $actorId): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             "UPDATE audit_log SET metadata = ((metadata::jsonb) - 'clientIp' - 'userAgent')::json
              WHERE actor_id = :actor AND metadata IS NOT NULL
                AND jsonb_exists_any(metadata::jsonb, ARRAY['clientIp', 'userAgent'])",
@@ -48,7 +48,7 @@ final readonly class AuditPersonalValueEraser
     {
         $changed = 0;
         do {
-            $batch = $this->connection->executeStatement(
+            $batch = (int) $this->connection->executeStatement(
                 \sprintf("UPDATE audit_log SET metadata = ((metadata::jsonb) - 'clientIp' - 'userAgent')::json
                  WHERE id IN (
                      SELECT id FROM audit_log
@@ -170,7 +170,7 @@ final readonly class AuditPersonalValueEraser
     {
         $changed = 0;
         foreach ($keys as $key) {
-            $changed += $this->connection->executeStatement(
+            $changed += (int) $this->connection->executeStatement(
                 'UPDATE audit_log SET metadata = jsonb_set(metadata::jsonb, ARRAY[:key], \'null\'::jsonb)::json
                  WHERE metadata IS NOT NULL AND (metadata::jsonb) ->> :key = :value',
                 ['key' => $key, 'value' => $value],

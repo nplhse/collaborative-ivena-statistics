@@ -169,7 +169,9 @@ final class ReviewIndicationRawController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @template TData
+     *
+     * @param FormInterface<TData> $form
      */
     private function handleSubmit(
         FormInterface $form,
@@ -319,7 +321,9 @@ final class ReviewIndicationRawController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @template TData
+     *
+     * @param FormInterface<TData> $form
      */
     private function isButtonClicked(FormInterface $form, string $name): bool
     {

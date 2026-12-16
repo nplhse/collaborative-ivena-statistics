@@ -53,10 +53,17 @@ final readonly class QueryGuard implements QueryCheckerInterface
             }
 
             return ExportConnection::readOnly($connection, self::TIMEOUT_SECONDS, static function (Connection $connection) use ($sql, $kind): array {
+                /**
+                 * @psalm-suppress TaintedInput SQL an administrator wrote for a data request (ADR 045), run with the
+                 *                 export role (ADR 049), read-only and with a timeout. Here it is checked before it is saved.
+                 */
                 $explained = $connection->fetchOne('EXPLAIN (VERBOSE, FORMAT JSON) '.$sql);
                 $decoded = json_decode(\is_string($explained) ? $explained : 'null', true);
                 $plan = \is_array($decoded) && \is_array($decoded[0]['Plan'] ?? null) ? $decoded[0]['Plan'] : [];
 
+                /**
+                 * @psalm-suppress TaintedInput see the EXPLAIN above
+                 */
                 $result = $connection->executeQuery('SELECT * FROM ('.$sql.') AS checked_query LIMIT 0');
                 $columns = [];
                 for ($index = 0; $index < $result->columnCount(); ++$index) {

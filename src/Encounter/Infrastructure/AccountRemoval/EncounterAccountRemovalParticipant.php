@@ -30,7 +30,7 @@ final readonly class EncounterAccountRemovalParticipant implements AccountRemova
     public function removeForAccount(RemovedAccount $account): array
     {
         return [
-            'access_grants' => $this->connection->executeStatement('DELETE FROM encounter_access_grant WHERE user_id = :user', ['user' => $account->id]),
+            'access_grants' => (int) $this->connection->executeStatement('DELETE FROM encounter_access_grant WHERE user_id = :user', ['user' => $account->id]),
         ];
     }
 }

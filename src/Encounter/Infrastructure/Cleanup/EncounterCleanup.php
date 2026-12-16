@@ -56,7 +56,12 @@ final readonly class EncounterCleanup implements EncounterCleanupInterface
         $this->connection->beginTransaction();
         try {
             $this->lock->lock($hospitalId);
-            /** @var list<array{id: int|string, allocation_id: int|string|null}> $removed */
+            /**
+             * @var list<array{id: int|string, allocation_id: int|string|null}> $removed
+             *
+             * @psalm-suppress TaintedInput $noRecord is built from the catalog (noRecordCondition()): table names from
+             *                 regclass::text and columns from quote_ident(), both quoted by PostgreSQL.
+             */
             $removed = $this->connection->fetchAllAssociative(
                 "DELETE FROM encounter e WHERE e.hospital_id = ? AND {$noRecord} RETURNING e.id, e.allocation_id",
                 [$hospitalId],

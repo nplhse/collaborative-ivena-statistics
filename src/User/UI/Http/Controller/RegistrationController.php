@@ -202,7 +202,7 @@ final class RegistrationController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<array<string, mixed>> $form
      */
     private function renderInvalidRegistrationForm(FormInterface $form): Response
     {

@@ -638,7 +638,6 @@ final class UserCrudController extends AbstractCrudController
             return;
         }
 
-        $becameParticipant = false;
         $this->auditContext->beginIntent('user.admin.updated', ['source' => 'easyadmin']);
         try {
             $currentUser = $this->security->getUser();
