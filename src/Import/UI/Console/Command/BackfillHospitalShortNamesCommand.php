@@ -19,7 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ADR 055). A dry run by default; --force writes. Names stored before keep their assignment.
  */
 #[AsCommand(
-    name: 'app:import:backfill-hospital-short-names',
+    name: 'app:import:backfill-short-names',
     description: 'Collect the IVENA hospital short names from the stored import files and assign the clear ones.',
 )]
 final readonly class BackfillHospitalShortNamesCommand

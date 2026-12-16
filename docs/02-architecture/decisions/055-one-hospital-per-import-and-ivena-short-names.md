@@ -42,7 +42,7 @@ of other hospitals are reported, so that the same stored file can be imported fo
   their hospital, in the hospital settings. Every change is audited.
 
 **Names found in the stored files are assigned automatically only in clear cases**
-(`app:import:backfill-hospital-short-names`, `ShortNameMatcher`):
+(`app:import:backfill-short-names`, `ShortNameMatcher`):
 
 - The name and each catalog name are compared as sets of words (lower case, ä/ae → a, ö/oe → o, ü/ue → u, ß → ss,
   punctuation removed); the score is the Dice coefficient of the two sets.

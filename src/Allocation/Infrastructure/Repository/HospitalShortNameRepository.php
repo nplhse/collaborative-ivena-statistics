@@ -22,16 +22,6 @@ final class HospitalShortNameRepository extends ServiceEntityRepository
         parent::__construct($registry, HospitalShortName::class);
     }
 
-    public function findOneByName(string $name): ?HospitalShortName
-    {
-        $normalized = HospitalShortName::normalize($name);
-        if ('' === $normalized) {
-            return null;
-        }
-
-        return $this->findOneBy(['normalizedName' => $normalized]);
-    }
-
     /**
      * @return array<string, HospitalShortName> keyed by normalized name
      */

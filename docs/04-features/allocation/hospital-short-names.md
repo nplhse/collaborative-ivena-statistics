@@ -27,8 +27,8 @@ audited. Removing a hospital's data deletes the sightings of its files; the name
 ## Backfill from stored files
 
 ```bash
-php bin/console app:import:backfill-hospital-short-names           # dry run: report only
-php bin/console app:import:backfill-hospital-short-names --force   # store the names
+php bin/console app:import:backfill-short-names           # dry run: report only
+php bin/console app:import:backfill-short-names --force   # store the names
 ```
 
 The command reads every stored allocation and closure file whose source file still exists with the import's CSV

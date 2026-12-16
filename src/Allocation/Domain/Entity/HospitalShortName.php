@@ -96,11 +96,6 @@ class HospitalShortName implements \Stringable
         $this->hospital = $hospital;
     }
 
-    public function isAssigned(): bool
-    {
-        return $this->hospital instanceof Hospital;
-    }
-
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;

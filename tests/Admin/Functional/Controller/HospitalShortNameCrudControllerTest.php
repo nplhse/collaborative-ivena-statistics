@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Admin\Functional\Controller;
 
 use App\Allocation\Domain\Entity\HospitalShortName;
+use App\Allocation\Domain\Entity\HospitalShortNameSighting;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -51,5 +52,30 @@ final class HospitalShortNameCrudControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.invalid-feedback, .form-error-message', 'already exists');
         self::assertSame(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(HospitalShortName::class)->count([]));
+    }
+
+    public function testDetailShowsWhereTheNameWasFoundAndEditRenamesIt(): void
+    {
+        $client = self::createClient();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $nord = HospitalFactory::createOne(['name' => 'Klinikum Nord <b>']);
+        $shortName = new HospitalShortName('KH Nord', $nord);
+        $entityManager->persist($shortName);
+        $entityManager->persist(new HospitalShortNameSighting($shortName, $nord, 2, 120));
+        $entityManager->flush();
+        $client->loginUser(UserFactory::new()->asAdmin()->create());
+
+        $client->request(Request::METHOD_GET, '/admin/hospital-short-name/'.$shortName->getId());
+        self::assertResponseIsSuccessful();
+        // The hospital name is escaped, not rendered as markup.
+        self::assertStringContainsString('Klinikum Nord &lt;b&gt;: 120 rows', (string) $client->getResponse()->getContent());
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital-short-name/'.$shortName->getId().'/edit');
+        $client->submit($crawler->selectButton('Save changes')->form(['HospitalShortName[name]' => 'KH  Nord-Ost']));
+        self::assertResponseRedirects();
+
+        $entityManager->clear();
+        $renamed = $entityManager->getRepository(HospitalShortName::class)->find($shortName->getId());
+        self::assertSame(['KH  Nord-Ost', 'kh nord-ost'], [$renamed?->getName(), $renamed?->getNormalizedName()]);
     }
 }
