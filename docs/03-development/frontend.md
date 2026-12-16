@@ -156,8 +156,8 @@ bin/console ux:icons:import tabler:user-plus
 view models) and reach the template as a variable. Import those by name. `IconFilesTest`
 (`tests/Shared/Unit/UI/`) scans `src/`, `templates/`, `config/` and `assets/` for icon names and fails if an SVG is
 missing. On-demand Iconify is off in every environment (`config/packages/ux_icons.yaml`): the app renders committed
-SVGs only, so import a new icon before you use it. A missing icon fails rendering (and the tests) instead of calling
-the network, and `asset-map:compile`, which warms the icon cache, works without access to `api.iconify.design`
+SVGs only, so import a new icon before you use it. A missing icon fails rendering in dev and test (and the tests)
+instead of calling the network; in prod it renders nothing, so the page still loads (`ignore_not_found`, #2578), and `asset-map:compile`, which warms the icon cache, works without access to `api.iconify.design`
 (#2353).
 
 ## Explanatory texts on admin pages

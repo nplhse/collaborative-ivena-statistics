@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Monitoring\JobRun;
 
 use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -12,7 +13,10 @@ use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
 use Symfony\Component\Messenger\Middleware\StackInterface;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
+use Symfony\Component\Messenger\Stamp\RedispatchStamp;
 use Symfony\Component\Messenger\Stamp\SentStamp;
+use Symfony\Component\Messenger\Stamp\TrustStamp;
+use Symfony\Component\Messenger\Transport\Sender\SendersLocatorInterface;
 use Symfony\Component\Scheduler\Messenger\ScheduledStamp;
 use Symfony\Component\Uid\Uuid;
 
@@ -46,6 +50,8 @@ final class JobRunMiddleware implements MiddlewareInterface
         private readonly JobRunThresholdConfig $thresholds,
         private readonly CurrentJobRun $currentRun,
         private readonly ClockInterface $clock,
+        #[Autowire(service: 'messenger.senders_locator')]
+        private readonly SendersLocatorInterface $senders,
         #[AutowireIterator(RecordedJobsInterface::TAG)]
         private readonly iterable $recordedJobs = [],
     ) {
@@ -55,7 +61,7 @@ final class JobRunMiddleware implements MiddlewareInterface
     public function handle(Envelope $envelope, StackInterface $stack): Envelope
     {
         $job = $this->jobs()[$envelope->getMessage()::class] ?? null;
-        if (null === $job || !$this->receivedByWorker($envelope) || $this->currentRun->isActive()) {
+        if (null === $job || !$this->receivedByWorker($envelope) || $this->onlyForwarded($envelope) || $this->currentRun->isActive()) {
             return $stack->next()->handle($envelope, $stack);
         }
 
@@ -97,6 +103,24 @@ final class JobRunMiddleware implements MiddlewareInterface
             $this->currentRun->metrics(),
             $error,
         );
+    }
+
+    /**
+     * The scheduler worker passes a job with a Messenger route on to that transport (`use_messenger_routing`,
+     * RedispatchStamp) instead of handling it; the worker that handles it there records the run (#2578). A job
+     * without a route is still handled in the scheduler worker and recorded there.
+     */
+    private function onlyForwarded(Envelope $envelope): bool
+    {
+        if (!$envelope->last(RedispatchStamp::class) instanceof RedispatchStamp || true !== $envelope->last(TrustStamp::class)?->isTrusted()) {
+            return false;
+        }
+
+        foreach ($this->senders->getSenders($envelope) as $_) {
+            return true;
+        }
+
+        return false;
     }
 
     /**

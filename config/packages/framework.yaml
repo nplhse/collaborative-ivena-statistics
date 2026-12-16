@@ -10,6 +10,8 @@ framework:
         cookie_httponly: true
         cookie_samesite: lax
         cookie_secure: auto
+        # Values read from or passed to the session are copies: only what set() receives is stored (#2578).
+        isolate_attributes: true
 
     #esi: true
     #fragments: true

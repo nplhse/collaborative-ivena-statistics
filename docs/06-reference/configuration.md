@@ -18,7 +18,7 @@ or logs.
 
 | Variable | Purpose | Required | Secret | Format and default |
 |---|---|---|---|---|
-| `APP_ENV` | Environment | yes | no | `prod`, `dev`, `test`, `demo` |
+| `APP_ENV` | Environment | yes | no | `prod`, `dev`, `test`, `demo`; any other value fails at boot (`Kernel::getAllowedEnvs()`, #2578) |
 | `APP_SECRET` | Symfony secret | yes | yes | hex string, at least 32 characters; can be rotated, see [secrets and rotation](#secrets-and-rotation) |
 | `APP_HASH_KEY` | Key of the stored case-ID hashes and analytics user keys | yes | yes | at least 32 characters; on upgrade the current `APP_SECRET` value, then never changed. Empty falls back to `APP_SECRET`. ADR 048 |
 | `DATABASE_URL` | Primary database (PostgreSQL) | yes | yes (password) | `postgresql://user:password@host:5432/db?serverVersion=18&charset=utf8` |

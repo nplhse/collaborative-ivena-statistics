@@ -28,6 +28,16 @@ class Kernel extends BaseKernel
         date_default_timezone_set('Europe/Berlin');
     }
 
+    /**
+     * An unknown APP_ENV fails at boot instead of running without its configuration (#2578); `demo` is ADR 023.
+     *
+     * @return list<string>
+     */
+    private function getAllowedEnvs(): array
+    {
+        return ['dev', 'test', 'prod', 'demo'];
+    }
+
     #[\Override]
     protected function build(ContainerBuilder $container): void
     {

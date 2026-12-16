@@ -5,3 +5,8 @@
 ux_icons:
     iconify:
         on_demand: false
+
+when@prod:
+    ux_icons:
+        # A missing icon renders nothing instead of failing the page; dev and test still fail (#2578).
+        ignore_not_found: true
