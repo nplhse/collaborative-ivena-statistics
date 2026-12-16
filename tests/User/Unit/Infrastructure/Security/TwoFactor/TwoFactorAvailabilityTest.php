@@ -40,6 +40,15 @@ final class TwoFactorAvailabilityTest extends TestCase
         self::assertSame($available, $isAvailable);
     }
 
+    public function testIsNotAvailableWithoutTheSodiumExtension(): void
+    {
+        $availability = new TwoFactorAvailability(new TwoFactorSecretCipher(self::KEY, false), false);
+
+        $isAvailable = $availability->isAvailable();
+
+        self::assertFalse($isAvailable);
+    }
+
     /**
      * @return iterable<string, array{string, bool, bool, list<string>, bool}>
      */

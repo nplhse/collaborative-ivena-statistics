@@ -93,7 +93,8 @@ Users can protect their account with a six-digit code from an authenticator app 
   `user.settings.two_factor_backup_codes_renewed`, `user.settings.two_factor_disabled`.
 - **Secret storage:** `user.totp_secret_encrypted`, encrypted with `APP_TWO_FACTOR_KEY` (`TwoFactorSecretCipher`,
   libsodium) and decrypted after loading (`TwoFactorSecretLoader`); the decrypted secret is never serialized into the
-  session.
+  session. The `sodium` extension is optional (#2652): without it two-factor authentication is not offered, stored
+  secrets do not decrypt (only backup codes work) and `TwoFactorHealthCheck` reports `missing_sodium`.
 - **Recommended** for administrators without two-factor authentication: the settings overview marks the "Sign-in &
   security" tile and its overview page the two-factor row (`TwoFactorRecommendationQuery`). Until #1508 hospital owners
   and users with an import grant were marked too; as they are most of the members, the recommendation is limited to

@@ -139,6 +139,14 @@ final class TarArchiveReaderTest extends TestCase
         $this->read($tar);
     }
 
+    public function testWithoutZlibEveryArchiveFailsWithAMessageThatNamesIt(): void
+    {
+        $this->expectException(BackupFailed::class);
+        $this->expectExceptionMessageIsOrContains('Reading backup archives needs the PHP extension zlib.');
+
+        new TarArchiveReader(false)->entries($this->fixture->path.'/missing.tar.gz');
+    }
+
     public function testRejectsAMissingFile(): void
     {
         $this->expectException(BackupFailed::class);

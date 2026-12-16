@@ -98,4 +98,21 @@ final class TwoFactorSecretCipherTest extends TestCase
 
         new TwoFactorSecretCipher('')->encrypt('JBSWY3DPEHPK3PXP');
     }
+
+    public function testWithoutSodiumAStoredSecretIsRejectedInsteadOfFailing(): void
+    {
+        $encrypted = new TwoFactorSecretCipher(self::KEY)->encrypt('JBSWY3DPEHPK3PXP');
+
+        $decrypted = new TwoFactorSecretCipher(self::KEY, false)->decrypt($encrypted);
+
+        self::assertNull($decrypted);
+    }
+
+    public function testWithoutSodiumNothingIsEncrypted(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The PHP extension sodium is needed');
+
+        new TwoFactorSecretCipher(self::KEY, false)->encrypt('JBSWY3DPEHPK3PXP');
+    }
 }

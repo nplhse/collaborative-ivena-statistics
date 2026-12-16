@@ -36,8 +36,10 @@ server before the deploy, with the PHP version the deploy uses:
 composer check-platform-reqs --no-dev
 ```
 
-`sodium` (two-factor authentication), `zlib` (backups, data extract packages) and `phar` (data extract packages) are
-only suggested; check them as well if these features are in use.
+`sodium` (two-factor authentication), `zlib` (verifying and restoring backups, compressed data extract packages) and
+`phar` are only suggested; check `sodium` and `zlib` as well if these features are in use. Without `sodium`, accounts
+that already use two-factor authentication can sign in only with a backup code
+([local setup](../01-getting-started/local-setup.md), #2652).
 
 ### Behaviour changes with Symfony 8.2 (#654)
 

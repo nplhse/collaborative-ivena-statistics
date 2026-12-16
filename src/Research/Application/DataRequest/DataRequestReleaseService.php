@@ -397,7 +397,7 @@ final readonly class DataRequestReleaseService
 
     public static function archiveName(DataRequestExportRun $run): string
     {
-        return ExportPackage::folder($run).'.tar.gz';
+        return ExportPackage::folder($run).(str_ends_with((string) $run->getArchiveFile(), '.tar') ? '.tar' : '.tar.gz');
     }
 
     /**
