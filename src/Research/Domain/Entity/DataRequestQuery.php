@@ -23,7 +23,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_data_request_query_name', columns: ['request_id', 'name'])]
 class DataRequestQuery
 {
-    public const string NAME_PATTERN = '/^[a-z][a-z0-9_]{0,62}$/';
+    public const string NAME_PATTERN = '/^[a-z][a-z0-9_]{0,62}$/D';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
