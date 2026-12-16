@@ -36,8 +36,10 @@ server before the deploy, with the PHP version the deploy uses:
 composer check-platform-reqs --no-dev
 ```
 
-`sodium` (two-factor authentication), `zlib` (backups, data extract packages) and `phar` (data extract packages) are
-only suggested; check them as well if these features are in use.
+`sodium` (two-factor authentication), `zlib` (verifying and restoring backups, compressed data extract packages) and
+`phar` are only suggested; check `sodium` and `zlib` as well if these features are in use. Without `sodium`, accounts
+that already use two-factor authentication can sign in only with a backup code
+([local setup](../01-getting-started/local-setup.md), #2652).
 
 ### Behaviour changes with Symfony 8.2 (#654)
 
@@ -128,6 +130,22 @@ reprocesses imports that failed because their uploader had lost the import permi
 ### Deploy
 
 Deploy as usual.
+
+### After the deploy: reprocess imports in the DOS code page CP850 (#2653)
+
+Some IVENA exports are encoded in CP850. Before v0.5-beta they were read as ISO-8859-1: every umlaut was lost, the
+columns `Sekundäranlass` and `Ansteckungsfähig` were not read, and values with umlauts did not match the catalog: an
+occasion stayed empty, a department or speciality rejected the row. New uploads are read correctly; stored imports change only when they are
+processed again. List the allocation imports whose format profile shows the lost umlauts:
+
+```bash
+php bin/console dbal:run-sql "SELECT i.id, i.name FROM import i WHERE i.format_profile::jsonb->>'encoding' = 'ISO-8859-1' AND (jsonb_exists(i.format_profile::jsonb->'unknown_columns', 'sekund_ranlass') OR jsonb_exists(i.format_profile::jsonb->'unknown_columns', 'ansteckungsf_hig')) ORDER BY i.id"
+```
+
+Reprocess them with the commands of the next section (`app:import:requeue-all --import=<id>,<id>`, preview first).
+Imports without a format profile are not found by this query. After the reprocess the secondary indication, the
+infection flag and fields with umlauts are filled, and rows rejected only for a lost umlaut are imported, so case
+numbers and the statistics on these fields can change for the affected hospitals and months.
 
 ### After the deploy: reprocess imports of a former uploader (#2545)
 

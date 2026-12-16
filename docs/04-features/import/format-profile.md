@@ -25,7 +25,7 @@ means "not recorded yet"; a profile of an unknown version reads as `null` too.
 
 | Fact | Field(s) | How it is determined |
 |---|---|---|
-| Encoding | `encoding` | The encoding the reader converts from: `UTF-8` or `ISO-8859-1` (`EncodingDetector`, first 8 KB). A file with only ASCII characters reads as `UTF-8`. |
+| Encoding | `encoding` | The encoding the reader converts from: `UTF-8`, `ISO-8859-1` or `CP850` (`EncodingDetector`, first 8 KB; CP850 when the bytes spell more German umlauts in CP850 than in ISO-8859-1, #2653). A file with only ASCII characters reads as `UTF-8`. |
 | Byte order mark | `byte_order_mark` | The file starts with the UTF-8 byte order mark `EF BB BF`. |
 | Line endings | `record_endings` (`crlf`, `lf`, `cr`) | How the header and each data record end. A last record without a line break is not counted. Shown as one style, `mixed` when several occur, or `none`. A file with CR line endings is read with CR converted to LF (#2338); the profile still counts the file's own CRs (an LF in such a file would be counted as CR as well). |
 | Line breaks inside fields | `line_breaks_in_fields` | Line breaks inside the header and the data records, i.e. inside quoted fields. |
@@ -34,7 +34,7 @@ means "not recorded yet"; a profile of an unknown version reads as `null` too.
 | Multi-line records | `multi_line_records`, `max_lines_per_record` | Records that span several physical lines, and the most lines of one record. |
 | Longest record | `longest_record`, `longest_record_bytes` | Record number (header = record 1, as in reject line numbers) and length in bytes (UTF-8, without the line break). The first of equally long records. |
 | Column count | `header_columns`, `records_with_other_column_count` | Columns of the header, and data records with another number of fields. |
-| Unknown columns | `unknown_columns` | Normalized header names that the importer of the type neither reads (a required column or one of the optional columns the mappers, the dispatch area source or the row type detection read) nor leaves out on purpose (`ImportFileStructureCheck::KNOWN_IGNORED_HEADERS`: `krankenhaus` and `khs_versorgungsgebiet` of both types, `art_der_einrichtung`, `eingetragen_von` and `geaendert_von` of closure exports). The derived calendar, practice and accessibility columns of closure exports are not in that list yet because their exact header names are not known in the repository; until they are added they show up as unknown. |
+| Unknown columns | `unknown_columns` | Normalized header names that the importer of the type neither reads (a required column or one of the optional columns the mappers, the dispatch area source or the row type detection read) nor leaves out on purpose (`ImportFileStructureCheck::KNOWN_IGNORED_HEADERS`, see [import-pipeline.md](import-pipeline.md#ignored-columns) and [closure-import.md](closure-import.md#ignored-columns); collected from the profiles of the production mirror, #2331). A column of a new IVENA export variant, an empty header cell (`col_N`) or a header whose umlauts were lost in a wrong encoding shows up here. |
 | Closure layout | `grouped_records` | Closure imports only (`null` otherwise): records whose `Fachgebiet`, `Fachbereich` or `Behandlungsdringlichkeit` hold several lines, i.e. several departments in one record ([closure-import.md](closure-import.md), #1003). *Grouped* when at least one record is grouped, otherwise *flat*. |
 
 ## Where it is shown

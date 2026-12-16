@@ -20,14 +20,6 @@ final readonly class ImportQualityReport
     ) {
     }
 
-    /**
-     * @return list<ImportQualityImport>
-     */
-    public function latestImports(int $limit): array
-    {
-        return \array_slice(array_values($this->imports), 0, $limit);
-    }
-
     public function importCount(): int
     {
         return \count($this->imports);

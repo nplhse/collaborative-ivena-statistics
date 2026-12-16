@@ -2,8 +2,8 @@
 
 **Audience:** administrators and developers working on import diagnostics.
 
-The admin page *System → Monitoring → Import quality* (`/admin/operations/import-quality`, route
-`app_admin_dashboard_operations_import_quality_index`, #2113) shows why rows of allocation imports were rejected, in
+The admin page *Data → Imports → Import quality* (`/admin/operations/import-quality`, route
+`app_admin_dashboard_operations_import_quality_index`, #2113; in the Imports submenu since #2661) shows why rows of allocation imports were rejected, in
 which imports, and whether a reason is new. The imports chart on the admin dashboard and its title link to it and pass
 the dashboard period. Only administrators (`ROLE_ADMIN`) can open the page or use its actions; a view for hospital
 users on their own hospitals is not part of v0.4.
@@ -33,8 +33,9 @@ created and includes failed imports ([kpi-aggregation.md](../kpi/kpi-aggregation
   reason counts once.
 - **Drill-down:** per reason, the affected imports with their rejected rows of that reason; each links to the admin
   import detail and to the rejected rows of the import (*Import rejects*, filtered by import).
-- **Latest imports:** the 20 newest imports of the scope (by creation) with hospital, status, export period, rows
-  read, imported, rejected and rejection rate, linked to the admin import detail.
+
+The page has no list of the latest imports (removed in #2661): the admin import list, one entry above in the menu,
+shows the rejected rows and the rejection rate of every import.
 
 ## Reasons and values
 

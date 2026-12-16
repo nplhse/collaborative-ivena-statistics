@@ -169,13 +169,34 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         self::assertSame(IndicationKey::hashFrom('332', 'STEMI / "OMI"'), $raw->getHash());
     }
 
-    private function reader(string $path): SplCsvRowReader
+    /**
+     * An IVENA export in the DOS code page CP850 (ä = 0x84): its umlauts survive, so the columns "Ansteckungsfähig"
+     * and "Sekundäranlass" are read and values with umlauts match the catalog (#2653).
+     */
+    public function testCp850ExportKeepsItsUmlauts(): void
+    {
+        $row = '"Test Area";"1";"Testkrankenhaus Musterstadt";"KH Rüsselsheim";"07.01.2025";"13:14";"W";"74";"S+";"H+";"R+";"B-";"";"Schwanger";"N+";"Boden";"07.01.2025";"10:19";"332731";"Innere Medizin";"Kardiologie";"Ja";"Häuslicher Einsatz";"RD";"Noro";"332 STEMI";"";"";"Kapazitätsengpass"';
+        $csv = iconv('UTF-8', 'CP850', self::OMI_HEADER.';"Sekundäranlass"'."\n".$row."\n");
+        self::assertIsString($csv);
+        $reader = $this->reader($this->writeCsv($csv), encodingHint: 'auto');
+
+        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter(), new ShortNameRowCheck((int) $this->import->getHospital()?->getId(), []))->import($this->import);
+
+        self::assertSame(1, $summary->ok);
+        self::assertSame(0, $summary->rejected);
+        $allocation = $this->onlyAllocation();
+        self::assertSame('Häuslicher Einsatz', $allocation->getOccasion()?->getName());
+        self::assertSame('Noro', $allocation->getInfection()?->getName());
+        self::assertSame('Kapazitätsengpass', $allocation->getSecondaryTransport()?->getName());
+    }
+
+    private function reader(string $path, string $encodingHint = 'UTF-8'): SplCsvRowReader
     {
         return new SplCsvRowReader(
             new \SplFileObject($path, 'r'),
             new EncodingDetector(),
             new SplCsvStreamFactory(new NullLogger()),
-            encodingHint: 'UTF-8',
+            encodingHint: $encodingHint,
             delimiter: ';',
             enclosure: '"',
         );

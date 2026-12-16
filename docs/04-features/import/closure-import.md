@@ -40,11 +40,13 @@ Samples used in tests: `tests/Import/Fixtures/closure_import_sample.csv` (flat) 
 
 ## Ignored columns
 
-Derived calendar fields (day, weekday, month, month name, year) are not stored.
+Derived calendar fields (day, weekday, month, month name, year) are not stored: `Tag (Schließungs-Beginn)` … `Jahr (Schließungs-Beginn)` and the same five for `Schließungs-Ende` (normalized `tag_schliessungs_beginn` … `jahr_schliessungs_ende`).
 
-Not read: the long `Krankenhaus` address, `KHS-Versorgungsgebiet`, `Art der Einrichtung`, practice columns, and accessibility columns.
+Not read: the long `Krankenhaus` address, `KHS-Versorgungsgebiet`, `Art der Einrichtung`, the practice columns (`Partnerpraxisnummer`, `Praxis-Typ`, `Praxis-Art`, `Praxis-/Kooperationsform`, `Praxis-Öffnungszeiten`) and the accessibility columns (`Barrierefreiheit`, `Bemerkungen zu Barrierefreiheit`, `Mehrsprachigkeit`).
 
 `Eingetragen von` and `Geändert von` are not stored.
+
+These columns are listed in `ImportFileStructureCheck::KNOWN_IGNORED_HEADERS` (#2331), so the [format profile](format-profile.md) does not show them as unknown.
 
 ## Hospital assignment
 

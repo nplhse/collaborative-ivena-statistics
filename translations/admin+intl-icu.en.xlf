@@ -3857,17 +3857,9 @@
         <source>import_quality.section.reasons</source>
         <target>Most frequent rejection reasons</target>
       </trans-unit>
-      <trans-unit id="impQual17" resname="import_quality.section.latest">
-        <source>import_quality.section.latest</source>
-        <target>Latest imports (up to {count, number})</target>
-      </trans-unit>
       <trans-unit id="impQual18" resname="import_quality.empty.reasons">
         <source>import_quality.empty.reasons</source>
         <target>No rejected rows in this period.</target>
-      </trans-unit>
-      <trans-unit id="impQual19" resname="import_quality.empty.imports">
-        <source>import_quality.empty.imports</source>
-        <target>No imports in this period.</target>
       </trans-unit>
       <trans-unit id="impQual20" resname="import_quality.table.field">
         <source>import_quality.table.field</source>
@@ -3892,38 +3884,6 @@
       <trans-unit id="impQual25" resname="import_quality.table.actions">
         <source>import_quality.table.actions</source>
         <target>Actions</target>
-      </trans-unit>
-      <trans-unit id="impQual26" resname="import_quality.table.import">
-        <source>import_quality.table.import</source>
-        <target>Import</target>
-      </trans-unit>
-      <trans-unit id="impQual27" resname="import_quality.table.hospital">
-        <source>import_quality.table.hospital</source>
-        <target>Hospital</target>
-      </trans-unit>
-      <trans-unit id="impQual28" resname="import_quality.table.status">
-        <source>import_quality.table.status</source>
-        <target>Status</target>
-      </trans-unit>
-      <trans-unit id="impQual29" resname="import_quality.table.export_period">
-        <source>import_quality.table.export_period</source>
-        <target>Export period</target>
-      </trans-unit>
-      <trans-unit id="impQual30" resname="import_quality.table.rows_read">
-        <source>import_quality.table.rows_read</source>
-        <target>Rows read</target>
-      </trans-unit>
-      <trans-unit id="impQual31" resname="import_quality.table.rows_passed">
-        <source>import_quality.table.rows_passed</source>
-        <target>Imported</target>
-      </trans-unit>
-      <trans-unit id="impQual32" resname="import_quality.table.rows_rejected">
-        <source>import_quality.table.rows_rejected</source>
-        <target>Rejected</target>
-      </trans-unit>
-      <trans-unit id="impQual33" resname="import_quality.table.rejection_rate">
-        <source>import_quality.table.rejection_rate</source>
-        <target>Rejection rate</target>
       </trans-unit>
       <trans-unit id="impQual34" resname="import_quality.value.present">
         <source>import_quality.value.present</source>

@@ -185,9 +185,20 @@ final class ImportFileFormatProfileCollectionTest extends TestCase
         self::assertSame([3, 1], [$profile->records, $profile->recordsWithOtherColumnCount]);
     }
 
+    public function testKnownIgnoredAllocationColumnsAreNotUnknown(): void
+    {
+        // One column of each group of known IVENA columns (#2331): calendar, practice, identifier, process field.
+        $header = $this->allocationHeader().';wochentag_eintreffzeit;praxis_typ;funkrufname;transportprioritaet;wochentag';
+        $record = self::RECORD.';Mo;A;B;C;D';
+
+        $profile = $this->profile($header."\n".$record."\n", ImportType::ALLOCATION);
+
+        self::assertSame(['wochentag'], $profile->unknownColumns);
+    }
+
     public function testKnownIgnoredClosureColumnsAreNotUnknown(): void
     {
-        $file = $this->write('krankenhaus_kurzname;krankenhaus;art_der_einrichtung;eingetragen_von;geaendert_von;wochentag'."\n".'KH;X;Klinik;a;b;Mo'."\n");
+        $file = $this->write('krankenhaus_kurzname;krankenhaus;art_der_einrichtung;eingetragen_von;geaendert_von;wochentag_schliessungs_beginn;praxis_typ;barrierefreiheit;wochentag'."\n".'KH;X;Klinik;a;b;Mo;P;B;Mo'."\n");
 
         $result = $this->check->inspect($file, ImportType::CLOSURE);
 

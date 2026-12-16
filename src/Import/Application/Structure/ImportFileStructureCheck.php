@@ -100,19 +100,108 @@ final readonly class ImportFileStructureCheck
     ];
 
     /**
-     * Normalized headers of IVENA exports that the importer leaves out on purpose (closure-import.md, "Ignored
-     * columns"). They are neither read nor unknown, so the format profile does not list them. Any column that is
-     * neither read nor listed here is an unknown column of the format profile.
+     * Normalized headers of IVENA exports that the importer leaves out on purpose (import-pipeline.md and
+     * closure-import.md, "Ignored columns"). They are neither read nor unknown, so the format profile does not list
+     * them. Any column that is neither read nor listed here is an unknown column of the format profile (#2331).
      */
     private const array KNOWN_IGNORED_HEADERS = [
         ImportType::ALLOCATION->value => [
+            // Hospital address and supply area
             'krankenhaus',
             'khs_versorgungsgebiet',
+            // Derived calendar fields
+            'datum',
+            'uhrzeit',
+            'erstellungsdatum',
+            'tag_erstellungsdatum',
+            'wochentag_erstellungsdatum',
+            'monat_erstellungsdatum',
+            'monatsname_erstellungsdatum',
+            'jahr_erstellungsdatum',
+            'stunde_erstellungsdatum',
+            'minute_erstellungsdatum',
+            'tag_eintreffzeit',
+            'wochentag_eintreffzeit',
+            'monat_eintreffzeit',
+            'monatsname_eintreffzeit',
+            'jahr_eintreffzeit',
+            'stunde_eintreffzeit',
+            'minute_eintreffzeit',
+            // Facility, practice and accessibility fields
+            'art_der_einrichtung',
+            'typ',
+            'partnerpraxisnummer',
+            'praxis_typ',
+            'praxis_art',
+            'praxis_kooperationsform',
+            'praxis_oeffnungszeiten',
+            'barrierefreiheit',
+            'bemerkungen_zu_barrierefreiheit',
+            'mehrsprachigkeit',
+            // Identifiers and personal references, never read
+            'disponent',
+            'funkrufname',
+            'funkrufname_leitstelle',
+            'kfz_kennzeichen',
+            'kis_nr',
+            'leitstelle_tel',
+            'vak_nr',
+            'vak_nr_leitstelle',
+            'plt_nr',
+            'transportnummer',
+            'masterfall_id',
+            'smed_url',
+            // Process and clinical fields that no analysis uses yet
+            'fms_status_0',
+            'fms_status_3',
+            'fms_status_4',
+            'fms_status_7',
+            'fms_status_8',
+            'transportbereit',
+            'transportprioritaet',
+            'patientenankunft',
+            'bestaetigt_am',
+            'alarmierungsbestaetigung',
+            'qualifiziert_gesichtet',
+            'assessment_vorhanden',
+            'pzc_synonym',
+            'pzc_text',
+            'manv_abschnitt',
+            'manv_patientenablage_zeitpunkt',
+            'arztbegleitung_notwendig',
+            'arztbegleitung_erforderlich',
+            'gewichtsklasse',
+            'polizeibegleitet',
+            'patienten_uebergabepunkt_puep',
+            'schockraum_2',
+            'schockraum_art',
         ],
         ImportType::CLOSURE->value => [
+            // Hospital address and supply area
             'krankenhaus',
             'khs_versorgungsgebiet',
+            // Derived calendar fields
+            'tag_schliessungs_beginn',
+            'wochentag_schliessungs_beginn',
+            'monat_schliessungs_beginn',
+            'monatsname_schliessungs_beginn',
+            'jahr_schliessungs_beginn',
+            'tag_schliessungs_ende',
+            'wochentag_schliessungs_ende',
+            'monat_schliessungs_ende',
+            'monatsname_schliessungs_ende',
+            'jahr_schliessungs_ende',
+            // Facility, practice and accessibility fields
             'art_der_einrichtung',
+            'partnerpraxisnummer',
+            'praxis_typ',
+            'praxis_art',
+            'praxis_kooperationsform',
+            'praxis_oeffnungszeiten',
+            'barrierefreiheit',
+            'bemerkungen_zu_barrierefreiheit',
+            'mehrsprachigkeit',
+            // Who entered or changed the closure
             'eingetragen_von',
             'geaendert_von',
         ],

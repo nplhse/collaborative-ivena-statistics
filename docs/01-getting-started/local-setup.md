@@ -8,9 +8,12 @@
   dates and numbers are formatted for the German locale, which the Symfony polyfill does not support.
 - Optional PHP extensions, needed only by single features (listed under `suggest` in `composer.json`; the application
   installs and runs without them):
-  - `sodium`: two-factor authentication (TOTP); without it, setting up or using a second factor fails
-  - `zlib`: verifying and restoring backups (`app:backup:*`) and compressing data extract packages
-  - `phar`: packaging data extracts for download
+  - `sodium`: two-factor authentication (TOTP); without it the feature is not offered, Application Health reports
+    `missing_sodium` when `APP_TWO_FACTOR_KEY` is set, and accounts that already use it can sign in only with a backup
+    code
+  - `zlib`: verifying and restoring backups (`app:backup:*`) fails with a message that names the extension; data
+    extract packages are then plain `.tar` files instead of `.tar.gz`
+  - `phar`: packaging data extracts; without it the application writes the archive itself
   Check an installation with `composer check-platform-reqs`.
 - PostgreSQL `>=18`
 - Composer

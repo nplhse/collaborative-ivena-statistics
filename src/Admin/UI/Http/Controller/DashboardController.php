@@ -386,6 +386,7 @@ final class DashboardController extends AbstractDashboardController
 
         yield MenuItem::subMenu(new TranslatableMessage('menu.imports', domain: 'admin'), 'fas fa-file-import')->setSubItems([
             MenuItem::linkTo(ImportCrudController::class, new TranslatableMessage('menu.imports.imports', domain: 'admin'), 'fas fa-database'),
+            MenuItem::linkToRoute(new TranslatableMessage('import_quality.menu', domain: 'admin'), 'fas fa-file-circle-exclamation', 'app_admin_dashboard_operations_import_quality_index'),
             MenuItem::linkTo(ImportRejectCrudController::class, new TranslatableMessage('menu.imports.rejects', domain: 'admin'), 'fas fa-ban'),
             // EasyAdmin renders two menu levels only, so the batch pages sit directly in this submenu.
             MenuItem::linkTo(ImportBatchRunCrudController::class, new TranslatableMessage('menu.imports.batch_runs', domain: 'admin'), 'fas fa-boxes-stacked'),
@@ -417,7 +418,6 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::subMenu(new TranslatableMessage('menu.system.monitoring', domain: 'admin'), 'fas fa-wave-square')->setSubItems([
             MenuItem::linkToRoute(new TranslatableMessage('ops.messenger.menu', domain: 'admin'), 'fas fa-tower-broadcast', 'app_admin_dashboard_operations_messenger'),
             MenuItem::linkToRoute(new TranslatableMessage('menu.system.failed_messages', domain: 'admin'), 'fas fa-circle-exclamation', 'app_admin_dashboard_operations_failed_messages'),
-            MenuItem::linkToRoute(new TranslatableMessage('import_quality.menu', domain: 'admin'), 'fas fa-file-circle-exclamation', 'app_admin_dashboard_operations_import_quality_index'),
             MenuItem::linkTo(JobRunCrudController::class, new TranslatableMessage('admin.job_run.menu', domain: 'admin'), 'fas fa-stopwatch'),
             MenuItem::linkToRoute(new TranslatableMessage('storage.menu.disk_usage', domain: 'storage'), 'fas fa-hard-drive', 'app_admin_dashboard_operations_storage'),
             MenuItem::linkToRoute(new TranslatableMessage('sign_in_security.menu', domain: 'admin'), 'fas fa-user-lock', 'app_admin_dashboard_operations_sign_in_security_index'),

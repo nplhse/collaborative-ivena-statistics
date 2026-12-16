@@ -260,7 +260,9 @@ worker does nothing.
   person. The source is the installation itself: `"source": {"name": …, "url": …}` in the manifest holds `app.title`
   (`APP_TITLE`) and the absolute URL of the home page, built from `APP_URL`. The read-me heading names it, and the
   citation reads "{name} ({url}), data extract for request no. …". Set `APP_TITLE` so that recipients cite the right
-  source. The archive lies in `var/research/exports` under a random name, is served only by the download route, and is
+  source. The archive is a `.tar.gz` packed with `PharData`; without the `phar` extension `TarArchiveWriter` writes
+  it, and without `zlib` it is an uncompressed `.tar` (#2652). The archive lies in `var/research/exports` under a
+  random name, is served only by the download route, and is
   downloadable for seven days by the recipient and by administrators; each download is recorded
   (`DataRequestExportDownload`).
 - **Cleanup** (scheduler job `research_export_cleanup`, daily at 04:50 Europe/Berlin): lets active releases expire
