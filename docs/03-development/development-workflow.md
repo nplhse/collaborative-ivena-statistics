@@ -150,6 +150,10 @@ actions the same way: resolve the release tag to its commit, and use the exact t
 Dependabot reads it to find updates. Dependabot updates SHA and comment together and groups all action updates into
 one weekly pull request against `develop` (`.github/dependabot.yml`).
 
+Docker images in `compose.yaml` and `compose.override.yaml` carry a version tag, and Dependabot proposes their updates
+weekly against `develop` as well (#1749). PostgreSQL is the exception: its tag names only the production major version
+(ADR 053), so minor and patch releases arrive with a new image pull, and Dependabot ignores new major versions.
+
 Tool caches live in `var/cache/` (`rector`, `phpstan`, `psalm`) and in `.php-cs-fixer.cache` / `.twig-cs-fixer.cache`;
 CI caches the same paths. `make clear` removes the ones in `var/cache/`.
 
@@ -263,7 +267,10 @@ configuration changes (for example PHPUnit, Psalm, ApexCharts) is its own issue 
 side effect of another change. Packages that are released together (Doctrine, scheb/2fa, PHPStan and its
 extensions, Psalm and its plugins) stay on matching versions.
 
-**Importmap packages.** Dependabot does not read `importmap.php`, so its packages are updated by hand (#2466):
+**Importmap packages.** Dependabot does not read `importmap.php`, so its packages are updated by hand (#2466). Every
+Sunday the job `importmap-outdated` in the Security Scan workflow keeps one issue, "Outdated importmap packages", in step
+with `importmap:outdated` and closes it once nothing is outdated (#1749). Packages that stay behind on purpose are
+listed with their reason in `.github/scripts/report-outdated-importmap.sh`; today that is `bignumber.js` (see step 3).
 
 1. `bin/console importmap:outdated` lists the packages with a newer release.
 2. Change the versions in `importmap.php` by hand and run `bin/console importmap:install`. Do not use
