@@ -32,10 +32,12 @@ final readonly class HospitalShortNameBackfill
 
     /**
      * @param iterable<ShortNameObservation> $observations
+     * @param bool                           $assignNew    false: new names stay unassigned, whatever the matcher finds
+     *                                                     (after an import run, #2647)
      *
      * @return list<ShortNameBackfillEntry> by name
      */
-    public function run(iterable $observations, bool $write): array
+    public function run(iterable $observations, bool $write, bool $assignNew = true): array
     {
         /** @var array<string, array{name: string, rows: int, byHospital: array<int, array{imports: int, rows: int}>}> $byName */
         $byName = [];
@@ -65,7 +67,7 @@ final readonly class HospitalShortNameBackfill
             $existing = $existingNames[$key] ?? null;
             $hospitalId = $existing instanceof HospitalShortName
                 ? $existing->getHospital()?->getId()
-                : $match->assignedHospitalId();
+                : ($assignNew ? $match->assignedHospitalId() : null);
 
             if ($write) {
                 $shortName = $existing ?? $this->create($entry['name'], $hospitalId);

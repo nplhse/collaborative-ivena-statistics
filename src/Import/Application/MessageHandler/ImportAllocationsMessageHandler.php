@@ -19,6 +19,7 @@ use App\Import\Application\Factory\AllocationImporterFactory;
 use App\Import\Application\Factory\RejectWriterFactory;
 use App\Import\Application\Factory\RowReaderFactory;
 use App\Import\Application\Message\ImportAllocationsMessage;
+use App\Import\Application\Message\RefreshHospitalShortNamesMessage;
 use App\Import\Application\Service\ImportAllocationDeduplicationService;
 use App\Import\Application\Service\ImportDataCoverageCalculator;
 use App\Import\Application\Service\ImportExportPeriodDeriver;
@@ -28,6 +29,8 @@ use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Application\Service\ImportRunErrorClassifier;
 use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportRunPermissionCheck;
+use App\Import\Application\ShortName\ShortNameRowCheck;
+use App\Import\Application\ShortName\ShortNameRowCheckFactory;
 use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunReasonCode;
@@ -35,6 +38,7 @@ use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\Service\ImportEvaluation;
+use App\Import\Domain\ValueObject\ImportShortNameReport;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
@@ -44,6 +48,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -73,6 +78,8 @@ final readonly class ImportAllocationsMessageHandler
         private ImportDataCoverageCalculator $dataCoverageCalculator,
         private ImportRunTelemetryInterface $telemetry,
         private DurationClockInterface $durations,
+        private ShortNameRowCheckFactory $shortNameRowCheckFactory,
+        private MessageBusInterface $bus,
     ) {
     }
 
@@ -103,7 +110,7 @@ final readonly class ImportAllocationsMessageHandler
         $summary = ImportSummary::empty();
 
         try {
-            $importer = $this->importFactory->create($reader, $writer);
+            $importer = $this->importFactory->create($reader, $writer, $this->shortNameRowCheck($import));
             $summary = $importer->import($import);
 
             $this->entityManager()->clear();
@@ -198,7 +205,7 @@ final readonly class ImportAllocationsMessageHandler
             $writer->start($import);
 
             $this->telemetry->startRows();
-            $summary = $this->importFactory->create($reader, $writer)->import($import);
+            $summary = $this->importFactory->create($reader, $writer, $this->shortNameRowCheck($import))->import($import);
             $this->telemetry->rowsImported($summary);
             $runtimeMs = $this->runtimeSince($started);
 
@@ -214,6 +221,9 @@ final readonly class ImportAllocationsMessageHandler
             );
             $this->telemetry->finishSpan();
             $status = $outcome instanceof ImportRunOutcome ? $outcome->status->value : ImportRunStatus::Superseded->value;
+            if ($outcome instanceof ImportRunOutcome) {
+                $this->refreshShortNames($import, $summary);
+            }
         } catch (ImportRunSupersededException) {
             $status = ImportRunStatus::Superseded->value;
             $this->importLogger->info('import.run.superseded_during_processing', [
@@ -258,6 +268,22 @@ final readonly class ImportAllocationsMessageHandler
         );
     }
 
+    /** New short names go to the list after the run, so a failure there cannot fail the import (#2647). */
+    private function refreshShortNames(Import $import, ImportSummary $summary): void
+    {
+        $hospitalId = $import->getHospital()?->getId();
+        $report = $summary->shortNameReport;
+        if (null !== $hospitalId && $report instanceof ImportShortNameReport && [] !== $report->unknownNameRows) {
+            $this->bus->dispatch(new RefreshHospitalShortNamesMessage($hospitalId));
+        }
+    }
+
+    /** The short names are read once per run, so names assigned during the run apply from the next run (#2647). */
+    private function shortNameRowCheck(Import $import): ShortNameRowCheck
+    {
+        return $this->shortNameRowCheckFactory->forHospital((int) $import->getHospital()?->getId());
+    }
+
     /**
      * Applies reject file, deduplication and evaluation to the freshly loaded import.
      */
@@ -267,6 +293,8 @@ final readonly class ImportAllocationsMessageHandler
         if ($summary->rejected > 0 && \is_string($absRejectPath) && '' !== $absRejectPath) {
             $fresh->setRejectFilePath($this->fileStorage->toRelative($absRejectPath));
         }
+
+        $fresh->applyShortNameReport($summary->shortNameReport);
 
         // Before deduplication, so rows replaced by later imports still count for this file.
         $this->exportPeriodDeriver->apply($fresh);

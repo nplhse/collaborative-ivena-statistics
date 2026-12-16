@@ -12,6 +12,7 @@ use App\Import\Application\Exception\ImportRunSupersededException;
 use App\Import\Application\Exception\RowRejectException;
 use App\Import\Application\Service\AllocationImporter;
 use App\Import\Application\Service\AllocationRowProcessorRegistry;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\AllocationRowType;
 use App\Tests\Import\Doubles\InMemoryRejectWriter;
@@ -85,7 +86,7 @@ final class AllocationImporterTest extends TestCase
 
         $logger = new BufferingLogger();
 
-        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $logger);
+        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $logger, new ShortNameRowCheck(1, []));
 
         $summary = $importer->import(new Import());
 
@@ -122,7 +123,7 @@ final class AllocationImporterTest extends TestCase
 
         $logger = new BufferingLogger();
 
-        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $logger);
+        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $logger, new ShortNameRowCheck(1, []));
 
         $summary = $importer->import(new Import());
 
@@ -159,7 +160,7 @@ final class AllocationImporterTest extends TestCase
 
         $logger = $this->createStub(LoggerInterface::class);
 
-        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $logger);
+        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $logger, new ShortNameRowCheck(1, []));
 
         $summary = $importer->import(new Import());
 
@@ -193,7 +194,7 @@ final class AllocationImporterTest extends TestCase
 
         $logger = $this->createStub(LoggerInterface::class);
 
-        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $logger);
+        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $logger, new ShortNameRowCheck(1, []));
 
         $error = $this->importCatchingError($importer);
 
@@ -217,7 +218,7 @@ final class AllocationImporterTest extends TestCase
         $rejectWriter = $this->createMock(RejectWriterInterface::class);
         $rejectWriter->expects($this->once())->method('close')->willThrowException($superseded);
 
-        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $this->createStub(LoggerInterface::class));
+        $importer = new AllocationImporter($reader, $detector, $registry, $persister, $rejectWriter, $this->createStub(LoggerInterface::class), new ShortNameRowCheck(1, []));
 
         $this->expectExceptionObject($superseded);
 
@@ -242,7 +243,7 @@ final class AllocationImporterTest extends TestCase
             $logged[] = $message;
         });
 
-        $importer = new AllocationImporter($reader, $detector, $registry, $this->createStub(AllocationPersisterInterface::class), $rejectWriter, $logger);
+        $importer = new AllocationImporter($reader, $detector, $registry, $this->createStub(AllocationPersisterInterface::class), $rejectWriter, $logger, new ShortNameRowCheck(1, []));
 
         $error = $this->importCatchingError($importer);
 
@@ -264,6 +265,69 @@ final class AllocationImporterTest extends TestCase
         }
 
         return null;
+    }
+
+    public function testRowsOfOtherHospitalsAreSkippedCountedAndLoggedWithoutNames(): void
+    {
+        // Klinikum Nord (1): two own rows, two rows of Kreiskrankenhaus Süd (2), one row with an unknown name.
+        $reader = InMemoryRowReader::fromAssocRows([
+            ['krankenhaus_kurzname' => 'Klinikum Nord', 'line' => 'a'],
+            ['krankenhaus_kurzname' => 'KKH Süd', 'line' => 'b'],
+            ['krankenhaus_kurzname' => 'Praxis Ost', 'line' => 'c'],
+            ['krankenhaus_kurzname' => 'KKH Süd', 'line' => 'd'],
+            ['krankenhaus_kurzname' => 'Klinikum Nord', 'line' => 'e'],
+        ]);
+        $detector = $this->createStub(RowTypeDetectorInterface::class);
+        $detector->method('detect')->willReturn(AllocationRowType::ALLOCATION);
+        $processed = new \ArrayObject();
+        $processor = new readonly class($processed) implements AllocationRowProcessorInterface {
+            /** @param \ArrayObject<int, string> $processed */
+            public function __construct(private \ArrayObject $processed)
+            {
+            }
+
+            public function type(): AllocationRowType
+            {
+                return AllocationRowType::ALLOCATION;
+            }
+
+            public function warm(): void
+            {
+            }
+
+            public function process(array $row, Import $import, int $lineNo): void
+            {
+                $this->processed[] = $lineNo.':'.(string) $row['line'];
+            }
+        };
+        $logger = new BufferingLogger();
+        $importer = new AllocationImporter(
+            $reader,
+            $detector,
+            new AllocationRowProcessorRegistry([$processor]),
+            $this->createStub(AllocationPersisterInterface::class),
+            new InMemoryRejectWriter(),
+            $logger,
+            new ShortNameRowCheck(1, ['klinikum nord' => 1, 'kkh süd' => 2]),
+        );
+
+        $summary = $importer->import(new Import());
+
+        // Line numbers stay those of the file, the header is line 1.
+        self::assertSame(['2:a', '4:c', '6:e'], $processed->getArrayCopy());
+        self::assertSame(3, $summary->total);
+        self::assertSame(3, $summary->ok);
+        self::assertSame(0, $summary->rejected);
+        self::assertSame([2 => 2], $summary->shortNameReport?->otherHospitalRows);
+        self::assertSame(['Praxis Ost' => 1], $summary->shortNameReport->unknownNameRows);
+        self::assertSame([['import.allocation.other_hospital_rows', [
+            'id' => null,
+            'hospital_id' => null,
+            'other_hospitals' => '2:2',
+            'other_hospital_records' => 2,
+            'unknown_names' => 1,
+            'unknown_name_records' => 1,
+        ]]], $this->warnings($logger));
     }
 
     /**

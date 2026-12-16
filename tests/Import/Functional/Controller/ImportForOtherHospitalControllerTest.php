@@ -1,0 +1,216 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Import\Functional\Controller;
+
+use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Application\Service\ImportFileStorage;
+use App\Import\Domain\Entity\Import;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
+use App\Import\Domain\ValueObject\ImportShortNameReport;
+use App\Import\Infrastructure\Factory\ImportFactory;
+use App\User\Domain\Entity\User;
+use App\User\Domain\Factory\UserFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\HttpFoundation\Request;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
+use Zenstruck\Foundry\Test\Factories;
+
+/**
+ * #2647: the import page names the hospitals whose rows the file held, and the file can be imported for them.
+ */
+#[ResetDatabase]
+final class ImportForOtherHospitalControllerTest extends WebTestCase
+{
+    use Factories;
+
+    private const string CHECKSUM = 'c0ffee';
+
+    /** @var list<string> */
+    private array $storedFiles = [];
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        foreach ($this->storedFiles as $file) {
+            @unlink($file);
+            @rmdir(\dirname($file));
+        }
+        $this->storedFiles = [];
+
+        parent::tearDown();
+    }
+
+    public function testTheOwnerOfBothHospitalsImportsTheFileForTheOtherHospital(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="import-other-hospital-rows"]', 'The file also holds rows of another hospital:');
+        self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Kreiskrankenhaus Süd · 240 rows');
+        self::assertSelectorTextContains('[data-test="import-unknown-short-names"]', 'Praxis Ost · 3 rows');
+        $link = $client->getCrawler()->filter(\sprintf('[data-test="import-other-hospital"] a[href="/import/%d/for-hospital/%d"]', $import->getId(), $sued->getId()));
+        self::assertSame('Create import', trim($link->text()));
+
+        $crawler = $client->click($link->link());
+        self::assertResponseIsSuccessful();
+        $form = $crawler->filter('form[name="import_for_other_hospital"]')->form();
+        self::assertSame('Kreiskrankenhaus Süd 2026-11', $form['import_for_other_hospital[name]']->getValue());
+        if ($form->has('import_for_other_hospital[uploadAuthority]')) {
+            $authority = $form->get('import_for_other_hospital[uploadAuthority]');
+            self::assertInstanceOf(ChoiceFormField::class, $authority);
+            $authority->tick();
+        }
+        $client->submit($form);
+
+        $copy = $this->importsOf($sued)[0] ?? null;
+        self::assertInstanceOf(Import::class, $copy);
+        self::assertResponseRedirects(\sprintf('/import/%d/processing', $copy->getId()));
+        self::assertSame('Kreiskrankenhaus Süd 2026-11', $copy->getName());
+        self::assertSame(ImportType::ALLOCATION, $copy->getType());
+        self::assertSame(self::CHECKSUM, $copy->getFileChecksum());
+        self::assertNotSame($import->getFilePath(), $copy->getFilePath(), 'Each import keeps its own file.');
+        $copyPath = self::getContainer()->get(ImportFileStorage::class)->resolve((string) $copy->getFilePath());
+        $this->storedFiles[] = $copyPath;
+        self::assertFileEquals(self::getContainer()->get(ImportFileStorage::class)->resolve((string) $import->getFilePath()), $copyPath);
+    }
+
+    public function testAnImportOfTheSameFileIsLinkedInsteadOfCreatingASecondOne(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $existing = ImportFactory::createOne([
+            'hospital' => $sued,
+            'createdBy' => $owner,
+            'type' => ImportType::ALLOCATION,
+            'fileChecksum' => self::CHECKSUM,
+        ]);
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorExists(\sprintf('[data-test="import-other-hospital-rows"] a[href="/import/%d"]', $existing->getId()));
+        self::assertSelectorTextNotContains('[data-test="import-other-hospital-rows"]', 'Create import');
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $sued->getId()));
+        self::assertResponseRedirects(\sprintf('/import/%d', $existing->getId()));
+    }
+
+    public function testWithoutTheImportPermissionForTheOtherHospitalThereIsNoButton(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord] = $this->arrangeHospitals();
+        $foreign = $this->hospital('Kreiskrankenhaus Süd', $this->participant());
+        $import = $this->arrangeImport($owner, $nord, $foreign);
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorTextContains('[data-test="import-other-hospital-rows"]', 'Kreiskrankenhaus Süd');
+        self::assertSelectorNotExists('[data-test="import-other-hospital-rows"] a');
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $foreign->getId()));
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testOnlyAHospitalWhoseRowsTheFileHeldCanBeChosen(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $other = $this->hospital('Klinik West', $owner);
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $other->getId()));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * @return array{User, Hospital, Hospital}
+     */
+    private function arrangeHospitals(): array
+    {
+        $owner = $this->participant();
+
+        return [$owner, $this->hospital('Klinikum Nord', $owner), $this->hospital('Kreiskrankenhaus Süd', $owner)];
+    }
+
+    private function arrangeImport(User $owner, Hospital $nord, Hospital $other): Import
+    {
+        $import = ImportFactory::createOne([
+            'name' => 'Klinikum Nord 2026-11',
+            'hospital' => $nord,
+            'createdBy' => $owner,
+            'type' => ImportType::ALLOCATION,
+            'status' => ImportStatus::COMPLETED,
+            'filePath' => $this->storedSourceFile(),
+            'fileExtension' => 'csv',
+            'fileMimeType' => 'text/csv',
+            'fileChecksum' => self::CHECKSUM,
+            'runCount' => 1,
+        ]);
+        $import->applyShortNameReport(new ImportShortNameReport([(int) $other->getId() => 240], ['Praxis Ost' => 3]));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        return $import;
+    }
+
+    /** @return list<Import> */
+    private function importsOf(Hospital $hospital): array
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+
+        return $em->getRepository(Import::class)->findBy(['hospital' => $hospital->getId()]);
+    }
+
+    private function hospital(string $name, User $owner): Hospital
+    {
+        $state = StateFactory::createOne();
+
+        return HospitalFactory::createOne([
+            'name' => $name,
+            'owner' => $owner,
+            'createdBy' => $owner,
+            'state' => $state,
+            'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state]),
+        ]);
+    }
+
+    private function participant(): User
+    {
+        return UserFactory::createOne([
+            'username' => 'other-rows-'.bin2hex(random_bytes(4)),
+            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
+        ]);
+    }
+
+    /**
+     * Copies the allocation sample under the imports base directory and returns its stored path.
+     */
+    private function storedSourceFile(): string
+    {
+        $importsBaseDir = (string) self::getContainer()->getParameter('app.imports_base_dir');
+        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
+        $targetDir = $importsBaseDir.'/_tests/'.(getenv('TEST_TOKEN') ?: '0').'/'.bin2hex(random_bytes(4));
+        if (!is_dir($targetDir) && !mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
+            self::fail('Unable to create imports test directory: '.$targetDir);
+        }
+
+        $absolutePath = $targetDir.'/allocation_import_sample.csv';
+        self::assertTrue(copy(\dirname(__DIR__, 2).'/Fixtures/allocation_import_sample.csv', $absolutePath));
+        $this->storedFiles[] = $absolutePath;
+
+        return ltrim(substr($absolutePath, \strlen($projectDir)), '/');
+    }
+}

@@ -17,6 +17,7 @@ use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Application\Factory\AllocationImporterFactory;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
@@ -91,7 +92,7 @@ final class AllocationImportNewIndicationRawTest extends DatabaseKernelTestCase
         $importId = (int) $import->getId();
 
         $importer = self::getContainer()->get(AllocationImporterFactory::class)
-            ->create(new InMemoryRowReader($header, $rows), new InMemoryRejectWriter());
+            ->create(new InMemoryRowReader($header, $rows), new InMemoryRejectWriter(), new ShortNameRowCheck((int) $import->getHospital()?->getId(), []));
 
         $summary = $importer->import($import);
 

@@ -785,6 +785,58 @@
         <source>import.raw_data.removed</source>
         <target>Quelldatei und abgelehnte Zeilen am {date} entfernt (Aufbewahrung {unit, select, D {{amount, plural, one {# Tag} other {# Tage}}} W {{amount, plural, one {# Woche} other {# Wochen}}} Y {{amount, plural, one {# Jahr} other {# Jahre}}} other {{amount, plural, one {# Monat} other {# Monate}}}}).</target>
       </trans-unit>
+      <trans-unit id="impForOtherHospTitleDe" resname="title.import.for_other_hospital">
+        <source>title.import.for_other_hospital</source>
+        <target>Import für {hospital} anlegen</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospIntroDe" resname="import.for_other_hospital.intro">
+        <source>import.for_other_hospital.intro</source>
+        <target>Die Datei enthält {count, plural, one {# Zeile} other {# Zeilen}} von {hospital}. Sie wird für diesen Import kopiert.</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospFileDe" resname="import.for_other_hospital.file">
+        <source>import.for_other_hospital.file</source>
+        <target>Gespeicherte Datei von „{source}“</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospMissingDe" resname="flash.import.for_other_hospital.file_missing">
+        <source>flash.import.for_other_hospital.file_missing</source>
+        <target>Die gespeicherte Datei dieses Imports ist nicht mehr vorhanden.</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsNoticeDe" resname="import.other_hospital_rows.notice">
+        <source>import.other_hospital_rows.notice</source>
+        <target>{count, plural, one {Die Datei enthält auch Zeilen eines anderen Krankenhauses:} other {Die Datei enthält auch Zeilen von # anderen Krankenhäusern:}}</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsNotImportedDe" resname="import.other_hospital_rows.not_imported">
+        <source>import.other_hospital_rows.not_imported</source>
+        <target>Diese Zeilen wurden nicht importiert, weil ihr IVENA-Alias zu einem anderen Krankenhaus gehört.</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsExistingDe" resname="import.other_hospital_rows.show_existing">
+        <source>import.other_hospital_rows.show_existing</source>
+        <target>Import ansehen</target>
+      </trans-unit>
+      <trans-unit id="impUnknownShortNamesNoticeDe" resname="import.unknown_short_names.notice">
+        <source>import.unknown_short_names.notice</source>
+        <target>{count, plural, one {Ein IVENA-Alias der Datei ist} other {# IVENA-Aliase der Datei sind}} keinem Krankenhaus zugeordnet:</target>
+      </trans-unit>
+      <trans-unit id="impUnknownShortNamesRowsDe" resname="import.unknown_short_names.rows">
+        <source>import.unknown_short_names.rows</source>
+        <target>{count, plural, one {# Zeile} other {# Zeilen}}</target>
+      </trans-unit>
+      <trans-unit id="impUnknownShortNamesImportedDe" resname="import.unknown_short_names.imported">
+        <source>import.unknown_short_names.imported</source>
+        <target>Diese Zeilen wurden für dieses Krankenhaus importiert.</target>
+      </trans-unit>
+      <trans-unit id="impUnknownShortNamesManageDe" resname="import.unknown_short_names.manage">
+        <source>import.unknown_short_names.manage</source>
+        <target>Aliase verwalten</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsRowsDe" resname="import.other_hospital_rows.rows">
+        <source>import.other_hospital_rows.rows</source>
+        <target>{count, plural, one {# Zeile} other {# Zeilen}}</target>
+      </trans-unit>
+      <trans-unit id="impOtherHospRowsCreateDe" resname="import.other_hospital_rows.create">
+        <source>import.other_hospital_rows.create</source>
+        <target>Import anlegen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

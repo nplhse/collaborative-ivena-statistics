@@ -2037,6 +2037,16 @@ a.catalog-year-heatmap-cell:focus-visible {
     max-width: 32rem;
 }
 
+/* A stored file that is fixed for the import (#2647): no hover, no pointer. */
+.import-dropzone.import-dropzone-fixed {
+    min-height: 0;
+    cursor: default;
+}
+
+.import-dropzone.import-dropzone-fixed:hover {
+    border-color: var(--tblr-border-color);
+}
+
 .import-dropzone.is-dragover {
     border-color: var(--tblr-primary);
     background-color: var(--tblr-primary-lt);
