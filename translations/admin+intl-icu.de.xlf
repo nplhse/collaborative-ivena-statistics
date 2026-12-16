@@ -2731,7 +2731,7 @@
       </trans-unit>
       <trans-unit id="admAAA647DEDe" resname="menu.data.mts_catalog.aliases">
         <source>menu.data.mts_catalog.aliases</source>
-        <target>Aliasse</target>
+        <target>Aliase</target>
       </trans-unit>
       <trans-unit id="adm6FB6BD90De" resname="menu.data.mts_catalog.assignments">
         <source>menu.data.mts_catalog.assignments</source>
