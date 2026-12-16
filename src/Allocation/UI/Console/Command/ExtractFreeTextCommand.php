@@ -52,15 +52,18 @@ final readonly class ExtractFreeTextCommand
             ['… with a regional code', $this->withShare($summary->occurrencesWithRegionCode, $summary->occurrences)],
             ['Distinct regional codes', $summary->distinctRegionCodes()],
             [\sprintf('… with at least %d occurrences', FreeTextExtractionSummary::FREQUENT_CODE_MIN), $summary->frequentRegionCodes()],
+            ['Allocations with at least one pathogen', $this->withShare($summary->textsWithPathogen, $summary->filledTexts)],
+            ['Allocations with a possible unknown pathogen', $this->withShare($summary->textsWithUnknownPathogen, $summary->filledTexts)],
         ]);
 
         $io->table(['Form', 'Occurrences'], $this->rows($summary->byForm));
         $io->table(['Proposed type', 'Occurrences'], $this->rows($summary->byProposedType));
+        $io->table(['Pathogen', 'Allocations'], $this->rows($summary->byPathogen));
 
         if (null === $createdVehicles) {
-            $io->note('Nothing was written. Run with --apply to store the vehicles.');
+            $io->note('Nothing was written. Run with --apply to store the facts.');
         } else {
-            $io->success(\sprintf('Stored the vehicles of %d allocations; %d new vehicle spellings.', $summary->filledTexts, $createdVehicles));
+            $io->success(\sprintf('Stored the free-text facts of %d allocations; %d new vehicle spellings.', $summary->filledTexts, $createdVehicles));
         }
 
         return Command::SUCCESS;

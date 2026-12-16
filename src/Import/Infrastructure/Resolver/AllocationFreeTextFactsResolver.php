@@ -51,6 +51,7 @@ final readonly class AllocationFreeTextFactsResolver implements AllocationEntity
         }
 
         $entity->setFreeTextExtractorVersion(FreeTextFactExtractor::VERSION);
+        $entity->setFreeTextPathogens($facts->pathogenCodes(), $facts->unknownPathogen);
 
         $dispatchAreaId = $entity->getDispatchArea()?->getId();
         if (null === $dispatchAreaId) {

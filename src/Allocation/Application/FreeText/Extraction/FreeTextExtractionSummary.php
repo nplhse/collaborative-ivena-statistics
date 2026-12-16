@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\FreeText\Extraction;
 
+use App\Allocation\Domain\Enum\Pathogen;
 use App\Allocation\Domain\Enum\VehicleType;
 
 /**
@@ -30,6 +31,14 @@ final class FreeTextExtractionSummary
     /** @var array<string, int> occurrences by proposed vehicle type */
     public array $byProposedType = [];
 
+    public int $textsWithPathogen = 0;
+
+    /** Texts whose infection pattern names something on no list. */
+    public int $textsWithUnknownPathogen = 0;
+
+    /** @var array<string, int> texts by pathogen code */
+    public array $byPathogen = [];
+
     /** @var array<string, int> occurrences by regional code; kept in memory only, never printed */
     private array $byRegionCode = [];
 
@@ -40,6 +49,10 @@ final class FreeTextExtractionSummary
         }
         foreach (VehicleType::cases() as $type) {
             $this->byProposedType[$type->value] = 0;
+        }
+
+        foreach (Pathogen::cases() as $pathogen) {
+            $this->byPathogen[$pathogen->value] = 0;
         }
     }
 
@@ -53,6 +66,18 @@ final class FreeTextExtractionSummary
         }
         if ($count > 1) {
             ++$this->textsWithSeveralCallSigns;
+        }
+
+        if ([] !== $facts->pathogens) {
+            ++$this->textsWithPathogen;
+        }
+
+        if ($facts->unknownPathogen) {
+            ++$this->textsWithUnknownPathogen;
+        }
+
+        foreach ($facts->pathogens as $pathogen) {
+            ++$this->byPathogen[$pathogen->value];
         }
 
         foreach ($facts->callSigns as $occurrence) {

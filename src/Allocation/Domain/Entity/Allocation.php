@@ -150,6 +150,20 @@ class Allocation
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $freeTextExtractorVersion = null;
 
+    /**
+     * Pathogen codes named in the free text (ADR 054); null when not extracted, empty when extracted without a match.
+     *
+     * @var list<string>|null
+     */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $freeTextPathogens = null;
+
+    /** Whether an infection pattern of the free text names something on no list (ADR 054); null when not extracted. */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(nullable: true)]
+    private ?bool $freeTextUnknownPathogen = null;
+
     /** @var Collection<int, AllocationVehicle> vehicles named in the free text, in their order (ADR 054) */
     #[ORM\OneToMany(targetEntity: AllocationVehicle::class, mappedBy: 'allocation', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
     #[ORM\OrderBy(['position' => 'ASC'])]
@@ -563,6 +577,30 @@ class Allocation
     public function setFreeTextExtractorVersion(?int $freeTextExtractorVersion): static
     {
         $this->freeTextExtractorVersion = $freeTextExtractorVersion;
+
+        return $this;
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    public function getFreeTextPathogens(): ?array
+    {
+        return $this->freeTextPathogens;
+    }
+
+    public function isFreeTextUnknownPathogen(): ?bool
+    {
+        return $this->freeTextUnknownPathogen;
+    }
+
+    /**
+     * @param list<string> $pathogens pathogen codes, see `Pathogen`
+     */
+    public function setFreeTextPathogens(array $pathogens, bool $unknownPathogen): static
+    {
+        $this->freeTextPathogens = $pathogens;
+        $this->freeTextUnknownPathogen = $unknownPathogen;
 
         return $this;
     }

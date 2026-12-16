@@ -35,4 +35,13 @@ final class FreeTextFactExtractorTest extends TestCase
         self::assertSame('MTK', $facts->callSigns[0]->regionCode);
         self::assertSame('3-82-1', $facts->callSigns[1]->callSign);
     }
+
+    public function testFilledTextGivesPathogens(): void
+    {
+        $facts = new FreeTextFactExtractor()->extract('MTK 3-83-1, VRE, Covid, Isolation wegen Fantasiekeim');
+
+        self::assertNotNull($facts);
+        self::assertSame(['covid', 'vre'], $facts->pathogenCodes());
+        self::assertTrue($facts->unknownPathogen);
+    }
 }

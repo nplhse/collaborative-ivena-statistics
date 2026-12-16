@@ -22,22 +22,24 @@ final class FreeTextBackfillStoreTest extends KernelTestCase
     use FreeTextAllocationFixture;
 
     /**
-     * Fixture in id order: 'MTK 3-83-1' (never extracted), NULL, 'WM 3-84-2, 3-82-1' (extracted with version 0, with a
-     * stale link), '   ', 'liegend' (never extracted), 'MTK 3-83-1' (already current, no link on purpose).
+     * Fixture in id order: 'MTK 3-83-1, VRE' (never extracted), NULL, 'WM 3-84-2, 3-82-1, Isolation wegen Fantasiekeim'
+     * (extracted with version 0, with a stale link), '   ', 'liegend, 3MRGN, kein COVID' (never extracted), 'MTK 3-83-1'
+     * (already current, no link on purpose).
      * Batch size 2.
      * Expected: 3 allocations extracted (1st, 3rd, 5th); links: 1st → MTK|3-83-1 at 0; 3rd → WM|3-84-2 at 0 and
      * area|3-82-1 at 1, the stale link removed; 3 vehicle rows created; versions [1, NULL, 1, NULL, 1, 1]; the current
-     * 6th allocation is untouched (still no link). A second run extracts nothing.
+     * 6th allocation is untouched (still no link). Pathogens [vre], NULL, [], NULL, [mrgn3], NULL (COVID is negated);
+     * unknown-pathogen flags false, NULL, true (Fantasiekeim), NULL, false, NULL. A second run extracts nothing.
      */
     public function testExtractsPendingAllocationsOnly(): void
     {
         self::bootKernel();
         $this->createFreeTextBase();
-        $this->allocationWithNotes('MTK 3-83-1');
+        $this->allocationWithNotes('MTK 3-83-1, VRE');
         $this->allocationWithNotes(null);
-        $this->allocationWithNotes('WM 3-84-2, 3-82-1', ['freeTextExtractorVersion' => 0]);
+        $this->allocationWithNotes('WM 3-84-2, 3-82-1, Isolation wegen Fantasiekeim', ['freeTextExtractorVersion' => 0]);
         $this->allocationWithNotes('   ');
-        $this->allocationWithNotes('liegend');
+        $this->allocationWithNotes('liegend, 3MRGN, kein COVID');
         $this->allocationWithNotes('MTK 3-83-1', ['freeTextExtractorVersion' => FreeTextFactExtractor::VERSION]);
         $ids = array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT id FROM allocation ORDER BY id'));
         $this->staleLink($ids[2]);
@@ -60,6 +62,14 @@ final class FreeTextBackfillStoreTest extends KernelTestCase
         self::assertSame(
             [$version, null, $version, null, $version, $version],
             array_map(static fn (mixed $v): ?int => null === $v ? null : (int) $v, $this->connection()->fetchFirstColumn('SELECT free_text_extractor_version FROM allocation ORDER BY id')),
+        );
+        self::assertSame(
+            ['["vre"]', null, '[]', null, '["mrgn3"]', null],
+            $this->connection()->fetchFirstColumn('SELECT free_text_pathogens::text FROM allocation ORDER BY id'),
+        );
+        self::assertSame(
+            [false, null, true, null, false, null],
+            $this->connection()->fetchFirstColumn('SELECT free_text_unknown_pathogen FROM allocation ORDER BY id'),
         );
 
         self::assertSame(0, $this->backfill()->run(2)['summary']->filledTexts);
