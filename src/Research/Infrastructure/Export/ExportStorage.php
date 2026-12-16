@@ -111,7 +111,9 @@ final readonly class ExportStorage implements ExportStorageInterface
     public function removeOrphans(array $archivesInUse, \DateTimeImmutable $before): int
     {
         $removed = 0;
-        foreach ([...glob($this->directory.'/*.tar.gz') ?: [], ...glob($this->directory.'/*.tar') ?: []] as $path) {
+        $compressed = glob($this->directory.'/*.tar.gz');
+        $uncompressed = glob($this->directory.'/*.tar');
+        foreach ([...false === $compressed ? [] : $compressed, ...false === $uncompressed ? [] : $uncompressed] as $path) {
             if (!\in_array(basename($path), $archivesInUse, true) && (int) filemtime($path) < $before->getTimestamp()) {
                 $this->filesystem->remove($path);
                 ++$removed;
