@@ -1083,10 +1083,6 @@
         <source>label.indication.reviewed_at</source>
         <target>Reviewed at</target>
       </trans-unit>
-      <trans-unit id="IndLblCAt" resname="label.created_at">
-        <source>label.created_at</source>
-        <target>Created at</target>
-      </trans-unit>
       <trans-unit id="BtnSearch" resname="btn.search">
         <source>btn.search</source>
         <target>Search</target>
@@ -1226,10 +1222,6 @@
       <trans-unit id="page0012" resname="label.disabled">
         <source>label.disabled</source>
         <target>Disabled</target>
-      </trans-unit>
-      <trans-unit id="page0013" resname="label.type">
-        <source>label.type</source>
-        <target>Type</target>
       </trans-unit>
       <trans-unit id="page0018" resname="label.html">
         <source>label.html</source>
