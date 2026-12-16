@@ -124,4 +124,66 @@ final class VehicleTest extends TestCase
         $this->expectException(\DomainException::class);
         $vehicle->assignDispatchArea(new DispatchArea(), new \DateTimeImmutable('2026-12-16'));
     }
+
+    public function testAnAdministratorCanReopenADecidedSpelling(): void
+    {
+        $vehicle = $this->vehicle('MTK');
+        $vehicle->reject(new \DateTimeImmutable('2026-12-16'));
+
+        $vehicle->reopen(new \DateTimeImmutable('2026-12-17'));
+
+        self::assertSame(VehicleStatus::PROPOSED, $vehicle->getStatus());
+    }
+
+    public function testASpellingBecomesAnAliasAndIsOpenAgainWhenUnlinked(): void
+    {
+        $canonical = $this->vehicle('MTK');
+        $alias = $this->vehicle(null);
+        $alias->reject(new \DateTimeImmutable('2026-12-16'));
+
+        $alias->linkAsAliasOf($canonical, new \DateTimeImmutable('2026-12-16'));
+        self::assertSame($canonical, $alias->getAliasOf());
+
+        $alias->unlinkAlias(new \DateTimeImmutable('2026-12-17'));
+        self::assertNull($alias->getAliasOf());
+        self::assertSame(VehicleStatus::PROPOSED, $alias->getStatus());
+    }
+
+    public function testAliasesAreOneLevelDeep(): void
+    {
+        $canonical = $this->vehicle('MTK');
+        $alias = $this->vehicle(null);
+        $alias->linkAsAliasOf($canonical, new \DateTimeImmutable('2026-12-16'));
+
+        $this->expectException(\DomainException::class);
+        $this->vehicle('RTK')->linkAsAliasOf($alias, new \DateTimeImmutable('2026-12-16'));
+    }
+
+    public function testASpellingIsNoAliasOfItself(): void
+    {
+        $vehicle = $this->vehicle('MTK');
+
+        $this->expectException(\DomainException::class);
+        $vehicle->linkAsAliasOf($vehicle, new \DateTimeImmutable('2026-12-16'));
+    }
+
+    public function testAnAliasIsReopenedOnlyByUnlinkingIt(): void
+    {
+        $alias = $this->vehicle(null);
+        $alias->linkAsAliasOf($this->vehicle('MTK'), new \DateTimeImmutable('2026-12-16'));
+
+        $this->expectException(\DomainException::class);
+        $alias->reopen(new \DateTimeImmutable('2026-12-17'));
+    }
+
+    public function testOnlyAnAliasCanBeUnlinked(): void
+    {
+        $this->expectException(\DomainException::class);
+        $this->vehicle('MTK')->unlinkAlias(new \DateTimeImmutable('2026-12-17'));
+    }
+
+    private function vehicle(?string $regionCode): Vehicle
+    {
+        return new Vehicle('3-83-1', VehicleType::RTW, VehicleTypeBasis::MIDDLE_GROUP, new \DateTimeImmutable('2026-12-15'), $regionCode, null === $regionCode ? new DispatchArea() : null);
+    }
 }

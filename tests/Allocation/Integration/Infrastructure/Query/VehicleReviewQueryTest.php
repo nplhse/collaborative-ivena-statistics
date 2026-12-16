@@ -8,6 +8,7 @@ use App\Allocation\Application\FreeText\Extraction\FreeTextExtractionBackfill;
 use App\Allocation\Application\FreeText\Review\VehicleReviewService;
 use App\Allocation\Application\Security\VehicleReviewAttribute;
 use App\Allocation\Domain\Entity\DispatchArea;
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\Vehicle;
 use App\Allocation\Domain\Enum\VehicleReviewSegment;
 use App\Allocation\Domain\Enum\VehicleType;
@@ -42,6 +43,8 @@ final class VehicleReviewQueryTest extends KernelTestCase
 
     private User $owner;
 
+    private Hospital $hospitalA;
+
     /** @var array<string, int> spelling => vehicle id */
     private array $ids = [];
 
@@ -52,6 +55,7 @@ final class VehicleReviewQueryTest extends KernelTestCase
     {
         self::bootKernel();
         [$hospitalA, $hospitalB] = $this->createFreeTextBase(2);
+        $this->hospitalA = $hospitalA;
         $this->owner = UserFactory::createOne();
         $hospitalA->setOwner($this->owner);
         $this->entityManager()->flush();
@@ -192,6 +196,104 @@ final class VehicleReviewQueryTest extends KernelTestCase
         $this->service()->reject($this->vehicle('WM 3-84-1'));
         self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote($adminToken, $this->vehicle('WM 3-84-1'), [VehicleReviewAttribute::DECIDE]));
         self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote(new NullToken(), null, [VehicleReviewAttribute::VIEW]));
+    }
+
+    /**
+     * A no-code '3-83-1' in hospital A (assumed dispatch area of the fixture) is the same vehicle as MTK 3-83-1. Merged,
+     * it leaves the worklist and its one occurrence counts for MTK 3-83-1: 2 + 1 = 3 for the owner, 3 + 1 = 4 for
+     * administrators. Merging MTK 3-83-2 into the alias lands on MTK 3-83-1 too (aliases listed by occurrences, then id).
+     * Unlinked, '3-83-1' is open again.
+     */
+    public function testMergedSpellingsCountForTheirCanonicalSpelling(): void
+    {
+        $this->allocationWithNotes('3-83-1', ['hospital' => $this->hospitalA]);
+        /** @var FreeTextExtractionBackfill $backfill */
+        $backfill = self::getContainer()->get(FreeTextExtractionBackfill::class);
+        $backfill->run(100);
+        $noCode = (int) $this->connection()->fetchOne("SELECT id FROM vehicle WHERE region_code IS NULL AND call_sign = '3-83-1'");
+        $mtk = $this->ids['MTK 3-83-1'];
+
+        self::assertSame([['id' => $mtk, 'label' => 'MTK 3-83-1', 'status' => 'proposed', 'occurrences' => 3]], $this->query()->mergeCandidates($noCode));
+        self::assertSame([$mtk], $this->query()->findSpellings('MTK', '3-83-1'));
+        self::assertSame([$noCode], $this->query()->findSpellings(null, '3-83-1'));
+
+        $this->service()->merge($this->entityManager()->find(Vehicle::class, $noCode) ?? self::fail(), $this->vehicle('MTK 3-83-1'));
+        $this->service()->merge($this->vehicle('MTK 3-83-2'), $this->entityManager()->find(Vehicle::class, $noCode) ?? self::fail());
+
+        self::assertSame([['MTK', '3-83-1', 4], ['MTK', '3-82-1', 1]], $this->worklist($this->ownerHospitals));
+        self::assertSame([['MTK', '3-83-1', 5], ['WM', '3-84-1', 3], ['MTK', '3-82-1', 1]], $this->worklist(null));
+        self::assertSame([
+            ['id' => $this->ids['MTK 3-83-2'], 'label' => 'MTK 3-83-2', 'occurrences' => 1],
+            ['id' => $noCode, 'label' => '3-83-1', 'occurrences' => 1],
+        ], $this->query()->aliasesOf($mtk));
+
+        $this->service()->unlink($this->entityManager()->find(Vehicle::class, $noCode) ?? self::fail());
+        self::assertContains([null, '3-83-1', 1], $this->worklist($this->ownerHospitals));
+    }
+
+    /**
+     * For a no-code '3-83-1' in the assumed dispatch area of hospital A, KB 3-83-1 of the same dispatch area (1
+     * occurrence) comes before MTK 3-83-1 without a dispatch area (3 occurrences).
+     */
+    public function testMergeCandidatesOfTheSameDispatchAreaComeFirst(): void
+    {
+        $this->allocationWithNotes('3-83-1', ['hospital' => $this->hospitalA]);
+        $this->allocationWithNotes('KB 3-83-1', ['hospital' => $this->hospitalA]);
+        /** @var FreeTextExtractionBackfill $backfill */
+        $backfill = self::getContainer()->get(FreeTextExtractionBackfill::class);
+        $backfill->run(100);
+        $noCode = (int) $this->connection()->fetchOne("SELECT id FROM vehicle WHERE region_code IS NULL AND call_sign = '3-83-1'");
+        $this->connection()->executeStatement(
+            "UPDATE vehicle SET dispatch_area_id = (SELECT dispatch_area_id FROM vehicle WHERE id = :noCode) WHERE region_code = 'KB'",
+            ['noCode' => $noCode],
+        );
+        $kb = (int) $this->connection()->fetchOne("SELECT id FROM vehicle WHERE region_code = 'KB'");
+
+        self::assertSame(
+            [[$kb, 'KB 3-83-1', 1], [$this->ids['MTK 3-83-1'], 'MTK 3-83-1', 3]],
+            array_map(static fn (array $c): array => [$c['id'], $c['label'], $c['occurrences']], $this->query()->mergeCandidates($noCode)),
+        );
+    }
+
+    /**
+     * MTK 3-83-2 is an alias of MTK 3-83-1. Merging MTK 3-83-1 into a no-code '3-83-1' takes its alias along: both are
+     * then aliases of the no-code spelling, aliases stay one level deep.
+     */
+    public function testMergingASpellingTakesItsAliasesAlong(): void
+    {
+        $this->allocationWithNotes('3-83-1', ['hospital' => $this->hospitalA]);
+        /** @var FreeTextExtractionBackfill $backfill */
+        $backfill = self::getContainer()->get(FreeTextExtractionBackfill::class);
+        $backfill->run(100);
+        $noCode = (int) $this->connection()->fetchOne("SELECT id FROM vehicle WHERE region_code IS NULL AND call_sign = '3-83-1'");
+
+        $this->service()->merge($this->vehicle('MTK 3-83-2'), $this->vehicle('MTK 3-83-1'));
+        $this->service()->merge($this->vehicle('MTK 3-83-1'), $this->entityManager()->find(Vehicle::class, $noCode) ?? self::fail());
+
+        self::assertSame(['MTK 3-83-1', 'MTK 3-83-2'], array_column($this->query()->aliasesOf($noCode), 'label'));
+    }
+
+    public function testASpellingIsNotMergedIntoItsOwnAlias(): void
+    {
+        $this->service()->merge($this->vehicle('MTK 3-83-2'), $this->vehicle('MTK 3-83-1'));
+
+        $this->expectException(\DomainException::class);
+        $this->service()->merge($this->vehicle('MTK 3-83-1'), $this->vehicle('MTK 3-83-2'));
+    }
+
+    public function testCorrectionsAreForAdministratorsAndAliasesAreNotDecided(): void
+    {
+        $voter = self::getContainer()->get(VehicleReviewVoter::class);
+        self::assertInstanceOf(VehicleReviewVoter::class, $voter);
+        $owner = new UsernamePasswordToken($this->owner, 'main', $this->owner->getRoles());
+        $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
+        $adminToken = new UsernamePasswordToken($admin, 'main', $admin->getRoles());
+
+        self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote($owner, $this->vehicle('MTK 3-83-1'), [VehicleReviewAttribute::CORRECT]));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote($adminToken, $this->vehicle('MTK 3-83-1'), [VehicleReviewAttribute::CORRECT]));
+
+        $this->service()->merge($this->vehicle('MTK 3-83-2'), $this->vehicle('MTK 3-83-1'));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote($adminToken, $this->vehicle('MTK 3-83-2'), [VehicleReviewAttribute::DECIDE]));
     }
 
     public function testAnOwnerWithoutHospitalsReachesNothing(): void

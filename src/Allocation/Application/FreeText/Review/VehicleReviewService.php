@@ -57,4 +57,50 @@ final readonly class VehicleReviewService
         $vehicle->reject($this->clock->now());
         $this->em->flush();
     }
+
+    public function find(int $id): ?Vehicle
+    {
+        return $this->em->find(Vehicle::class, $id);
+    }
+
+    /**
+     * Sends a decided spelling back to the open list (administrators; VehicleReviewVoter::CORRECT).
+     */
+    public function reopen(Vehicle $vehicle): void
+    {
+        $vehicle->reopen($this->clock->now());
+        $this->em->flush();
+    }
+
+    /**
+     * Merges the spelling into a canonical one: it and its own aliases become aliases of the canonical spelling, whose
+     * status, type and dispatch area then count for all of them (ADR 054). An alias as target stands for its canonical
+     * spelling.
+     */
+    public function merge(Vehicle $vehicle, Vehicle $target): void
+    {
+        $canonical = $target->getAliasOf() ?? $target;
+        $now = $this->clock->now();
+
+        if ($canonical === $vehicle) {
+            throw new \DomainException('A spelling cannot be merged into one of its own aliases.');
+        }
+
+        foreach ($this->em->getRepository(Vehicle::class)->findBy(['aliasOf' => $vehicle]) as $alias) {
+            $alias->unlinkAlias($now);
+            $alias->linkAsAliasOf($canonical, $now);
+        }
+        $vehicle->linkAsAliasOf($canonical, $now);
+
+        $this->em->flush();
+    }
+
+    /**
+     * Unlinks an alias; it is open again.
+     */
+    public function unlink(Vehicle $alias): void
+    {
+        $alias->unlinkAlias($this->clock->now());
+        $this->em->flush();
+    }
 }

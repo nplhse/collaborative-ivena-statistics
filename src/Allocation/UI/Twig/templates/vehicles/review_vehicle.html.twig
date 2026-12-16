@@ -21,7 +21,7 @@
         </twig:block>
         <twig:block name="context">
             <p class="text-secondary mt-1 mb-0">
-                {{ include('@Allocation/vehicles/_review_status_badge.html.twig', {status: vehicle.status.value}) }}
+                {{ include('@Allocation/vehicles/_review_status_badge.html.twig', {status: vehicle.aliasOf ? 'alias' : vehicle.status.value}) }}
             </p>
         </twig:block>
     </twig:PageHeader>
@@ -39,7 +39,15 @@
                     <h3 class="card-title">{{ 'title.vehicle.review_decision'|trans({}, 'allocation') }}</h3>
                 </div>
                 <div class="card-body">
-                    {% if is_open and not can_decide %}
+                    {% if vehicle.aliasOf %}
+                        <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" data-test="vehicle-review-alias-of">
+                            <span class="flex-fill">{{ 'vehicle.review.alias_of'|trans({canonical: (vehicle.aliasOf.regionCode ~ ' ' ~ vehicle.aliasOf.callSign)|trim}, 'allocation') }}</span>
+                            <a class="btn btn-sm" href="{{ path('app_tools_vehicle_review_item', {id: vehicle.aliasOf.id}) }}">{{ 'btn.vehicle.open_canonical'|trans({}, 'allocation') }}</a>
+                            {% if can_correct %}
+                                <button type="submit" form="vehicle-unlink-{{ vehicle.id }}" class="btn btn-sm btn-outline-danger" data-test="vehicle-review-unlink-self">{{ 'btn.vehicle.unlink'|trans({}, 'allocation') }}</button>
+                            {% endif %}
+                        </div>
+                    {% elseif is_open and not can_decide %}
                         <twig:Alert type="info" :message="'help.vehicle.review.read_only'|trans({}, 'allocation')" />
                     {% endif %}
 
@@ -157,6 +165,15 @@
     <twig:ReviewActionBar :skipUrl="path('app_tools_vehicle_review_skip', {id: vehicle.id, search: search})" :skipLabel="'btn.vehicle.skip'|trans({}, 'allocation')" skipTestId="vehicle-review-skip" id="vehicle-review-actions">
         {# Inside a component block _self is the component's template; import this page's macros by name. Order: negative, main decision. #}
         {% import '@Allocation/vehicles/review_vehicle.html.twig' as review %}
+        {# Variables set in page_content are not visible inside the component block; read the status directly. #}
+        {% if can_decide and vehicle.status.value != 'proposed' %}
+            {{ form_widget(form.reopen, {
+                label: review.button_label('tabler:refresh', 'btn.vehicle.reopen'|trans({}, 'allocation')),
+                label_html: true,
+                translation_domain: false,
+                attr: {class: 'btn btn-outline-secondary', 'data-test': 'vehicle-review-reopen'},
+            }) }}
+        {% endif %}
         {% if can_decide %}
             {{ form_widget(form.reject, {
                 label: review.button_label('tabler:ban', 'btn.vehicle.reject'|trans({}, 'allocation')),
@@ -173,10 +190,76 @@
         {% endif %}
     </twig:ReviewActionBar>
 
-    {% if not can_decide %}
-        <div class="d-none">{{ form_widget(form.reject) }}{{ form_widget(form.confirm) }}</div>
+    {% if not can_decide or is_open %}
+        <div class="d-none">{{ form_widget(form.reopen) }}{% if not can_decide %}{{ form_widget(form.reject) }}{{ form_widget(form.confirm) }}{% endif %}</div>
     {% endif %}
     {{ form_end(form) }}
+
+    {% if can_correct %}
+        {% if vehicle.aliasOf %}
+            <form id="vehicle-unlink-{{ vehicle.id }}" method="post" action="{{ path('app_tools_vehicle_review_unlink', {id: vehicle.id}) }}" class="d-none">
+                <input type="hidden" name="_token" value="{{ csrf_token('vehicle_unlink_' ~ vehicle.id) }}">
+            </form>
+        {% else %}
+            <div class="row row-cards mt-3">
+                <div class="col-lg-6">
+                    <div class="card h-100" data-test="vehicle-review-aliases">
+                        <div class="card-header">
+                            <h3 class="card-title">{{ 'title.vehicle.aliases'|trans({}, 'allocation') }} ({{ aliases|length }})</h3>
+                        </div>
+                        {% if aliases is empty %}
+                            <div class="card-body">
+                                <p class="text-secondary mb-0">{{ 'vehicle.review.no_aliases'|trans({}, 'allocation') }}</p>
+                            </div>
+                        {% else %}
+                            <div class="list-group list-group-flush">
+                                {% for alias in aliases %}
+                                    <div class="list-group-item d-flex align-items-center gap-2" data-test="vehicle-review-alias">
+                                        <a class="flex-fill" href="{{ path('app_tools_vehicle_review_item', {id: alias.id}) }}">{{ alias.label }}</a>
+                                        <span class="text-secondary text-nowrap">{{ 'label.vehicle.candidate_from_allocations'|trans({count: alias.occurrences}, 'allocation') }}</span>
+                                        <form method="post" action="{{ path('app_tools_vehicle_review_unlink', {id: alias.id}) }}" class="m-0">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('vehicle_unlink_' ~ alias.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'btn.vehicle.unlink'|trans({}, 'allocation') }}</button>
+                                        </form>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <form class="card h-100" method="post" action="{{ path('app_tools_vehicle_review_merge', {id: vehicle.id}) }}" data-test="vehicle-review-merge">
+                        <input type="hidden" name="_token" value="{{ csrf_token('vehicle_merge_' ~ vehicle.id) }}">
+                        <div class="card-header">
+                            <h3 class="card-title">{{ 'title.vehicle.merge'|trans({}, 'allocation') }}</h3>
+                        </div>
+                        <div class="card-body">
+                            {% if merge_candidates is not empty %}
+                                <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column gap-2 mb-3">
+                                    {% for candidate in merge_candidates %}
+                                        <label class="form-selectgroup-item w-100" data-test="vehicle-review-merge-candidate">
+                                            <input type="radio" class="form-selectgroup-input" name="target" value="{{ candidate.id }}">
+                                            <span class="form-selectgroup-label d-flex align-items-center gap-2 text-start p-3">
+                                                <span class="me-1"><span class="form-selectgroup-check"></span></span>
+                                                <strong class="flex-fill">{{ candidate.label }}</strong>
+                                                {{ include('@Allocation/vehicles/_review_status_badge.html.twig', {status: candidate.status}) }}
+                                                <span class="text-secondary text-nowrap">{{ 'label.vehicle.candidate_from_allocations'|trans({count: candidate.occurrences}, 'allocation') }}</span>
+                                            </span>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <label class="form-label" for="vehicle-merge-spelling">{{ 'label.vehicle.merge_spelling'|trans({}, 'allocation') }}</label>
+                            <input type="text" class="form-control" id="vehicle-merge-spelling" name="spelling" placeholder="MTK 3-83-1" autocomplete="off">
+                        </div>
+                        <div class="card-footer text-end">
+                            <button type="submit" class="btn btn-primary" data-test="vehicle-review-merge-submit">{{ 'btn.vehicle.merge'|trans({}, 'allocation') }}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
 
     <script nonce="{{ csp_nonce('script') }}">
         const areaSelect = document.querySelector('[name="{{ form.dispatchArea.vars.full_name }}"]');

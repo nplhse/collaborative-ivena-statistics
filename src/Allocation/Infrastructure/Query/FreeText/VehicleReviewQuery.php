@@ -48,7 +48,7 @@ final readonly class VehicleReviewQuery implements VehicleReviewReaderInterface
         }
 
         return false !== $this->connection->fetchOne(
-            'SELECT 1 FROM allocation_vehicle av JOIN allocation a ON a.id = av.allocation_id WHERE av.vehicle_id = :vehicleId AND a.hospital_id IN (:hospitalIds) LIMIT 1',
+            'SELECT 1 FROM allocation_vehicle av JOIN allocation a ON a.id = av.allocation_id WHERE av.vehicle_id IN (SELECT f.id FROM vehicle f WHERE f.id = :vehicleId OR f.alias_of_id = :vehicleId) AND a.hospital_id IN (:hospitalIds) LIMIT 1',
             ['vehicleId' => $vehicleId, 'hospitalIds' => $hospitalIds],
             ['hospitalIds' => ArrayParameterType::INTEGER],
         );
@@ -80,7 +80,8 @@ final readonly class VehicleReviewQuery implements VehicleReviewReaderInterface
                 'COUNT(*) AS occurrences',
             )
             ->from('vehicle', 'v')
-            ->innerJoin('v', 'allocation_vehicle', 'av', 'av.vehicle_id = v.id')
+            ->innerJoin('v', 'vehicle', 'm', 'm.id = v.id OR m.alias_of_id = v.id')
+            ->innerJoin('m', 'allocation_vehicle', 'av', 'av.vehicle_id = m.id')
             ->leftJoin('v', 'dispatch_area', 'da', 'da.id = v.dispatch_area_id')
             ->where('v.status = :status')
             ->andWhere('v.alias_of_id IS NULL')
@@ -151,7 +152,7 @@ final readonly class VehicleReviewQuery implements VehicleReviewReaderInterface
 SELECT v.status, COUNT(*)
 FROM vehicle v
 WHERE v.alias_of_id IS NULL
-  AND EXISTS (SELECT 1 FROM allocation_vehicle av {$scope} WHERE av.vehicle_id = v.id)
+  AND EXISTS (SELECT 1 FROM allocation_vehicle av {$scope} WHERE av.vehicle_id IN (SELECT f.id FROM vehicle f WHERE f.id = v.id OR f.alias_of_id = v.id))
 GROUP BY v.status
 SQL,
             null === $hospitalIds ? [] : ['hospitalIds' => $hospitalIds],
@@ -284,6 +285,76 @@ SQL,
     }
 
     /**
+     * Aliases of a canonical spelling with their own occurrences, for administrators.
+     *
+     * @return list<array{id: int, label: string, occurrences: int}>
+     */
+    #[\Override]
+    public function aliasesOf(int $vehicleId): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            <<<'SQL'
+SELECT v.id, TRIM(COALESCE(v.region_code, '') || ' ' || v.call_sign) AS label, COUNT(av.allocation_id) AS occurrences
+FROM vehicle v
+LEFT JOIN allocation_vehicle av ON av.vehicle_id = v.id
+WHERE v.alias_of_id = :vehicleId
+GROUP BY v.id
+ORDER BY occurrences DESC, v.id ASC
+SQL,
+            ['vehicleId' => $vehicleId],
+        );
+
+        return array_map(
+            static fn (array $row): array => ['id' => (int) $row['id'], 'label' => (string) $row['label'], 'occurrences' => (int) $row['occurrences']],
+            $rows,
+        );
+    }
+
+    /**
+     * Canonical spellings with the same call sign that may be the same vehicle: another or no regional code, and the
+     * same dispatch area or none; spellings of the same dispatch area come first. For the merge section of administrators.
+     *
+     * @return list<array{id: int, label: string, status: string, occurrences: int}>
+     */
+    #[\Override]
+    public function mergeCandidates(int $vehicleId): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            <<<'SQL'
+SELECT c.id, TRIM(COALESCE(c.region_code, '') || ' ' || c.call_sign) AS label, c.status,
+       (SELECT COUNT(*) FROM allocation_vehicle av WHERE av.vehicle_id IN (SELECT f.id FROM vehicle f WHERE f.id = c.id OR f.alias_of_id = c.id)) AS occurrences
+FROM vehicle v
+JOIN vehicle c ON c.call_sign = v.call_sign AND c.id <> v.id AND c.alias_of_id IS NULL
+WHERE v.id = :vehicleId
+  AND c.region_code IS DISTINCT FROM v.region_code
+  AND (c.dispatch_area_id IS NULL OR v.dispatch_area_id IS NULL OR c.dispatch_area_id = v.dispatch_area_id)
+ORDER BY CASE WHEN c.dispatch_area_id IS NOT DISTINCT FROM v.dispatch_area_id THEN 0 ELSE 1 END, occurrences DESC, c.id ASC
+LIMIT 10
+SQL,
+            ['vehicleId' => $vehicleId],
+        );
+
+        return array_map(
+            static fn (array $row): array => ['id' => (int) $row['id'], 'label' => (string) $row['label'], 'status' => (string) $row['status'], 'occurrences' => (int) $row['occurrences']],
+            $rows,
+        );
+    }
+
+    /**
+     * Ids of the spellings with exactly this regional code (null: none) and call sign.
+     *
+     * @return list<int>
+     */
+    #[\Override]
+    public function findSpellings(?string $regionCode, string $callSign): array
+    {
+        return array_map(intval(...), $this->connection->fetchFirstColumn(
+            'SELECT id FROM vehicle WHERE region_code IS NOT DISTINCT FROM :regionCode AND call_sign = :callSign ORDER BY id',
+            ['regionCode' => $regionCode, 'callSign' => $callSign],
+        ));
+    }
+
+    /**
      * Newest allocations that name the spelling, for links to Explore.
      *
      * @param list<int>|null $hospitalIds
@@ -319,7 +390,7 @@ SQL,
         $qb = $this->connection->createQueryBuilder()
             ->from('allocation_vehicle', 'av')
             ->innerJoin('av', 'allocation', 'a', 'a.id = av.allocation_id')
-            ->where('av.vehicle_id = :vehicleId')
+            ->where('av.vehicle_id IN (SELECT f.id FROM vehicle f WHERE f.id = :vehicleId OR f.alias_of_id = :vehicleId)')
             ->setParameter('vehicleId', $vehicleId);
 
         if (null !== $hospitalIds) {

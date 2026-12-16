@@ -96,6 +96,28 @@ interface VehicleReviewReaderInterface
     public function openWithoutDispatchAreaOfCode(string $regionCode, ?array $hospitalIds): array;
 
     /**
+     * Aliases of a canonical spelling with their own occurrences, for administrators.
+     *
+     * @return list<array{id: int, label: string, occurrences: int}>
+     */
+    public function aliasesOf(int $vehicleId): array;
+
+    /**
+     * Canonical spellings with the same call sign that may be the same vehicle: another or no regional code, and the
+     * same dispatch area or none.
+     *
+     * @return list<array{id: int, label: string, status: string, occurrences: int}>
+     */
+    public function mergeCandidates(int $vehicleId): array;
+
+    /**
+     * Ids of the spellings with exactly this regional code (null: none) and call sign.
+     *
+     * @return list<int>
+     */
+    public function findSpellings(?string $regionCode, string $callSign): array;
+
+    /**
      * Newest allocations that name the spelling, for links to Explore.
      *
      * @param list<int>|null $hospitalIds

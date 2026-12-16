@@ -17,7 +17,8 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 /**
  * Vehicle review (ADR 054): administrators and owners of a hospital see the tool. An owner decides an open spelling
- * that occurs in the allocations of a hospital they own; administrators decide every open spelling.
+ * that occurs in the allocations of a hospital they own; administrators decide every open spelling. Corrections of
+ * decided spellings and aliases are for administrators only.
  *
  * @extends Voter<string, Vehicle|null>
  *
@@ -36,7 +37,7 @@ final class VehicleReviewVoter extends Voter
     {
         return match ($attribute) {
             VehicleReviewAttribute::VIEW => null === $subject,
-            VehicleReviewAttribute::DECIDE => $subject instanceof Vehicle,
+            VehicleReviewAttribute::DECIDE, VehicleReviewAttribute::CORRECT => $subject instanceof Vehicle,
             default => false,
         };
     }
@@ -50,12 +51,16 @@ final class VehicleReviewVoter extends Voter
             return false;
         }
 
-        if (VehicleReviewAttribute::DECIDE === $attribute && (!$subject instanceof Vehicle || VehicleStatus::PROPOSED !== $subject->getStatus())) {
+        if (VehicleReviewAttribute::DECIDE === $attribute && (!$subject instanceof Vehicle || VehicleStatus::PROPOSED !== $subject->getStatus() || $subject->getAliasOf() instanceof Vehicle)) {
             return false;
         }
 
         if ($this->isAdministrator($token)) {
             return true;
+        }
+
+        if (VehicleReviewAttribute::CORRECT === $attribute) {
+            return false;
         }
 
         $ownedHospitalIds = $this->query->ownedHospitalIds($userId);

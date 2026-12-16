@@ -52,6 +52,7 @@ final class VehicleReviewType extends AbstractType
                 'label' => false,
                 'required' => false,
             ])
+            ->add('reopen', SubmitType::class, ['label' => 'btn.vehicle.reopen'])
             ->add('reject', SubmitType::class, ['label' => 'btn.vehicle.reject'])
             ->add('confirm', SubmitType::class, ['label' => 'btn.vehicle.confirm']);
     }
