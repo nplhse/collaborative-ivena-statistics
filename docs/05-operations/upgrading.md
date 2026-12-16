@@ -14,7 +14,8 @@ Commands that write data preview by default. Run them without `--apply` first, r
 
 ## v0.4.4-beta → v0.4.5-beta
 
-Patch release. No migrations, no configuration changes and no one-time commands.
+Patch release: the content security policy is enforced. No migrations, no configuration changes and no one-time
+commands.
 
 ### Before the deploy
 
@@ -23,6 +24,27 @@ Patch release. No migrations, no configuration changes and no one-time commands.
 ### Deploy
 
 Deploy as usual.
+
+### After the deploy: the content security policy is enforced (#580)
+
+Production now sends `Content-Security-Policy` instead of `Content-Security-Policy-Report-Only`, with the same
+directives plus `frame-ancestors 'none'`. Browsers block what the policy does not allow; reports still reach Sentry
+through `/monitoring/csp-report` while `SENTRY_DSN` is set. No configuration changes.
+
+Check after the deploy:
+
+```bash
+curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy
+```
+
+The output shows `content-security-policy:` with `frame-ancestors 'none'` and no `content-security-policy-report-only:`.
+Then open a statistics page with a map, the admin dashboard and an admin edit form with the browser console open: no
+`Refused to …` message should appear. Watch the CSP issues in Sentry (`event.type:csp`) for the next days
+([triage](content-security-policy.md#triage-checklist-beta)).
+
+If a page breaks because of the policy, switch back to report-only until it is fixed: in
+`config/packages/nelmio_security.yaml` rename `enforce:` under `when@prod` → `csp` to `report:`, deploy, and record the
+blocked source in an issue.
 
 ### Check
 
