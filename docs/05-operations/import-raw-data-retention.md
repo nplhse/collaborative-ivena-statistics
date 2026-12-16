@@ -9,7 +9,9 @@ and the statistics stay until the hospital leaves ([hospital-data-removal.md](ho
 The daily scheduler job `import_raw_data_retention` (04:45 Europe/Berlin, `async_priority_low`) takes every import
 whose raw data is due and removes:
 
-- the source file (`import.file_path`) and the reject file (`import.reject_file_path`);
+- the source file (`import.file_path`) and the reject file (`import.reject_file_path`); a source file that an import
+  with raw data still uses stays until the last of them is removed
+  ([shared source files](../04-features/import/import-pipeline.md#shared-source-files));
 - the rejected rows (`import_reject`).
 
 An import is due once its upload (`import.created_at`) lies further back than `retention_period`. Imports with a pending or running run wait for the next day; a

@@ -178,6 +178,22 @@ final class NewImportControllerTest extends WebTestCase
         self::assertCount(1, $types, 'The finished run is announced once to its creator (ADR 016).');
     }
 
+    public function testAFileUploadedAgainUsesTheStoredFile(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+
+        $this->postAllocationUpload($client, $client->request(Request::METHOD_GET, '/import/new'), 'First upload', $hospitalId);
+        $this->postAllocationUpload($client, $client->request(Request::METHOD_GET, '/import/new'), 'Same file again', $hospitalId);
+
+        $first = $this->importNamed('First upload');
+        $again = $this->importNamed('Same file again');
+        self::assertNotSame($first->getId(), $again->getId(), 'The upload still creates an import of its own.');
+        self::assertSame($first->getFilePath(), $again->getFilePath(), 'Both imports use the stored file (#2648).');
+        self::assertSame($first->getFileChecksum(), $again->getFileChecksum());
+    }
+
     /**
      * UploadClosuresStoryTest checks the stored closures; this keeps the closure dispatch of the controller covered by
      * tests/Import.

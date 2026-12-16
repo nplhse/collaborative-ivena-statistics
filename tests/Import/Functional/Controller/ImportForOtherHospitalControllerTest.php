@@ -80,10 +80,11 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertSame('Kreiskrankenhaus Süd 2026-11', $copy->getName());
         self::assertSame(ImportType::ALLOCATION, $copy->getType());
         self::assertSame(self::CHECKSUM, $copy->getFileChecksum());
-        self::assertNotSame($import->getFilePath(), $copy->getFilePath(), 'Each import keeps its own file.');
-        $copyPath = self::getContainer()->get(ImportFileStorage::class)->resolve((string) $copy->getFilePath());
-        $this->storedFiles[] = $copyPath;
-        self::assertFileEquals(self::getContainer()->get(ImportFileStorage::class)->resolve((string) $import->getFilePath()), $copyPath);
+        self::assertSame($import->getFilePath(), $copy->getFilePath(), 'Both imports use the same stored file (#2648).');
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorTextContains('[data-testid="import-shared-file"]', 'This file is also used by one other import: Kreiskrankenhaus Süd 2026-11');
+        self::assertSelectorTextContains('#import-delete-modal', 'The file is kept as long as other imports use it.');
     }
 
     public function testAnImportOfTheSameFileIsLinkedInsteadOfCreatingASecondOne(): void

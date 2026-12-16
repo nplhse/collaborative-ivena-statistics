@@ -86,6 +86,13 @@ unassigned keep their rows with the selected hospital, and wrongly assigned name
 - Sentry gets the warning log `import.allocation.other_hospital_rows` and the `import.rows` results
   `other_hospital` and `unknown_short_name`; add an alert on them if wanted.
 
+### Shared source files (#2648)
+
+No migration and no command. From now on an allocation or closure upload with the same content as a stored file of
+the same type refers to that file instead of storing it again, and **Create import for …** uses the source import's
+file. Deleting an import, removing a hospital's data and the raw data retention keep a file as long as another import
+with raw data uses it. Files stored twice before stay as they are.
+
 ## v0.4.2-beta → v0.4.3-beta
 
 Security hotfix: Symfony and Symfony UX are updated to patch releases that fix the published security advisories. No

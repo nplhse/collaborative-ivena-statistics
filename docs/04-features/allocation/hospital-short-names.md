@@ -84,8 +84,8 @@ The import page shows, to everyone who may view the import:
   import permission for that hospital get **Create import for …**, which opens a form with type, hospital and file
   fixed and only the name editable, and asks for the upload authority like the upload form. The suggested name is the
   source import's name with the source hospital's catalog name, city and short names replaced by the target
-  hospital's name and city (longest first, ignoring case; unchanged when nothing matches). The new import gets a copy
-  of the stored file, so deleting one import or its raw data never removes the other's file. When an allocation import
+  hospital's name and city (longest first, ignoring case; unchanged when nothing matches). Both imports use the
+  same stored file ([shared source files](../import/import-pipeline.md#shared-source-files)). When an allocation import
   of that hospital with the same file content (checksum) exists, the notice links to it instead.
 - a notice with the unknown names and their rows, with a link to the alias settings for users who may manage them.
 

@@ -9,7 +9,6 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
 use App\Import\Application\Message\ImportAllocationsMessage;
-use App\Import\Application\Service\FileUploader;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportUploadTargets;
@@ -51,7 +50,6 @@ final class ImportForOtherHospitalController extends AbstractController
         private readonly ImportUploadTargets $uploadTargets,
         private readonly UploadAuthority $uploadAuthority,
         private readonly ImportFileStorage $fileStorage,
-        private readonly FileUploader $fileUploader,
         private readonly ImportRunLifecycle $runLifecycle,
         private readonly MessageBusInterface $bus,
         private readonly EntityManagerInterface $em,
@@ -156,7 +154,7 @@ final class ImportForOtherHospitalController extends AbstractController
             ->setCreatedBy($user)
             ->setType(ImportType::ALLOCATION)
             ->setStatus(ImportStatus::PENDING)
-            ->setFilePath($this->fileUploader->copyStored((string) $source->getFilePath()))
+            ->setFilePath((string) $source->getFilePath())
             ->setFileExtension($source->getFileExtension() ?? 'csv')
             ->setFileMimeType((string) $source->getFileMimeType())
             ->setFileSize((int) $source->getFileSize())

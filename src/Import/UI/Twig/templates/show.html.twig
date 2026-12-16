@@ -186,6 +186,15 @@
                             </div>
                         </div>
                     </div>
+                    {% if shared_file.count > 0 %}
+                        <div class="mt-3 text-secondary" data-testid="import-shared-file">
+                            <twig:ux:icon name="tabler:copy" class="w-3 h-3 me-1" />
+                            {{ 'import.source_file.shared'|trans({count: shared_file.count}, 'import') }}{{ shared_file.visible is empty ? '.' : ':' }}
+                            {% for other in shared_file.visible %}
+                                <a href="{{ path('app_import_show', {id: other.id}) }}">{{ other.name }}</a>{{ not loop.last ? ', ' }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                     {% if import.rawDataRemovedAt %}
                         <div class="alert alert-info mt-3 mb-0" role="status" data-testid="import-raw-data-removed">
                             {{ 'import.raw_data.removed'|trans({date: import.rawDataRemovedAt|format_date('medium'), amount: raw_data_retention.amount, unit: raw_data_retention.unit}, 'import') }}
@@ -401,7 +410,7 @@
         <twig:ConfirmModal
             id="import-delete-modal"
             :title="'import.delete.modal.title'|trans({}, 'import')"
-            :message="detail.deleteConfirmation"
+            :message="shared_file.count > 0 ? detail.deleteConfirmation ~ ' ' ~ 'import.delete.modal.shared_file'|trans({}, 'import') : detail.deleteConfirmation"
             :action="path('app_import_delete', {id: import.id})"
             :csrfToken="csrf_token('import_delete_' ~ import.id)"
             :confirmLabel="'import.delete.modal.confirm'|trans({}, 'import')"

@@ -149,6 +149,55 @@ SQL;
     }
 
     /**
+     * Stored files with this content: the path per import of the type whose raw data is still there, oldest first
+     * (#2648).
+     *
+     * @return array<int, string> path by import id
+     */
+    public function findStoredFilesWithChecksum(ImportType $type, string $checksum): array
+    {
+        /** @var list<array{id: int, filePath: string}> $rows */
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.id', 'i.filePath')
+            ->where('i.type = :type')
+            ->andWhere('i.fileChecksum = :checksum')
+            ->andWhere('i.rawDataRemovedAt IS NULL')
+            ->andWhere('i.filePath IS NOT NULL')
+            ->setParameter('type', $type->value)
+            ->setParameter('checksum', $checksum)
+            ->orderBy('i.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_column($rows, 'filePath', 'id');
+    }
+
+    /**
+     * Ids of the imports other than the given ones that use the stored file at this path: those whose raw data is
+     * still there (#2648).
+     *
+     * @param non-empty-list<int> $exceptImportIds
+     *
+     * @return list<int>
+     */
+    public function findIdsUsingFile(string $path, array $exceptImportIds): array
+    {
+        /** @var list<array{id: int}> $rows */
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.id')
+            ->where('i.filePath = :path')
+            ->andWhere('i.id NOT IN (:ids)')
+            ->andWhere('i.rawDataRemovedAt IS NULL')
+            ->setParameter('path', $path)
+            ->setParameter('ids', $exceptImportIds)
+            ->orderBy('i.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_column($rows, 'id');
+    }
+
+    /**
      * An allocation import of the hospital with the same file content, so the same file is not imported twice (#2647).
      */
     public function findAllocationIdWithChecksum(int $hospitalId, string $checksum): ?int
