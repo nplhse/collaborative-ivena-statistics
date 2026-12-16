@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "61d1c0d42eb4f78d537be8bee452b7a5",
+    "content-hash": "36426f4c69d6679f2761ea3a3676f693",
     "packages": [
         {
             "name": "azuyalabs/yasumi",
@@ -3008,16 +3008,16 @@
         },
         {
             "name": "scheb/2fa-backup-code",
-            "version": "v8.9.1",
+            "version": "v8.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/scheb/2fa-backup-code.git",
-                "reference": "8cbc983eb452151c7982329f6dc05fe22730cdf9"
+                "reference": "c2d255dff55382dddd73db7597d24257f295f5f8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/scheb/2fa-backup-code/zipball/8cbc983eb452151c7982329f6dc05fe22730cdf9",
-                "reference": "8cbc983eb452151c7982329f6dc05fe22730cdf9",
+                "url": "https://api.github.com/repos/scheb/2fa-backup-code/zipball/c2d255dff55382dddd73db7597d24257f295f5f8",
+                "reference": "c2d255dff55382dddd73db7597d24257f295f5f8",
                 "shasum": ""
             },
             "require": {
@@ -3051,7 +3051,7 @@
                 "two-step"
             ],
             "support": {
-                "source": "https://github.com/scheb/2fa-backup-code/tree/v8.9.1"
+                "source": "https://github.com/scheb/2fa-backup-code/tree/v8.10.0"
             },
             "funding": [
                 {
@@ -3059,21 +3059,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-06T12:54:02+00:00",
-            "published-time": "2026-12-10T21:49:46+00:00"
+            "time": "2026-12-15T20:01:34+00:00",
+            "published-time": "2026-12-16T20:16:09+00:00"
         },
         {
             "name": "scheb/2fa-bundle",
-            "version": "v8.9.1",
+            "version": "v8.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/scheb/2fa-bundle.git",
-                "reference": "2cd26c40ab08d5173986bcea91037ab742b9a71b"
+                "reference": "79700c65f1b6170de8016a7f746a879cc242457e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/scheb/2fa-bundle/zipball/2cd26c40ab08d5173986bcea91037ab742b9a71b",
-                "reference": "2cd26c40ab08d5173986bcea91037ab742b9a71b",
+                "url": "https://api.github.com/repos/scheb/2fa-bundle/zipball/79700c65f1b6170de8016a7f746a879cc242457e",
+                "reference": "79700c65f1b6170de8016a7f746a879cc242457e",
                 "shasum": ""
             },
             "require": {
@@ -3125,7 +3125,7 @@
                 "two-step"
             ],
             "support": {
-                "source": "https://github.com/scheb/2fa-bundle/tree/v8.9.1"
+                "source": "https://github.com/scheb/2fa-bundle/tree/v8.10.0"
             },
             "funding": [
                 {
@@ -3133,21 +3133,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-10T21:38:09+00:00",
-            "published-time": "2026-12-10T21:49:47+00:00"
+            "time": "2026-12-15T20:01:49+00:00",
+            "published-time": "2026-12-16T20:18:14+00:00"
         },
         {
             "name": "scheb/2fa-totp",
-            "version": "v8.9.1",
+            "version": "v8.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/scheb/2fa-totp.git",
-                "reference": "35ca1fd2d1f1422e1c1bc9047fd9622044fe4150"
+                "reference": "42709909d1507d57ea8f778a2a8816d2a8f2a399"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/scheb/2fa-totp/zipball/35ca1fd2d1f1422e1c1bc9047fd9622044fe4150",
-                "reference": "35ca1fd2d1f1422e1c1bc9047fd9622044fe4150",
+                "url": "https://api.github.com/repos/scheb/2fa-totp/zipball/42709909d1507d57ea8f778a2a8816d2a8f2a399",
+                "reference": "42709909d1507d57ea8f778a2a8816d2a8f2a399",
                 "shasum": ""
             },
             "require": {
@@ -3185,7 +3185,7 @@
                 "two-step"
             ],
             "support": {
-                "source": "https://github.com/scheb/2fa-totp/tree/v8.9.1"
+                "source": "https://github.com/scheb/2fa-totp/tree/v8.10.0"
             },
             "funding": [
                 {
@@ -3193,8 +3193,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-06T12:54:02+00:00",
-            "published-time": "2026-12-10T21:50:50+00:00"
+            "time": "2026-12-15T20:01:34+00:00",
+            "published-time": "2026-12-16T20:16:09+00:00"
         },
         {
             "name": "sebastian/diff",
