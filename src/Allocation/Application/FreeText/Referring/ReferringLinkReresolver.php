@@ -10,7 +10,8 @@ use App\Allocation\Domain\Enum\ReferringTermDecision;
 
 /**
  * Resolves every stored referring term link again with the current catalog and decisions (ADR 054, section 7), in
- * batches by id, and writes only the links whose result changed. Needs no free text.
+ * batches by id, and writes only the links whose result changed; with a term id only the links of that term, as after
+ * a decision in the review. Needs no free text.
  */
 final readonly class ReferringLinkReresolver
 {
@@ -26,7 +27,7 @@ final readonly class ReferringLinkReresolver
     /**
      * @return array{links: int, changed: int}
      */
-    public function run(int $batchSize = self::BATCH_SIZE): array
+    public function run(int $batchSize = self::BATCH_SIZE, ?int $termId = null): array
     {
         $catalog = $this->catalogReader->catalog();
         $links = 0;
@@ -34,7 +35,7 @@ final readonly class ReferringLinkReresolver
         $afterId = 0;
 
         do {
-            $rows = $this->store->linkBatch($afterId, $batchSize);
+            $rows = $this->store->linkBatch($afterId, $batchSize, $termId);
             $updates = [];
 
             foreach ($rows as $row) {

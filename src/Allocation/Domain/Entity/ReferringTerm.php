@@ -78,4 +78,40 @@ class ReferringTerm
     {
         return $this->createdAt;
     }
+
+    /** The term means this catalog hospital. */
+    public function assignHospital(Hospital $hospital): void
+    {
+        $this->decision = ReferringTermDecision::HOSPITAL;
+        $this->hospital = $hospital;
+        $this->place = null;
+    }
+
+    /** The term is a place; its hospital follows per allocation from the place and the receiving hospital. */
+    public function markAsPlace(string $place): void
+    {
+        if ('' === trim($place)) {
+            throw new \DomainException('A place decision needs a place.');
+        }
+
+        $this->decision = ReferringTermDecision::PLACE;
+        $this->hospital = null;
+        $this->place = trim($place);
+    }
+
+    /** The term means no catalog hospital; the caller deletes its links. */
+    public function reject(): void
+    {
+        $this->decision = ReferringTermDecision::REJECTED;
+        $this->hospital = null;
+        $this->place = null;
+    }
+
+    /** Sends a decided term back to the open list; the strategies resolve it again. */
+    public function reopen(): void
+    {
+        $this->decision = null;
+        $this->hospital = null;
+        $this->place = null;
+    }
 }

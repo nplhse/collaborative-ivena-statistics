@@ -3801,6 +3801,214 @@
         <source>flash.vehicle.review.merge_refused</source>
         <target>A spelling cannot be merged into itself or one of its aliases.</target>
       </trans-unit>
+      <trans-unit id="Reffea8ee7456" resname="tools.referring_review.title">
+        <source>tools.referring_review.title</source>
+        <target>Referring hospital review</target>
+      </trans-unit>
+      <trans-unit id="Ref81afa97014" resname="tools.referring_review.description">
+        <source>tools.referring_review.description</source>
+        <target>Check the referring hospitals named in the free text and assign them to the catalog.</target>
+      </trans-unit>
+      <trans-unit id="Ref9e3ff0563a" resname="title.referring.review_worklist">
+        <source>title.referring.review_worklist</source>
+        <target>Referring hospital review</target>
+      </trans-unit>
+      <trans-unit id="Refd73ffe7bae" resname="title.referring.review_item">
+        <source>title.referring.review_item</source>
+        <target>Referring term</target>
+      </trans-unit>
+      <trans-unit id="Ref15b03f41c6" resname="title.referring.review_item_named">
+        <source>title.referring.review_item_named</source>
+        <target>Referring term "{term}"</target>
+      </trans-unit>
+      <trans-unit id="Ref6f7b1c72c8" resname="title.referring.review_decision">
+        <source>title.referring.review_decision</source>
+        <target>Decision</target>
+      </trans-unit>
+      <trans-unit id="Reff36f0c0aea" resname="title.referring.review_context">
+        <source>title.referring.review_context</source>
+        <target>Context</target>
+      </trans-unit>
+      <trans-unit id="Ref1b44383154" resname="title.referring.sample_allocations">
+        <source>title.referring.sample_allocations</source>
+        <target>Recent allocations</target>
+      </trans-unit>
+      <trans-unit id="Refeeb16f8018" resname="title.referring.resolutions">
+        <source>title.referring.resolutions</source>
+        <target>Current assignment</target>
+      </trans-unit>
+      <trans-unit id="Ref9c3970080d" resname="btn.referring.start_reviewing">
+        <source>btn.referring.start_reviewing</source>
+        <target>Start reviewing</target>
+      </trans-unit>
+      <trans-unit id="Ref6323b2d580" resname="btn.referring.review">
+        <source>btn.referring.review</source>
+        <target>Review</target>
+      </trans-unit>
+      <trans-unit id="Refc352483a82" resname="btn.referring.skip">
+        <source>btn.referring.skip</source>
+        <target>Skip</target>
+      </trans-unit>
+      <trans-unit id="Reff8f98e595c" resname="btn.referring.reopen">
+        <source>btn.referring.reopen</source>
+        <target>Reopen</target>
+      </trans-unit>
+      <trans-unit id="Refd80262627e" resname="btn.referring.reject">
+        <source>btn.referring.reject</source>
+        <target>Reject</target>
+      </trans-unit>
+      <trans-unit id="Ref0091d3f072" resname="btn.referring.mark_place">
+        <source>btn.referring.mark_place</source>
+        <target>Mark as place</target>
+      </trans-unit>
+      <trans-unit id="Ref96ace66638" resname="btn.referring.assign_hospital">
+        <source>btn.referring.assign_hospital</source>
+        <target>Assign hospital</target>
+      </trans-unit>
+      <trans-unit id="Refb47d1cc595" resname="label.referring.term">
+        <source>label.referring.term</source>
+        <target>Term</target>
+      </trans-unit>
+      <trans-unit id="Ref64b955c919" resname="label.referring.result">
+        <source>label.referring.result</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="Refbacc11d7b2" resname="label.referring.status">
+        <source>label.referring.status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="Refe7a2fcba4d" resname="label.referring.allocations">
+        <source>label.referring.allocations</source>
+        <target>Allocations</target>
+      </trans-unit>
+      <trans-unit id="Refd38916f205" resname="label.referring.allocation_count">
+        <source>label.referring.allocation_count</source>
+        <target>{count, plural, one {# allocation} other {# allocations}}</target>
+      </trans-unit>
+      <trans-unit id="Refdc4eb705cd" resname="label.referring.receiving_hospitals">
+        <source>label.referring.receiving_hospitals</source>
+        <target>Receiving hospitals</target>
+      </trans-unit>
+      <trans-unit id="Ref40b4a40616" resname="label.referring.hospital">
+        <source>label.referring.hospital</source>
+        <target>Catalog hospital</target>
+      </trans-unit>
+      <trans-unit id="Ref3a8a3dcbff" resname="label.referring.hospital_placeholder">
+        <source>label.referring.hospital_placeholder</source>
+        <target>Choose a hospital</target>
+      </trans-unit>
+      <trans-unit id="Ref15172da87d" resname="label.referring.place">
+        <source>label.referring.place</source>
+        <target>Place</target>
+      </trans-unit>
+      <trans-unit id="Refcf2412db96" resname="label.referring.place_placeholder">
+        <source>label.referring.place_placeholder</source>
+        <target>Choose a place</target>
+      </trans-unit>
+      <trans-unit id="Refd5201c680a" resname="referring.review.segment.open">
+        <source>referring.review.segment.open</source>
+        <target>Open</target>
+      </trans-unit>
+      <trans-unit id="Ref03fb988d1c" resname="referring.review.segment.without_proposal">
+        <source>referring.review.segment.without_proposal</source>
+        <target>Without proposal</target>
+      </trans-unit>
+      <trans-unit id="Ref33135d3bf3" resname="referring.review.segment.decided">
+        <source>referring.review.segment.decided</source>
+        <target>Decided</target>
+      </trans-unit>
+      <trans-unit id="Refc17da08a40" resname="referring.review.segment.rejected">
+        <source>referring.review.segment.rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="Refbd03ee63bd" resname="referring.review.status.open">
+        <source>referring.review.status.open</source>
+        <target>Open</target>
+      </trans-unit>
+      <trans-unit id="Ref4f7dc4d57f" resname="referring.review.status.hospital">
+        <source>referring.review.status.hospital</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="Ref3706d4d6c2" resname="referring.review.status.place">
+        <source>referring.review.status.place</source>
+        <target>Place</target>
+      </trans-unit>
+      <trans-unit id="Ref83e63fd6b5" resname="referring.review.status.rejected">
+        <source>referring.review.status.rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="Ref90242786d8" resname="referring.review.progress">
+        <source>referring.review.progress</source>
+        <target>{decided, number} of {total, number} terms decided</target>
+      </trans-unit>
+      <trans-unit id="Refa081f08835" resname="referring.review.progress_help">
+        <source>referring.review.progress_help</source>
+        <target>Decided means assigned to a hospital, marked as a place or rejected. Only the allocations of your own hospitals count.</target>
+      </trans-unit>
+      <trans-unit id="Ref4c6d14bead" resname="referring.review.place_named">
+        <source>referring.review.place_named</source>
+        <target>Place: {place}</target>
+      </trans-unit>
+      <trans-unit id="Refccb0c8039b" resname="referring.review.ambiguous">
+        <source>referring.review.ambiguous</source>
+        <target>{count, plural, one {# hospital} other {# hospitals}}</target>
+      </trans-unit>
+      <trans-unit id="Reffbfa1a461f" resname="referring.review.no_proposal">
+        <source>referring.review.no_proposal</source>
+        <target>No proposal</target>
+      </trans-unit>
+      <trans-unit id="Ref49ea1d9aee" resname="referring.review.unresolved">
+        <source>referring.review.unresolved</source>
+        <target>No hospital</target>
+      </trans-unit>
+      <trans-unit id="Reff88d2ec45a" resname="referring.review.no_links">
+        <source>referring.review.no_links</source>
+        <target>No allocations name this term.</target>
+      </trans-unit>
+      <trans-unit id="Ref252413f5e2" resname="referring.review.hospital_required">
+        <source>referring.review.hospital_required</source>
+        <target>Choose a hospital.</target>
+      </trans-unit>
+      <trans-unit id="Refc5b60bf0c0" resname="referring.review.place_required">
+        <source>referring.review.place_required</source>
+        <target>Choose a place.</target>
+      </trans-unit>
+      <trans-unit id="Ref2ef65bfb42" resname="referring.resolution.decision">
+        <source>referring.resolution.decision</source>
+        <target>Decision</target>
+      </trans-unit>
+      <trans-unit id="Ref2bec749550" resname="referring.resolution.catalog_name">
+        <source>referring.resolution.catalog_name</source>
+        <target>Hospital name</target>
+      </trans-unit>
+      <trans-unit id="Refdd3d65868d" resname="referring.resolution.catalog_place">
+        <source>referring.resolution.catalog_place</source>
+        <target>Only hospital at the place</target>
+      </trans-unit>
+      <trans-unit id="Refd137873238" resname="referring.resolution.place_without_receiving">
+        <source>referring.resolution.place_without_receiving</source>
+        <target>Place without receiving hospital</target>
+      </trans-unit>
+      <trans-unit id="Ref752f60f826" resname="flash.referring.review.hospital">
+        <source>flash.referring.review.hospital</source>
+        <target>"{term}" assigned to {hospital}.</target>
+      </trans-unit>
+      <trans-unit id="Refd73c819210" resname="flash.referring.review.place">
+        <source>flash.referring.review.place</source>
+        <target>"{term}" is now the place {place}.</target>
+      </trans-unit>
+      <trans-unit id="Ref2cde51ff17" resname="flash.referring.review.rejected">
+        <source>flash.referring.review.rejected</source>
+        <target>"{term}" rejected.</target>
+      </trans-unit>
+      <trans-unit id="Ref12a1d98ea3" resname="flash.referring.review.reopened">
+        <source>flash.referring.review.reopened</source>
+        <target>"{term}" is open again.</target>
+      </trans-unit>
+      <trans-unit id="Refb70e8001be" resname="flash.referring.review.no_more_open">
+        <source>flash.referring.review.no_more_open</source>
+        <target>No open terms left.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

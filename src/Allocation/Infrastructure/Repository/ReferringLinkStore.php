@@ -18,7 +18,7 @@ final readonly class ReferringLinkStore implements ReferringLinkStoreInterface
     }
 
     #[\Override]
-    public function linkBatch(int $afterId, int $limit): array
+    public function linkBatch(int $afterId, int $limit, ?int $termId = null): array
     {
         /** @var list<array{id: int|string, term_id: int|string, term: string, decision: string|null, decided_hospital_id: int|string|null, place: string|null, receiving_hospital_id: int|string, resolved_hospital_id: int|string|null, resolved_by: string|null}> $rows */
         $rows = $this->connection->fetchAllAssociative(
@@ -29,10 +29,11 @@ FROM allocation_referring_term l
 JOIN referring_term t ON t.id = l.referring_term_id
 JOIN allocation a ON a.id = l.allocation_id
 WHERE l.id > :after
+  AND (CAST(:term AS int) IS NULL OR l.referring_term_id = :term)
 ORDER BY l.id
 LIMIT :limit
 SQL,
-            ['after' => $afterId, 'limit' => $limit],
+            ['after' => $afterId, 'limit' => $limit, 'term' => $termId],
         );
 
         return array_map(static fn (array $row): array => [
@@ -67,5 +68,11 @@ SQL,
                 $params,
             );
         }
+    }
+
+    #[\Override]
+    public function deleteLinksOfTerm(int $termId): void
+    {
+        $this->connection->executeStatement('DELETE FROM allocation_referring_term WHERE referring_term_id = :term', ['term' => $termId]);
     }
 }

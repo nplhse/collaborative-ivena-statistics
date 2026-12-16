@@ -9,6 +9,7 @@ use App\Allocation\Application\Contracts\HospitalCatalogReaderInterface;
 use App\Allocation\Application\Contracts\ReferringTermRegistryInterface;
 use App\Allocation\Application\Contracts\VehicleRegistryInterface;
 use App\Allocation\Application\FreeText\Referring\ReferringHospitalResolver;
+use App\Allocation\Domain\Enum\ReferringTermDecision;
 
 /**
  * Extracts the stored free texts of allocations that were never extracted or with an older extractor version
@@ -69,6 +70,10 @@ final readonly class FreeTextExtractionBackfill
                 $results = [];
                 foreach ($facts->referringTerms as $term) {
                     $state = $this->referringTerms->stateFor($term);
+                    if (ReferringTermDecision::REJECTED === $state->decision) {
+                        continue;
+                    }
+
                     $result = $this->referringResolver->resolve($state, $row['hospital_id'], $catalog);
                     $results[] = $result;
                     $referringLinks[] = [
