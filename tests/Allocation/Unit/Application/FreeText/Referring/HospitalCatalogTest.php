@@ -68,6 +68,14 @@ final class HospitalCatalogTest extends TestCase
         yield 'unknown' => ['irgendwo', null];
     }
 
+    public function testAHospitalWithoutCityHasNoPlace(): void
+    {
+        $catalog = new HospitalCatalog([['id' => 9, 'name' => 'Klinikum Ohneort', 'city' => null]]);
+
+        self::assertSame(9, $catalog->hospitalByName('ohneort'));
+        self::assertNull($catalog->placeOf('ohneort'));
+    }
+
     public function testListsTheHospitalsOfAPlace(): void
     {
         $catalog = ReferringCatalogFixture::catalog();

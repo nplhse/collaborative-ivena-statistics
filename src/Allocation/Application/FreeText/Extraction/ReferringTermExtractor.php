@@ -33,9 +33,7 @@ final class ReferringTermExtractor
      */
     public function extract(string $text): array
     {
-        if (false === preg_match_all(self::PATTERN_REGEX, mb_strtolower($text), $matches)) {
-            return [];
-        }
+        preg_match_all(self::PATTERN_REGEX, mb_strtolower($text), $matches);
 
         $terms = [];
         foreach ($matches[1] as $tail) {
