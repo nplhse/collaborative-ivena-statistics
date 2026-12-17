@@ -6,7 +6,7 @@
 - **Fixture and generator tests** under `tests/DataFixtures/` (reference YAML, pattern validation, synthetic data generator), split into `Unit/`, `Integration/` and `Functional/` like every context
 - **Import integration tests** for CSV processing, reject behaviour, and upload validation (Excel / unsupported extensions)
 - **Command tests** for requeue and exit-code behavior
-- **JavaScript tests** with Node's built-in runner: `npm run test:js`, also part of `make lint-js`. They cover the encounter data preparation tool (`tests/Encounter/DataPrep/*.test.js`, see [data-preparation-tool.md](../04-features/tools/data-preparation-tool.md#tests)), admin scripts (`tests/Admin/JS/*.test.js`) and the sidebar search filter (`tests/Shared/JavaScript/*.test.js`). A new directory has to be added to the `test:js`, `lint` and `format` scripts in `package.json`.
+- **JavaScript tests** with Node's built-in runner: `npm run test:js`, also part of `make lint-js`. They cover the encounter data preparation tool (`tests/Encounter/DataPrep/*.test.js` with the test bundle, `plugins/ed-visit/tests/JavaScript/**/*.test.js` for the ED visit contribution, see [data-preparation-tool.md](../04-features/encounter/data-preparation-tool.md#tests)), admin scripts (`tests/Admin/JS/*.test.js`) and the sidebar search filter (`tests/Shared/JavaScript/*.test.js`). A new directory has to be added to the `test:js`, `lint` and `format` scripts in `package.json`.
 
 ## Test levels and conventions
 
@@ -53,16 +53,18 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 - **Standards first**: PHPUnit and Symfony test tooling as documented (`TestCase`, `KernelTestCase`, `WebTestCase`, PHPUnit attributes), `zenstruck/foundry` factories for entities and `zenstruck/browser` for HTTP flows where it makes the test clearer. No project-specific test frameworks beyond thin base classes such as `DatabaseKernelTestCase`.
 - **Current PHPUnit API.** Rector's PHPUnit set for the installed version (`withComposerBased(phpunit: true)` in `rector.php`) replaces deprecated calls, so `make rector-check` flags them in new tests too. Examples on PHPUnit 13: `expectExceptionMessageIsOrContains()` instead of `expectExceptionMessage()`, and a test that only proves that nothing is thrown carries `#[DoesNotPerformAssertions]` instead of calling `expectNotToPerformAssertions()` or `addToAssertionCount()` (#2465).
 - **The regular test kernel.** A test that needs another kernel (another environment, bundles left out) makes CI compile an extra container. Avoid it; where it is needed, register the kernel in `bin/warmup-test-kernels` (see [CI reference](#ci-reference)).
-- **Encounter tests use the test bundle, not the ED visit plugin** (#2714). The core tests under `tests/` run
+- **Encounter tests use the test bundle, not the ED visit plugin** (#2714, #2731). The core tests under `tests/` run
   against the schemas of the test bundle `InpatientStayTestBundle` (`tests/Fixtures/Plugin/InpatientStay/`):
-  `test_visit` creates encounters, `inpatient_stay` attaches records to them, and `probe` tests the import seam.
+  `test_visit` creates encounters and contributes a schema module to the data preparation tool, `inpatient_stay`
+  attaches records to them, and `probe` tests the import seam.
   The helpers in `tests/Support/Encounter/` write these records: `TestVisitFileBuilder` builds files,
   `EncounterDataFixtures::insertTestVisit()` inserts a visit with its encounter, and
   `EncounterAllocationFixtures::assignAllocation()` assigns an allocation through the core contract. Tests of the ED
   visit plugin and its helpers (`EdVisitFileBuilder`, `EdVisitDataFixtures`, `MatchingDataFixtures` and others) live
-  in `plugins/ed-visit/tests/`. `PluginBoundaryTest::testTheCoreTestsUseNoCodeOrTableOfTheEdVisitPlugin` keeps it
-  that way; its short list names the tests that may use the plugin, such as the tests without the plugin
-  (`tests/Encounter/Functional/WithoutEdVisit/`).
+  in `plugins/ed-visit/tests/`. `PluginBoundaryTest` keeps it that way: no file under `tests/` names a class, a table
+  or a path of the plugin (`testTheCoreTestsUseNoCodeOrTableOfTheEdVisitPlugin`,
+  `testTheCoreTestFilesNameNoPathOfTheEdVisitPlugin`). Its short list names the tests that may use the plugin, such
+  as the tests without the plugin (`tests/Encounter/Functional/WithoutEdVisit/`).
 - **No dependence on the debug kernel.** The database job runs with `APP_DEBUG=0`, so a test must pass without debug: `debug:config` and other container debug commands compile the container again, and the profiler's `db` collector works only because `when@test` enables Doctrine profiling.
 
 ### Time budget

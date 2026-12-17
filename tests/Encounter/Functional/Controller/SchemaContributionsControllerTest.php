@@ -45,7 +45,7 @@ use Zenstruck\Foundry\Test\Factories;
  *   SchemaHandlerSelectionTest::testAttachingSchemaCountsAssignmentsAndKeepsUnassignedRecords (probe conflict) and
  *   tests/Encounter/Integration/Infrastructure/Import/EncounterReprocessTest::testAKeptVisitWithAnAttachedStayKeepsEncounterStayAndAssignment
  *   (the uploaded stay is attached to the encounter of its case);
- * - the ED visit list tile before the tiles of schema bundles → plugins/ed-visit/tests/Functional/Controller/
+ * - the ED visit list tile before the tiles of schema bundles → the ED visit plugin's
  *   EdVisitExploreTileTest; its beta rule → ListVisitsControllerTest::testNavigationEntryAndExploreTileNeedTheBetaRole.
  */
 #[ResetDatabase]

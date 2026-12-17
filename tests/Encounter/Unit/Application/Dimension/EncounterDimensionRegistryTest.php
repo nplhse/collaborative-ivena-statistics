@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Schemas by name, with the synthetic `inpatient_stay` test schema. ED visit dimension rules:
- * plugins/ed-visit/tests/Unit/Application/Dimension/EdVisitDimensionTest.php.
+ * EdVisitDimensionTest (ED visit plugin).
  */
 final class EncounterDimensionRegistryTest extends TestCase
 {

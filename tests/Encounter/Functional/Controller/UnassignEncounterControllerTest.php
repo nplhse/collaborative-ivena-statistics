@@ -25,7 +25,7 @@ use Zenstruck\Foundry\Test\Factories;
  * has no ED visit (as after its ED import was deleted), only a stay of the test bundle `inpatient_stay`, and is
  * assigned to allocation X. No schema returns a course for A, so a reviewer R may remove the assignment; a case
  * viewer V may not. Both have access to the hospital (#1566). An assignment the ED visit decides cannot be removed:
- * plugins/ed-visit/tests/Functional/Controller/HospitalCourseCardTest::testAnAssignmentTheEdVisitDecidesCannotBeRemovedByHand;
+ * HospitalCourseCardTest::testAnAssignmentTheEdVisitDecidesCannotBeRemovedByHand of the ED visit plugin;
  * without the plugin: EdVisitBundleDisabledTest::testAReviewerRemovesAnAssignmentByHand.
  *
  * Moved/covered (from InpatientStayImportTest::testUploadReportCaseFileConflictsExploreReprocessingAndDeletion):
@@ -49,9 +49,9 @@ use Zenstruck\Foundry\Test\Factories;
  *   ::testReprocessingAnAttachingSchemaKeepsItsPendingRecordsAgain; the reprocess action → EncounterImportControllerTest
  *   ::testUploaderReprocessesAnImport;
  * - deleting the ED import: visits and matching history go, an encounter with a record of another import keeps its
- *   assignment → plugins/ed-visit/tests/Integration/Infrastructure/Import/EdVisitImportDeletionTest
- *   ::testDeletingAnImportRemovesOnlyItsOwnVisitsAndKeepsAllocations, plugins/ed-visit/tests/Integration/
- *   Infrastructure/Matching/EncounterMatcherTest::testDeletingTheEncounterImportRemovesItsLinksAndDecisions and
+ *   assignment → the ED visit plugin's EdVisitImportDeletionTest
+ *   ::testDeletingAnImportRemovesOnlyItsOwnVisitsAndKeepsAllocations, the ED visit plugin's
+ *   EncounterMatcherTest::testDeletingTheEncounterImportRemovesItsLinksAndDecisions and
  *   tests/Encounter/Integration/Infrastructure/Import/EncounterImportDeletionCleanupTest
  *   ::testAnEncounterWithARecordOfAnotherImportStaysWithItsAssignment; the delete action →
  *   EncounterImportControllerTest::testUploaderDeletesAnImport;
@@ -59,7 +59,7 @@ use Zenstruck\Foundry\Test\Factories;
  *   tests/Encounter/Integration/Infrastructure/Import/EncounterImportDataRemoverTest
  *   ::testDeletingAStayImportRemovesItsPendingRecordsAndTheDecisionsOnThem and EncounterImportDeletionCleanupTest
  *   ::testTheEmptyEncountersOfTheHospitalGoRightAway;
- * - the matcher runs after stay and visit imports → plugins/ed-visit/tests/Integration/Infrastructure/Matching/
+ * - the matcher runs after stay and visit imports → the ED visit plugin's
  *   MatchAfterAttachingImportTest; the bundle registration → tests/Encounter/Integration/Fixtures/Plugin/InpatientStay/
  *   InpatientStayTestBundleTest; the checked-in CSV → tests/Encounter/Unit/Fixtures/Plugin/InpatientStay/InpatientStayPocCsvTest.
  */

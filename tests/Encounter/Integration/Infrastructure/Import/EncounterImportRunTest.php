@@ -32,9 +32,9 @@ use Zenstruck\Foundry\Test\Factories;
  * 1 October 2026 unless stated otherwise.
  *
  * Moved or covered elsewhere: the reasons a file is rejected for (EncounterFileValidatorTest, unit); a known visit
- * keeps its values (plugins/ed-visit/tests/Integration/Infrastructure/EncounterRepositoryTest); a retired check
+ * keeps its values (EncounterRepositoryTest in the ED visit plugin); a retired check
  * value after a key change (EncounterKeyChangeTest::testFileWithTheRetiredCheckValueIsRejectedAfterTheChange);
- * suspected duplicates of ED visits (plugins/ed-visit/tests/Integration/Infrastructure/Import/EdVisitSuspectedDuplicateImportTest).
+ * suspected duplicates of ED visits (EdVisitSuspectedDuplicateImportTest in the ED visit plugin).
  */
 #[ResetDatabase]
 final class EncounterImportRunTest extends KernelTestCase

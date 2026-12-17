@@ -38,7 +38,7 @@ final class UnitTestsBootNoKernelTest extends TestCase
     {
         $finder = new Finder()
             ->files()
-            ->in([$root.'/tests', $root.'/plugins/ed-visit/tests'])
+            ->in([$root.'/tests', ...glob($root.'/plugins/*/tests', \GLOB_ONLYDIR)])
             ->path('#(^|/)Unit/#')
             ->name('*Test.php');
 

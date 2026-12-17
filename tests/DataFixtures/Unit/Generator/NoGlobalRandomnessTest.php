@@ -13,12 +13,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class NoGlobalRandomnessTest extends TestCase
 {
-    /** Generator code of the application and of the ED visit plugin's synthetic data (#1300). */
+    /** Generator code of the application and of the plugins' synthetic data (#1300); patterns for glob(). */
     private const array DIRECTORIES = [
         'src/DataFixtures/Allocation',
         'src/DataFixtures/Generator',
         'src/DataFixtures/Pattern',
-        'plugins/ed-visit/src/DataFixtures',
+        'plugins/*/src/DataFixtures',
     ];
 
     private const string FORBIDDEN = '/(?<![\w>:$])(mt_srand|mt_rand|mt_getrandmax|random_int|rand|srand|shuffle|str_shuffle|array_rand|lcg_value)\s*\(/';
@@ -28,8 +28,8 @@ final class NoGlobalRandomnessTest extends TestCase
         $root = \dirname(__DIR__, 4).'/';
         $found = [];
 
-        foreach (self::DIRECTORIES as $directory) {
-            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.$directory, \FilesystemIterator::SKIP_DOTS));
+        foreach (array_merge(...array_map(static fn (string $pattern): array => glob($root.$pattern, \GLOB_ONLYDIR) ?: [], self::DIRECTORIES)) as $directory) {
+            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
                 if (!$file instanceof \SplFileInfo || 'php' !== $file->getExtension()) {
                     continue;

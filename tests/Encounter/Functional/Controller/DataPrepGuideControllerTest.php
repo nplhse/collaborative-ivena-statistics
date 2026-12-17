@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Encounter\Functional\Controller;
 
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
-use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,8 +15,9 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Landing page of the data preparation tool (#1130): versions, changelog, grant-dependent key link,
- * the local map help and its template download.
+ * Landing page of the data preparation tool (#1130): versions, changelog, grant-dependent key link and the access
+ * to the local map pages. The local map page and its template, which show the ed_visit map:
+ * EdVisitDataPrepLocalMapPageTest in the ED visit plugin (#2731).
  *
  * Moved/covered:
  * - the notes of the changelog entries 1.5.0, 1.4.0, 1.3.0 and 1.2.0 → DataPrepChangelogTest::testEveryEntryHasNotes and
@@ -77,7 +76,7 @@ final class DataPrepGuideControllerTest extends WebTestCase
         self::assertSame('/tools/data-prep/download', $download->attr('href'));
         self::assertSame('encounter-data-prep-1.6.0.html', $download->attr('download'));
         self::assertSame(['1.6.0', '1.5.0', '1.4.0', '1.3.0', '1.2.0', '1.1.0', '1.0.2', '1.0.1', '1.0.0'], $crawler->filter('[data-test="data-prep-changelog-entry"]')->each(static fn ($entry): ?string => $entry->attr('data-version')));
-        self::assertStringContainsString('ORBIS MTS export', $crawler->filter('[data-test="data-prep-profile"]')->text());
+        self::assertContains('Besuche (Test-PoC)', $crawler->filter('[data-test="data-prep-profile"]')->each(static fn ($item): string => trim(explode(':', $item->text())[0])), 'the profiles of the contributions are listed');
         self::assertSelectorExists('[data-test="data-prep-no-hospitals"]');
         self::assertSame('/tools/data-prep/key', $crawler->filter('[data-test="data-prep-key-link"]')->attr('href'));
         self::assertSame('/tools/data-prep/local-map', $crawler->filter('[data-test="data-prep-local-map-link"]')->attr('href'));
@@ -154,50 +153,6 @@ final class DataPrepGuideControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-test="data-prep-key-admin"]');
         self::assertSelectorNotExists('[data-test="data-prep-key-who"]');
-    }
-
-    public function testLocalMapHelpListsUniqueDepartmentNamesAndTheAllowedValues(): void
-    {
-        $client = self::createClient();
-        $createdBy = UserFactory::createOne();
-        foreach (['Unfallchirurgie', 'Innere Medizin', 'Kardiologie', 'kardiologie'] as $name) {
-            DepartmentFactory::createOne(['name' => $name, 'createdBy' => $createdBy]);
-        }
-
-        $client->loginUser($this->user());
-        $crawler = $client->request(Request::METHOD_GET, '/tools/data-prep/local-map');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame('Mappings', trim($crawler->filter('.breadcrumb-item.active')->text()));
-        self::assertSame('/tools/data-prep/local-map-template.json', $crawler->filter('[data-test="data-prep-local-map-template"]')->attr('href'));
-        self::assertSame(
-            ['Innere Medizin', 'Unfallchirurgie'],
-            $crawler->filter('[data-test="data-prep-department-name"]')->each(static fn ($item): string => trim($item->text())),
-            'a name two catalog entries share is not resolvable and not listed',
-        );
-        self::assertStringContainsString('icu', $crawler->filter('[data-test="data-prep-care-levels"]')->text());
-        self::assertStringContainsString('transferred_external', $crawler->filter('[data-test="data-prep-dispositions"]')->text());
-        self::assertStringContainsString('"encounter-local-map"', $crawler->filter('[data-test="data-prep-local-map-example"]')->text());
-    }
-
-    public function testTemplateDownloadIsAnEmptyLocalMap(): void
-    {
-        $client = self::createClient();
-        $client->loginUser($this->user());
-
-        $client->request(Request::METHOD_GET, '/tools/data-prep/local-map-template.json');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame('attachment; filename=encounter-local-map-template.json', $client->getResponse()->headers->get('Content-Disposition'));
-        self::assertSame([
-            'format' => 'encounter-local-map',
-            'version' => 1,
-            'profile' => 'orbis-mts',
-            'hospital' => '',
-            'departments' => [],
-            'stations' => [],
-            'dispositions' => [],
-        ], json_decode((string) $client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR));
     }
 
     public function testAnUnknownLocalMapFileIsNotFound(): void

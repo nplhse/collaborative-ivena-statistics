@@ -1,0 +1,45 @@
+{
+    "id": "test-visit-poc",
+    "version": 1,
+    "label": "Besuche (Test-PoC)",
+    "schema": "test_visit",
+    "schemaVersion": 1,
+    "source": {
+        "delimiter": ";",
+        "timestamp": "dd.mm.yyyy HH:MM:SS"
+    },
+    "detect": {
+        "requiredColumns": ["Fallnummer", "Ankunft", "Geschlecht"]
+    },
+    "keys": {
+        "caseNumber": "Fallnummer",
+        "anchors": [
+            {
+                "source": "arrival",
+                "column": "Ankunft"
+            }
+        ]
+    },
+    "fields": {
+        "arrived_at": {
+            "type": "timestamp",
+            "column": "Ankunft"
+        },
+        "age": {
+            "type": "integer",
+            "column": "Alter"
+        },
+        "sex": {
+            "type": "localCode",
+            "column": "Geschlecht",
+            "map": {
+                "männlich": "M",
+                "weiblich": "F",
+                "divers": "X"
+            }
+        }
+    },
+    "dropped": {
+        "identifying": ["Patientenname", "Geburtsdatum"]
+    }
+}

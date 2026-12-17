@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  * Key rules come from the dimension (#1301), shown with the synthetic `inpatient_stay` schema. Two schemas share
  * the case key, so records of one case find the same encounter; each schema keeps its own fingerprint rule. Key
  * and case numbers of fingerprint-vectors.json. ED visit key rules, including the shared case key:
- * plugins/ed-visit/tests/Unit/Application/Dimension/EdVisitDimensionTest.php.
+ * EdVisitDimensionTest (ED visit plugin).
  */
 final class EncounterKeyRulesTest extends TestCase
 {

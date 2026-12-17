@@ -34,7 +34,7 @@ use Zenstruck\Foundry\Test\Factories;
  *   ::testWhileTheFileIsKeptThePageOffersDownloadAndReprocess and ::testOnceTheFileIsDeletedThePageShowsTheDateAndKeepsTheCounts;
  * - the retention run itself → tests/Encounter/Integration/Application/Import/EncounterSourceFileRetentionTest
  *   ::testADeletedFileKeepsItsDateItsEncountersAndItsImport; here the deleted state is arranged as the run leaves it;
- * - a deletion removes only the visits of the deleted import → plugins/ed-visit/tests/Integration/Infrastructure/Import/
+ * - a deletion removes only the visits of the deleted import → the ED visit plugin's
  *   EdVisitImportDeletionTest::testDeletingAnImportRemovesOnlyItsOwnVisitsAndKeepsAllocations, the cleanup of empty
  *   encounters → tests/Encounter/Integration/Infrastructure/Import/EncounterImportDeletionCleanupTest;
  * - a deletion removes the stored file → tests/Import/Integration/Service/ImportDeletionServiceTest::testDeleteRemovesRelativeImportFilePath.
