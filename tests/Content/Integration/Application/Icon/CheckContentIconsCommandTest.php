@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Integration\Application\Icon;
 
+use App\Content\Application\Icon\ContentIconUsage;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Factory\PageTranslationFactory;
+use App\Content\Infrastructure\Query\ContentIconUsageQuery;
 use App\Content\UI\Console\Command\CheckContentIconsCommand;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -17,6 +19,8 @@ use Zenstruck\Foundry\Test\Factories;
  * are not installed or not in the content icon list. It changes nothing.
  */
 #[CoversClass(CheckContentIconsCommand::class)]
+#[CoversClass(ContentIconUsageQuery::class)]
+#[CoversClass(ContentIconUsage::class)]
 #[ResetDatabase]
 final class CheckContentIconsCommandTest extends KernelTestCase
 {
@@ -31,6 +35,18 @@ final class CheckContentIconsCommandTest extends KernelTestCase
 
         $this->assertCommandIsSuccessful($result);
         self::assertStringContainsString('All 1 stored icon(s)', $result->getDisplay());
+    }
+
+    public function testIconsOutsideTheListAloneDoNotFail(): void
+    {
+        PageFactory::createOne(['icon' => 'tabler:arrow-left']);
+
+        self::bootKernel();
+        $result = self::runCommand('app:content:check-icons');
+
+        $this->assertCommandIsSuccessful($result);
+        self::assertStringContainsString('not in the list', $result->getDisplay());
+        self::assertStringContainsString('Icons outside the list stay valid', $result->getDisplay());
     }
 
     public function testIconsOutsideTheListAreReportedAndMissingIconsFail(): void
