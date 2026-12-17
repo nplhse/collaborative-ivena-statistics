@@ -21,22 +21,26 @@ Logs, Sentry events, the audit log and EasyAdmin name objects by their internal 
 
 **System → System diagnostics** (`/admin/operations/system-diagnostics`, administrators only, #2666) shows without
 SSH access whether the technical basis is in order. Each line has a rating: OK, info (shown without a rating),
-warning or error. The page is read-only.
+warning or error. The page is read-only. The left column shows the runtime (versions, PHP configuration,
+extensions), the right column what the application works with (database, security, integrations, directories).
 
 | Section | Lines | Rating |
 |---|---|---|
 | Health checks | the banner of the admin dashboard (`HealthCheckService`, as `app:check:health`), with links to the monitoring pages | as the checks |
 | Versions | application, deployed commit (the `REVISION` file Deployer writes into each release), PHP and SAPI, the `php` constraint of `composer.json`, Symfony, PostgreSQL | info; Composer's platform check already stops an older PHP |
-| PHP extensions | every `ext-*` in `require` and `suggest` of `composer.json`, OPcache | missing required: error; missing optional: warning; OPcache off in `prod`: warning |
 | PHP configuration | upload limit of imports (`app.imports_max_size`), `upload_max_filesize`, `post_max_size`, `memory_limit`, `max_execution_time`, `date.timezone`, `APP_ENV`, `APP_DEBUG` | upload or post limit below the import limit: warning; debug on in `prod`: warning; the rest is info |
+| PHP extensions | every `ext-*` in `require` and `suggest` of `composer.json`, OPcache | missing required: error; missing optional: warning; OPcache off in `prod`: warning |
 | Database | connection, server time zone and encoding, difference between PHP and database time, pending migrations, schema against the mapping | unreachable: error; more than 5 s difference, pending migrations or schema differences: warning |
-| Writable directories | cache, logs, import files, media library, data extracts, backups, maintenance switch | not writable: error; not created yet: info |
+| Security | two-factor authentication: available or why not (key missing or invalid, `sodium` missing, demo environment); obligation for administrators (`app.security.two_factor.required_for_admins`); sign-in lock after wrong passwords (`app.security.account_lock.enabled`) | two-factor authentication available: OK; not available: warning, in the demo environment info; obligation on without effect: warning; the rest is info (#2728) |
 | Integrations | mail delivery, Sentry, openrouteservice: configured or not | info |
+| Writable directories | cache, logs, import files, media library, data extracts, backups, maintenance switch | not writable: error; not created yet: info |
 
 The schema comparison counts the statements `doctrine:schema:update --dump-sql` would run. It can take seconds, so the
 page loads it after the rest; run `php bin/console doctrine:schema:validate` for the details.
 
-The page shows no secret: no DSN, password, key, token, host name or environment value, and no `phpinfo()`.
+The page shows no secret: no DSN, password, key, token, host name or environment value, and no `phpinfo()`. The
+security lines read only configuration: no key fingerprint and nothing about single accounts. Whether the two-factor
+key decrypts the stored secrets is part of the health checks (`two_factor`), not of these lines.
 **Copy as text** puts the report into the clipboard in English, for a bug report; the schema comparison is not part of
 it.
 

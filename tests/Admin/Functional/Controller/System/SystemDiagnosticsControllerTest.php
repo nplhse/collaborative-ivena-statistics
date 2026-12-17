@@ -32,7 +32,7 @@ final class SystemDiagnosticsControllerTest extends WebTestCase
         $client->request('GET', self::URL);
 
         self::assertResponseIsSuccessful();
-        foreach (['versions', 'extensions', 'php', 'database', 'directories', 'integrations'] as $section) {
+        foreach (['versions', 'extensions', 'php', 'database', 'directories', 'integrations', 'security'] as $section) {
             self::assertSelectorExists(\sprintf('[data-diagnostics-section="%s"]', $section));
         }
         self::assertSelectorExists('[data-health-check="database"]', 'the health checks of the dashboard');
@@ -43,6 +43,8 @@ final class SystemDiagnosticsControllerTest extends WebTestCase
         self::assertStringStartsWith('System diagnostics', $report);
         self::assertStringContainsString('- Pending migrations: ', $report);
         self::assertStringContainsString('- intl: loaded [ok]', $report);
+        // Test environment: key and sodium present, obligation off, sign-in lock on (config/packages/app.yaml).
+        self::assertStringContainsString("Security\n- Two-factor authentication: available [ok]\n- Required for administrators: off [info]\n- Sign-in lock after wrong passwords: on [info]", $report);
     }
 
     public function testOtherUsersHaveNoAccess(): void

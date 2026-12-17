@@ -19,37 +19,41 @@
 {% block main %}
     {{ include('@Admin/dashboard/_ops_health.html.twig') }}
 
+    {#- Runtime on the left, what the application works with on the right (#2728); each column stacks its cards. -#}
+    {% set runtime = ['versions', 'php', 'extensions'] %}
     <div class="row g-3">
-        {% for section in sections %}
-            <div class="col-12 col-xl-6">
-                <section class="card h-100" data-diagnostics-section="{{ section.key }}">
-                    <div class="card-header">
-                        <h2 class="h5 mb-0">{{ ('diagnostics.section.' ~ section.key)|trans({}, 'admin') }}</h2>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table mb-0 align-middle">
-                            <tbody>
-                                {% for item in section.items %}
-                                    {{ diagnostics.row(item) }}
-                                {% endfor %}
-                            </tbody>
-                            {% if section.key == 'database' and section.items|length > 1 %}
-                                <tbody data-controller="lazy-fragment" data-lazy-fragment-url-value="{{ schema_url }}" data-testid="diagnostics-schema">
-                                    <tr>
-                                        <th scope="row" class="fw-normal">{{ 'diagnostics.label.database.schema'|trans({}, 'admin') }}</th>
-                                        <td colspan="2" class="text-secondary" aria-busy="true">{{ 'diagnostics.value.checking'|trans({}, 'admin') }}</td>
-                                    </tr>
-                                    <template data-lazy-fragment-target="error">
+        {% for column in [sections|filter(section => section.key in runtime), sections|filter(section => section.key not in runtime)] %}
+            <div class="col-12 col-xl-6 d-flex flex-column gap-3">
+                {% for section in column %}
+                    <section class="card" data-diagnostics-section="{{ section.key }}">
+                        <div class="card-header">
+                            <h2 class="h5 mb-0">{{ ('diagnostics.section.' ~ section.key)|trans({}, 'admin') }}</h2>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table mb-0 align-middle">
+                                <tbody>
+                                    {% for item in section.items %}
+                                        {{ diagnostics.row(item) }}
+                                    {% endfor %}
+                                </tbody>
+                                {% if section.key == 'database' and section.items|length > 1 %}
+                                    <tbody data-controller="lazy-fragment" data-lazy-fragment-url-value="{{ schema_url }}" data-testid="diagnostics-schema">
                                         <tr>
                                             <th scope="row" class="fw-normal">{{ 'diagnostics.label.database.schema'|trans({}, 'admin') }}</th>
-                                            <td colspan="2" class="text-danger">{{ 'diagnostics.value.check_failed'|trans({}, 'admin') }}</td>
+                                            <td colspan="2" class="text-secondary" aria-busy="true">{{ 'diagnostics.value.checking'|trans({}, 'admin') }}</td>
                                         </tr>
-                                    </template>
-                                </tbody>
-                            {% endif %}
-                        </table>
-                    </div>
-                </section>
+                                        <template data-lazy-fragment-target="error">
+                                            <tr>
+                                                <th scope="row" class="fw-normal">{{ 'diagnostics.label.database.schema'|trans({}, 'admin') }}</th>
+                                                <td colspan="2" class="text-danger">{{ 'diagnostics.value.check_failed'|trans({}, 'admin') }}</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                {% endif %}
+                            </table>
+                        </div>
+                    </section>
+                {% endfor %}
             </div>
         {% endfor %}
     </div>

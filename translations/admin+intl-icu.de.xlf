@@ -4465,6 +4465,42 @@
         <source>diagnostics.section.integrations</source>
         <target>Integrationen</target>
       </trans-unit>
+      <trans-unit id="diagSecurity2728_01" resname="diagnostics.section.security">
+        <source>diagnostics.section.security</source>
+        <target>Sicherheit</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_02" resname="diagnostics.label.security.two_factor">
+        <source>diagnostics.label.security.two_factor</source>
+        <target>Zwei-Faktor-Anmeldung</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_03" resname="diagnostics.label.security.two_factor_required_for_admins">
+        <source>diagnostics.label.security.two_factor_required_for_admins</source>
+        <target>Pflicht für Administrator:innen</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_04" resname="diagnostics.label.security.account_lock">
+        <source>diagnostics.label.security.account_lock</source>
+        <target>Anmeldesperre nach falschen Passwörtern</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_05" resname="diagnostics.value.available">
+        <source>diagnostics.value.available</source>
+        <target>verfügbar</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_06" resname="diagnostics.value.two_factor_unavailable.missing_key">
+        <source>diagnostics.value.two_factor_unavailable.missing_key</source>
+        <target>nicht verfügbar: Schlüssel fehlt oder ist ungültig</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_07" resname="diagnostics.value.two_factor_unavailable.missing_sodium">
+        <source>diagnostics.value.two_factor_unavailable.missing_sodium</source>
+        <target>nicht verfügbar: PHP-Erweiterung sodium fehlt</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_08" resname="diagnostics.value.two_factor_unavailable.demo_mode">
+        <source>diagnostics.value.two_factor_unavailable.demo_mode</source>
+        <target>in der Demo-Umgebung nicht verfügbar</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_09" resname="diagnostics.value.on_without_effect">
+        <source>diagnostics.value.on_without_effect</source>
+        <target>an, ohne Wirkung</target>
+      </trans-unit>
       <trans-unit id="diagBFF6271B" resname="diagnostics.section.health">
         <source>diagnostics.section.health</source>
         <target>Health-Checks</target>
