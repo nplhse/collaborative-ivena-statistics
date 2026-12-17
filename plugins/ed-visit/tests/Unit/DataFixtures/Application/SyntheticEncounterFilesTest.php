@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SyntheticEncounterFilesTest extends TestCase
 {
-    private const string VECTORS = __DIR__.'/../../../../../../tests/Encounter/DataPrep/fixtures/fingerprint-vectors.json';
+    private const string VECTORS = __DIR__.'/../../../JavaScript/DataPrep/fixtures/fingerprint-vectors.json';
 
     public function testTheKeyCheckFollowsTheRuleOfTheTool(): void
     {

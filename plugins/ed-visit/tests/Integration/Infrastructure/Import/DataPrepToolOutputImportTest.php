@@ -20,7 +20,7 @@ use Zenstruck\Foundry\Test\Factories;
  * End-to-end contract of the data preparation tool and the import (#1052): the file the tool core
  * writes for the synthetic ORBIS-like sample imports without file or row rejects.
  *
- * The file is produced by `tests/Encounter/DataPrep/exchange-fixture.test.js` (`npm run test:js`), which
+ * The file is produced by `tests/JavaScript/DataPrep/ed-visit-exchange-fixture.test.js` (`npm run test:js`), which
  * regenerates it whenever the tool output changes; it is never edited by hand. The sample has eight
  * rows; the tool skips two (no case number, no time anchor) and writes six visits of five cases, one
  * case with two visits.
@@ -32,7 +32,7 @@ final class DataPrepToolOutputImportTest extends KernelTestCase
     use EncounterTestFixtures;
     use Factories;
 
-    private const string FILE = __DIR__.'/../../../../../../tests/Encounter/DataPrep/fixtures/orbis-mts-sample.ed_visit.csv';
+    private const string FILE = __DIR__.'/../../../JavaScript/DataPrep/fixtures/orbis-mts-sample.ed_visit.csv';
 
     private Hospital $hospital;
 
