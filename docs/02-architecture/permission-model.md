@@ -22,6 +22,8 @@ Defined in `src/User/Domain/Security/UserRole.php`:
 
 `ROLE_ADMIN` inherits `ROLE_PARTICIPANT`, `ROLE_REVIEW_INDICATIONS`, `ROLE_ENCOUNTER_BETA` and `ROLE_ENCOUNTER_CATALOG_REVIEWER`. Role checks use these effective roles, not only the stored ones: the Explore user directory's role badges (`UserPublicRoleResolver`) and role filter (`ListExploreUsersQuery`, exact role names) count an administrator without a stored `ROLE_PARTICIPANT` as a participant (#1812, #1821). The former opt-in role `ROLE_CLOSURE_BETA` was removed when Closure Analytics and closure imports left the beta (#1350); a migration took it off all users.
 
+The hierarchy is defined in `config/packages/security.yaml` without wildcard keys (#650): no role family is clearer as a pattern. To see the effective roles of a role, run `bin/console debug:roles ROLE_ADMIN` (`--tree` shows the inheritance as a tree). Roles say what someone may do across the platform; access to a hospital, an import or an encounter stays with the voters below.
+
 ## Hospital permissions (bitmask)
 
 Defined in `src/Allocation/Domain/Enum/HospitalPermission.php`:
