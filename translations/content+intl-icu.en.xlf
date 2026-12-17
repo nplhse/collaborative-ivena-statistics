@@ -2005,6 +2005,14 @@
         <source>content_icon.icon.tool</source>
         <target>Tool</target>
       </trans-unit>
+      <trans-unit id="contentIcon2569_en_file_import" resname="content_icon.icon.file-import">
+        <source>content_icon.icon.file-import</source>
+        <target>Import (file)</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_compass" resname="content_icon.icon.compass">
+        <source>content_icon.icon.compass</source>
+        <target>Compass</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

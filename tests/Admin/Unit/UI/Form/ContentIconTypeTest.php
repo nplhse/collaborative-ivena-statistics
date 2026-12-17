@@ -38,10 +38,10 @@ final class ContentIconTypeTest extends TestCase
 
     public function testAnInstalledIconOutsideTheCatalogKeepsItsPreview(): void
     {
-        $view = $this->view('tabler:compass');
+        $view = $this->view('tabler:arrow-left');
 
         self::assertTrue($view->vars['current_outside_catalog']);
-        self::assertSame('/icons/tabler:compass', $view->vars['current_preview']);
+        self::assertSame('/icons/tabler:arrow-left', $view->vars['current_preview']);
     }
 
     public function testAMissingIconHasNoPreview(): void
@@ -64,9 +64,9 @@ final class ContentIconTypeTest extends TestCase
     {
         $form = $this->formFactory()->create(ContentIconType::class);
 
-        $form->submit('tabler:compass');
+        $form->submit('tabler:arrow-left');
 
-        self::assertSame('tabler:compass', $form->getData());
+        self::assertSame('tabler:arrow-left', $form->getData());
     }
 
     private function view(?string $value): FormView

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Content\UI\Console\Command;
 
+use App\Content\Application\Contract\ContentIconUsageQueryInterface;
 use App\Content\Application\Icon\ContentIconCatalog;
-use App\Content\Application\Icon\ContentIconUsageFinder;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -23,7 +23,7 @@ use Symfony\UX\Icons\IconRendererInterface;
 final readonly class CheckContentIconsCommand
 {
     public function __construct(
-        private ContentIconUsageFinder $finder,
+        private ContentIconUsageQueryInterface $usages,
         private IconRendererInterface $iconRenderer,
     ) {
     }
@@ -32,7 +32,7 @@ final readonly class CheckContentIconsCommand
     {
         $io->title('Check content icons');
 
-        $usages = $this->finder->find();
+        $usages = $this->usages->find();
         $rows = [];
         $missing = 0;
         foreach ($usages as $usage) {

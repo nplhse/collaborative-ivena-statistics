@@ -35,7 +35,7 @@ final class CheckContentIconsCommandTest extends KernelTestCase
 
     public function testIconsOutsideTheListAreReportedAndMissingIconsFail(): void
     {
-        $page = PageFactory::new()->withoutDefaultTranslation()->create(['icon' => 'tabler:compass']);
+        $page = PageFactory::new()->withoutDefaultTranslation()->create(['icon' => 'tabler:arrow-left']);
         PageTranslationFactory::createOne([
             'page' => $page,
             'content' => [
@@ -53,7 +53,7 @@ final class CheckContentIconsCommandTest extends KernelTestCase
         $display = preg_replace('/\s+/', ' ', $result->getDisplay());
 
         $this->assertCommandFailed($result);
-        self::assertStringContainsString(sprintf('Page %d tabler:compass not in the list', (int) $page->getId()), (string) $display);
+        self::assertStringContainsString(sprintf('Page %d tabler:arrow-left not in the list', (int) $page->getId()), (string) $display);
         self::assertStringContainsString('block 3, card 2 tabler:not-installed not installed', (string) $display);
         self::assertStringContainsString('1 icon(s) are not installed', (string) $display);
         self::assertStringNotContainsString('tabler:bulb', (string) $display);

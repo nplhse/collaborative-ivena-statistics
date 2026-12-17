@@ -2,38 +2,48 @@
 
 declare(strict_types=1);
 
-namespace App\Content\Application\Icon;
+namespace App\Content\Infrastructure\Query;
 
-use App\Content\Domain\Entity\Page;
+use App\Content\Application\Contract\ContentIconUsageQueryInterface;
+use App\Content\Application\Icon\ContentIconUsage;
 use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Domain\Enum\PageContentBlockType;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Content\Infrastructure\Repository\PageRepository;
+use App\Content\Infrastructure\Repository\PageTranslationRepository;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
- * Collects the icons stored in pages, help articles, highlight blocks and cards (#2569).
+ * Reads the icons stored in pages, help articles, highlight blocks and cards (#2569). Pages are few, so it loads them
+ * all.
+ *
+ * @psalm-suppress UnusedClass Wired via #[AsAlias] for ContentIconUsageQueryInterface.
  */
-final readonly class ContentIconUsageFinder
+#[AsAlias(ContentIconUsageQueryInterface::class)]
+final readonly class ContentIconUsageQuery implements ContentIconUsageQueryInterface
 {
+    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
-        private EntityManagerInterface $entityManager,
+        private PageRepository $pages,
+        private PageTranslationRepository $translations,
     ) {
     }
 
     /**
      * @return list<ContentIconUsage>
      */
+    #[\Override]
     public function find(): array
     {
         $usages = [];
 
-        foreach ($this->entityManager->getRepository(Page::class)->findBy([], ['id' => 'ASC']) as $page) {
+        foreach ($this->pages->findBy([], ['id' => 'ASC']) as $page) {
             $icon = trim((string) $page->getIcon());
             if ('' !== $icon) {
                 $usages[] = new ContentIconUsage(sprintf('Page %d', (int) $page->getId()), $icon);
             }
         }
 
-        foreach ($this->entityManager->getRepository(PageTranslation::class)->findBy([], ['id' => 'ASC']) as $translation) {
+        foreach ($this->translations->findBy([], ['id' => 'ASC']) as $translation) {
             array_push($usages, ...$this->blockIcons($translation));
         }
 

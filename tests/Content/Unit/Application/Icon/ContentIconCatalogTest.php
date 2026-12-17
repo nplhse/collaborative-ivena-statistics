@@ -27,7 +27,7 @@ final class ContentIconCatalogTest extends TestCase
     public function testContainsOnlyListedIcons(): void
     {
         self::assertTrue(ContentIconCatalog::contains('tabler:building-hospital'));
-        self::assertFalse(ContentIconCatalog::contains('tabler:compass'));
+        self::assertFalse(ContentIconCatalog::contains('tabler:arrow-left'));
         self::assertFalse(ContentIconCatalog::contains('building-hospital'));
     }
 }

@@ -21,6 +21,7 @@ final class ContentIconCatalog
             'tabler:file-spreadsheet',
             'tabler:files',
             'tabler:file-download',
+            'tabler:file-import',
             'tabler:notes',
             'tabler:clipboard-list',
             'tabler:book',
@@ -63,6 +64,7 @@ final class ContentIconCatalog
             'tabler:home',
             'tabler:world',
             'tabler:route',
+            'tabler:compass',
         ],
         'time' => [
             'tabler:calendar',
