@@ -149,6 +149,55 @@ final class EmailChangeTest extends WebTestCase
         self::assertSame('alice.new@example.test', $this->alice()->getPendingEmail());
     }
 
+    public function testEnteringTheCurrentAddressChangesNothingOrCancelsTheChange(): void
+    {
+        $client = $this->signedIn();
+        $this->requestChange($client, 'alice@example.test');
+        $this->followAll($client);
+        self::assertSelectorTextContains('.alert-info', 'This is already your email address.');
+
+        $this->requestChange($client, 'alice.new@example.test');
+        $this->followAll($client);
+        $this->requestChange($client, 'alice@example.test');
+        $this->followAll($client);
+
+        self::assertSelectorTextContains('.alert-success', 'The email change was cancelled.');
+        self::assertNull($this->alice()->getPendingEmail());
+    }
+
+    public function testSendingTheLinkAgainIsLimitedAndNeedsAPendingChange(): void
+    {
+        $client = $this->signedIn();
+        $client->request(Request::METHOD_POST, '/settings/email/resend', ['_csrf_token' => 'wrong']);
+        self::assertResponseStatusCodeSame(403);
+        $client->request(Request::METHOD_POST, '/settings/email/cancel', ['_csrf_token' => 'wrong']);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->requestChange($client, 'alice.new@example.test');
+        $this->followAll($client);
+        for ($i = 0; $i < 4; ++$i) {
+            $client->submit($client->getCrawler()->selectButton('Send the link again')->form());
+            $this->followAll($client);
+        }
+        self::assertSelectorTextContains('.alert-warning', 'Please wait before requesting another verification email.');
+
+        $resend = $client->getCrawler()->selectButton('Send the link again')->form();
+        $client->submit($client->getCrawler()->selectButton('Cancel change')->form());
+        $this->followAll($client);
+        $client->submit($resend);
+
+        self::assertResponseRedirects('/settings/email');
+        self::assertNull($this->alice()->getPendingEmail(), 'nothing to send without a pending change');
+    }
+
+    public function testALinkForAnUnknownAccountIsNotFound(): void
+    {
+        $client = self::createClient();
+        $client->request(Request::METHOD_GET, '/verify/email-change?id=999999');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
     private function signedIn(): KernelBrowser
     {
         $client = self::createClient();

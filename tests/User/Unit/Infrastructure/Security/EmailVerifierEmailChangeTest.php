@@ -70,6 +70,24 @@ final class EmailVerifierEmailChangeTest extends TestCase
         self::assertSame([], $helper->validated);
     }
 
+    public function testWithoutAPendingAddressNothingIsSent(): void
+    {
+        $user = $this->userWithPendingAddress();
+        $user->cancelEmailChange();
+        $mailer = $this->createMock(TransactionalMailer::class);
+        $mailer->expects($this->never())->method('sendVerificationEmail');
+        $mailer->expects($this->never())->method('sendEmailChangeNoticeEmail');
+        $verifier = $this->verifier($this->createStub(VerifyEmailHelperInterface::class), $mailer);
+
+        foreach ([$verifier->sendEmailChangeConfirmation(...), $verifier->sendEmailChangeNotice(...)] as $send) {
+            try {
+                $send($user);
+                self::fail('Without a pending address nothing may be sent.');
+            } catch (\LogicException) {
+            }
+        }
+    }
+
     private function verifier(VerifyEmailHelperInterface $helper, TransactionalMailer $mailer): EmailVerifier
     {
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
