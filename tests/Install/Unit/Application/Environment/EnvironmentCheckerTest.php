@@ -69,19 +69,26 @@ final class EnvironmentCheckerTest extends TestCase
         self::assertStringContainsString('configuration.md#secrets-and-rotation', $this->messageFor($report, 'APP_SECRET'));
     }
 
-    public function testProdProfileFailsWhenDefaultUriUsesLocalhost(): void
+    #[DataProvider('defaultUriProvider')]
+    public function testDefaultUriStatus(EnvironmentCheckProfile $profile, string $value, EnvironmentCheckStatus $expected): void
     {
-        $report = $this->checker->check(
-            EnvironmentCheckProfile::Prod,
-            $this->validProdVariables(['DEFAULT_URI' => 'http://127.0.0.1:8000']),
-            true,
-        );
+        $report = $this->checker->check($profile, $this->validProdVariables(['DEFAULT_URI' => $value]), true);
 
-        self::assertTrue($report->hasFailures());
-        self::assertSame(
-            EnvironmentCheckStatus::Fail,
-            $this->statusFor($report, 'DEFAULT_URI'),
-        );
+        self::assertSame($expected, $this->statusFor($report, 'DEFAULT_URI'));
+    }
+
+    /**
+     * @return iterable<string, array{EnvironmentCheckProfile, string, EnvironmentCheckStatus}>
+     */
+    public static function defaultUriProvider(): iterable
+    {
+        yield 'prod, not set' => [EnvironmentCheckProfile::Prod, '', EnvironmentCheckStatus::Fail];
+        yield 'prod, http' => [EnvironmentCheckProfile::Prod, 'http://statistik.example.test', EnvironmentCheckStatus::Fail];
+        yield 'prod, https on localhost' => [EnvironmentCheckProfile::Prod, 'https://localhost:8000', EnvironmentCheckStatus::Fail];
+        yield 'prod, https on 127.0.0.1' => [EnvironmentCheckProfile::Prod, 'https://127.0.0.1:8000', EnvironmentCheckStatus::Fail];
+        yield 'prod, https' => [EnvironmentCheckProfile::Prod, 'https://statistik.example.test', EnvironmentCheckStatus::Ok];
+        yield 'dev, not set' => [EnvironmentCheckProfile::Dev, '', EnvironmentCheckStatus::Warn];
+        yield 'dev, http on 127.0.0.1' => [EnvironmentCheckProfile::Dev, 'http://127.0.0.1:8000', EnvironmentCheckStatus::Ok];
     }
 
     #[DataProvider('legacyAppUrlProvider')]
