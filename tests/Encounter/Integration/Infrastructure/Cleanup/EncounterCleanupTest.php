@@ -12,8 +12,8 @@ use App\Encounter\Contract\Assignment\EncounterHospitalLockInterface;
 use App\Encounter\Infrastructure\Cleanup\EncounterCleanup;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\AttachedRecordFixtures;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -21,20 +21,21 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * EncounterCleanup removes encounters without clinical records (#1300, ADR 037). Visit A at 10:05 is linked to
- * allocation X; the encounters "empty" and "empty with X2" have no record (the second still carries allocation X2).
+ * EncounterCleanup removes encounters without clinical records (#1300, ADR 037). Visit A (test schema `test_visit`)
+ * at 10:05 is assigned to allocation X; the encounters "empty" and "empty with X2" have no record (the second still carries allocation X2).
  *
  * The console command is tested in tests/Encounter/Functional/Command/CleanUpEncountersCommandTest, the job_run
  * name of the scheduled job in tests/Encounter/Unit/Infrastructure/Scheduler/EncounterScheduleContributionTest,
- * the wait for a write holding the hospital lock in EncounterCleanupHospitalLockTest.
+ * the wait for a write holding the hospital lock in EncounterCleanupHospitalLockTest, the ED matching history of a
+ * removed encounter in the ED visit plugin (EdVisitEncounterCleanupTest).
  */
 #[ResetDatabase]
 final class EncounterCleanupTest extends KernelTestCase
 {
     use AttachedRecordFixtures;
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     private Hospital $hospital;
 
@@ -49,10 +50,10 @@ final class EncounterCleanupTest extends KernelTestCase
         self::bootKernel();
         $this->hospital = $this->encounterHospital();
         $ivena = $this->encounterImport($this->hospital, 'IVENA', ImportType::ALLOCATION);
-        $this->allocationAt($this->hospital, $ivena, '10:00');
+        $allocationX = (int) $this->allocationAt($this->hospital, $ivena, '10:00')->getId();
         $this->allocationX2 = (int) $this->allocationAt($this->hospital, $ivena, '18:00')->getId();
-        $this->encounters['A'] = $this->visitAt($this->hospital, $this->encounterImport($this->hospital, 'ED'), '10:05');
-        $this->matchDay($this->hospital);
+        $this->encounters['A'] = $this->insertTestVisit($this->hospital, $this->encounterImport($this->hospital, 'visits'), 'A', 'A', '2026-10-12 10:05');
+        $this->assignAllocation($allocationX, $this->encounters['A']);
         $this->encounters['empty'] = $this->emptyEncounter('empty');
         $this->encounters['empty with X2'] = $this->emptyEncounter('empty-x2', $this->allocationX2);
     }
@@ -75,17 +76,6 @@ final class EncounterCleanupTest extends KernelTestCase
 
         self::assertSame(1, $result->removed);
         self::assertSame([$this->encounters['A'], $this->encounters['empty']], $this->remainingEncounters());
-    }
-
-    public function testTheMatchingHistoryOfARemovedEncounterGoesWithIt(): void
-    {
-        $this->connection()->executeStatement('DELETE FROM ed_visit WHERE encounter_id = ?', [$this->encounters['A']]);
-        self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_match WHERE encounter_id = ?', [$this->encounters['A']]));
-
-        $this->cleanup()->run();
-
-        self::assertSame([], $this->remainingEncounters());
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_match'));
     }
 
     public function testTheScheduledMessageRunsTheCleanup(): void

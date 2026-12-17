@@ -11,18 +11,18 @@ use App\Encounter\Application\Contract\AssignmentDeciderInterface;
 use App\Encounter\Contract\Assignment\AssignmentKind;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Encounter\Poc\InpatientStayPoc;
+use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * A later ED import retries the waiting records of its hospital (#1307): RetryAssignmentsAfterImportListener
- * dispatches the retry after the run. Data of the #1274 proof (InpatientStayPoc): visits A, B and C, where B and C
+ * A later import that creates encounters retries the waiting records of its hospital (#1307): RetryAssignmentsAfterImportListener
+ * dispatches the retry after the run. Data of the #1274 proof (InpatientStayPoc, schema `test_visit`): visits A, B and C, where B and C
  * share one case; stay row 3 has the case of B and C (conflict), row 4 a case without visit. The transitions
  * themselves are covered by AssignmentRetrierTest.
  */
@@ -49,8 +49,8 @@ final class RetryAssignmentsAfterImportListenerTest extends KernelTestCase
         $this->hospital = $this->hospital($this->user());
         $this->reviewer = $this->user();
         $this->encounterGrant($this->hospital, $this->reviewer, [EncounterGrantAction::Upload, EncounterGrantAction::Review]);
-        $edImportId = $this->uploadEncounterFile($this->hospital, $this->reviewer, InpatientStayPoc::edVisits(), 'ed visits');
-        $this->visits = $this->visitIdsOfImport($edImportId, 'B', 'C');
+        $visitImportId = $this->uploadEncounterFile($this->hospital, $this->reviewer, InpatientStayPoc::visits(), 'visits');
+        $this->visits = $this->visitIdsOfImport($visitImportId, 'B', 'C');
         $this->stayImportId = $this->uploadEncounterFile($this->hospital, $this->reviewer, InpatientStayPoc::stays(), 'stays', schema: InpatientStayDimension::SCHEMA);
     }
 
@@ -62,11 +62,11 @@ final class RetryAssignmentsAfterImportListenerTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testAnEdImportReopensADeferredConflictWithANewCandidate(): void
+    public function testAVisitImportReopensADeferredConflictWithANewCandidate(): void
     {
         $this->deferRow3();
 
-        $this->uploadEncounterFile($this->hospital, $this->reviewer, EdVisitFileBuilder::create()->visit('F', '2026-10-12T20:10', 'BC')->build(), 'more visits');
+        $this->uploadEncounterFile($this->hospital, $this->reviewer, TestVisitFileBuilder::create()->visit('F', '2026-10-12T20:10', 'BC')->build(), 'more visits');
 
         /** @var array{status: string, candidates: string} $row */
         $row = $this->connection()->fetchAssociative("SELECT status, candidates FROM encounter_pending_assignment WHERE import_id = ? AND kind = 'ambiguous'", [$this->stayImportId]);
@@ -74,9 +74,9 @@ final class RetryAssignmentsAfterImportListenerTest extends KernelTestCase
         self::assertCount(3, json_decode($row['candidates'], true, flags: \JSON_THROW_ON_ERROR), 'B, C and F.');
     }
 
-    public function testAnEdImportAttachesARecordWhoseOnlyCandidateArrivesLate(): void
+    public function testAVisitImportAttachesARecordWhoseOnlyCandidateArrivesLate(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->reviewer, EdVisitFileBuilder::create()->visit('D', '2026-10-13T07:40', 'none')->build(), 'more visits');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->reviewer, TestVisitFileBuilder::create()->visit('D', '2026-10-13T07:40', 'none')->build(), 'more visits');
 
         self::assertSame(
             $this->visitIdsOfImport($importId, 'D')['D'],

@@ -9,7 +9,6 @@ use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
-use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Encounter\HandMadeAllocations;
 use App\User\Domain\Entity\User;
@@ -22,6 +21,7 @@ use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterGenerator;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterKey;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisit;
 use Cois\Plugin\EdVisit\DataFixtures\Infrastructure\SyntheticEncounterWriter;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -37,7 +37,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SyntheticEncounterImportTest extends KernelTestCase
 {
-    use EncounterImportRunner;
+    use EdVisitImportRunner;
     use EncounterTestFixtures;
     use Factories;
 

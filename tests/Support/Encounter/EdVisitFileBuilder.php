@@ -100,15 +100,8 @@ final readonly class EdVisitFileBuilder
         return $this->file->build();
     }
 
-    /**
-     * A raw vendor export: semicolon-separated, quoted, with identifying columns and no manifest
-     * (made-up values in the layout of an ORBIS MTS export).
-     */
     public static function rawVendorExport(): string
     {
-        return implode("\r\n", [
-            '"Fallnummer";"Patientenname";"Geburtsdatum";"Alter";"Geschlecht";"Aufnahme ZNA";"MTS Einstufung";',
-            '"0001234567";"Muster, Erika";"01.02.1970";"54";"W";"01.10.2026  08:15:00";"gelb";',
-        ])."\r\n";
+        return EncounterFileBuilder::rawVendorExport();
     }
 }

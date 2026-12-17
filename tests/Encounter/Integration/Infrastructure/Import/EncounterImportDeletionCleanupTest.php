@@ -9,8 +9,8 @@ use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\AttachedRecordFixtures;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -20,22 +20,24 @@ use Zenstruck\Foundry\Test\Factories;
  * ImportDeletionService: deleting an encounter import removes the encounters it leaves without records right away
  * (#1644).
  *
- * Allocations X (10:00) and Y (11:00) of one IVENA import; ED import A with visits at 10:05 and 11:05, both linked
- * by the matcher. A second hospital has an encounter without records that no deletion here touches.
+ * Allocations X (10:00) and Y (11:00) of one IVENA import; import A of the test schema `test_visit` with visits at
+ * 10:05 and 11:05, assigned to X and Y. A second hospital has an encounter without records that no deletion here
+ * touches. That a corrected ED file of the same day is then matched completely is tested in the ED visit plugin
+ * (EdVisitImportDeletionRematchTest).
  */
 #[ResetDatabase]
 final class EncounterImportDeletionCleanupTest extends KernelTestCase
 {
     use AttachedRecordFixtures;
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     private Hospital $hospital;
 
     private Import $ivena;
 
-    private Import $edA;
+    private Import $visitsA;
 
     private int $allocationX;
 
@@ -51,10 +53,9 @@ final class EncounterImportDeletionCleanupTest extends KernelTestCase
         $this->ivena = $this->encounterImport($this->hospital, 'IVENA', ImportType::ALLOCATION);
         $this->allocationX = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
         $this->allocationY = (int) $this->allocationAt($this->hospital, $this->ivena, '11:00')->getId();
-        $this->edA = $this->encounterImport($this->hospital, 'ED A');
-        $this->visitAt($this->hospital, $this->edA, '10:05');
-        $this->visitAt($this->hospital, $this->edA, '11:05');
-        $this->matchDay($this->hospital);
+        $this->visitsA = $this->encounterImport($this->hospital, 'visits A');
+        $this->assignAllocation($this->allocationX, $this->insertTestVisit($this->hospital, $this->visitsA, 'x', 'x', '2026-10-12 10:05'));
+        $this->assignAllocation($this->allocationY, $this->insertTestVisit($this->hospital, $this->visitsA, 'y', 'y', '2026-10-12 11:05'));
         self::assertSame([$this->allocationX, $this->allocationY], $this->linkedAllocations($this->hospital));
 
         $this->otherHospitalEmpty = $this->emptyEncounter($this->encounterHospital());
@@ -62,27 +63,11 @@ final class EncounterImportDeletionCleanupTest extends KernelTestCase
 
     public function testTheEmptyEncountersOfTheHospitalGoRightAway(): void
     {
-        $this->deletionService()->delete($this->edA);
+        $this->deletionService()->delete($this->visitsA);
 
         self::assertSame(0, $this->encounterCount($this->hospital));
         self::assertSame([], $this->linkedAllocations($this->hospital));
         self::assertSame(1, $this->encounterCountById($this->otherHospitalEmpty), 'Other hospitals are not cleaned.');
-    }
-
-    /**
-     * No encounter holds X or Y any more, so a corrected file of the same day is linked completely, as in a clean run
-     * (the matcher rerun the deletion schedules runs after it).
-     */
-    public function testACorrectedFileOfTheSameDayIsThenLinkedCompletely(): void
-    {
-        $this->deletionService()->delete($this->edA);
-        $edB = $this->encounterImport($this->hospital, 'ED B');
-        $this->visitAt($this->hospital, $edB, '10:05');
-        $this->visitAt($this->hospital, $edB, '11:05');
-
-        $this->matchDay($this->hospital);
-
-        self::assertSame([$this->allocationX, $this->allocationY], $this->linkedAllocations($this->hospital));
     }
 
     public function testAnEncounterWithARecordOfAnotherImportStaysWithItsAssignment(): void
@@ -91,7 +76,7 @@ final class EncounterImportDeletionCleanupTest extends KernelTestCase
         $this->createAttachedRecordTable();
         $this->attachRecord($encounterOfX, (int) $this->encounterImport($this->hospital, 'other schema')->getId());
 
-        $this->deletionService()->delete($this->edA);
+        $this->deletionService()->delete($this->visitsA);
 
         self::assertSame([$this->allocationX], $this->linkedAllocations($this->hospital), 'X keeps its encounter; Y is free again.');
         self::assertSame(1, $this->encounterCount($this->hospital));

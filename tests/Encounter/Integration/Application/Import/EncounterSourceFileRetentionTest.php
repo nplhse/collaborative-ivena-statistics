@@ -13,9 +13,9 @@ use App\Encounter\Infrastructure\Scheduler\EncounterScheduleContribution;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -74,9 +74,9 @@ final class EncounterSourceFileRetentionTest extends KernelTestCase
      */
     public static function filesOnARetentionDay(): iterable
     {
-        $accepted = EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build();
+        $accepted = TestVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build();
         // Rejected for a possible processing error, so kept for the error analysis.
-        $rowCountMismatch = EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->declaredRows(2)->build();
+        $rowCountMismatch = TestVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->declaredRows(2)->build();
 
         yield 'accepted file on day 29' => [$accepted, '2026-10-30 10:00:00', false];
         yield 'accepted file on day 31' => [$accepted, '2026-11-01 10:00:00', true];
@@ -99,7 +99,7 @@ final class EncounterSourceFileRetentionTest extends KernelTestCase
 
     public function testADeletedFileKeepsItsDateItsEncountersAndItsImport(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'accepted');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'accepted');
         self::mockTime('2026-11-01 10:00:00');
 
         $result = $this->retention()->run();
@@ -112,7 +112,7 @@ final class EncounterSourceFileRetentionTest extends KernelTestCase
 
     public function testADeletedFileIsNotSelectedAgain(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'accepted');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'accepted');
         self::mockTime('2026-11-01 10:00:00');
         $this->retention()->run();
         self::mockTime('2026-11-02 10:00:00');
@@ -125,7 +125,7 @@ final class EncounterSourceFileRetentionTest extends KernelTestCase
 
     public function testARejectedFileKeepsItsRejectionReasonWhenDeleted(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->declaredRows(2)->build(), 'row count mismatch');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->declaredRows(2)->build(), 'row count mismatch');
         self::mockTime('2026-11-01 10:00:00');
 
         $this->retention()->run();
@@ -149,7 +149,7 @@ final class EncounterSourceFileRetentionTest extends KernelTestCase
 
     public function testADryRunDeletesNothing(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'dry run');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'dry run');
 
         self::mockTime('2026-11-01 10:00:00');
         $result = $this->retention()->run(dryRun: true);
@@ -161,7 +161,7 @@ final class EncounterSourceFileRetentionTest extends KernelTestCase
 
     public function testAnImportWithARunningRunKeepsItsFileUntilTheNextPass(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'running');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'running');
         $this->connection()->executeStatement('UPDATE import SET status = ? WHERE id = ?', [ImportStatus::RUNNING->value, $importId]);
 
         self::mockTime('2026-11-01 10:00:00');
@@ -174,7 +174,7 @@ final class EncounterSourceFileRetentionTest extends KernelTestCase
 
     public function testAFileAlreadyGoneIsMarkedAsDeleted(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'gone');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'gone');
         new Filesystem()->remove($this->projectDir().'/'.$this->importById($importId)->getFilePath());
 
         self::mockTime('2026-11-01 10:00:00');
@@ -186,7 +186,7 @@ final class EncounterSourceFileRetentionTest extends KernelTestCase
 
     public function testTheScheduledJobIsRecordedWithItsCounters(): void
     {
-        $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'scheduled');
+        $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'scheduled');
         self::mockTime('2026-11-01 10:00:00');
         $message = new DeleteExpiredEncounterSourceFilesMessage();
         $recurring = new EncounterScheduleContribution()->recurringMessages()[0];

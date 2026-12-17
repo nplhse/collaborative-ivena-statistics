@@ -7,9 +7,9 @@ namespace App\Tests\Encounter\Functional\Controller;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Entity\Import;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -193,7 +193,7 @@ final class EncounterImportControllerTest extends WebTestCase
 
     private function uploadVisit(string $name): int
     {
-        return $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), $name);
+        return $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), $name);
     }
 
     /**

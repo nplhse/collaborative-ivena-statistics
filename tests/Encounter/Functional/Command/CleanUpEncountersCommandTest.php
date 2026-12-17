@@ -6,7 +6,6 @@ namespace App\Tests\Encounter\Functional\Command;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -16,7 +15,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The operator command of the encounter cleanup (#1300): visit A at 10:05 and one encounter without record. The
+ * The operator command of the encounter cleanup (#1300): visit A at 10:05 (test schema `test_visit`) and one encounter without record. The
  * cleanup rules are covered by tests/Encounter/Integration/Infrastructure/Cleanup/EncounterCleanupTest.
  */
 #[ResetDatabase]
@@ -24,7 +23,6 @@ final class CleanUpEncountersCommandTest extends KernelTestCase
 {
     use EncounterDataFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     private Hospital $hospital;
 
@@ -35,7 +33,7 @@ final class CleanUpEncountersCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $this->hospital = $this->encounterHospital();
-        $this->encounterA = $this->visitAt($this->hospital, $this->encounterImport($this->hospital, 'ED'), '10:05');
+        $this->encounterA = $this->insertTestVisit($this->hospital, $this->encounterImport($this->hospital, 'visits'), 'A', 'A', '2026-10-12 10:05');
         $this->connection()->executeStatement(
             "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00')",
             [$this->hospital->getId(), hash('sha256', 'empty')],

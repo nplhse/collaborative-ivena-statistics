@@ -10,7 +10,6 @@ use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\AttachedRecordFixtures;
 use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Encounter\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\Application\Contract\EncounterOverviewReaderInterface;
@@ -18,6 +17,7 @@ use Cois\Plugin\EdVisit\Application\Contract\HospitalCourseReaderInterface;
 use Cois\Plugin\EdVisit\Application\Overview\EncounterPeriod;
 use Cois\Plugin\EdVisit\Application\Overview\ProcessInterval;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\DependencyFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -36,7 +36,7 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
 {
     use AttachedRecordFixtures;
     use EncounterDataFixtures;
-    use EncounterImportRunner;
+    use EdVisitImportRunner;
     use EncounterTestFixtures;
     use Factories;
     use MatchingDataFixtures;

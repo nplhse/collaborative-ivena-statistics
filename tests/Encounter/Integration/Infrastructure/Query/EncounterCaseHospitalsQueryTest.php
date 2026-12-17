@@ -42,8 +42,8 @@ final class EncounterCaseHospitalsQueryTest extends KernelTestCase
             $this->hospitalNamed('Alpha'),
             $this->hospitalNamed('Gamma'),
         ]);
-        $this->importVisits($this->beta, $this->encounterImport($this->beta, 'beta visits'), ['2026-10-12']);
-        $this->importVisits($this->alpha, $this->encounterImport($this->alpha, 'alpha visits'), ['2026-10-12']);
+        $this->insertTestVisitsOn($this->beta, $this->encounterImport($this->beta, 'beta visits'), ['2026-10-12']);
+        $this->insertTestVisitsOn($this->alpha, $this->encounterImport($this->alpha, 'alpha visits'), ['2026-10-12']);
     }
 
     public function testWithoutIdsEveryHospitalWithEncountersIsListedByName(): void

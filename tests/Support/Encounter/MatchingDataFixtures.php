@@ -4,15 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support\Encounter;
 
-use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
-use App\Allocation\Domain\Enum\AllocationGender;
-use App\Allocation\Infrastructure\Factory\AllocationFactory;
-use App\Allocation\Infrastructure\Factory\AssignmentFactory;
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
-use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
-use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
-use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use Cois\Plugin\EdVisit\Application\Matching\MatchRunResult;
@@ -30,35 +22,7 @@ use Cois\Plugin\EdVisit\Infrastructure\Matching\EncounterMatcher;
  */
 trait MatchingDataFixtures
 {
-    /**
-     * @param int|null $pzc normalized indication code (for the plausibility bonus of matcher 1.2.0)
-     */
-    private function allocationAt(Hospital $hospital, Import $import, string $arrival, AllocationGender $gender = AllocationGender::FEMALE, int $age = 70, ?int $pzc = null): Allocation
-    {
-        $arrivalAt = new \DateTimeImmutable('2026-10-12 '.$arrival);
-
-        return AllocationFactory::createOne([
-            'import' => $import,
-            'hospital' => $hospital,
-            'dispatchArea' => $hospital->getDispatchArea(),
-            'state' => $hospital->getState(),
-            'createdAt' => $arrivalAt->modify('-30 minutes'),
-            'arrivalAt' => $arrivalAt,
-            'gender' => $gender,
-            'age' => $age,
-            'isWithPhysician' => false,
-            'isWorkAccident' => false,
-            'speciality' => SpecialityFactory::createOne(),
-            'department' => DepartmentFactory::createOne(),
-            'assignment' => AssignmentFactory::createOne(),
-            'indicationRaw' => IndicationRawFactory::createOne(),
-            'indicationNormalized' => null === $pzc ? null : IndicationNormalizedFactory::createOne(['code' => $pzc]),
-            'infection' => null,
-            'occasion' => null,
-            'secondaryTransport' => null,
-            'assessment' => null,
-        ]);
-    }
+    use EncounterAllocationFixtures;
 
     /**
      * Visit with ED admission at $admission (or only a first assessment contact at $assessment).

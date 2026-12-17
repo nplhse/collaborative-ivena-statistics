@@ -1402,7 +1402,7 @@ overlapping exports and a truth file (`app:generate:encounter-files`). Details:
 
 The contract between the tool and the import is tested end to end: `exchange-fixture.test.js` runs
 the tool core on the synthetic ORBIS-like sample and keeps its output in
-`tests/Encounter/DataPrep/fixtures/orbis-mts-sample.ed_visit.csv`; `DataPrepToolOutputImportTest`
+`tests/Encounter/DataPrep/fixtures/orbis-mts-sample.ed_visit.csv`; `DataPrepToolOutputImportTest` (in the ED visit plugin tests)
 imports that file and expects no file or row rejects.
 
 ## Tools section

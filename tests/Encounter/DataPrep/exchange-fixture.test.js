@@ -1,7 +1,7 @@
 // Contract between the data preparation tool and the encounter import (#1052). Run with `npm run test:js`.
 //
 // Runs the tool core on the synthetic ORBIS-like sample and keeps the canonical exchange file it writes
-// in `fixtures/orbis-mts-sample.ed_visit.csv`. The PHP test `DataPrepToolOutputImportTest` uploads that
+// in `fixtures/orbis-mts-sample.ed_visit.csv`. The PHP test `DataPrepToolOutputImportTest` (ED visit plugin tests) uploads that
 // file through the import and expects no file or row rejects. Never edit the fixture by hand: when the
 // tool output changes, this test writes the new file and fails once; review and commit it.
 //
