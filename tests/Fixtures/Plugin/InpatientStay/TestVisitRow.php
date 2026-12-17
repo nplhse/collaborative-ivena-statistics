@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Fixtures\Plugin\InpatientStay;
+
+use App\Encounter\Contract\Import\EncounterRecordRow;
+use App\Encounter\Domain\Enum\Sex;
+
+final readonly class TestVisitRow implements EncounterRecordRow
+{
+    public function __construct(
+        public string $fingerprint,
+        public string $caseKey,
+        public \DateTimeImmutable $arrivedAt,
+        public int $age,
+        public Sex $sex,
+    ) {
+    }
+
+    #[\Override]
+    public function coverageAt(): \DateTimeImmutable
+    {
+        return $this->arrivedAt;
+    }
+}
