@@ -16,6 +16,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayTestBundle;
+use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
@@ -38,7 +39,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The application with the ED visit plugin disabled (#1300 step 5): only the schemas of the test bundle
- * (`inpatient_stay`, `probe`) are registered. Encounters exist without ED visits, as after disabling the plugin:
+ * (`inpatient_stay`, `test_visit`) and `probe` are registered. Encounters exist without ED visits, as after disabling the plugin:
  * A (case `A`, 08:15), B and C (one case `BC`, 09:15 and 15:40), as in InpatientStayPoc. Each test arranges only
  * what it needs; reviewer R has the grants upload, review and view cases on hospital H.
  *
@@ -112,7 +113,7 @@ final class EdVisitBundleDisabledTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            [InpatientStayDimension::SCHEMA, 'probe'],
+            [InpatientStayDimension::SCHEMA, 'probe', TestVisitDimension::SCHEMA],
             $crawler->filter('select[name="import_create[encounterSchema]"] option')->each(static fn (Crawler $option): string => (string) $option->attr('value')),
         );
     }
