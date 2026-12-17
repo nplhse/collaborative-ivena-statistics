@@ -184,6 +184,9 @@ The class is found automatically: `NotificationDefinitionPass` collects every cl
   section 10). Translations use `{username}` for that name.
 
 - **Deduplication key:** deterministic per business fact. Publishing the same key for the same recipient again within the TTL (default 7 days) creates nothing.
+- **Raw values:** numbers as numbers and dates as Unix timestamps, never formatted text; the texts format them in the
+  reader's locale with ICU (`{count, number}`, `{date, date, ::yMMMd}`). Values ICU cannot format are formatted by the
+  type in `AppNotification::displayParameters()`, which inbox, toasts and email call with the reader's locale (#2742).
 - **No raw data:** parameters and metadata contain only stable identifiers, display names the recipient may see, counts and reason codes. Never exception messages, import rows or file contents.
 - **Hospital scope:** types with `accessScope: Hospital` need `scopeReferenceId` (the hospital id).
 - **Role scope:** types with `accessScope: Role` declare `requiredRole` (e.g. `ROLE_ADMIN`) in the definition.

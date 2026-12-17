@@ -168,6 +168,11 @@ To add a new data source, also implement `DataSourceCapabilitiesProviderInterfac
 
 **Registry:** `NotificationRegistry` (filled by `NotificationDefinitionPass`, which also validates every definition)
 
+**Parameters:** stored raw (numbers, Unix timestamps, select keys), never formatted text. The texts format numbers and
+dates with ICU in the reader's locale (`{count, number}`, `{date, date, ::yMMMd}`). For a value ICU cannot format, the
+type overrides the static `AppNotification::displayParameters(array $parameters, string $locale)`; inbox, toasts and
+email call it before they translate (example: the storage types format byte sizes, #2742).
+
 See [../04-features/notification/README.md](../04-features/notification/README.md).
 
 ## Hospital edit sections

@@ -174,6 +174,14 @@ the deploy on, Messenger messages carry a correlation id, and the worker writes 
 queued during the deploy get a new id when the worker receives them. See
 [messenger-monitoring.md](messenger-monitoring.md#following-one-run-by-its-correlation-id).
 
+### Storage notifications in the reader's language (#2742)
+
+A migration deletes all existing storage notifications (`storage.capacity_alert`, `storage.daily_report`) with their
+email deliveries and lowers the unread counters of their recipients; no command. These entries stored sizes as
+English text ("256.0 MB"). Administrators lose the older storage alerts and daily reports in their inbox. The next
+daily report and the next alert arrive as usual and show sizes in the reader's language ("256,0 MB" in German). The
+migration cannot be reverted.
+
 ## v0.4.3-beta → v0.4.4-beta
 
 Security hotfix: `scheb/2fa-bundle` (two-factor authentication) is updated to 8.10.0, which fixes the published

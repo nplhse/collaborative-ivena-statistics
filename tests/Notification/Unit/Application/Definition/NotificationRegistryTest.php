@@ -9,6 +9,7 @@ use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Definition\UnknownNotificationTypeException;
 use App\Tests\Support\Notification\Invalid\MissingAttributeTestNotification;
 use App\Tests\Support\Notification\Type\InAppTestNotification;
+use App\Tests\Support\Notification\Type\LocalizedTestNotification;
 use App\Tests\Support\Notification\Type\ToastTestNotification;
 use PHPUnit\Framework\TestCase;
 
@@ -40,6 +41,22 @@ final class NotificationRegistryTest extends TestCase
         $types = array_map(static fn (NotificationDefinition $definition): string => $definition->type, $registry->definitions());
 
         self::assertSame(['test.in_app', 'test.toast'], $types);
+    }
+
+    public function testDisplayParametersComeFromTheType(): void
+    {
+        $registry = new NotificationRegistry(['test.localized' => LocalizedTestNotification::class]);
+
+        $parameters = $registry->displayParameters('test.localized', ['name' => 'Klinikum'], 'de');
+
+        self::assertSame(['name' => 'Klinikum', 'locale' => 'de'], $parameters);
+    }
+
+    public function testATypeThatIsNoLongerRegisteredKeepsItsParameters(): void
+    {
+        $parameters = new NotificationRegistry()->displayParameters('test.removed', ['name' => 'Klinikum'], 'de');
+
+        self::assertSame(['name' => 'Klinikum'], $parameters);
     }
 
     public function testGetThrowsForUnknownType(): void

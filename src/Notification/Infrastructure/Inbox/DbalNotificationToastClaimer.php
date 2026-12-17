@@ -60,7 +60,7 @@ final readonly class DbalNotificationToastClaimer implements NotificationToastCl
                 UPDATE notification n SET toast_claimed_at = :now
                 FROM claimable
                 WHERE n.id = claimable.id AND n.toast_claimed_at IS NULL
-                RETURNING %s, n.priority, n.type',
+                RETURNING %s, n.priority',
                 max(1, $limit),
                 $columns,
             ),
