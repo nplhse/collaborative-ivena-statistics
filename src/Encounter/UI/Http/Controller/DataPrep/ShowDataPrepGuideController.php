@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Encounter\UI\Http\Controller\DataPrep;
 
 use App\Encounter\UI\DataPrep\DataPrepChangelog;
+use App\Encounter\UI\DataPrep\DataPrepContributions;
 use App\Encounter\UI\DataPrep\DataPrepHospitals;
 use App\Encounter\UI\DataPrep\DataPrepRelease;
 use App\Encounter\UI\DataPrep\DataPrepToolRenderer;
@@ -31,6 +32,7 @@ final class ShowDataPrepGuideController extends AbstractController
         private readonly DataPrepHospitals $hospitals,
         private readonly DataPrepToolRenderer $toolRenderer,
         private readonly ImportUploadTargets $uploadTargets,
+        private readonly DataPrepContributions $contributions,
     ) {
     }
 
@@ -45,6 +47,8 @@ final class ShowDataPrepGuideController extends AbstractController
             'profiles' => $this->toolRenderer->profileSummaries(),
             'hospitals' => $this->hospitals->forCurrentUser(),
             'review_url' => $this->reviewUrl(),
+            // The page that explains the local map belongs to the contribution that defines it (#2737).
+            'local_map_route' => $this->contributions->localMap()?->helpRoute,
             // The upload button only for users who can upload encounter data somewhere (#1351).
             'can_upload' => $user instanceof User && $this->uploadTargets->canUpload($user, ImportType::ENCOUNTER),
         ]);

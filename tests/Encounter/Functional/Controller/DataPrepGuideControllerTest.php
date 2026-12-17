@@ -15,9 +15,10 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Landing page of the data preparation tool (#1130): versions, changelog, grant-dependent key link and the access
- * to the local map pages. The local map page and its template, which show the ed_visit map:
- * EdVisitDataPrepLocalMapPageTest in the ED visit plugin (#2731).
+ * Landing page of the data preparation tool (#1130): versions, changelog, grant-dependent key link and the local map
+ * template downloads. The local map page belongs to the contribution that defines the local map (#2737): the ED visit
+ * plugin tests it and the guide's link to it (EdVisitDataPrepLocalMapPageTest); without a local map page the guide
+ * links none (EdVisitBundleDisabledTest).
  *
  * Moved/covered:
  * - the notes of the changelog entries 1.5.0, 1.4.0, 1.3.0 and 1.2.0 → DataPrepChangelogTest::testEveryEntryHasNotes and
@@ -36,7 +37,6 @@ final class DataPrepGuideControllerTest extends WebTestCase
     {
         yield 'guide' => ['/tools/data-prep'];
         yield 'key page' => ['/tools/data-prep/key'];
-        yield 'local map help' => ['/tools/data-prep/local-map'];
         yield 'local map template' => ['/tools/data-prep/local-map-template.json'];
     }
 
@@ -79,7 +79,7 @@ final class DataPrepGuideControllerTest extends WebTestCase
         self::assertContains('Besuche (Test-PoC)', $crawler->filter('[data-test="data-prep-profile"]')->each(static fn ($item): string => trim(explode(':', $item->text())[0])), 'the profiles of the contributions are listed');
         self::assertSelectorExists('[data-test="data-prep-no-hospitals"]');
         self::assertSame('/tools/data-prep/key', $crawler->filter('[data-test="data-prep-key-link"]')->attr('href'));
-        self::assertSame('/tools/data-prep/local-map', $crawler->filter('[data-test="data-prep-local-map-link"]')->attr('href'));
+        self::assertSelectorExists('[data-test="data-prep-step-map"]', 'the tool always has the mappings step');
         self::assertSelectorNotExists('[data-test="data-prep-key-change"]', 'the key change link is on the key page');
     }
 

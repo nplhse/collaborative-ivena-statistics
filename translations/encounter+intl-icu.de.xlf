@@ -135,7 +135,7 @@
       </trans-unit>
       <trans-unit id="Enc25E79088" resname="encounter.data_prep.overview.intro">
         <source>encounter.data_prep.overview.intro</source>
-        <target>Das Tool wandelt den Notaufnahme-Export Ihres Krankenhausinformationssystems in eine pseudonymisierte Datei für den Upload um. Es läuft offline im Browser: Namen, Geburtsdaten, Personal und Freitexte verlassen Ihren Rechner nicht.</target>
+        <target>Das Tool wandelt einen Export Ihres Krankenhausinformationssystems in eine pseudonymisierte Datei für den Upload um. Es läuft offline im Browser: Namen, Geburtsdaten, Personal und Freitexte verlassen Ihren Rechner nicht.</target>
       </trans-unit>
       <trans-unit id="EncA4467F2E" resname="encounter.data_prep.overview.download">
         <source>encounter.data_prep.overview.download</source>
@@ -2845,9 +2845,9 @@
         <source>encounter.data_prep.guide.steps.export.title</source>
         <target>Export</target>
       </trans-unit>
-      <trans-unit id="Enc0B527526" resname="encounter.data_prep.guide.steps.export.orbis">
-        <source>encounter.data_prep.guide.steps.export.orbis</source>
-        <target>ORBIS: Die ZNA-Liste mit der MTS-Ersteinschätzung (eine Zeile je ZNA-Besuch) als CSV-Datei mit Semikolon und allen Spalten exportieren, für einen abgeschlossenen Zeitraum, zum Beispiel einen Monat. Das Tool behält nur die benötigten Felder und verwirft Namen, Geburtsdaten, Personal und Freitext. Es erkennt den Export an diesen Spalten:</target>
+      <trans-unit id="Enc7CBD4F12" resname="encounter.data_prep.guide.steps.export.text">
+        <source>encounter.data_prep.guide.steps.export.text</source>
+        <target>Die Liste aus Ihrem Krankenhaussystem als CSV-Datei mit Semikolon und allen Spalten exportieren, für einen abgeschlossenen Zeitraum, zum Beispiel einen Monat. Das Tool behält nur die benötigten Felder und verwirft Namen, Geburtsdaten, Personal und Freitext. Es erkennt diese Exporte an ihren Spalten:</target>
       </trans-unit>
       <trans-unit id="Enc22421F49" resname="encounter.data_prep.guide.steps.export.columns">
         <source>encounter.data_prep.guide.steps.export.columns</source>
@@ -2871,7 +2871,7 @@
       </trans-unit>
       <trans-unit id="EncAEC61262" resname="encounter.data_prep.guide.steps.map.text">
         <source>encounter.data_prep.guide.steps.map.text</source>
-        <target>Die Kürzel Ihres Krankenhauses für Fachabteilungen, Stationen und Entlassungstexte. Nach der ersten Prüfung fragt das Tool nach den Werten, die es nicht kennt, und speichert sie als Datei; legen Sie sie neben die Schlüsseldatei. Sie verlässt Ihr Krankenhaus nie.</target>
+        <target>Die eigenen Kürzel Ihres Krankenhauses, die das öffentliche Profil nicht kennt. Nach der ersten Prüfung fragt das Tool nach den Werten, die es nicht kennt, und speichert sie als Datei; legen Sie sie neben die Schlüsseldatei. Sie verlässt Ihr Krankenhaus nie.</target>
       </trans-unit>
       <trans-unit id="Enc389E34CE" resname="encounter.data_prep.guide.steps.upload.title">
         <source>encounter.data_prep.guide.steps.upload.title</source>
@@ -3103,11 +3103,11 @@
       </trans-unit>
       <trans-unit id="Enc083EDB21" resname="encounter.data_prep.guide.map.summary">
         <source>encounter.data_prep.guide.map.summary</source>
-        <target>Optional: die Kürzel Ihres Krankenhauses für Fachabteilungen, Stationen und Entlassungstexte. Das Tool fragt nach der ersten Prüfung danach und speichert sie als Datei, die auf Ihrem Computer bleibt.</target>
+        <target>Optional: die eigenen Kürzel Ihres Krankenhauses, die das öffentliche Profil nicht kennt. Das Tool fragt nach der ersten Prüfung danach und speichert sie als Datei, die auf Ihrem Computer bleibt.</target>
       </trans-unit>
       <trans-unit id="Enc796DE610" resname="encounter.data_prep.guide.map.more">
         <source>encounter.data_prep.guide.map.more</source>
-        <target>Format, Vorlage und Fachabteilungsnamen</target>
+        <target>Format, Vorlage und erlaubte Werte</target>
       </trans-unit>
       <trans-unit id="EncAE116859" resname="encounter.data_prep.guide.map.downloads_title">
         <source>encounter.data_prep.guide.map.downloads_title</source>

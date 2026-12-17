@@ -1,11 +1,21 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
+{#- Local map page of the data preparation tool (#1130, moved into the plugin in #2737); texts stay in the `encounter` domain until the plugin has its own translation domain (#2464). -#}
+
 {%- set g = 'encounter.data_prep.guide.' -%}
 
 {% block title %}{{ (g ~ 'map.title')|trans({}, 'encounter') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    {{ include('@Encounter/data_prep/_subpage_header.html.twig', {subpage_title: g ~ 'map.title'}) }}
+    <twig:PageHeader :title="(g ~ 'map.title')|trans({}, 'encounter')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('encounter.data_prep.guide.title', {}, 'encounter'), path: path('app_tools_data_prep') },
+                { label: t(g ~ 'map.title', {}, 'encounter') }
+            ]" />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

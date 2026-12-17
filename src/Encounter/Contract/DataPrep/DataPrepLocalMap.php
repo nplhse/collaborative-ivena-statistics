@@ -6,21 +6,21 @@ namespace App\Encounter\Contract\DataPrep;
 
 /**
  * The private local map of a data preparation contribution (#1301): the template and example files offered for
- * download and the values the local map page lists (for `ed_visit` care levels and dispositions).
+ * download and the route of the contribution's page that explains its sections (#2737).
  *
- * @psalm-suppress PossiblyUnusedProperty Read by the local map page and its downloads.
+ * @psalm-suppress PossiblyUnusedProperty Read by the guide and the local map downloads.
  */
 final readonly class DataPrepLocalMap
 {
     /**
-     * @param array<string, mixed> $pageValues variables of the local map page template
+     * @param string $helpRoute route of the contribution's page that explains the sections and their allowed values
      *
      * @psalm-suppress PossiblyUnusedMethod Contract for encounter schema plugins (ADR 037).
      */
     public function __construct(
         public string $templateFile,
         public string $exampleFile,
-        public array $pageValues = [],
+        public string $helpRoute,
     ) {
     }
 }

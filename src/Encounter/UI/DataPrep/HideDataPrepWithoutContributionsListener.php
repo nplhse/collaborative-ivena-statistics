@@ -21,7 +21,6 @@ final readonly class HideDataPrepWithoutContributionsListener
     public const array ROUTES = [
         'app_tools_data_prep',
         'app_tools_data_prep_key',
-        'app_tools_data_prep_local_map_help',
         'app_tools_data_prep_local_map',
         'app_tools_data_prep_download',
     ];

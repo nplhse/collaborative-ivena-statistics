@@ -201,6 +201,10 @@ final class EdVisitBundleDisabledTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('a[href="/import/new"]'));
         self::assertCount(0, $crawler->filter('a[href="/tools/encounter-review"]'));
+        // The remaining schema defines no local map page, so the guide keeps the step but links no page (#2737).
+        self::assertSelectorExists('[data-test="data-prep-step-map"]');
+        self::assertCount(0, $crawler->filter('[data-test="data-prep-step-map"] a'));
+        self::assertSelectorNotExists('[data-test="data-prep-local-map-summary"]');
     }
 
     public function testExploreShowsTheTileOfTheRemainingSchemaWithoutTheEdVisitTile(): void
