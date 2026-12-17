@@ -16,16 +16,12 @@ use App\Encounter\Application\Assignment\DeferredAssignment;
 use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Contract\Assignment\AssignmentKind;
 use App\Encounter\Contract\Assignment\CandidateReason;
-use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -34,7 +30,7 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 /**
  * Open assignment conflicts and deferred records of a hospital (#1307), on hand-written pending rows:
  *
- * - Alpha: visits A and B (anchored 2026-10-12 08:15); open conflicts r1 (ambiguous A and B, created 10:00) and
+ * - Alpha: visits A and B of the test schema `test_visit` (anchored 2026-10-12 08:15, linked by the test bundle); open conflicts r1 (ambiguous A and B, created 10:00) and
  *   r2 (contradictory: A by allocation, a deleted encounter by case key, 11:00); r3 without candidate (12:00);
  *   deferred r4 (decided by "reviewer" at 13:00) and r5 (reviewer deleted, 14:00).
  * - Beta: one open conflict; Gamma: only a record without candidate.
@@ -76,7 +72,7 @@ final class AssignmentConflictQueryTest extends KernelTestCase
             $this->encounterImport($this->alpha, 'stays'),
             $this->encounterImport($this->beta, 'beta stays'),
             $this->encounterImport($this->gamma, 'gamma stays'),
-            $this->encounterImport($this->alpha, 'ed visits'),
+            $this->encounterImport($this->alpha, 'visits'),
         ]);
         $this->a = $this->visit($visits, 'A');
         $this->b = $this->visit($visits, 'B');
@@ -277,19 +273,7 @@ final class AssignmentConflictQueryTest extends KernelTestCase
 
     private function visit(Import $import, string $label): int
     {
-        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
-            hospital: $this->alpha,
-            import: $import,
-            keyGeneration: 1,
-            visitFingerprint: hash('sha256', 'visit|'.$label),
-            caseKey: hash('sha256', 'case|'.$label),
-            age: 54,
-            sex: Sex::Female,
-            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
-        ));
-        self::assertIsInt($id);
-
-        return $id;
+        return $this->insertTestVisit($this->alpha, $import, $label, $label, '2026-10-12 08:15');
     }
 
     /**
@@ -312,11 +296,7 @@ final class AssignmentConflictQueryTest extends KernelTestCase
 
     private function link(int $encounterId): string
     {
-        $visitUid = $this->connection()->fetchOne('SELECT visit_uid FROM ed_visit WHERE encounter_id = ?', [$encounterId]);
-        $urls = self::getContainer()->get(UrlGeneratorInterface::class);
-        self::assertInstanceOf(UrlGeneratorInterface::class, $urls);
-
-        return $urls->generate('app_explore_ed_visit_show', ['visitUid' => $visitUid]);
+        return '/explore/inpatient-stays?encounterId='.$encounterId;
     }
 
     private function reader(): AssignmentConflictReaderInterface

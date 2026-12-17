@@ -13,13 +13,11 @@ use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -34,7 +32,7 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * The decision forms on the detail page of a conflict (#1307, #1402): access, CSRF, redirect, flash and the persisted
  * decision.
- * Visits B and C share one case; the stay of the test bundle with that case is an ambiguous conflict. Reviewer R
+ * Visits B and C (test schema `test_visit`) share one case; the stay of the test bundle with that case is an ambiguous conflict. Reviewer R
  * (upload, review), case viewer V, beta user N without grant; all three have access to the hospital.
  *
  * Moved/covered:
@@ -49,17 +47,17 @@ use Zenstruck\Foundry\Test\Factories;
  *   EncounterReprocessTest::testAReprocessOfAStayImportRemovesItsDecisionsAndOpensTheConflictAgain;
  * - deleting a stay import removes its decisions and pending records →
  *   EncounterImportDataRemoverTest::testDeletingAStayImportRemovesItsPendingRecordsAndTheDecisionsOnThem;
- * - an ED import reopens a deferred conflict and attaches a late candidate →
- *   RetryAssignmentsAfterImportListenerTest::testAnEdImportReopensADeferredConflictWithANewCandidate and
- *   ::testAnEdImportAttachesARecordWhoseOnlyCandidateArrivesLate.
+ * - a visit import reopens a deferred conflict and attaches a late candidate →
+ *   RetryAssignmentsAfterImportListenerTest::testAVisitImportReopensADeferredConflictWithANewCandidate and
+ *   ::testAVisitImportAttachesARecordWhoseOnlyCandidateArrivesLate.
  */
 #[ResetDatabase]
 final class AssignmentConflictDecisionControllerTest extends WebTestCase
 {
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     private KernelBrowser $client;
 
@@ -89,7 +87,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         foreach ([$this->reviewer, ...array_values($this->users)] as $user) {
             $this->hospitalGrant($this->hospital, $user);
         }
-        $this->visitImport = $this->encounterImport($this->hospital, 'ed visits');
+        $this->visitImport = $this->encounterImport($this->hospital, 'visits');
         $this->encounters['B'] = $this->encounter('B', 'BC');
         $this->encounters['C'] = $this->encounter('C', 'BC');
         $this->stayId = $this->pendingStay('BC');
@@ -405,22 +403,10 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         return (int) $this->connection()->fetchOne('SELECT id FROM encounter_pending_assignment WHERE record_id = ?', [(string) $this->stayId]);
     }
 
-    /** An ED visit with its encounter, as the ED import writes it. */
+    /** A visit of the test schema `test_visit` with its encounter. */
     private function encounter(string $label, string $case): int
     {
-        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
-            hospital: $this->hospital,
-            import: $this->visitImport,
-            keyGeneration: 1,
-            visitFingerprint: hash('sha256', 'visit|'.$label),
-            caseKey: EncounterFileBuilder::caseKey($case),
-            age: 54,
-            sex: Sex::Female,
-            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
-        ));
-        self::assertIsInt($id);
-
-        return $id;
+        return $this->insertTestVisit($this->hospital, $this->visitImport, $label, $case, '2026-10-12 08:15');
     }
 
     /** A stay of the test bundle without encounter and its pending record, as the bundle's handler writes them. */

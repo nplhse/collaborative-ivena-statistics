@@ -8,13 +8,10 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Contract\Assignment\AssignmentRequest;
 use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
 use App\Encounter\Contract\Import\SchemaWriteContext;
-use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -46,7 +43,7 @@ final class RetryEncounterAssignmentsCommandTest extends KernelTestCase
         $this->hospital = $this->encounterHospital();
         $stayImport = $this->encounterImport($this->hospital, 'inpatient stays');
         $this->stayId = $this->pendingStay($stayImport, 'D');
-        $this->visitId = $this->visit($this->encounterImport($this->hospital, 'ed visits'), 'D');
+        $this->visitId = $this->visit($this->encounterImport($this->hospital, 'visits'), 'D');
     }
 
     public function testWithoutOptionEveryHospitalWithWaitingRecordsIsRetried(): void
@@ -119,19 +116,7 @@ final class RetryEncounterAssignmentsCommandTest extends KernelTestCase
 
     private function visit(Import $import, string $case): int
     {
-        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
-            hospital: $this->hospital,
-            import: $import,
-            keyGeneration: 1,
-            visitFingerprint: hash('sha256', 'visit|'.$case),
-            caseKey: EncounterFileBuilder::caseKey($case),
-            age: 54,
-            sex: Sex::Female,
-            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
-        ));
-        self::assertIsInt($id);
-
-        return $id;
+        return $this->insertTestVisit($this->hospital, $import, $case, $case, '2026-10-12 08:15');
     }
 
     private function stayEncounter(): ?int
