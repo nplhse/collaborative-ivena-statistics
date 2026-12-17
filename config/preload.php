@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
-if (file_exists(__DIR__.'/../var/cache/prod/App_KernelProdContainer.preload.php')) {
-    require __DIR__.'/../var/cache/prod/App_KernelProdContainer.preload.php';
+// Only used when production enables OPcache preloading (opcache.preload); loads every preload file of the
+// compiled prod container (#2578).
+foreach (glob(__DIR__.'/../var/cache/prod/*.preload.php') ?: [] as $file) {
+    require $file;
 }

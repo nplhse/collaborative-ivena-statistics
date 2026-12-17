@@ -63,6 +63,12 @@ In `dev`, mail is synchronous. In `test`, most messages use `sync`.
 
 The scheduler requires a running worker consuming `scheduler_default`. Locally: `make consume`.
 
+Scheduled messages follow their Messenger routing (`framework.scheduler.use_messenger_routing: true` in
+`config/packages/scheduler.yaml`, #2578): the scheduler worker sends a job with a route on to that transport, in practice
+`async_priority_low`, where it is handled with retries and the `failed` transport like any other message. A job without a
+route (for example `SchedulerHeartbeatMessage`) is still handled in the scheduler worker. `JobRunMiddleware` records a
+forwarded job once, in the worker that handles it, with the trigger `scheduler`.
+
 ### Scheduler state
 
 The schedule is stateful: a checkpoint records the last time the scheduler ran. It is stored in the table `scheduler_state` through the cache adapter `app.scheduler.state_cache` (`config/services.yaml`, #1833), not in `var/cache`. So `cache:clear` and deploys, where each release has its own `var/cache`, keep it.

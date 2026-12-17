@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../schema.json
+framework:
+    scheduler:
+        # Scheduled messages go through their Messenger routing (async_priority_low), with retries and the
+        # failure transport, instead of running in the scheduler worker; the default from Symfony 9.0 (#2578).
+        use_messenger_routing: true

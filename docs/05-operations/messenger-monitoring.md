@@ -43,7 +43,7 @@ Choose 24 hours (default), 7 days or 30 days. The queues always show their curre
 
 ## Scheduler jobs in the run log
 
-Every scheduler job writes a `job_run` row, with the trigger `scheduler`. Jobs with their own telemetry (imports, projection rebuilds, closure rebuild) are described in [observability-sentry.md](observability-sentry.md#background-job-runs). All other scheduler jobs are recorded by `JobRunMiddleware`.
+Every scheduler job writes a `job_run` row, with the trigger `scheduler`. Jobs with their own telemetry (imports, projection rebuilds, closure rebuild) are described in [observability-sentry.md](observability-sentry.md#background-job-runs). All other scheduler jobs are recorded by `JobRunMiddleware`, once, in the worker that handles them: a job with a Messenger route runs on that transport, not in the scheduler worker (#2578).
 
 | Job | Message | Schedule | `overdue_after_minutes` | Counters (`metrics`) |
 |-----|---------|----------|-------------------------|----------------------|

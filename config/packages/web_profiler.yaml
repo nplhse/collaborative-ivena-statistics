@@ -6,6 +6,7 @@ when@dev:
     framework:
         profiler:
             enabled: true
+            excluded_paths: ['^/\.well-known/', '^/favicon\.ico$']
 
 when@test:
     framework:
