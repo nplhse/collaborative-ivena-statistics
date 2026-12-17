@@ -8,7 +8,8 @@ use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Import\Domain\ValueObject\ImportShortNameReport;
 
 /**
- * Checks the IVENA short name of each row of one allocation run against the stored short names (#2647, ADR 055).
+ * Checks the IVENA short name of each row of one allocation or closure run against the stored short names (#2647,
+ * #2669, ADR 055).
  *
  * A row whose short name belongs to another hospital is not imported. A row with the selected hospital's short name,
  * an unknown or unassigned short name, or no short name is imported; unknown names are counted for the report. An
@@ -62,6 +63,14 @@ final class ShortNameRowCheck
         $this->otherHospitalRows[$owner] = ($this->otherHospitalRows[$owner] ?? 0) + 1;
 
         return $owner;
+    }
+
+    /** The other hospital this short name belongs to, or null; counts nothing (#2669). */
+    public function otherHospitalOfName(string $name): ?int
+    {
+        $owner = $this->hospitalByName[HospitalShortName::normalize(trim($name))] ?? null;
+
+        return $owner === $this->hospitalId ? null : $owner;
     }
 
     public function report(): ImportShortNameReport

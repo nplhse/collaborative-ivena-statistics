@@ -4,266 +4,100 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Unit\Application\Mapping;
 
-use App\Import\Application\Exception\ImportException;
 use App\Import\Application\Mapping\ClosureHospitalGuard;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The hospital profile of a closure file (#2669): the row check itself is ShortNameRowCheck; the profile only names a
+ * differing label and switches the check off for the development-only override of a single-label file (#878).
+ */
 final class ClosureHospitalGuardTest extends TestCase
 {
+    private const array CATALOG = [1 => 'Klinikum Nord', 2 => 'Kreiskrankenhaus Süd'];
+
     private ClosureHospitalGuard $guard;
 
+    private ShortNameRowCheck $shortNames;
+
+    #[\Override]
     protected function setUp(): void
     {
         $this->guard = new ClosureHospitalGuard();
+        // "KH Süd" is the IVENA short name of hospital 2; "Klinikum Nord" that of the selected hospital 1.
+        $this->shortNames = new ShortNameRowCheck(1, ['klinikum nord' => 1, 'kh süd' => 2, 'praxis ost' => null]);
     }
 
-    public function testCollapsedSpellingMatchesTheSelectedHospital(): void
+    public function testACollapsedSpellingOfTheSelectedHospitalIsNoDifferingLabel(): void
     {
-        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel'], ['  klinikum   beispiel ']);
+        $profile = $this->guard->profile(1, self::CATALOG, ['  klinikum   NORD '], $this->shortNames);
 
-        self::assertFalse($profile->multiple);
+        self::assertSame('Klinikum Nord', $profile->selectedDisplayName);
         self::assertNull($profile->differingFileLabel);
-        $this->guard->assertRow($profile, '  klinikum   beispiel ');
+        self::assertTrue($profile->checkRows);
     }
 
-    public function testSingleUnknownShortNameIsAcceptedForTheSelectedHospital(): void
+    public function testASingleOtherLabelIsNamedAndTheRowsAreChecked(): void
     {
-        $names = [
-            7 => 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt',
-            8 => 'Universitätsklinikum Nordstadt und Südstadt, Standort Nordstadt',
-            9 => 'Klinikum Weststadt',
-        ];
-        $profile = $this->guard->profile(7, $names, ['Universitätsklinikum Südstadt']);
+        $profile = $this->guard->profile(1, self::CATALOG, ['KH Süd'], $this->shortNames);
 
-        self::assertFalse($profile->multiple);
-        self::assertSame('Universitätsklinikum Südstadt', $profile->differingFileLabel);
-        $this->guard->assertRow($profile, 'Universitätsklinikum Südstadt');
-    }
-
-    public function testOverrideAcceptsASingleShortNameThatMatchesAnotherHospital(): void
-    {
-        $names = [
-            7 => 'Demo-Klinikum Talstadt',
-            9 => 'Klinikum Weststadt',
-        ];
-        $profile = $this->guard->profile(7, $names, ['Klinikum Weststadt'], hospitalOverride: true);
-
-        self::assertTrue($profile->hospitalOverride);
-        self::assertSame('Klinikum Weststadt', $profile->overriddenFileLabel);
-        $this->guard->assertRow($profile, 'Klinikum Weststadt');
-    }
-
-    public function testOverrideRecordsNoLabelWhenNothingConflicts(): void
-    {
-        $names = [7 => 'Demo-Klinikum Talstadt', 9 => 'Klinikum Weststadt'];
-
-        self::assertNull($this->guard->profile(7, $names, ['Demo-Klinikum Talstadt'], hospitalOverride: true)->overriddenFileLabel);
-        self::assertNull($this->guard->profile(7, $names, ['Unbekanntes Haus'], hospitalOverride: true)->overriddenFileLabel);
-        self::assertNull($this->guard->profile(7, $names, ['Klinikum Weststadt'])->overriddenFileLabel, 'Without the override the label is not recorded.');
-    }
-
-    public function testOverrideKeepsRejectingRowsOfAFileWithSeveralHospitals(): void
-    {
-        $names = [
-            7 => 'Demo-Klinikum Talstadt',
-            9 => 'Klinikum Weststadt',
-        ];
-        $profile = $this->guard->profile(7, $names, ['Klinikum Weststadt', 'Klinikum Oststadt'], hospitalOverride: true);
-
-        self::assertTrue($profile->multiple);
+        self::assertSame('KH Süd', $profile->differingFileLabel);
+        self::assertTrue($profile->checkRows);
         self::assertNull($profile->overriddenFileLabel);
-        $this->expectException(ImportException::class);
-        try {
-            $this->guard->assertRow($profile, 'Klinikum Weststadt');
-        } catch (ImportException $e) {
-            self::assertSame('HOSPITAL_MISMATCH', $e->getCodeStr());
-            throw $e;
+    }
+
+    public function testSeveralLabelsAreNoDifferingLabelAndTheRowsAreChecked(): void
+    {
+        $profile = $this->guard->profile(1, self::CATALOG, ['Klinikum Nord', 'KH Süd'], $this->shortNames, hospitalOverride: true);
+
+        self::assertNull($profile->differingFileLabel);
+        self::assertTrue($profile->checkRows, 'the override does not spread one file across hospitals');
+        self::assertNull($profile->overriddenFileLabel);
+    }
+
+    public function testTheOverrideStoresASingleLabelOfAnotherHospitalOnTheSelectedHospital(): void
+    {
+        $profile = $this->guard->profile(1, self::CATALOG, ['KH Süd'], $this->shortNames, hospitalOverride: true);
+
+        self::assertFalse($profile->checkRows);
+        self::assertTrue($profile->hospitalOverride);
+        self::assertSame('KH Süd', $profile->overriddenFileLabel);
+    }
+
+    public function testTheOverrideRecordsNoLabelWhenTheSingleLabelIsNoOtherHospital(): void
+    {
+        foreach (['Klinikum Nord', 'Praxis Ost', 'Unbekannt'] as $label) {
+            $profile = $this->guard->profile(1, self::CATALOG, [$label], $this->shortNames, hospitalOverride: true);
+
+            self::assertFalse($profile->checkRows, $label);
+            self::assertNull($profile->overriddenFileLabel, $label);
         }
     }
 
-    public function testSingleShortNameThatMatchesAnotherHospitalConflicts(): void
+    public function testAFileWithoutAShortNameIsCheckedWithoutADifferingLabel(): void
     {
-        $names = [
-            7 => 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt',
-            9 => 'Klinikum Weststadt',
-        ];
-        $profile = $this->guard->profile(7, $names, ['Klinikum Weststadt']);
+        $profile = $this->guard->profile(1, self::CATALOG, ['', '   '], $this->shortNames, hospitalOverride: true);
 
-        $this->expectException(ImportException::class);
-        try {
-            $this->guard->assertRow($profile, 'Klinikum Weststadt');
-        } catch (ImportException $e) {
-            self::assertSame('HOSPITAL_CONFLICT', $e->getCodeStr());
-            self::assertStringContainsString('Klinikum Weststadt', $e->getMessage());
-            self::assertStringContainsString('Standort Südstadt', $e->getMessage());
-            self::assertStringContainsString('Start the import', $e->getMessage());
-            throw $e;
-        }
+        self::assertNull($profile->differingFileLabel);
+        self::assertTrue($profile->checkRows);
     }
 
-    public function testDuplicateCatalogNameIsNotAUniqueConflict(): void
-    {
-        $names = [
-            1 => 'Klinikum Beispiel',
-            2 => 'Klinikum Beispiel',
-            3 => 'Gewähltes Haus',
-        ];
-        $profile = $this->guard->profile(3, $names, ['Klinikum Beispiel']);
-
-        self::assertSame('Klinikum Beispiel', $profile->differingFileLabel);
-        $this->guard->assertRow($profile, 'Klinikum Beispiel');
-    }
-
-    public function testMultipleNamesInTheFileAreListedInTheProfile(): void
-    {
-        $names = [
-            1 => 'Klinikum Beispiel',
-            9 => 'Klinikum Weststadt',
-        ];
-        $rows = [
-            ['krankenhaus_kurzname' => 'Klinikum Beispiel'],
-            ['krankenhaus_kurzname' => '  klinikum   beispiel '],
-            ['krankenhaus_kurzname' => 'Andere Klinik'],
-            ['krankenhaus_kurzname' => ''],
-        ];
-
-        $profile = $this->guard->profile(1, $names, $this->guard->distinctShortNames($rows));
-
-        self::assertTrue($profile->multiple);
-        self::assertSame(['Klinikum Beispiel', 'Andere Klinik'], $profile->distinctDisplays);
-    }
-
-    #[DoesNotPerformAssertions]
-    public function testMultipleNamesKeepRowsOfTheExactSelectedHospital(): void
-    {
-        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
-
-        $this->guard->assertRow($profile, 'Klinikum Beispiel');
-    }
-
-    public function testMultipleNamesRejectRowsOfAnotherCatalogHospital(): void
-    {
-        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Klinikum Weststadt']);
-
-        $this->expectException(ImportException::class);
-        $this->expectExceptionMessageMatches('/"klinikum  weststadt", which matches "Klinikum Weststadt" rather than the selected hospital "Klinikum Beispiel".*Split the file/');
-        try {
-            $this->guard->assertRow($profile, 'klinikum  weststadt');
-        } catch (ImportException $e) {
-            self::assertSame('HOSPITAL_MISMATCH', $e->getCodeStr());
-            throw $e;
-        }
-    }
-
-    #[DoesNotPerformAssertions]
-    public function testMultipleNamesKeepRowsWhoseNameIsNoCatalogHospital(): void
-    {
-        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
-
-        $this->guard->assertRow($profile, 'Andere Klinik');
-    }
-
-    #[DoesNotPerformAssertions]
-    public function testMultipleNamesKeepRowsWhoseNameIsShared(): void
-    {
-        $profile = $this->guard->profile(3, [1 => 'Klinikum Beispiel', 2 => 'Klinikum Beispiel', 3 => 'Gewähltes Haus'], ['Gewähltes Haus', 'Klinikum Beispiel']);
-
-        $this->guard->assertRow($profile, 'Klinikum Beispiel');
-    }
-
-    #[DoesNotPerformAssertions]
-    public function testMultipleNamesKeepRowsWithoutAName(): void
-    {
-        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
-
-        $this->guard->assertRow($profile, '  ');
-        $this->guard->assertRow($profile, null);
-    }
-
-    public function testMultipleNamesThatMissTheSelectedCatalogNameAreListedInTheProfile(): void
-    {
-        $names = [
-            7 => 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt',
-            9 => 'Klinikum Weststadt',
-        ];
-
-        $profile = $this->guard->profile(7, $names, ['Universitätsklinikum Südstadt', 'Klinikum Weststadt']);
-
-        self::assertTrue($profile->multiple);
-    }
-
-    /**
-     * IVENA export of GPR Klinikum Rüsselsheim (#2491): the short names differ from the catalog name, and the file has
-     * more than one of them. Rows that name no other catalog hospital stay with the selected hospital.
-     */
-    #[DoesNotPerformAssertions]
-    public function testMultipleNamesThatMissTheSelectedCatalogNameKeepTheSelectedHospitalsRows(): void
-    {
-        $names = [
-            7 => 'GPR Klinikum Rüsselsheim',
-            9 => 'Klinikum Weststadt',
-        ];
-        $profile = $this->guard->profile(7, $names, ['GPR Rüsselsheim', 'GPR Klinikum Rüsselsheim am Main']);
-
-        $this->guard->assertRow($profile, 'GPR Rüsselsheim');
-        $this->guard->assertRow($profile, 'GPR Klinikum Rüsselsheim am Main');
-    }
-
-    public function testMultipleNamesThatMissTheSelectedCatalogNameStillRejectAnotherCatalogHospital(): void
-    {
-        $names = [
-            7 => 'GPR Klinikum Rüsselsheim',
-            9 => 'Klinikum Weststadt',
-        ];
-        $profile = $this->guard->profile(7, $names, ['GPR Rüsselsheim', 'Klinikum Weststadt']);
-
-        $this->expectException(ImportException::class);
-        $this->expectExceptionMessageIsOrContains('Split the file');
-        try {
-            $this->guard->assertRow($profile, 'Klinikum Weststadt');
-        } catch (ImportException $e) {
-            self::assertSame('HOSPITAL_MISMATCH', $e->getCodeStr());
-            throw $e;
-        }
-    }
-
-    public function testMissingSelectedHospitalIsRejected(): void
+    public function testAMissingSelectedHospitalIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        $this->guard->profile(4, [1 => 'Klinikum Beispiel'], ['Klinikum Beispiel']);
+        $this->guard->profile(9, self::CATALOG, [], $this->shortNames);
     }
 
     public function testDistinctShortNamesIgnoreNonStringsAndRepeatedLabels(): void
     {
         $names = $this->guard->distinctShortNames([
             ['other' => 'ignored'],
-            ['krankenhaus_kurzname' => 'Klinikum Beispiel'],
-            ['krankenhaus_kurzname' => 'Klinikum Beispiel'],
+            ['krankenhaus_kurzname' => 'Klinikum Nord'],
+            ['krankenhaus_kurzname' => ' klinikum nord '],
+            ['krankenhaus_kurzname' => 'KH Süd'],
         ]);
 
-        self::assertSame(['Klinikum Beispiel'], $names);
-    }
-
-    public function testProfileSkipsBlankCatalogNamesAndBlankShortNames(): void
-    {
-        $profile = $this->guard->profile(1, [
-            1 => 'Klinikum Beispiel',
-            2 => '   ',
-        ], ['', 'Klinikum Beispiel', '  klinikum beispiel  ']);
-
-        self::assertFalse($profile->multiple);
-        self::assertSame(['Klinikum Beispiel'], $profile->distinctDisplays);
-        self::assertArrayNotHasKey('', $profile->hospitalIdsByNormalizedName);
-    }
-
-    public function testFileWithoutAShortNameStaysAssignedToTheSelectedHospital(): void
-    {
-        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel'], []);
-
-        self::assertFalse($profile->multiple);
-        self::assertNull($profile->differingFileLabel);
-        $this->guard->assertRow($profile, null);
+        self::assertSame(['Klinikum Nord', 'KH Süd'], $names);
     }
 }

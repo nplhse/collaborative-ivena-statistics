@@ -6,6 +6,7 @@ namespace App\Tests\Import\Integration\Application\MessageHandler;
 
 use App\Allocation\Domain\Entity\ClosureInterval;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
@@ -31,14 +32,16 @@ use Symfony\Component\Filesystem\Path;
 /**
  * Development-only target hospital override for closure imports (#878).
  *
- * The file names "Klinikum Weststadt", a different catalog hospital. Rows 1 to 3 are valid, row 4 names an
- * unknown department (1 of 4 rejected, so the import does not fail). With the override in `dev`, the valid rows
- * are stored on the selected demo hospital and row 4 is still rejected; outside `dev` all rows are rejected as
- * HOSPITAL_CONFLICT.
+ * The file names "Klinikum Weststadt", the IVENA short name of another hospital. Rows 1 to 3 are valid, row 4 names
+ * an unknown department (1 of 4 rejected, so the import does not fail). With the override in `dev`, the valid rows
+ * are stored on the selected demo hospital and row 4 is still rejected; outside `dev` all rows are skipped as rows of
+ * the other hospital and reported (#2669).
  */
 final class ImportClosuresHospitalOverrideTest extends DatabaseKernelTestCase
 {
     private const string FILE_HOSPITAL = 'Klinikum Weststadt';
+
+    private int $otherHospitalId = 0;
 
     public function testOverrideStoresRowsOnTheSelectedHospitalInDevelopment(): void
     {
@@ -72,15 +75,10 @@ final class ImportClosuresHospitalOverrideTest extends DatabaseKernelTestCase
 
         $this->runImport($id);
 
-        $import = $this->freshImport($id);
-        self::assertSame(0, $import->getRowsPassed());
-        self::assertSame(4, $import->getRowsRejected());
-        self::assertNull($import->getHospitalOverrideSourceLabel());
-        self::assertSame([], $this->em()->getRepository(ClosureInterval::class)->findBy(['import' => $id]));
-        self::assertSame(['HOSPITAL_CONFLICT' => 4], $this->rejectCodes($id));
+        $this->assertRowsSkippedForTheOtherHospital($id);
     }
 
-    public function testImportWithoutOverrideKeepsTheConflictCheckInDevelopment(): void
+    public function testImportWithoutOverrideKeepsTheHospitalCheckInDevelopment(): void
     {
         self::bootKernel();
         self::getContainer()->set(ImportHospitalOverride::class, new ImportHospitalOverride('dev'));
@@ -88,9 +86,20 @@ final class ImportClosuresHospitalOverrideTest extends DatabaseKernelTestCase
 
         $this->runImport($id);
 
+        $this->assertRowsSkippedForTheOtherHospital($id);
+    }
+
+    private function assertRowsSkippedForTheOtherHospital(int $id): void
+    {
         $import = $this->freshImport($id);
+        self::assertSame(0, $import->getRowCount());
         self::assertSame(0, $import->getRowsPassed());
-        self::assertSame(['HOSPITAL_CONFLICT' => 4], $this->rejectCodes($id));
+        self::assertSame(0, $import->getRowsRejected());
+        self::assertSame(ImportStatus::FAILED, $import->getStatus(), 'no row is left for the selected hospital');
+        self::assertNull($import->getHospitalOverrideSourceLabel());
+        self::assertSame([$this->otherHospitalId => 4], $import->getShortNameReport()?->otherHospitalRows);
+        self::assertSame([], $this->em()->getRepository(ClosureInterval::class)->findBy(['import' => $id]));
+        self::assertSame([], $this->rejectCodes($id));
     }
 
     private function runImport(int $id): void
@@ -118,7 +127,7 @@ final class ImportClosuresHospitalOverrideTest extends DatabaseKernelTestCase
             <<<'SQL'
                 SELECT code, COUNT(*)
                 FROM import_reject r
-                CROSS JOIN unnest(ARRAY['HOSPITAL_CONFLICT', 'HOSPITAL_MISMATCH', 'REF_NOT_FOUND']) AS code
+                CROSS JOIN unnest(ARRAY['REF_NOT_FOUND']) AS code
                 WHERE r.import_id = ? AND r.messages::text LIKE '%' || code || '%'
                 GROUP BY code
                 ORDER BY code
@@ -141,7 +150,8 @@ final class ImportClosuresHospitalOverrideTest extends DatabaseKernelTestCase
         $state = StateFactory::createOne();
         $dispatch = DispatchAreaFactory::createOne(['state' => $state]);
         $target = HospitalFactory::createOne(['name' => 'Demo-Klinikum Talstadt', 'owner' => $owner, 'state' => $state, 'dispatchArea' => $dispatch]);
-        HospitalFactory::createOne(['name' => self::FILE_HOSPITAL, 'state' => $state, 'dispatchArea' => $dispatch]);
+        $other = HospitalFactory::createOne(['name' => 'Klinikum Weststadt-Süd', 'state' => $state, 'dispatchArea' => $dispatch]);
+        $this->otherHospitalId = (int) $other->getId();
         SpecialityFactory::createOne(['name' => 'Innere Medizin']);
         DepartmentFactory::createOne(['name' => 'Kardiologie']);
 
@@ -158,6 +168,7 @@ final class ImportClosuresHospitalOverrideTest extends DatabaseKernelTestCase
         $storedPath = Path::makeRelative($absolutePath, $projectDir);
 
         $em = $this->em();
+        $em->persist(new HospitalShortName(self::FILE_HOSPITAL, $em->getReference(Hospital::class, $this->otherHospitalId)));
         $import = new Import()
             ->setName('Closure override')
             ->setHospital($em->getReference(Hospital::class, $target->getId()))

@@ -24,7 +24,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * #2647: the import page names the hospitals whose rows the file held, and the file can be imported for them.
+ * #2647, #2669: the import page names the hospitals whose rows the file held, and the file can be imported for them.
  */
 #[ResetDatabase]
 final class ImportForOtherHospitalControllerTest extends WebTestCase
@@ -85,6 +85,34 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
         self::assertSelectorTextContains('[data-testid="import-shared-file"]', 'This file is also used by one other import: Kreiskrankenhaus Süd 2026-11');
         self::assertSelectorTextContains('#import-delete-modal', 'The file is kept as long as other imports use it.');
+    }
+
+    /** A closure file holds rows of other hospitals as well (#2669): the import for them is a closure import. */
+    public function testAClosureFileIsImportedForTheOtherHospitalAsAClosureImport(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued, ImportType::CLOSURE);
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Kreiskrankenhaus Süd · 240 rows');
+
+        $crawler = $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $sued->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#import-for-other-hospital-type', 'Closure');
+        $form = $crawler->filter('form[name="import_for_other_hospital"]')->form();
+        if ($form->has('import_for_other_hospital[uploadAuthority]')) {
+            $authority = $form->get('import_for_other_hospital[uploadAuthority]');
+            self::assertInstanceOf(ChoiceFormField::class, $authority);
+            $authority->tick();
+        }
+        $client->submit($form);
+
+        $copy = $this->importsOf($sued)[0] ?? null;
+        self::assertInstanceOf(Import::class, $copy);
+        self::assertSame(ImportType::CLOSURE, $copy->getType());
+        self::assertSame($import->getFilePath(), $copy->getFilePath());
     }
 
     public function testAnImportOfTheSameFileIsLinkedInsteadOfCreatingASecondOne(): void
@@ -162,13 +190,13 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         return [$owner, $this->hospital('Klinikum Nord', $owner), $this->hospital('Kreiskrankenhaus Süd', $owner)];
     }
 
-    private function arrangeImport(User $owner, Hospital $nord, Hospital $other): Import
+    private function arrangeImport(User $owner, Hospital $nord, Hospital $other, ImportType $type = ImportType::ALLOCATION): Import
     {
         $import = ImportFactory::createOne([
             'name' => 'Klinikum Nord 2026-11',
             'hospital' => $nord,
             'createdBy' => $owner,
-            'type' => ImportType::ALLOCATION,
+            'type' => $type,
             'status' => ImportStatus::COMPLETED,
             'filePath' => $this->storedSourceFile(),
             'fileExtension' => 'csv',

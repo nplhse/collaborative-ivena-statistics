@@ -31,6 +31,9 @@ use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Application\Service\ImportRunErrorClassifier;
 use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportRunPermissionCheck;
+use App\Import\Application\ShortName\ShortNameRefresh;
+use App\Import\Application\ShortName\ShortNameRowCheck;
+use App\Import\Application\ShortName\ShortNameRowCheckFactory;
 use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunReasonCode;
@@ -80,6 +83,8 @@ final readonly class ImportClosuresMessageHandler
         private ImportRunTelemetryInterface $telemetry,
         private ImportHospitalOverride $hospitalOverride,
         private DurationClockInterface $durations,
+        private ShortNameRowCheckFactory $shortNameRowCheckFactory,
+        private ShortNameRefresh $shortNameRefresh,
     ) {
     }
 
@@ -109,7 +114,7 @@ final readonly class ImportClosuresMessageHandler
         $summary = ImportSummary::empty();
 
         try {
-            $importer = $this->importFactory->create($reader, $writer);
+            $importer = $this->importFactory->create($reader, $writer, $this->shortNameRowCheckFactory->forHospital($profile->selectedHospitalId));
             $summary = $importer->import($import, $profile);
 
             $this->entityManager()->clear();
@@ -120,6 +125,7 @@ final readonly class ImportClosuresMessageHandler
 
             $this->applyResult($fresh, $summary, $writer, $this->runtimeSince($started), $profile);
             $this->flushWithImportIntent('import.run.finished', $fresh);
+            $this->shortNameRefresh->afterRun($fresh, $summary);
 
             return $summary;
         } catch (\Throwable $e) {
@@ -204,11 +210,13 @@ final readonly class ImportClosuresMessageHandler
             $writer->start($import);
 
             $this->telemetry->startSpan('import.profile', ['hospital_id' => $hospitalId]);
-            $profile = $this->hospitalProfile($import, $hospitalId, $source);
+            // The short names are read once per run, so names assigned during the run apply from the next run.
+            $shortNames = $this->shortNameRowCheckFactory->forHospital($hospitalId);
+            $profile = $this->hospitalProfile($import, $hospitalId, $source, $shortNames);
             $this->telemetry->finishSpan();
             $reader = $this->telemetry->timedReader($this->rowReaderFactory->createFromCsvFile($source));
             $this->telemetry->startRows();
-            $summary = $this->importFactory->create($reader, $writer)->import($import, $profile);
+            $summary = $this->importFactory->create($reader, $writer, $shortNames)->import($import, $profile);
             $this->telemetry->rowsImported($summary);
             $runtimeMs = $this->runtimeSince($started);
 
@@ -224,6 +232,9 @@ final readonly class ImportClosuresMessageHandler
             );
             $this->telemetry->finishSpan();
             $status = $outcome instanceof ImportRunOutcome ? $outcome->status->value : ImportRunStatus::Superseded->value;
+            if ($outcome instanceof ImportRunOutcome) {
+                $this->shortNameRefresh->afterRun($import, $summary);
+            }
         } catch (ImportRunSupersededException) {
             $status = ImportRunStatus::Superseded->value;
             $this->importLogger->info('closure.import.run.superseded_during_processing', [
@@ -275,6 +286,7 @@ final readonly class ImportClosuresMessageHandler
     private function applyResult(Import $fresh, ImportSummary $summary, RejectWriterInterface $writer, int $runtimeMs, ClosureHospitalProfile $profile): void
     {
         $fresh->setHospitalOverrideSourceLabel($profile->overriddenFileLabel);
+        $fresh->applyShortNameReport($summary->shortNameReport);
 
         $absRejectPath = $writer->getPath();
         if ($summary->rejected > 0 && \is_string($absRejectPath) && '' !== $absRejectPath) {
@@ -339,7 +351,7 @@ final readonly class ImportClosuresMessageHandler
 
             $startedRun = false;
             try {
-                $profile = $this->hospitalProfile($import, $hospitalId, $filePath);
+                $profile = $this->hospitalProfile($import, $hospitalId, $filePath, $this->shortNameRowCheckFactory->forHospital($hospitalId));
                 $reader = $this->rowReaderFactory->createFromCsvFile($filePath);
                 $startedRun = true;
                 $this->run($import, $reader, $writer, $profile);
@@ -465,7 +477,7 @@ final readonly class ImportClosuresMessageHandler
         return $this->durations->elapsedMilliseconds($started);
     }
 
-    private function hospitalProfile(Import $import, int $hospitalId, string $filePath): ClosureHospitalProfile
+    private function hospitalProfile(Import $import, int $hospitalId, string $filePath, ShortNameRowCheck $shortNames): ClosureHospitalProfile
     {
         $scanReader = $this->rowReaderFactory->createFromCsvFile($filePath);
 
@@ -473,6 +485,7 @@ final readonly class ImportClosuresMessageHandler
             $hospitalId,
             $this->hospitalRepository->findIdNameMap(),
             $this->hospitalGuard->distinctShortNames($scanReader->rowsAssoc()),
+            $shortNames,
             $this->allowsHospitalOverride($import),
         );
     }

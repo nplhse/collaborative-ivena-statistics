@@ -20,6 +20,7 @@ use App\Import\Application\Mapping\ClosureHospitalGuard;
 use App\Import\Application\Message\ImportClosuresMessage;
 use App\Import\Application\MessageHandler\ImportClosuresMessageHandler;
 use App\Import\Application\Service\ImportRunLifecycle;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunReasonCode;
@@ -495,6 +496,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
             (int) $hospital->getId(),
             [(int) $hospital->getId() => (string) $hospital->getName()],
             [],
+            new ShortNameRowCheck((int) $hospital->getId(), []),
         );
 
         // try/catch instead of expectException: the import state is checked after the rethrow.

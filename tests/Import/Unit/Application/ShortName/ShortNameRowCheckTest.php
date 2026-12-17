@@ -50,4 +50,15 @@ final class ShortNameRowCheckTest extends TestCase
         self::assertNull($check->otherHospitalOf(['zuweisungsgrund' => 'x']));
         self::assertTrue($check->report()->isEmpty());
     }
+
+    public function testTheOwnerOfANameIsLookedUpWithoutCountingIt(): void
+    {
+        $check = new ShortNameRowCheck(self::NORD, ['klinikum nord' => self::NORD, 'kkh süd' => self::SUED, 'praxis ost' => null]);
+
+        self::assertSame(self::SUED, $check->otherHospitalOfName('  kkh SÜD '));
+        self::assertNull($check->otherHospitalOfName('Klinikum Nord'), 'the selected hospital');
+        self::assertNull($check->otherHospitalOfName('Praxis Ost'), 'unassigned');
+        self::assertNull($check->otherHospitalOfName('Unbekannt'));
+        self::assertTrue($check->report()->isEmpty());
+    }
 }

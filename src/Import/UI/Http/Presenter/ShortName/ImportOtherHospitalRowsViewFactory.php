@@ -12,7 +12,7 @@ use App\Import\Infrastructure\Repository\ImportRepository;
 use App\User\Domain\Entity\User;
 
 /**
- * The hospitals whose rows an allocation file held, for the notice on the import page (#2647, ADR 055).
+ * The hospitals whose rows an allocation or closure file held, for the notice on the import page (#2647, #2669, ADR 055).
  */
 final readonly class ImportOtherHospitalRowsViewFactory
 {
@@ -37,6 +37,7 @@ final readonly class ImportOtherHospitalRowsViewFactory
         arsort($rows);
         $names = $this->hospitalRepository->findNamesByIds(array_keys($rows));
         $checksum = $import->getFileChecksum();
+        $type = $import->getType() ?? ImportType::ALLOCATION;
 
         $views = [];
         foreach ($rows as $hospitalId => $count) {
@@ -44,8 +45,8 @@ final readonly class ImportOtherHospitalRowsViewFactory
                 hospitalId: $hospitalId,
                 hospitalName: $names[$hospitalId] ?? '#'.$hospitalId,
                 rows: $count,
-                existingImportId: null === $checksum ? null : $this->importRepository->findAllocationIdWithChecksum($hospitalId, $checksum),
-                canCreate: $this->uploadTargets->canUpload($viewer, ImportType::ALLOCATION, $hospitalId),
+                existingImportId: null === $checksum ? null : $this->importRepository->findIdWithChecksum($type, $hospitalId, $checksum),
+                canCreate: $this->uploadTargets->canUpload($viewer, $type, $hospitalId),
             );
         }
 

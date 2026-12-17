@@ -9,6 +9,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
 use App\Import\Application\Message\ImportAllocationsMessage;
+use App\Import\Application\Message\ImportClosuresMessage;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportUploadTargets;
@@ -37,12 +38,15 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * Imports the stored file of an allocation import for a hospital whose rows the file held (#2647, ADR 055). The file
- * is copied, so each import keeps its own file; type, hospital and file are fixed, only the name can be changed.
+ * Imports the stored file of an allocation or closure import for a hospital whose rows the file held (#2647, #2669,
+ * ADR 055). Both imports use the same stored file (#2648); type, hospital and file are fixed, only the name can be
+ * changed.
  */
 #[IsGranted('ROLE_PARTICIPANT')]
 final class ImportForOtherHospitalController extends AbstractController
 {
+    private const array TYPES = [ImportType::ALLOCATION, ImportType::CLOSURE];
+
     public function __construct(
         private readonly HospitalRepository $hospitalRepository,
         private readonly HospitalShortNameRepository $shortNameRepository,
@@ -74,16 +78,17 @@ final class ImportForOtherHospitalController extends AbstractController
 
         // Only a hospital whose rows the file held, and only with the import permission for it.
         $otherHospitalRows = $import->getShortNameReport()->otherHospitalRows ?? [];
-        if (ImportType::ALLOCATION !== $import->getType() || !\array_key_exists($hospitalId, $otherHospitalRows)) {
+        $type = $import->getType();
+        if (!\in_array($type, self::TYPES, true) || !\array_key_exists($hospitalId, $otherHospitalRows)) {
             throw $this->createNotFoundException();
         }
         $target = $this->hospitalRepository->findById($hospitalId);
-        if (!$target instanceof Hospital || !$this->uploadTargets->canUpload($user, ImportType::ALLOCATION, $hospitalId)) {
+        if (!$target instanceof Hospital || !$this->uploadTargets->canUpload($user, $type, $hospitalId)) {
             throw $this->createAccessDeniedException();
         }
 
         $checksum = $import->getFileChecksum();
-        $existingId = null === $checksum ? null : $this->importRepository->findAllocationIdWithChecksum($hospitalId, $checksum);
+        $existingId = null === $checksum ? null : $this->importRepository->findIdWithChecksum($type, $hospitalId, $checksum);
         if (null !== $existingId) {
             return $this->redirectToRoute('app_import_show', ['id' => $existingId]);
         }
@@ -118,7 +123,7 @@ final class ImportForOtherHospitalController extends AbstractController
 
         /** @var User $createdBy */
         $createdBy = $this->em->getReference(User::class, $userId);
-        $copy = $this->createCopy($import, $target, $createdBy, (string) $form->get('name')->getData());
+        $copy = $this->createCopy($import, $type, $target, $createdBy, (string) $form->get('name')->getData());
         if ($confirmsAuthority) {
             $this->uploadAuthority->confirm($createdBy, $target, $request->getLocale());
         }
@@ -136,8 +141,10 @@ final class ImportForOtherHospitalController extends AbstractController
             ImportRunTrigger::Upload,
             $userId,
             null,
-            function (ImportRun $run) use ($copyId, $userId): void {
-                $this->bus->dispatch(new ImportAllocationsMessage($copyId, $run->getId()->toRfc4122(), $userId));
+            function (ImportRun $run) use ($copyId, $userId, $type): void {
+                $this->bus->dispatch(ImportType::CLOSURE === $type
+                    ? new ImportClosuresMessage($copyId, $run->getId()->toRfc4122(), $userId)
+                    : new ImportAllocationsMessage($copyId, $run->getId()->toRfc4122(), $userId));
             },
         );
 
@@ -146,13 +153,13 @@ final class ImportForOtherHospitalController extends AbstractController
         return $this->redirectToRoute('app_import_processing', ['id' => $copyId]);
     }
 
-    private function createCopy(Import $source, Hospital $target, User $user, string $name): Import
+    private function createCopy(Import $source, ImportType $type, Hospital $target, User $user, string $name): Import
     {
         $copy = new Import()
             ->setName($name)
             ->setHospital($target)
             ->setCreatedBy($user)
-            ->setType(ImportType::ALLOCATION)
+            ->setType($type)
             ->setStatus(ImportStatus::PENDING)
             ->setFilePath((string) $source->getFilePath())
             ->setFileExtension($source->getFileExtension() ?? 'csv')

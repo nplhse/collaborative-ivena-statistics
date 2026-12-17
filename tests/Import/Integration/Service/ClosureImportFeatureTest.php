@@ -6,6 +6,7 @@ namespace App\Tests\Import\Integration\Service;
 
 use App\Allocation\Domain\Entity\ClosureInterval;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Allocation\Domain\Enum\ClosureCareLevel;
 use App\Allocation\Domain\Enum\ClosureReason;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
@@ -18,6 +19,7 @@ use App\Import\Application\Factory\ClosureImporterFactory;
 use App\Import\Application\Factory\RowReaderFactory;
 use App\Import\Application\Mapping\ClosureHospitalGuard;
 use App\Import\Application\Mapping\ClosureHospitalProfile;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
@@ -49,8 +51,8 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
             'state' => $state,
             'dispatchArea' => $dispatch,
         ]);
-        // The row of "Andere Klinik" names another catalog hospital, so it is rejected (HOSPITAL_MISMATCH, #2491).
-        HospitalFactory::createOne([
+        // "Andere Klinik" is the IVENA short name of another hospital, so its row is skipped and reported (#2669).
+        $other = HospitalFactory::createOne([
             'name' => 'Andere Klinik',
             'state' => $state,
             'dispatchArea' => $dispatch,
@@ -84,14 +86,16 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
             (int) $hospital->getId(),
             self::getContainer()->get(HospitalRepository::class)->findIdNameMap(),
             $guard->distinctShortNames($scanReader->rowsAssoc()),
+            $shortNames = new ShortNameRowCheck((int) $hospital->getId(), [HospitalShortName::normalize('Andere Klinik') => (int) $other->getId()]),
         );
         $reader = self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path);
         $rejectWriter = new InMemoryRejectWriter();
-        $summary = self::getContainer()->get(ClosureImporterFactory::class)->create($reader, $rejectWriter)->import($import, $profile);
+        $summary = self::getContainer()->get(ClosureImporterFactory::class)->create($reader, $rejectWriter, $shortNames)->import($import, $profile);
 
-        self::assertSame(7, $summary->total);
+        self::assertSame(6, $summary->total, 'the row of the other hospital is not counted');
         self::assertSame(4, $summary->ok);
-        self::assertSame(3, $summary->rejected);
+        self::assertSame(2, $summary->rejected);
+        self::assertSame([(int) $other->getId() => 1], $summary->shortNameReport?->otherHospitalRows);
 
         $intervals = $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $import->getId()]);
         self::assertCount(4, $intervals);
@@ -120,7 +124,6 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
             $rejectWriter->all(),
         ));
         self::assertStringContainsString('UNKNOWN_REASON', $messages);
-        self::assertStringContainsString('HOSPITAL_MISMATCH', $messages);
         self::assertStringContainsString('REF_NOT_FOUND', $messages);
     }
 
@@ -141,7 +144,7 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
         $rejectWriter = new InMemoryRejectWriter();
 
         $summary = self::getContainer()->get(ClosureImporterFactory::class)
-            ->create($readers->createFromCsvFile($path), $rejectWriter)
+            ->create($readers->createFromCsvFile($path), $rejectWriter, new ShortNameRowCheck($profile->selectedHospitalId, []))
             ->import($import, $profile);
 
         self::assertSame(7, $summary->total);
@@ -169,13 +172,34 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
     }
 
     /**
+     * The grouped export of another hospital (#2669): every row of a split record is skipped and counted for that
+     * hospital; record C, which cannot be split, counts once. Nothing is stored or rejected: 3 + 1 + 1 + 2 = 7 rows.
+     */
+    public function testGroupedExportOfAnotherHospitalIsSkippedRowByRow(): void
+    {
+        [, $import, $profile, $path] = $this->prepareGroupedExport();
+        $rejectWriter = new InMemoryRejectWriter();
+        $shortNames = new ShortNameRowCheck($profile->selectedHospitalId, [HospitalShortName::normalize('Klinikum Beispiel') => 999_999]);
+
+        $summary = self::getContainer()->get(ClosureImporterFactory::class)
+            ->create(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path), $rejectWriter, $shortNames)
+            ->import($import, $profile);
+
+        self::assertSame(0, $summary->total);
+        self::assertSame(0, $summary->rejected);
+        self::assertSame([999_999 => 7], $summary->shortNameReport?->otherHospitalRows);
+        self::assertSame([], $rejectWriter->all());
+        self::assertSame([], $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $import->getId()]));
+    }
+
+    /**
      * Lines A and B of the grouped export share start and end without an IVENA group id: one cluster event.
      */
     public function testRowsOfAGroupedExportWithTheSameStartAndEndFormOneClusterEvent(): void
     {
         [$hospitalId, $import, $profile, $path] = $this->prepareGroupedExport();
         self::getContainer()->get(ClosureImporterFactory::class)
-            ->create(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path), new InMemoryRejectWriter())
+            ->create(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path), new InMemoryRejectWriter(), new ShortNameRowCheck($hospitalId, []))
             ->import($import, $profile);
         // The importer clears the entity manager, so set the status directly.
         $this->em->getConnection()->executeStatement(
@@ -256,6 +280,7 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
             $hospitalId,
             self::getContainer()->get(HospitalRepository::class)->findIdNameMap(),
             $guard->distinctShortNames(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path)->rowsAssoc()),
+            new ShortNameRowCheck($hospitalId, []),
         );
 
         return [$hospitalId, $import, $profile, $path];

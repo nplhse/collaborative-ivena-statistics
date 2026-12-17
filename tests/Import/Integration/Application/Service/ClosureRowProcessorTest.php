@@ -18,11 +18,6 @@ final class ClosureRowProcessorTest extends KernelTestCase
         $profile = new ClosureHospitalProfile(
             selectedHospitalId: 1,
             selectedDisplayName: 'Klinikum Beispiel',
-            multiple: false,
-            distinctDisplays: [],
-            normalizedShortNames: [],
-            hospitalIdsByNormalizedName: [],
-            catalogDisplayByNormalized: [],
             differingFileLabel: null,
         );
 

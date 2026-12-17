@@ -45,7 +45,7 @@ final class SentryLogScrubberTest extends TestCase
     public function testSendsRowsOfOtherHospitalsWithIdsAndCounts(): void
     {
         $attributes = ['id' => 7, 'hospital_id' => 1, 'other_hospitals' => '2:240', 'other_hospital_records' => 240, 'unknown_names' => 1, 'unknown_name_records' => 3];
-        $log = $this->createLog('import.allocation.other_hospital_rows', $attributes);
+        $log = $this->createLog('import.other_hospital_rows', $attributes);
 
         $scrubbed = $this->scrubber->scrubLog($log);
         self::assertInstanceOf(Log::class, $scrubbed);

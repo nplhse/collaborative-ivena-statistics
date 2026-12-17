@@ -200,7 +200,7 @@ SQL;
     /**
      * An allocation import of the hospital with the same file content, so the same file is not imported twice (#2647).
      */
-    public function findAllocationIdWithChecksum(int $hospitalId, string $checksum): ?int
+    public function findIdWithChecksum(ImportType $type, int $hospitalId, string $checksum): ?int
     {
         /** @var list<array{id: int}> $rows */
         $rows = $this->createQueryBuilder('i')
@@ -209,7 +209,7 @@ SQL;
             ->andWhere('i.type = :type')
             ->andWhere('i.fileChecksum = :checksum')
             ->setParameter('hospitalId', $hospitalId)
-            ->setParameter('type', ImportType::ALLOCATION)
+            ->setParameter('type', $type->value)
             ->setParameter('checksum', $checksum)
             ->orderBy('i.id', \SortDirection::Descending)
             ->setMaxResults(1)
