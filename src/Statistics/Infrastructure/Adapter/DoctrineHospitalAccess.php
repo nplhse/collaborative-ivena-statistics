@@ -11,6 +11,7 @@ use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 #[AsAlias(HospitalAccessInterface::class)]
 final readonly class DoctrineHospitalAccess implements HospitalAccessInterface
@@ -18,13 +19,20 @@ final readonly class DoctrineHospitalAccess implements HospitalAccessInterface
     public function __construct(
         private HospitalRepository $hospitalRepository,
         private HospitalPermissionAccess $hospitalPermissionAccess,
+        private RoleHierarchyInterface $roleHierarchy,
     ) {
     }
 
     #[\Override]
     public function isAdminHospitalScopeUser(User $user): bool
     {
-        return \in_array(UserRole::ADMIN, $user->getRoles(), true);
+        return $this->hasRole($user, UserRole::ADMIN);
+    }
+
+    #[\Override]
+    public function isParticipant(User $user): bool
+    {
+        return $this->hasRole($user, UserRole::PARTICIPANT);
     }
 
     #[\Override]
@@ -34,7 +42,7 @@ final readonly class DoctrineHospitalAccess implements HospitalAccessInterface
             return true;
         }
 
-        if (!\in_array(UserRole::PARTICIPANT, $user->getRoles(), true)) {
+        if (!$this->isParticipant($user)) {
             return false;
         }
 
@@ -48,7 +56,7 @@ final readonly class DoctrineHospitalAccess implements HospitalAccessInterface
             return true;
         }
 
-        if (!\in_array(UserRole::PARTICIPANT, $user->getRoles(), true)) {
+        if (!$this->isParticipant($user)) {
             return false;
         }
 
@@ -81,5 +89,10 @@ final readonly class DoctrineHospitalAccess implements HospitalAccessInterface
     public function benchmarkingHospitalIds(User $user): array
     {
         return $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission($user, HospitalPermission::Benchmarking);
+    }
+
+    private function hasRole(User $user, string $role): bool
+    {
+        return \in_array($role, $this->roleHierarchy->getReachableRoleNames($user->getRoles()), true);
     }
 }

@@ -10,6 +10,9 @@ interface HospitalAccessInterface
 {
     public function isAdminHospitalScopeUser(User $user): bool;
 
+    /** Whether the user holds ROLE_PARTICIPANT through the role hierarchy, as administrators do. */
+    public function isParticipant(User $user): bool;
+
     public function canUseMyHospitalsScope(User $user): bool;
 
     public function canUseBenchmarkingScope(User $user): bool;

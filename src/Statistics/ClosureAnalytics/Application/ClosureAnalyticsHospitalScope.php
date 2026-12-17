@@ -9,7 +9,6 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\User\Domain\Entity\User;
-use App\User\Domain\Security\UserRole;
 
 /**
  * Closure analytics always queries an explicit hospital id list from
@@ -32,9 +31,7 @@ final readonly class ClosureAnalyticsHospitalScope
             return [];
         }
 
-        if (!$this->hospitalAccess->isAdminHospitalScopeUser($user)
-            && !\in_array(UserRole::PARTICIPANT, $user->getRoles(), true)
-        ) {
+        if (!$this->hospitalAccess->isParticipant($user)) {
             return [];
         }
 

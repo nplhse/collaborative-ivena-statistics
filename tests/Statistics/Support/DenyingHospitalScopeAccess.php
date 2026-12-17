@@ -19,6 +19,12 @@ final readonly class DenyingHospitalScopeAccess implements HospitalAccessInterfa
     }
 
     #[\Override]
+    public function isParticipant(User $user): bool
+    {
+        return false;
+    }
+
+    #[\Override]
     public function canUseMyHospitalsScope(User $user): bool
     {
         return false;

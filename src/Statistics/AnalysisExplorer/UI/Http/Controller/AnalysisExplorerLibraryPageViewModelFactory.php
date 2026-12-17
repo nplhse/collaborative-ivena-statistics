@@ -48,11 +48,9 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
     ) {
     }
 
-    public function create(Request $request, ?User $user, bool $viewerIsParticipant = false): AnalysisExplorerLibraryPageViewModel
+    public function create(Request $request, ?User $user, bool $viewerIsParticipant): AnalysisExplorerLibraryPageViewModel
     {
         $isLoggedIn = $user instanceof User;
-        $viewerIsParticipant = $viewerIsParticipant
-            || ($user instanceof User && \in_array('ROLE_PARTICIPANT', $user->getRoles(), true));
         $activeTab = $this->resolveActiveTab($request, $isLoggedIn);
         $activeCategory = $this->normalizeFacet($request->query->getString(ExplorerLibraryQueryKeys::CATEGORY));
         $activeDimension = $this->normalizeFacet($request->query->getString(ExplorerLibraryQueryKeys::DIMENSION));
