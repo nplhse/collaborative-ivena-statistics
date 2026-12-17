@@ -3237,6 +3237,26 @@
         <source>encounter.mts_catalog.action.merge</source>
         <target>Zusammenführen mit …</target>
       </trans-unit>
+      <trans-unit id="EncMtsActionIndicators" resname="encounter.mts_catalog.action.indicators">
+        <source>encounter.mts_catalog.action.indicators</source>
+        <target>Indikatoren</target>
+      </trans-unit>
+      <trans-unit id="EncMtsActionDiagrams" resname="encounter.mts_catalog.action.diagrams">
+        <source>encounter.mts_catalog.action.diagrams</source>
+        <target>Diagramme</target>
+      </trans-unit>
+      <trans-unit id="EncMtsActionAliases" resname="encounter.mts_catalog.action.aliases">
+        <source>encounter.mts_catalog.action.aliases</source>
+        <target>Aliase</target>
+      </trans-unit>
+      <trans-unit id="EncMtsActionAllAliases" resname="encounter.mts_catalog.action.all_aliases">
+        <source>encounter.mts_catalog.action.all_aliases</source>
+        <target>Alle Aliase</target>
+      </trans-unit>
+      <trans-unit id="EncMtsActionAllAssignments" resname="encounter.mts_catalog.action.all_assignments">
+        <source>encounter.mts_catalog.action.all_assignments</source>
+        <target>Alle Zuordnungen</target>
+      </trans-unit>
       <trans-unit id="Enc143D659B" resname="encounter.mts_catalog.action.undo_merge">
         <source>encounter.mts_catalog.action.undo_merge</source>
         <target>Zusammenführung rückgängig machen</target>

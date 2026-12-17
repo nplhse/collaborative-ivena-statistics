@@ -14,21 +14,14 @@ use App\Encounter\Contract\Assignment\AssignmentRequest;
 use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
 use App\Encounter\Contract\Import\SchemaWriteContext;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
-use App\Tests\Support\Encounter\EffectiveAssignments;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
-use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -44,10 +37,10 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AssignmentDeciderTest extends KernelTestCase
 {
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     private Hospital $hospital;
 
@@ -70,7 +63,7 @@ final class AssignmentDeciderTest extends KernelTestCase
         self::bootKernel();
         $this->hospital = $this->encounterHospital();
         $this->reviewer = $this->user();
-        $this->visitImport = $this->encounterImport($this->hospital, 'ed visits');
+        $this->visitImport = $this->encounterImport($this->hospital, 'visits');
         $this->stayImport = $this->encounterImport($this->hospital, 'inpatient stays');
         $this->encounters['A'] = $this->encounter('A', 'A');
         $this->encounters['B'] = $this->encounter('B', 'BC');
@@ -278,7 +271,7 @@ final class AssignmentDeciderTest extends KernelTestCase
 
     public function testAnEncounterDeletedDuringTheDecisionRollsEverythingBack(): void
     {
-        // A parallel ed_visit deletion (which does not take the hospital lock before #1300) removes B just
+        // A parallel record deletion (which does not take the hospital lock before #1300) removes B just
         // before the record is attached to it.
         $this->connection()->executeStatement('CREATE FUNCTION test_delete_target() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN DELETE FROM encounter WHERE id = NEW.encounter_id; RETURN NEW; END $$');
         $this->connection()->executeStatement('CREATE TRIGGER test_delete_target BEFORE UPDATE ON test_inpatient_stay FOR EACH ROW EXECUTE FUNCTION test_delete_target()');
@@ -305,19 +298,7 @@ final class AssignmentDeciderTest extends KernelTestCase
 
     private function encounter(string $label, string $case): int
     {
-        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
-            hospital: $this->hospital,
-            import: $this->visitImport,
-            keyGeneration: 1,
-            visitFingerprint: hash('sha256', 'visit|'.$label),
-            caseKey: EncounterFileBuilder::caseKey($case),
-            age: 54,
-            sex: Sex::Female,
-            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
-        ));
-        self::assertIsInt($id);
-
-        return $id;
+        return $this->insertTestVisit($this->hospital, $this->visitImport, $label, $case, '2026-10-12 08:15');
     }
 
     /**
@@ -346,14 +327,7 @@ final class AssignmentDeciderTest extends KernelTestCase
 
     private function linkToAllocation(int $allocationId, string $label): void
     {
-        $em = $this->encounterEntityManager();
-        $encounter = $em->find(Encounter::class, $this->encounters[$label]);
-        $allocation = $em->find(Allocation::class, $allocationId);
-        self::assertInstanceOf(Encounter::class, $encounter);
-        self::assertInstanceOf(Allocation::class, $allocation);
-        $em->persist(new EncounterMatch($allocation, $encounter, MatchStatus::AutoAccepted, AnchorSource::Assessment, 7, new \DateTimeImmutable('2026-10-12 09:00'), 0.9697, 9, ['time' => 4], 1, '1.0.0'));
-        $em->flush();
-        EffectiveAssignments::syncFromMatches($em->getConnection());
+        $this->assignAllocation($allocationId, $this->encounters[$label]);
     }
 
     private function changeCase(string $label, string $case): void

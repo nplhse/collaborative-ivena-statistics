@@ -1135,7 +1135,7 @@
       </trans-unit>
       <trans-unit id="NtfHospitalDataRemovalFinished02" resname="hospital_data_removal.finished.message">
         <source>hospital_data_removal.finished.message</source>
-        <target>{outcome, select, completed {All steps of the removal you started are finished.} other {A step of the removal you started failed. The administrators can start it again.}}</target>
+        <target>{outcome, select, completed {All steps of the removal you started are finished.} other {A step of the removal you started failed after several attempts. An administrator can start it again.}}</target>
       </trans-unit>
       <trans-unit id="NtfHospitalDataRemovalFinished03" resname="hospital_data_removal.finished.label">
         <source>hospital_data_removal.finished.label</source>

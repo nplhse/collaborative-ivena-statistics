@@ -27,8 +27,11 @@ Allocation, Assignment, Department, DispatchArea, IndicationNormalized, Indicati
 
 ## Encounter (MTS catalog)
 
-Controllers live in the Encounter context (`src/Encounter/UI/Http/Controller/Admin/`) and are linked from the
-admin menu by route name (Data → MTS catalog), because no context may depend on Encounter. All changes go through
+Controllers live in the ED visit plugin (`plugins/ed-visit/src/UI/Http/Controller/Admin/`). Diagrams and indicators
+are linked from the admin menu by route name (Data → Encounter data, #2719), because no context may depend on the
+plugin. Aliases and assignments have no menu entry: the detail page of a diagram links to its indicators and aliases,
+the detail page of an indicator to its diagrams and aliases, and both index pages to all aliases and all assignments.
+The alias list filters by kind and target code, the assignment list by diagram and indicator. All changes go through
 `MtsCatalogCuration` and are audited ([encounter README](../04-features/encounter/README.md#mts-glossary), ADR 032).
 
 | Entity | CRUD controller | Mode | Notes |
@@ -39,8 +42,8 @@ admin menu by route name (Data → MTS catalog), because no context may depend o
 | MtsDiagramIndicator | `MtsDiagramIndicatorCrudController` | Create/delete | no edit; active entries only |
 
 The plausibility table (problem areas, snapshots; ADR 033) has no EasyAdmin controller: catalog reviewers are not
-administrators, so it is maintained in the tool under `/tools/encounter-plausibility` (ADR 031), which the admin
-menu links (Data → MTS catalog → Plausibility table). A diagram named by a curated rule cannot be merged.
+administrators, so it is maintained in the tool under `/tools/encounter-plausibility` (ADR 031), reached through
+the Tools section; the admin menu does not link it (#2719). A diagram named by a curated rule cannot be merged.
 
 ## Content
 

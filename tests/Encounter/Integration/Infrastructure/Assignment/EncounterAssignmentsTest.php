@@ -12,19 +12,11 @@ use App\Encounter\Contract\Assignment\AssignmentResult;
 use App\Encounter\Contract\Assignment\CandidateReason;
 use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
 use App\Encounter\Contract\Import\SchemaWriteContext;
-use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Support\Encounter\EffectiveAssignments;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
-use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -34,13 +26,13 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 
 /**
  * Which encounters EncounterAssignments::find() takes as candidates (ADR 037), and the pending records it keeps.
- * Hand-made encounters of hospital H, key generation 1:
+ * Visits of the test schema `test_visit` of hospital H, key generation 1:
  *
- * - A (case 1), linked to allocation X;
- * - B and C (both case 2: one administrative case, two ED visits);
- * - D (case 3), linked to allocation Y only by a proposal, which is not effective;
- * - E of another hospital (case 4), linked to that hospital's allocation Z; F of H in generation 2 (case 5),
- *   linked to allocation W.
+ * - A (case 1), assigned to allocation X;
+ * - B and C (both case 2: one administrative case, two visits);
+ * - D (case 3); allocation Y is assigned to no encounter;
+ * - E of another hospital (case 4), assigned to that hospital's allocation Z; F of H in generation 2 (case 5),
+ *   assigned to allocation W.
  *
  * The rule applied to the candidates (agreeing, contradictory, ambiguous; candidate order and reasons) is
  * covered by AssignmentClassifierTest.
@@ -48,9 +40,9 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 #[ResetDatabase]
 final class EncounterAssignmentsTest extends KernelTestCase
 {
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     private Hospital $hospital;
 
@@ -71,8 +63,8 @@ final class EncounterAssignmentsTest extends KernelTestCase
             return [
                 $hospital,
                 $other,
-                $this->encounterImport($hospital, 'ed visits'),
-                $this->encounterImport($other, 'other ed visits'),
+                $this->encounterImport($hospital, 'visits'),
+                $this->encounterImport($other, 'other visits'),
                 $this->encounterImport($hospital, 'allocations', ImportType::ALLOCATION),
                 $this->encounterImport($other, 'other allocations', ImportType::ALLOCATION),
             ];
@@ -95,12 +87,9 @@ final class EncounterAssignmentsTest extends KernelTestCase
             'F' => $this->encounter($this->hospital, $import, 'F', '5', keyGeneration: 2),
         ];
 
-        $this->link('X', 'A', MatchStatus::AutoAccepted);
-        $this->link('Y', 'D', MatchStatus::Proposed);
-        $this->link('Z', 'E', MatchStatus::AutoAccepted);
-        $this->link('W', 'F', MatchStatus::AutoAccepted);
-        $this->encounterEntityManager()->flush();
-        EffectiveAssignments::syncFromMatches($this->encounterEntityManager()->getConnection());
+        $this->assignAllocation($this->allocations['X'], $this->encounters['A']);
+        $this->assignAllocation($this->allocations['Z'], $this->encounters['E']);
+        $this->assignAllocation($this->allocations['W'], $this->encounters['F']);
     }
 
     public function testACasePseudonymFindsItsEncounter(): void
@@ -141,7 +130,7 @@ final class EncounterAssignmentsTest extends KernelTestCase
     public static function requestsWithoutCandidate(): iterable
     {
         yield 'unknown case pseudonym' => [null, 'unknown'];
-        yield 'a proposal is no link' => ['Y', null];
+        yield 'allocation without assignment' => ['Y', null];
         yield 'allocation of another hospital' => ['Z', null];
         yield 'allocation linked to an encounter of another key generation' => ['W', null];
         yield 'pseudonym of an encounter of another key generation' => [null, '5'];
@@ -225,33 +214,7 @@ final class EncounterAssignmentsTest extends KernelTestCase
 
     private function encounter(Hospital $hospital, Import $import, string $label, string $case, int $keyGeneration = 1): int
     {
-        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
-            hospital: $hospital,
-            import: $import,
-            keyGeneration: $keyGeneration,
-            visitFingerprint: hash('sha256', 'visit|'.$label),
-            caseKey: EncounterFileBuilder::caseKey($case),
-            age: 54,
-            sex: Sex::Female,
-            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
-        ));
-        self::assertIsInt($id);
-
-        return $id;
-    }
-
-    /**
-     * Persists the match; setUp() flushes all matches at once.
-     */
-    private function link(string $allocation, string $encounter, MatchStatus $status): void
-    {
-        $em = $this->encounterEntityManager();
-        $encounterEntity = $em->find(Encounter::class, $this->encounters[$encounter]);
-        $allocationEntity = $em->find(Allocation::class, $this->allocations[$allocation]);
-        self::assertInstanceOf(Encounter::class, $encounterEntity);
-        self::assertInstanceOf(Allocation::class, $allocationEntity);
-
-        $em->persist(new EncounterMatch($allocationEntity, $encounterEntity, $status, AnchorSource::Assessment, 7, new \DateTimeImmutable('2026-10-12 09:00'), 0.9697, 9, ['time' => 4], 1, '1.0.0'));
+        return $this->insertTestVisit($hospital, $import, $label, $case, '2026-10-12 08:15', $keyGeneration);
     }
 
     private function assignments(): EncounterAssignmentsInterface
