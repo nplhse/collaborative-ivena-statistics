@@ -42,6 +42,25 @@ Choose 24 hours (default), 7 days or 30 days. The queues always show their curre
   - `messenger_queue_sample`: the hourly backlog sample
 - A failed write is logged as `messenger_metric.record_failed` and never fails or retries the message.
 
+## Following one run by its correlation id
+
+One background run often has several steps: the import, then the statistics projection, cache warming and notifications. All Messenger messages of one run share a **correlation id** (#2701), so the steps can be found together in the logs and in Sentry.
+
+- **Where the id comes from:** `framework.messenger.identity_stamps: true` in `config/packages/messenger.yaml`. Symfony's `FlowContextMiddleware` gives every message a `MessageIdStamp` (a UUID v7). A message dispatched outside of message handling, for example by an upload, a console command or the scheduler, starts a flow: its `CorrelationStamp` is its own message id. A message dispatched while a worker handles another message inherits the `CorrelationStamp` of that message and gets a `CausationStamp` with that message's id.
+- **Batches:** the console requeue (`app:import:requeue-all`) and the bulk reprocessing in the import list give all messages of one batch the correlation id `import-batch-<id>`, where `<id>` is the `import_batch_run.id`. The single "Reprocess import" action and `app:import:start` start a flow of their own.
+- **Logs:** while a worker handles a message, [`MessengerCorrelationContext`](../../src/Shared/Infrastructure/Monitoring/Messenger/MessengerCorrelationContext.php) adds `correlation_id` to the `extra` of every log record. In the JSON logs on stderr it is `"extra":{"correlation_id":"…"}`; in Sentry logs it is the attribute `correlation_id`.
+- **Sentry:** the same class sets the scope tag `messenger.correlation_id` while the message is handled. Error events of the worker carry it, and so do the job transactions that end while the message is handled (`import_run`, the closure rebuild and the allocation projection rebuild). `SentryJobRunFilter` keeps both keys for every job, in addition to the job's own allowlist. Search for `messenger.correlation_id:import-batch-12` or for the UUID.
+- **Job runs:** a `job_run` row started while a worker handles a message keeps that message's correlation id in `job_run.correlation_id`. This covers the scheduler jobs recorded by `JobRunMiddleware` and the jobs with their own telemetry (imports, closure rebuild, allocation projection rebuild). To get from a Sentry tag to all job runs of the flow, filter **Admin → System → Monitoring → Job runs** by the correlation id (exact match); the detail page of a run shows it. Runs started outside of a worker (console commands, synchronous handling) and rows from before #2701 have none. The column is deleted with its row under the job run retention.
+- **Failure queue:** a message in the failure queue keeps its stamps, and `php bin/console messenger:failed:show <id> -vv` shows them. A message retried from there keeps its correlation id.
+
+Limits:
+
+- **Merged work:** a message that stands for several triggers carries the id of the first trigger only. Example: the closure rebuild coalesces the requests of several imports into one `RebuildClosureVolumeProjection` run.
+- **Only in the worker:** log lines of the web request or the console command that dispatches a message have no `correlation_id`. Messages that a web request or a console command handles synchronously (`sync://`, in `dev` mail and notification delivery) are not tagged either.
+- **Messages queued before the deploy** have no correlation id; the worker gives them a new one when it receives them.
+
+Besides `job_run.correlation_id`, nothing new is stored in the database. The ids also travel inside the queued messages (`messenger_messages`) and the failure queue, like the other stamps. The correlation id is a random value or the batch run id; it holds no hospital ids and no message content.
+
 ## Scheduler jobs in the run log
 
 Every scheduler job writes a `job_run` row, with the trigger `scheduler`. Jobs with their own telemetry (imports, projection rebuilds, closure rebuild) are described in [observability-sentry.md](observability-sentry.md#background-job-runs). All other scheduler jobs are recorded by `JobRunMiddleware`, once, in the worker that handles them: a job with a Messenger route runs on that transport, not in the scheduler worker (#2578).

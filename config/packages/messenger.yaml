@@ -2,6 +2,9 @@
 framework:
     messenger:
         failure_transport: failed
+        # MessageIdStamp, CorrelationStamp and CausationStamp on every message; follow-up messages inherit the
+        # correlation id (#2701).
+        identity_stamps: true
 
         transports:
             # https://symfony.com/doc/current/messenger.html#transport-configuration

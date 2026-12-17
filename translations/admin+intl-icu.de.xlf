@@ -1297,6 +1297,10 @@
         <source>admin.job_run.field.import_run</source>
         <target>Import-Lauf</target>
       </trans-unit>
+      <trans-unit id="admJobRunFieldCorrelationIdDe" resname="admin.job_run.field.correlation_id">
+        <source>admin.job_run.field.correlation_id</source>
+        <target>Korrelations-ID</target>
+      </trans-unit>
       <trans-unit id="admJobRunFieldStartedAtDe" resname="admin.job_run.field.started_at">
         <source>admin.job_run.field.started_at</source>
         <target>Gestartet</target>

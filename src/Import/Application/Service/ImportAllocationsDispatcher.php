@@ -11,12 +11,14 @@ use App\Import\Application\Exception\ImportNotFoundException;
 use App\Import\Application\Exception\ImportTypeMismatchException;
 use App\Import\Application\Message\ImportAllocationsMessage;
 use App\Import\Domain\Entity\Import;
+use App\Import\Domain\Entity\ImportBatchRun;
 use App\Import\Domain\Entity\ImportBatchRunItem;
 use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\CorrelationStamp;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 
@@ -49,6 +51,10 @@ final readonly class ImportAllocationsDispatcher implements ImportWorkflowDispat
             throw new ImportCreatorMissingException($importId);
         }
 
+        // All messages of a batch share one correlation id (#2701).
+        $batchRun = $batchRunItem?->getRun();
+        $stamps = $batchRun instanceof ImportBatchRun ? [new CorrelationStamp($batchRun->correlationId())] : [];
+
         // The creator is the audit user of the registration. Restore the previous token afterwards:
         // in a web request it belongs to the logged-in user, and clearing it would log them out.
         $previousToken = $this->tokenStorage->getToken();
@@ -61,13 +67,13 @@ final readonly class ImportAllocationsDispatcher implements ImportWorkflowDispat
                 $trigger,
                 $initiatedByUserId,
                 $batchRunItem,
-                function (ImportRun $run) use ($importId, $initiatedByUserId, $batchRunItem): void {
+                function (ImportRun $run) use ($importId, $initiatedByUserId, $batchRunItem, $stamps): void {
                     $this->bus->dispatch(new ImportAllocationsMessage(
                         importId: $importId,
                         runId: $run->getId()->toRfc4122(),
                         initiatedByUserId: $initiatedByUserId,
                         batchRunId: $batchRunItem?->getRun()?->getId(),
-                    ));
+                    ), $stamps);
                 },
             );
         } catch (\Throwable $e) {

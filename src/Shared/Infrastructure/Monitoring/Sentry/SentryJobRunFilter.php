@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Monitoring\Sentry;
 
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunSentryProfile;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerCorrelationContext;
 use Sentry\Event;
 use Sentry\Tracing\Span;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -18,6 +19,16 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 final readonly class SentryJobRunFilter
 {
     private const string LABEL_PATTERN = '/^[A-Za-z0-9_.,:\\\\-]{0,128}$/';
+
+    /**
+     * Keys every job may send in addition to its profile's: the correlation id of the Messenger message being handled (#2701).
+     *
+     * @var list<string>
+     */
+    private const array SHARED_KEYS = [
+        MessengerCorrelationContext::LOG_KEY,
+        MessengerCorrelationContext::SENTRY_TAG,
+    ];
 
     /** @var list<JobRunSentryProfile> */
     private array $profiles;
@@ -175,7 +186,7 @@ final readonly class SentryJobRunFilter
      */
     private function allowedValue(JobRunSentryProfile $profile, string $key, mixed $value): int|float|bool|string|array|null
     {
-        if (!\in_array($key, $profile->allowedKeys(), true)) {
+        if (!\in_array($key, $profile->allowedKeys(), true) && !\in_array($key, self::SHARED_KEYS, true)) {
             return null;
         }
         if (\is_int($value) || \is_float($value) || \is_bool($value)) {

@@ -22,6 +22,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'job_run')]
 #[ORM\Index(name: 'idx_job_run_job_started', columns: ['job', 'started_at'])]
 #[ORM\Index(name: 'idx_job_run_import', columns: ['import_id'])]
+#[ORM\Index(name: 'idx_job_run_correlation', columns: ['correlation_id'])]
 #[ORM\Index(name: 'idx_job_run_running', columns: ['job'], options: ['where' => "((status)::text = 'running'::text)"])]
 class JobRun
 {
@@ -36,6 +37,10 @@ class JobRun
 
     #[ORM\Column(nullable: true)]
     private ?int $hospitalId = null;
+
+    /** Correlation id of the Messenger message the run belongs to (#2701): a message id or `import-batch-<id>`. */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $correlationId = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $finishedAt = null;
@@ -116,6 +121,12 @@ class JobRun
     public function getHospitalId(): ?int
     {
         return $this->hospitalId;
+    }
+
+    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
+    public function getCorrelationId(): ?string
+    {
+        return $this->correlationId;
     }
 
     /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */

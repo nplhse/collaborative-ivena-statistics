@@ -38,6 +38,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\CorrelationStamp;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
@@ -54,6 +55,9 @@ final class ImportRequeueBatchOrchestratorTest extends DatabaseKernelTestCase
     private Hospital $hospital;
     private string $sourceFile;
     private string $sourceDir;
+
+    /** @var list<string|null> correlation ids of the messages the recording bus received */
+    private array $correlationIds = [];
 
     protected function setUp(): void
     {
@@ -171,6 +175,8 @@ final class ImportRequeueBatchOrchestratorTest extends DatabaseKernelTestCase
         self::assertSame(ImportDispatchExitCode::SUCCESS, $summary->exitCode);
         self::assertSame(2, $summary->dispatched);
         self::assertSame([$first, $second], array_map(static fn (ImportAllocationsMessage $message): int => $message->importId, $dispatched));
+        // All runs of the batch can be followed as one in logs and Sentry (#2701).
+        self::assertSame(['import-batch-'.$summary->runId, 'import-batch-'.$summary->runId], $this->correlationIds);
         $run = $this->reloadRun($summary->runId);
         self::assertSame(ImportBatchRunStatus::Finished, $run->getStatus());
         self::assertEquals($this->at(self::NOW), $run->getDispatchClosedAt());
@@ -328,10 +334,12 @@ final class ImportRequeueBatchOrchestratorTest extends DatabaseKernelTestCase
     private function recordingBus(array &$dispatched): MessageBusInterface
     {
         $bus = $this->createStub(MessageBusInterface::class);
-        $bus->method('dispatch')->willReturnCallback(static function (object $message) use (&$dispatched): Envelope {
+        $bus->method('dispatch')->willReturnCallback(function (object $message, array $stamps = []) use (&$dispatched): Envelope {
             $dispatched[] = $message;
+            $envelope = new Envelope($message, $stamps);
+            $this->correlationIds[] = $envelope->last(CorrelationStamp::class)?->getId();
 
-            return new Envelope($message);
+            return $envelope;
         });
 
         return $bus;

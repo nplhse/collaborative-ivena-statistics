@@ -140,8 +140,8 @@ final class JobRunCrudControllerTest extends WebTestCase
     {
         $client = $this->adminClient();
         $hospital = $this->hospital('Klinikum Filter');
-        $this->record('run-import', 'allocation_import', 'succeeded', trigger: 'upload', importId: 7, importRunId: '0199f0a4-7d3c-7a51-9b1e-4f2a6c8d9e01', hospitalId: $hospital->getId(), startedAt: '2026-10-25 08:00:00');
-        $this->record('run-failed', 'closure_import', 'failed', trigger: 'console', importId: 8, startedAt: '2026-10-24 08:00:00');
+        $this->record('run-import', 'allocation_import', 'succeeded', trigger: 'upload', importId: 7, importRunId: '0199f0a4-7d3c-7a51-9b1e-4f2a6c8d9e01', hospitalId: $hospital->getId(), startedAt: '2026-10-25 08:00:00', correlationId: 'import-batch-12');
+        $this->record('run-failed', 'closure_import', 'failed', trigger: 'console', importId: 8, startedAt: '2026-10-24 08:00:00', correlationId: 'import-batch-12');
         $this->record('run-slow', 'closure_rebuild', 'succeeded', trigger: 'scheduler', thresholds: ['slow'], startedAt: '2026-10-10 08:00:00');
 
         $crawler = $client->request(Request::METHOD_GET, self::INDEX.'?'.http_build_query(['filters' => $filter]));
@@ -164,6 +164,7 @@ final class JobRunCrudControllerTest extends WebTestCase
         yield 'no thresholds exceeded' => [['thresholdsExceeded' => 'null'], ['run-import', 'run-failed']];
         yield 'import' => [['importId' => ['comparison' => '=', 'value' => 8]], ['run-failed']];
         yield 'import run' => [['importRunId' => ['comparison' => '=', 'value' => '0199f0a4-7d3c-7a51-9b1e-4f2a6c8d9e01']], ['run-import']];
+        yield 'correlation id' => [['correlationId' => ['comparison' => '=', 'value' => 'import-batch-12']], ['run-import', 'run-failed']];
     }
 
     public function testHospitalFilter(): void
@@ -263,7 +264,7 @@ final class JobRunCrudControllerTest extends WebTestCase
     public function testTheDetailPageShowsTheErrorAndLinksToTheImport(): void
     {
         $client = $this->adminClient();
-        $this->record('run-error', 'allocation_import', 'failed', importId: 77, importRunId: '0199f0a4-7d3c-7a51-9b1e-4f2a6c8d9e02', error: new \RuntimeException('Row 12 <b>broken</b>'));
+        $this->record('run-error', 'allocation_import', 'failed', importId: 77, importRunId: '0199f0a4-7d3c-7a51-9b1e-4f2a6c8d9e02', error: new \RuntimeException('Row 12 <b>broken</b>'), correlationId: 'import-batch-12');
 
         $crawler = $client->request(Request::METHOD_GET, self::INDEX.'/run-error');
 
@@ -271,6 +272,7 @@ final class JobRunCrudControllerTest extends WebTestCase
         self::assertStringContainsString(\RuntimeException::class, $crawler->text());
         self::assertMatchesRegularExpression('/Error class|Fehlerklasse/', $crawler->text());
         self::assertStringContainsString('Row 12 <b>broken</b>', $crawler->text());
+        self::assertStringContainsString('import-batch-12', $crawler->text());
         self::assertCount(0, $crawler->filter('b:contains("broken")'));
         self::assertCount(1, $crawler->filter('a[href*="/admin/import/77"]'));
 
@@ -315,9 +317,14 @@ final class JobRunCrudControllerTest extends WebTestCase
         int $durationMs = 1_000,
         int $peakBytes = 1_048_576,
         ?\Throwable $error = null,
+        ?string $correlationId = null,
     ): void {
         $recorder = new JobRunRecorder($this->connection(), new MockClock(new \DateTimeImmutable($startedAt)), new NullLogger());
         $recorder->start($id, $job, $trigger, importId: $importId, importRunId: $importRunId, hospitalId: $hospitalId);
+        if (null !== $correlationId) {
+            // The recorder takes the id from the message a worker handles; there is none here.
+            $this->connection()->update('job_run', ['correlation_id' => $correlationId], ['id' => $id]);
+        }
         if ('running' !== $status) {
             $recorder->finish($id, $job, $status, $durationMs, $peakBytes, $thresholds, $metrics, $error);
         }
