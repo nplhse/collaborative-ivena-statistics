@@ -67,7 +67,7 @@ final readonly class DataRequestReviewService
     public function openRound(User $actor, DataRequest $request): DataRequestRound
     {
         $this->assertCanCheck($actor, $request);
-        $round = $this->open($request, RoundKind::Initial, $actor, 'open_round');
+        $round = $this->open($request, RoundKind::Initial, $actor, DataRequestWorkflow::OPEN_ROUND);
         $this->flush('research.data_request.round_opened', $request);
 
         return $round;
@@ -82,7 +82,7 @@ final readonly class DataRequestReviewService
     {
         $this->assertCanCheck($actor, $request);
         $this->assertMessage($message);
-        $this->apply($request, 'return');
+        $this->apply($request, DataRequestWorkflow::RETURN);
         $request->handBack($message);
         $request->recordEvent(TimelineEventType::Returned, $actor, Visibility::Private, $this->clock->now(), ['message' => trim($message)]);
         $this->flush('research.data_request.returned', $request);
@@ -174,16 +174,16 @@ final readonly class DataRequestReviewService
         $now = $this->clock->now();
         switch ($action) {
             case self::RESOLVE_CLOSE:
-                $this->apply($request, 'reject');
+                $this->apply($request, DataRequestWorkflow::REJECT);
                 $request->handBack($message);
                 $request->recordClosing($now);
                 break;
             case self::RESOLVE_RESTART:
-                $this->open($request, RoundKind::Restart, $admin, 'restart_round');
+                $this->open($request, RoundKind::Restart, $admin, DataRequestWorkflow::RESTART_ROUND);
                 break;
             case self::RESOLVE_REVISION:
                 $this->assertMessage((string) $message);
-                $this->apply($request, 'request_revision');
+                $this->apply($request, DataRequestWorkflow::REQUEST_REVISION);
                 $request->requestRevisionUntil($this->deadlineFrom($now), $message);
                 break;
             default:
@@ -204,7 +204,7 @@ final readonly class DataRequestReviewService
     public function openRoundAfterRevision(DataRequest $request): void
     {
         $previous = $request->getLastRound();
-        $round = $this->open($request, RoundKind::AfterRevision, null, 'submit_revision');
+        $round = $this->open($request, RoundKind::AfterRevision, null, DataRequestWorkflow::SUBMIT_REVISION);
 
         if ($previous instanceof DataRequestRound) {
             $now = $this->clock->now();
@@ -253,11 +253,11 @@ final readonly class DataRequestReviewService
     public function expireRevision(DataRequest $request): bool
     {
         $deadline = $request->getRevisionDeadline();
-        if (!$deadline instanceof \DateTimeImmutable || $deadline > $this->clock->now() || !$this->stateMachine->can($request, 'expire')) {
+        if (!$deadline instanceof \DateTimeImmutable || $deadline > $this->clock->now() || !$this->stateMachine->can($request, DataRequestWorkflow::EXPIRE)) {
             return false;
         }
 
-        $this->stateMachine->apply($request, 'expire');
+        $this->stateMachine->apply($request, DataRequestWorkflow::EXPIRE);
         $request->recordClosing($this->clock->now());
         $request->recordEvent(TimelineEventType::Expired, null, Visibility::Public, $this->clock->now());
         $this->flush('research.data_request.expired', $request);
@@ -312,26 +312,26 @@ final readonly class DataRequestReviewService
             RoundOutcome::Approved => $this->approve($request, $round, $now),
             RoundOutcome::RevisionRequested => $this->askForRevision($request, $now),
             RoundOutcome::Rejected, RoundOutcome::QuorumMissed => $this->reject($request, $now),
-            RoundOutcome::Vetoed => $this->stateMachine->apply($request, 'veto'),
+            RoundOutcome::Vetoed => $this->stateMachine->apply($request, DataRequestWorkflow::VETO),
             RoundOutcome::Cancelled => null,
         };
     }
 
     private function approve(DataRequest $request, DataRequestRound $round, \DateTimeImmutable $now): void
     {
-        $this->stateMachine->apply($request, 'approve');
+        $this->stateMachine->apply($request, DataRequestWorkflow::APPROVE);
         $request->recordApproval($round->getVersion(), $now);
     }
 
     private function askForRevision(DataRequest $request, \DateTimeImmutable $now): void
     {
-        $this->stateMachine->apply($request, 'request_revision');
+        $this->stateMachine->apply($request, DataRequestWorkflow::REQUEST_REVISION);
         $request->requestRevisionUntil($this->deadlineFrom($now));
     }
 
     private function reject(DataRequest $request, \DateTimeImmutable $now): void
     {
-        $this->stateMachine->apply($request, 'reject');
+        $this->stateMachine->apply($request, DataRequestWorkflow::REJECT);
         $request->recordClosing($now);
     }
 

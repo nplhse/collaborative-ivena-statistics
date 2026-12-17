@@ -9,6 +9,7 @@ use App\Research\Application\DataRequest\DataRequestCommentService;
 use App\Research\Application\DataRequest\DataRequestReleaseService;
 use App\Research\Application\DataRequest\DataRequestReviewService;
 use App\Research\Application\DataRequest\DataRequestService;
+use App\Research\Application\DataRequest\DataRequestWorkflow;
 use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Enum\DataRequestStatus;
 use App\User\Domain\Entity\User;
@@ -113,7 +114,7 @@ final class DataRequestVoter extends Voter
             self::VIEW_INTERNAL => $own || ($subject->wasSubmitted() && ($board || $admin)),
             self::EDIT => $own && $status->isEditable(),
             self::SUBMIT => $own && !$subject->getCurrentVersion()->isSubmitted() && $this->canSubmit($subject),
-            self::WITHDRAW => $own && $this->stateMachine->can($subject, 'withdraw'),
+            self::WITHDRAW => $own && $this->stateMachine->can($subject, DataRequestWorkflow::WITHDRAW),
             self::CHECK => DataRequestStatus::Submitted === $status && $this->review->canCheck($user, $subject),
             self::VOTE => $board && DataRequestStatus::InReview === $status && !$subject->isExcluded($user)
                 && true === $subject->getOpenRound()?->isEligible($user),
