@@ -7,6 +7,7 @@ namespace App\Tests\Shared\Integration\Monitoring;
 use App\Shared\Infrastructure\Monitoring\Messenger\MessengerMetricRecorder;
 use App\Shared\Infrastructure\Monitoring\Messenger\MessengerMetricSubscriber;
 use App\Storage\Application\Message\MeasureStorageMessage;
+use App\Tests\Support\DateTime\ClockDurationClock;
 use Doctrine\DBAL\Connection;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -137,7 +138,7 @@ final class MessengerMetricSubscriberTest extends KernelTestCase
 
     private function subscriber(MockClock $clock): MessengerMetricSubscriber
     {
-        return new MessengerMetricSubscriber(new MessengerMetricRecorder($this->connection(), $clock, new NullLogger()), $clock);
+        return new MessengerMetricSubscriber(new MessengerMetricRecorder($this->connection(), $clock, new NullLogger()), new ClockDurationClock($clock));
     }
 
     private function connection(): Connection

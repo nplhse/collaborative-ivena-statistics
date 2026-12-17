@@ -11,6 +11,7 @@ use App\Shared\Infrastructure\Monitoring\JobRun\JobRunMiddleware;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Shared\Infrastructure\Monitoring\JobRun\RecordedJobsInterface;
+use App\Tests\Support\DateTime\ClockDurationClock;
 use Doctrine\DBAL\Connection;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -166,7 +167,7 @@ final class JobRunMiddlewareTest extends KernelTestCase
             new JobRunRecorder($this->connection(), $clock, new NullLogger()),
             $thresholds,
             $currentRun ?? new CurrentJobRun(),
-            $clock,
+            new ClockDurationClock($clock),
             new SendersLocator($routes, new ServiceLocator(['async_priority_low' => static fn (): InMemoryTransport => new InMemoryTransport()])),
             [$recordedJobs],
         );
