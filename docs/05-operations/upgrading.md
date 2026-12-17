@@ -81,6 +81,16 @@ from the worker and console commands also build their links from it (`.env`: `ht
 - **Administrators without two-factor authentication** who must set it up and impersonate someone now see a page with
   the button that ends the impersonation, instead of being signed out of the impersonation by a redirect.
 
+### Re-authentication through the login page (#2455)
+
+No action needed. Sensitive actions (two-factor and sign-in settings, deleting the own account, the personal data
+downloads, access grants, hospital data removal, deleting imports, account removal and two-factor reset in the admin
+area, comment redactions) now need a sign-in within the last two hours. Open sessions that signed in earlier, and
+sessions restored from the remember-me cookie, are asked for the password on the login page before such an action,
+and for the code of the second factor when it is on. The page `/login/confirm` is gone. Reprocessing imports and
+granting the participant role no longer ask for the password. See
+[authentication.md](../04-features/user/authentication.md#re-authentication).
+
 ### After the deploy: IVENA short names (#2646)
 
 The migration creates the empty tables `hospital_short_name` and `hospital_short_name_sighting`. Fill them from the
