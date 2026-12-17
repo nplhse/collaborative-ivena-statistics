@@ -103,6 +103,10 @@ when@test:
     framework:
         messenger:
             transports:
+                # Tests read and consume the queued messages with MessengerAssertionsTrait (#2682).
+                async_priority_high: 'in-memory://?serialize=true'
+                async_priority_low: 'in-memory://?serialize=true'
+                async_mail: 'in-memory://?serialize=true'
                 sync: 'sync://'
             routing:
                 App\Import\Application\Message\ImportAllocationsMessage: sync

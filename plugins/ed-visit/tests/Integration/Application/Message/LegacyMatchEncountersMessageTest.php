@@ -14,33 +14,36 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\Transport\Serialization\PhpSerializer;
-use Symfony\Component\Messenger\Transport\TransportInterface;
+use Symfony\Component\Messenger\Transport\TransportFactoryInterface;
 
 /**
  * A MatchEncountersMessage queued before #1300 names the old core class. The worker of the new release still
  * decodes it from the Doctrine transport, the regular queue and the failed one, and the plugin's handler runs it.
+ * The test builds the Doctrine transports itself, because the async transports are in-memory in the test
+ * environment (#2682).
  */
 final class LegacyMatchEncountersMessageTest extends KernelTestCase
 {
     private const string OLD_CLASS = 'App\Encounter\Application\Message\MatchEncountersMessage';
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string}>
      */
     public static function queues(): iterable
     {
-        yield 'regular queue' => ['messenger.transport.async_priority_low', 'low'];
-        yield 'failed queue' => ['messenger.transport.failed', 'failed'];
+        yield 'regular queue' => ['low'];
+        yield 'failed queue' => ['failed'];
     }
 
     #[DataProvider('queues')]
-    public function testAMessageWithTheOldClassNameReachesThePluginHandler(string $transportId, string $queue): void
+    public function testAMessageWithTheOldClassNameReachesThePluginHandler(string $queue): void
     {
         self::bootKernel();
         $this->storeWithOldClassName($queue);
 
-        $transport = self::getContainer()->get($transportId);
-        self::assertInstanceOf(TransportInterface::class, $transport);
+        $factory = self::getContainer()->get('messenger.transport_factory');
+        self::assertInstanceOf(TransportFactoryInterface::class, $factory);
+        $transport = $factory->createTransport('doctrine://default?auto_setup=0&queue_name='.$queue, [], new PhpSerializer());
         $envelopes = [...$transport->get()];
         self::assertCount(1, $envelopes);
         $message = $envelopes[0]->getMessage();

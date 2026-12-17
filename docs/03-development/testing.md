@@ -212,6 +212,17 @@ it in `tearDown()`, and sends the competing statement asynchronously with the `p
 (`pg_send_query_params`), which CI installs. Example: `ConcurrentEncounterInsertTest` in the ED visit plugin, with the helpers in `tests/Support/Encounter/TwoSessionEncounterFixtures.php`; it waits for the blocked session by polling `pg_stat_activity`, not with a fixed sleep. Each ParaTest
 worker has its own database, so the committed rows never reach another worker.
 
+## Background messages in tests
+
+In the test environment the transports `async_priority_high`, `async_priority_low` and `async_mail` are in-memory transports with `serialize=true` (`when@test` in `config/packages/messenger.yaml`). Every message is serialized as on the Doctrine transport, so a message that cannot be serialized fails in the test too. The `failed` transport stays on Doctrine, and the messages that `when@test` routes to `sync` are still handled at once.
+
+`KernelTestCase` and `WebTestCase` include Symfony's `MessengerAssertionsTrait`:
+
+- `getQueuedMessages('async_priority_low')` and `assertQueuedMessageCount(1, 'async_priority_low', WarmBenchmarkingCache::class)` check what was queued.
+- `consumeQueuedMessages('async_priority_low')` handles the queued messages through a real worker and returns how many it handled. Middleware and worker listeners run as in production, so `messenger_metric` rows and the `job_run` rows of registered jobs are written, and retries play out at once without their delay. The failure that ends the retries is thrown in the test.
+
+Examples: `BenchmarkingCacheWarmingTest`, `CaseFlowCacheWarmingTest` and `ClosureVolumeBurdenWarmingTest` in `tests/Statistics/Functional/Controller/`. A test of one handler may still call the handler directly. The kernel empties the in-memory transports before each request of the test client; the trait still sees the messages queued during the earlier requests, until the kernel is shut down. A message dispatched in a database transaction that is rolled back stays queued in memory, while the Doctrine transport would roll it back with the transaction (#2682).
+
 ## Time in code and tests
 
 Application code never reads the wall clock directly (ADR [021](../02-architecture/decisions/021-wall-clock-access.md)). Otherwise `mockTime()` cannot control it and tests depend on the real date.
@@ -292,7 +303,7 @@ Reviewed for the upgrade to PHPUnit 13 and Psalm 7 (#2465), with Foundry 2.17 an
 
 - `#[Retry]` and `--retry`: a retried test hides a flaky test instead of fixing it. Flaky tests get an issue.
 - `zenstruck/mailer-test`: the Symfony mailer assertions (`assertEmailCount()` and the others) cover what the tests check.
-- `zenstruck/messenger-test`: tests of chained Messenger work follow the approach that #2456 settles, so there is one way and no extra package.
+- `zenstruck/messenger-test`: Symfony's `MessengerAssertionsTrait` on in-memory transports covers what the tests check (#2456), see [Background messages in tests](#background-messages-in-tests).
 - The HTML and API browsers of Zenstruck Browser 1.16: functional tests use the kernel browser only.
 
 **Suite duration.** The upgrade did not change the CI time measurably. The database job of the Testsuite workflow on `develop` took 7.6 to 11.7 min (median 9.8 min, 8 runs) on PHPUnit 12 and 10.0 to 12.4 min (median 10.4 min, 4 runs) on PHPUnit 13, inside the usual spread of the GitHub runners. The unit job stayed at about 1 min. PHPUnit 13 ships php-code-coverage 14, which counts executable lines differently: the project coverage moved from 96.43 % to 96.53 % without new tests.
