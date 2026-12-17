@@ -35,7 +35,7 @@ final readonly class ClosureTemporalQuery
     {
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
-        return (bool) $this->connection->fetchOne(<<<SQL
+        return (bool) $this->fetchOneWithoutJit(<<<SQL
 WITH {$base}
 SELECT EXISTS (SELECT 1 FROM valid_closures)
 SQL, $params, $types);
@@ -44,7 +44,7 @@ SQL, $params, $types);
     public function fetchMetrics(ClosureAnalyticsCriteria $criteria): ClosureTimeMetrics
     {
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
-        $row = $this->connection->fetchAssociative(<<<SQL
+        $row = $this->fetchAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT
     (SELECT COUNT(*) FROM valid_closures)::int AS closure_count,
@@ -74,7 +74,7 @@ SQL, $params, $types);
     public function fetchDurationLoad(ClosureAnalyticsCriteria $criteria): ClosureDurationLoadSnapshot
     {
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
-        $row = $this->connection->fetchAssociative(<<<SQL
+        $row = $this->fetchAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT
     COALESCE((
@@ -246,7 +246,7 @@ SQL, $params, $types);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 hospital_buckets AS (
     SELECT hw.hospital_id,
@@ -349,7 +349,7 @@ SQL, $params, $types);
             : "GREATEST(cell_local AT TIME ZONE 'Europe/Berlin', parent_start) AS cell_start, LEAST((cell_local + INTERVAL '{$childStep}') AT TIME ZONE 'Europe/Berlin', parent_end) AS cell_end, TO_CHAR(cell_local, '{$childFormat}') AS cell_key";
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 hospital_parents AS (
     SELECT hw.hospital_id,
@@ -442,7 +442,7 @@ SQL, $params, $types);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 day_segments AS (
     SELECT v.*,
@@ -502,7 +502,7 @@ SQL, $params, $types);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 observed_cells AS (
     SELECT EXTRACT(ISODOW FROM hour_start AT TIME ZONE 'Europe/Berlin')::int AS weekday,
@@ -580,7 +580,7 @@ SQL, $params, $types);
         $countExpression = 'closure_unit' === $kind ? 'COUNT(DISTINCT event_key)::int' : 'COUNT(*)::int';
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 dimension_intervals AS (
     SELECT {$key} AS dimension_key, {$name} AS dimension_name, {$hospitalName} AS hospital_name, v.*
@@ -659,7 +659,7 @@ SQL, $params, $types);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 dimension_intervals AS (
     SELECT v.event_type AS dimension_key, v.*
@@ -809,5 +809,56 @@ SQL, $params, $types);
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value, new \DateTimeZone('UTC'));
 
         return $parsed instanceof \DateTimeImmutable ? $parsed : null;
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $types
+     */
+    private function fetchOneWithoutJit(string $sql, array $params, array $types): mixed
+    {
+        return $this->withoutJit(fn (): mixed => $this->connection->fetchOne($sql, $params, $types));
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $types
+     *
+     * @return array<string, mixed>|false
+     */
+    private function fetchAssociativeWithoutJit(string $sql, array $params, array $types): array|false
+    {
+        return $this->withoutJit(fn (): array|false => $this->connection->fetchAssociative($sql, $params, $types));
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $types
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function fetchAllAssociativeWithoutJit(string $sql, array $params, array $types): array
+    {
+        return $this->withoutJit(fn (): array => $this->connection->fetchAllAssociative($sql, $params, $types));
+    }
+
+    /**
+     * Runs a query over {@see ClosureTemporalSql::base()} with JIT compilation switched off (#2589). The planner
+     * overestimates the base by far (the lateral join over the sources), so PostgreSQL compiled every query with JIT:
+     * about 0.65 s of compilation for a query that runs about 1 s. `SET LOCAL` ends with the transaction.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $query
+     *
+     * @return T
+     */
+    private function withoutJit(\Closure $query): mixed
+    {
+        return $this->connection->transactional(function () use ($query): mixed {
+            $this->connection->executeStatement('SET LOCAL jit = off');
+
+            return $query();
+        });
     }
 }

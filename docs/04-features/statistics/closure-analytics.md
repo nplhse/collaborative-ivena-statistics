@@ -470,6 +470,19 @@ it applies the same hospital access. Links inside the frames leave the frame (`t
 A failing block shows a notice in its place; the rest of the page stays. The filter drawer of all closure tabs still
 reads closure events for its choices on the page itself.
 
+The analysis frame and the duration frame keep their results per criteria in the pool
+`cache.statistics.closure_volume` (`ClosureOverviewCache`, #2589), next to the volume burden below: the analysis frame
+runs the base CTEs of `ClosureTemporalSql` about ten times, which took several seconds per request. The key also holds
+the current month, because the development chart runs until it. Like the burden, the entries are cleared by every
+closure rebuild and every removal of hospital data, otherwise they live 24 hours, and the warming after a rebuild fills
+them for the same criteria as the burden. A renamed hospital or department can therefore show its old name in the
+breakdowns until the next rebuild.
+
+`ClosureTemporalQuery` runs its queries over the base CTEs with `SET LOCAL jit = off` in a short read transaction
+(#2589). The planner overestimates the base by far (the lateral join over `closure_analysis_source`), so PostgreSQL
+compiled every query with JIT: on a copy of the production data about 0.65 s of compilation for a query that runs
+about 1 s, and twice the time for a scope of all hospitals.
+
 ## Expected assignment volume
 
 The overview KPI row shows the deviation of observed and expected assignments
@@ -502,7 +515,8 @@ each touched hospital alone, without closure filters and in the default period. 
 the frame does (scope redirect, statistics filter, closure filter), so the warmed keys are the ones the frame
 asks for; users with the same scope share an entry. It stops early while a closure rebuild is pending and
 after 100 distinct criteria, and logs `closure_volume_burden.warmed` with the counts, the duration and the peak
-memory. Other filter combinations stay lazy.
+memory. For the same criteria it also warms the analysis and the duration frame (`ClosureOverviewCache`, #2589).
+Other filter combinations stay lazy.
 
 The share divides the summed expectation during closures by the summed expected
 volume of the hospitals in scope (#1013). That denominator only counts time

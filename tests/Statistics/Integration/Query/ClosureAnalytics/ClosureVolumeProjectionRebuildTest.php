@@ -24,6 +24,8 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
+use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsService;
+use App\Statistics\ClosureAnalytics\Application\ClosureOverviewCache;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeAnchorBuilder;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenCache;
@@ -87,6 +89,43 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         // Any rebuild clears the cache, here one that only touches the other hospital.
         $volume->rebuild(null, [$seed['foreignHospitalId']]);
         self::assertFalse($cache->burden($criteria, ClosureVolumeStratum::Sk1)->built);
+    }
+
+    public function testOverviewCacheMatchesTheCalculationAndServesItUntilTheNextRebuild(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedComparableTuesday();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'cached');
+        $this->insertClosure($connection, $seed, $seed['foreignDepartmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'foreign', $seed['foreignHospitalId'], $seed['foreignImportId']);
+        $this->rebuildAllocations($seed['importId'], $seed['foreignImportId']);
+        $this->rebuildClosureAnalysis();
+        $volume = self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class);
+        $volume->rebuild();
+        $cache = self::getContainer()->get(ClosureOverviewCache::class);
+        $criteria = $this->criteria([$seed['hospitalId']]);
+
+        // One closure of one hour in the own hospital.
+        $fresh = self::getContainer()->get(ClosureAnalyticsService::class)->buildOverview($criteria);
+        self::assertSame([1, 60], [$fresh->metrics->closureCount, $fresh->metrics->closedMinutes]);
+        self::assertEquals($fresh, $cache->overview($criteria));
+        self::assertEquals($fresh->metrics, $cache->metrics($criteria));
+        // Another scope is another entry: both hospitals have one closure each.
+        self::assertSame(2, $cache->overview($this->criteria([$seed['hospitalId'], $seed['foreignHospitalId']]))->metrics->closureCount);
+
+        // Without a volume rebuild the stored result is served, although a second closure is now analysed.
+        $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 12:00:00', '2026-06-02 12:30:00', 'later');
+        $this->rebuildClosureAnalysis();
+        $stored = $cache->overview($criteria);
+        self::assertSame(1, $stored->metrics->closureCount);
+        self::assertSame(1, $cache->metrics($criteria)->closureCount);
+
+        // Any rebuild clears the cache, here one that only touches the other hospital.
+        $volume->rebuild(null, [$seed['foreignHospitalId']]);
+        $recomputed = $cache->overview($criteria);
+        self::assertSame([2, 90], [$recomputed->metrics->closureCount, $recomputed->metrics->closedMinutes]);
+        $recomputedMetrics = $cache->metrics($criteria);
+        self::assertSame(2, $recomputedMetrics->closureCount);
     }
 
     public function testRebuildIsRepeatableAndUnitesOverlappingClosuresWithoutForeignLeakage(): void

@@ -14,6 +14,7 @@ use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsFilterFactory;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsCriteriaFactory;
+use App\Statistics\ClosureAnalytics\Application\ClosureOverviewCache;
 use App\Statistics\ClosureAnalytics\Infrastructure\Projection\ClosureAnalysisRebuilder;
 use App\Statistics\ClosureAnalytics\Infrastructure\Projection\ClosureRebuildScheduler;
 use App\Statistics\ClosureAnalytics\UI\Http\Controller\ClosureAnalyticsFilterRequestResolver;
@@ -25,7 +26,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Fills the closure volume burden cache after a rebuild cleared it (#1012), so the first visitor of the overview does
- * not pay for the calculation (3 s for one hospital, 15–17 s for 30 hospitals before #1013).
+ * not pay for the calculation (3 s for one hospital, 15–17 s for 30 hospitals before #1013). The overview analysis and
+ * the duration metrics of the same criteria are warmed too, since they share the pool (#2589).
  *
  * Warmed are the overview criteria of the users who may see the touched hospitals (owner and grants with the
  * Statistics permission): the default overview, "my hospitals" and each touched hospital alone, without closure
@@ -55,6 +57,7 @@ final readonly class ClosureVolumeBurdenWarmer
         private StatisticsFilterFactory $filterFactory,
         private ClosureAnalyticsCriteriaFactory $criteriaFactory,
         private ClosureVolumeBurdenCache $burdenCache,
+        private ClosureOverviewCache $overviewCache,
         private DurationClockInterface $durationClock,
         private LoggerInterface $logger,
     ) {
@@ -100,6 +103,8 @@ final readonly class ClosureVolumeBurdenWarmer
             }
             $warmed[$key] = true;
             $this->burdenCache->burden($criteria, ClosureVolumeStratum::All);
+            $this->overviewCache->metrics($criteria);
+            $this->overviewCache->overview($criteria);
         }
 
         $this->logger->info('closure_volume_burden.warmed', [
