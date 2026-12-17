@@ -6,6 +6,7 @@ namespace App\Tests\Admin\Integration\Diagnostics;
 
 use App\Admin\Application\Diagnostics\DiagnosticItem;
 use App\Admin\Application\Diagnostics\DiagnosticStatus;
+use App\Admin\Application\Diagnostics\SecurityDiagnostics;
 use App\Admin\Application\Diagnostics\SystemDiagnostics;
 use App\Admin\Infrastructure\Diagnostics\DoctrineSchemaStatus;
 use App\Admin\Infrastructure\Query\DatabaseDiagnosticsQuery;
@@ -50,6 +51,7 @@ final class SystemDiagnosticsTest extends KernelTestCase
         $diagnostics = new SystemDiagnostics(
             databaseQuery: $unreachable,
             schemaStatus: self::getContainer()->get(DoctrineSchemaStatus::class),
+            security: self::getContainer()->get(SecurityDiagnostics::class),
             clock: new MockClock(),
             projectDir: $this->projectDir,
             environment: 'prod',

@@ -12,9 +12,9 @@ use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * The system diagnostics page (#2666): versions, PHP extensions and configuration, database, writable directories
- * and integrations, each line with a rating. It shows no secret: integrations only say whether they are configured,
- * and no DSN, host name, key or environment value is read into a line.
+ * The system diagnostics page (#2666): versions, PHP extensions and configuration, database, writable directories,
+ * integrations and security (#2728), each line with a rating. It shows no secret: integrations only say whether they
+ * are configured, and no DSN, host name, key or environment value is read into a line.
  */
 final readonly class SystemDiagnostics
 {
@@ -25,6 +25,7 @@ final readonly class SystemDiagnostics
     public function __construct(
         private DatabaseDiagnosticsQuery $databaseQuery,
         private DoctrineSchemaStatus $schemaStatus,
+        private SecurityDiagnostics $security,
         private ClockInterface $clock,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
@@ -56,6 +57,9 @@ final readonly class SystemDiagnostics
     }
 
     /**
+     * The runtime first (versions, PHP configuration, extensions), then what the application works with (database,
+     * security, integrations, directories); the page shows the two groups in two columns.
+     *
      * @return list<DiagnosticSection>
      */
     public function sections(): array
@@ -64,11 +68,12 @@ final readonly class SystemDiagnostics
 
         return [
             new DiagnosticSection('versions', $this->versions($database)),
-            new DiagnosticSection('extensions', $this->extensions()),
             new DiagnosticSection('php', $this->phpConfiguration()),
+            new DiagnosticSection('extensions', $this->extensions()),
             new DiagnosticSection('database', $this->database($database)),
-            new DiagnosticSection('directories', $this->directories()),
+            new DiagnosticSection('security', $this->security->items()),
             new DiagnosticSection('integrations', $this->integrations()),
+            new DiagnosticSection('directories', $this->directories()),
         ];
     }
 

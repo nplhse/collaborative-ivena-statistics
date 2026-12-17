@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\User\Unit\Infrastructure\Security\TwoFactor;
 
 use App\User\Domain\Entity\User;
+use App\User\Domain\Enum\TwoFactorUnavailableReason;
 use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorAvailability;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorSecretCipher;
@@ -47,6 +48,36 @@ final class TwoFactorAvailabilityTest extends TestCase
         $isAvailable = $availability->isAvailable();
 
         self::assertFalse($isAvailable);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, bool, ?TwoFactorUnavailableReason}>
+     */
+    public static function unavailableReasons(): iterable
+    {
+        // key, sodium, demo mode => reason
+        yield 'available' => [self::KEY, true, false, null];
+        yield 'no key' => ['', true, false, TwoFactorUnavailableReason::MissingKey];
+        yield 'invalid key' => ['0011', true, false, TwoFactorUnavailableReason::MissingKey];
+        yield 'no sodium' => [self::KEY, false, false, TwoFactorUnavailableReason::MissingSodium];
+        // The demo comes first: a missing key there is not the reason the feature is off.
+        yield 'demo mode without a key' => ['', true, true, TwoFactorUnavailableReason::DemoMode];
+    }
+
+    #[DataProvider('unavailableReasons')]
+    public function testNamesWhyTheFeatureIsNotAvailable(string $key, bool $sodium, bool $demoMode, ?TwoFactorUnavailableReason $reason): void
+    {
+        $availability = new TwoFactorAvailability(new TwoFactorSecretCipher($key, $sodium), $demoMode);
+
+        self::assertSame($reason, $availability->unavailableReason());
+    }
+
+    public function testReportsTheConfiguredObligationEvenWithoutEffect(): void
+    {
+        $withoutKey = new TwoFactorAvailability(new TwoFactorSecretCipher(''), false, true);
+
+        self::assertTrue($withoutKey->isRequiredForAdminsConfigured());
+        self::assertFalse($withoutKey->isRequiredForAdmins());
     }
 
     /**
