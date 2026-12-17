@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Support\Encounter\Poc;
 
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\TestVisitFileBuilder;
 
@@ -33,15 +32,6 @@ final class InpatientStayPoc
     public static function visits(): string
     {
         return TestVisitFileBuilder::create()
-            ->visit('A', '2026-10-12T08:15', 'A')
-            ->visit('B', '2026-10-12T09:15', 'BC')
-            ->visit('C', '2026-10-12T15:40', 'BC')
-            ->build();
-    }
-
-    public static function edVisits(): string
-    {
-        return EdVisitFileBuilder::create()
             ->visit('A', '2026-10-12T08:15', 'A')
             ->visit('B', '2026-10-12T09:15', 'BC')
             ->visit('C', '2026-10-12T15:40', 'BC')

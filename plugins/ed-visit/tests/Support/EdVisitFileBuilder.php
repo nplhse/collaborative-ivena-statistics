@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Support\Encounter;
+namespace Cois\Plugin\EdVisit\Tests\Support;
 
 use App\Encounter\Contract\Schema\EncounterField;
+use App\Tests\Support\Encounter\EncounterFileBuilder;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 
 /**

@@ -14,6 +14,7 @@ use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -31,6 +32,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class EdVisitImportDeletionTest extends KernelTestCase
 {
+    use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use Factories;
 

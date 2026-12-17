@@ -6,14 +6,14 @@ namespace App\Tests\Encounter\Unit\Contract\Schema;
 
 use App\Encounter\Contract\Schema\EncounterKeyRules;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
-use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
+use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Key rules come from the dimension (#1301), shown with the synthetic `inpatient_stay` schema. Two schemas share
  * the case key, so records of one case find the same encounter; each schema keeps its own fingerprint rule. Key
- * and case numbers of fingerprint-vectors.json. ED visit fingerprint rule:
+ * and case numbers of fingerprint-vectors.json. ED visit key rules, including the shared case key:
  * plugins/ed-visit/tests/Unit/Application/Dimension/EdVisitDimensionTest.php.
  */
 final class EncounterKeyRulesTest extends TestCase
@@ -31,14 +31,14 @@ final class EncounterKeyRulesTest extends TestCase
     }
 
     #[DataProvider('caseNumbers')]
-    public function testEdVisitAndInpatientStayShareTheCaseKeyForTheSameNormalisedCaseNumber(string $caseNumber): void
+    public function testTwoSchemasShareTheCaseKeyForTheSameNormalisedCaseNumber(string $caseNumber): void
     {
-        $edVisit = new EdVisitDimension()->keyRules(1);
+        $visit = new TestVisitDimension()->keyRules(1);
         $stay = new InpatientStayDimension()->keyRules(1);
 
         $stayInput = $stay->caseKeyInput($caseNumber);
 
-        self::assertSame($edVisit->caseKeyInput($caseNumber), $stayInput);
+        self::assertSame($visit->caseKeyInput($caseNumber), $stayInput);
     }
 
     #[DataProvider('caseNumbers')]

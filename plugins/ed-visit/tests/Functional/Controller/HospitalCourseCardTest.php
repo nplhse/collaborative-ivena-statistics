@@ -12,10 +12,8 @@ use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Encounter\Domain\Enum\Sex;
 use App\Encounter\UI\Http\Controller\Assignment\UnassignEncounterController;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Support\Encounter\EffectiveAssignments;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
@@ -30,6 +28,9 @@ use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
+use Cois\Plugin\EdVisit\Tests\Support\EffectiveAssignments;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -48,6 +49,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class HospitalCourseCardTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
+    use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
     use Factories;

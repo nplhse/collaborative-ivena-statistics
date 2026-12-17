@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Support\Encounter;
+namespace Cois\Plugin\EdVisit\Tests\Support;
 
 use Cois\Plugin\EdVisit\DataFixtures\Application\AllocationSnapshot;
 
