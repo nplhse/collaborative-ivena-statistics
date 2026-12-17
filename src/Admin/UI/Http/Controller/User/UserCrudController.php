@@ -365,7 +365,7 @@ final class UserCrudController extends AbstractCrudController
      * Not for the own account: administrators switch it off in their settings.
      */
     #[AdminRoute(path: '/{entityId}/reset-two-factor', name: 'reset_two_factor', options: ['methods' => ['POST']])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function resetTwoFactor(#[MapEntity(id: 'entityId')] User $user, Request $request): RedirectResponse
     {
         if (!$this->isCsrfTokenValid(self::RESET_TWO_FACTOR_CSRF_TOKEN_ID, $request->query->getString('token'))) {

@@ -6,6 +6,7 @@ namespace App\Tests\User\Functional\Controller;
 
 use App\Content\Application\Media\MediaPublicUrlResolver;
 use App\Content\Infrastructure\Factory\MediaFactory;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorAvailability;
@@ -46,7 +47,7 @@ final class TwoFactorObligationAndResetTest extends WebTestCase
     public function testObligationSendsAdministratorsWithoutTwoFactorToTheSetup(): void
     {
         $this->requireTwoFactorForAdmins();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
 
         $this->client->request(Request::METHOD_GET, '/admin');
         self::assertResponseRedirects('/settings/two-factor');
@@ -60,7 +61,7 @@ final class TwoFactorObligationAndResetTest extends WebTestCase
     public function testObligationLeavesMediaFilesOfSignedInAdministratorsWithoutTwoFactorAlone(): void
     {
         $this->requireTwoFactorForAdmins();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
         $media = MediaFactory::createOne(['originalFilename' => 'logo.png']);
 
         $this->client->request(Request::METHOD_GET, new MediaPublicUrlResolver()->resolve($media));
@@ -83,7 +84,7 @@ final class TwoFactorObligationAndResetTest extends WebTestCase
     #[DataProvider('recommendationPages')]
     public function testAdministratorsWithoutTwoFactorSeeTheRecommendation(string $path, string $badge): void
     {
-        $this->client->loginUser(UserFactory::new(['username' => 'alice'])->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new(['username' => 'alice'])->asAdmin()->create());
 
         $this->client->request(Request::METHOD_GET, $path);
 
@@ -92,7 +93,7 @@ final class TwoFactorObligationAndResetTest extends WebTestCase
 
     public function testAdministratorsWithTwoFactorDoNotSeeTheRecommendation(): void
     {
-        $this->client->loginUser($this->withTwoFactor(UserFactory::new(['username' => 'alice'])->asAdmin()->create()));
+        PasswordLogin::loginUser($this->client, $this->withTwoFactor(UserFactory::new(['username' => 'alice'])->asAdmin()->create()));
 
         $this->client->request(Request::METHOD_GET, '/settings');
 

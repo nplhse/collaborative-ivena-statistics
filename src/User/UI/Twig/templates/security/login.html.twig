@@ -1,47 +1,70 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% block title %}{{ 'title.login'|trans({}, 'messages') }} - {{ parent() }}{% endblock %}
+{% block title %}{{ reAuthenticationUser ? 'title.login.re_authentication'|trans({}, 'user') : 'title.login'|trans({}, 'messages') }} - {{ parent() }}{% endblock %}
 
 {% block page_body %}
     <div class="container container-tight py-4">
         <twig:Card
             size="md"
         >
-            <h2 class="text-center mb-4">{{ 'title.login'|trans({}, 'messages') }}</h2>
-
-            <form method="post">
-                {% set consentRequiredKey = 'flash.security.cookie_consent_required' %}
-                {% set isConsentError = error and error.messageKey == consentRequiredKey %}
-                {% if isConsentError or (not hasConsentDecision and showConsentHint) %}
-                    <twig:Alert type="{{ isConsentError ? 'danger' : 'warning' }}">
-                        {{ consentRequiredKey|trans({}, 'security') }}
-                        <a class="alert-link" href="{{ path('app_cookie_preferences') }}">{{ 'cookie.banner.settings'|trans({}, 'shared') }}</a>
-                    </twig:Alert>
-                {% elseif error %}
-                    <twig:Alert type="danger" :message="error.messageKey|trans(error.messageData, 'security')" />
-                {% endif %}
-
-                {{ form_row(form.username) }}
-
-                {{ form_row(form.password) }}
-
-                {{ form_row(form._remember_me) }}
-
-                <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}" />
-                {# Stateless token checked by origin; the csrf-protection script handles only the first token field. #}
-                <input type="hidden" name="_link_csrf_token" value="{{ csrf_token('login_link_request') }}" />
-
-                <div class="form-footer">
-                    <button type="submit" class="btn btn-primary w-100">{{ 'label.signin'|trans({}, 'messages') }}</button>
-                    {# Login link (#1355): same form, no password needed; the request page answers the same for everyone. #}
-                    <button type="submit" class="btn btn-outline-secondary w-100 mt-2" formaction="{{ path('app_login_link_request') }}" formnovalidate>{{ 'label.login_link.send'|trans({}, 'user') }}</button>
+            {% if reAuthenticationUser %}
+                {# Re-authentication (#2455): the account comes from the session, only its password is asked. #}
+                <div class="text-center mb-4" data-test="re-authentication-account">
+                    <twig:UserAvatar :user="reAuthenticationUser" size="xl" class="mb-3" />
+                    <div class="h3 mb-1">{{ user_display_name(reAuthenticationUser.displayName, reAuthenticationUser.username) }}</div>
+                    <p class="text-secondary mt-3 mb-0">{{ 'text.login.re_authentication'|trans({}, 'user') }}</p>
                 </div>
-            </form>
-            <div class="text-center text-secondary mt-3">
-                <a href="{{ path('app_forgot_password_request') }}">{{ 'label.forgot_password'|trans({}, 'user') }}</a>
-                &middot;
-                <a href="{{ path('app_register') }}">{{ 'label.register'|trans({}, 'messages') }}</a>
-            </div>
+
+                <form method="post">
+                    {% if error %}
+                        <twig:Alert type="danger" :message="error.messageKey|trans(error.messageData, 'security')" />
+                    {% endif %}
+
+                    {{ form_row(form.password) }}
+
+                    <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}" />
+
+                    <div class="form-footer">
+                        <button type="submit" class="btn btn-primary w-100">{{ 'label.login.re_authentication.submit'|trans({}, 'user') }}</button>
+                    </div>
+                </form>
+            {% else %}
+                <h2 class="text-center mb-4">{{ 'title.login'|trans({}, 'messages') }}</h2>
+
+                <form method="post">
+                    {% set consentRequiredKey = 'flash.security.cookie_consent_required' %}
+                    {% set isConsentError = error and error.messageKey == consentRequiredKey %}
+                    {% if isConsentError or (not hasConsentDecision and showConsentHint) %}
+                        <twig:Alert type="{{ isConsentError ? 'danger' : 'warning' }}">
+                            {{ consentRequiredKey|trans({}, 'security') }}
+                            <a class="alert-link" href="{{ path('app_cookie_preferences') }}">{{ 'cookie.banner.settings'|trans({}, 'shared') }}</a>
+                        </twig:Alert>
+                    {% elseif error %}
+                        <twig:Alert type="danger" :message="error.messageKey|trans(error.messageData, 'security')" />
+                    {% endif %}
+
+                    {{ form_row(form.username) }}
+
+                    {{ form_row(form.password) }}
+
+                    {{ form_row(form._remember_me) }}
+
+                    <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}" />
+                    {# Stateless token checked by origin; the csrf-protection script handles only the first token field. #}
+                    <input type="hidden" name="_link_csrf_token" value="{{ csrf_token('login_link_request') }}" />
+
+                    <div class="form-footer">
+                        <button type="submit" class="btn btn-primary w-100">{{ 'label.signin'|trans({}, 'messages') }}</button>
+                        {# Login link (#1355): same form, no password needed; the request page answers the same for everyone. #}
+                        <button type="submit" class="btn btn-outline-secondary w-100 mt-2" formaction="{{ path('app_login_link_request') }}" formnovalidate>{{ 'label.login_link.send'|trans({}, 'user') }}</button>
+                    </div>
+                </form>
+                <div class="text-center text-secondary mt-3">
+                    <a href="{{ path('app_forgot_password_request') }}">{{ 'label.forgot_password'|trans({}, 'user') }}</a>
+                    &middot;
+                    <a href="{{ path('app_register') }}">{{ 'label.register'|trans({}, 'messages') }}</a>
+                </div>
+            {% endif %}
         </twig:Card>
     </div>
 {% endblock %}

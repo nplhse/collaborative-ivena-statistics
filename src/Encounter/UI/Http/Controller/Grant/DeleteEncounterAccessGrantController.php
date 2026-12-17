@@ -26,7 +26,7 @@ final class DeleteEncounterAccessGrantController extends AbstractController
     }
 
     #[Route('/hospitals/{id}/edit/encounter-access/{grantId}/delete', name: 'app_encounter_grants_delete', requirements: ['id' => '\d+', 'grantId' => '\d+'], methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function __invoke(Request $request, Hospital $hospital, int $grantId): RedirectResponse
     {
         $this->denyAccessUnlessGranted(EncounterAttribute::MANAGE_GRANTS, $hospital);

@@ -17,6 +17,7 @@ final readonly class AnalyticsScheduledAggregationService implements AnalyticsSc
     public function __construct(
         private AnalyticsDailyAggregationService $aggregationService,
         private AnalyticsRawRetentionService $retentionService,
+        private AnalyticsMonthlyUsersService $monthlyUsersService,
         private AnalyticsDayAggregationQuery $aggregationQuery,
     ) {
     }
@@ -43,6 +44,8 @@ final readonly class AnalyticsScheduledAggregationService implements AnalyticsSc
             $totalAggregateRows += $result->aggregateRowsWritten;
         }
 
+        // Before retention: the raw rows of an ended month must still be there to count its users (#2695).
+        $monthsCounted = $this->monthlyUsersService->countEndedMonths();
         $retention = $this->retentionService->purgeExpiredRaw();
 
         return new AnalyticsScheduledAggregationResult(
@@ -54,6 +57,7 @@ final readonly class AnalyticsScheduledAggregationService implements AnalyticsSc
             totalRawRequests: $totalRawRequests,
             totalAggregateRows: $totalAggregateRows,
             rawRowsDeleted: $retention->rawRowsDeleted(),
+            monthsCounted: $monthsCounted,
         );
     }
 }

@@ -10,6 +10,7 @@ use App\Import\Domain\Entity\Import;
 use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -81,7 +82,7 @@ final class EncounterImportControllerTest extends WebTestCase
     public function testImportListShowsEncounterImportsOnlyToUploaders(string $who, bool $listed): void
     {
         $this->uploadVisit('listed encounter import');
-        $this->client->loginUser($this->userCalled($who));
+        PasswordLogin::loginUser($this->client, $this->userCalled($who));
 
         $this->client->request(Request::METHOD_GET, '/import');
 
@@ -94,7 +95,7 @@ final class EncounterImportControllerTest extends WebTestCase
     public function testUploaderReprocessesAnImport(): void
     {
         $importId = $this->uploadVisit('reprocess me');
-        $this->client->loginUser($this->uploader);
+        PasswordLogin::loginUser($this->client, $this->uploader);
         $token = $this->modalToken($importId, '#import-reprocess-modal');
 
         $this->client->request(Request::METHOD_POST, '/import/'.$importId.'/reprocess', ['_token' => $token]);
@@ -120,7 +121,7 @@ final class EncounterImportControllerTest extends WebTestCase
     public function testOnlyUploadersAndAdministratorsDownloadTheKeptFile(string $who, int $status): void
     {
         $importId = $this->uploadVisit('download rights');
-        $this->client->loginUser($this->userCalled($who));
+        PasswordLogin::loginUser($this->client, $this->userCalled($who));
 
         $this->client->request(Request::METHOD_GET, '/import/'.$importId.'/source-file');
 
@@ -140,7 +141,7 @@ final class EncounterImportControllerTest extends WebTestCase
     public function testOnceTheFileIsDeletedItCanNeitherBeDownloadedNorReprocessed(string $method, string $action): void
     {
         $importId = $this->uploadVisit('retained');
-        $this->client->loginUser($this->uploader);
+        PasswordLogin::loginUser($this->client, $this->uploader);
         // A valid token, read while the file is kept, so only the deleted file can refuse the request.
         $token = $this->modalToken($importId, '#import-reprocess-modal');
         $this->deleteSourceFileLikeTheRetention($importId, new \DateTimeImmutable('2026-11-01 10:00:00'));
@@ -154,7 +155,7 @@ final class EncounterImportControllerTest extends WebTestCase
     public function testUploaderDeletesAnImport(): void
     {
         $importId = $this->uploadVisit('to delete');
-        $this->client->loginUser($this->uploader);
+        PasswordLogin::loginUser($this->client, $this->uploader);
         $token = $this->modalToken($importId, '#import-delete-modal');
 
         $this->client->request(Request::METHOD_POST, '/import/'.$importId.'/delete', ['_token' => $token]);
@@ -182,7 +183,7 @@ final class EncounterImportControllerTest extends WebTestCase
     public function testUsersWithoutUploadGrantCannotDelete(string $who): void
     {
         $importId = $this->uploadVisit('protected');
-        $this->client->loginUser($this->userCalled($who));
+        PasswordLogin::loginUser($this->client, $this->userCalled($who));
 
         $this->client->request(Request::METHOD_POST, '/import/'.$importId.'/delete', ['_token' => 'irrelevant']);
 

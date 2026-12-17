@@ -38,7 +38,6 @@ final class ReprocessImportController extends AbstractController
     }
 
     #[Route('/import/{id}/reprocess', name: 'app_import_reprocess', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     #[IsGranted(ImportVoter::REPROCESS, subject: 'import')]
     public function __invoke(Import $import, Request $request): RedirectResponse
     {

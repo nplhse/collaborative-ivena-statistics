@@ -37,6 +37,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
+use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
 use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
@@ -47,6 +48,7 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -54,6 +56,7 @@ use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 
 /**
@@ -254,6 +257,40 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         $this->expectException(HospitalDataRemovalRefusedException::class);
 
         self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
+    }
+
+    public function testARemovalThatStartedMeanwhileRefusesTheRequest(): void
+    {
+        [$a, , , $admin] = $this->twoHospitals();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $hospital = $entityManager->find(Hospital::class, $a->getId());
+        self::assertInstanceOf(Hospital::class, $hospital);
+        self::assertFalse($hospital->isDataRemovalPending());
+        // A parallel request committed after this one loaded the hospital (#2690).
+        $this->connection->update('hospital', ['data_removal_requested_at' => '2026-12-10 11:59:00'], ['id' => $hospital->getId()]);
+        $bus = new class implements MessageBusInterface {
+            /** @var list<object> */
+            public array $dispatched = [];
+
+            public function dispatch(object $message, array $stamps = []): Envelope
+            {
+                $this->dispatched[] = $message;
+
+                return Envelope::wrap($message, $stamps);
+            }
+        };
+        $container = self::getContainer();
+        $remover = new HospitalDataRemover($entityManager, $container->get(AuditContext::class), $bus, $container->get(ClockInterface::class), []);
+
+        try {
+            $remover->request($hospital, $admin);
+            self::fail('The second request must be refused.');
+        } catch (HospitalDataRemovalRefusedException) {
+        }
+
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM hospital_data_removal_run WHERE hospital_id = :id', ['id' => $hospital->getId()]));
+        self::assertSame([], $bus->dispatched, 'no removal message');
+        self::assertTrue($entityManager->isOpen(), 'the refusal leaves the entity manager open');
     }
 
     public function testAFailedStepFailsTheRunOnlyOnceNoRetryFollows(): void

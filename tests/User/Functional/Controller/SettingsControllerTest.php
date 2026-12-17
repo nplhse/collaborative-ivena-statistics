@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\User\Functional\Controller;
 
 use App\Tests\Support\Browser\CookieConsentTestHelper;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -319,7 +320,10 @@ final class SettingsControllerTest extends WebTestCase
     {
         $user = UserFactory::createOne($attributes + ['username' => 'alice', 'email' => 'alice@example.test', 'isVerified' => true, 'locale' => null]);
 
-        return $this->browser()->actingAs($user);
+        $browser = $this->browser();
+        PasswordLogin::loginUser($browser->client(), $user);
+
+        return $browser;
     }
 
     private function user(string $username = 'alice'): User

@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\User\UI\Http\Controller;
 
 use App\Shared\Infrastructure\Consent\CookieConsentService;
-use App\User\UI\Form\ConfirmPasswordType;
+use App\User\Domain\Entity\User;
 use App\User\UI\Form\LoginType;
-use App\User\UI\Http\DTO\ConfirmPasswordTypeDTO;
 use App\User\UI\Http\DTO\LoginTypeDTO;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 /** @psalm-suppress UnusedClass */
@@ -30,12 +28,17 @@ final class SecurityController extends AbstractController
     public function login(Request $request): Response
     {
         $user = $this->getUser();
-        if ($user instanceof UserInterface) {
-            if (!$this->isGranted('IS_AUTHENTICATED_FULLY')) {
-                return $this->redirectToRoute('app_confirm_password');
+        if ($user instanceof User) {
+            // A signed-in user whose sign-in is not recent confirms the password here (#2455).
+            if ($this->isGranted('IS_AUTHENTICATED_RECENTLY')) {
+                return $this->redirectToRoute('app_default');
             }
 
-            return $this->redirectToRoute('app_default');
+            return $this->render('@User/security/login.html.twig', [
+                'form' => $this->createForm(LoginType::class, new LoginTypeDTO(), ['re_authentication' => true]),
+                'error' => $this->authenticationUtils->getLastAuthenticationError(),
+                'reAuthenticationUser' => $user,
+            ]);
         }
 
         $consent = $this->cookieConsentService->resolveForRequest($request, null);
@@ -53,26 +56,7 @@ final class SecurityController extends AbstractController
             'error' => $error,
             'hasConsentDecision' => $hasConsentDecision,
             'showConsentHint' => $showConsentHint,
-        ]);
-    }
-
-    #[Route(path: '/login/confirm', name: 'app_confirm_password')]
-    public function confirmPassword(): Response
-    {
-        if (!$this->isGranted('IS_AUTHENTICATED_REMEMBERED')) {
-            return $this->redirectToRoute('app_login');
-        }
-
-        if ($this->isGranted('IS_AUTHENTICATED_FULLY')) {
-            return $this->redirectToRoute('app_default');
-        }
-
-        $error = $this->authenticationUtils->getLastAuthenticationError();
-        $form = $this->createForm(ConfirmPasswordType::class, new ConfirmPasswordTypeDTO());
-
-        return $this->render('@User/security/confirm_password.html.twig', [
-            'form' => $form,
-            'error' => $error,
+            'reAuthenticationUser' => null,
         ]);
     }
 

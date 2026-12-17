@@ -58,7 +58,7 @@ final class RequireTwoFactorListenerTest extends TestCase
         yield 'the setup' => ['admin', self::request(route: 'app_settings_two_factor'), null];
         yield 'the first code' => ['admin', self::request(route: 'app_settings_two_factor_enable', method: Request::METHOD_POST), null];
         yield 'the backup codes' => ['admin', self::request(route: 'app_settings_two_factor_backup_codes'), null];
-        yield 'the password confirmation' => ['admin', self::request(route: 'app_confirm_password', method: Request::METHOD_POST), null];
+        yield 'the re-authentication on the login page' => ['admin', self::request(route: 'app_login', method: Request::METHOD_POST), null];
         yield 'the terms of use' => ['admin', self::request(route: 'app_terms_accept', method: Request::METHOD_POST), null];
         yield 'logout' => ['admin', self::request(route: 'app_logout'), null];
         yield 'language switch' => ['admin', self::request(route: 'app_locale_switch'), null];

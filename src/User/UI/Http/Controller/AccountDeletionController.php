@@ -28,7 +28,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * with the current password, a code of the second factor when it is switched on, and the typed username. The owner of
  * a hospital and the last administrator are refused, with nothing changed. After the removal the session ends.
  */
-#[IsGranted('IS_AUTHENTICATED_FULLY')]
+#[IsGranted('IS_AUTHENTICATED_RECENTLY')]
 final class AccountDeletionController extends AbstractController
 {
     /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */

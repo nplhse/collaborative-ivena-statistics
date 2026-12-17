@@ -17,6 +17,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -57,7 +58,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         $this->grant($hospital, $creator, $owner, HospitalPermission::Import);
         $byOther = $this->import($creator, $hospital, 'Import of a colleague');
 
-        $client->loginUser($creator);
+        PasswordLogin::loginUser($client, $creator);
         $crawler = $client->request(Request::METHOD_GET, '/import');
 
         self::assertResponseIsSuccessful();
@@ -76,7 +77,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         $viewer = $this->participant();
         $this->grant($hospital, $viewer, $owner, HospitalPermission::Import);
 
-        $client->loginUser($viewer);
+        PasswordLogin::loginUser($client, $viewer);
         $client->request(Request::METHOD_GET, '/import');
 
         self::assertResponseIsSuccessful();
@@ -93,7 +94,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         $foreignOwner = $this->participant();
         $foreign = $this->import($foreignOwner, $this->hospital($foreignOwner), 'Foreign');
 
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $token = $this->bulkToken($client);
         $client->request(Request::METHOD_POST, '/import/bulk', [
             '_token' => $token,
@@ -127,7 +128,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         $foreignOwner = $this->participant();
         $foreign = $this->import($foreignOwner, $this->hospital($foreignOwner), 'Foreign');
 
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $client->request(Request::METHOD_POST, '/import/bulk', [
             '_token' => $this->bulkToken($client),
             'bulk_action' => 'delete',
@@ -163,7 +164,7 @@ final class BulkImportActionControllerTest extends WebTestCase
             'running' => $this->import($owner, $this->hospital($owner), 'Running', ImportStatus::RUNNING),
             'foreign' => $this->import($foreignOwner, $this->hospital($foreignOwner), 'Foreign'),
         ];
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $token = $this->bulkToken($client);
 
         $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => $token, 'bulk_action' => $action, 'ids' => [(string) $imports[$selected]->getId()]]);
@@ -190,7 +191,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         $client = self::createClient();
         $owner = $this->participant();
         $import = $this->import($owner, $this->hospital($owner), 'Mine');
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $client->request(Request::METHOD_POST, '/import/bulk', [
             '_token' => $this->bulkToken($client),
             'bulk_action' => 'reprocess',
@@ -198,7 +199,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         ]);
         $batchId = (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT MAX(id) FROM import_batch_run');
 
-        $client->loginUser($this->participant());
+        PasswordLogin::loginUser($client, $this->participant());
         $client->request(Request::METHOD_GET, '/import?batch='.$batchId);
 
         self::assertResponseIsSuccessful();
@@ -210,7 +211,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         $client = self::createClient();
         $owner = $this->participant();
         $import = $this->import($owner, $this->hospital($owner), 'Mine');
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
 
         $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => 'invalid', 'bulk_action' => 'reprocess', 'ids' => [(string) $import->getId()]]);
 
@@ -223,7 +224,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         $client = self::createClient();
         $owner = $this->participant();
         $import = $this->import($owner, $this->hospital($owner), 'Mine');
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $token = $this->bulkToken($client);
 
         $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => $token, 'bulk_action' => 'archive', 'ids' => [(string) $import->getId()]]);
@@ -238,7 +239,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         $owner = $this->participant();
         // The list offers the bulk form, and with it the token, only next to an import the user may change.
         $this->import($owner, $this->hospital($owner), 'Mine');
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $token = $this->bulkToken($client);
 
         $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => $token, 'bulk_action' => 'reprocess']);

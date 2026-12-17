@@ -515,9 +515,6 @@ deptrac:
       - App\User\Infrastructure\Repository\ResetPasswordRequestRepository
     App\User\Domain\Entity\User:
       - App\User\Infrastructure\Repository\UserRepository
-    App\User\Infrastructure\Security\ConfirmPasswordAuthenticator:
-      - App\User\UI\Form\ConfirmPasswordType
-      - App\User\UI\Http\DTO\ConfirmPasswordTypeDTO
     App\User\Infrastructure\Security\LoginFormAuthenticator:
       - App\User\UI\Form\LoginType
       - App\User\UI\Http\DTO\LoginTypeDTO

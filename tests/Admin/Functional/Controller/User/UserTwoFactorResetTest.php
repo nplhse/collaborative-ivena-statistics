@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin\Functional\Controller\User;
 
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorSecretCipher;
@@ -34,7 +35,7 @@ final class UserTwoFactorResetTest extends WebTestCase
     public function testAnAdministratorResetsTwoFactorOfAnotherAccount(): void
     {
         $alice = $this->withTwoFactor(UserFactory::new(['username' => 'alice', 'email' => 'alice@example.test'])->create());
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'admin']));
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create(['username' => 'admin']));
         $form = $this->client->request(Request::METHOD_GET, \sprintf('/admin/user/%d', $alice->getId()))->filter('form[action*="/reset-two-factor"]');
 
         $this->client->request(Request::METHOD_POST, (string) $form->attr('action'));
@@ -46,7 +47,7 @@ final class UserTwoFactorResetTest extends WebTestCase
     public function testTheResetNeedsAValidToken(): void
     {
         $alice = $this->withTwoFactor(UserFactory::new(['username' => 'alice'])->create());
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'admin']));
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create(['username' => 'admin']));
 
         $this->client->request(Request::METHOD_POST, \sprintf('/admin/user/%d/reset-two-factor?token=invalid', $alice->getId()));
 
@@ -58,7 +59,7 @@ final class UserTwoFactorResetTest extends WebTestCase
     public function testTheResetIsOfferedForAnotherAccountWithTwoFactor(): void
     {
         $alice = $this->withTwoFactor(UserFactory::new(['username' => 'alice'])->create());
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'admin']));
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create(['username' => 'admin']));
 
         $this->client->request(Request::METHOD_GET, \sprintf('/admin/user/%d', $alice->getId()));
 
@@ -70,7 +71,7 @@ final class UserTwoFactorResetTest extends WebTestCase
     public function testTheResetIsNotOfferedForAnAccountWithoutTwoFactor(): void
     {
         $bob = UserFactory::new(['username' => 'bob'])->create();
-        $this->client->loginUser($this->withTwoFactor(UserFactory::new()->asAdmin()->create(['username' => 'admin'])));
+        PasswordLogin::loginUser($this->client, $this->withTwoFactor(UserFactory::new()->asAdmin()->create(['username' => 'admin'])));
 
         $this->client->request(Request::METHOD_GET, \sprintf('/admin/user/%d', $bob->getId()));
 
@@ -80,7 +81,7 @@ final class UserTwoFactorResetTest extends WebTestCase
     public function testTheResetIsNotOfferedForTheOwnAccount(): void
     {
         $admin = $this->withTwoFactor(UserFactory::new()->asAdmin()->create(['username' => 'admin']));
-        $this->client->loginUser($admin);
+        PasswordLogin::loginUser($this->client, $admin);
 
         $this->client->request(Request::METHOD_GET, \sprintf('/admin/user/%d', $admin->getId()));
 

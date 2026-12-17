@@ -103,7 +103,7 @@ keeps a random UUIDv4 in the attribute `_audit_session_ref` of the server-side s
 session id, it is never sent to the browser, and knowing it gives no access.
 
 - A login starts a new reference, unless the same user authenticates again in the same session
-  (password confirmation). The reference is set when the authentication token is created
+  (re-authentication on the login page, #2455). The reference is set when the authentication token is created
   (`AuthenticationTokenCreatedEvent`), so entries written while the login is handled, such as linking
   the cookie consent, already carry it.
 - Logout ends the session and with it the reference. Impersonation keeps the admin's reference.

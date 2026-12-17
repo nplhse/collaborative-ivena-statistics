@@ -198,7 +198,7 @@ final class SettingsController extends AbstractController
      * Opt-in for the login link (#1355). Not offered to administrators; they sign in with their password only.
      */
     #[Route('/settings/login-link', name: 'app_settings_login_link', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function loginLink(Request $request): RedirectResponse
     {
         $user = $this->requireUser();
@@ -231,7 +231,7 @@ final class SettingsController extends AbstractController
     }
 
     #[Route('/settings/email', name: 'app_settings_email')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function email(Request $request): Response
     {
         $user = $this->requireUser();
@@ -269,7 +269,7 @@ final class SettingsController extends AbstractController
     }
 
     #[Route('/settings/password', name: 'app_settings_password')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function password(
         Request $request,
     ): Response {

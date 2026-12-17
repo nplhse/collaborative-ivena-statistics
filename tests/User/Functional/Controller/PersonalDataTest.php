@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\User\Functional\Controller;
 
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -32,7 +33,7 @@ final class PersonalDataTest extends WebTestCase
 
     public function testTheSettingsOverviewLinksToThePage(): void
     {
-        $this->client->loginUser($this->alice());
+        PasswordLogin::loginUser($this->client, $this->alice());
 
         $this->client->request(Request::METHOD_GET, '/settings');
 
@@ -41,7 +42,7 @@ final class PersonalDataTest extends WebTestCase
 
     public function testThePageShowsEveryCategoryWithItsTreatment(): void
     {
-        $this->client->loginUser($this->alice());
+        PasswordLogin::loginUser($this->client, $this->alice());
 
         $this->client->request(Request::METHOD_GET, '/settings/personal-data');
 
@@ -58,7 +59,7 @@ final class PersonalDataTest extends WebTestCase
 
     public function testTheDownloadIsJsonWithoutSecrets(): void
     {
-        $this->client->loginUser($this->alice());
+        PasswordLogin::loginUser($this->client, $this->alice());
 
         $this->client->request(Request::METHOD_GET, '/settings/personal-data/download');
 
@@ -80,7 +81,7 @@ final class PersonalDataTest extends WebTestCase
     {
         $alice = $this->alice();
         self::getContainer()->get(Connection::class)->insert('feedback', ['category' => 'other', 'message' => 'My feedback.', 'status' => 'new', 'created_at' => '2026-11-05 10:00:00', 'submitted_by_id' => $alice->getId(), 'page_url' => '/', 'classification' => 'pending']);
-        $this->client->loginUser($alice);
+        PasswordLogin::loginUser($this->client, $alice);
 
         $this->client->request(Request::METHOD_GET, '/settings/personal-data/texts');
 
