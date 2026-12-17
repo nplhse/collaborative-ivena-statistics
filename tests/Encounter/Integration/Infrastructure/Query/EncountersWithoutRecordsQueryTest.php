@@ -59,6 +59,9 @@ final class EncountersWithoutRecordsQueryTest extends KernelTestCase
         self::assertInstanceOf(EncountersWithoutRecordsReaderInterface::class, $reader);
 
         self::assertSame([$this->encounters['empty']], $reader->encounterIds());
+        self::assertSame([$this->encounters['empty']], $reader->encounterIds([$this->encounters['one'], $this->encounters['empty']]));
+        self::assertSame([], $reader->encounterIds([$this->encounters['two']]));
+        self::assertSame([], $reader->encounterIds([]));
     }
 
     public function testTheTestPluginCountsItsStaysPerEncounter(): void

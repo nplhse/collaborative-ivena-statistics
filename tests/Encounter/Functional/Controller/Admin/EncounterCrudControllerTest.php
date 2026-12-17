@@ -4,8 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Encounter\Functional\Controller\Admin;
 
+use App\Allocation\Infrastructure\Factory\AllocationFactory;
+use App\Allocation\Infrastructure\Factory\AssignmentFactory;
+use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
+use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
+use App\Allocation\Infrastructure\Factory\InfectionFactory;
+use App\Allocation\Infrastructure\Factory\OccasionFactory;
+use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
+use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
@@ -51,6 +60,30 @@ final class EncounterCrudControllerTest extends WebTestCase
         self::assertStringContainsString('Encounters', $menu);
     }
 
+    public function testTheAssignmentSaysWhetherTheMatchingOrAnAccountAssignedIt(): void
+    {
+        [$automatic, $manual] = $this->encounters();
+        $admin = UserFactory::new()->asAdmin()->create(['username' => 'encounter-admin']);
+        // Reference data an allocation picks from.
+        SpecialityFactory::createOne();
+        DepartmentFactory::createOne();
+        AssignmentFactory::createOne();
+        OccasionFactory::createOne();
+        SecondaryTransportFactory::createOne();
+        InfectionFactory::createOne();
+        IndicationRawFactory::createOne();
+        IndicationNormalizedFactory::createOne();
+        $this->assign($automatic, null);
+        $this->assign($manual, (int) $admin->getId());
+        $this->client->loginUser($admin);
+
+        $this->client->request(Request::METHOD_GET, '/admin/encounters');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains(sprintf('tr[data-id="%d"]', $automatic), 'Automatic');
+        self::assertSelectorTextContains(sprintf('tr[data-id="%d"]', $manual), 'By hand (encounter-admin)');
+    }
+
     public function testTheFilterWithoutRecordsKeepsOnlyTheEmptyEncounter(): void
     {
         [$withStay, $empty] = $this->encounters();
@@ -83,6 +116,20 @@ final class EncounterCrudControllerTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/admin/encounters');
 
         self::assertResponseStatusCodeSame(403);
+    }
+
+    private function assign(int $encounterId, ?int $userId): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $connection);
+        $hospitalId = $connection->fetchOne('SELECT hospital_id FROM encounter WHERE id = ?', [$encounterId]);
+        $hospital = HospitalFactory::find(['id' => $hospitalId]);
+        $allocation = AllocationFactory::createOne(['hospital' => $hospital]);
+
+        $connection->executeStatement(
+            "UPDATE encounter SET allocation_id = ?, allocation_assigned_at = '2026-10-12 13:00:00', allocation_assigned_by_id = ? WHERE id = ?",
+            [$allocation->getId(), $userId, $encounterId],
+        );
     }
 
     /**
