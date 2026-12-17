@@ -83,6 +83,22 @@ final class ReAuthenticationTest extends WebTestCase
         self::assertRouteSame('app_settings_email');
     }
 
+    public function testARecentSignInIsSentHomeFromTheLoginPage(): void
+    {
+        $this->createUser();
+        $client = $this->browser()->client();
+        $this->acceptEssentialCookiesOnly($client);
+        $client->submit($client->request(Request::METHOD_GET, '/login')->selectButton('Sign in')->form([
+            'login[username]' => 'remember-user',
+            'login[password]' => 'password',
+        ]));
+        $client->followRedirects(false);
+
+        $client->request(Request::METHOD_GET, '/login');
+
+        self::assertResponseRedirects('/');
+    }
+
     /** Symfony stores the page to return to only for GET; a POST returns to the page that sent it. */
     public function testAFormSentWithPostReturnsToThePageThatSentIt(): void
     {
