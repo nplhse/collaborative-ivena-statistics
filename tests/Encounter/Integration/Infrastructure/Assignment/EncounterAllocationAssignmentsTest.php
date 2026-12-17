@@ -13,35 +13,30 @@ use App\Encounter\Contract\Assignment\EncounterBaseData;
 use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
-use App\User\Domain\Entity\User;
-use App\User\Domain\Factory\UserFactory;
-use Cois\Plugin\EdVisit\Application\Contract\MatchDeciderInterface;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * `encounter.allocation_id` is the effective assignment (#1300): the core service writes it, the ED matching
- * writes its history in `encounter_match` and the assignment in the same transaction.
- *
- * That deleting the ED import removes its empty encounter with the assignment is covered by
- * EncounterImportDeletionCleanupTest::testTheEmptyEncountersGoAndACorrectedFileIsLinkedCompletely.
+ * `encounter.allocation_id` is the effective assignment (#1300), written by the core service. The encounters are
+ * visits of the test schema `test_visit`. How the ED matching writes the assignment is tested in the ED visit plugin
+ * (EdVisitAllocationAssignmentTest).
  */
 #[ResetDatabase]
 final class EncounterAllocationAssignmentsTest extends KernelTestCase
 {
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     private Hospital $hospital;
 
     private Import $ivena;
 
-    private Import $ed;
+    private Import $visits;
 
     #[\Override]
     protected function setUp(): void
@@ -49,55 +44,15 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
         self::bootKernel();
         $this->hospital = $this->encounterHospital();
         $this->ivena = $this->encounterImport($this->hospital, 'IVENA', ImportType::ALLOCATION);
-        $this->ed = $this->encounterImport($this->hospital, 'ED');
-    }
-
-    public function testAnAutomaticLinkIsTheEncountersAssignment(): void
-    {
-        $allocation = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
-        $visit = $this->visitAt($this->hospital, $this->ed, '10:05');
-
-        $this->matchDay($this->hospital);
-
-        self::assertSame([$visit => $allocation], $this->assignments());
-        self::assertSame($visit, $this->core()->encounterOfAllocation($allocation));
-    }
-
-    public function testAConfirmedChangeMovesTheAssignment(): void
-    {
-        // A at 10:00 is linked automatically to the visit at 10:05; the visit at 10:40 (a year older) stays a
-        // weaker candidate.
-        $allocation = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
-        $first = $this->visitAt($this->hospital, $this->ed, '10:05');
-        $second = $this->visitAt($this->hospital, $this->ed, '10:40', age: 71);
-        $this->matchDay($this->hospital);
-
-        $replaced = $this->decider()->confirm((int) $this->hospital->getId(), $allocation, $second, $this->reviewer());
-
-        self::assertSame($first, $replaced);
-        self::assertSame([$second => $allocation], $this->assignments(), 'A change moves the assignment.');
-        self::assertNotNull($this->connection()->fetchOne('SELECT allocation_assigned_by_id FROM encounter WHERE id = ?', [$second]));
-    }
-
-    public function testARejectedLinkFreesBothSides(): void
-    {
-        $allocation = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
-        $this->visitAt($this->hospital, $this->ed, '10:05');
-        $second = $this->visitAt($this->hospital, $this->ed, '10:40', age: 71);
-        $this->matchDay($this->hospital);
-        $this->decider()->confirm((int) $this->hospital->getId(), $allocation, $second, $this->reviewer());
-
-        $this->decider()->reject((int) $this->hospital->getId(), $allocation, $second, $this->reviewer());
-
-        self::assertSame([], $this->assignments(), 'A rejected link frees both sides.');
+        $this->visits = $this->encounterImport($this->hospital, 'visits');
     }
 
     public function testASwapOfTwoTakenAllocationsKeepsTheUniqueIndex(): void
     {
         $a = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
         $b = (int) $this->allocationAt($this->hospital, $this->ivena, '14:00')->getId();
-        $first = $this->visitAt($this->hospital, $this->ed, '10:05');
-        $second = $this->visitAt($this->hospital, $this->ed, '14:05');
+        $first = $this->visit('10:05');
+        $second = $this->visit('14:05');
         $this->core()->apply([$first => $a, $second => $b], null);
 
         $this->connection()->transactional(function () use ($first, $second, $a, $b): void {
@@ -110,7 +65,7 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
     public function testAnUnchangedAssignmentKeepsItsTime(): void
     {
         $a = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
-        $first = $this->visitAt($this->hospital, $this->ed, '10:05');
+        $first = $this->visit('10:05');
         $this->core()->apply([$first => $a], null);
         $this->connection()->executeStatement("UPDATE encounter SET allocation_assigned_at = '2026-10-12 11:00:00' WHERE id = ?", [$first]);
 
@@ -122,8 +77,8 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
     public function testATakenAllocationIsTakenAwayFromItsEncounter(): void
     {
         $a = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
-        $first = $this->visitAt($this->hospital, $this->ed, '10:05');
-        $second = $this->visitAt($this->hospital, $this->ed, '10:30');
+        $first = $this->visit('10:05');
+        $second = $this->visit('10:30');
         $this->core()->apply([$first => $a], null);
 
         $this->core()->apply([$second => $a], null);
@@ -134,9 +89,8 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
     public function testDeletingTheIvenaImportKeepsTheEncounterWithoutAssignment(): void
     {
         $allocation = $this->allocationAt($this->hospital, $this->ivena, '10:00');
-        $visit = $this->visitAt($this->hospital, $this->ed, '10:05');
-        $this->matchDay($this->hospital);
-        self::assertSame([$visit => (int) $allocation->getId()], $this->assignments());
+        $visit = $this->visit('10:05');
+        $this->core()->apply([$visit => (int) $allocation->getId()], null);
 
         $this->deletionService()->delete($this->ivena);
 
@@ -144,32 +98,28 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
         self::assertSame([], $this->assignments());
     }
 
-    public function testReprocessingTheIvenaImportRestoresAnUnambiguousAssignment(): void
+    public function testReleasingTheAllocationsOfAnImportFreesTheirEncounters(): void
     {
-        $allocation = $this->allocationAt($this->hospital, $this->ivena, '10:00');
-        $visit = $this->visitAt($this->hospital, $this->ed, '10:05');
-        $this->matchDay($this->hospital);
-        $this->connection()->executeStatement('UPDATE encounter SET allocation_id = NULL WHERE id = ?', [$visit]);
-        $this->connection()->executeStatement("DELETE FROM encounter_match WHERE status = 'auto_accepted'");
+        $allocation = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
+        $visit = $this->visit('10:05');
+        $this->core()->apply([$visit => $allocation], null);
 
-        // Same allocation, recreated by the reprocess: the matcher links it again.
         $this->core()->releaseAllocationsOfImport((int) $this->ivena->getId());
-        $this->matchDay($this->hospital);
 
-        self::assertSame([$visit => (int) $allocation->getId()], $this->assignments());
+        self::assertSame([], $this->assignments());
+        self::assertNull($this->connection()->fetchOne('SELECT allocation_assigned_at FROM encounter WHERE id = ?', [$visit]));
     }
 
     /**
-     * Deleting the ED import removes its empty encounter with the assignment (#1644), so a further record of the
+     * Deleting the visit import removes its empty encounter with the assignment (#1644), so a further record of the
      * allocation gets no stale encounter.
      */
-    public function testAfterTheEdImportIsDeletedTheAllocationHasNoEncounter(): void
+    public function testAfterTheVisitImportIsDeletedTheAllocationHasNoEncounter(): void
     {
         $allocation = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
-        $this->visitAt($this->hospital, $this->ed, '10:05');
-        $this->matchDay($this->hospital);
+        $this->core()->apply([$this->visit('10:05') => $allocation], null);
 
-        $this->deletionService()->delete($this->ed);
+        $this->deletionService()->delete($this->visits);
 
         self::assertNull($this->core()->encounterOfAllocation($allocation));
         $assignments = self::getContainer()->get(EncounterAssignmentsInterface::class);
@@ -180,8 +130,8 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
     public function testARecordOfAnAssignedAllocationGetsItsEncounter(): void
     {
         $allocation = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
-        $visit = $this->visitAt($this->hospital, $this->ed, '10:05');
-        $this->matchDay($this->hospital);
+        $visit = $this->visit('10:05');
+        $this->core()->apply([$visit => $allocation], null);
 
         $encounter = $this->core()->encounterForAllocation($allocation, $this->stayBase());
 
@@ -192,8 +142,8 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
     {
         $allocation = (int) $this->allocationAt($this->hospital, $this->ivena, '10:00')->getId();
         $other = (int) $this->allocationAt($this->hospital, $this->ivena, '14:00')->getId();
-        $visit = $this->visitAt($this->hospital, $this->ed, '10:05');
-        $this->matchDay($this->hospital);
+        $visit = $this->visit('10:05');
+        $this->core()->apply([$visit => $allocation], null);
 
         $created = $this->core()->encounterForAllocation($other, $this->stayBase());
 
@@ -210,6 +160,14 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
         $again = $this->core()->encounterForAllocation($other, $this->stayBase());
 
         self::assertSame($created, $again, 'At most one encounter per allocation.');
+    }
+
+    /**
+     * A visit of the test schema arriving on 12 October 2026 at $time (`HH:MM`), its own case.
+     */
+    private function visit(string $time): int
+    {
+        return $this->insertTestVisit($this->hospital, $this->visits, $time, $time, '2026-10-12 '.$time);
     }
 
     private function stayBase(): EncounterBaseData
@@ -233,23 +191,10 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
         return $result;
     }
 
-    private function reviewer(): User
-    {
-        return UserFactory::createOne();
-    }
-
     private function core(): EncounterAllocationAssignmentsInterface
     {
         $service = self::getContainer()->get(EncounterAllocationAssignmentsInterface::class);
         self::assertInstanceOf(EncounterAllocationAssignmentsInterface::class, $service);
-
-        return $service;
-    }
-
-    private function decider(): MatchDeciderInterface
-    {
-        $service = self::getContainer()->get(MatchDeciderInterface::class);
-        self::assertInstanceOf(MatchDeciderInterface::class, $service);
 
         return $service;
     }

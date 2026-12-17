@@ -8,10 +8,10 @@ use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Enum\ImportType;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -66,10 +66,10 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class UnassignEncounterControllerTest extends WebTestCase
 {
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     private KernelBrowser $client;
 

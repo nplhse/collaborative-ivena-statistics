@@ -10,19 +10,14 @@ use App\Encounter\Contract\Assignment\AssignmentRequest;
 use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
 use App\Encounter\Contract\Import\SchemaWriteContext;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Support\Encounter\AttachedRecordFixtures;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\Tests\Support\Encounter\Probe\ProbeDimension;
 use App\User\Domain\Entity\User;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -39,7 +34,8 @@ use Zenstruck\Foundry\Test\Factories;
  * record section in the hospital course card of the case file, and assignment conflicts (of the probe
  * schema) on the read-only conflict page.
  *
- * Hospital H: allocation X linked to visit a (case `A`), allocation Y linked to visit b; visits y and z share
+ * Hospital H: visits of the test schema `test_visit`; allocation X assigned to visit a (case `A`), allocation Y
+ * assigned to visit b; visits y and z share
  * case 5, so a probe record of case 5 is an ambiguous conflict. Reviewer R (review grant), case
  * viewer V (view-cases grant), beta user N without grant. The visits, the stay and the pending probe record are
  * written as their import handlers write them.
@@ -47,18 +43,19 @@ use Zenstruck\Foundry\Test\Factories;
  * Moved/covered:
  * - the uploads that wrote the visits, the stay and the pending probe record →
  *   SchemaHandlerSelectionTest::testAttachingSchemaCountsAssignmentsAndKeepsUnassignedRecords (probe conflict) and
- *   tests/Encounter/Integration/Infrastructure/Import/EncounterReprocessTest::testAKeptVisitWithAnAttachedStayKeepsEncounterStayAssignmentAndUrl
- *   (the uploaded stay is attached to the encounter of its case).
+ *   tests/Encounter/Integration/Infrastructure/Import/EncounterReprocessTest::testAKeptVisitWithAnAttachedStayKeepsEncounterStayAndAssignment
+ *   (the uploaded stay is attached to the encounter of its case);
+ * - the ED visit list tile before the tiles of schema bundles → plugins/ed-visit/tests/Functional/Controller/
+ *   EdVisitExploreTileTest; its beta rule → ListVisitsControllerTest::testNavigationEntryAndExploreTileNeedTheBetaRole.
  */
 #[ResetDatabase]
 final class SchemaContributionsControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use AttachedRecordFixtures;
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     private KernelBrowser $client;
 
@@ -90,12 +87,12 @@ final class SchemaContributionsControllerTest extends WebTestCase
         $this->allocationX = $this->allocationAt($this->hospital, $allocations, '08:30');
         $this->allocationY = $this->allocationAt($this->hospital, $allocations, '09:30');
 
-        $visitImport = $this->encounterImport($this->hospital, 'ed visits');
+        $visitImport = $this->encounterImport($this->hospital, 'visits');
         foreach (['a' => ['08:15', 'A'], 'b' => ['09:15', 'b'], 'y' => ['10:15', '5'], 'z' => ['11:15', '5']] as $label => [$time, $case]) {
-            $this->visits[$label] = $this->visit($visitImport, $label, $time, $case);
+            $this->visits[$label] = $this->insertTestVisit($this->hospital, $visitImport, $label, $case, '2026-10-12 '.$time);
         }
-        $this->linkVisit((int) $this->allocationX->getId(), $this->visits['a']);
-        $this->linkVisit((int) $this->allocationY->getId(), $this->visits['b']);
+        $this->assignAllocation((int) $this->allocationX->getId(), $this->visits['a']);
+        $this->assignAllocation((int) $this->allocationY->getId(), $this->visits['b']);
     }
 
     /**
@@ -109,22 +106,17 @@ final class SchemaContributionsControllerTest extends WebTestCase
     }
 
     #[DataProvider('usersWhoMayViewCases')]
-    public function testExploreShowsTheSchemaTileAfterTheVisitListToUsersWhoMayViewCasesSomewhere(string $user): void
+    public function testExploreShowsTheSchemaTileToUsersWhoMayViewCasesSomewhere(string $user): void
     {
         $crawler = $this->explore($this->users[$user]);
 
-        // The ED visit list comes first, then the tiles of schema bundles.
-        self::assertSame(
-            ['explore-tile-ed-visits', 'explore-tile-inpatient-stays'],
-            $crawler->filter('[data-testid="explore-group-cases"] [data-testid^="explore-tile-"]')->each(static fn ($tile): string => (string) $tile->attr('data-testid')),
-        );
+        self::assertCount(1, $crawler->filter('[data-testid="explore-group-cases"] [data-testid="explore-tile-inpatient-stays"]'));
     }
 
-    public function testExploreShowsABetaUserWithoutGrantOnlyTheVisitList(): void
+    public function testExploreShowsABetaUserWithoutGrantNoSchemaTile(): void
     {
         $crawler = $this->explore($this->users['without grant']);
 
-        self::assertCount(1, $crawler->filter('[data-testid="explore-tile-ed-visits"]'), 'The ED visit list keeps its rule: the beta role.');
         self::assertCount(0, $crawler->filter('[data-testid="explore-tile-inpatient-stays"]'));
     }
 
@@ -198,7 +190,7 @@ final class SchemaContributionsControllerTest extends WebTestCase
         self::assertSame(hash('sha256', 'probe|d'), $row->filter('[data-record]')->attr('data-record'));
         self::assertStringContainsString('Probe records (test)', $row->text());
         self::assertSame('Several encounters with the same case number', trim($row->filter('[data-test="encounter-assignment-kind"]')->text()));
-        self::assertCount(2, $row->filter('[data-test="encounter-assignment-candidate"] a[href^="/explore/ed-visits/visit/"]'));
+        self::assertCount(2, $row->filter('[data-test="encounter-assignment-candidate"] a[href^="/explore/inpatient-stays?encounterId="]'));
     }
 
     public function testReviewerWithoutConflictsSeesAnEmptyList(): void
@@ -256,24 +248,6 @@ final class SchemaContributionsControllerTest extends WebTestCase
         return array_values($crawler->filter('[data-testid="encounter-pool-row"]')->each(
             static fn (Crawler $row): array => array_values($row->filter('td .data-table-cell__value')->each(static fn (Crawler $cell): string => trim($cell->text()))),
         ));
-    }
-
-    /** An ED visit with its encounter, as the ED import writes it. */
-    private function visit(Import $import, string $label, string $time, string $case): int
-    {
-        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
-            hospital: $this->hospital,
-            import: $import,
-            keyGeneration: 1,
-            visitFingerprint: EdVisitFileBuilder::fingerprint($label),
-            caseKey: EncounterFileBuilder::caseKey($case),
-            age: 54,
-            sex: Sex::Female,
-            times: new EncounterTimes(edAdmissionAt: new \DateTimeImmutable('2026-10-12 '.$time)),
-        ));
-        self::assertIsInt($id);
-
-        return $id;
     }
 
     /** A stay of the test bundle attached to the encounter, as the bundle's handler writes it. */
