@@ -98,6 +98,9 @@ php bin/console app:check:health --format=json  # status, version, checks_skippe
 ([configuration.md](../06-reference/configuration.md#appcheckenvironment)); `app:check:health` checks the running
 application. They share only the database reachability check.
 
+The admin page **System diagnostics** shows the same checks together with versions, PHP extensions and configuration,
+database and writable directories ([troubleshooting.md](troubleshooting.md#system-diagnostics-in-the-admin-backend)).
+
 ## Uptime monitoring
 
 For external uptime monitoring (Sentry Uptime or similar), point the monitor at `<DEFAULT_URI>/health` and expect HTTP **200**.
