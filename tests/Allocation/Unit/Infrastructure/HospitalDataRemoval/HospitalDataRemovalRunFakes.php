@@ -82,7 +82,7 @@ trait HospitalDataRemovalRunFakes
         return new HospitalDataRemovalProgress($connection, new MockClock('2026-12-17 10:00:00'));
     }
 
-    private function outcome(EntityManagerInterface $entityManager, HospitalDataRemovalProgress $progress): HospitalDataRemovalOutcome
+    private function outcome(EntityManagerInterface $entityManager, HospitalDataRemovalProgress $progress, ?ManagerRegistry $registry = null): HospitalDataRemovalOutcome
     {
         $events = $this->createStub(EventDispatcherInterface::class);
         $events->method('dispatch')->willReturnCallback(function (object $event): object {
@@ -95,7 +95,7 @@ trait HospitalDataRemovalRunFakes
 
         return new HospitalDataRemovalOutcome(
             $entityManager,
-            $this->createStub(ManagerRegistry::class),
+            $registry ?? $this->createStub(ManagerRegistry::class),
             new AuditContext(),
             new MockClock('2026-12-17 10:00:00'),
             $progress,
