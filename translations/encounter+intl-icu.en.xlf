@@ -151,7 +151,7 @@
       </trans-unit>
       <trans-unit id="EncCC9624A9" resname="encounter.data_prep.tool.intro">
         <source>encounter.data_prep.tool.intro</source>
-        <target>This file works offline. It reads the export of your hospital information system, keeps only the agreed fields, pseudonymises the case number and saves a file for the upload. Names, dates of birth, staff and free text are not written to that file. At start the file makes two requests only: the version check and loading the MTS catalog; neither sends data of your hospital.</target>
+        <target>This file works offline. It reads the export of your hospital information system, keeps only the agreed fields, pseudonymises the case number and saves a file for the upload. Names, dates of birth, staff and free text are not written to that file. At start the file makes requests only for the version check and for the catalogs it brings along; none of them sends data of your hospital.</target>
       </trans-unit>
       <trans-unit id="Enc427DAA95" resname="encounter.data_prep.tool.update_link">
         <source>encounter.data_prep.tool.update_link</source>
@@ -183,7 +183,7 @@
       </trans-unit>
       <trans-unit id="Enc76F07BB9" resname="encounter.data_prep.tool.key_generate_hint">
         <source>encounter.data_prep.tool.key_generate_hint</source>
-        <target>Create the key file only once per hospital. A new key makes earlier visits unrecognisable and needs a key change on the server.</target>
+        <target>Create the key file only once per hospital. A new key makes earlier records unrecognisable and needs a key change on the server.</target>
       </trans-unit>
       <trans-unit id="Enc3BC7F5CE" resname="encounter.data_prep.tool.key_label">
         <source>encounter.data_prep.tool.key_label</source>
@@ -431,7 +431,7 @@
       </trans-unit>
       <trans-unit id="EncFFA9136E" resname="encounter.data_prep.js.report_rows_written">
         <source>encounter.data_prep.js.report_rows_written</source>
-        <target>Visits written</target>
+        <target>Records written</target>
       </trans-unit>
       <trans-unit id="Enc6BF2B7A1" resname="encounter.data_prep.js.skipped_no_case_number">
         <source>encounter.data_prep.js.skipped_no_case_number</source>
@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="Enc72E4FB8D" resname="encounter.data_prep.js.skipped_no_anchor">
         <source>encounter.data_prep.js.skipped_no_anchor</source>
-        <target>Skipped: no first assessment contact and no ED admission</target>
+        <target>Skipped: no time in {columns}</target>
       </trans-unit>
       <trans-unit id="Enc0F0FAE52" resname="encounter.data_prep.js.skipped_no_age">
         <source>encounter.data_prep.js.skipped_no_age</source>
@@ -451,15 +451,7 @@
       </trans-unit>
       <trans-unit id="EncFC628DFB" resname="encounter.data_prep.js.skipped_duplicate">
         <source>encounter.data_prep.js.skipped_duplicate</source>
-        <target>Skipped: same visit twice in the file</target>
-      </trans-unit>
-      <trans-unit id="EncEC65FE88" resname="encounter.data_prep.js.report_anchor_assessment">
-        <source>encounter.data_prep.js.report_anchor_assessment</source>
-        <target>Anchor: first assessment contact</target>
-      </trans-unit>
-      <trans-unit id="Enc52B3953C" resname="encounter.data_prep.js.report_anchor_admission">
-        <source>encounter.data_prep.js.report_anchor_admission</source>
-        <target>Anchor: ED admission (fallback)</target>
+        <target>Skipped: same record twice in the file</target>
       </trans-unit>
       <trans-unit id="Enc14504944" resname="encounter.data_prep.js.report_age_from_birth_date">
         <source>encounter.data_prep.js.report_age_from_birth_date</source>
@@ -543,7 +535,7 @@
       </trans-unit>
       <trans-unit id="EncEDDD5557" resname="encounter.data_prep.js.report_unlisted_hint">
         <source>encounter.data_prep.js.report_unlisted_hint</source>
-        <target>These MTS diagrams and indicators are not in the catalog yet. They are written as codes derived from the label, and the server adds them to the catalog as provisional entries; check that they are MTS values and not free text.</target>
+        <target>These values are not in the catalog yet. They are written as codes derived from the label, and the server adds them to the catalog as provisional entries; check that they are catalog values and not free text.</target>
       </trans-unit>
       <trans-unit id="EncI4E173CBA" resname="encounter.import.action.new">
         <source>encounter.import.action.new</source>
@@ -3727,11 +3719,11 @@
       </trans-unit>
       <trans-unit id="Enc1412F26F" resname="encounter.data_prep.js.catalog_server">
         <source>encounter.data_prep.js.catalog_server</source>
-        <target>MTS catalog loaded from the server:</target>
+        <target>Catalog loaded from the server:</target>
       </trans-unit>
       <trans-unit id="EncF7AE4431" resname="encounter.data_prep.js.catalog_bundled">
         <source>encounter.data_prep.js.catalog_bundled</source>
-        <target>The MTS catalog could not be loaded from the server (offline or blocked by a proxy); the tool uses its bundled copy:</target>
+        <target>The catalog could not be loaded from the server (offline or blocked by a proxy); the tool uses its bundled copy:</target>
       </trans-unit>
       <trans-unit id="EncB65C30FC" resname="encounter.data_prep.js.catalog_counts">
         <source>encounter.data_prep.js.catalog_counts</source>
@@ -3743,7 +3735,7 @@
       </trans-unit>
       <trans-unit id="Enc97DD7EEB" resname="encounter.data_prep.js.report_aliases_hint">
         <source>encounter.data_prep.js.report_aliases_hint</source>
-        <target>These MTS values are spelled differently than in the catalog, which knows them as aliases (value → catalog code). The file keeps the code of the spelling in the export; the server resolves it.</target>
+        <target>These values are spelled differently than in the catalog, which knows them as aliases (value → catalog code). The file keeps the code of the spelling in the export; the server resolves it.</target>
       </trans-unit>
       <trans-unit id="Enc0D074C33" resname="encounter.mts.diagram.indicators_source_with_counts">
         <source>encounter.mts.diagram.indicators_source_with_counts</source>
@@ -4831,7 +4823,7 @@
       </trans-unit>
       <trans-unit id="Enc03BB1D29" resname="encounter.data_prep.js.summary_check">
         <source>encounter.data_prep.js.summary_check</source>
-        <target>{written} visits written · {skipped} rows skipped · {unmapped} values unmapped</target>
+        <target>{written} records written · {skipped} rows skipped · {unmapped} values unmapped</target>
       </trans-unit>
       <trans-unit id="EncD0119D8C" resname="encounter.data_prep.js.summary_saved">
         <source>encounter.data_prep.js.summary_saved</source>
@@ -4927,7 +4919,7 @@
       </trans-unit>
       <trans-unit id="Enc8D4D7CD9" resname="encounter.data_prep.js.next.no_rows.what">
         <source>encounter.data_prep.js.next.no_rows.what</source>
-        <target>No visit could be taken over</target>
+        <target>No record could be taken over</target>
       </trans-unit>
       <trans-unit id="Enc2CCF1BC4" resname="encounter.data_prep.js.next.no_rows.why">
         <source>encounter.data_prep.js.next.no_rows.why</source>
@@ -5023,7 +5015,7 @@
       </trans-unit>
       <trans-unit id="EncCAF32B2A" resname="encounter.data_prep.js.missing.rows">
         <source>encounter.data_prep.js.missing.rows</source>
-        <target>The result has no visits.</target>
+        <target>The result has no records.</target>
       </trans-unit>
       <trans-unit id="EncFAAA3725" resname="encounter.data_prep.js.missing.acknowledge">
         <source>encounter.data_prep.js.missing.acknowledge</source>
@@ -5147,7 +5139,7 @@
       </trans-unit>
       <trans-unit id="Enc43EACA6C" resname="encounter.data_prep.js.tile_written">
         <source>encounter.data_prep.js.tile_written</source>
-        <target>visits taken over</target>
+        <target>records taken over</target>
       </trans-unit>
       <trans-unit id="EncABBBE7A2" resname="encounter.data_prep.js.tile_skipped">
         <source>encounter.data_prep.js.tile_skipped</source>
@@ -5171,7 +5163,7 @@
       </trans-unit>
       <trans-unit id="Enc5AA7CDF6" resname="encounter.data_prep.js.upload_saved">
         <source>encounter.data_prep.js.upload_saved</source>
-        <target>Saved: {file} ({rows} visits)</target>
+        <target>Saved: {file} ({rows} records)</target>
       </trans-unit>
       <trans-unit id="EncC756D90A" resname="encounter.data_prep.js.action.open_upload">
         <source>encounter.data_prep.js.action.open_upload</source>
@@ -5195,7 +5187,7 @@
       </trans-unit>
       <trans-unit id="Enc9853C019" resname="encounter.data_prep.tool.key_why">
         <source>encounter.data_prep.tool.key_why</source>
-        <target>The key turns the case number into a pseudonym. With the same key the server recognises the same visit in later deliveries without ever seeing the case number.</target>
+        <target>The key turns the case number into a pseudonym. With the same key the server recognises the same case in later deliveries without ever seeing the case number.</target>
       </trans-unit>
       <trans-unit id="Enc803C33FF" resname="encounter.data_prep.tool.key_need">
         <source>encounter.data_prep.tool.key_need</source>
@@ -5227,7 +5219,7 @@
       </trans-unit>
       <trans-unit id="Enc0C8BFDD4" resname="encounter.data_prep.tool.run_why">
         <source>encounter.data_prep.tool.run_why</source>
-        <target>The check shows what will be in the file before anything is saved: how many visits are taken over, which rows are skipped, which values are not mapped, and whether values look like personal data.</target>
+        <target>The check shows what will be in the file before anything is saved: how many records are taken over, which rows are skipped, which values are not mapped, and whether values look like personal data.</target>
       </trans-unit>
       <trans-unit id="Enc44128A1F" resname="encounter.data_prep.tool.run_need">
         <source>encounter.data_prep.tool.run_need</source>
@@ -5368,6 +5360,26 @@
       <trans-unit id="Enc8DAFA5E3" resname="encounter.admin.list.record_page.open">
         <source>encounter.admin.list.record_page.open</source>
         <target>Open</target>
+      </trans-unit>
+      <trans-unit id="Enc3DC705C1" resname="encounter.data_prep.js.report_anchor">
+        <source>encounter.data_prep.js.report_anchor</source>
+        <target>Time from “{column}”</target>
+      </trans-unit>
+      <trans-unit id="Enc3D1A2AA6" resname="encounter.data_prep.js.report_anchor_fallback">
+        <source>encounter.data_prep.js.report_anchor_fallback</source>
+        <target>Time from “{column}” (fallback)</target>
+      </trans-unit>
+      <trans-unit id="Enc1EBC24B9" resname="encounter.data_prep.changelog.1_7_0.schema_texts">
+        <source>encounter.data_prep.changelog.1_7_0.schema_texts</source>
+        <target>Report lines, catalog notes and skip reasons come from the schema of the export; the texts no longer name a particular system.</target>
+      </trans-unit>
+      <trans-unit id="Enc1187EE92" resname="encounter.data_prep.changelog.1_7_0.records">
+        <source>encounter.data_prep.changelog.1_7_0.records</source>
+        <target>The tool counts records instead of visits.</target>
+      </trans-unit>
+      <trans-unit id="Enc591D6867" resname="encounter.data_prep.changelog.1_7_0.compatible">
+        <source>encounter.data_prep.changelog.1_7_0.compatible</source>
+        <target>Files and mappings of earlier versions stay valid.</target>
       </trans-unit>
     </body>
   </file>

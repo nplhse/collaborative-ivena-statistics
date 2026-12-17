@@ -82,4 +82,10 @@ final readonly class StubDataPrepContribution implements DataPrepContributionInt
     {
         return $this->localMap;
     }
+
+    #[\Override]
+    public function messages(): array
+    {
+        return [];
+    }
 }

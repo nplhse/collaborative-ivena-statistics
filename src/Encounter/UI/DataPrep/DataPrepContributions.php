@@ -9,6 +9,7 @@ use App\Encounter\Contract\DataPrep\DataPrepCatalog;
 use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * The schema contributions of the data preparation tool (#1301), ordered by schema name so that the registration
@@ -144,6 +145,21 @@ final readonly class DataPrepContributions
         }
 
         return $maps[0] ?? null;
+    }
+
+    /**
+     * Texts of the script modules by schema (#2743).
+     *
+     * @return array<string, array<string, TranslatableInterface>>
+     */
+    public function messages(): array
+    {
+        $messages = [];
+        foreach ($this->contributions as $contribution) {
+            $messages[$contribution->schema()] = $contribution->messages();
+        }
+
+        return $messages;
     }
 
     public function read(string $file): string

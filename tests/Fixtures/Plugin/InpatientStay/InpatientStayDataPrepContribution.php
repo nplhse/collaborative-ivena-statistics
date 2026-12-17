@@ -48,4 +48,10 @@ final readonly class InpatientStayDataPrepContribution implements DataPrepContri
     {
         return null;
     }
+
+    #[\Override]
+    public function messages(): array
+    {
+        return [];
+    }
 }

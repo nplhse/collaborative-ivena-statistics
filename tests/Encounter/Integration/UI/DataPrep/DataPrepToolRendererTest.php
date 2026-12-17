@@ -75,17 +75,24 @@ final class DataPrepToolRendererTest extends KernelTestCase
 
     public function testTheMessagesOfTheToolAreBundled(): void
     {
-        self::assertStringContainsString('"catalogCounts":"diagrams: {diagrams}, indicators: {indicators}, aliases: {aliases}."', $this->html, 'placeholders are filled in by the tool');
+        self::assertSame('Skipped: no time in {columns}', $this->config()['messages']['skipped_noAnchor'], 'placeholders are filled in by the tool');
+        self::assertSame([
+            'skipped_noAge' => 'Skipped: no age',
+            'skipped_noSex' => 'Skipped: no sex',
+            'reportSexFromLocalMap' => 'Sex from the local map',
+            'catalogCodes' => 'test codes: {complaints} complaints',
+        ], $this->config()['schemaMessages']['test_visit'], 'the texts of a schema module come from its contribution, translated in its domain (#2743)');
+        self::assertSame([], $this->config()['schemaMessages']['inpatient_stay']);
         self::assertStringContainsString('id="map-save"', $this->html, 'the local map editor can save the map (#1130)');
     }
 
     /**
-     * @return array{schemas: array<string, array{keys: mixed, fields: list<array<string, mixed>>}>, catalogs: array<string, array<string, mixed>>, catalogUrls: array<string, string>}
+     * @return array{schemas: array<string, array{keys: mixed, fields: list<array<string, mixed>>}>, catalogs: array<string, array<string, mixed>>, catalogUrls: array<string, string>, messages: array<string, string>, schemaMessages: array<string, array<string, string>>}
      */
     private function config(): array
     {
         self::assertSame(1, preg_match('/<script type="application\/json" id="data-prep-config">(.*?)<\/script>/s', $this->html, $match));
-        /** @var array{schemas: array<string, array{keys: mixed, fields: list<array<string, mixed>>}>, catalogs: array<string, array<string, mixed>>, catalogUrls: array<string, string>} $config */
+        /** @var array{schemas: array<string, array{keys: mixed, fields: list<array<string, mixed>>}>, catalogs: array<string, array<string, mixed>>, catalogUrls: array<string, string>, messages: array<string, string>, schemaMessages: array<string, array<string, string>>} $config */
         $config = json_decode($match[1], true, 512, \JSON_THROW_ON_ERROR);
 
         return $config;

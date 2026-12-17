@@ -207,6 +207,22 @@
         report() {
             return { ageFromBirthDate: 0, ageClamped: 0, vitalsEmptied: {}, careLevelUnknown: 0 };
         },
+        reportLines: (report) => [
+            ['reportAgeFromBirthDate', report.ageFromBirthDate],
+            ['reportAgeClamped', report.ageClamped],
+            ['reportCareLevelUnknown', report.careLevelUnknown],
+        ],
+        reportEmptied: (report) => [['reportVitalsEmptied', report.vitalsEmptied]],
+        catalogSummary: (catalog) => [
+            'catalogCounts',
+            {
+                diagrams: catalog.diagrams.length,
+                indicators: catalog.indicators.length,
+                aliases:
+                    Object.keys(catalog.aliases.diagrams).length +
+                    Object.keys(catalog.aliases.indicators).length,
+            },
+        ],
 
         /**
          * Required demographics before the keys: age (from the age column, else from the birth date at the anchor,
