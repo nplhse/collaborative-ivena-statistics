@@ -30,14 +30,10 @@ final class PluginBoundaryTest extends TestCase
         '/tests/Support/Kernel/KernelWithoutEncounterSchemas.php',
         '/tests/Encounter/Unit/Architecture/PluginBoundaryTest.php',
         '/tests/Shared/Integration/Infrastructure/Doctrine/CoreMigrationsPathComesFirstTest.php',
-        ...self::DATA_PREP_PENDING,
     ];
 
-    /** Data preparation tests that still use the ED visit contribution, until #2731 splits them. */
-    private const array DATA_PREP_PENDING = [
-        '/tests/Encounter/Integration/UI/DataPrep/DataPrepToolRendererTest.php',
-        '/tests/Encounter/Unit/UI/DataPrep/DataPrepContractTest.php',
-    ];
+    /** The directory of the ED visit plugin, as a path in a file of the core tests would name it. */
+    private const string PLUGIN_PATH = 'plugins/ed-visit';
 
     /** Test bundles and the source of the shipped plugins. */
     private const array PLUGINS = ['/tests/Fixtures/Plugin', '/plugins/ed-visit/src'];
@@ -156,10 +152,9 @@ final class PluginBoundaryTest extends TestCase
     }
 
     /**
-     * The core tests run against the test bundle, not against the ED visit plugin (#2714), so the plugin can live in
-     * its own repository with its own tests (#2464). Allowed: the tests of the application without the plugin, their
-     * kernels, this test and the migration path test, which name the plugin on purpose; and the data preparation
-     * tests, which still test the tool with the plugin's contribution (DATA_PREP_PENDING, #2731).
+     * The core tests run against the test bundle, not against the ED visit plugin (#2714, #2731), so the plugin can
+     * live in its own repository with its own tests (#2464). Allowed: the tests of the application without the
+     * plugin, their kernels, this test and the migration path test, which name the plugin on purpose.
      */
     public function testTheCoreTestsUseNoCodeOrTableOfTheEdVisitPlugin(): void
     {
@@ -175,6 +170,30 @@ final class PluginBoundaryTest extends TestCase
             }
         }
 
+        self::assertSame([], $violations);
+    }
+
+    /**
+     * No file of the core tests (PHP, JavaScript, JSON, fixtures) reads a file of the ED visit plugin by its path
+     * (#2731); the plugin's files are not there once it is installed through Composer (#2464).
+     */
+    public function testTheCoreTestFilesNameNoPathOfTheEdVisitPlugin(): void
+    {
+        $violations = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->root().'/tests', \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (!$file instanceof \SplFileInfo) {
+                continue;
+            }
+            $path = substr($file->getPathname(), \strlen($this->root()));
+            if (array_any(self::CORE_TESTS_NAMING_THE_PLUGIN, static fn (string $allowed): bool => str_starts_with($path, $allowed))) {
+                continue;
+            }
+            if (str_contains((string) file_get_contents($file->getPathname()), self::PLUGIN_PATH)) {
+                $violations[] = $path;
+            }
+        }
+
+        sort($violations);
         self::assertSame([], $violations);
     }
 

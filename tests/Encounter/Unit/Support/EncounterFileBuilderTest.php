@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The test file builder writes the exchange format: manifest line, header and rows. The ED visit builder on top:
- * plugins/ed-visit/tests/Unit/Support/EdVisitFileBuilderTest.
+ * EdVisitFileBuilderTest (ED visit plugin).
  */
 final class EncounterFileBuilderTest extends TestCase
 {

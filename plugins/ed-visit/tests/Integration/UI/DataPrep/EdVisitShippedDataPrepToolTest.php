@@ -58,10 +58,9 @@ final class EdVisitShippedDataPrepToolTest extends KernelTestCase
     {
         $summary = $this->orbis()['summary'];
 
-        self::assertSame(
-            ['profile' => 'orbis-mts', 'schema' => 'ed_visit', 'rows' => 6, 'scripts' => 3, 'external' => false, 'catalogs' => ['mts-de', 'department-names']],
-            array_intersect_key($summary, array_flip(['profile', 'schema', 'rows', 'scripts', 'external', 'catalogs'])),
-        );
+        self::assertSame(['profile' => 'orbis-mts', 'schema' => 'ed_visit', 'rows' => 6, 'external' => false], array_intersect_key($summary, array_flip(['profile', 'schema', 'rows', 'external'])));
+        self::assertIsArray($summary['catalogs']);
+        self::assertSame(['mts-de', 'department-names'], array_values(array_intersect($summary['catalogs'], ['mts-de', 'department-names'])), 'the catalogs of the contribution are parsed by the tool');
     }
 
     public function testTheOrbisFileEqualsTheReferenceFile(): void

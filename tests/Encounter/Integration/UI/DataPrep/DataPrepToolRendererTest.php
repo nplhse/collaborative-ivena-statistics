@@ -4,43 +4,39 @@ declare(strict_types=1);
 
 namespace App\Tests\Encounter\Integration\UI\DataPrep;
 
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Encounter\UI\DataPrep\DataPrepToolRenderer;
-use App\User\Domain\Factory\UserFactory;
-use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
+use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The offline data preparation tool as the download serves it (ADR 026, #1051): one self-contained HTML page
- * with the core script, the schema modules and the configuration of the registered contributions inlined. The
- * download response itself is covered by DataPrepToolControllerTest::testBetaUserDownloadsTheSelfContainedTool.
+ * with the core script, the schema modules and the configuration of the registered contributions inlined, here with
+ * the `test_visit` contribution of the test bundle (#2731). The download response itself is covered by
+ * DataPrepToolControllerTest::testBetaUserDownloadsTheSelfContainedTool; the ed_visit contribution by
+ * EdVisitDataPrepToolRendererTest in the ED visit plugin.
  */
 #[ResetDatabase]
 final class DataPrepToolRendererTest extends KernelTestCase
 {
-    use Factories;
-
     private string $html;
 
     #[\Override]
     protected function setUp(): void
     {
         self::bootKernel();
-        $createdBy = UserFactory::createOne();
-        DepartmentFactory::createOne(['name' => 'Unfallchirurgie', 'createdBy' => $createdBy]);
-        DepartmentFactory::createOne(['name' => 'Allgemeine Innere Medizin', 'createdBy' => $createdBy]);
         $renderer = self::getContainer()->get(DataPrepToolRenderer::class);
         self::assertInstanceOf(DataPrepToolRenderer::class, $renderer);
 
         $this->html = $renderer->render();
     }
 
-    public function testTheContentSecurityPolicyAllowsOnlyTheUpdateCheckAndTheCatalog(): void
+    public function testTheContentSecurityPolicyAllowsOnlyTheUpdateCheckAndTheCatalogUrls(): void
     {
+        $connect = implode(' ', ['http://localhost/data-prep/latest.json', ...array_values($this->config()['catalogUrls'])]);
+
         self::assertStringContainsString(
-            "content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src http://localhost/data-prep/latest.json http://localhost/data-prep/mts-catalog.json; base-uri 'none'; form-action 'none'\"",
+            "content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src {$connect}; base-uri 'none'; form-action 'none'\"",
             str_replace('&#039;', "'", $this->html),
         );
     }
@@ -48,7 +44,7 @@ final class DataPrepToolRendererTest extends KernelTestCase
     public function testThePageLoadsNoExternalResources(): void
     {
         self::assertDoesNotMatchRegularExpression('/<(script|link|img|iframe)[^>]+(src|href)=/i', $this->html, 'no external resources');
-        self::assertSame(3, preg_match_all('/https?:\/\//', strip_tags($this->html)), 'the update check, the MTS catalog and the shown upload address are the only URLs');
+        self::assertSame(2 + \count($this->config()['catalogUrls']), preg_match_all('/https?:\/\//', strip_tags($this->html)), 'the update check, the catalog URLs and the shown upload address are the only URLs');
     }
 
     public function testTheUploadStepLinksTheUploadPageWithoutAllowingARequestToIt(): void
@@ -60,45 +56,36 @@ final class DataPrepToolRendererTest extends KernelTestCase
     public function testTheCoreScriptAndTheSchemaModuleAreInlined(): void
     {
         self::assertStringContainsString('globalThis.EncounterDataPrep', $this->html, 'core script is inlined');
-        self::assertStringContainsString("prep.registerSchema('ed_visit'", $this->html, 'the ed_visit schema module is inlined (#1301)');
+        self::assertStringContainsString("prep.registerSchema('test_visit'", $this->html, 'the schema module of the contribution is inlined (#1301)');
     }
 
     public function testTheKeyRulesComeFromTheDimension(): void
     {
-        self::assertSame(new EdVisitDimension()->keyRules(1)->toArray(), $this->config()['schemas']['ed_visit']['keys'], 'the key rules come from the dimension (#1301)');
+        self::assertSame(new TestVisitDimension()->keyRules(1)->toArray(), $this->config()['schemas']['test_visit']['keys'], 'the key rules come from the dimension (#1301)');
     }
 
-    public function testTheDepartmentNamesTheImportResolvesAreBundled(): void
+    public function testProfileFieldContractAndCatalogsWithoutRouteAreBundled(): void
     {
-        self::assertSame(
-            ['format' => 'encounter-name-list', 'version' => 1, 'id' => 'department-names', 'names' => ['Allgemeine Innere Medizin', 'Unfallchirurgie']],
-            $this->config()['catalogs']['department-names'],
-            'bundled at download, without a public URL (#1638)',
-        );
-    }
-
-    public function testProfileFieldContractAndTheOfflineMtsCatalogAreBundled(): void
-    {
-        self::assertStringContainsString('"id":"orbis-mts"', $this->html, 'public profile is bundled');
-        self::assertStringContainsString('"name":"visit_fingerprint"', $this->html, 'field contract is bundled');
-        self::assertStringContainsString('"mts-de":{"format":"encounter-mts-catalog","version":1,"id":"mts-de"', $this->html, 'the bundled MTS catalog is the offline fallback (#1157)');
-        self::assertStringContainsString('"catalogUrls":{"mts-de":"http://localhost/data-prep/mts-catalog.json"}', $this->html);
+        self::assertStringContainsString('"id":"test-visit-poc"', $this->html, 'public profile is bundled');
+        self::assertSame(['visit_fingerprint', 'case_key', 'arrived_at', 'age', 'sex'], array_column($this->config()['schemas']['test_visit']['fields'], 'name'), 'field contract is bundled');
+        self::assertSame(['F', 'M'], $this->config()['catalogs']['test-visit-sex-names']['names'], 'a catalog without route is bundled (#1638)');
+        self::assertSame('test-visit-codes', $this->config()['catalogs']['test-visit-codes']['format']);
+        self::assertArrayNotHasKey('test-visit-codes', $this->config()['catalogUrls'], 'a catalog without route gets no URL');
     }
 
     public function testTheMessagesOfTheToolAreBundled(): void
     {
         self::assertStringContainsString('"catalogCounts":"diagrams: {diagrams}, indicators: {indicators}, aliases: {aliases}."', $this->html, 'placeholders are filled in by the tool');
         self::assertStringContainsString('id="map-save"', $this->html, 'the local map editor can save the map (#1130)');
-        self::assertStringContainsString('"careLevel_icu":', $this->html, 'the editor labels care levels');
     }
 
     /**
-     * @return array{schemas: array<string, array{keys: mixed}>, catalogs: array<string, mixed>}
+     * @return array{schemas: array<string, array{keys: mixed, fields: list<array<string, mixed>>}>, catalogs: array<string, array<string, mixed>>, catalogUrls: array<string, string>}
      */
     private function config(): array
     {
         self::assertSame(1, preg_match('/<script type="application\/json" id="data-prep-config">(.*?)<\/script>/s', $this->html, $match));
-        /** @var array{schemas: array<string, array{keys: mixed}>, catalogs: array<string, mixed>} $config */
+        /** @var array{schemas: array<string, array{keys: mixed, fields: list<array<string, mixed>>}>, catalogs: array<string, array<string, mixed>>, catalogUrls: array<string, string>} $config */
         $config = json_decode($match[1], true, 512, \JSON_THROW_ON_ERROR);
 
         return $config;

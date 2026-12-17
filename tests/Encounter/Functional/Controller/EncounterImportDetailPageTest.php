@@ -41,7 +41,7 @@ use Zenstruck\Foundry\Test\Factories;
  * - the rejected row in the admin reject list → EncounterImportRunTest::testRowRejectsRecordLineFieldCodeAndProfileVersionButNoCellValue
  *   (the reject is stored) and tests/Admin/Functional/Controller/ImportRejectCrudControllerTest
  *   ::testTheSearchMatchesTheImportNameAndTheMessages (the list finds it by import name);
- * - following the link to the visits lists one row → plugins/ed-visit/tests/Functional/Controller/ListVisitsControllerTest
+ * - following the link to the visits lists one row → ListVisitsControllerTest (ED visit plugin)
  *   ::testImportFilterListsTheVisitsOfOneImportWhateverThePeriod;
  * - the retention run that deletes the file → tests/Encounter/Integration/Application/Import/EncounterSourceFileRetentionTest;
  *   here the deleted state is arranged as the run leaves it.

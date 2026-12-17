@@ -12,7 +12,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 /**
  * EncounterCleanup meets a write that holds the hospital lock (EncounterHospitalLock, #1300): it waits for the write
  * and keeps the encounter that got its record meanwhile. The concurrent insert of the same visit is tested in
- * plugins/ed-visit/tests/Integration/Infrastructure/ConcurrentEncounterInsertTest.
+ * ConcurrentEncounterInsertTest (ED visit plugin).
  */
 #[ResetDatabase]
 #[RequiresPhpExtension('pgsql')]

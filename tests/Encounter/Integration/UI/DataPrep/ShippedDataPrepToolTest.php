@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Encounter\Integration\UI\DataPrep;
 
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Encounter\UI\DataPrep\DataPrepToolRenderer;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
+use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
@@ -22,20 +22,16 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The shipped data preparation tool with two schema contributions (#1301): the HTML page the download serves is run
- * offline (tests/Encounter/DataPrep/run-shipped-tool.js: its own inline scripts, its bundled catalogs, no network)
- * once with the ORBIS MTS sample and once with the inpatient_stay PoC. The page is rendered once per class run and
- * each source is run once; the tests share the results.
+ * The shipped data preparation tool with two schema contributions of the test bundle (#1301, #2731): the HTML page
+ * the download serves is run offline (tests/Encounter/DataPrep/run-shipped-tool.js: its own inline scripts, its
+ * bundled catalogs, no network) once with the `test_visit` PoC and its local map and once with the `inpatient_stay`
+ * PoC. The page is rendered once per class run and each source is run once; the tests share the results.
  *
  * Moved/covered:
  * - the download itself → DataPrepToolControllerTest::testBetaUserDownloadsTheSelfContainedTool; here the page comes
  *   from DataPrepToolRenderer, as the download serves it;
- * - the content security policy of the page → DataPrepToolRendererTest::testTheContentSecurityPolicyAllowsOnlyTheUpdateCheckAndTheCatalog;
- * - the import of the ORBIS file: it equals the reference file (testTheOrbisFileEqualsTheReferenceFileOfTheToolCore),
- *   whose import is tested in tests/Encounter/Integration/Infrastructure/Import/DataPrepToolOutputImportTest
- *   ::testToolOutputForTheSyntheticSampleImportsWithoutRejects;
- * - the tool's version in the ORBIS manifest → testTheStayFileStartsWithTheManifestAndTheHeaderOfItsSchema (the same
- *   version in the stay manifest) and the reference file, which exchange-fixture.test.js writes with the released version.
+ * - the content security policy of the page → DataPrepToolRendererTest;
+ * - the ORBIS MTS sample of the ed_visit contribution → EdVisitShippedDataPrepToolTest in the ED visit plugin.
  */
 #[ResetDatabase]
 final class ShippedDataPrepToolTest extends KernelTestCase
@@ -46,7 +42,7 @@ final class ShippedDataPrepToolTest extends KernelTestCase
 
     private const string FIXTURES = __DIR__.'/../../../DataPrep/fixtures';
 
-    private const string STAY_SOURCE = __DIR__.'/../../../../Fixtures/Plugin/InpatientStay/fixtures/inpatient_stay_poc.source.csv';
+    private const string BUNDLE = __DIR__.'/../../../../Fixtures/Plugin/InpatientStay';
 
     private static ?string $directory = null;
 
@@ -63,11 +59,7 @@ final class ShippedDataPrepToolTest extends KernelTestCase
         }
 
         self::bootKernel();
-        // The departments the sample's local map points to (local-map.sample.json), bundled as department names.
         $this->uploader = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA']]);
-        foreach (['Innere Medizin', 'Unfallchirurgie'] as $name) {
-            DepartmentFactory::createOne(['name' => $name, 'createdBy' => $this->uploader]);
-        }
     }
 
     #[\Override]
@@ -88,21 +80,45 @@ final class ShippedDataPrepToolTest extends KernelTestCase
         parent::tearDownAfterClass();
     }
 
-    public function testTheToolDetectsTheOrbisProfileAndRunsOfflineWithItsBundledScriptsAndCatalogs(): void
+    public function testTheToolDetectsTheVisitProfileAndRunsOfflineWithItsBundledScriptsAndCatalogs(): void
     {
-        $summary = $this->orbis()['summary'];
+        $summary = $this->visits()['summary'];
 
-        self::assertSame(
-            ['profile' => 'orbis-mts', 'schema' => 'ed_visit', 'rows' => 6, 'scripts' => 3, 'external' => false, 'catalogs' => ['mts-de', 'department-names']],
-            array_intersect_key($summary, array_flip(['profile', 'schema', 'rows', 'scripts', 'external', 'catalogs'])),
-        );
+        self::assertSame(['profile' => 'test-visit-poc', 'schema' => 'test_visit', 'rows' => 4, 'external' => false], array_intersect_key($summary, array_flip(['profile', 'schema', 'rows', 'external'])));
+        self::assertIsArray($summary['catalogs']);
+        self::assertSame(['test-visit-codes', 'test-visit-sex-names'], array_values(array_intersect($summary['catalogs'], ['test-visit-codes', 'test-visit-sex-names'])), 'the catalogs of the contribution are parsed by the tool');
     }
 
-    public function testTheOrbisFileEqualsTheReferenceFileOfTheToolCore(): void
+    public function testTheVisitFileStartsWithTheManifestAndTheHeaderOfItsSchema(): void
     {
-        $file = $this->orbis()['file'];
+        $lines = explode("\n", $this->visits()['file']);
 
-        self::assertStringEqualsFile(self::FIXTURES.'/orbis-mts-sample.ed_visit.csv', $file, 'ORBIS rows, fingerprints and manifest equal the reference file of the tool core');
+        self::assertSame(
+            '#encounter-exchange;schema=test_visit;schema_version=1;profile=test-visit-poc;profile_version=1;tool='.$this->toolVersion().';key_check='.$this->vectors()['keyCheck'].';fingerprint=test-visit:v1;rows=4',
+            $lines[0],
+        );
+        self::assertSame('visit_fingerprint;case_key;arrived_at;age;sex', $lines[1]);
+    }
+
+    public function testTheVisitFileHasTheSexOfTheLocalMap(): void
+    {
+        $lines = explode("\n", $this->visits()['file']);
+
+        // Row 2 of the sample says `w`, which only the local map knows.
+        self::assertStringEndsWith(';2026-10-20T10:04;76;F', $lines[3]);
+    }
+
+    public function testTheImportAcceptsTheVisitFileWithoutRejects(): void
+    {
+        $hospital = $this->hospital($this->user());
+        $this->encounterGrant($hospital, $this->uploader, [EncounterGrantAction::Upload]);
+        $file = $this->visits()['file'];
+
+        $importId = $this->uploadEncounterFile($hospital, $this->uploader, $file, 'shipped tool visits', schema: TestVisitDimension::SCHEMA);
+
+        $encounterImport = $this->encounterImportOf($importId);
+        self::assertNull($encounterImport->getFileRejection());
+        self::assertSame([4, 0], [$encounterImport->getInserted(), $encounterImport->getRejected()]);
     }
 
     public function testTheToolDetectsTheProfileOfTheStaySchema(): void
@@ -131,7 +147,7 @@ final class ShippedDataPrepToolTest extends KernelTestCase
         self::assertStringNotContainsString('01.02.1950', $file);
     }
 
-    public function testTheStayHasTheCaseKeyOfTheEdVisitWithTheSameCaseNumberAndKey(): void
+    public function testTheStayHasTheCaseKeyOfTheVisitWithTheSameCaseNumberAndKey(): void
     {
         $file = $this->stays()['file'];
 
@@ -157,9 +173,9 @@ final class ShippedDataPrepToolTest extends KernelTestCase
     /**
      * @return array{file: string, summary: array<string, mixed>}
      */
-    private function orbis(): array
+    private function visits(): array
     {
-        return self::$runs['orbis'] ??= $this->runTool(self::FIXTURES.'/orbis-mts-sample.csv', 'orbis.csv', self::FIXTURES.'/local-map.sample.json');
+        return self::$runs['visits'] ??= $this->runTool(self::BUNDLE.'/fixtures/test_visit_poc.source.csv', 'visits.csv', self::FIXTURES.'/test-visit-local-map.json');
     }
 
     /**
@@ -167,7 +183,7 @@ final class ShippedDataPrepToolTest extends KernelTestCase
      */
     private function stays(): array
     {
-        return self::$runs['stays'] ??= $this->runTool(self::STAY_SOURCE, 'stays.csv');
+        return self::$runs['stays'] ??= $this->runTool(self::BUNDLE.'/fixtures/inpatient_stay_poc.source.csv', 'stays.csv');
     }
 
     /**

@@ -1400,10 +1400,11 @@ grant with `UPLOAD`, `REVIEW` and `VIEW_CASES` for its hospital) or as canonical
 overlapping exports and a truth file (`app:generate:encounter-files`). Details:
 [synthetic-data-generator.md](../../03-development/synthetic-data-generator.md#encounter-data).
 
-The contract between the tool and the import is tested end to end: `exchange-fixture.test.js` runs
-the tool core on the synthetic ORBIS-like sample and keeps its output in
-`tests/Encounter/DataPrep/fixtures/orbis-mts-sample.ed_visit.csv`; `DataPrepToolOutputImportTest` (in the ED visit plugin tests)
-imports that file and expects no file or row rejects.
+The contract between the tool and the import is tested end to end in the ED visit plugin:
+`ed-visit-exchange-fixture.test.js` runs the tool core on the synthetic ORBIS-like sample and keeps its output in
+`plugins/ed-visit/tests/JavaScript/DataPrep/fixtures/orbis-mts-sample.ed_visit.csv`; `DataPrepToolOutputImportTest`
+imports that file and expects no file or row rejects. The core tests the same contract with the test schema
+`test_visit` (`ShippedDataPrepToolTest`).
 
 ## Tools section
 

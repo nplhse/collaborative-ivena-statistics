@@ -36,7 +36,7 @@ never leave the computer.
 | Local map template and example | `plugins/ed-visit/data-prep/local-map/{template,example}.json` (read by `LocalMapFiles` through the contribution) |
 | Landing page and subpages | `ShowDataPrepGuideController`, `ShowDataPrepKeyController`, `ShowDataPrepLocalMapController`, `DataPrepHospitals`; templates `guide`, `key`, `local_map` in `src/Encounter/UI/Twig/templates/data_prep/` |
 | Routes (404 without a contribution, and no Tools card) | `GET /tools/data-prep` (landing page), `GET /tools/data-prep/key`, `GET /tools/data-prep/local-map`, `GET /tools/data-prep/download`, `GET /tools/data-prep/local-map-{template,example}.json` (all `ROLE_ENCOUNTER_BETA`), `GET /data-prep/latest.json` and `GET /data-prep/mts-catalog.json` (public) |
-| Tests | `tests/Encounter/DataPrep/*.test.js` (`npm run test:js`), `tests/Encounter/Unit/UI/DataPrep/`, `tests/Encounter/Functional/Controller/DataPrepToolControllerTest.php`, `DataPrepGuideControllerTest.php`, `tests/Encounter/Integration/UI/DataPrep/` |
+| Tests | Core: `tests/Encounter/DataPrep/*.test.js` (`npm run test:js`), `tests/Encounter/Unit/UI/DataPrep/`, `tests/Encounter/Functional/Controller/DataPrepToolControllerTest.php`, `DataPrepGuideControllerTest.php`, `tests/Encounter/Integration/UI/DataPrep/`, with the `test_visit` contribution of the test bundle. `ed_visit`: `plugins/ed-visit/tests/JavaScript/DataPrep/`, `plugins/ed-visit/tests/{Unit,Integration}/UI/DataPrep/`, `EdVisitDataPrepLocalMapPageTest` |
 
 The scripts are plain scripts without imports; the server inlines the core, the script modules of the
 contributions and the app into the file, and the Node tests load them as side-effect modules
@@ -350,8 +350,9 @@ The fingerprint and the case key of a schema version come from its dimension
 `keys`; schema files must not carry their own copy. The tool's core, the manifest's `fingerprint=` and the
 synthetic data (`SyntheticEncounterKey`) all use these rules. All schemas share the case key `case:v1`, so
 records of one case find the same encounter; each schema has its own fingerprint rule
-(`ed-visit:v1`, in tests `inpatient-stay:v1`). `fixtures/fingerprint-vectors.json` carries the rendered block of
-`ed_visit` v1, pinned to the dimension by `DataPrepContractTest`.
+(`ed-visit:v1`, in tests `test-visit:v1` and `inpatient-stay:v1`). The fingerprint vectors of the core tests carry
+the rendered block of `test_visit` v1, pinned to its dimension by `DataPrepContractTest`; the ED visit plugin has its
+own vectors for `ed_visit` v1, pinned by `EdVisitDataPrepContractTest`.
 
 ## Schema contributions
 
@@ -391,20 +392,30 @@ Profiles are data only: a new rule type needs a change to the core and a new too
 
 ## Tests
 
-- `npm run test:js` (part of `npm run check:js` / `make lint-js`): Node's built-in test runner on the
-  synthetic sample `tests/Encounter/DataPrep/fixtures/orbis-mts-sample.csv` (invented values,
-  Windows-1252), with hand-checked expected values, the content check and stable fingerprints.
-- `fixtures/fingerprint-vectors.json` holds fingerprint vectors and the rendered key rules of `ed_visit` v1;
-  the JavaScript tests and `DataPrepContractTest` (PHP, `EdVisitDimension::keyRules(1)`) both check them;
-  `EncounterKeyRulesTest` shows the shared case key of the test schemas `test_visit` and `inpatient_stay`;
-  `EdVisitDimensionTest` in the ED visit plugin shows that `ed_visit` uses the same case key input.
+The core tests of the tool run without the ED visit plugin (#2731). They use the contribution of the test schema
+`test_visit` in the test bundle (`tests/Fixtures/Plugin/InpatientStay/`, `TestVisitDataPrepContribution`): a schema
+file, the profile `test-visit-poc`, a small schema module (`data-prep/js/test-visit.js`: skip reasons, a report
+field, the rule type `localCode`, the local map section `sexCodes` and the catalog format `test-visit-codes`) and two
+catalogs without a public route. `inpatient_stay` is the schema without a module. `PluginBoundaryTest` fails when a
+file of the core tests names a path, a class or a table of the ED visit plugin.
+
+- `npm run test:js` (part of `npm run check:js` / `make lint-js`): Node's built-in test runner on the synthetic
+  sample `tests/Fixtures/Plugin/InpatientStay/fixtures/test_visit_poc.source.csv` (invented values, Windows-1252),
+  with hand-checked expected values, the module hooks, the local map and its editor, catalogs, the content check and
+  stable fingerprints.
+- `tests/Encounter/DataPrep/fixtures/fingerprint-vectors.json` holds fingerprint vectors and the rendered key rules
+  of `test_visit` v1; the JavaScript tests and `DataPrepContractTest` (PHP, `TestVisitDimension::keyRules(1)`) both
+  check them. `EncounterKeyRulesTest` shows the shared case key of the test schemas `test_visit` and
+  `inpatient_stay`; `EdVisitDimensionTest` in the ED visit plugin shows that `ed_visit` uses the same case key input.
 - `ShippedDataPrepToolTest` renders the tool as the download serves it, runs that HTML page offline with Node
-  (`tests/Encounter/DataPrep/run-shipped-tool.js`: its own inline scripts, the bundled catalog, no network),
-  once with the ORBIS sample and once with the `inpatient_stay` PoC, and imports the stay file through the
-  regular import; the ORBIS file must equal `orbis-mts-sample.ed_visit.csv`, whose import
-  `DataPrepToolOutputImportTest` checks. Skipped without `node`.
-- `exchange-fixture.test.js` also pins the bytes of the reference file apart from the `tool=` version in the
-  manifest (SHA-256): a change to the page or the guide must not change the exchange file (#2467).
-- An export-boundary test feeds the ORBIS sample with an unknown column and a row whose age comes from the
-  date of birth; case numbers, names, dates of birth and the unknown column must not reach the file.
+  (`tests/Encounter/DataPrep/run-shipped-tool.js`: its own inline scripts, the bundled catalogs, no network), once
+  with the `test_visit` PoC and its local map and once with the `inpatient_stay` PoC, and imports both files through
+  the regular import. Skipped without `node`.
+- An export-boundary test adds an unknown column; case numbers, names, dates of birth and the unknown column must
+  not reach the file.
+- The ED visit plugin tests its contribution in `plugins/ed-visit/tests/JavaScript/DataPrep/` with the ORBIS sample
+  `orbis-mts-sample.csv`. `ed-visit-exchange-fixture.test.js` keeps the tool's output in
+  `orbis-mts-sample.ed_visit.csv` and pins its bytes apart from the `tool=` version in the manifest (SHA-256): a
+  change to the page or the guide must not change the exchange file (#2467). `EdVisitShippedDataPrepToolTest` checks
+  that the shipped tool writes the same file, and `DataPrepToolOutputImportTest` imports it without rejects.
 - Real exports are never used in tests or committed.
