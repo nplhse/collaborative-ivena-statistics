@@ -56,6 +56,14 @@ that already use two-factor authentication can sign in only with a backup code
   a CSRF token. Bookmarks or scripts that open `/logout` get a 404 and stay signed in.
 - **The admin area has no logout entry any more.** Sign out from the user menu of the application.
 
+### Impersonation only by POST (#2572)
+
+- **Links with `?_switch_user=` no longer switch the user.** Impersonation starts with the button on the user's detail
+  page in the admin area and ends with the button in the user menu; both send a POST to `/impersonate` with a CSRF
+  token. Old links or bookmarks do nothing, and the user list no longer offers the action.
+- **Administrators without two-factor authentication** who must set it up and impersonate someone now see a page with
+  the button that ends the impersonation, instead of being signed out of the impersonation by a redirect.
+
 ### After the deploy: IVENA short names (#2646)
 
 The migration creates the empty tables `hospital_short_name` and `hospital_short_name_sighting`. Fill them from the

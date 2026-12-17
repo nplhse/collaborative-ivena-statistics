@@ -104,7 +104,8 @@ Users can protect their account with a six-digit code from an authenticator app 
   administrators without it to `/settings/two-factor` on every page load (other requests get a 403) and they cannot
   switch it off. Setup, password confirmation, logout, cookie and language choice stay reachable. It also checks
   requests that sign in through the remember-me cookie, and an administrator without it who impersonates a user is
-  sent out of the impersonation first (#1689).
+  sent out of the impersonation first (#1689): `/impersonation/end-required` (`ImpersonationEndRequiredController`)
+  explains this and shows the button that ends the impersonation, which then leads to the setup (#2572).
 - **Reset:** administrators reset it for other accounts on the user's detail page in EasyAdmin (POST with CSRF token,
   `IS_AUTHENTICATED_FULLY`); for the last administrator an operator runs `app:user:reset-two-factor <user id>`.
   `TwoFactorReset` switches it off, writes the audit intent `user.two_factor.reset_by_admin` or
@@ -229,6 +230,42 @@ refused. An existing `login_locked_until` is ignored while the lock is off. The 
   two-factor code form ("Cancel") and the terms acceptance page. A GET on `/logout` does not sign out; it falls through
   to the CMS page route and answers 404. The EasyAdmin user menu would link the logout with a GET, so it is switched
   off (`DashboardController::configureUserMenu()`); administrators sign out from the application's user menu.
+- **Impersonation** is a POST to `/impersonate` (`app_switch_user`) with a CSRF token (#2572): the firewall sets
+  `switch_user.path` and `switch_user.enable_csrf`, and the route takes only POST. The `_switch_user` parameter does
+  nothing on other paths, so old links with `?_switch_user=` keep the current user. Administrators start it with the
+  button on the user's detail page in EasyAdmin (`@Admin/user/impersonate_action.html.twig`, Symfony's
+  `impersonation_button()`), for enabled accounts that are not administrators and not their own. The index has no
+  impersonation action: its dropdown submits forms by script, without the double-submitted token (see
+  [CSRF protection](#csrf-protection)). The user menu ends it with `impersonation_exit_button()`.
+
+## CSRF protection
+
+The application uses stateless and session-based CSRF tokens (#2572).
+
+- **Stateless tokens** (`framework.csrf_protection.stateless_token_ids` in `config/packages/csrf.yaml`): `submit`,
+  `authenticate`, `login_link_request`, `logout` and `switch_user`. `framework.form.csrf_protection.token_id: submit`
+  gives every form type of the application (the autoconfigured ones in `src/`) the id `submit`, so all of them use the
+  stateless token, not only sign-in and sign-out. Form types of bundles, such as the EasyAdmin forms, are not
+  autoconfigured and keep session tokens. The field holds a fixed placeholder. `SameOriginCsrfTokenManager` accepts
+  the request if the `Sec-Fetch-Site` header says `same-origin`, if the `Origin` or `Referer` header names the
+  application's own origin, or if the double-submit cookie matches the field. `assets/controllers/csrf-protection_controller.js` sets that cookie: on
+  the submit event it replaces the placeholder in the field with a random value and sets a cookie with the same name.
+  The script runs for fields with `data-controller="csrf-protection"` (Symfony forms add it, and so do
+  `logout_button()` and `impersonation_button()`) and is loaded on the application pages and, through
+  `assets/admin-kpi.js`, in the admin area. A request with neither a valid header nor the cookie is rejected, and so is
+  a request with a foreign origin.
+- **The proof is remembered per session.** Once a request of a session was accepted with the double-submit cookie, the
+  token manager rejects later POST requests of that session that come without it. In the browser the sign-in form
+  already uses the cookie, so every later form with a stateless token must be sent by a real submit button of a form
+  that contains the token field. A form sent with `form.submit()` from a script (it fires no submit event), or a token
+  in the action URL, carries only the origin and is rejected. EasyAdmin's `renderAsForm()` actions work like that, so
+  they cannot use a stateless token.
+- **Session tokens** for everything else: the two-factor code form (`two_factor`, scheb/2fa-bundle), the EasyAdmin
+  forms and actions, the password confirmation (`confirm_password`) and the tokens that controllers check with
+  `isCsrfTokenValid()` (for example `settings_two_factor`, `cookie_consent_banner`, `import_delete_<id>`).
+- **`check_header` is off.** It would also check the token in a header that the script adds to Turbo submissions.
+  Sign-out and the end of an impersonation are plain submissions (`data-turbo="false"`), and Turbo submissions also
+  send the `Origin` header and the cookie, so the header check would add nothing.
 
 ## Logging
 
