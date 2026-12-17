@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\User\Functional\Security;
 
+use App\Tests\Support\Browser\ImpersonationTestHelper;
 use App\User\Application\Terms\TermsVersion;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -27,6 +28,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class SignInGatesTest extends WebTestCase
 {
     use Factories;
+    use ImpersonationTestHelper;
 
     private const string SECRET = 'JBSWY3DPEHPK3PXP';
 
@@ -67,10 +69,16 @@ final class SignInGatesTest extends WebTestCase
         $participant = UserFactory::new()->asParticipant()->create();
         $this->client->loginUser(UserFactory::new()->asAdmin()->create());
 
-        $this->client->request(Request::METHOD_GET, '/settings/two-factor?_switch_user='.$participant->getUserIdentifier());
+        $this->impersonate($this->client, $participant->getUserIdentifier());
         $this->client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseRedirects('/impersonation/end-required');
 
-        self::assertResponseRedirects('/?_switch_user=_exit');
+        // The page offers the exit button (#2572); after the exit the administrator lands on the setup.
+        $crawler = $this->client->followRedirect();
+        $this->client->submit($crawler->filter('[data-testid="impersonation-end-required-exit"]')->form(), [], ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects('/settings/two-factor');
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
     }
 
     public function testSwitchingOnTwoFactorEndsRememberMeSessions(): void

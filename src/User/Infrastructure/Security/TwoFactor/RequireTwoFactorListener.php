@@ -33,6 +33,8 @@ final readonly class RequireTwoFactorListener
 {
     private const string SETUP_ROUTE = 'app_settings_two_factor';
 
+    public const string END_IMPERSONATION_ROUTE = 'app_impersonation_end_required';
+
     /** Routes an administrator without two-factor authentication may still use. */
     private const array ALLOWED_ROUTES = [
         'app_settings_two_factor',
@@ -42,6 +44,7 @@ final readonly class RequireTwoFactorListener
         // The terms of use come first (#1564); otherwise the two pages would send each other back and forth.
         'app_terms_accept',
         'app_logout',
+        self::END_IMPERSONATION_ROUTE,
         'app_locale_switch',
         'app_cookie_banner',
         'app_cookie_preferences',
@@ -81,7 +84,8 @@ final readonly class RequireTwoFactorListener
         }
 
         // An administrator who impersonates someone is checked as themselves (#1689): without two-factor authentication
-        // they leave the impersonation first and are then sent to the setup.
+        // they end the impersonation first, with a POST from the page that explains it (#2572), and are then sent to the
+        // setup.
         $impersonating = $token instanceof SwitchUserToken;
         $user = $token instanceof SwitchUserToken ? $token->getOriginalToken()->getUser() : $token->getUser();
         if (!$user instanceof User || $user->isTotpAuthenticationEnabled() || !$this->availability->isRequiredFor($user)) {
@@ -100,7 +104,7 @@ final readonly class RequireTwoFactorListener
         }
 
         $event->setResponse(new RedirectResponse($impersonating
-            ? $this->urlGenerator->generate('app_default', ['_switch_user' => '_exit'])
+            ? $this->urlGenerator->generate(self::END_IMPERSONATION_ROUTE)
             : $this->urlGenerator->generate(self::SETUP_ROUTE)));
     }
 }

@@ -1,5 +1,6 @@
 {% if is_granted('IS_IMPERSONATOR') %}
-    <a href="{{ impersonation_exit_path(path(exit_route)) }}" class="dropdown-item text-warning">
+    {# A POST with a CSRF token (#2572); a full reload drops the impersonated user's pages from the Turbo cache. #}
+    {% set exit_label %}
         <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-user-off" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
             <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
             <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
@@ -7,6 +8,7 @@
             <path d="M3 3l18 18" />
         </svg>
         {{ 'label.exit_impersonation'|trans({}, 'messages') }}
-    </a>
+    {% endset %}
+    {{ impersonation_exit_button(exit_label, path(exit_route), attr: {class: 'dropdown-item text-warning', 'data-testid': 'user-menu-exit-impersonation'}, formAttr: {class: 'm-0', 'data-turbo': 'false'}) }}
     <div class="dropdown-divider mt-1 mb-1"></div>
 {% endif %}
