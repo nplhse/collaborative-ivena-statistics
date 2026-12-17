@@ -7,6 +7,8 @@
     {% if activeKey is null and step.status != 'completed' %}{% set activeKey = key %}{% endif %}
 {% endfor %}
 {% if activeKey is null and steps is not empty %}{% set activeKey = steps|keys|last %}{% endif %}
+{# A failed step of a running run is tried again by the next attempt (#2693). #}
+{% set hint = status == 'running' and steps|filter(step => step.status == 'failed') is not empty ? 'retrying' : status %}
 {# Turbo replaces only the content of the frame, so the final marker sits inside it. #}
 <turbo-frame id="hospital-data-removal-progress">
 <div data-test="hospital-data-removal-progress" data-removal-final="{{ run.status.final ? 'true' : 'false' }}">
@@ -16,7 +18,7 @@
             <span class="text-secondary small">{{ 'hospital_data_removal.run.finished_at'|trans({date: run.finishedAt|format_datetime('medium', 'short')}, 'allocation') }}</span>
         {% endif %}
     </div>
-    <p class="text-secondary mb-4" data-test="hospital-data-removal-hint">{{ ('hospital_data_removal.run.hint.' ~ status)|trans({}, 'allocation') }}</p>
+    <p class="text-secondary mb-4" data-test="hospital-data-removal-hint">{{ ('hospital_data_removal.run.hint.' ~ hint)|trans({}, 'allocation') }}</p>
 
     <ul class="steps steps-vertical steps-{{ modifiers[status] }} my-0" data-test="hospital-data-removal-steps">
         {% for key, step in steps %}

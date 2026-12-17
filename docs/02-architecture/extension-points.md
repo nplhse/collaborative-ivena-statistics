@@ -370,9 +370,9 @@ Lets every context remove its data of one hospital when the hospital's data is r
 a dependency from `Allocation` on that context. The hospital row itself stays. The participants run in a background
 job in descending priority (`#[AsTaggedItem(priority: …)]`); the steps are not one transaction, so every participant
 must find nothing left when it runs again. A participant that must wait (a running import) throws
-`RecoverableMessageHandlingException`; any other exception records the failed step in the audit entry
-`hospital.data_removed` and fails the job. `countForHospital()` feeds the preview, `removeForHospital()` returns the
-rows per item for the report. A participant that deletes audited entities clears their audit `changes`
+`RecoverableMessageHandlingException`; any other exception marks the step as failed and fails the job, which
+Messenger retries. Once no retry follows, the failed step is recorded in the audit entry `hospital.data_removed`.
+`countForHospital()` feeds the preview, `removeForHospital()` returns the rows per item for the report. A participant that deletes audited entities clears their audit `changes`
 (`AuditPersonalValueEraser`): `clearChangesOfEntities()` with ids collected before the deletion, or
 `clearChangesOfEntitiesSelectedBy()` with a query of the ids, run before the deletion, for large tables and for rows
 that go with others (an import's rows, `ON DELETE CASCADE`). A new table with a hospital id needs a participant (raise

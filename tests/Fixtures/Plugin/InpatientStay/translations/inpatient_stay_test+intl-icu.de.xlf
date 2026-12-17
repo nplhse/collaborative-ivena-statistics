@@ -57,6 +57,10 @@
         <source>inpatient_stay_test.statistics.count</source>
         <target>{count, plural, one {# Aufenthalt} other {# Aufenthalte}} im Zeitraum aufgenommen</target>
       </trans-unit>
+      <trans-unit id="IstF1CA07550" resname="inpatient_stay_test.test_visit.schema">
+        <source>inpatient_stay_test.test_visit.schema</source>
+        <target>Besuche (Test)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
