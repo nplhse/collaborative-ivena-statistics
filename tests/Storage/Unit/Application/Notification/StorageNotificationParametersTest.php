@@ -33,13 +33,13 @@ final class StorageNotificationParametersTest extends TestCase
             'direction' => 'escalated',
             'from' => 'notice',
             'to' => 'warning',
-            'measuredOn' => '2026-10-25',
+            'measuredOn' => $this->day('2026-10-25'),
             'capacitySource' => 'budget',
             'reference' => 'budget',
-            'capacity' => '1000.0 MB',
-            'comparedUsed' => '950.0 MB',
+            'capacity' => 1000 * self::MB,
+            'comparedUsed' => 950 * self::MB,
             'usedPercent' => 95.0,
-            'remaining' => '50.0 MB',
+            'remaining' => 50 * self::MB,
             'remainingPercent' => 5.0,
         ], $parameters);
     }
@@ -60,9 +60,9 @@ final class StorageNotificationParametersTest extends TestCase
 
         self::assertSame('deescalated', $parameters['direction']);
         self::assertSame('filesystem', $parameters['reference']);
-        self::assertSame('99.5 MB', $parameters['comparedUsed']);
+        self::assertSame(100 * self::MB - self::MB / 2, $parameters['comparedUsed']);
         self::assertSame(99.5, $parameters['usedPercent']);
-        self::assertSame('512.0 KB', $parameters['remaining']);
+        self::assertSame(self::MB / 2, $parameters['remaining']);
     }
 
     public function testReportContainsUsageReferenceChangeAndLargestCategories(): void
@@ -78,27 +78,27 @@ final class StorageNotificationParametersTest extends TestCase
         $parameters = StorageNotificationParameters::report($measurement, $previous);
 
         self::assertSame([
-            'measuredOn' => '2026-10-25',
+            'measuredOn' => $this->day('2026-10-25'),
             'level' => 'normal',
             'usage' => 'measured',
-            'used' => '640.0 MB',
-            'database' => '300.0 MB',
+            'used' => 640 * self::MB,
+            'database' => 300 * self::MB,
             'capacitySource' => 'budget',
             'reference' => 'budget',
-            'capacity' => '1000.0 MB',
-            'comparedUsed' => '640.0 MB',
+            'capacity' => 1000 * self::MB,
+            'comparedUsed' => 640 * self::MB,
             'usedPercent' => 64.0,
-            'remaining' => '360.0 MB',
+            'remaining' => 360 * self::MB,
             'remainingPercent' => 36.0,
             'changeDirection' => 'up',
-            'change' => '40.0 MB',
+            'change' => 40 * self::MB,
             'daysSincePrevious' => 1,
             'category1' => 'database',
-            'category1Size' => '300.0 MB',
+            'category1Size' => 300 * self::MB,
             'category2' => 'application',
-            'category2Size' => '200.0 MB',
+            'category2Size' => 200 * self::MB,
             'category3' => 'imports',
-            'category3Size' => '100.0 MB',
+            'category3Size' => 100 * self::MB,
             'mode' => 'standalone',
             'previousReleases' => null,
             'previousReleasesSize' => null,
@@ -121,10 +121,10 @@ final class StorageNotificationParametersTest extends TestCase
 
         self::assertSame('deployer', $parameters['mode']);
         self::assertSame(2, $parameters['previousReleases']);
-        self::assertSame('300.0 MB', $parameters['previousReleasesSize']);
-        self::assertSame('400.0 MB', $parameters['shared']);
+        self::assertSame(300 * self::MB, $parameters['previousReleasesSize']);
+        self::assertSame(400 * self::MB, $parameters['shared']);
         self::assertSame('application', $parameters['category1']);
-        self::assertSame('450.0 MB', $parameters['category1Size']);
+        self::assertSame(450 * self::MB, $parameters['category1Size']);
     }
 
     public function testReportWithoutPreviousMeasurementHasNoChange(): void
@@ -139,17 +139,17 @@ final class StorageNotificationParametersTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{StorageMeasurement, string, string|null, int|null}>
+     * @return iterable<string, array{StorageMeasurement, string, int|null, int|null}>
      */
     public static function previousMeasurements(): iterable
     {
-        yield 'decrease since an older day' => [StorageMeasurementBuilder::create(day: '2026-10-21', usedBytes: 800), 'down', '300 B', 4];
-        yield 'standstill' => [StorageMeasurementBuilder::create(day: '2026-10-24', usedBytes: 500), 'none', '0 B', 1];
+        yield 'decrease since an older day' => [StorageMeasurementBuilder::create(day: '2026-10-21', usedBytes: 800), 'down', 300, 4];
+        yield 'standstill' => [StorageMeasurementBuilder::create(day: '2026-10-24', usedBytes: 500), 'none', 0, 1];
         yield 'failed before' => [StorageMeasurementBuilder::create(day: '2026-10-24', usedBytes: null, level: CapacityLevel::Unknown), 'unknown', null, null];
     }
 
     #[DataProvider('previousMeasurements')]
-    public function testReportComparesWithThePreviousMeasurement(StorageMeasurement $previous, string $direction, ?string $change, ?int $days): void
+    public function testReportComparesWithThePreviousMeasurement(StorageMeasurement $previous, string $direction, ?int $change, ?int $days): void
     {
         $measurement = StorageMeasurementBuilder::create(usedBytes: 500);
 
@@ -174,7 +174,7 @@ final class StorageNotificationParametersTest extends TestCase
         self::assertNull($parameters['used']);
         self::assertNull($parameters['database']);
         self::assertSame('unavailable', $parameters['reference'], 'there is a budget, but nothing to compare with it');
-        self::assertSame('1000 B', $parameters['capacity']);
+        self::assertSame(1000, $parameters['capacity']);
         self::assertNull($parameters['remaining']);
         self::assertSame('unknown', $parameters['changeDirection']);
         self::assertSame('unknown', $parameters['level']);
@@ -190,6 +190,39 @@ final class StorageNotificationParametersTest extends TestCase
         self::assertSame('none', $parameters['reference']);
         self::assertNull($parameters['capacity']);
         self::assertNull($parameters['usedPercent']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function locales(): iterable
+    {
+        yield 'German' => ['de', '256,0 MB'];
+        yield 'English' => ['en', '256.0 MB'];
+    }
+
+    #[DataProvider('locales')]
+    public function testForDisplayFormatsEverySizeInTheLocale(string $locale, string $size): void
+    {
+        $parameters = array_fill_keys(['used', 'database', 'capacity', 'comparedUsed', 'remaining', 'change', 'previousReleasesSize', 'shared', 'category1Size', 'category2Size', 'category3Size'], 256 * self::MB);
+
+        $formatted = StorageNotificationParameters::forDisplay($parameters, $locale);
+
+        self::assertSame(array_fill_keys(array_keys($parameters), $size), $formatted);
+    }
+
+    public function testForDisplayKeepsEverythingElse(): void
+    {
+        $parameters = ['measuredOn' => $this->day('2026-10-25'), 'used' => null, 'usedPercent' => 25.5, 'daysSincePrevious' => 2, 'previousReleases' => 3, 'category1' => 'media'];
+
+        $formatted = StorageNotificationParameters::forDisplay($parameters, 'de');
+
+        self::assertSame($parameters, $formatted);
+    }
+
+    private function day(string $day): int
+    {
+        return new \DateTimeImmutable($day.' 00:00:00')->getTimestamp();
     }
 
     private function change(CapacityLevel $from, CapacityLevel $to): CapacityLevelChange

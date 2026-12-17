@@ -60,7 +60,7 @@ final readonly class DeliverNotificationMessageHandler
 
             $row = $connection->fetchAssociative(
                 \sprintf(
-                    'SELECT d.status AS delivery_status, d.channel AS delivery_channel, n.type, n.recipient_id, %s
+                    'SELECT d.status AS delivery_status, d.channel AS delivery_channel, n.recipient_id, %s
                      FROM notification_delivery d JOIN notification n ON n.id = d.notification_id
                      WHERE d.id = :id
                      FOR UPDATE OF d',

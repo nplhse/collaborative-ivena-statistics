@@ -46,6 +46,21 @@ final class NotificationRegistry
     }
 
     /**
+     * The parameters of an entry for one reader, see {@see AppNotification::displayParameters()}. A type that is no
+     * longer registered keeps its stored parameters.
+     *
+     * @param array<string, scalar|null> $parameters
+     *
+     * @return array<string, scalar|null>
+     */
+    public function displayParameters(string $type, array $parameters, string $locale): array
+    {
+        $class = $this->types[$type] ?? null;
+
+        return null === $class ? $parameters : $class::displayParameters($parameters, $locale);
+    }
+
+    /**
      * @return list<NotificationDefinition>
      */
     public function definitions(): array

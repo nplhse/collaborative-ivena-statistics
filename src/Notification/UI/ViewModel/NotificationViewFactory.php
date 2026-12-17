@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Notification\UI\ViewModel;
 
+use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Inbox\InboxEntry;
 use App\Notification\Application\Inbox\NotificationVisibility;
 use App\Notification\Application\Inbox\NotificationVisibilityResolver;
 use App\User\Domain\Entity\User;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Turns stored entries into views for one viewer: applies the visibility rules and resolves the
+ * Turns stored entries into views for one viewer: applies the visibility rules, prepares the parameters of the
+ * texts in the locale they are translated in (the translator's, i.e. the request locale) and resolves the
  * contextual link from route name and parameters.
  */
 final readonly class NotificationViewFactory
@@ -27,6 +30,8 @@ final readonly class NotificationViewFactory
     public function __construct(
         private NotificationVisibilityResolver $visibilityResolver,
         private UrlGeneratorInterface $urlGenerator,
+        private NotificationRegistry $registry,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -38,6 +43,7 @@ final readonly class NotificationViewFactory
     public function build(User $viewer, array $entries): array
     {
         $visibility = $this->visibilityResolver->resolve($viewer, $entries);
+        $locale = $this->translator->getLocale();
         $views = [];
 
         foreach ($entries as $entry) {
@@ -47,7 +53,7 @@ final readonly class NotificationViewFactory
                     translationDomain: $entry->translationDomain,
                     titleKey: $entry->titleKey,
                     messageKey: $entry->messageKey,
-                    parameters: $entry->parameters,
+                    parameters: $this->registry->displayParameters($entry->type, $entry->parameters, $locale),
                     hasLink: null !== $this->actionUrl($entry),
                     isRead: $entry->isRead(),
                     isRedacted: false,

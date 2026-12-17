@@ -35,6 +35,21 @@ abstract class AppNotification extends Notification implements EmailNotification
         return null;
     }
 
+    /**
+     * The parameters of this type's texts for one reader, in the reader's locale: the request locale in the inbox and
+     * the toasts, the recipient's locale in the email (#2742). Stored parameters are raw values; the texts format
+     * numbers and dates with ICU ("{count, number}", "{date, date, ::yMMMd}"). A type overrides this only for a value
+     * ICU cannot format, e.g. a byte size with its unit.
+     *
+     * @param array<string, scalar|null> $parameters
+     *
+     * @return array<string, scalar|null>
+     */
+    public static function displayParameters(array $parameters, string $locale): array
+    {
+        return $parameters;
+    }
+
     public function withEmail(Email $email): static
     {
         $notification = clone $this;

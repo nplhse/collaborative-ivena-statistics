@@ -86,6 +86,11 @@ Only the separators change; digits and rounding stay the same.
 - Do not use `number_format(…, ',', '.')` for text people read. Machine-readable values (data attributes, chart
   data, CSV exports) keep a fixed format such as `number_format(x, 6, '.', '')`.
 
+Notifications store their translation parameters raw, because the text is rendered later for each reader in the
+reader's locale (inbox, toasts, email). Use `{count, number}` and `{date, date, ::yMMMd}` (Unix timestamp) in the
+texts; never store a formatted number or date. A type whose values ICU cannot format (byte sizes) formats them in
+`AppNotification::displayParameters()` ([extension-points.md](../02-architecture/extension-points.md#notification-types), #2742).
+
 ### Request locale
 
 `LocaleResolver` picks the locale of a request in this order (`LocaleResolverTest`):

@@ -32,7 +32,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * stays the subject), ".email.message" (the text of the email instead of the inbox message), ".email.highlight_label"
  * and ".email.highlight" (the one fact the email is about, in a box) with an optional line ".email.highlight_details",
  * ".email.note" (where to go next) and
- * ".email.action" (the button, named after the page it opens). The tone comes from {@see AppNotification::emailTone()}.
+ * ".email.action" (the button, named after the page it opens). The tone comes from {@see AppNotification::emailTone()}
+ * with the stored parameters; the texts and the customizers get the parameters of
+ * {@see AppNotification::displayParameters()} in the recipient's locale.
  *
  * Every template extends the shared email layout (#1991). After the customizers the factory adds what the
  * layout needs, so a customizer that replaces the context cannot drop it: the greeting name and the footer,
@@ -67,6 +69,8 @@ final readonly class NotificationEmailFactory
     {
         $locale = $this->localeResolver->resolveForUser($recipient);
         $entry = $this->subjects->resolve([$entry], $locale)[0];
+        $tone = $this->tone($type, $entry->parameters);
+        $entry = $entry->withParameters($this->registry->displayParameters($type, $entry->parameters, $locale));
         $title = $this->translator->trans($entry->titleKey, $entry->parameters, $entry->translationDomain, $locale);
 
         $content = new NotificationEmailContent(
@@ -80,7 +84,7 @@ final readonly class NotificationEmailFactory
                 'message' => $this->optionalText($type.'.email.message', $entry, $locale)
                     ?? $this->translator->trans($entry->messageKey, $entry->parameters, $entry->translationDomain, $locale),
                 'actionUrl' => $this->actionUrl($entry),
-                ...$this->emailBlocks($type, $entry, $locale),
+                ...$this->emailBlocks($type, $tone, $entry, $locale),
             ],
         );
 
@@ -119,10 +123,10 @@ final readonly class NotificationEmailFactory
      *
      * @return array<string, mixed>
      */
-    private function emailBlocks(string $type, InboxEntry $entry, string $locale): array
+    private function emailBlocks(string $type, ?string $tone, InboxEntry $entry, string $locale): array
     {
         $blocks = [
-            'emailTone' => $this->tone($type, $entry->parameters),
+            'emailTone' => $tone,
             'heading' => $this->optionalText($type.'.email.heading', $entry, $locale),
             'note' => $this->optionalText($type.'.email.note', $entry, $locale),
             'actionLabel' => $this->optionalText($type.'.email.action', $entry, $locale),

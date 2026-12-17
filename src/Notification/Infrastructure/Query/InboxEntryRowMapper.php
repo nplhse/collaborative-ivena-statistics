@@ -12,7 +12,7 @@ use App\Notification\Domain\Enum\NotificationAccessScope;
  */
 final class InboxEntryRowMapper
 {
-    public const string COLUMNS = 'id, translation_domain, title_key, message_key, parameters, action_route, action_parameters,
+    public const string COLUMNS = 'id, type, translation_domain, title_key, message_key, parameters, action_route, action_parameters,
         access_scope, scope_reference_id, required_role, created_at, read_at';
 
     /**
@@ -22,6 +22,7 @@ final class InboxEntryRowMapper
     {
         return new InboxEntry(
             id: (int) $row['id'],
+            type: (string) $row['type'],
             translationDomain: (string) $row['translation_domain'],
             titleKey: (string) $row['title_key'],
             messageKey: (string) $row['message_key'],

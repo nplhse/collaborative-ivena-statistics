@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Notification\Unit\Infrastructure\Delivery;
 
 use App\Allocation\Infrastructure\Notification\HospitalAssignmentDecidedNotification;
+use App\Notification\Application\Contract\NotificationEmailCustomizerInterface;
 use App\Notification\Application\Definition\NotificationRegistry;
+use App\Notification\Application\Delivery\NotificationEmailContent;
 use App\Notification\Application\Inbox\InboxEntry;
 use App\Notification\Infrastructure\Delivery\NotificationEmailFactory;
 use App\Notification\Infrastructure\Delivery\NotificationEmailFooter;
@@ -19,6 +21,7 @@ use App\Tests\Notification\Doubles\SubjectPrefixingEmailCustomizer;
 use App\Tests\Support\Notification\InboxEntries;
 use App\Tests\Support\Notification\Type\EmailOnlyTestNotification;
 use App\Tests\Support\Notification\Type\EmailTestNotification;
+use App\Tests\Support\Notification\Type\LocalizedTestNotification;
 use App\Tests\Support\Notification\Type\RoleEmailTestNotification;
 use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Notification\AccountLockedNotification;
@@ -97,7 +100,7 @@ final class NotificationEmailFactoryTest extends TestCase
         ], 'en', 'notification+intl-icu');
 
         $entry = InboxEntries::entry(1);
-        $entry = new InboxEntry($entry->id, $entry->translationDomain, $entry->titleKey, $entry->messageKey, ['name' => 'Klinikum', 'decision' => 'approved'], null, [], $entry->accessScope, null, null, $entry->createdAt, null);
+        $entry = $entry->withParameters(['name' => 'Klinikum', 'decision' => 'approved']);
         $email = $this->factory(translator: $translator)->create(7, 'hospital_assignment.decided', $entry, new User());
 
         $context = $email->getContext();
@@ -226,6 +229,34 @@ final class NotificationEmailFactoryTest extends TestCase
         );
     }
 
+    public function testTextsAndCustomizersGetTheParametersOfTheTypeInTheRecipientsLocale(): void
+    {
+        $customizer = new class implements NotificationEmailCustomizerInterface {
+            /** @var array<string, scalar|null> */
+            public array $parameters = [];
+
+            #[\Override]
+            public function supports(string $type): bool
+            {
+                return true;
+            }
+
+            #[\Override]
+            public function customize(NotificationEmailContent $content, User $recipient): void
+            {
+                $this->parameters = $content->parameters;
+            }
+        };
+
+        $email = $this->factory(customizers: [$customizer])->create(7, 'test.localized', InboxEntries::entry(1, type: 'test.localized'), new User()->setLocale('de'));
+
+        self::assertSame(
+            ['notification:test.example.title {"name":"Klinikum","locale":"de"}', ['name' => 'Klinikum', 'locale' => 'de'], 'info'],
+            [$email->getSubject(), $customizer->parameters, $email->getContext()['emailTone'] ?? null],
+            'the tone is decided from the stored parameters',
+        );
+    }
+
     public function testACustomizerOfAnotherTypeChangesNothing(): void
     {
         $factory = $this->factory(customizers: [new SubjectPrefixingEmailCustomizer('test.email_only')]);
@@ -236,7 +267,7 @@ final class NotificationEmailFactoryTest extends TestCase
     }
 
     /**
-     * @param list<SubjectPrefixingEmailCustomizer> $customizers
+     * @param list<NotificationEmailCustomizerInterface> $customizers
      */
     private function factory(string $replyTo = 'support@example.test', array $customizers = [], ?TranslatorInterface $translator = null): NotificationEmailFactory
     {
@@ -248,6 +279,7 @@ final class NotificationEmailFactoryTest extends TestCase
             'test.role_email' => RoleEmailTestNotification::class,
             'security.account_locked' => AccountLockedNotification::class,
             'hospital_assignment.decided' => HospitalAssignmentDecidedNotification::class,
+            'test.localized' => LocalizedTestNotification::class,
         ]);
 
         return new NotificationEmailFactory(
