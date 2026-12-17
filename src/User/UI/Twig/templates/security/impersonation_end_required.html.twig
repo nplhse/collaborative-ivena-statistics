@@ -1,0 +1,13 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block title %}{{ 'title.impersonation.end_required'|trans({}, 'user') }} - {{ parent() }}{% endblock %}
+
+{% block page_body %}
+    <div class="container container-tight py-4">
+        <twig:Card size="md">
+            <h2 class="text-center mb-3">{{ 'title.impersonation.end_required'|trans({}, 'user') }}</h2>
+            <p class="text-secondary mb-4">{{ 'text.impersonation.end_required'|trans({}, 'user') }}</p>
+            {{ impersonation_exit_button('label.exit_impersonation'|trans({}, 'messages'), path('app_settings_two_factor'), attr: {class: 'btn btn-warning w-100', 'data-testid': 'impersonation-end-required-exit'}, formAttr: {'data-turbo': 'false'}) }}
+        </twig:Card>
+    </div>
+{% endblock %}

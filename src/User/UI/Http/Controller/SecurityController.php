@@ -12,6 +12,7 @@ use App\User\UI\Http\DTO\LoginTypeDTO;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
@@ -80,5 +81,13 @@ final class SecurityController extends AbstractController
     public function logout(): never
     {
         throw new \LogicException('This method can be blank - it will be intercepted by the logout key on your firewall.');
+    }
+
+    // Starts and ends impersonation: only a POST with a CSRF token (#2572), handled by switch_user on the firewall. The
+    // firewall lets a POST without the `_switch_user` parameter through to here.
+    #[Route(path: '/impersonate', name: 'app_switch_user', methods: [Request::METHOD_POST])]
+    public function switchUser(): never
+    {
+        throw new BadRequestHttpException('The _switch_user parameter is missing.');
     }
 }

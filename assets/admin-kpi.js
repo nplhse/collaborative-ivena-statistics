@@ -11,6 +11,8 @@ import NavigationInspectorController from './controllers/navigation-inspector_co
 import StorageHistoryChartController from './controllers/storage-history-chart_controller.js';
 import TimelineDetailsController from './controllers/timeline-details_controller.js';
 import UsageTrendChartController from './controllers/usage-trend-chart_controller.js';
+// Double-submits stateless CSRF tokens of forms, like the impersonation button on the user detail page (#2572).
+import './controllers/csrf-protection_controller.js';
 import './styles/admin-kpi.css';
 import './styles/admin-navigation-inspector.css';
 import './styles/charts.css';

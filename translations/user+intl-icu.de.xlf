@@ -1629,6 +1629,14 @@
         <source>personal_data.type.hospital_data_removals</source>
         <target>{count, plural, one {# von Ihnen gestartete Löschung von Krankenhausdaten} other {# von Ihnen gestartete Löschungen von Krankenhausdaten}}</target>
       </trans-unit>
+      <trans-unit id="impEndRequired00De" resname="title.impersonation.end_required">
+        <source>title.impersonation.end_required</source>
+        <target>Impersonierung beenden</target>
+      </trans-unit>
+      <trans-unit id="impEndRequired01De" resname="text.impersonation.end_required">
+        <source>text.impersonation.end_required</source>
+        <target>Bitte beenden Sie zuerst die Impersonierung: Ihr eigenes Konto benötigt die Zwei-Faktor-Authentifizierung, deren Einrichtung danach folgt.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

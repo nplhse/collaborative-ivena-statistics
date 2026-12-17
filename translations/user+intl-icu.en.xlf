@@ -1629,6 +1629,14 @@
         <source>personal_data.type.hospital_data_removals</source>
         <target>{count, plural, one {# removal of hospital data you started} other {# removals of hospital data you started}}</target>
       </trans-unit>
+      <trans-unit id="impEndRequired00" resname="title.impersonation.end_required">
+        <source>title.impersonation.end_required</source>
+        <target>End the impersonation</target>
+      </trans-unit>
+      <trans-unit id="impEndRequired01" resname="text.impersonation.end_required">
+        <source>text.impersonation.end_required</source>
+        <target>Please end the impersonation first: your own account needs two-factor authentication, and its setup follows afterwards.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
