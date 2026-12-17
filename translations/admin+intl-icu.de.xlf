@@ -4089,6 +4089,30 @@
         <source>admin.blog_comment.redacted_at</source>
         <target>Geschwärzt</target>
       </trans-unit>
+      <trans-unit id="adminListFilter2547_01De" resname="admin.feedback.filter.answered">
+        <source>admin.feedback.filter.answered</source>
+        <target>Beantwortet</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_02De" resname="admin.feedback.filter.answered.no">
+        <source>admin.feedback.filter.answered.no</source>
+        <target>Nicht beantwortet</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_03De" resname="admin.feedback.filter.answered.yes">
+        <source>admin.feedback.filter.answered.yes</source>
+        <target>Beantwortet</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_04De" resname="admin.blog_comment.filter.redacted">
+        <source>admin.blog_comment.filter.redacted</source>
+        <target>Geschwärzt</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_05De" resname="admin.blog_comment.filter.redacted.no">
+        <source>admin.blog_comment.filter.redacted.no</source>
+        <target>Nicht geschwärzt</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_06De" resname="admin.blog_comment.filter.redacted.yes">
+        <source>admin.blog_comment.filter.redacted.yes</source>
+        <target>Geschwärzt</target>
+      </trans-unit>
       <trans-unit id="adminRedaction04De" resname="flash.admin.blog_comment.redacted">
         <source>flash.admin.blog_comment.redacted</source>
         <target>Der Kommentar wurde geschwärzt.</target>

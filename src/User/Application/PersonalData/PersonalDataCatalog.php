@@ -29,6 +29,7 @@ final class PersonalDataCatalog
         'id' => 'account',
         'username' => 'account',
         'email' => 'account',
+        'pending_email' => 'account',
         'display_name' => 'account',
         'locale' => 'account',
         'is_verified' => 'account',

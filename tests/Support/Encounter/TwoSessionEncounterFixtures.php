@@ -5,11 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Support\Encounter;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
-use Cois\Plugin\EdVisit\Infrastructure\Persistence\EncounterInsertStatement;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,7 +16,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * DAMA's per-test transaction is invisible to other sessions, so the trait commits a minimal hospital and
  * import through its own connection (plain SQL, no audit rows) and removes them in tearDown(). The competing
  * session is a plain `pgsql` connection, so its statements can be sent without waiting for them. Needs a
- * booted kernel; call commitTwoSessionFixture() in setUp() and removeTwoSessionFixture() in tearDown().
+ * booted kernel; call commitTwoSessionFixture() in setUp() and removeTwoSessionFixture() in tearDown(). Records of
+ * the test schema `test_visit` go with the fixture; a plugin removes its own records before.
  */
 trait TwoSessionEncounterFixtures
 {
@@ -61,7 +58,6 @@ trait TwoSessionEncounterFixtures
         }
 
         if (null !== $this->ids) {
-            $this->setup->executeStatement('DELETE FROM ed_visit WHERE import_id = ?', [$this->ids['import']]);
             $this->setup->executeStatement('DELETE FROM test_visit WHERE import_id = ?', [$this->ids['import']]);
             $this->setup->executeStatement('DELETE FROM encounter WHERE hospital_id = ?', [$this->ids['hospital']]);
             $this->setup->executeStatement('DELETE FROM import WHERE id = ?', [$this->ids['import']]);
@@ -85,25 +81,6 @@ trait TwoSessionEncounterFixtures
         return $this->ids;
     }
 
-    /**
-     * The visit both sessions write: one fingerprint of the committed hospital and import.
-     */
-    private function raceVisit(): EdVisit
-    {
-        $em = $this->twoSessionEntityManager();
-
-        return new EdVisit(
-            hospital: $em->getReference(Hospital::class, $this->committed()['hospital']),
-            import: $em->getReference(Import::class, $this->committed()['import']),
-            keyGeneration: 1,
-            visitFingerprint: hash('sha256', 'visit|race'),
-            caseKey: hash('sha256', 'case|race'),
-            age: 70,
-            sex: Sex::Male,
-            times: new EncounterTimes(edAdmissionAt: new \DateTimeImmutable('2026-10-12 23:58')),
-        );
-    }
-
     private function pgsqlConnection(): \PgSql\Connection
     {
         $params = $this->connectionParams();
@@ -119,22 +96,6 @@ trait TwoSessionEncounterFixtures
         self::assertInstanceOf(\PgSql\Connection::class, $connection);
 
         return $connection;
-    }
-
-    /**
-     * Sends the statement on the pgsql session without waiting for its result.
-     */
-    private function sendWithoutWaiting(\PgSql\Connection $session, EncounterInsertStatement $statement): void
-    {
-        self::assertTrue(pg_send_query_params($session, $this->numberedPlaceholders($statement->sql), $this->databaseValues($statement)));
-    }
-
-    private function runOn(\PgSql\Connection $session, EncounterInsertStatement $statement): \PgSql\Result
-    {
-        $result = pg_query_params($session, $this->numberedPlaceholders($statement->sql), $this->databaseValues($statement));
-        self::assertInstanceOf(\PgSql\Result::class, $result);
-
-        return $result;
     }
 
     /**
@@ -172,35 +133,6 @@ trait TwoSessionEncounterFixtures
         }
 
         self::fail(sprintf('%s (waited %d s)', $failure, $timeoutSeconds));
-    }
-
-    private function numberedPlaceholders(string $sql): string
-    {
-        $position = 0;
-
-        return (string) preg_replace_callback('/\?/', static function () use (&$position): string {
-            return '$'.++$position;
-        }, $sql);
-    }
-
-    /**
-     * @return list<string|null>
-     */
-    private function databaseValues(EncounterInsertStatement $statement): array
-    {
-        $platform = $this->setup->getDatabasePlatform();
-        $values = [];
-        foreach ($statement->params as $i => $value) {
-            $converted = $statement->types[$i]->convertToDatabaseValue($value, $platform);
-            $values[] = match (true) {
-                null === $converted => null,
-                \is_bool($converted) => $converted ? 't' : 'f',
-                \is_scalar($converted) => (string) $converted,
-                default => throw new \LogicException('Unexpected database value for parameter '.$i.'.'),
-            };
-        }
-
-        return $values;
     }
 
     /**

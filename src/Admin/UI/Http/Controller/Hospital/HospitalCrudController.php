@@ -44,6 +44,10 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\BooleanFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\NumericFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Type\ComparisonType;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -111,7 +115,7 @@ final class HospitalCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.hospital.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.hospital.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'name'])
-            ->setDefaultSort(['id' => 'ASC']);
+            ->setDefaultSort(['name' => 'ASC']);
     }
 
     #[\Override]
@@ -119,7 +123,15 @@ final class HospitalCrudController extends AbstractCrudController
     {
         // Find hospitals whose owner has not chosen a rhythm yet, and hospitals by import cycle status (ADR 051).
         return $filters
+            ->add(EntityFilter::new('dispatchArea', new TranslatableMessage('admin.dispatch_area.entity.singular', domain: 'admin')))
+            ->add(EntityFilter::new('state', new TranslatableMessage('label.state', domain: 'messages')))
+            ->add(ChoiceFilter::new('tier', new TranslatableMessage('label.tier', domain: 'messages'))->setTranslatableChoices(TranslatedEnumChoices::choices(HospitalTier::cases(), static fn (HospitalTier $case): string => 'hospital.badge.tier.'.$case->value, 'allocation')))
+            ->add(ChoiceFilter::new('size', new TranslatableMessage('label.hospital_size', domain: 'messages'))->setTranslatableChoices(TranslatedEnumChoices::choices(HospitalSize::cases(), static fn (HospitalSize $case): string => 'hospital.badge.size.'.$case->value, 'allocation')))
+            ->add(ChoiceFilter::new('location', new TranslatableMessage('label.location', domain: 'messages'))->setTranslatableChoices(TranslatedEnumChoices::choices(HospitalLocation::cases(), static fn (HospitalLocation $case): string => 'hospital.badge.location.'.$case->value, 'allocation')))
+            ->add(NumericFilter::new('beds', new TranslatableMessage('label.hospital_beds', domain: 'messages')))
+            ->add(EntityFilter::new('owner', new TranslatableMessage('admin.hospital.field.owner', domain: 'admin'))->autocomplete())
             ->add(BooleanFilter::new('isParticipating', new TranslatableMessage('label.is_participating', domain: 'messages')))
+            ->add(DateTimeFilter::new('participatingSince', new TranslatableMessage('label.participating_since', domain: 'messages')))
             ->add(NullableChoiceFilter::new(
                 'submissionRhythm',
                 new TranslatableMessage('admin.hospital.field.submission_rhythm', domain: 'admin'),
@@ -216,9 +228,12 @@ final class HospitalCrudController extends AbstractCrudController
     {
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.identity', domain: 'admin'));
         yield TextField::new('name', new TranslatableMessage('label.name', domain: 'messages'));
-        yield AssociationField::new('owner', new TranslatableMessage('admin.hospital.field.owner', domain: 'admin'));
-        yield AssociationField::new('dispatchArea', new TranslatableMessage('admin.dispatch_area.entity.singular', domain: 'admin'));
-        yield AssociationField::new('state', new TranslatableMessage('label.state', domain: 'messages'));
+        yield AssociationField::new('owner', new TranslatableMessage('admin.hospital.field.owner', domain: 'admin'))
+            ->setSortProperty('username');
+        yield AssociationField::new('dispatchArea', new TranslatableMessage('admin.dispatch_area.entity.singular', domain: 'admin'))
+            ->setSortProperty('name');
+        yield AssociationField::new('state', new TranslatableMessage('label.state', domain: 'messages'))
+            ->setSortProperty('name');
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.address', domain: 'admin'));
         yield TextField::new('address.street', new TranslatableMessage('label.address.street', domain: 'messages'))

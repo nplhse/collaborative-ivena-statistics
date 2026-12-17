@@ -153,6 +153,13 @@ No migration and no command.
   Add an issue alert for them if wanted. See
   [observability-sentry.md](observability-sentry.md#health-watch).
 
+### Email change waits for the confirmation (#2712)
+
+The migration adds the empty column `user.pending_email`; no command. A new address entered in the settings is now
+kept as pending until the link sent to it is opened, and the current address gets a notice. Accounts that changed
+their address before the deploy keep the old behaviour: they stay unverified until the link from that time is opened,
+or an administrator marks them as verified. See [authentication.md](../04-features/user/authentication.md#email-change).
+
 ### Peak memory per message type (#2702)
 
 A migration adds `messenger_metric.memory_peak_bytes_max`; no command. Existing rows start at 0, and **Admin → System

@@ -57,6 +57,25 @@ final class AccountEmailTemplatesTest extends KernelTestCase
             'https://example.test/reset',
             'because someone tried to create an account with this email address',
         ];
+        yield 'email change notice' => [
+            '@User/email/email_change_notice.html.twig',
+            ['username' => 'jdoe', 'newEmail' => 'jdoe.new@example.test', 'passwordResetUrl' => 'https://example.test/reset'],
+            'https://example.test/reset',
+            'because a new email address was entered for your account',
+        ];
+    }
+
+    public function testTheEmailChangeNoticeNamesTheNewAddress(): void
+    {
+        $email = $this->render('@User/email/email_change_notice.html.twig', [
+            'username' => 'jdoe',
+            'newEmail' => 'jdoe.new@example.test',
+            'passwordResetUrl' => 'https://example.test/reset',
+        ]);
+
+        self::assertStringContainsString('Hello jdoe,', $email->text());
+        self::assertStringContainsString('jdoe.new@example.test', $email->filter('[data-testid="email-highlight"]')->text());
+        self::assertStringContainsString('If this was not you, someone else knows your password.', $email->text());
     }
 
     public function testTheRegistrationAttemptNamesTheExistingAccountAndLinksToTheSignIn(): void

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Support\Encounter;
+namespace Cois\Plugin\EdVisit\Tests\Support;
 
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
@@ -11,6 +11,7 @@ use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
+use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterDisposition;
@@ -47,6 +48,8 @@ use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
  */
 trait OverviewDataFixtures
 {
+    use EdVisitDataFixtures;
+
     private int $overviewVisit = 0;
 
     /**

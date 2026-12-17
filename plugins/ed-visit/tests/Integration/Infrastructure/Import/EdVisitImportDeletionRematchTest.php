@@ -8,7 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;

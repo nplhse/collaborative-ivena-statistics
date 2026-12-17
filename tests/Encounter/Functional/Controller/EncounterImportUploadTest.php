@@ -105,11 +105,19 @@ final class EncounterImportUploadTest extends WebTestCase
             ->attr('value');
         self::assertSame(json_encode([$encounterOption]), $crawler->filter('form[name="import_create"]')->attr('data-import-type-fields-types-value'));
         self::assertCount(1, $crawler->filter('select[name="import_create[hospital]"] option[value="'.$this->hospital->getId().'"]'));
-        // Every schema with a field contract and a handler, labelled by its schema (ADR 037); the test
-        // environment registers the schemas `inpatient_stay` and `test_visit` (test bundle) and `probe` next to `ed_visit`.
-        $schemas = $crawler->filter('select[name="import_create[encounterSchema]"] option');
-        self::assertSame(['ed_visit', 'inpatient_stay', 'probe', 'test_visit'], $schemas->each(static fn ($option): string => (string) $option->attr('value')));
-        self::assertSame(['ED visits (MTS)', 'Inpatient stays (test)', 'Probe records (test)', 'Visits (test)'], $schemas->each(static fn ($option): string => trim($option->text())));
+        // Every schema with a field contract and a handler, ordered by schema and labelled by it (ADR 037). The test
+        // environment registers `inpatient_stay` and `test_visit` (test bundle) and `probe`, next to the installed plugins.
+        $labels = [];
+        $crawler->filter('select[name="import_create[encounterSchema]"] option')->each(static function ($option) use (&$labels): void {
+            $labels[(string) $option->attr('value')] = trim($option->text());
+        });
+        $sorted = array_keys($labels);
+        sort($sorted);
+        self::assertSame($sorted, array_keys($labels));
+        self::assertSame(
+            ['inpatient_stay' => 'Inpatient stays (test)', 'probe' => 'Probe records (test)', 'test_visit' => 'Visits (test)'],
+            array_intersect_key($labels, array_flip(['inpatient_stay', 'probe', 'test_visit'])),
+        );
     }
 
     public function testUploadStoresTheImportRunsItAndRedirectsToTheProcessingPage(): void

@@ -396,7 +396,8 @@ Profiles are data only: a new rule type needs a change to the core and a new too
   Windows-1252), with hand-checked expected values, the content check and stable fingerprints.
 - `fixtures/fingerprint-vectors.json` holds fingerprint vectors and the rendered key rules of `ed_visit` v1;
   the JavaScript tests and `DataPrepContractTest` (PHP, `EdVisitDimension::keyRules(1)`) both check them;
-  `EncounterKeyRulesTest` shows the shared case key of `ed_visit` and `inpatient_stay`.
+  `EncounterKeyRulesTest` shows the shared case key of the test schemas `test_visit` and `inpatient_stay`;
+  `EdVisitDimensionTest` in the ED visit plugin shows that `ed_visit` uses the same case key input.
 - `ShippedDataPrepToolTest` renders the tool as the download serves it, runs that HTML page offline with Node
   (`tests/Encounter/DataPrep/run-shipped-tool.js`: its own inline scripts, the bundled catalog, no network),
   once with the ORBIS sample and once with the `inpatient_stay` PoC, and imports the stay file through the

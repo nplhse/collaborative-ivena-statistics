@@ -20,6 +20,25 @@ final class PluginBoundaryTest extends TestCase
     /** SQL that reads or writes a table of the ED visit plugin. */
     private const string PLUGIN_TABLE_SQL = '/\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:ed_visit|encounter_match|encounter_suspected_duplicate)\b/i';
 
+    /** A reference to a class of the ED visit plugin or its tests. */
+    private const string PLUGIN_NAMESPACE = '/Cois\\\\Plugin\\\\EdVisit\\\\/';
+
+    /** Core tests that may name the ED visit plugin (#2714); a directory ends with a slash. */
+    private const array CORE_TESTS_NAMING_THE_PLUGIN = [
+        '/tests/Encounter/Functional/WithoutEdVisit/',
+        '/tests/Support/Kernel/KernelWithoutEdVisit.php',
+        '/tests/Support/Kernel/KernelWithoutEncounterSchemas.php',
+        '/tests/Encounter/Unit/Architecture/PluginBoundaryTest.php',
+        '/tests/Shared/Integration/Infrastructure/Doctrine/CoreMigrationsPathComesFirstTest.php',
+        ...self::DATA_PREP_PENDING,
+    ];
+
+    /** Data preparation tests that still use the ED visit contribution, until #2731 splits them. */
+    private const array DATA_PREP_PENDING = [
+        '/tests/Encounter/Integration/UI/DataPrep/DataPrepToolRendererTest.php',
+        '/tests/Encounter/Unit/UI/DataPrep/DataPrepContractTest.php',
+    ];
+
     /** Test bundles and the source of the shipped plugins. */
     private const array PLUGINS = ['/tests/Fixtures/Plugin', '/plugins/ed-visit/src'];
 
@@ -136,6 +155,29 @@ final class PluginBoundaryTest extends TestCase
         self::assertSame([], $violations);
     }
 
+    /**
+     * The core tests run against the test bundle, not against the ED visit plugin (#2714), so the plugin can live in
+     * its own repository with its own tests (#2464). Allowed: the tests of the application without the plugin, their
+     * kernels, this test and the migration path test, which name the plugin on purpose; and the data preparation
+     * tests, which still test the tool with the plugin's contribution (DATA_PREP_PENDING, #2731).
+     */
+    public function testTheCoreTestsUseNoCodeOrTableOfTheEdVisitPlugin(): void
+    {
+        $violations = [];
+        foreach ($this->phpFiles('/tests') as $file) {
+            $path = substr($file, \strlen($this->root()));
+            if (array_any(self::CORE_TESTS_NAMING_THE_PLUGIN, static fn (string $allowed): bool => str_starts_with($path, $allowed))) {
+                continue;
+            }
+            $source = (string) file_get_contents($file);
+            if (1 === preg_match(self::PLUGIN_NAMESPACE, $source) || 1 === preg_match(self::PLUGIN_TABLE_SQL, $source)) {
+                $violations[] = $path;
+            }
+        }
+
+        self::assertSame([], $violations);
+    }
+
     #[DataProvider('pluginTableTexts')]
     public function testThePluginTablePatternFindsQueriesOnly(string $text, int $expected, string $message): void
     {
@@ -151,6 +193,16 @@ final class PluginBoundaryTest extends TestCase
     {
         yield 'query' => ['SELECT 1 FROM ed_visit WHERE encounter_id = ?', 1, 'The pattern finds a query.'];
         yield 'docs' => ['the ED matching history (`encounter_match`)', 0, 'Docs may name the tables.'];
+    }
+
+    public function testThePluginNamespacePatternFindsCodeButNotPaths(): void
+    {
+        $found = [
+            preg_match(self::PLUGIN_NAMESPACE, "use Cois\\Plugin\\EdVisit\\Tests\\Support\\MatchingDataFixtures;\n"),
+            preg_match(self::PLUGIN_NAMESPACE, ' * plugins/ed-visit/tests/Unit/Support/EdVisitFileBuilderTest.'),
+        ];
+
+        self::assertSame([1, 0], $found);
     }
 
     public function testThePatternFindsAForbiddenImport(): void

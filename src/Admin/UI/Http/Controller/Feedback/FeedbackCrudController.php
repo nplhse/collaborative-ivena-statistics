@@ -22,6 +22,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
@@ -33,6 +34,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\NullFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use EasyCorp\Bundle\EasyAdminBundle\Twig\Component\Option\BadgeVariant;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -240,6 +243,14 @@ final class FeedbackCrudController extends AbstractCrudController
             ->setAction(Action::DETAIL)
             ->setEntityId($feedback->getId())
             ->generateUrl());
+    }
+
+    #[\Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters
+            ->add(NullFilter::new('answeredAt', new TranslatableMessage('admin.feedback.filter.answered', domain: 'admin'))->setChoiceLabels(new TranslatableMessage('admin.feedback.filter.answered.no', domain: 'admin'), new TranslatableMessage('admin.feedback.filter.answered.yes', domain: 'admin')))
+            ->add(DateTimeFilter::new('createdAt', new TranslatableMessage('label.created', domain: 'messages')));
     }
 
     #[\Override]

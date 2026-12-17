@@ -8,6 +8,7 @@ use App\Encounter\Domain\Enum\EncounterInsertOutcome;
 use App\Tests\Support\Encounter\TwoSessionEncounterFixtures;
 use Cois\Plugin\EdVisit\Infrastructure\Persistence\EncounterInsertStatement;
 use Cois\Plugin\EdVisit\Infrastructure\Repository\EncounterRepository;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitTwoSessionFixtures;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -24,6 +25,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[RequiresPhpExtension('pgsql')]
 final class ConcurrentEncounterInsertTest extends KernelTestCase
 {
+    use EdVisitTwoSessionFixtures;
     use TwoSessionEncounterFixtures;
 
     private ?\PgSql\Connection $second = null;
@@ -43,6 +45,9 @@ final class ConcurrentEncounterInsertTest extends KernelTestCase
             $this->second = null;
         }
 
+        if (null !== $this->ids) {
+            $this->removeEdVisitsOfTwoSessionFixture();
+        }
         $this->removeTwoSessionFixture();
         parent::tearDown();
     }

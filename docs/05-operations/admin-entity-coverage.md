@@ -69,6 +69,36 @@ the Tools section; the admin menu does not link it (#2719). A diagram named by a
 
 Failed messages stay a custom list/detail Twig view, not EasyAdmin CRUD.
 
+## List sort and filters
+
+Every admin list has a natural default sort (#2547): master data by name or another natural key (districts by AGS,
+pages and help articles by parent and sort order), event lists newest first. EasyAdmin adds the id as the last sort
+key, so rows with the same value keep a stable order. `CrudDefaultSortTest` fails for a list that has no default sort
+or sorts by id first.
+
+Filters use the built-in EasyAdmin filters. Large lists (imports, users) are chosen with an autocomplete field.
+
+| List | Filters |
+|---|---|
+| Hospitals | dispatch area, state, tier, size, location, beds, owner, participation, participating since, submission rhythm, upload cycle |
+| Dispatch areas | state |
+| Districts | dispatch area, kind |
+| Allocations | hospital, import, dispatch area, arrival, speciality, department |
+| MCI cases | hospital, import, arrival |
+| Feedback | answered, created |
+| Feedback quarantine | created |
+| Blog posts | status, category, pinned, published at |
+| Blog comments | post, author, redacted, created |
+| Media | type, created |
+| Pages, help articles | parent, visibility |
+| Import batch runs | status, started at |
+| Saved explorer views | category, system view |
+| Hospital assignment requests | status, created |
+
+The hospital list sorts the owner, dispatch area and state columns by username and name. The other filters in the
+sections above stay as they are. Lists of reference data sorted by name (states, specialities, indications,
+occasions, infections, tags, categories, MTS diagrams and indicators) have no filters; the search covers them.
+
 ## Intentionally not in admin
 
 | Entity | Reason |
