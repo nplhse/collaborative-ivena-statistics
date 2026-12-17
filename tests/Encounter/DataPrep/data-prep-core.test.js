@@ -469,6 +469,12 @@ describe('local map editor', () => {
         );
         assert.throws(() => prep.setLocalMapEntry(data, 'other', 'X', 'Y'), /Unknown local map/);
     });
+
+    it('needs step 2 only when a profile has a schema with local map sections (#2743)', () => {
+        assert.equal(prep.localMapNeeded([profile]), true);
+        assert.equal(prep.localMapNeeded([{ ...profile, schema: 'no_module' }]), false);
+        assert.equal(prep.localMapNeeded([]), false);
+    });
 });
 
 describe('content check', () => {

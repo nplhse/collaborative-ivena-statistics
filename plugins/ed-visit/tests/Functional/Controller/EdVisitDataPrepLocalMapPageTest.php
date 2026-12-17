@@ -43,6 +43,7 @@ final class EdVisitDataPrepLocalMapPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('/tools/data-prep/local-map', $crawler->filter('[data-test="data-prep-local-map-link"]')->attr('href'));
         self::assertSame(['/tools/data-prep/local-map'], $crawler->filter('[data-test="data-prep-step-map"] a')->each(static fn ($link): ?string => $link->attr('href')));
+        self::assertSelectorNotExists('[data-test="data-prep-map-not-needed"]', 'the ED local map makes step 2 needed (#2743)');
     }
 
     public function testLocalMapHelpListsUniqueDepartmentNamesAndTheAllowedValues(): void

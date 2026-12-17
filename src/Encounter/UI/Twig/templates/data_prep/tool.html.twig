@@ -21,20 +21,13 @@
     mapLoaded: (js ~ 'map_loaded')|trans({}, 'encounter'),
     mapInvalid: (js ~ 'map_invalid')|trans({}, 'encounter'),
     mapUnknownNames: (js ~ 'map_unknown_names')|trans({}, 'encounter'),
-    mapDepartments: (js ~ 'map_departments')|trans({}, 'encounter'),
-    mapStations: (js ~ 'map_stations')|trans({}, 'encounter'),
-    mapDispositions: (js ~ 'map_dispositions')|trans({}, 'encounter'),
     mapUnsaved: (js ~ 'map_unsaved')|trans({}, 'encounter'),
     mapSaved: (js ~ 'map_saved')|trans({}, 'encounter'),
     mapRememberFailed: (js ~ 'map_remember_failed')|trans({}, 'encounter'),
     mapRememberedName: (js ~ 'map_remembered_name')|trans({}, 'encounter'),
     mapEditColumn: (js ~ 'map_edit_column')|trans({}, 'encounter'),
-    mapEditDepartment: (js ~ 'map_edit_department')|trans({}, 'encounter'),
-    mapEditCareLevel: (js ~ 'map_edit_care_level')|trans({}, 'encounter'),
-    mapEditCareLevelNone: (js ~ 'map_edit_care_level_none')|trans({}, 'encounter'),
-    mapEditDisposition: (js ~ 'map_edit_disposition')|trans({}, 'encounter'),
     mapEditProfile: (js ~ 'map_edit_profile')|trans({}, 'encounter'),
-    mapEditHint: (js ~ 'map_edit_hint')|trans({}, 'encounter'),
+    mapEditHint: (js ~ 'map_edit_empty')|trans({}, 'encounter'),
     mapEditNothing: (js ~ 'map_edit_nothing')|trans({}, 'encounter'),
     mapApply: (js ~ 'map_apply')|trans({}, 'encounter'),
     mapApplied: (js ~ 'map_applied')|trans({}, 'encounter'),
@@ -95,6 +88,7 @@
     stepShow: (js ~ 'step_show')|trans({}, 'encounter'),
     stepHide: (js ~ 'step_hide')|trans({}, 'encounter'),
     summaryMapNone: (js ~ 'summary_map_none')|trans({}, 'encounter'),
+    summaryMapNotNeeded: (js ~ 'summary_map_not_needed')|trans({}, 'encounter'),
     summaryCheck: (js ~ 'summary_check')|trans({}, 'encounter'),
     summarySaved: (js ~ 'summary_saved')|trans({}, 'encounter'),
     tileWritten: (js ~ 'tile_written')|trans({}, 'encounter'),
@@ -109,6 +103,7 @@
 {%- for state in ['done', 'active', 'open', 'optional', 'warning', 'outside'] -%}
     {%- set messages = messages|merge({('stepState_' ~ state): (js ~ 'step_state.' ~ state)|trans({}, 'encounter')}) -%}
 {%- endfor -%}
+{%- set messages = messages|merge({stepState_notNeeded: (js ~ 'step_state.not_needed')|trans({}, 'encounter')}) -%}
 {#- Keys as prep.guide() names them → translation key. -#}
 {%- for id, next in {blocked: 'blocked', key: 'key', source: 'source', sourceRemembered: 'source_remembered', sourceError: 'source_error', running: 'running', checkFailed: 'check_failed', check: 'check', noRows: 'no_rows', content: 'content', unmapped: 'unmapped', mapUnsaved: 'map_unsaved', save: 'save', upload: 'upload'} -%}
     {%- set messages = messages|merge({
@@ -121,12 +116,6 @@
 {%- endfor -%}
 {%- for missing in ['blocked', 'key', 'source', 'check', 'rows', 'acknowledge'] -%}
     {%- set messages = messages|merge({('missing_' ~ missing): (js ~ 'missing.' ~ missing)|trans({}, 'encounter')}) -%}
-{%- endfor -%}
-{%- for level in ['ward', 'monitoring', 'icu', 'or', 'unknown'] -%}
-    {%- set messages = messages|merge({('careLevel_' ~ level): ('encounter.care_level.' ~ level)|trans({}, 'encounter')}) -%}
-{%- endfor -%}
-{%- for code in ['home', 'to_physician', 'kv_practice', 'against_advice', 'left_before_completion', 'admitted', 'transferred_external', 'died', 'other'] -%}
-    {%- set messages = messages|merge({('disposition_' ~ code): ('encounter.disposition.' ~ code)|trans({}, 'encounter')}) -%}
 {%- endfor -%}
 {%- set config = {
     version: release.version,
@@ -338,27 +327,30 @@
 
     <section id="step-map" class="step" data-step="map" aria-labelledby="map-title">
         <div class="step-head">
-            <h2 id="map-title" tabindex="-1">2. {{ (p ~ 'map_title')|trans({}, 'encounter') }} <span class="hint">{{ (p ~ 'optional')|trans({}, 'encounter') }}</span></h2>
+            <h2 id="map-title" tabindex="-1">2. {{ (p ~ 'map_title')|trans({}, 'encounter') }} <span class="hint" id="map-optional">{{ (p ~ 'optional')|trans({}, 'encounter') }}</span><span class="hint" id="map-not-needed-hint" hidden>{{ (p ~ 'not_needed')|trans({}, 'encounter') }}</span></h2>
             <span class="step-summary" id="map-summary"></span>
             <button type="button" class="link step-toggle" aria-controls="map-body" aria-expanded="true"></button>
         </div>
         <div class="step-body" id="map-body">
-            <div class="why-need">
-                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'map_why')|trans({}, 'encounter') }}</div>
-                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'map_need')|trans({}, 'encounter') }}</div>
+            <p id="map-not-needed" class="hint" hidden>{{ (p ~ 'map_not_needed')|trans({}, 'encounter') }}</p>
+            <div id="map-needed">
+                <div class="why-need">
+                    <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b><span id="map-why">{{ (p ~ 'map_why_codes')|trans({}, 'encounter') }}</span></div>
+                    <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'map_need')|trans({}, 'encounter') }}</div>
+                </div>
+                <p id="map-first" class="hint">{{ (p ~ 'map_editor_hint')|trans({}, 'encounter') }}</p>
+                <div class="row">
+                    <label for="map-file">{{ (p ~ 'map_load')|trans({}, 'encounter') }}</label>
+                    <input type="file" id="map-file" accept=".json,application/json">
+                </div>
+                <div class="row">
+                    <input type="checkbox" id="map-remember">
+                    <label for="map-remember">{{ (p ~ 'map_remember')|trans({}, 'encounter') }}</label>
+                    <button type="button" id="map-forget" class="secondary" hidden>{{ (p ~ 'map_forget')|trans({}, 'encounter') }}</button>
+                    <button type="button" id="map-save" class="secondary" disabled>{{ (p ~ 'map_save')|trans({}, 'encounter') }}</button>
+                </div>
+                <p id="map-status" class="status" hidden></p>
             </div>
-            <p id="map-first" class="hint">{{ (p ~ 'map_editor_hint')|trans({}, 'encounter') }}</p>
-            <div class="row">
-                <label for="map-file">{{ (p ~ 'map_load')|trans({}, 'encounter') }}</label>
-                <input type="file" id="map-file" accept=".json,application/json">
-            </div>
-            <div class="row">
-                <input type="checkbox" id="map-remember">
-                <label for="map-remember">{{ (p ~ 'map_remember')|trans({}, 'encounter') }}</label>
-                <button type="button" id="map-forget" class="secondary" hidden>{{ (p ~ 'map_forget')|trans({}, 'encounter') }}</button>
-                <button type="button" id="map-save" class="secondary" disabled>{{ (p ~ 'map_save')|trans({}, 'encounter') }}</button>
-            </div>
-            <p id="map-status" class="status" hidden></p>
         </div>
     </section>
 

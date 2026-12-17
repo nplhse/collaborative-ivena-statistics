@@ -4,7 +4,7 @@
 support hospitals.
 
 **Status:** v1 with the ORBIS MTS profile (#1051), 1.1.0 with the local map editor and the landing
-page (#1130), 1.2.0 with the MTS catalog from the server (#1157), 1.4.0 with the department names as a selection (#1638), 1.5.0 with the age as the source documents it (#1981), 1.6.0 with guided steps (#2467), 1.7.0 with the texts of the schema modules from their contributions (#2743), part of the encounter data pilot (#1043). What changed per version: `DataPrepChangelog`,
+page (#1130), 1.2.0 with the MTS catalog from the server (#1157), 1.4.0 with the department names as a selection (#1638), 1.5.0 with the age as the source documents it (#1981), 1.6.0 with guided steps (#2467), 1.7.0 with the texts and map editors of the schema modules from their contributions (#2743), part of the encounter data pilot (#1043). What changed per version: `DataPrepChangelog`,
 shown on the landing page.
 
 Decisions: [ADR 026](../../02-architecture/decisions/026-encounter-data-context-and-exchange-format.md)
@@ -188,6 +188,10 @@ The hospital fills the map in the tool, offline; the server never sees the codes
   tool has no name list), a care level, or a disposition with an optional care level (only for `admitted` and
   `transferred_external`). Which report fields are editable follows from the profile's `department` and
   `disposition` rules (`localMapSections`). Other unmapped fields need a new profile version.
+- Since 1.7.0 (#2743) the inputs follow the module's map sections: the core offers the section's name list, its
+  `values` (labelled `mapValue_<section>_<value>` by the contribution) or a text field checked with `valid`. A
+  section with an `editor` builds its own input; for `ed_visit` that is the pair of disposition and care level. The
+  status line counts the entries per section, named `mapSection_<section>` by the contribution.
 - "Add to mappings and check again" adds the filled-in entries to the loaded map (or a new one for the
   profile, named after the key file's label), replacing entries with the same lookup key
   (`setLocalMapEntry`). The result goes through `loadLocalMap`, the same validation as a loaded file; if
@@ -222,7 +226,9 @@ user-facing name of the local map (DE "Zuordnungen"). The last step happens in t
 
 1. Key: load the key file (or the remembered key), or create it once. Both options are shown side by side.
 2. Mappings: optional; loaded from a file or from browser storage. Without them the step stays "optional" and
-   the tool goes on to the export.
+   the tool goes on to the export. When no bundled profile has a schema with local map sections, the step keeps its
+   number and shows "not needed" (since 1.7.0, #2743); the guide on the landing page does the same when no
+   contribution defines a local map.
 3. Export: the profile is detected by its required header columns, and the profile decides the schema of
    the run. If several profiles match, the tool names them and stops: the order of the profiles never
    decides (there is no manual profile choice). UTF-8 if the bytes are valid
@@ -254,6 +260,8 @@ Since 1.7.0 (#2743) the core texts name no schema and no vendor: they count "rec
 anchor lines name the profile's anchor columns, and the catalog notes say "catalog". Texts that belong to a schema
 (its skip reasons, report lines, emptied values, catalog summary) come from the contribution's `messages()`. The
 sections "New catalog values" and "Other spellings recognised" appear only for a profile with a `catalog` field.
+The texts of the mappings step and editor that name schema codes (section names, value labels, the editor hint and
+the "Why?" text of step 2, `mapWhy`) also come from the contribution.
 
 ### Guide (1.6.0)
 
@@ -264,7 +272,7 @@ cover, content check passed or confirmed, exchange file saved).
 
 | Part | Behaviour |
 |---|---|
-| Step bar | one button per step with its status: done, active ("now"), open, optional (mappings), warning ("check": unrecognised export, failed check, unmapped values, content findings, unsaved mappings); the active step has `aria-current="step"`; a click expands that step |
+| Step bar | one button per step with its status: done, active ("now"), open, optional or not needed (mappings), warning ("check": unrecognised export, failed check, unmapped values, content findings, unsaved mappings); the active step has `aria-current="step"`; a click expands that step |
 | "What now?" | exactly one primary action, plus a second one where there is a choice (unmapped values: assign, or save the exchange file anyway; unsaved mappings: save them, or save the exchange file) |
 | Sections | only the active step is expanded; others show a one-line summary and "Change" or "Show"; when the active step changes, steps the user opened collapse again |
 | Disabled buttons | "Check again" and "Save" say what is missing next to them (`aria-describedby`) |
@@ -369,8 +377,8 @@ A schema joins the tool through a service implementing `DataPrepContributionInte
 | `schema()` | schema name, as in the manifest and in the profiles |
 | `schemaFile()` | schema file (`schema`, `version`, `fields`; no `keys`) |
 | `profileFiles()` | source profiles; each names the schema |
-| `scriptFile()` | optional script module that calls `EncounterDataPrep.registerSchema()` with its rule types and hooks (`beforeKeys`, `afterRow`, `columnPlan`, local map sections, catalog format, `reportLines`, `reportEmptied`, `catalogSummary`); null for a schema the generic rule types cover |
-| `messages()` | texts of the script module (#2743): message id → `TranslatableInterface` in the contribution's own domain, translated when the tool is rendered (`config.schemaMessages`). The module names its skip reasons as `skipped_<reason>`, its report lines and emptied-value buckets and its catalog summary by these ids; placeholders like `{diagrams}` are filled in by the tool |
+| `scriptFile()` | optional script module that calls `EncounterDataPrep.registerSchema()` with its rule types and hooks (`beforeKeys`, `afterRow`, `columnPlan`, local map sections with optional `values` and `editor`, catalog format, `reportLines`, `reportEmptied`, `catalogSummary`); null for a schema the generic rule types cover |
+| `messages()` | texts of the script module (#2743): message id → `TranslatableInterface` in the contribution's own domain, translated when the tool is rendered (`config.schemaMessages`). The module names its skip reasons as `skipped_<reason>`, its report lines and emptied-value buckets and its catalog summary by these ids; placeholders like `{diagrams}` are filled in by the tool. For the local map: `mapSection_<section>`, `mapValue_<section>_<value>`, `mapEditHint`, `mapWhy` and the ids the module's own `editor` asks for |
 | `catalogs()` | `DataPrepCatalog`: id, bundled payload (offline fallback) and the public route the tool refreshes it from (allowed in the CSP); without a route the payload is only bundled at download (#1638). A payload in the core's format `encounter-name-list` (`id`, `names`) is parsed by the core; a local map section with `catalog: '<id>'` then offers those names in the editor and warns about other names in a loaded map |
 | `localMap()` | `DataPrepLocalMap`: template and example files and the route of the contribution's own page that explains the sections (`helpRoute`, linked from the guide); at most one contribution may have one |
 

@@ -699,6 +699,63 @@ describe('local map editor', () => {
         assert.throws(() => prep.setLocalMapEntry(base, 'other', 'X', 'Y'), /Unknown local map/);
     });
 
+    it('offers the care levels for stations and its own editor for dispositions (#2743)', () => {
+        const sections = Object.fromEntries(
+            prep
+                .schemaModule('ed_visit')
+                .localMap.sections.map((section) => [section.name, section]),
+        );
+        assert.deepEqual(sections.stations.values, ['ward', 'monitoring', 'icu', 'or', 'unknown']);
+        assert.equal(sections.departments.editor, undefined);
+
+        // DOM stand-ins: the editor only needs elements with a value, `disabled` and change listeners.
+        const element = (tag, { attrs = {} } = {}, children = []) => {
+            const listeners = [];
+            return {
+                tag,
+                attrs,
+                children,
+                value: attrs.value ?? '',
+                disabled: 'disabled' in attrs,
+                addEventListener: (type, listener) => listeners.push(listener),
+                change() {
+                    listeners.forEach((listener) => listener());
+                },
+            };
+        };
+        const option = (code, label) => ({
+            ...element('option', { attrs: { value: code } }),
+            label,
+        });
+        const editor = sections.dispositions.editor({
+            value: 'Stat. Aufnahme',
+            ariaLabel: 'discharge texts: Stat. Aufnahme',
+            label: (key) => `label:${key}`,
+            element,
+            option,
+        });
+        const [disposition, careLevel] = editor.node.children;
+        assert.equal(disposition.children[1].label, 'label:mapValue_dispositions_home');
+        assert.equal(careLevel.children[0].label, 'label:mapEditCareLevelNone');
+        assert.equal(editor.read(), null, 'nothing chosen');
+
+        disposition.value = 'home';
+        disposition.change();
+        assert.equal(careLevel.disabled, true);
+        assert.deepEqual(editor.read(), { disposition: 'home' });
+
+        disposition.value = 'admitted';
+        disposition.change();
+        assert.equal(careLevel.disabled, false);
+        careLevel.value = 'icu';
+        assert.deepEqual(editor.read(), { disposition: 'admitted', careLevel: 'icu' });
+
+        disposition.value = 'died';
+        disposition.change();
+        assert.equal(careLevel.value, '', 'the care level is cleared');
+        assert.deepEqual(editor.read(), { disposition: 'died' });
+    });
+
     it('loads the template and the example offered on the landing page', () => {
         for (const variant of ['template', 'example']) {
             const content = readFileSync(new URL(`local-map/${variant}.json`, base), 'utf8');

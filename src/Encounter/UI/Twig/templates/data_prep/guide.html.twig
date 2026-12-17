@@ -114,14 +114,20 @@
                     <div class="d-flex mb-4" data-test="data-prep-step-map">
                         {{ guide.step_number(2, true) }}
                         <div>
-                            <strong>{{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</strong> <span class="text-secondary">{{ (g ~ 'steps.map.when')|trans({}, 'encounter') }}</span>
-                            <p class="mb-0">
-                                {{ (g ~ 'steps.map.text')|trans({}, 'encounter') }}
-                                {#- The page that explains the local map belongs to the contribution that defines one (#2737). -#}
-                                {% if local_map_route is not null %}
+                            {#- Without a contribution that defines a local map, the step stays with its number but is not needed (#2743). -#}
+                            {% if local_map_route is null %}
+                                <strong>{{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</strong> <span class="text-secondary">{{ (g ~ 'steps.map.not_needed_when')|trans({}, 'encounter') }}</span>
+                                <p class="mb-0" data-test="data-prep-map-not-needed">
+                                    {{ (g ~ 'steps.map.not_needed_text')|trans({}, 'encounter') }}
+                                </p>
+                            {% else %}
+                                <strong>{{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</strong> <span class="text-secondary">{{ (g ~ 'steps.map.when')|trans({}, 'encounter') }}</span>
+                                <p class="mb-0">
+                                    {{ (g ~ 'steps.map.text')|trans({}, 'encounter') }}
+                                    {#- The page that explains the local map belongs to the contribution that defines one (#2737). -#}
                                     <a href="{{ path(local_map_route) }}">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a>
-                                {% endif %}
-                            </p>
+                                </p>
+                            {% endif %}
                         </div>
                     </div>
 
