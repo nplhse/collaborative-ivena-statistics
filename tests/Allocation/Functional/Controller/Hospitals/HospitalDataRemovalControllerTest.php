@@ -284,7 +284,7 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/hospitals/data-removal/'.$runId);
 
         self::assertSelectorTextContains('[data-test="hospital-data-removal-status"]', 'Running');
-        self::assertSelectorTextSame('[data-test="hospital-data-removal-hint"]', 'A step failed. It is tried again automatically.');
+        self::assertSelectorTextSame('[data-test="hospital-data-removal-hint"]', 'A step failed and is tried again automatically.');
         self::assertSelectorExists('[data-step-key="allocation"][data-step-status="failed"]');
     }
 

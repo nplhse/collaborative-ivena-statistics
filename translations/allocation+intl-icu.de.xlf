@@ -3291,15 +3291,15 @@
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval29De" resname="hospital_data_removal.run.hint.running">
         <source>hospital_data_removal.run.hint.running</source>
-        <target>Die Daten werden Schritt für Schritt gelöscht. Jeder fertige Schritt wird abgehakt.</target>
+        <target>Die Daten werden Schritt für Schritt gelöscht, und jeder fertige Schritt wird abgehakt.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval30De" resname="hospital_data_removal.run.hint.waiting">
         <source>hospital_data_removal.run.hint.waiting</source>
-        <target>Ein Import dieses Krankenhauses wird noch verarbeitet. Danach geht die Löschung automatisch weiter.</target>
+        <target>Ein Import dieses Krankenhauses wird noch verarbeitet, danach geht die Löschung automatisch weiter.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemovalRetryingDe" resname="hospital_data_removal.run.hint.retrying">
         <source>hospital_data_removal.run.hint.retrying</source>
-        <target>Ein Schritt ist fehlgeschlagen. Er wird automatisch erneut versucht.</target>
+        <target>Ein Schritt ist fehlgeschlagen und wird automatisch erneut versucht.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval31De" resname="hospital_data_removal.run.hint.completed">
         <source>hospital_data_removal.run.hint.completed</source>
@@ -3307,7 +3307,7 @@
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval32De" resname="hospital_data_removal.run.hint.failed">
         <source>hospital_data_removal.run.hint.failed</source>
-        <target>Ein Schritt ist auch nach mehreren Versuchen fehlgeschlagen. Ein:e Administrator:in kann die Löschung erneut starten. Abgeschlossene Schritte werden dabei nicht wiederholt.</target>
+        <target>Ein Schritt ist auch nach mehreren Versuchen fehlgeschlagen. Ein:e Administrator:in kann die Löschung erneut starten, wobei abgeschlossene Schritte nicht wiederholt werden.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval33De" resname="hospital_data_removal.status.pending">
         <source>hospital_data_removal.status.pending</source>

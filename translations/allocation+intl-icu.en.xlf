@@ -3291,15 +3291,15 @@
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval29" resname="hospital_data_removal.run.hint.running">
         <source>hospital_data_removal.run.hint.running</source>
-        <target>The data is removed step by step. Each finished step is ticked off.</target>
+        <target>The data is removed step by step, and each finished step is ticked off.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval30" resname="hospital_data_removal.run.hint.waiting">
         <source>hospital_data_removal.run.hint.waiting</source>
-        <target>An import of this hospital is still being processed. The removal continues automatically afterwards.</target>
+        <target>An import of this hospital is still being processed, and the removal continues automatically once it has finished.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemovalRetrying" resname="hospital_data_removal.run.hint.retrying">
         <source>hospital_data_removal.run.hint.retrying</source>
-        <target>A step failed. It is tried again automatically.</target>
+        <target>A step failed and is tried again automatically.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval31" resname="hospital_data_removal.run.hint.completed">
         <source>hospital_data_removal.run.hint.completed</source>
@@ -3307,7 +3307,7 @@
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval32" resname="hospital_data_removal.run.hint.failed">
         <source>hospital_data_removal.run.hint.failed</source>
-        <target>A step failed after several attempts. An administrator can start the removal again. Finished steps are not repeated.</target>
+        <target>A step failed after several attempts. An administrator can start the removal again, and finished steps are not repeated.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval33" resname="hospital_data_removal.status.pending">
         <source>hospital_data_removal.status.pending</source>
