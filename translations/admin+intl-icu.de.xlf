@@ -113,6 +113,10 @@
         <source>menu.section.data</source>
         <target>Daten</target>
       </trans-unit>
+      <trans-unit id="menuSectionEncounterDataDe" resname="menu.section.encounter_data">
+        <source>menu.section.encounter_data</source>
+        <target>Behandlungsdaten</target>
+      </trans-unit>
       <trans-unit id="menuDataDe" resname="menu.data">
         <source>menu.data</source>
         <target>Daten</target>
@@ -4412,6 +4416,238 @@
       <trans-unit id="admHospitalShortName09De" resname="admin.hospital_short_name.filter.assigned">
         <source>admin.hospital_short_name.filter.assigned</source>
         <target>Zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="diag56D4447B" resname="diagnostics.menu">
+        <source>diagnostics.menu</source>
+        <target>Systemdiagnose</target>
+      </trans-unit>
+      <trans-unit id="diag9783F3E8" resname="diagnostics.page.title">
+        <source>diagnostics.page.title</source>
+        <target>Systemdiagnose</target>
+      </trans-unit>
+      <trans-unit id="diagA48904CC" resname="diagnostics.copy">
+        <source>diagnostics.copy</source>
+        <target>Als Text kopieren</target>
+      </trans-unit>
+      <trans-unit id="diagED688540" resname="diagnostics.section.versions">
+        <source>diagnostics.section.versions</source>
+        <target>Versionen</target>
+      </trans-unit>
+      <trans-unit id="diagB496A55D" resname="diagnostics.section.extensions">
+        <source>diagnostics.section.extensions</source>
+        <target>PHP-Erweiterungen</target>
+      </trans-unit>
+      <trans-unit id="diagC5550329" resname="diagnostics.section.php">
+        <source>diagnostics.section.php</source>
+        <target>PHP-Konfiguration</target>
+      </trans-unit>
+      <trans-unit id="diagBE18378E" resname="diagnostics.section.database">
+        <source>diagnostics.section.database</source>
+        <target>Datenbank</target>
+      </trans-unit>
+      <trans-unit id="diag144C8128" resname="diagnostics.section.directories">
+        <source>diagnostics.section.directories</source>
+        <target>Schreibbare Verzeichnisse</target>
+      </trans-unit>
+      <trans-unit id="diag5E32607E" resname="diagnostics.section.integrations">
+        <source>diagnostics.section.integrations</source>
+        <target>Integrationen</target>
+      </trans-unit>
+      <trans-unit id="diagBFF6271B" resname="diagnostics.section.health">
+        <source>diagnostics.section.health</source>
+        <target>Health-Checks</target>
+      </trans-unit>
+      <trans-unit id="diag3904DB24" resname="diagnostics.status.ok">
+        <source>diagnostics.status.ok</source>
+        <target>OK</target>
+      </trans-unit>
+      <trans-unit id="diag401EE3E2" resname="diagnostics.status.info">
+        <source>diagnostics.status.info</source>
+        <target>Info</target>
+      </trans-unit>
+      <trans-unit id="diagA91792DB" resname="diagnostics.status.warning">
+        <source>diagnostics.status.warning</source>
+        <target>Warnung</target>
+      </trans-unit>
+      <trans-unit id="diag6CBFD244" resname="diagnostics.status.error">
+        <source>diagnostics.status.error</source>
+        <target>Fehler</target>
+      </trans-unit>
+      <trans-unit id="diag30AED9D7" resname="diagnostics.label.version.app">
+        <source>diagnostics.label.version.app</source>
+        <target>Anwendung</target>
+      </trans-unit>
+      <trans-unit id="diag9E9E762B" resname="diagnostics.label.version.commit">
+        <source>diagnostics.label.version.commit</source>
+        <target>Deployter Commit</target>
+      </trans-unit>
+      <trans-unit id="diag1669CCC1" resname="diagnostics.label.version.php">
+        <source>diagnostics.label.version.php</source>
+        <target>PHP</target>
+      </trans-unit>
+      <trans-unit id="diagD6CB2045" resname="diagnostics.label.version.php_minimum">
+        <source>diagnostics.label.version.php_minimum</source>
+        <target>PHP laut composer.json</target>
+      </trans-unit>
+      <trans-unit id="diag6EBF9497" resname="diagnostics.label.version.symfony">
+        <source>diagnostics.label.version.symfony</source>
+        <target>Symfony</target>
+      </trans-unit>
+      <trans-unit id="diagFC7D439E" resname="diagnostics.label.version.postgresql">
+        <source>diagnostics.label.version.postgresql</source>
+        <target>PostgreSQL</target>
+      </trans-unit>
+      <trans-unit id="diag1D8899B9" resname="diagnostics.label.php.imports_max_size">
+        <source>diagnostics.label.php.imports_max_size</source>
+        <target>Upload-Limit für Importe</target>
+      </trans-unit>
+      <trans-unit id="diagEA396A3D" resname="diagnostics.label.database.connection">
+        <source>diagnostics.label.database.connection</source>
+        <target>Verbindung</target>
+      </trans-unit>
+      <trans-unit id="diag66ADE3FD" resname="diagnostics.label.database.time_zone">
+        <source>diagnostics.label.database.time_zone</source>
+        <target>Zeitzone des Servers</target>
+      </trans-unit>
+      <trans-unit id="diag5AC3B4BD" resname="diagnostics.label.database.encoding">
+        <source>diagnostics.label.database.encoding</source>
+        <target>Encoding des Servers</target>
+      </trans-unit>
+      <trans-unit id="diagF4D5A1FD" resname="diagnostics.label.database.clock_skew">
+        <source>diagnostics.label.database.clock_skew</source>
+        <target>Zeitunterschied PHP zu Datenbank</target>
+      </trans-unit>
+      <trans-unit id="diag47772F45" resname="diagnostics.label.database.pending_migrations">
+        <source>diagnostics.label.database.pending_migrations</source>
+        <target>Offene Migrationen</target>
+      </trans-unit>
+      <trans-unit id="diag47298157" resname="diagnostics.label.database.schema">
+        <source>diagnostics.label.database.schema</source>
+        <target>Schema passt zum Mapping</target>
+      </trans-unit>
+      <trans-unit id="diag49DA6136" resname="diagnostics.label.directory.cache">
+        <source>diagnostics.label.directory.cache</source>
+        <target>Cache</target>
+      </trans-unit>
+      <trans-unit id="diagF50ACABE" resname="diagnostics.label.directory.logs">
+        <source>diagnostics.label.directory.logs</source>
+        <target>Logs</target>
+      </trans-unit>
+      <trans-unit id="diag14E6B765" resname="diagnostics.label.directory.imports">
+        <source>diagnostics.label.directory.imports</source>
+        <target>Importdateien</target>
+      </trans-unit>
+      <trans-unit id="diag8F372043" resname="diagnostics.label.directory.media">
+        <source>diagnostics.label.directory.media</source>
+        <target>Mediathek</target>
+      </trans-unit>
+      <trans-unit id="diag70463170" resname="diagnostics.label.directory.exports">
+        <source>diagnostics.label.directory.exports</source>
+        <target>Datenauszüge</target>
+      </trans-unit>
+      <trans-unit id="diagF885582A" resname="diagnostics.label.directory.backups">
+        <source>diagnostics.label.directory.backups</source>
+        <target>Backups</target>
+      </trans-unit>
+      <trans-unit id="diagDC8B41E1" resname="diagnostics.label.directory.maintenance">
+        <source>diagnostics.label.directory.maintenance</source>
+        <target>Schalter für den Wartungsmodus</target>
+      </trans-unit>
+      <trans-unit id="diagE606B95D" resname="diagnostics.label.integration.mailer">
+        <source>diagnostics.label.integration.mailer</source>
+        <target>Mailversand</target>
+      </trans-unit>
+      <trans-unit id="diagA43CE1AF" resname="diagnostics.label.integration.sentry">
+        <source>diagnostics.label.integration.sentry</source>
+        <target>Sentry</target>
+      </trans-unit>
+      <trans-unit id="diag2E7BE232" resname="diagnostics.label.integration.openrouteservice">
+        <source>diagnostics.label.integration.openrouteservice</source>
+        <target>Geocoding und Isochronen (openrouteservice)</target>
+      </trans-unit>
+      <trans-unit id="diag260FB4AE" resname="diagnostics.extension.optional">
+        <source>diagnostics.extension.optional</source>
+        <target>{name} (optional)</target>
+      </trans-unit>
+      <trans-unit id="diagF4103968" resname="diagnostics.value.not_available">
+        <source>diagnostics.value.not_available</source>
+        <target>nicht verfügbar</target>
+      </trans-unit>
+      <trans-unit id="diagAE3C9CAB" resname="diagnostics.value.unreachable">
+        <source>diagnostics.value.unreachable</source>
+        <target>nicht erreichbar</target>
+      </trans-unit>
+      <trans-unit id="diagA073EA15" resname="diagnostics.value.loaded">
+        <source>diagnostics.value.loaded</source>
+        <target>geladen</target>
+      </trans-unit>
+      <trans-unit id="diag0781CBF6" resname="diagnostics.value.missing">
+        <source>diagnostics.value.missing</source>
+        <target>fehlt</target>
+      </trans-unit>
+      <trans-unit id="diag94006F7E" resname="diagnostics.value.enabled">
+        <source>diagnostics.value.enabled</source>
+        <target>aktiv</target>
+      </trans-unit>
+      <trans-unit id="diagCCB888BD" resname="diagnostics.value.disabled">
+        <source>diagnostics.value.disabled</source>
+        <target>nicht aktiv</target>
+      </trans-unit>
+      <trans-unit id="diagD067EA8D" resname="diagnostics.value.not_set">
+        <source>diagnostics.value.not_set</source>
+        <target>nicht gesetzt</target>
+      </trans-unit>
+      <trans-unit id="diagF7D78131" resname="diagnostics.value.on">
+        <source>diagnostics.value.on</source>
+        <target>an</target>
+      </trans-unit>
+      <trans-unit id="diag17AA3ABE" resname="diagnostics.value.off">
+        <source>diagnostics.value.off</source>
+        <target>aus</target>
+      </trans-unit>
+      <trans-unit id="diag1B0AC4D5" resname="diagnostics.value.ok">
+        <source>diagnostics.value.ok</source>
+        <target>ok</target>
+      </trans-unit>
+      <trans-unit id="diagBB8065BE" resname="diagnostics.value.seconds">
+        <source>diagnostics.value.seconds</source>
+        <target>{seconds, number} s</target>
+      </trans-unit>
+      <trans-unit id="diag0CB39423" resname="diagnostics.value.not_created">
+        <source>diagnostics.value.not_created</source>
+        <target>noch nicht angelegt</target>
+      </trans-unit>
+      <trans-unit id="diag064D8070" resname="diagnostics.value.writable">
+        <source>diagnostics.value.writable</source>
+        <target>beschreibbar</target>
+      </trans-unit>
+      <trans-unit id="diag8CE30024" resname="diagnostics.value.not_writable">
+        <source>diagnostics.value.not_writable</source>
+        <target>nicht beschreibbar</target>
+      </trans-unit>
+      <trans-unit id="diag7AD57970" resname="diagnostics.value.configured">
+        <source>diagnostics.value.configured</source>
+        <target>eingerichtet</target>
+      </trans-unit>
+      <trans-unit id="diag33A86846" resname="diagnostics.value.not_configured">
+        <source>diagnostics.value.not_configured</source>
+        <target>nicht eingerichtet</target>
+      </trans-unit>
+      <trans-unit id="diag0FA7867A" resname="diagnostics.value.in_sync">
+        <source>diagnostics.value.in_sync</source>
+        <target>ja</target>
+      </trans-unit>
+      <trans-unit id="diagE66B00AC" resname="diagnostics.value.schema_changes">
+        <source>diagnostics.value.schema_changes</source>
+        <target>{count, plural, one {# Abweichung} other {# Abweichungen}}</target>
+      </trans-unit>
+      <trans-unit id="diagE9FD6A7C" resname="diagnostics.value.checking">
+        <source>diagnostics.value.checking</source>
+        <target>wird geprüft …</target>
+      </trans-unit>
+      <trans-unit id="diag241F3BB2" resname="diagnostics.value.check_failed">
+        <source>diagnostics.value.check_failed</source>
+        <target>konnte nicht geprüft werden</target>
       </trans-unit>
     </body>
   </file>

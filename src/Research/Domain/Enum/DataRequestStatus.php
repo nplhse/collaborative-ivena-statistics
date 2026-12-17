@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Research\Domain\Enum;
 
 /**
- * Places of the `data_request` state machine (ADR 045). The values are the place names in `workflow.yaml`.
+ * Places of the `data_request` state machine (ADR 045). `DataRequestWorkflow` in the Research application layer takes
+ * its places from this enum, so every case is a place and every place is a case.
  */
 enum DataRequestStatus: string
 {

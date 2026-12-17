@@ -1,0 +1,56 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% import '@Admin/operations/system_diagnostics/_macros.html.twig' as diagnostics %}
+
+{% block content_title %}{{ 'diagnostics.page.title'|trans({}, 'admin') }}{% endblock %}
+
+{% block page_actions %}
+    <div data-controller="copy-to-clipboard"
+         data-copy-to-clipboard-idle-class-value="btn-secondary"
+         data-copy-to-clipboard-success-class-value="btn-success">
+        <textarea hidden readonly data-testid="diagnostics-report" data-copy-to-clipboard-target="source">{{ include('@Admin/operations/system_diagnostics/_report.txt.twig') }}</textarea>
+        <button type="button" class="btn btn-secondary" data-testid="diagnostics-copy" data-copy-to-clipboard-target="button" data-action="copy-to-clipboard#copy">
+            <i class="far fa-copy" aria-hidden="true" data-copy-to-clipboard-target="defaultIcon"></i>
+            <i class="fas fa-check d-none" aria-hidden="true" data-copy-to-clipboard-target="successIcon"></i>
+            {{ 'diagnostics.copy'|trans({}, 'admin') }}
+        </button>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {{ include('@Admin/dashboard/_ops_health.html.twig') }}
+
+    <div class="row g-3">
+        {% for section in sections %}
+            <div class="col-12 col-xl-6">
+                <section class="card h-100" data-diagnostics-section="{{ section.key }}">
+                    <div class="card-header">
+                        <h2 class="h5 mb-0">{{ ('diagnostics.section.' ~ section.key)|trans({}, 'admin') }}</h2>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle">
+                            <tbody>
+                                {% for item in section.items %}
+                                    {{ diagnostics.row(item) }}
+                                {% endfor %}
+                            </tbody>
+                            {% if section.key == 'database' and section.items|length > 1 %}
+                                <tbody data-controller="lazy-fragment" data-lazy-fragment-url-value="{{ schema_url }}" data-testid="diagnostics-schema">
+                                    <tr>
+                                        <th scope="row" class="fw-normal">{{ 'diagnostics.label.database.schema'|trans({}, 'admin') }}</th>
+                                        <td colspan="2" class="text-secondary" aria-busy="true">{{ 'diagnostics.value.checking'|trans({}, 'admin') }}</td>
+                                    </tr>
+                                    <template data-lazy-fragment-target="error">
+                                        <tr>
+                                            <th scope="row" class="fw-normal">{{ 'diagnostics.label.database.schema'|trans({}, 'admin') }}</th>
+                                            <td colspan="2" class="text-danger">{{ 'diagnostics.value.check_failed'|trans({}, 'admin') }}</td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            {% endif %}
+                        </table>
+                    </div>
+                </section>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

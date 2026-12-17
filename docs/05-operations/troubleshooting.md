@@ -17,6 +17,29 @@ journalctl --user -u messenger -f
 
 Logs, Sentry events, the audit log and EasyAdmin name objects by their internal numeric ID. Administrators see that ID in the header of every Explore detail page and can open an object by it: `/explore/{type}/{id}`, for example `/explore/hospital/40` or `/explore/user/12`, redirects to the detail page (#1354).
 
+## System diagnostics in the admin backend
+
+**System → System diagnostics** (`/admin/operations/system-diagnostics`, administrators only, #2666) shows without
+SSH access whether the technical basis is in order. Each line has a rating: OK, info (shown without a rating),
+warning or error. The page is read-only.
+
+| Section | Lines | Rating |
+|---|---|---|
+| Health checks | the banner of the admin dashboard (`HealthCheckService`, as `app:check:health`), with links to the monitoring pages | as the checks |
+| Versions | application, deployed commit (the `REVISION` file Deployer writes into each release), PHP and SAPI, the `php` constraint of `composer.json`, Symfony, PostgreSQL | info; Composer's platform check already stops an older PHP |
+| PHP extensions | every `ext-*` in `require` and `suggest` of `composer.json`, OPcache | missing required: error; missing optional: warning; OPcache off in `prod`: warning |
+| PHP configuration | upload limit of imports (`app.imports_max_size`), `upload_max_filesize`, `post_max_size`, `memory_limit`, `max_execution_time`, `date.timezone`, `APP_ENV`, `APP_DEBUG` | upload or post limit below the import limit: warning; debug on in `prod`: warning; the rest is info |
+| Database | connection, server time zone and encoding, difference between PHP and database time, pending migrations, schema against the mapping | unreachable: error; more than 5 s difference, pending migrations or schema differences: warning |
+| Writable directories | cache, logs, import files, media library, data extracts, backups, maintenance switch | not writable: error; not created yet: info |
+| Integrations | mail delivery, Sentry, openrouteservice: configured or not | info |
+
+The schema comparison counts the statements `doctrine:schema:update --dump-sql` would run. It can take seconds, so the
+page loads it after the rest; run `php bin/console doctrine:schema:validate` for the details.
+
+The page shows no secret: no DSN, password, key, token, host name or environment value, and no `phpinfo()`.
+**Copy as text** puts the report into the clipboard in English, for a bug report; the schema comparison is not part of
+it.
+
 ## Common problems
 
 | Symptom | Likely cause | Quick fix |

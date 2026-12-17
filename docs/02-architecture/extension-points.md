@@ -591,7 +591,8 @@ page text leaves them out (#1375).
 
 **Interface:** `EncounterLinkProviderInterface` (`src/Encounter/Contract/Display/`)
 
-**Registry:** `EncounterLinkRegistry`, used by `AssignmentConflictQuery` (the assignment conflict page)
+**Registry:** `EncounterLinkRegistry`, used by `AssignmentConflictQuery` (the assignment conflict page) and
+`EncounterCrudController` (detail page of the encounter list in the back office, #2698)
 
 **Implementations:** `EdVisitEncounterLinkProvider` of the ED visit plugin (link to the visit page)
 
@@ -599,6 +600,24 @@ Lets an encounter schema link encounters to its own record page on core pages th
 core asks once per page with the encounter ids, after it checked access to their hospital; the provider returns a
 URL for the encounters it has a page for, in one query, and the first link wins. Without a provider the conflict
 page shows the encounters' anchor without a link; they can still be assigned.
+
+## Encounter record counts
+
+**Tag:** `encounter.record_count`
+
+**Interface:** `EncounterRecordCountProviderInterface` (`src/Encounter/Contract/Display/`)
+
+**Registry:** `EncounterRecordCountRegistry`, used by `EncounterCrudController` (the encounter list of the back
+office, `/admin/encounters`)
+
+**Implementations:** `InpatientStayRecordCounts` of the test bundle; none in the ED visit plugin yet (#2464)
+
+Lets an encounter schema say how many of its records each encounter has (#2698). The back office asks once per list
+or detail page with the encounter ids of that page; the provider returns a count per encounter in one query and
+leaves out encounters without records. The list shows one badge per schema with a count above 0, labelled with the
+schema's dimension label and ordered by schema name. Without a provider the encounters of that schema show no badge.
+The filter "Without records" does not use this hook: it reads the foreign keys to `encounter` like the cleanup
+(`NoRecordCondition`), so it also finds records of schemas without a provider.
 
 ## Encounter list columns
 
@@ -799,8 +818,8 @@ as withdrawing stay on the context's own pages.
 `@Shared/_embeds/header.html.twig`), the footer (`<twig:Navigation:Footer />` in
 `@Shared/_includes/footer.html.twig`) and the sidebars of Statistics and Explore
 (`<twig:Navigation:Sidebar menu="statistics|explore" />` in the `header_after` block of every page of the
-area; [ADR 035](decisions/035-navigation-tree-and-contextual-sidebar.md)) and the HTML sitemap
-(`SitemapProvider`, `/sitemap`, see below)
+area; [ADR 035](decisions/035-navigation-tree-and-contextual-sidebar.md)), the HTML sitemap
+(`SitemapProvider`, `/sitemap`, see below) and parts of the back office menu (`ContributedAdminMenu`, see below)
 
 **Implementations:** `SharedNavigationProvider` (Shared: primary group, Tools; footer columns `project`,
 `help`, `legal`, `more` with sitemap and cookie settings), `AllocationNavigationProvider` (Explore;
@@ -810,10 +829,11 @@ the explore sidebar with its groups, glossary routes from `CatalogGlossaryEntryR
 beta role, #1178; encounter analytics in the statistics group `Menu::STATISTICS_GROUP_CLINICAL`, #1300),
 `StatisticsNavigationProvider` (Statistics entry and the statistics sidebar with its groups; Insights
 dimensions from `InsightDimensionRegistry`), `ImportNavigationProvider` (Import), `ContentNavigationProvider`
-(Blog and CMS header pages; footer: CMS pages, blog, activity)
+(Blog and CMS header pages; footer: CMS pages, blog, activity), `AdminNavigationProvider` (the groups of the back
+office menu), `EncounterAdminNavigation` (the encounter list in the back office, #2698)
 
 Lets a context add groups and entries to the named menus of `Menu` (`primary`, `footer`, `statistics`,
-`explore`) without a dependency from `Shared` on it. A provider returns `NavGroup`s and `NavItem`s per menu:
+`explore`, `admin`) without a dependency from `Shared` on it. A provider returns `NavGroup`s and `NavItem`s per menu:
 
 - The context that owns a menu defines its groups (`NavGroup`: id, optional label, weight, optional icon);
   other contexts attach items to a group by its id. Top-level items name a group as `parentId`, nested
@@ -855,6 +875,15 @@ Lets a context add groups and entries to the named menus of `Menu` (`primary`, `
   the rendered primary and footer menus in `cache.app` (`NavigationSnapshotExtension`, per language, built
   as for a visitor who is not signed in, renewed at most once an hour); the error pages show that copy, or no
   links when there is none (after `cache:clear`). A change to a menu reaches the error pages within an hour.
+
+- The back office (`Menu::Admin`, #2698) is an EasyAdmin menu; `DashboardController` keeps its own entries and
+  takes two places from the navigation tree through `ContributedAdminMenu`. The section "Encounter data"
+  (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`) lists the encounter list first (weight -100) and then the entries of other
+  contexts and encounter schema plugins in alphabetical order; it is left out while it has no visible entry. An item
+  with children becomes a submenu; EasyAdmin renders two levels, so deeper children are ignored. Links in
+  `Menu::ADMIN_GROUP_DATA` are added at the end of the "Data" submenu. Icons of this menu are Font Awesome classes
+  (`fas fa-…`), as in the rest of the back office. The whole back office needs `ROLE_ADMIN`; an entry can ask for more
+  with its `grantedAttribute`.
 
 **Debugging:** **Admin → System → Configuration → Navigation tree** (`/admin/operations/navigation`, `ROLE_ADMIN`, #1237)
 shows every group and entry of every menu with its provider, label source, route data, permission and

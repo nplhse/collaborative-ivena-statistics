@@ -9,7 +9,6 @@ use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Statistics\Application\Message\WarmBenchmarkingCache;
-use App\Statistics\Application\MessageHandler\WarmBenchmarkingCacheHandler;
 use App\Statistics\Benchmarking\Application\BenchmarkingCacheWarmer;
 use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
 use App\User\Domain\Entity\User;
@@ -20,6 +19,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -83,7 +83,9 @@ final class BenchmarkingCacheWarmingTest extends WebTestCase
     public function testAfterWarmingTheDefaultViewOfEveryParticipantIsACacheHit(): void
     {
         $warm = static function (): void {
-            self::getContainer()->get(WarmBenchmarkingCacheHandler::class)(new WarmBenchmarkingCache());
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new WarmBenchmarkingCache());
+            self::assertQueuedMessageCount(1, 'async_priority_low', WarmBenchmarkingCache::class);
+            self::assertSame(1, self::consumeQueuedMessages('async_priority_low'));
         };
 
         $north = $this->calculationsOfAFreshPageRequest($this->northOwner, $warm);

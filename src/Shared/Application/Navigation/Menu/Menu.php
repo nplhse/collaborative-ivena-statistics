@@ -16,6 +16,11 @@ enum Menu: string
     case Footer = 'footer';
     case Statistics = 'statistics';
     case Explore = 'explore';
+    /**
+     * Sidebar of the back office (#2698). The Admin context renders the groups below in its EasyAdmin menu; an icon
+     * of this menu is a Font Awesome class, as in the rest of the back office.
+     */
+    case Admin = 'admin';
 
     /**
      * Id of the one untitled group of the primary menu, defined by Shared; contexts attach their area
@@ -50,6 +55,17 @@ enum Menu: string
     public const string STATISTICS_GROUP_CLINICAL = 'clinical';
 
     /**
+     * Section "Encounter data" of the back office, which Encounter and encounter schema plugins attach to (#2698).
+     * An item with children becomes a submenu; the back office renders two levels only.
+     */
+    public const string ADMIN_GROUP_ENCOUNTER_DATA = 'encounter_data';
+
+    /**
+     * End of the "Data" submenu of the back office; only links, because the submenu is already the second level.
+     */
+    public const string ADMIN_GROUP_DATA = 'data';
+
+    /**
      * Query parameters a sidebar link carries over from the current page (ADR 035): the statistics scope and
      * period with the parameters they depend on. Comparison parameters and all other filters are never
      * carried; the target view validates the values and falls back to its own defaults.
@@ -60,7 +76,7 @@ enum Menu: string
     {
         return match ($this) {
             self::Statistics => ['scope', 'hospital', 'cohort', 'state', 'dispatch_area', 'period', 'year', 'quarter', 'month'],
-            self::Primary, self::Footer, self::Explore => [],
+            self::Primary, self::Footer, self::Explore, self::Admin => [],
         };
     }
 
@@ -72,7 +88,7 @@ enum Menu: string
         return match ($this) {
             self::Statistics => 'statistics',
             self::Explore => 'explore',
-            self::Primary, self::Footer => null,
+            self::Primary, self::Footer, self::Admin => null,
         };
     }
 }

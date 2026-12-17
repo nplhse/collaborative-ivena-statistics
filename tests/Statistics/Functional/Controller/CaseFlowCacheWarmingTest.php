@@ -8,7 +8,6 @@ use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Statistics\Application\Message\WarmCaseFlowCache;
-use App\Statistics\Application\MessageHandler\WarmCaseFlowCacheHandler;
 use App\Statistics\CaseFlow\Application\CaseFlowCacheWarmer;
 use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
 use App\User\Domain\Factory\UserFactory;
@@ -18,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -68,7 +68,9 @@ final class CaseFlowCacheWarmingTest extends WebTestCase
     public function testAfterWarmingThePublicViewsOfBothPeriodsAreCacheHits(): void
     {
         $warm = static function (): void {
-            self::getContainer()->get(WarmCaseFlowCacheHandler::class)(new WarmCaseFlowCache());
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new WarmCaseFlowCache());
+            self::assertQueuedMessageCount(1, 'async_priority_low', WarmCaseFlowCache::class);
+            self::assertSame(1, self::consumeQueuedMessages('async_priority_low'));
         };
 
         self::assertSame(

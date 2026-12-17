@@ -57,7 +57,8 @@ information links to the page, and each "submitted version N" event in the timel
 
 ## Status
 
-The `data_request` state machine (`config/packages/workflow.yaml`) has the places and transitions of ADR 045.
+The `data_request` state machine has the places and transitions of ADR 045. `DataRequestWorkflow` defines it with the
+workflow attributes: its places are the cases of `DataRequestStatus`, and its transition names are class constants.
 `DataRequestService` handles the applicant's steps, `DataRequestReviewService` the Board's and administrators' steps
 and the deadlines; both apply the transitions and record the times.
 
