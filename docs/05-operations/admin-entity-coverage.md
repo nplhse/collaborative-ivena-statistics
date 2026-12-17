@@ -85,6 +85,7 @@ Failed messages stay a custom list/detail Twig view, not EasyAdmin CRUD.
 | Disk usage | `DashboardController` (`operations_storage`) | Storage by category, location and history from the daily measurement (ADR 017) |
 | Usage analytics | `DashboardController` (`operations_usage_analytics_*`) | Overview, accesses |
 | Navigation tree | `NavigationInspectorController` (`operations_navigation_index`) | All menus with properties, visibility and warnings, route check, evaluation for another user (#1237) |
+| System diagnostics | `SystemDiagnosticsController` (`operations_system_diagnostics_*`) | Versions, PHP extensions and configuration, database, writable directories, integrations and health checks, with a copyable text report ([troubleshooting.md](troubleshooting.md#system-diagnostics-in-the-admin-backend), #2666) |
 
 ## User accounts
 

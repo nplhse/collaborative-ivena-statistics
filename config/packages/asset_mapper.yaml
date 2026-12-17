@@ -5,6 +5,8 @@ framework:
         paths:
             - assets/
         missing_import_mode: strict
+        # Withhold package versions younger than 7 days from importmap:outdated and importmap:update (#648).
+        minimum_release_age: 604800
 
 when@prod:
     framework:

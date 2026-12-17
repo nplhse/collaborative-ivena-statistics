@@ -6,6 +6,7 @@ namespace App\Tests\Shared\Functional\Maintenance;
 
 use App\Shared\Infrastructure\Maintenance\MaintenanceMode;
 use App\Shared\Infrastructure\Maintenance\MaintenanceModeListener;
+use App\Tests\Support\Browser\ImpersonationTestHelper;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,6 +24,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class MaintenanceModeTest extends WebTestCase
 {
     use Factories;
+    use ImpersonationTestHelper;
 
     private KernelBrowser $client;
 
@@ -110,7 +112,7 @@ final class MaintenanceModeTest extends WebTestCase
     {
         $participant = UserFactory::new()->asParticipant()->create();
         $this->client->loginUser(UserFactory::new()->asAdmin()->create());
-        $this->client->request(Request::METHOD_GET, '/?_switch_user='.$participant->getUserIdentifier());
+        $this->impersonate($this->client, $participant->getUserIdentifier());
         $this->maintenanceMode->enable();
 
         $this->client->request(Request::METHOD_GET, '/settings/account');
