@@ -86,7 +86,7 @@ Admin Usage Analytics views keep their existing 7-/30-day windows.
 |--------|--------|
 | Request counts, feature areas, top routes, auth split | Aggregate tables for completed days with a run marker, plus raw rows for today and any unaggregated gaps |
 | DAU/WAU/MAU, sessions | Raw tables (not reconstructable from daily counts) |
-| Usage trend on the admin dashboard (90 days) | `analytics_uniques_daily` (DAU) and `analytics_active_users_daily` (WAU/MAU) for aggregated days, raw rows for today |
+| Usage trend on the admin dashboard (selected period; all data from the first aggregated day) | `analytics_uniques_daily` (DAU) and `analytics_active_users_daily` (WAU/MAU) for aggregated days, raw rows for today |
 | Previous MAU on the admin users card | `analytics_active_users_daily.mau` of the day 30 days ago |
 | Accesses page (total, years, months) | `analytics_access_daily` for days with rows, plus raw rows for days without rows when all their requests are classified (today, days not aggregated yet); never both for one day |
 

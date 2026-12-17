@@ -58,7 +58,7 @@ final class DashboardOperationsTest extends WebTestCase
         self::assertStringNotContainsString('Storage usage', $text);
 
         $healthPosition = strpos($text, 'Healthy');
-        $kpiPosition = strpos($text, 'Key metrics (last 30 days)');
+        $kpiPosition = strpos($text, 'Key metrics');
         self::assertNotFalse($healthPosition);
         self::assertNotFalse($kpiPosition);
         self::assertLessThan($kpiPosition, $healthPosition);
@@ -69,7 +69,7 @@ final class DashboardOperationsTest extends WebTestCase
         );
         self::assertCount(1, $crawler->filter('[data-kpi-card="active_users"] a[href*="/admin/operations/usage-analytics/overview"]'));
         self::assertSame('of 0 participating hospitals', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-detail]')->text());
-        self::assertCount(0, $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]'), "today's status, no comparison (#2111)");
+        self::assertSame('±0 vs. previous 30 days', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]')->text(), 'compared with the previous period (#2656)');
         self::assertSame('–', $crawler->filter('[data-kpi-card="rejection_rate"] [data-kpi-value]')->text(), 'no rows, no rate');
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="records_imported"] [data-kpi-change]')->text());
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-change]')->text(), 'no stored MAU 30 days ago');
@@ -88,13 +88,13 @@ final class DashboardOperationsTest extends WebTestCase
         self::assertLessThan($notificationsPosition, $operationsPosition, 'recent events come last');
     }
 
-    public function testThePeriodSwitchOffersThreePeriodsAndStartsWith30Days(): void
+    public function testThePeriodSwitchOffersFourPeriodsAndStartsWith30Days(): void
     {
         $client = $this->adminClient();
 
         $crawler = $client->request(Request::METHOD_GET, '/admin');
 
-        self::assertSame(['30', '90', '365'], $crawler->filter('[data-kpi-period-switch] a')->each(
+        self::assertSame(['30', '90', '365', 'all'], $crawler->filter('[data-kpi-period-switch] a')->each(
             static fn (Crawler $link): string => (string) $link->attr('data-kpi-period'),
         ));
         self::assertSame('30', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
@@ -108,13 +108,20 @@ final class DashboardOperationsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('90', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
-        $text = $crawler->text();
-        self::assertStringContainsString('Key metrics (last 90 days)', $text);
-        self::assertStringContainsString('Imports per day (last 90 days)', $text);
-        self::assertSame('of 0 participating hospitals · status today', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-detail]')->text());
-        self::assertCount(0, $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]'));
+        self::assertSame('±0 vs. previous 90 days', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]')->text());
         self::assertStringContainsString('always 30 days', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-detail]')->text());
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-change]')->text());
+    }
+
+    public function testAllDataHasNoComparisonExceptForActiveUsers(): void
+    {
+        $client = $this->adminClient();
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin?period=all');
+
+        self::assertSame('all', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
+        self::assertCount(1, $crawler->filter('[data-kpi-change]'), 'only the active users card, which always counts 30 days');
+        self::assertStringContainsString('period=365', (string) $crawler->filter('[data-testid="kpi-chart-link"]')->attr('href'));
     }
 
     public function testAnUnknownPeriodFallsBackTo30Days(): void

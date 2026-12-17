@@ -51,27 +51,53 @@ Messenger routing: `async_priority_low` (sync in `test`).
 ## Admin KPI row
 
 The admin dashboard (`/admin`) shows four cards. A switch next to the section title selects the period: the last
-30 (default), 90 or 365 Berlin calendar days including today (`?period=30|90|365`; other values fall back to 30).
+30 (default), 90 or 365 Berlin calendar days including today, or all data (`?period=30|90|365|all`, `KpiPeriod`;
+other values fall back to 30). All data starts with the first day of the global `kpi_daily` rows. Every card and
+chart follows the switch (#2656), with one exception: "Active users" always counts 30 days, because distinct users can
+only be counted from the raw rows, which are kept for 30 days; the card says so when another period is selected.
+
 Each card is compared with the period of the same length before it, which ends with the day before the current
 period starts. The comparison line reads, for example, "+38.5 % vs. previous 90 days" and turns green or red
 depending on which direction is better. When there is nothing to compare with, it reads
-"No previous value to compare". "Active users" always counts 30 days (raw rows are kept for 30 days only) and
-says so when another period is selected. "Active hospitals" is today's status, ignores the switch, says "status today"
-when another period than 30 days is selected, and has no comparison line (#2111).
+"No previous value to compare". All data has no previous period, so the cards show no comparison line, except
+"Active users".
 
 | Card | Value | Secondary line | Change |
 |------|-------|----------------|--------|
 | Active users | MAU: distinct users in the last 30 days | DAU (today) and WAU (last 7 days) | Relative change in percent against the stored MAU of the day 30 days ago ([rolling users](../analytics/aggregation-and-retention.md#rolling-weekly-and-monthly-users)); none until that day has a stored MAU |
-| Active hospitals | Hospitals that participate today and whose [upload cycle](../import/import-pipeline.md#upload-cycle-check) is on track or delayed today, not late (chosen rhythm, else the derived cycle; `ImportCycleMonitor`). A participating hospital without a cycle assessment (no chosen rhythm and fewer than `minimum_imports` imports, or a chosen rhythm without any import) counts when it has a `kpi_daily` row with at least one successful import (completed or partial) in the last 30 Berlin calendar days including today (`ActiveHospitalCounter`, #2111) | Number of hospitals that participate today | None (today's status) |
+| Active hospitals | Hospitals that participate today and were [active](#active-hospitals-in-a-period) on at least one day of the period | Number of hospitals that participate today | Difference in hospitals against the previous period, counted the same way |
 | Records imported | Rows read minus rows rejected, from completed, partial and failed imports (global rows) | Rows read and number of imports | Relative change in percent, one decimal; none when the previous period has no imported records |
 | Rejection rate | Rows rejected / rows read × 100, two decimals; "–" when no rows were read | Rows rejected of rows read | Difference in percentage points; none when one of the periods has no rows; lower is better |
 
-- Below the cards, the usage trend shows DAU, WAU and MAU per day for the last 90 days (independent of the
-  switch), next to the imports chart. The three lines share one axis while they are close together. When the largest
-  MAU value is more than four times the largest DAU or WAU value (`MAU_OWN_AXIS_RATIO` in
-  `assets/lib/usage-trend-axes.js`, i.e. WAU would use less than a quarter of a shared axis), MAU moves to a second
-  axis on the right, titled with the MAU series name, and the legend adds "(right axis)" to the MAU series (#2112). The tooltip shows all three values. The imports chart follows the switch: imported and rejected records per
-  day as stacked bars and the daily rejection rate as a line; a day without rows read has no rate. The chart and its title open the [import quality page](../import/import-quality-page.md) (#2113) with the same period. Days without a counted value leave a gap; the line fills up as the nightly aggregation adds days.
+- The section titles do not repeat the period; the switch shows it.
+- The charts group the days of the period (`KpiPeriod::bucket()`, `CalendarBucket`, #2656): one point per day for 30
+  days, per calendar week (Monday to Sunday, labelled with the Monday) for 90 days, per calendar month for 365 days and
+  all data. A chart of all data that spans more than 36 calendar months (`CalendarBucket::MAX_MONTHS`) shows calendar
+  years instead; each chart decides this for its own data, so the charts of all data can use different units. The
+  first and the last group can be partial; an average is taken over their days inside the period.
+- Below the cards, the usage trend sits next to the imports chart, with a link to the usage analytics below it. Days
+  without a counted value are null: they leave a gap and are left out of an average. All data starts with the first
+  aggregated analytics day.
+
+  | Grouping | Lines |
+  |----------|-------|
+  | Day | DAU, WAU and MAU of the day |
+  | Week | Average DAU of the week (one decimal), and the users of the week: the stored WAU of its Sunday, which counts exactly the distinct users of that week; none for the current week |
+  | Month | Average DAU of the month (one decimal). Distinct users per calendar month are not counted yet (#2695); the stored MAU of the last day would miss the first day of a 31-day month, so it is not shown |
+  | Year | Average DAU of the year (one decimal) |
+
+  The lines share one axis while they are close together. When the largest value of the last line is more than four
+  times the largest value of the others (`MAU_OWN_AXIS_RATIO` in `assets/lib/usage-trend-axes.js`), it moves to a
+  second axis on the right, titled with its series name, and the legend adds "(right axis)" (#2112). The tooltip
+  shows all values.
+- The imports chart shows imported and rejected records per day as stacked bars and the rejection rate as a line. A
+  week or month shows the average per day of its days, rounded, and the rate of its summed rows; a day, week or month
+  without rows read has no rate. The chart and its link below it open the
+  [import quality page](../import/import-quality-page.md) (#2113) with the same period; that page has no "all data"
+  period, so all data opens its 365 days.
+- The sign-in card in the operations row follows the switch, too: the finished days of the period, for all data every
+  stored daily row (kept for one year), one bar per day, week or month with the sum of its attempts; see
+  [authentication.md](../user/authentication.md#failed-sign-in-counters).
 - Users come from the usage analytics ([usage-analytics.md](../analytics/usage-analytics.md)), the other cards from
   the global or per-hospital `kpi_daily` rows (`KpiDailyRepository`). Days without a row count as zero.
 - Imports are counted on the day they were created, so a running import shows up after the next aggregation.
@@ -82,6 +108,32 @@ when another period than 30 days is selected, and has no comparison line (#2111)
   [Manual command](#manual-command)).
 - Hospitals that do not participate can still import; they count towards "Records imported" and "Rejection rate",
   but not towards "Active hospitals".
+
+### Active hospitals in a period
+
+A participating hospital is active on a day when its [upload cycle](../import/import-pipeline.md#upload-cycle-check)
+(chosen submission rhythm, else the derived cycle; ADR 051) is on track or delayed on that day, not late. A
+participating hospital without a cycle assessment (no chosen rhythm and fewer than `minimum_imports` imports, or a
+chosen rhythm without any import) is active on a day when it has a `kpi_daily` row with at least one successful import
+(completed or partial) in the 30 Berlin calendar days before that day (#2111).
+
+A hospital is active in the period when it was active on at least one day of it (#2656). A hospital only changes from
+active to late without a delivery, never back, so `ActiveHospitalCounter::countInPeriod()` counts a participating
+hospital when
+
+1. it delivered in the period: a completed or partial allocation import uploaded from the first day up to the end of
+   the last day, or
+2. it was active at the start of the first day: `ImportCycleMonitor::assessmentsAsOf()` assesses the cycle from the
+   imports uploaded before that moment (derived cycle from the 12 months before it), or, without an assessment, it had
+   a successful import in the 30 days before the first day.
+
+Late phases inside the period do not matter: a monthly hospital with a gap that imported two days ago is active, and
+a yearly hospital whose last delivery was 360 days ago is active for the 365-day period.
+
+Limits: the submission rhythm and the participation have no history (`hospital.submission_rhythm`,
+`hospital.is_participating`), so past days are assessed with today's rhythm, and only hospitals that participate
+today count. The previous period is counted the same way. The platform figures of the monthly data import reminder
+keep today's status (`ActiveHospitalCounter::count()`).
 
 ## Frontend
 

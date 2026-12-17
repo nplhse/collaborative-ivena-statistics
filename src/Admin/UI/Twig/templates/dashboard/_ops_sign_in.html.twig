@@ -13,7 +13,7 @@
 
             <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
                 <span class="ea-kpi-value">{{ ops_sign_in.attempts|format_number }}</span>
-                <span class="text-secondary">{{ 'sign_in_security.card.attempts'|trans({days: constant('App\\User\\Application\\LoginFailure\\LoginFailureTrend::DAYS')}, 'admin') }}</span>
+                <span class="text-secondary">{{ 'sign_in_security.card.attempts'|trans({}, 'admin') }}</span>
             </div>
 
             {% set peak = ops_sign_in.peak %}
@@ -21,7 +21,7 @@
                 {% for day in ops_sign_in.days %}
                     <span class="ea-sign-in-bar{{ day.flagged ? ' is-flagged' : '' }}{{ day.attempts is null ? ' is-uncounted' : '' }}"
                           style="height: {{ day.attempts is null ? 0 : (day.attempts / peak * 100)|round }}%;"
-                          title="{{ day.date|format_date('medium') }}: {{ day.attempts is null ? 'sign_in_security.not_counted'|trans({}, 'admin') : day.attempts|format_number }}"></span>
+                          title="{{ day.date|format_date('medium') }}{{ day.until != day.date ? ' – ' ~ day.until|format_date('medium') : '' }}: {{ day.attempts is null ? 'sign_in_security.not_counted'|trans({}, 'admin') : day.attempts|format_number }}"></span>
                 {% endfor %}
             </div>
 

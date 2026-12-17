@@ -331,7 +331,7 @@
       </trans-unit>
       <trans-unit id="kpi001" resname="kpi.section.title">
         <source>kpi.section.title</source>
-        <target>Kennzahlen (letzte {days, number} Tage)</target>
+        <target>Kennzahlen</target>
       </trans-unit>
       <trans-unit id="kpi002" resname="kpi.card.active_hospitals">
         <source>kpi.card.active_hospitals</source>
@@ -349,10 +349,6 @@
         <source>kpi.card.active_hospitals.detail</source>
         <target>von {participating, number} teilnehmenden Krankenhäusern</target>
       </trans-unit>
-      <trans-unit id="kpiRow03Tde" resname="kpi.card.active_hospitals.detail_today">
-        <source>kpi.card.active_hospitals.detail_today</source>
-        <target>von {participating, number} teilnehmenden Krankenhäusern · Stand heute</target>
-      </trans-unit>
       <trans-unit id="kpiRow04de" resname="kpi.card.records_imported">
         <source>kpi.card.records_imported</source>
         <target>Importierte Datensätze</target>
@@ -367,7 +363,7 @@
       </trans-unit>
       <trans-unit id="kpiRow07de" resname="kpi.change.previous_period">
         <source>kpi.change.previous_period</source>
-        <target>ggü. den {days, number} Tagen davor</target>
+        <target>ggü. den {days} Tagen davor</target>
       </trans-unit>
       <trans-unit id="kpiRow08de" resname="kpi.change.unavailable">
         <source>kpi.change.unavailable</source>
@@ -383,7 +379,7 @@
       </trans-unit>
       <trans-unit id="kpiTrend01de" resname="kpi.usage_trend.title">
         <source>kpi.usage_trend.title</source>
-        <target>Nutzung (letzte 90 Tage)</target>
+        <target>Nutzung</target>
       </trans-unit>
       <trans-unit id="kpiTrend02de" resname="kpi.usage_trend.details">
         <source>kpi.usage_trend.details</source>
@@ -405,13 +401,25 @@
         <source>kpi.usage_trend.right_axis</source>
         <target>rechte Achse</target>
       </trans-unit>
+      <trans-unit id="kpiTrendB1de" resname="kpi.usage_trend.dau_average">
+        <source>kpi.usage_trend.dau_average</source>
+        <target>Ø Nutzer am Tag</target>
+      </trans-unit>
+      <trans-unit id="kpiTrendB2de" resname="kpi.usage_trend.week_users">
+        <source>kpi.usage_trend.week_users</source>
+        <target>Nutzer der Woche</target>
+      </trans-unit>
+      <trans-unit id="kpiTrendB3de" resname="kpi.usage_trend.month_users">
+        <source>kpi.usage_trend.month_users</source>
+        <target>Nutzer im Monat</target>
+      </trans-unit>
       <trans-unit id="kpiPeriod01de" resname="kpi.period.label">
         <source>kpi.period.label</source>
         <target>Zeitraum</target>
       </trans-unit>
       <trans-unit id="kpiPeriod02de" resname="kpi.period.days">
         <source>kpi.period.days</source>
-        <target>{days, number} Tage</target>
+        <target>{days, select, all {Alle} other {{days} Tage}}</target>
       </trans-unit>
       <trans-unit id="kpiPeriod03de" resname="kpi.card.active_users.always_30">
         <source>kpi.card.active_users.always_30</source>
@@ -427,7 +435,7 @@
       </trans-unit>
       <trans-unit id="kpi006" resname="kpi.chart.title">
         <source>kpi.chart.title</source>
-        <target>Importe pro Tag (letzte {days, number} Tage)</target>
+        <target>Importe pro Tag</target>
       </trans-unit>
       <trans-unit id="kpi007" resname="kpi.chart.records">
         <source>kpi.chart.records</source>
@@ -3615,7 +3623,7 @@
       </trans-unit>
       <trans-unit id="sisF38FD59D" resname="sign_in_security.card.attempts">
         <source>sign_in_security.card.attempts</source>
-        <target>Fehlversuche in {days} Tagen</target>
+        <target>Fehlversuche</target>
       </trans-unit>
       <trans-unit id="sis4A55825D" resname="sign_in_security.card.bars_label">
         <source>sign_in_security.card.bars_label</source>

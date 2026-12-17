@@ -9,11 +9,11 @@ use App\Analytics\Application\DTO\UsageTrendDto;
 use App\Analytics\Domain\AnalyticsCalendar;
 use App\Analytics\Infrastructure\Query\AnalyticsReportingQuery;
 use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
+use App\Shared\Application\DateTime\CalendarBucket;
 
 final readonly class AnalyticsDashboardService
 {
     private const int MAU_DAYS = 30;
-    private const int TREND_DAYS = 90;
 
     /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
@@ -59,34 +59,60 @@ final readonly class AnalyticsDashboardService
     }
 
     /**
-     * DAU, WAU and MAU per day for the last `$days` days including today. Past days come from the daily aggregates,
-     * today from the raw rows; a past day without a counted value is null.
+     * Users for the last `$days` days including today, or with null since the first aggregated day (#2656), grouped by
+     * `$bucket`. Past days come from the daily aggregates, today from the raw rows; a past day without a counted value
+     * is null and left out of an average.
+     *
+     * - Per day: DAU, WAU and MAU of the day.
+     * - Per calendar week: the average DAU of its days in the period (one decimal), and the distinct users of the whole week, which
+     *   is the stored WAU of its Sunday; null while the week has not ended.
+     * - Per calendar month: the average DAU of its days in the period; the distinct users of a month are not counted
+     *   yet (#2695), so that series is null for every month.
+     * - Per calendar year (more than CalendarBucket::MAX_MONTHS months): the average DAU of its days in the period.
      */
-    public function getUsageTrend(int $days = self::TREND_DAYS): UsageTrendDto
+    public function getUsageTrend(?int $days, CalendarBucket $bucket): UsageTrendDto
     {
         $today = AnalyticsCalendar::startOfToday();
-        $from = $today->modify(sprintf('-%d days', $days - 1));
+        $from = null === $days
+            ? min($this->reportingQuery->firstAggregatedDay() ?? $today, $today)
+            : $today->modify(sprintf('-%d days', $days - 1));
+        $tomorrow = $today->modify('+1 day');
+        $bucket = $bucket->fit($from, $tomorrow);
         $byDay = $this->reportingQuery->activeUsersByDay($from, $today);
         $live = $this->requestRepository->retentionSnapshot();
+        $byDay[$today->format('Y-m-d')] = ['dau' => $live['dau'], 'wau' => $live['wau'], 'mau' => $live['mau']];
 
         $labels = $dau = $wau = $mau = [];
-        for ($offset = $days - 1; $offset >= 0; --$offset) {
-            $day = $today->modify(sprintf('-%d days', $offset));
-            $labels[] = $day->format('d.m.');
-            if (0 === $offset) {
-                $dau[] = $live['dau'];
-                $wau[] = $live['wau'];
-                $mau[] = $live['mau'];
+        foreach ($bucket->groups($from, $tomorrow) as $group) {
+            $labels[] = $bucket->label($group['start']);
+            if (CalendarBucket::Day === $bucket) {
+                $row = $byDay[$group['start']->format('Y-m-d')] ?? null;
+                $dau[] = $row['dau'] ?? null;
+                $wau[] = $row['wau'] ?? null;
+                $mau[] = $row['mau'] ?? null;
 
                 continue;
             }
 
-            $row = $byDay[$day->format('Y-m-d')] ?? null;
-            $dau[] = $row['dau'] ?? null;
-            $wau[] = $row['wau'] ?? null;
-            $mau[] = $row['mau'] ?? null;
+            $dailyUsers = [];
+            for ($day = $group['from']; $day < $group['toExclusive']; $day = $day->modify('+1 day')) {
+                $value = $byDay[$day->format('Y-m-d')]['dau'] ?? null;
+                if (null !== $value) {
+                    $dailyUsers[] = $value;
+                }
+            }
+
+            $dau[] = [] === $dailyUsers ? null : round(array_sum($dailyUsers) / \count($dailyUsers), 1);
+            $groupEnd = $bucket->next($group['start']);
+            $wau[] = $groupEnd <= $today ? ($byDay[$groupEnd->modify('-1 day')->format('Y-m-d')]['wau'] ?? null) : null;
+            $mau[] = null;
         }
 
-        return new UsageTrendDto($labels, $dau, $wau, $mau);
+        return match ($bucket) {
+            CalendarBucket::Day => new UsageTrendDto($labels, $dau, $wau, $mau),
+            CalendarBucket::Week => new UsageTrendDto($labels, $dau, $wau, null),
+            CalendarBucket::Month => new UsageTrendDto($labels, $dau, null, $mau),
+            CalendarBucket::Year => new UsageTrendDto($labels, $dau, null, null),
+        };
     }
 }

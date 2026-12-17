@@ -42,7 +42,7 @@
                                 {{ amount|format_number }}
                             {%- endif -%}
                         </span>
-                        <span class="text-secondary">{{ 'kpi.change.previous_period'|trans({days: change_days ?? kpi_period}, 'admin') }}</span>
+                        <span class="text-secondary">{{ 'kpi.change.previous_period'|trans({days: change_days ?? kpi_period.value}, 'admin') }}</span>
                     {% endif %}
                 </p>
             {% endif %}

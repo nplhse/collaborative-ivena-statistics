@@ -42,6 +42,15 @@ final class KpiDailyRepository extends ServiceEntityRepository implements Recent
     #[\Override]
     public function participatingHospitalIdsWithSuccessfulImportLast30Days(): array
     {
+        return $this->participatingHospitalIdsWithSuccessfulImportBetween($this->dateDaysAgo(30), $this->dateDaysAgo(0));
+    }
+
+    /**
+     * @return list<int>
+     */
+    #[\Override]
+    public function participatingHospitalIdsWithSuccessfulImportBetween(\DateTimeImmutable $from, \DateTimeImmutable $toExclusive): array
+    {
         /** @var list<int|string> $ids */
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
             <<<'SQL'
@@ -51,9 +60,10 @@ final class KpiDailyRepository extends ServiceEntityRepository implements Recent
                 WHERE h.is_participating = true
                   AND k.successful_imports_count > 0
                   AND k.date >= :from
+                  AND k.date < :to
                 ORDER BY k.hospital_id
                 SQL,
-            ['from' => $this->dateDaysAgo(30)->format('Y-m-d')],
+            ['from' => $from->format('Y-m-d'), 'to' => $toExclusive->format('Y-m-d')],
         );
 
         return array_map(intval(...), $ids);
@@ -86,6 +96,16 @@ final class KpiDailyRepository extends ServiceEntityRepository implements Recent
             'recordsTotal' => (int) ($row['records_total'] ?? 0),
             'recordsRejected' => (int) ($row['records_rejected'] ?? 0),
         ];
+    }
+
+    /**
+     * First day of the global rows as the start of that Berlin calendar day; null without any row.
+     */
+    public function firstGlobalDate(): ?\DateTimeImmutable
+    {
+        $date = $this->getEntityManager()->getConnection()->fetchOne('SELECT MIN(date) FROM kpi_daily WHERE hospital_id IS NULL');
+
+        return \is_string($date) ? new \DateTimeImmutable($date, new \DateTimeZone(self::TIMEZONE)) : null;
     }
 
     public function countParticipatingHospitals(): int
