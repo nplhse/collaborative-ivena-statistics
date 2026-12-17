@@ -16,7 +16,6 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\Message\WarmClosureVolumeBurdenCache;
-use App\Statistics\Application\MessageHandler\WarmClosureVolumeBurdenCacheHandler;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenWarmer;
 use App\Tests\Statistics\Support\DenyingHospitalScopeAccess;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
@@ -84,9 +83,10 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
     {
         $this->rebuild([$this->northId]);
 
-        $queued = $this->queuedWarmings();
-
-        self::assertSame([[$this->northId]], array_map(static fn (WarmClosureVolumeBurdenCache $message): ?array => $message->hospitalIds, $queued));
+        self::assertQueuedMessageCount(1, 'async_priority_low', WarmClosureVolumeBurdenCache::class);
+        $message = self::getQueuedMessages('async_priority_low')[0]->getMessage();
+        self::assertInstanceOf(WarmClosureVolumeBurdenCache::class, $message);
+        self::assertSame([$this->northId], $message->hospitalIds);
     }
 
     public function testWithoutWarmingTheFrameCalculates(): void
@@ -106,7 +106,7 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
         $granteeFrame = $this->frameUrl($this->northGrantee);
         $rebuildAndWarm = function (): void {
             $this->rebuild();
-            $this->warm(null);
+            $this->warm();
         };
 
         $ownerCalculations = $this->burdenCalculationsOfAFreshFrameRequest($this->northOwner, $ownerFrame, $rebuildAndWarm);
@@ -122,9 +122,9 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
         // A full rebuild and warming, then a rebuild of the south: it clears the whole cache and queues the south only.
         $rebuildSouthAfterAll = function (): void {
             $this->rebuild();
-            $this->warm(null);
+            $this->warm();
             $this->rebuild([$this->southId]);
-            $this->warm([$this->southId]);
+            $this->warm();
         };
 
         $southCalculations = $this->burdenCalculationsOfAFreshFrameRequest($this->southOwner, $southFrame, $rebuildSouthAfterAll);
@@ -202,11 +202,11 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
     }
 
     /**
-     * @param list<int>|null $hospitalIds
+     * Handles the warming the rebuild queued, as a worker would.
      */
-    private function warm(?array $hospitalIds): void
+    private function warm(): void
     {
-        self::getContainer()->get(WarmClosureVolumeBurdenCacheHandler::class)(new WarmClosureVolumeBurdenCache($hospitalIds));
+        self::assertSame(1, self::consumeQueuedMessages('async_priority_low'));
     }
 
     /**
@@ -258,23 +258,6 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
         }
 
         return $calculations;
-    }
-
-    /**
-     * @return list<WarmClosureVolumeBurdenCache>
-     */
-    private function queuedWarmings(): array
-    {
-        $transport = self::getContainer()->get('messenger.transport.async_priority_low');
-        $messages = [];
-        foreach ($transport->get() as $envelope) {
-            $message = $envelope->getMessage();
-            if ($message instanceof WarmClosureVolumeBurdenCache) {
-                $messages[] = $message;
-            }
-        }
-
-        return $messages;
     }
 
     private function seedClosure(User $owner, string $hospitalName, string $groupId): int
