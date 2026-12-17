@@ -72,7 +72,13 @@ allowed in the domain and application layers (ADR 007), but such a read is the d
 - **Example:** `ContentIconUsageQueryInterface` and `ContentIconUsageQuery` for `app:content:check-icons` (#2569).
 - **Existing reads** through `getRepository()` in application services are moved to contracts in #2748, one context at
   a time.
-- **Writes** (`persist`, `remove`, `flush`) are not covered by this amendment.
+- **Loading the entity a service is about to change** counts as a read. A lookup such as
+  `getRepository()->findOneBy()` or `EntityManagerInterface::find()` before a write goes through a contract like any
+  other read.
+- **Writes** (`persist`, `remove`, `flush`, `wrapInTransaction()`) stay allowed through `EntityManagerInterface` in
+  application services. The entity manager is Doctrine's unit of work: it saves the changes of one use case together
+  and keeps transactions across several entities simple. Hiding it behind write contracts would need one interface per
+  entity and an own transaction abstraction, which contradicts "no repository interfaces by default" (#2748).
 
 This does not contradict "no repository interfaces by default": the interface describes what the application layer
 needs, not the whole repository.
@@ -96,6 +102,9 @@ needs, not the whole repository.
 - **Repository interfaces everywhere** — rejected; little test/isolation benefit given Doctrine-centric design
 - **Keep growing repositories** — rejected; `AllocationRepository` size already harms changeability
 - **Full CQRS framework / separate read DB** — rejected as operational and conceptual overhead for current scale
+- **Write contracts for the application layer** (December 2026, #2748) — rejected; about 50 application services
+  write through the entity manager, and an interface per entity plus a transaction abstraction would rebuild what
+  Doctrine already does without a gain in isolation
 - **Immediate global DTO/Contract rename** — rejected; noisy diff without behavioral gain
 
 ## References
