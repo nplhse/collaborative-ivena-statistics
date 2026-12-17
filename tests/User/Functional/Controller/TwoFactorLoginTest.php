@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\User\Functional\Controller;
 
 use App\Tests\Support\Browser\CookieConsentTestHelper;
+use App\Tests\Support\Browser\ImpersonationTestHelper;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorSecretCipher;
@@ -32,6 +33,7 @@ final class TwoFactorLoginTest extends WebTestCase
 {
     use CookieConsentTestHelper;
     use Factories;
+    use ImpersonationTestHelper;
 
     private const string SECRET = 'JBSWY3DPEHPK3PXP';
 
@@ -78,6 +80,29 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->followRedirects();
         self::assertRouteSame('app_two_factor_login');
         self::assertSelectorTextContains('[data-test="two-factor-error"]', 'The code is not correct.');
+        $this->client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseRedirects('http://localhost/2fa');
+    }
+
+    /**
+     * The code form keeps a session-based CSRF token (`two_factor`, #2572): the stateless placeholder value is no token
+     * for it, not even from the same origin.
+     */
+    public function testTheCodeFormNeedsTheSessionToken(): void
+    {
+        $this->createUserWithTwoFactor('totp-user');
+        $this->loginWithPassword('totp-user');
+
+        foreach (['invalid', 'csrf-token'] as $token) {
+            $crawler = $this->client->request(Request::METHOD_GET, '/2fa');
+            $form = $crawler->selectButton('Verify')->form(['_auth_code' => $this->currentCode()]);
+            $form['_csrf_token'] = $token;
+            $this->client->submit($form, [], ['HTTP_ORIGIN' => 'http://localhost']);
+
+            $this->followRedirects();
+            self::assertRouteSame('app_two_factor_login');
+        }
+
         $this->client->request(Request::METHOD_GET, '/settings/account');
         self::assertResponseRedirects('http://localhost/2fa');
     }
@@ -194,7 +219,7 @@ final class TwoFactorLoginTest extends WebTestCase
         $admin = UserFactory::new()->asAdmin()->create(['username' => 'impersonator']);
 
         $this->client->loginUser($admin);
-        $this->client->request(Request::METHOD_GET, '/?_switch_user='.$target->getUserIdentifier());
+        $this->impersonate($this->client, $target->getUserIdentifier());
         $this->followRedirects();
 
         self::assertResponseIsSuccessful();

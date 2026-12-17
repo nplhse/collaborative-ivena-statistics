@@ -87,6 +87,9 @@ security:
             switch_user:
                 role: ROLE_ADMIN
                 target_route: app_default
+                # POST only (route methods) with a stateless CSRF token (csrf.yaml); `?_switch_user=` elsewhere does nothing (#2572).
+                path: app_switch_user
+                enable_csrf: true
 
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used

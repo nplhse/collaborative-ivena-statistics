@@ -52,7 +52,8 @@ final class RequireTwoFactorListenerTest extends TestCase
         yield 'administrator with two-factor' => ['admin-with-two-factor', self::request(), null];
         yield 'plain user' => ['user', self::request(), null];
         yield 'code form of the sign-in' => ['two-factor-pending', self::request(), null];
-        yield 'impersonating administrator' => ['impersonating-admin', self::request(), '/app_default?_switch_user=_exit'];
+        yield 'impersonating administrator' => ['impersonating-admin', self::request(), '/app_impersonation_end_required'];
+        yield 'the page that ends the impersonation' => ['impersonating-admin', self::request(route: 'app_impersonation_end_required'), null];
         yield 'impersonated by an administrator with two-factor' => ['impersonating-admin-with-two-factor', self::request(), null];
         yield 'the setup' => ['admin', self::request(route: 'app_settings_two_factor'), null];
         yield 'the first code' => ['admin', self::request(route: 'app_settings_two_factor_enable', method: Request::METHOD_POST), null];

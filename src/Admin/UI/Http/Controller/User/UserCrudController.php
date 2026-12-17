@@ -172,7 +172,6 @@ final class UserCrudController extends AbstractCrudController
             ->disable(Action::BATCH_DELETE)
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
             ->add(Crud::PAGE_INDEX, $this->createNewestNonParticipantsAction())
-            ->add(Crud::PAGE_INDEX, $this->createImpersonateAction())
             ->add(Crud::PAGE_DETAIL, $this->createImpersonateAction())
             ->add(Crud::PAGE_DETAIL, $this->createAccessGrantsAction())
             ->add(Crud::PAGE_DETAIL, $this->createOnboardingAction())
@@ -427,12 +426,15 @@ final class UserCrudController extends AbstractCrudController
             ->displayIf(fn (User $user): bool => !$user->isDeleted() && !$this->isCurrentUser($user));
     }
 
+    /**
+     * Only on the detail page: the template renders a form with a submit button, so the stateless CSRF token is
+     * double-submitted (#2572). The dropdown of the index submits forms by script without that token.
+     */
     private function createImpersonateAction(): Action
     {
         return Action::new('impersonate', 'label.impersonate', 'fas fa-user-secret')
-            ->linkToUrl(fn (User $user): string => $this->urlGenerator->generate('app_default', [
-                '_switch_user' => $user->getUserIdentifier(),
-            ]))
+            ->linkToUrl($this->urlGenerator->generate('app_switch_user'))
+            ->setTemplatePath('@Admin/user/impersonate_action.html.twig')
             ->displayIf(function (User $user): bool {
                 if (!$user->isEnabled()) {
                     return false;

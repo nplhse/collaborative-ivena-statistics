@@ -78,6 +78,46 @@ final class SecurityControllerTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function signInsWithoutSameOriginProof(): iterable
+    {
+        yield 'no Origin, no Referer, no cookie' => [[]];
+        yield 'foreign Origin and Referer' => [['HTTP_ORIGIN' => 'https://evil.example', 'HTTP_REFERER' => 'https://evil.example/page']];
+    }
+
+    /**
+     * The stateless token `authenticate` (#2572) needs a same-origin Origin or Referer header or the double-submit cookie.
+     *
+     * @param array<string, string> $server
+     */
+    #[DataProvider('signInsWithoutSameOriginProof')]
+    public function testASignInWithoutSameOriginProofIsRefused(array $server): void
+    {
+        $client = self::getClient();
+        self::assertInstanceOf(KernelBrowser::class, $client);
+        UserFactory::createOne(['username' => 'foo']);
+        $this->acceptEssentialCookiesOnly($client);
+
+        $client->request(Request::METHOD_POST, '/login', [
+            'login' => ['username' => 'foo', 'password' => 'password'],
+            '_csrf_token' => 'csrf-token',
+        ], server: $server);
+        self::assertResponseRedirects('/login');
+
+        $client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseRedirects('/login');
+
+        // The same request from the own origin signs in.
+        $client->request(Request::METHOD_POST, '/login', [
+            'login' => ['username' => 'foo', 'password' => 'password'],
+            '_csrf_token' => 'csrf-token',
+        ], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseIsSuccessful();
+    }
+
     public function testYouCanLoginAndLogoutAfterEssentialConsent(): void
     {
         UserFactory::new(['username' => 'foo'])->create();
