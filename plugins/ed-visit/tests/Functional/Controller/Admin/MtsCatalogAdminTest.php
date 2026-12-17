@@ -59,9 +59,48 @@ final class MtsCatalogAdminTest extends WebTestCase
         self::assertCount(40, $crawler->filter('table tbody tr'));
         self::assertStringContainsString('Thoraxschmerz', $crawler->filter('table')->text());
         self::assertStringContainsString('Kuratiert', $crawler->filter('table')->text());
-        foreach (['mts-diagrams', 'mts-indicators', 'mts-aliases', 'mts-assignments'] as $path) {
-            self::assertCount(1, $crawler->filter(\sprintf('nav a[href$="/admin/encounter/%s"]', $path)), $path);
+        // The menu links diagrams and indicators only; aliases and assignments are actions of these pages (#2719).
+        foreach (['mts-diagrams' => 1, 'mts-indicators' => 1, 'mts-aliases' => 0, 'mts-assignments' => 0] as $path => $count) {
+            self::assertCount($count, $crawler->filter(\sprintf('nav a[href$="/admin/encounter/%s"]', $path)), $path);
         }
+        foreach (['Alle Aliase' => '/admin/encounter/mts-aliases', 'Alle Zuordnungen' => '/admin/encounter/mts-assignments'] as $label => $path) {
+            self::assertStringContainsString($path, (string) $crawler->selectLink($label)->attr('href'), $label);
+        }
+    }
+
+    public function testTheDetailPagesLinkToTheFilteredAssignmentsAndAliases(): void
+    {
+        $this->client->loginUser($this->admin());
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(new MtsAlias(MtsCatalogKind::Diagram, 'brustschmerz', 'Brustschmerz', 'thoraxschmerz'));
+        $entityManager->persist(new MtsAlias(MtsCatalogKind::Diagram, 'kopfweh', 'Kopfweh', 'kopfschmerz'));
+        $entityManager->persist(new MtsAlias(MtsCatalogKind::Indicator, 'thoraxschmerz', 'Thoraxschmerz', 'heiss'));
+        $entityManager->flush();
+        $diagram = (int) $this->connection()->fetchOne("SELECT id FROM encounter_mts_diagram WHERE code = 'thoraxschmerz'");
+        $indicator = (int) $this->connection()->fetchOne("SELECT id FROM encounter_mts_indicator WHERE code = 'heiss'");
+        $this->connection()->insert('encounter_mts_diagram_indicator', ['diagram_id' => $diagram, 'indicator_id' => $indicator, 'created_at' => '2026-12-17 10:00:00']);
+        $otherIndicator = (int) $this->connection()->fetchOne("SELECT id FROM encounter_mts_indicator WHERE code <> 'heiss' ORDER BY id LIMIT 1");
+        $otherDiagram = (int) $this->connection()->fetchOne("SELECT id FROM encounter_mts_diagram WHERE code <> 'thoraxschmerz' ORDER BY id LIMIT 1");
+        $this->connection()->insert('encounter_mts_diagram_indicator', ['diagram_id' => $otherDiagram, 'indicator_id' => $otherIndicator, 'created_at' => '2026-12-17 10:00:00']);
+
+        $detail = $this->client->request(Request::METHOD_GET, \sprintf('/admin/encounter/mts-diagrams/%d', $diagram), server: ['HTTP_Accept-Language' => 'de-DE,de;q=0.9']);
+        self::assertResponseIsSuccessful();
+
+        $assignments = $this->client->click($detail->selectLink('Indikatoren')->link());
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $assignments->filter('table tbody tr'), 'only the assignment of thoraxschmerz');
+
+        $aliases = $this->client->click($detail->selectLink('Aliase')->link());
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $aliases->filter('table tbody tr'));
+        self::assertStringContainsString('Brustschmerz', $aliases->filter('table')->text(), 'the diagram alias, not the indicator alias with the same code');
+
+        $detail = $this->client->request(Request::METHOD_GET, \sprintf('/admin/encounter/mts-indicators/%d', $indicator), server: ['HTTP_Accept-Language' => 'de-DE,de;q=0.9']);
+        $assignments = $this->client->click($detail->selectLink('Diagramme')->link());
+        self::assertCount(1, $assignments->filter('table tbody tr'), 'only the assignment of heiss');
+        $aliases = $this->client->click($detail->selectLink('Aliase')->link());
+        self::assertCount(1, $aliases->filter('table tbody tr'));
+        self::assertStringContainsString('Thoraxschmerz', $aliases->filter('table')->text());
     }
 
     public function testNewEntryGetsItsCodeAndACollisionIsShownOnTheForm(): void

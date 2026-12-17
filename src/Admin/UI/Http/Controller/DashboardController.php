@@ -61,6 +61,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Asset;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Menu\SubMenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Config\UserMenu;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
@@ -71,7 +72,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -260,17 +260,6 @@ final class DashboardController extends AbstractDashboardController
         return $this->redirectToFailedMessagesIndex();
     }
 
-    private function routeExists(string $route): bool
-    {
-        try {
-            $this->generateUrl($route);
-
-            return true;
-        } catch (RouteNotFoundException) {
-            return false;
-        }
-    }
-
     /**
      * The finished days of the period, grouped like the other dashboard charts; all data starts with the first daily row
      * (kept for one year).
@@ -384,18 +373,11 @@ final class DashboardController extends AbstractDashboardController
             // Links other contexts and plugins add to this submenu (Menu::ADMIN_GROUP_DATA, #2698).
             ...$this->contributedMenu->dataItems(),
         ]);
-        // The ED visit plugin owns these pages; they are linked by route name because no context may use Encounter
-        // (deptrac), and only while the plugin is installed (#1300).
-        $mtsCatalogItems = array_values(array_filter([
-            'app_admin_dashboard_encounter_mts_diagram_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.diagrams', domain: 'admin'), 'fas fa-diagram-project', 'app_admin_dashboard_encounter_mts_diagram_index'),
-            'app_admin_dashboard_encounter_mts_indicator_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.indicators', domain: 'admin'), 'fas fa-list', 'app_admin_dashboard_encounter_mts_indicator_index'),
-            'app_admin_dashboard_encounter_mts_alias_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.aliases', domain: 'admin'), 'fas fa-clone', 'app_admin_dashboard_encounter_mts_alias_index'),
-            'app_admin_dashboard_encounter_mts_assignment_index' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.assignments', domain: 'admin'), 'fas fa-link', 'app_admin_dashboard_encounter_mts_assignment_index'),
-            // Pilot page for administrators and catalog reviewers (ADR 033), outside the back office.
-            'app_tools_encounter_plausibility' => MenuItem::linkToRoute(new TranslatableMessage('menu.data.mts_catalog.plausibility', domain: 'admin'), 'fas fa-table-cells', 'app_tools_encounter_plausibility'),
-        ], $this->routeExists(...), \ARRAY_FILTER_USE_KEY));
-        if ([] !== $mtsCatalogItems) {
-            yield MenuItem::subMenu(new TranslatableMessage('menu.data.mts_catalog', domain: 'admin'), 'fas fa-stethoscope')->setSubItems($mtsCatalogItems);
+        // Encounter data (#2719): the encounter list and the entries of encounter schema plugins, from the navigation
+        // tree (Menu::ADMIN_GROUP_ENCOUNTER_DATA); left out while it has no visible entry.
+        $encounterData = $this->contributedMenu->encounterDataSubMenu();
+        if ($encounterData instanceof SubMenuItem) {
+            yield $encounterData;
         }
 
         yield MenuItem::subMenu(new TranslatableMessage('menu.imports', domain: 'admin'), 'fas fa-file-import')->setSubItems([
@@ -407,10 +389,6 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(ImportBatchRunItemCrudController::class, new TranslatableMessage('menu.imports.batch_items', domain: 'admin'), 'fas fa-list-check'),
         ]);
         yield MenuItem::linkTo(SavedExplorerViewCrudController::class, new TranslatableMessage('menu.explorer_views', domain: 'admin'), 'fas fa-chart-bar');
-
-        // Encounter data (#2698): the encounter list of Encounter and the groups of encounter schema plugins, from the
-        // navigation tree (Menu::ADMIN_GROUP_ENCOUNTER_DATA); left out while it has no visible entry.
-        yield from $this->contributedMenu->encounterDataSection();
 
         yield MenuItem::section(new TranslatableMessage('menu.section.content', domain: 'admin'));
         yield MenuItem::subMenu(new TranslatableMessage('menu.blog', domain: 'admin'), 'fas fa-book')->setSubItems([

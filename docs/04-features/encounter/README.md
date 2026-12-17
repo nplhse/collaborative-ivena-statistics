@@ -514,10 +514,10 @@ opening the clinical records. It shows nothing that is not already stored.
   (`EncounterLinkProviderInterface`).
 - Not shown: case key (pseudonym), age and sex.
 
-Schemas add their badges with `EncounterRecordCountProviderInterface` and their back office pages to the section
-"Encounter data" through the navigation tree (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`); see
+Schemas add their badges with `EncounterRecordCountProviderInterface` and their back office pages to the submenu
+Data → "Encounter data" through the navigation tree (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, #2719); see
 [extension-points.md](../../02-architecture/extension-points.md#encounter-record-counts). The ED visit plugin does
-neither yet; its MTS catalog stays under Admin → Data until #2464.
+neither yet; until #2464 the admin context adds its MTS diagrams and indicators to that submenu by route name.
 
 ## Matching
 

@@ -55,8 +55,9 @@ enum Menu: string
     public const string STATISTICS_GROUP_CLINICAL = 'clinical';
 
     /**
-     * Section "Encounter data" of the back office, which Encounter and encounter schema plugins attach to (#2698).
-     * An item with children becomes a submenu; the back office renders two levels only.
+     * Submenu "Encounter data" in the section "Data" of the back office, which Encounter and encounter schema plugins
+     * attach to (#2698, #2719). All entries are shown as flat links: an item with children adds its own link and
+     * then those of its children, because the submenu is already the second level.
      */
     public const string ADMIN_GROUP_ENCOUNTER_DATA = 'encounter_data';
 

@@ -43,6 +43,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Back-office maintenance of MTS diagrams or indicators (ADR 032, ROLE_ADMIN): German and English name, source and
  * status. The code is derived from the German name on creation and never changes; entries are never deleted. A
  * provisional entry can be merged into an active entry of the same kind, and the merge undone (MtsCatalogCuration).
+ * The detail page links to the assignments and aliases of the entry, the index page to all of them (#2719).
  *
  * @template T of MtsCatalogItem
  *
@@ -102,10 +103,31 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
             ->askConfirmation($this->undoMergeConfirmation(...))
             ->displayIf(static fn (MtsCatalogItem $entry): bool => MtsCatalogStatus::Merged === $entry->getStatus());
 
+        // Aliases and assignments are reached from here, not from the menu (#2719).
+        $assignments = Action::new('assignments', new TranslatableMessage('encounter.mts_catalog.action.'.$this->counterpartKey(), domain: 'encounter'), 'fas fa-link')
+            ->linkToUrl(fn (MtsCatalogItem $entry): string => $this->listUrl(MtsDiagramIndicatorCrudController::class, [
+                $this->kind()->value => ['comparison' => '=', 'value' => $entry->getId()],
+            ]));
+        $aliases = Action::new('aliases', new TranslatableMessage('encounter.mts_catalog.action.aliases', domain: 'encounter'), 'fas fa-clone')
+            ->linkToUrl(fn (MtsCatalogItem $entry): string => $this->listUrl(MtsAliasCrudController::class, [
+                'kind' => ['comparison' => '=', 'value' => $this->kind()->value],
+                'targetCode' => ['comparison' => '=', 'value' => $entry->getCode()],
+            ]));
+        $allAliases = Action::new('allAliases', new TranslatableMessage('encounter.mts_catalog.action.all_aliases', domain: 'encounter'), 'fas fa-clone')
+            ->linkToUrl($this->listUrl(MtsAliasCrudController::class))
+            ->createAsGlobalAction();
+        $allAssignments = Action::new('allAssignments', new TranslatableMessage('encounter.mts_catalog.action.all_assignments', domain: 'encounter'), 'fas fa-link')
+            ->linkToUrl($this->listUrl(MtsDiagramIndicatorCrudController::class))
+            ->createAsGlobalAction();
+
         return $actions
             ->disable(Action::DELETE, Action::BATCH_DELETE)
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
+            ->add(Crud::PAGE_INDEX, $allAliases)
+            ->add(Crud::PAGE_INDEX, $allAssignments)
             ->add(Crud::PAGE_EDIT, Action::INDEX)
+            ->add(Crud::PAGE_DETAIL, $assignments)
+            ->add(Crud::PAGE_DETAIL, $aliases)
             ->add(Crud::PAGE_DETAIL, $merge)
             ->add(Crud::PAGE_DETAIL, $undo)
             ->update(Crud::PAGE_INDEX, Action::EDIT, static fn (Action $action): Action => $action->displayIf(
@@ -288,6 +310,29 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
         }
 
         return $entry;
+    }
+
+    /** The other kind of an assignment: the indicators of a diagram, the diagrams of an indicator. */
+    private function counterpartKey(): string
+    {
+        return MtsCatalogKind::Diagram === $this->kind() ? 'indicators' : 'diagrams';
+    }
+
+    /**
+     * @param class-string                                           $controller
+     * @param array<string, array{comparison: string, value: mixed}> $filters
+     */
+    private function listUrl(string $controller, array $filters = []): string
+    {
+        $generator = $this->adminUrlGenerator
+            ->unsetAll()
+            ->setController($controller)
+            ->setAction(Action::INDEX);
+        if ([] !== $filters) {
+            $generator->set('filters', $filters);
+        }
+
+        return $generator->generateUrl();
     }
 
     /**
