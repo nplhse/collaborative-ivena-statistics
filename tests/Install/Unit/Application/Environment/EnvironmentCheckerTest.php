@@ -69,19 +69,51 @@ final class EnvironmentCheckerTest extends TestCase
         self::assertStringContainsString('configuration.md#secrets-and-rotation', $this->messageFor($report, 'APP_SECRET'));
     }
 
-    public function testProdProfileFailsWhenAppUrlUsesLocalhost(): void
+    public function testProdProfileFailsWhenDefaultUriUsesLocalhost(): void
     {
         $report = $this->checker->check(
             EnvironmentCheckProfile::Prod,
-            $this->validProdVariables(['APP_URL' => 'http://127.0.0.1:8000']),
+            $this->validProdVariables(['DEFAULT_URI' => 'http://127.0.0.1:8000']),
             true,
         );
 
         self::assertTrue($report->hasFailures());
         self::assertSame(
             EnvironmentCheckStatus::Fail,
-            $this->statusFor($report, 'APP_URL'),
+            $this->statusFor($report, 'DEFAULT_URI'),
         );
+    }
+
+    #[DataProvider('legacyAppUrlProvider')]
+    public function testALeftoverAppUrlAsksForTheRename(EnvironmentCheckProfile $profile, EnvironmentCheckStatus $expected): void
+    {
+        $report = $this->checker->check(
+            $profile,
+            $this->validProdVariables(['APP_URL' => 'https://coishub.example.test']),
+            true,
+        );
+
+        self::assertSame($expected, $this->statusFor($report, 'APP_URL'));
+        self::assertStringContainsString('rename it to DEFAULT_URI', $this->messageFor($report, 'APP_URL'));
+    }
+
+    /**
+     * @return iterable<string, array{EnvironmentCheckProfile, EnvironmentCheckStatus}>
+     */
+    public static function legacyAppUrlProvider(): iterable
+    {
+        yield 'prod' => [EnvironmentCheckProfile::Prod, EnvironmentCheckStatus::Fail];
+        yield 'beta' => [EnvironmentCheckProfile::Beta, EnvironmentCheckStatus::Fail];
+        yield 'dev' => [EnvironmentCheckProfile::Dev, EnvironmentCheckStatus::Warn];
+    }
+
+    public function testAnEmptyAppUrlIsNotReported(): void
+    {
+        $report = $this->checker->check(EnvironmentCheckProfile::Prod, $this->validProdVariables(['APP_URL' => '']), true);
+
+        foreach ($report->items as $item) {
+            self::assertNotSame('APP_URL', $item->variable);
+        }
     }
 
     public function testProdProfileWarnsWhenSentryDsnMissing(): void
@@ -141,7 +173,7 @@ final class EnvironmentCheckerTest extends TestCase
             'APP_DEBUG' => '1',
             'APP_SECRET' => '',
             'DATABASE_URL' => 'postgresql://app:password@127.0.0.1:5432/app',
-            'APP_URL' => 'http://127.0.0.1:8000',
+            'DEFAULT_URI' => 'http://127.0.0.1:8000',
             'MAILER_DSN' => 'null://null',
             'MAILER_FROM' => 'no-reply@localhost',
             'MESSENGER_TRANSPORT_DSN' => 'doctrine://default?auto_setup=0',
@@ -205,7 +237,7 @@ final class EnvironmentCheckerTest extends TestCase
             'APP_SECRET' => bin2hex(random_bytes(16)),
             'APP_HASH_KEY' => str_repeat('k', 32),
             'DATABASE_URL' => 'postgresql://app:password@db.example.test:5432/app',
-            'APP_URL' => 'https://coishub.example.test',
+            'DEFAULT_URI' => 'https://coishub.example.test',
             'MAILER_DSN' => 'smtp://user:pass@smtp.example.test:587',
             'MAILER_FROM' => 'no-reply@example.test',
             'MESSENGER_TRANSPORT_DSN' => 'doctrine://default?auto_setup=0',

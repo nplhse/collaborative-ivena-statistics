@@ -5,7 +5,7 @@
 - **Defaults:** Every optional setting has its default in `config/packages/app.yaml`, in the commented
   `parameters:` block at the top (`env(NAME): default`). An environment variable only overrides it (#551).
 - **What sets a variable:**
-  - `.env` holds what local development needs (database, mail, `APP_URL`).
+  - `.env` holds what local development needs (database, mail, `DEFAULT_URI`).
   - `.env.example` is the template for `.env.local`, which is never committed.
   - Production sets only what differs in the server-side `shared/.env.local` (Deployer).
 - **Project rules** that no installation changes (retention periods, thresholds, behaviour) are keys under `app:`
@@ -23,7 +23,7 @@ or logs.
 | `APP_HASH_KEY` | Key of the stored case-ID hashes and analytics user keys | yes | yes | at least 32 characters; on upgrade the current `APP_SECRET` value, then never changed. Empty falls back to `APP_SECRET`. ADR 048 |
 | `DATABASE_URL` | Primary database (PostgreSQL) | yes | yes (password) | `postgresql://user:password@host:5432/db?serverVersion=18&charset=utf8` |
 | `MAILER_DSN` | Mail transport | yes | yes (credentials) | Symfony Mailer DSN; `.env` has `null://null`, locally Mailpit `smtp://127.0.0.1:1025` |
-| `APP_URL` | Public base URL for links in mail and exports | yes | no | HTTPS, no trailing slash; default empty. Also closes the prepared feedback replies ([feedback](../04-features/feedback/README.md#replies)); empty leaves the URL out |
+| `DEFAULT_URI` | Public base URL for links built without a request (mail from the worker, exports, console commands) | yes | no | HTTPS, no trailing slash; default empty. Sets `framework.router.default_uri` in every environment, as the Symfony routing recipe does. Renamed from `APP_URL` in v0.5 (#2685). Also closes the prepared feedback replies ([feedback](../04-features/feedback/README.md#replies)); empty leaves the URL out |
 | `MAILER_FROM` | Sender address of transactional mail | yes | no | default `no-reply@localhost` |
 
 ## Optional variables
@@ -34,7 +34,7 @@ Each has a working default in `app.yaml`; set one only to change it.
 |---|---|---|---|
 | `MAILER_REPLY_TO` | Reply-to address | no | default empty |
 | `MESSENGER_TRANSPORT_DSN` | Queue backend | no | default `doctrine://default?auto_setup=0` |
-| `SYMFONY_TRUSTED_HOSTS` | Host names the application answers to | no | recommended in prod: a regular expression for the host of `APP_URL`, for example `^statistik\.example\.org$`. Requests with any other `Host` header get `400`. Read by Symfony itself (`framework.trusted_hosts`); empty accepts every host |
+| `SYMFONY_TRUSTED_HOSTS` | Host names the application answers to | no | recommended in prod: a regular expression for the host of `DEFAULT_URI`, for example `^statistik\.example\.org$`. Requests with any other `Host` header get `400`. Read by Symfony itself (`framework.trusted_hosts`); empty accepts every host |
 | `SYMFONY_TRUSTED_PROXIES` | Reverse proxies whose `X-Forwarded-*` headers are trusted | no | only behind a proxy that sets these headers: its address or range, for example `127.0.0.1`. Without it, client IPs (rate limits, audit log) are the proxy's address. Never `REMOTE_ADDR` or `0.0.0.0/0` unless only the proxy can reach the server |
 | `APP_TITLE` | Application display title | no | default `app.default.title` (Collaborative IVENA statistics). Also the source named in data extracts (manifest, read-me, citation); set it to the name researchers should cite |
 | `APP_CONTENT_DEFAULT_LOCALE` | Language of a CMS page shown when it has no published translation in the visitor's language | no | `en` (default) or `de`; `de` where pages are written in German first. Independent of the interface language, which exists in full in both. See [page translations](../04-features/content/page-translations.md#configuration) |

@@ -41,6 +41,23 @@ composer check-platform-reqs --no-dev
 that already use two-factor authentication can sign in only with a backup code
 ([local setup](../01-getting-started/local-setup.md), #2652).
 
+### Before the deploy: rename APP_URL to DEFAULT_URI (#2685)
+
+The base URL for links built without a request is now read from `DEFAULT_URI`, the name the Symfony routing recipe
+uses. `APP_URL` is no longer read. Rename the variable in `shared/.env.local` before the deploy, and in
+`shared/.env.demo.local` on a demo server; keep the value:
+
+```bash
+sed -i 's/^APP_URL=/DEFAULT_URI=/' shared/.env.local
+```
+
+Without the rename, password reset and notification mail from the worker and absolute URLs from console commands
+point to `http://localhost`. `bin/console app:check:environment` names a leftover `APP_URL`.
+
+`DEFAULT_URI` now applies in every environment, not only in production. In development and on the demo server, mail
+from the worker and console commands also build their links from it (`.env`: `http://127.0.0.1:8000`, `.env.demo`:
+`http://127.0.0.1:8001`).
+
 ### Behaviour changes with Symfony 8.2 (#654)
 
 - **4xx errors are logged as `warning`**, no longer as `error`. In production they no longer trigger the

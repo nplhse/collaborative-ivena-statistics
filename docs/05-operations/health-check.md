@@ -100,7 +100,7 @@ application. They share only the database reachability check.
 
 ## Uptime monitoring
 
-For external uptime monitoring (Sentry Uptime or similar), point the monitor at `https://<APP_URL>/health` and expect HTTP **200**.
+For external uptime monitoring (Sentry Uptime or similar), point the monitor at `<DEFAULT_URI>/health` and expect HTTP **200**.
 
 | Condition | Uptime alert |
 |-----------|--------------|
@@ -150,7 +150,7 @@ For `warning`, `critical` or `exceeded`, free space (old releases, leftover impo
 ### Sentry Uptime setup
 
 1. Open **Alerts** → **Uptime Monitors** → create monitor.
-2. URL: `https://<APP_URL>/health` (same value as `APP_URL` in `shared/.env.local`).
+2. URL: `<DEFAULT_URI>/health` (same value as `DEFAULT_URI` in `shared/.env.local`).
 3. Interval: e.g. every 5 minutes.
 4. Expected HTTP status: **200**.
 

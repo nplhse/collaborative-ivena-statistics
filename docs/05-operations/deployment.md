@@ -89,9 +89,9 @@ On the server:
 - Document root pointing at `public/` under the Deployer `current` symlink
 - Server `.env.local` (shared across releases via Deployer)
 
-Required variables: see [../06-reference/configuration.md](../06-reference/configuration.md). At minimum set `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN`, `MAILER_FROM`, `APP_URL`, and `MESSENGER_TRANSPORT_DSN`.
+Required variables: see [../06-reference/configuration.md](../06-reference/configuration.md). At minimum set `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN`, `MAILER_FROM`, `DEFAULT_URI`, and `MESSENGER_TRANSPORT_DSN`.
 
-Also set `SYMFONY_TRUSTED_HOSTS` to the host of `APP_URL`. Password reset and e-mail verification links are built from the host of the request, so the application should only answer to its own host. Set `SYMFONY_TRUSTED_PROXIES` only when a reverse proxy in front of PHP forwards the client address in `X-Forwarded-For`, and then to exactly that proxy's address or range. Rate limits per IP address, such as the one of the public `/monitoring/csp-report` endpoint, depend on it: without the setting behind a proxy all visitors share the proxy's address and one limit; with too broad a setting a client can send its own `X-Forwarded-For` and get a new limit with every request.
+Also set `SYMFONY_TRUSTED_HOSTS` to the host of `DEFAULT_URI`. Password reset and e-mail verification links are built from the host of the request, so the application should only answer to its own host. Set `SYMFONY_TRUSTED_PROXIES` only when a reverse proxy in front of PHP forwards the client address in `X-Forwarded-For`, and then to exactly that proxy's address or range. Rate limits per IP address, such as the one of the public `/monitoring/csp-report` endpoint, depend on it: without the setting behind a proxy all visitors share the proxy's address and one limit; with too broad a setting a client can send its own `X-Forwarded-For` and get a new limit with every request.
 
 Run database migrations so the `messenger_messages` table exists (included in the default deploy workflow).
 
@@ -111,7 +111,7 @@ Manual checks that `app:check:environment` cannot perform:
 
 - [ ] `APP_ENV=prod` and `APP_DEBUG=0` in `shared/.env.local`
 - [ ] `APP_HASH_KEY` backed up together with `shared/.env.local`; a new installation generates it once, an existing one keeps its value (never change it, see [secrets and rotation](../06-reference/configuration.md#secrets-and-rotation))
-- [ ] `SYMFONY_TRUSTED_HOSTS` matches the host of `APP_URL`: `curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: other.invalid' https://<APP_URL>/health` returns `400` (or the web server refuses the host before PHP)
+- [ ] `SYMFONY_TRUSTED_HOSTS` matches the host of `DEFAULT_URI`: `curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: other.invalid' <DEFAULT_URI>/health` returns `400` (or the web server refuses the host before PHP)
 - [ ] Client IP is the visitor's, not a proxy's: change your language in the account settings, then compare `clientIp` in the metadata of the newest audit entry with your public IP (logins are not audited, see [audit-log.md](audit-log.md)); if it is a proxy address, set `SYMFONY_TRUSTED_PROXIES`
 - [ ] Messenger worker running: `systemctl --user status messenger` — see [messenger-workers.md](messenger-workers.md)
 - [ ] Queue consumers active: `php bin/console messenger:stats`
@@ -119,7 +119,7 @@ Manual checks that `app:check:environment` cannot perform:
 - [ ] Transactional mail works (registration or password reset test) — see [transactional-mail.md](transactional-mail.md)
 - [ ] Sentry receives a test event (if `SENTRY_DSN` is set) — see [observability-sentry.md](observability-sentry.md)
 - [ ] Session cookies are HTTPS-only in prod (`Secure`, `HttpOnly`, `SameSite=Lax` in `framework.yaml`; requires HTTPS via Nelmio forced SSL)
-- [ ] CSP report-only header present: `curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy` — see [content-security-policy.md](content-security-policy.md#verification)
+- [ ] CSP report-only header present: `curl -sI <DEFAULT_URI>/statistics/ | grep -i content-security-policy` — see [content-security-policy.md](content-security-policy.md#verification)
 - [ ] With `SENTRY_DSN` set: the CSP header contains `report-uri /monitoring/csp-report` and a test violation appears in Sentry — see [content-security-policy.md#sentry-integration](content-security-policy.md#sentry-integration)
 - [ ] Backups scheduled on Uberspace (cron — see [backup-restore.md](backup-restore.md))
 - [ ] Sentry Uptime Monitor on `GET /health` — see [health-check.md](health-check.md)
@@ -160,7 +160,7 @@ Do not use demo-fixture accounts in production. After setup, existing users can 
 
    Edit `hosts.yaml` with your hostname, `remote_user`, `deploy_path`, and `web_url`. The real `hosts.yaml` is gitignored.
 
-   Set `web_url` to the same public HTTPS URL you will use for **`APP_URL`** in server `shared/.env.local` (see [transactional-mail.md](transactional-mail.md)).
+   Set `web_url` to the same public HTTPS URL you will use for **`DEFAULT_URI`** in server `shared/.env.local` (see [transactional-mail.md](transactional-mail.md)).
 
 3. Deploy:
 

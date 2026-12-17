@@ -1,6 +1,6 @@
 # Settings an installation can override with an environment variable (#551). Each default below applies while
 # the variable is not set; set a variable in .env.local only to change it. Required variables without a default
-# (APP_SECRET, APP_HASH_KEY in production, DATABASE_URL, MAILER_DSN, APP_URL) are listed in
+# (APP_SECRET, APP_HASH_KEY in production, DATABASE_URL, MAILER_DSN, DEFAULT_URI) are listed in
 # docs/06-reference/configuration.md, which describes every variable.
 parameters:
     # Branding and content
@@ -14,7 +14,7 @@ parameters:
     env(APP_TERMS_VERSION): ''
 
     # Mail (docs/05-operations/transactional-mail.md)
-    env(APP_URL): ''
+    env(DEFAULT_URI): ''
     env(MAILER_FROM): 'no-reply@localhost'
     env(MAILER_REPLY_TO): ''
     app.mailer_from: '%env(MAILER_FROM)%'

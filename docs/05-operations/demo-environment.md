@@ -299,7 +299,7 @@ inside the deploy path, so nothing is left behind.
    other hosts). The database user must be allowed to drop and create that database
    (`make demo-install`).
 2. `<deploy_path>/shared/.env.local` with `APP_ENV=demo` only.
-3. `<deploy_path>/shared/.env.demo.local` with `APP_SECRET`, `DATABASE_URL`, `APP_URL`,
+3. `<deploy_path>/shared/.env.demo.local` with `APP_SECRET`, `DATABASE_URL`, `DEFAULT_URI`,
    `SYMFONY_TRUSTED_HOSTS` and `DEMO_MAIL=off`. It is loaded after `.env.demo`; values in `.env.local`
    would be overridden by `.env.demo`.
 4. The Messenger worker as for production ([messenger-workers.md](messenger-workers.md)); the unit
