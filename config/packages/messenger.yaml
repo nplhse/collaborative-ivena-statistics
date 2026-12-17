@@ -89,9 +89,9 @@ when@dev:
     framework:
         messenger:
             routing:
-                # Sofortiger Versand lokal (Mailpit o. Ä.); ohne Worker nötig
+                # Send mail at once in local development (Mailpit); no worker needed.
                 Symfony\Component\Mailer\Messenger\SendEmailMessage: sync
-                # Benachrichtigungs-E-Mails ebenfalls sofort (ADR 016); läuft im Request des Auslösers
+                # Notification mails are also sent at once (ADR 016), in the request that triggers them.
                 App\Notification\Application\Message\DeliverNotificationMessage: sync
                 # Reaction notifications appear without a worker.
                 App\Content\Application\Message\RefreshReactionNotificationMessage: sync
