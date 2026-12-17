@@ -30,9 +30,11 @@ security:
             lazy: true
             provider: app_user_provider
             entry_point: App\User\Infrastructure\Security\AuthenticationEntryPoint
+            # Actions that need IS_AUTHENTICATED_RECENTLY ask a remembered session or an older sign-in for the password
+            # again on the login page, and for the second factor afterwards (#2455).
+            re_authentication_entry_point: App\User\Infrastructure\Security\LoginFormAuthenticator
             custom_authenticators:
                 - App\User\Infrastructure\Security\LoginFormAuthenticator
-                - App\User\Infrastructure\Security\ConfirmPasswordAuthenticator
             user_checker: App\User\Infrastructure\Security\UserAccountStatusChecker
 
             # One-time login link by email (#1355): opt-in and never for administrators (User::isLoginLinkAllowed(),
@@ -119,7 +121,6 @@ security:
         - { path: ^/activity, roles: ROLE_USER }
         - { path: ^/dashboard, roles: ROLE_USER }
         - { path: ^/_components, roles: ROLE_USER }
-        - { path: ^/login/confirm, roles: IS_AUTHENTICATED_REMEMBERED }
         # - { path: ^/profile, roles: ROLE_USER }
 
     role_hierarchy:

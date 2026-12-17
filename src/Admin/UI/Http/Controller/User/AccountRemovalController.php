@@ -40,7 +40,7 @@ final class AccountRemovalController extends AbstractController
     }
 
     #[AdminRoute(path: '/{id}', name: 'confirm', options: ['methods' => ['GET', 'POST'], 'requirements' => ['id' => '\d+']])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function __invoke(int $id, Request $request): Response
     {
         $user = $this->entityManager->find(User::class, $id);

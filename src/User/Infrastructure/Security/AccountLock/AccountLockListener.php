@@ -17,10 +17,10 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 
 /**
- * Applies the account lock (#1762) to the sign-in form and the login link.
+ * Applies the account lock (#1762) to the sign-in form, also when it re-authenticates a signed-in user (#2455), and to
+ * the login link.
  *
- * Password confirmation of a signed-in user (`ConfirmPasswordAuthenticator`) and two-factor codes (own limit, #1691)
- * are neither refused nor counted. Only a wrong password for an enabled, verified account counts; unknown usernames,
+ * Two-factor codes (own limit, #1691) are neither refused nor counted. Only a wrong password for an enabled, verified account counts; unknown usernames,
  * CSRF errors, throttling and refusals for disabled or unverified accounts do not.
  *
  * @psalm-suppress UnusedClass

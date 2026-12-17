@@ -7,6 +7,7 @@ namespace App\Tests\Encounter\Functional\Controller;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -42,7 +43,7 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
 
     public function testPageExplainsTheOptionsAndAsksForTheHospitalName(): void
     {
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->url());
 
@@ -76,7 +77,7 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
     public function testTheKeyIsChangedAfterTypingTheHospitalName(string $user, string $option, string $message): void
     {
         $users = ['owner' => $this->owner, 'administrator' => $this->admin()];
-        $this->client->loginUser($users[$user]);
+        PasswordLogin::loginUser($this->client, $users[$user]);
         $form = $this->client->request(Request::METHOD_GET, $this->url())->filter('form[name="encounter_key_change"]')->form();
         $form['encounter_key_change[option]'] = $option;
         $form['encounter_key_change[confirmName]'] = (string) $this->hospital->getName();
@@ -96,7 +97,7 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
         $hospital->setName('Klinik <A & B>');
         $this->entityManager()->flush();
 
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
         $crawler = $this->client->request(Request::METHOD_GET, $this->url());
 
         self::assertResponseIsSuccessful();
@@ -108,7 +109,7 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
 
     public function testWrongHospitalNameChangesNothing(): void
     {
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
         $crawler = $this->client->request(Request::METHOD_GET, $this->url());
 
         $form = $crawler->filter('form[name="encounter_key_change"]')->form();
@@ -139,7 +140,7 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
         $uploader = $this->user();
         $this->hospitalGrant($this->hospital, $uploader);
         $this->encounterGrant($this->hospital, $uploader, [EncounterGrantAction::Upload, EncounterGrantAction::Review]);
-        $this->client->loginUser($uploader);
+        PasswordLogin::loginUser($this->client, $uploader);
 
         $this->client->request($method, $this->url(), $parameters);
 
@@ -152,7 +153,7 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
         $owner = $this->user(['ROLE_USER', 'ROLE_PARTICIPANT']);
         $hospital = $this->hospital($owner);
 
-        $this->client->loginUser($owner);
+        PasswordLogin::loginUser($this->client, $owner);
         $this->client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-key');
 
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
@@ -165,7 +166,7 @@ final class EncounterKeyChangeControllerTest extends WebTestCase
             [$this->hospital->getId()],
         );
 
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
         $this->client->request(Request::METHOD_GET, $this->url());
 
         self::assertResponseIsSuccessful();

@@ -14,6 +14,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
+use App\Tests\Support\Browser\CookieConsentTestHelper;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,6 +28,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReprocessImportControllerTest extends WebTestCase
 {
+    use CookieConsentTestHelper;
     use Factories;
 
     /** @var list<string> */
@@ -42,6 +44,21 @@ final class ReprocessImportControllerTest extends WebTestCase
         $this->storedFiles = [];
 
         parent::tearDown();
+    }
+
+    /** #2455: reprocessing is an everyday action; a session restored from the remember-me cookie may start it. */
+    public function testARememberedSessionReprocessesWithoutConfirmingThePassword(): void
+    {
+        $client = self::createClient();
+        [$owner, $importId] = $this->createImport();
+        $this->loginWithRememberMe($client, $owner->getUserIdentifier());
+        $cookies = $this->extractRememberMeSessionCookies($client);
+        $this->useRememberMeSessionOnly($client, $cookies['rememberMe'], $cookies['consentSubject']);
+        $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
+
+        $client->submit($crawler->filter('#import-reprocess-modal form')->form());
+
+        self::assertResponseRedirects('/import/'.$importId.'/processing');
     }
 
     public function testOwnerReprocessesImportViaModalAndStaysLoggedIn(): void

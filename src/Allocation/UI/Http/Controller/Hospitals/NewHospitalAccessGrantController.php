@@ -59,7 +59,7 @@ final class NewHospitalAccessGrantController extends AbstractController
         $form->handleRequest($request);
 
         if ($request->isMethod('POST')) {
-            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY');
         }
 
         if ($form->isSubmitted() && $form->isValid()) {

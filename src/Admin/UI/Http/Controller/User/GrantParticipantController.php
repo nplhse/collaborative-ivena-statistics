@@ -35,7 +35,6 @@ final class GrantParticipantController extends AbstractController
     }
 
     #[AdminRoute(path: '/{id}/grant-participant', name: 'grant_participant', options: ['methods' => ['GET'], 'requirements' => ['id' => '\d+']])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function __invoke(int $id, Request $request): RedirectResponse
     {
         // A link signed without an expiration (as before Symfony 8.2) would never expire, so it is rejected.

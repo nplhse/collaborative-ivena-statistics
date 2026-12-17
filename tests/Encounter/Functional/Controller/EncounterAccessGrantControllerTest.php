@@ -8,6 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\EncounterAccessGrant;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -45,7 +46,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $this->hospitalGrant($hospital, $this->user(username: 'encounter-member'));
         $this->user(username: 'outsider');
         $admin = $this->admin();
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
 
         $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access/new');
 
@@ -66,7 +67,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $hospital = $this->hospital($owner);
         $member = $this->user();
         $this->hospitalGrant($hospital, $member);
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access/new');
         $form = $crawler->filter('form[name="encounter_access_grant"]')->form();
         $form['encounter_access_grant[user]'] = (string) $member->getId();
@@ -84,7 +85,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $owner = $this->user();
         $hospital = $this->hospital($owner);
         $outsider = $this->user();
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access/new');
         $token = $crawler->filter('input[name="encounter_access_grant[_token]"]')->attr('value');
 
@@ -106,7 +107,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $owner = $this->user();
         $hospital = $this->hospital($owner);
         $this->caseMemberGrant($hospital);
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
 
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access');
 
@@ -121,7 +122,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $owner = $this->user();
         $hospital = $this->hospital($owner);
         $grant = $this->caseMemberGrant($hospital);
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
 
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access/'.$grant->getId());
 
@@ -138,7 +139,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $this->hospitalGrant($hospital, $member);
         $grant = $this->encounterGrant($hospital, $member, [EncounterGrantAction::Upload]);
         $base = '/hospitals/'.$hospital->getId().'/edit/encounter-access';
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $form = $client->request(Request::METHOD_GET, $base.'/'.$grant->getId())->filter('form[name="encounter_access_grant"]')->form();
         $this->selectActions($form, [EncounterGrantAction::ViewCases]);
 
@@ -157,7 +158,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $this->hospitalGrant($hospital, $member);
         $grant = $this->encounterGrant($hospital, $member, [EncounterGrantAction::Upload]);
         $base = '/hospitals/'.$hospital->getId().'/edit/encounter-access';
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $crawler = $client->request(Request::METHOD_GET, $base);
 
         $client->submit($crawler->filter('form[action$="/encounter-access/'.$grant->getId().'/delete"]')->form());
@@ -170,7 +171,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
     {
         $client = self::createClient();
         $hospital = $this->hospital($this->user());
-        $client->loginUser($this->admin());
+        PasswordLogin::loginUser($client, $this->admin());
 
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access');
 
@@ -185,7 +186,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $member = $this->user();
         $this->hospitalGrant($hospital, $member);
         $this->encounterGrant($hospital, $member, EncounterGrantAction::cases());
-        $client->loginUser($member);
+        PasswordLogin::loginUser($client, $member);
 
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access');
 
@@ -197,7 +198,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $client = self::createClient();
         $owner = $this->user(['ROLE_USER', 'ROLE_PARTICIPANT']);
         $hospital = $this->hospital($owner);
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
 
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access');
 
@@ -222,7 +223,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $client = self::createClient();
         $owner = $this->user($roles);
         $hospital = $this->hospital($owner);
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
 
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
 
@@ -251,7 +252,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $foreignMember = $this->user();
         $this->hospitalGrant($hospitals['foreign'], $foreignMember);
         $foreignGrant = $this->encounterGrant($hospitals['foreign'], $foreignMember, [EncounterGrantAction::ViewCases]);
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
 
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospitals[$urlHospital]->getId().'/edit/encounter-access/'.$foreignGrant->getId());
 
@@ -272,7 +273,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
     public function testEncounterToolsNeedTheBetaRole(string $url): void
     {
         $client = self::createClient();
-        $client->loginUser($this->user(['ROLE_USER', 'ROLE_PARTICIPANT']));
+        PasswordLogin::loginUser($client, $this->user(['ROLE_USER', 'ROLE_PARTICIPANT']));
 
         $client->request(Request::METHOD_GET, $url);
 
@@ -282,7 +283,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
     public function testToolsPageShowsNoEncounterToolWithoutTheBetaRole(): void
     {
         $client = self::createClient();
-        $client->loginUser($this->user(['ROLE_USER', 'ROLE_PARTICIPANT']));
+        PasswordLogin::loginUser($client, $this->user(['ROLE_USER', 'ROLE_PARTICIPANT']));
 
         $client->request(Request::METHOD_GET, '/tools');
 
@@ -294,7 +295,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
     public function testToolsPageShowsTheEncounterToolsAsBetaToBetaUsers(): void
     {
         $client = self::createClient();
-        $client->loginUser($this->user());
+        PasswordLogin::loginUser($client, $this->user());
 
         $crawler = $client->request(Request::METHOD_GET, '/tools');
 
@@ -312,7 +313,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
     public function testOldEncounterPageIsGone(): void
     {
         $client = self::createClient();
-        $client->loginUser($this->user());
+        PasswordLogin::loginUser($client, $this->user());
 
         $client->request(Request::METHOD_GET, '/encounter');
 

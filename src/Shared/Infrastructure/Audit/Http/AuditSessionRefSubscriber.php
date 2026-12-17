@@ -21,7 +21,7 @@ use Symfony\Component\Uid\Uuid;
  * context (ADR 025). The reference is not the session id and never leaves the server.
  *
  * - A login of a different user (or without a previous login) starts a new reference.
- * - A re-authentication of the same user (password confirmation) keeps it.
+ * - A re-authentication of the same user (password on the login page, #2455) keeps it.
  * - Sessions that were authenticated before the reference existed get one on their next request.
  *
  * @psalm-suppress UnusedClass

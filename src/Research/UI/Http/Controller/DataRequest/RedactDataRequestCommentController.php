@@ -27,7 +27,7 @@ use Symfony\Component\Translation\TranslatableMessage;
  * the comment. Administrators read every comment of a request, so the page is open to them only.
  */
 #[IsGranted('ROLE_ADMIN')]
-#[IsGranted('IS_AUTHENTICATED_FULLY')]
+#[IsGranted('IS_AUTHENTICATED_RECENTLY')]
 final class RedactDataRequestCommentController extends AbstractController
 {
     /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
