@@ -22,6 +22,9 @@ app:<context-or-group>:<subject>:<verb-noun>   # sub-features, e.g. app:statisti
 - `app:demo:*`, `app:generate:*` and `app:dev:*` exist only in development, test and demo environments.
 - Names are not kept as aliases when a command is renamed; [upgrading.md](../05-operations/upgrading.md) lists the old
   names.
+- Since Symfony 8.2 a command can also be called with spaces instead of colons: `bin/console app check health`
+  runs `app:check:health`. Scripts and docs use the colon form. The application defines no grouped parent commands
+  (#2462).
 
 ### Arguments and options
 
