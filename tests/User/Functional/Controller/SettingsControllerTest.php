@@ -194,7 +194,8 @@ final class SettingsControllerTest extends WebTestCase
         ;
     }
 
-    public function testEmailChangeReturnsToAccountPage(): void
+    /** #2712: the address changes only once the link is opened; the flow is EmailChangeTest. */
+    public function testEmailChangeShowsThePendingAddress(): void
     {
         $browser = $this->signedIn()->visit('/settings/email');
 
@@ -204,13 +205,16 @@ final class SettingsControllerTest extends WebTestCase
         ;
 
         $browser
-            ->assertOn('/settings/account')
-            ->assertSee('Email address updated. Please verify your new email.')
-            ->assertSeeElement('input[value="alice-new@example.test"][readonly]')
+            ->assertOn('/settings/email')
+            ->assertSee('We sent a confirmation link to alice-new@example.test.')
+            ->visit('/settings/account')
+            ->assertSeeElement('input[value="alice@example.test"][readonly]')
+            ->assertSeeIn('[data-testid="settings-account-email-pending"]', 'alice-new@example.test')
         ;
         $user = $this->user();
-        self::assertSame('alice-new@example.test', $user->getEmail());
-        self::assertFalse($user->isVerified());
+        self::assertSame('alice@example.test', $user->getEmail());
+        self::assertSame('alice-new@example.test', $user->getPendingEmail());
+        self::assertTrue($user->isVerified());
     }
 
     public function testPasswordChangeReturnsToAccountPage(): void

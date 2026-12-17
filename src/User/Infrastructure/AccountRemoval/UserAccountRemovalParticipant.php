@@ -22,7 +22,7 @@ use Doctrine\DBAL\Connection;
 final readonly class UserAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {
     /** Fields of `User` whose values are personal in the audit `changes`; password and two-factor are masked already. */
-    public const array AUDITED_PERSONAL_FIELDS = ['username', 'email', 'displayName', 'locale'];
+    public const array AUDITED_PERSONAL_FIELDS = ['username', 'email', 'pendingEmail', 'displayName', 'locale'];
 
     /** Usernames that impersonation entries copy into their metadata (`SwitchUserSubscriber`). */
     public const array IMPERSONATION_METADATA_KEYS = ['impersonatorUsername', 'targetUsername'];

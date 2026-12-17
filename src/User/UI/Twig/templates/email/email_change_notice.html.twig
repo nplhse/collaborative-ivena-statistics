@@ -1,0 +1,23 @@
+{#- Sent to the current address when a new one is entered in the settings (#2712, #1991 layout). It cannot be
+    switched off. -#}
+{% extends '@Shared/email/_layout.html.twig' %}
+{% import '@Shared/email/_macros.html.twig' as email_ui %}
+
+{% set emailTone = 'warning' %}
+{% set greetingName = username %}
+{% set emailFooter = {text: 'email.footer.reason.email_change_notice'|trans({app: app_title}, 'user'), settingsUrl: null} %}
+
+{% block title %}{{ 'email.email_change_notice.title'|trans({}, 'user') }}{% endblock %}
+
+{% block preheader %}{{ 'email.email_change_notice.preheader'|trans({}, 'user') }}{% endblock %}
+
+{% block body %}
+    <p style="margin:0;">{{ 'email.email_change_notice.intro'|trans({app: app_title}, 'user') }}</p>
+    {{ email_ui.highlight('email.email_change_notice.new_email_label'|trans({}, 'user'), newEmail) }}
+    <p style="margin:16px 0 0;">{{ 'email.email_change_notice.until_confirmed'|trans({}, 'user') }}</p>
+    <p style="margin:16px 0 0;">{{ 'email.email_change_notice.not_you'|trans({}, 'user') }}</p>
+{% endblock %}
+
+{% block action %}
+    {{ email_ui.button(passwordResetUrl, 'email.email_change_notice.cta'|trans({}, 'user')) }}
+{% endblock %}

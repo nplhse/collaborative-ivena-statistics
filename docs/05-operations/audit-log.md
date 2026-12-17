@@ -216,8 +216,8 @@ Each request and intent counts once. Every event links to its request (`/admin/a
 - Entries are not deleted automatically. IP address and user agent (`metadata.clientIp`, `metadata.userAgent`) are
   removed from every entry older than 90 days by the daily job `audit_connection_data_retention` (04:35, #1573,
   decision D10); action, entity, time, actor, outcome and field changes stay. When an account is removed (ADR 052), its entries stay, but the personal
-  values leave them: IP address and user agent of the entries it caused, `username`, `email`, `displayName` and
-  `locale` in the `changes` of the entries about it, its username in impersonation metadata, the consent values of its
+  values leave them: IP address and user agent of the entries it caused, `username`, `email`, `pendingEmail`,
+  `displayName` and `locale` in the `changes` of the entries about it, its username in impersonation metadata, the consent values of its
   cookie consents and the copied address in reminder dispatches. The removal suppresses the field-level audit of its
   own writes, so the old values are not stored again ([AuditPersonalValueEraser](../../src/Shared/Infrastructure/Audit/AuditPersonalValueEraser.php)).
 - When an administrator redacts a blog or research comment (ADR 052, section 6), the text field (`content` or `body`)
