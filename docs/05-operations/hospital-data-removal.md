@@ -28,6 +28,9 @@ Starting it changes the hospital at once:
 - it no longer participates and has no responsible person;
 - uploads are refused, also for administrators (`hospital.data_removal_requested_at` is set).
 
+The request locks the hospital row until it is stored, so parallel requests start one removal only; the others are
+refused as already running (#2690).
+
 The data is removed by a worker (`RemoveHospitalDataMessage` on `async_priority_low`). A run
 (`hospital_data_removal_run`) records who started it and the state of each step (pending, running, waiting,
 completed with the rows removed, failed), so that person and the administrators can follow it like an import: the
