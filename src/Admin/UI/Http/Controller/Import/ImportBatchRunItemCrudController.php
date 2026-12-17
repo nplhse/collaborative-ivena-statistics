@@ -43,7 +43,7 @@ final class ImportBatchRunItemCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.import_batch_run_item.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.import_batch_run_item.entity.plural', domain: 'admin'))
             ->setSearchFields(['importName'])
-            ->setDefaultSort(['id' => 'DESC']);
+            ->setDefaultSort(['run.startedAt' => 'DESC', 'id' => 'ASC']);
     }
 
     #[\Override]

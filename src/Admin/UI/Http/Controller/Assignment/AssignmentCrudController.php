@@ -48,7 +48,7 @@ final class AssignmentCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.assignment.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.assignment.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'name'])
-            ->setDefaultSort(['id' => 'ASC']);
+            ->setDefaultSort(['name' => 'ASC']);
     }
 
     #[\Override]
