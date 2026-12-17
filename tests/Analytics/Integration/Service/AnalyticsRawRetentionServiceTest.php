@@ -87,6 +87,61 @@ final class AnalyticsRawRetentionServiceTest extends DatabaseKernelTestCase
         self::assertSame(1, $this->requestsOn('2026-11-18'));
     }
 
+    public function testPurgeMarksTheDeletedDays(): void
+    {
+        $this->seedAroundTheCutoff();
+
+        self::getContainer()->get(AnalyticsRawRetentionService::class)->purgeExpiredRaw();
+
+        self::assertSame(
+            ['2026-10-19'],
+            $this->connection->fetchFirstColumn('SELECT CAST(date AS text) FROM analytics_aggregation_run WHERE raw_purged_at IS NOT NULL'),
+        );
+    }
+
+    /**
+     * October 2026 is aggregated from its first day and has no monthly count (#2695): its days are held for up to 7
+     * days after the cutoff 20.10., so only the days before 13.10. are deleted.
+     */
+    public function testDaysOfAMonthNotCountedYetAreHeldForSevenDays(): void
+    {
+        $this->markAggregatedBetween('2026-10-01', '2026-10-31');
+
+        $result = self::getContainer()->get(AnalyticsRawRetentionService::class)->purgeExpiredRaw();
+
+        self::assertSame(['2026-10-01', '2026-10-12'], [$result->datesCleaned[0], $result->datesCleaned[11]]);
+        self::assertCount(12, $result->datesCleaned, '01.10.–12.10.');
+    }
+
+    public function testDaysOfACountedMonthAreNotHeld(): void
+    {
+        $this->markAggregatedBetween('2026-10-01', '2026-10-31');
+        $this->connection->insert('analytics_active_users_monthly', ['month' => '2026-10-01', 'users' => 3, 'counted_at' => '2026-11-01 02:15:00']);
+
+        $result = self::getContainer()->get(AnalyticsRawRetentionService::class)->purgeExpiredRaw();
+
+        self::assertCount(19, $result->datesCleaned, '01.10.–19.10.');
+    }
+
+    public function testDaysOfAMonthWithDeletedDaysAreNotHeld(): void
+    {
+        $this->markAggregatedBetween('2026-10-01', '2026-10-31');
+        $this->connection->executeStatement("UPDATE analytics_aggregation_run SET raw_purged_at = '2026-11-01 02:15:00' WHERE date = '2026-10-02'");
+
+        $result = self::getContainer()->get(AnalyticsRawRetentionService::class)->purgeExpiredRaw();
+
+        self::assertCount(19, $result->datesCleaned, 'the month can no longer be counted');
+    }
+
+    private function markAggregatedBetween(string $first, string $last): void
+    {
+        $this->connection->executeStatement(
+            "INSERT INTO analytics_aggregation_run (date, raw_request_count, aggregate_rows_written, aggregated_at)
+             SELECT d, 1, 1, '2026-11-19 02:15:00' FROM generate_series(CAST(:first AS date), CAST(:last AS date), INTERVAL '1 day') d",
+            ['first' => $first, 'last' => $last],
+        );
+    }
+
     /**
      * One request on each of 15.10. (not aggregated), 19.10. and 20.10. (both aggregated).
      */

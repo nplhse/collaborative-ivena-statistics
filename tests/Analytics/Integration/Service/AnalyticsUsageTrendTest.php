@@ -72,12 +72,14 @@ final class AnalyticsUsageTrendTest extends DatabaseKernelTestCase
 
     public function testAllDataShowsTheAverageDailyUsersPerMonthSinceTheFirstAggregatedDay(): void
     {
+        $this->connection->insert('analytics_active_users_monthly', ['month' => '2026-10-01', 'users' => 4, 'counted_at' => '2026-11-01 02:15:00']);
+
         $trend = self::getContainer()->get(AnalyticsDashboardService::class)->getUsageTrend(null, CalendarBucket::Month);
 
         self::assertSame(['10/2026', '11/2026'], $trend->labels, 'first aggregated day 20.10.');
         self::assertSame([1.0, 1.7], $trend->dau, 'October: 20.10. alone; November: (0 + 3 + 2) / 3');
         self::assertNull($trend->wau);
-        self::assertSame([null, null], $trend->mau, 'users of a month are not counted yet (#2695)');
+        self::assertSame([4, 3], $trend->mau, 'October stored; November to date from the raw rows: x, y, z (#2695)');
     }
 
     public function testPreviousMauIsTheStoredMauOfTheDay30DaysAgo(): void

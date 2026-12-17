@@ -83,7 +83,7 @@ depending on which direction is better. When there is nothing to compare with, i
   |----------|-------|
   | Day | DAU, WAU and MAU of the day |
   | Week | Average DAU of the week (one decimal), and the users of the week: the stored WAU of its Sunday, which counts exactly the distinct users of that week; none for the current week |
-  | Month | Average DAU of the month (one decimal). Distinct users per calendar month are not counted yet (#2695); the stored MAU of the last day would miss the first day of a 31-day month, so it is not shown |
+  | Month | Average DAU of the month (one decimal), and the users in the month: the distinct users of the calendar month (#2695), stored for an ended month and counted to date for the current one; a month that could not be counted is a gap |
   | Year | Average DAU of the year (one decimal) |
 
   The lines share one axis while they are close together. When the largest value of the last line is more than four
