@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Admin\UI\Filter;
+namespace App\Shared\UI\Filter;
 
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Contracts\Filter\FilterInterface;

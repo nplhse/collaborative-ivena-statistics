@@ -6,13 +6,13 @@ namespace App\Admin\UI\Http\Controller\User;
 
 use App\Admin\Application\Service\HospitalPermissionLabelFormatter;
 use App\Admin\Application\Service\TermsAcceptanceLabelFormatter;
-use App\Admin\UI\Filter\IdSetFilter;
 use App\Admin\UI\Http\Controller\Hospital\HospitalAccessGrantCrudController;
 use App\Admin\UI\Http\Controller\Hospital\HospitalCrudController;
 use App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository;
 use App\Shared\Application\Locale\SupportedLocales;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Doctrine\SortDirections;
+use App\Shared\UI\Filter\IdSetFilter;
 use App\User\Application\AdministrativeUser\AdministrativeUserService;
 use App\User\Application\AdministrativeUser\UserNotDeletableException;
 use App\User\Application\Event\UserBecameParticipant;

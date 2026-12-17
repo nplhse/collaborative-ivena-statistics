@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Admin\Integration\Filter;
+namespace App\Tests\Shared\Integration\Filter;
 
-use App\Admin\UI\Filter\IdSetFilter;
+use App\Shared\UI\Filter\IdSetFilter;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
