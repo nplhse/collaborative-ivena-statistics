@@ -19,9 +19,9 @@ use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\Tests\Support\Import\RefusingImportDataRemover;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -31,7 +31,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Key change of a hospital (EncounterKeyChanger and its deletion handler, ADR 027, #1050) with small
- * synthetic files. Files carry the key check value EdVisitFileBuilder::KEY_CHECK ("old key") unless stated
+ * synthetic files. Files carry the key check value TestVisitFileBuilder::KEY_CHECK ("old key") unless stated
  * otherwise; the same visit label is the same visit, but its fingerprint only matches within one key generation.
  *
  * The deletion message is handled synchronously in the test environment, so a change with "delete"
@@ -74,29 +74,29 @@ final class EncounterKeyChangeTest extends KernelTestCase
 
     public function testKeepMovesToTheNextGenerationAndLeavesTheVisitsIntact(): void
     {
-        $first = $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:00'));
+        $first = $this->upload(TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:00'));
         $visitsBefore = $this->visitsOfHospital();
 
         $generation = $this->changeKey(EncounterKeyChangeOption::Keep);
 
         self::assertSame(2, $generation);
         self::assertSame(
-            ['generation' => 2, 'in_progress' => false, 'active' => null, 'retired' => [EdVisitFileBuilder::KEY_CHECK]],
+            ['generation' => 2, 'in_progress' => false, 'active' => null, 'retired' => [TestVisitFileBuilder::KEY_CHECK]],
             $this->keyState(),
         );
-        self::assertSame($visitsBefore, $this->visitsOfHospital(), 'Visits keep their uid and generation 1.');
+        self::assertSame($visitsBefore, $this->visitsOfHospital(), 'Visits keep their encounter and generation 1.');
         self::assertSame(2, $this->encounterCount($first));
         self::assertSame(ImportStatus::COMPLETED, $this->importStatus($first));
     }
 
     public function testKeepWithTheSameVisitExportedAgainCountsItTwiceInDifferentGenerations(): void
     {
-        $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'), 'old key');
+        $this->upload(TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'), 'old key');
         $this->changeKey(EncounterKeyChangeOption::Keep);
 
         // The new key gives the same visit another fingerprint; here it keeps the label's fingerprint,
         // which still differs from generation 1 in the uniqueness key (hospital, generation, fingerprint).
-        $second = $this->upload(EdVisitFileBuilder::create()->manifest('key_check', self::NEW_KEY_CHECK)->visit('a', '2026-10-01T08:15'), 'new key', keyGeneration: 2);
+        $second = $this->upload(TestVisitFileBuilder::create()->manifest('key_check', self::NEW_KEY_CHECK)->visit('a', '2026-10-01T08:15'), 'new key', keyGeneration: 2);
 
         self::assertSame(ImportStatus::COMPLETED, $this->importStatus($second));
         self::assertSame(1, $this->encounterImportOf($second)->getInserted(), 'Not recognised as duplicate across generations.');
@@ -106,23 +106,23 @@ final class EncounterKeyChangeTest extends KernelTestCase
 
     public function testDeleteRemovesEveryEncounterImportWithItsVisitsAndFiles(): void
     {
-        $accepted = $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:00'), 'accepted');
+        $accepted = $this->upload(TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:00'), 'accepted');
         // Rejected, but its file is kept for the error analysis.
-        $rejected = $this->upload(EdVisitFileBuilder::create()->manifest('key_check', self::NEW_KEY_CHECK)->visit('d', '2026-10-03T10:00'), 'other key');
+        $rejected = $this->upload(TestVisitFileBuilder::create()->manifest('key_check', self::NEW_KEY_CHECK)->visit('d', '2026-10-03T10:00'), 'other key');
         $files = [$this->storedPath($accepted), $this->storedPath($rejected)];
         $otherHospital = $this->hospital($this->user());
         $this->encounterGrant($otherHospital, $this->uploader, [EncounterGrantAction::Upload]);
-        $foreign = $this->uploadEncounterFile($otherHospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'other hospital');
+        $foreign = $this->uploadEncounterFile($otherHospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'other hospital');
 
         $generation = $this->changeKey(EncounterKeyChangeOption::Delete);
 
         self::assertSame(2, $generation);
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM ed_visit WHERE hospital_id = ?', [$this->hospital->getId()]));
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM test_visit WHERE hospital_id = ?', [$this->hospital->getId()]));
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import WHERE hospital_id = ?', [$this->hospital->getId()]));
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_import ei INNER JOIN import i ON i.id = ei.import_id WHERE i.hospital_id = ?', [$this->hospital->getId()]));
         self::assertSame([], $this->existingFiles($files));
         self::assertSame(
-            ['generation' => 2, 'in_progress' => false, 'active' => null, 'retired' => [EdVisitFileBuilder::KEY_CHECK]],
+            ['generation' => 2, 'in_progress' => false, 'active' => null, 'retired' => [TestVisitFileBuilder::KEY_CHECK]],
             $this->keyState(),
             'The worker ended the key change after the deletion.',
         );
@@ -135,8 +135,8 @@ final class EncounterKeyChangeTest extends KernelTestCase
      */
     public function testARefusedImportIsSkippedAndTheKeyChangeStillEnds(): void
     {
-        $refused = $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:00'), 'refused');
-        $deleted = $this->upload(EdVisitFileBuilder::create()->visit('c', '2026-10-02T08:15'), 'deleted');
+        $refused = $this->upload(TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:00'), 'refused');
+        $deleted = $this->upload(TestVisitFileBuilder::create()->visit('c', '2026-10-02T08:15'), 'deleted');
         RefusingImportDataRemover::refuse($refused);
 
         $this->changeKey(EncounterKeyChangeOption::Delete);
@@ -149,10 +149,10 @@ final class EncounterKeyChangeTest extends KernelTestCase
 
     public function testFileWithTheRetiredCheckValueIsRejectedAfterTheChange(): void
     {
-        $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'));
+        $this->upload(TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'));
         $this->changeKey(EncounterKeyChangeOption::Keep);
 
-        $importId = $this->upload(EdVisitFileBuilder::create()->visit('b', '2026-10-02T08:15'), 'old key file', keyGeneration: 2);
+        $importId = $this->upload(TestVisitFileBuilder::create()->visit('b', '2026-10-02T08:15'), 'old key file', keyGeneration: 2);
 
         $encounterImport = $this->encounterImportOf($importId);
         self::assertSame(EncounterFileRejection::KeyCheckRetired, $encounterImport->getFileRejection());
@@ -167,7 +167,7 @@ final class EncounterKeyChangeTest extends KernelTestCase
 
     public function testChangeIsAuditedWithTheChosenOption(): void
     {
-        $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'));
+        $this->upload(TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'));
 
         $this->changeKey(EncounterKeyChangeOption::Keep);
 
@@ -182,7 +182,7 @@ final class EncounterKeyChangeTest extends KernelTestCase
 
     public function testDeleteIsAuditedAndTheEndOfTheChangeToo(): void
     {
-        $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'));
+        $this->upload(TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'));
 
         $this->changeKey(EncounterKeyChangeOption::Delete);
 
@@ -223,7 +223,7 @@ final class EncounterKeyChangeTest extends KernelTestCase
 
     public function testDeletionWaitsForARunningImportAndKeepsTheChangeInProgress(): void
     {
-        $done = $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'), 'done');
+        $done = $this->upload(TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'), 'done');
         $running = $this->runningImportDuringAKeyChange();
 
         $retry = $this->attemptDeletion();
@@ -236,7 +236,7 @@ final class EncounterKeyChangeTest extends KernelTestCase
 
     public function testTheRetryAfterTheRunningImportEndedDeletesTheRestAndEndsTheChange(): void
     {
-        $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'), 'done');
+        $this->upload(TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'), 'done');
         $running = $this->runningImportDuringAKeyChange();
         $this->attemptDeletion();
         $this->connection()->executeStatement('UPDATE import SET status = ? WHERE id = ?', [ImportStatus::FAILED->value, $running]);
@@ -253,7 +253,7 @@ final class EncounterKeyChangeTest extends KernelTestCase
      */
     private function runningImportDuringAKeyChange(): int
     {
-        $running = $this->upload(EdVisitFileBuilder::create()->visit('b', '2026-10-01T09:15'), 'running');
+        $running = $this->upload(TestVisitFileBuilder::create()->visit('b', '2026-10-01T09:15'), 'running');
         $this->connection()->executeStatement('UPDATE import SET status = ? WHERE id = ?', [ImportStatus::RUNNING->value, $running]);
         $this->connection()->executeStatement(
             'UPDATE encounter_key_state SET key_generation = 2, key_change_in_progress = true WHERE hospital_id = ?',
@@ -314,7 +314,7 @@ final class EncounterKeyChangeTest extends KernelTestCase
         return $this->keyState()['generation'];
     }
 
-    private function upload(EdVisitFileBuilder $file, string $name = 'encounters', int $keyGeneration = 1): int
+    private function upload(TestVisitFileBuilder $file, string $name = 'encounters', int $keyGeneration = 1): int
     {
         return $this->uploadEncounterFile($this->hospital, $this->uploader, $file->build(), $name, $keyGeneration);
     }
@@ -337,13 +337,13 @@ final class EncounterKeyChangeTest extends KernelTestCase
     }
 
     /**
-     * @return array<string, array{visit_uid: string, key_generation: int}> by fingerprint
+     * @return array<string, array{encounter_id: int, key_generation: int}> by fingerprint
      */
     private function visitsOfHospital(): array
     {
         $visits = [];
-        foreach ($this->connection()->fetchAllAssociative('SELECT visit_fingerprint, visit_uid, key_generation FROM ed_visit WHERE hospital_id = ? ORDER BY visit_fingerprint', [$this->hospital->getId()]) as $row) {
-            $visits[(string) $row['visit_fingerprint']] = ['visit_uid' => (string) $row['visit_uid'], 'key_generation' => (int) $row['key_generation']];
+        foreach ($this->connection()->fetchAllAssociative('SELECT visit_fingerprint, encounter_id, key_generation FROM test_visit WHERE hospital_id = ? ORDER BY visit_fingerprint', [$this->hospital->getId()]) as $row) {
+            $visits[(string) $row['visit_fingerprint']] = ['encounter_id' => (int) $row['encounter_id'], 'key_generation' => (int) $row['key_generation']];
         }
 
         return $visits;
@@ -355,7 +355,7 @@ final class EncounterKeyChangeTest extends KernelTestCase
     private function visitCountByGeneration(): array
     {
         $counts = [];
-        foreach ($this->connection()->fetchAllKeyValue('SELECT key_generation, COUNT(*) FROM ed_visit WHERE hospital_id = ? GROUP BY key_generation ORDER BY key_generation', [$this->hospital->getId()]) as $generation => $count) {
+        foreach ($this->connection()->fetchAllKeyValue('SELECT key_generation, COUNT(*) FROM test_visit WHERE hospital_id = ? GROUP BY key_generation ORDER BY key_generation', [$this->hospital->getId()]) as $generation => $count) {
             $counts[(int) $generation] = (int) $count;
         }
 

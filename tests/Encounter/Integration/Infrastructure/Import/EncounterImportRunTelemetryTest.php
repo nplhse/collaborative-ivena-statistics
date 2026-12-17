@@ -13,9 +13,10 @@ use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Infrastructure\EventSubscriber\ImportRunRetriesExhaustedSubscriber;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
+use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
@@ -56,9 +57,9 @@ final class EncounterImportRunTelemetryTest extends KernelTestCase
 
     public function testASuccessfulRunIsRecordedWithItsRowCounters(): void
     {
-        $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'first');
+        $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'first');
         // b is new, a is known from the first file: 2 rows, 2 ok, 1 already imported.
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()
             ->visit('a', '2026-10-01T08:15')
             ->visit('b', '2026-10-01T09:00')
             ->build(), 'second');
@@ -79,7 +80,7 @@ final class EncounterImportRunTelemetryTest extends KernelTestCase
 
     public function testARejectedFileIsRecordedAsAFailedRun(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::rawVendorExport(), 'raw');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EncounterFileBuilder::rawVendorExport(), 'raw');
 
         self::assertSame(
             [['job' => 'encounter_import', 'status' => 'failed']],
@@ -89,7 +90,7 @@ final class EncounterImportRunTelemetryTest extends KernelTestCase
 
     public function testTheLastRetryingAttemptFailsAsEncounterImportWhenMessengerGivesUp(): void
     {
-        $importId = $this->storeEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'retried');
+        $importId = $this->storeEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'retried');
         $lifecycle = self::getContainer()->get(ImportRunLifecycle::class);
         $run = $lifecycle->register($importId, ImportRunTrigger::Console);
         $message = new ImportEncountersMessage($importId, $run->getId()->toRfc4122());

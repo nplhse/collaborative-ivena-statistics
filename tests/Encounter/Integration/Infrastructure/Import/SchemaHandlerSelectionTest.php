@@ -13,12 +13,12 @@ use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Encounter\Probe\ProbeDimension;
 use App\Tests\Support\Encounter\Probe\ProbeSchemaHandler;
+use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -28,7 +28,7 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * EncounterSchemaHandlerRegistry picks the schema's handler in the shared encounter import. First proof of the schema seam (ADR 037, #1274): a schema registered through the container like a
  * bundle's (`probe`, config/services/encounter_probe_test.yaml) is processed by its own handler in the
- * shared encounter import workflow, `ed_visit` keeps its handler, and a schema without handler is refused.
+ * shared encounter import workflow, the test bundle's `test_visit` keeps its handler, and a schema without handler is refused.
  */
 #[ResetDatabase]
 final class SchemaHandlerSelectionTest extends KernelTestCase
@@ -94,14 +94,14 @@ final class SchemaHandlerSelectionTest extends KernelTestCase
         self::assertSame([5], $this->connection()->fetchFirstColumn('SELECT line_number FROM import_reject WHERE import_id = ?', [$importId]));
         self::assertSame(EncounterFileBuilder::KEY_CHECK, $this->connection()->fetchOne('SELECT active_check_value FROM encounter_key_state WHERE hospital_id = ?', [$this->hospital->getId()]));
 
-        // Nothing reached the ed_visit table, and no matching was announced.
+        // Nothing reached the test_visit table, and no matching was announced.
         self::assertSame(0, $this->encounterCount($importId));
         self::assertCount(0, $events);
     }
 
     public function testAttachingSchemaCountsAssignmentsAndKeepsUnassignedRecords(): void
     {
-        $edImportId = $this->uploadVisitsXYZ();
+        $visitImportId = $this->uploadVisitsXYZ();
 
         $importId = $this->uploadProbeRowsOfCases415();
 
@@ -112,9 +112,9 @@ final class SchemaHandlerSelectionTest extends KernelTestCase
             $this->connection()->fetchAllAssociative('SELECT record_id, kind FROM encounter_pending_assignment WHERE import_id = ? ORDER BY kind', [$importId]),
         );
 
-        // ed_visit does not assign: its counts stay empty.
-        $edCounts = $this->encounterImportOf($edImportId);
-        self::assertSame([null, null, null], [$edCounts->getAssigned(), $edCounts->getUnassigned(), $edCounts->getConflicts()]);
+        // test_visit does not assign: its counts stay empty.
+        $visitCounts = $this->encounterImportOf($visitImportId);
+        self::assertSame([null, null, null], [$visitCounts->getAssigned(), $visitCounts->getUnassigned(), $visitCounts->getConflicts()]);
     }
 
     public function testReprocessingAnAttachingSchemaKeepsItsPendingRecordsAgain(): void
@@ -128,11 +128,11 @@ final class SchemaHandlerSelectionTest extends KernelTestCase
         self::assertSame(2, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_pending_assignment WHERE import_id = ?', [$importId]));
     }
 
-    public function testEdVisitFilesKeepTheirHandler(): void
+    public function testVisitFilesKeepTheirHandler(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()
             ->visit('a', '2026-10-01T08:15')
-            ->build(), 'ed visits');
+            ->build(), 'visits');
 
         self::assertSame([], $this->probeHandler()->writes);
         self::assertSame(1, $this->encounterCount($importId));
@@ -168,11 +168,11 @@ final class SchemaHandlerSelectionTest extends KernelTestCase
      */
     private function uploadVisitsXYZ(): int
     {
-        return $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()
+        return $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()
             ->visit('x', '2026-10-01T08:15', '4')
             ->visit('y', '2026-10-01T09:15', '5')
             ->visit('z', '2026-10-01T10:15', '5')
-            ->build(), 'ed visits');
+            ->build(), 'visits');
     }
 
     /**

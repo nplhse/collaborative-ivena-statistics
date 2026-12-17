@@ -61,6 +61,10 @@
         <source>inpatient_stay_test.test_visit.schema</source>
         <target>Besuche (Test)</target>
       </trans-unit>
+      <trans-unit id="Ist5AFDA46B9" resname="inpatient_stay_test.test_visit.open_visits">
+        <source>inpatient_stay_test.test_visit.open_visits</source>
+        <target>Importierte Besuche anzeigen (Test)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

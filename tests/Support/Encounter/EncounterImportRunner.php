@@ -11,6 +11,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
 use App\Tests\Support\Import\TestImportStorage;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Connection;
@@ -22,15 +23,15 @@ use Symfony\Component\Filesystem\Filesystem;
  * routes ImportEncountersMessage to `sync` in the test environment). Needs a booted kernel and the
  * EncounterTestFixtures trait. Call removeEncounterFiles() in tearDown().
  *
- * `$schema` defaults to the name of the ED visit schema as a string, not `EdVisitDimension::SCHEMA`: the trait is
- * core test support and also runs in `bin/check-without-ed-visit`, where the plugin classes do not exist (#1952).
+ * `$schema` defaults to the test bundle's schema `test_visit`, which creates encounters (#2714): core tests run
+ * without the ED visit plugin.
  */
 trait EncounterImportRunner
 {
     /** @var list<string> */
     private array $encounterFiles = [];
 
-    private function uploadEncounterFile(Hospital $hospital, User $creator, string $content, string $name, int $keyGeneration = 1, string $schema = 'ed_visit'): int
+    private function uploadEncounterFile(Hospital $hospital, User $creator, string $content, string $name, int $keyGeneration = 1, string $schema = TestVisitDimension::SCHEMA): int
     {
         $importId = $this->storeEncounterFile($hospital, $creator, $content, $name, $keyGeneration, $schema);
         $this->runEncounterImport($importId, ImportRunTrigger::Upload, (int) $creator->getId());
@@ -42,7 +43,7 @@ trait EncounterImportRunner
      * Stores the file and the pending import like an upload, without registering or running a run.
      * $schema is the schema chosen at upload; the manifest of $content should name the same one.
      */
-    private function storeEncounterFile(Hospital $hospital, User $creator, string $content, string $name, int $keyGeneration = 1, string $schema = 'ed_visit'): int
+    private function storeEncounterFile(Hospital $hospital, User $creator, string $content, string $name, int $keyGeneration = 1, string $schema = TestVisitDimension::SCHEMA): int
     {
         $storedPath = TestImportStorage::storedPath(self::getContainer(), sprintf('test-encounter/%s.csv', bin2hex(random_bytes(8))));
         $absolutePath = $this->projectDir().'/'.$storedPath;
@@ -101,15 +102,15 @@ trait EncounterImportRunner
     }
 
     /**
-     * @return array<string, int> visit label => encounter id, for the labels of EdVisitFileBuilder
+     * @return array<string, int> visit label => encounter id, for the labels of TestVisitFileBuilder
      */
     private function visitIdsOfImport(int $importId, string ...$labels): array
     {
         $ids = [];
         foreach ($labels as $label) {
             $id = $this->connection()->fetchOne(
-                'SELECT encounter_id FROM ed_visit WHERE import_id = ? AND visit_fingerprint = ?',
-                [$importId, EdVisitFileBuilder::fingerprint($label)],
+                'SELECT encounter_id FROM test_visit WHERE import_id = ? AND visit_fingerprint = ?',
+                [$importId, TestVisitFileBuilder::fingerprint($label)],
             );
             if (false !== $id) {
                 $ids[$label] = (int) $id;
@@ -121,7 +122,7 @@ trait EncounterImportRunner
 
     private function encounterCount(int $importId): int
     {
-        return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM ed_visit WHERE import_id = ?', [$importId]);
+        return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM test_visit WHERE import_id = ?', [$importId]);
     }
 
     private function connection(): Connection

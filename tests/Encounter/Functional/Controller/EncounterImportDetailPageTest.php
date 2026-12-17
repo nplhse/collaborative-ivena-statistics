@@ -6,11 +6,12 @@ namespace App\Tests\Encounter\Functional\Controller;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
+use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Encounter\Probe\ProbeDimension;
+use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -53,7 +54,7 @@ final class EncounterImportDetailPageTest extends WebTestCase
     use EncounterTestFixtures;
     use Factories;
 
-    private const string VISITS_LINK = 'a[href^="/explore/ed-visits/"]';
+    private const string VISITS_LINK = 'a[href^="/explore/inpatient-stays"]';
 
     private KernelBrowser $client;
 
@@ -80,7 +81,7 @@ final class EncounterImportDetailPageTest extends WebTestCase
 
     public function testDetailPageShowsTheInsertedCountButNoRunDetails(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:15')->build(), 'October visits');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:15')->build(), 'October visits');
         $this->client->loginUser($this->uploader);
 
         $this->client->request(Request::METHOD_GET, '/import/'.$importId);
@@ -108,22 +109,22 @@ final class EncounterImportDetailPageTest extends WebTestCase
         // The rejected cell value is a sentinel that cannot occur on the page by chance (#2427): no digits or
         // hex letters, so it never matches a generated username, id or UUID, and long enough for random tokens.
         // Numbers did match: 377 a CSRF token, 98765 a username. It is rejected as an invalid number.
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()
             ->visit('a', '2026-10-01T08:15')
-            ->visit('b', '2026-10-01T09:15', overrides: ['heart_rate' => 'qzxwvkt'])
+            ->visit('b', '2026-10-01T09:15', overrides: ['age' => 'qzxwvkt'])
             ->build(), 'with reject');
         $this->client->loginUser($this->userCalled($who));
 
         $this->client->request(Request::METHOD_GET, '/import/'.$importId);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('[data-test="encounter-schema"]', 'ED visits (MTS)');
+        self::assertSelectorTextSame('[data-test="encounter-schema"]', 'Visits (test)');
         self::assertSame(
-            ['["heart_rate: invalid_format"]'],
+            ['["age: invalid_format"]'],
             self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = ?', [$importId]),
             'the row with the sentinel is rejected',
         );
-        // ed_visit does not assign records to encounters, so the report has no assignment counts (ADR 037).
+        // test_visit does not assign records to encounters, so the report has no assignment counts (ADR 037).
         self::assertSelectorNotExists('[data-test="count-assigned"]');
         // Suspected duplicates are a count for everyone, like the deduplication counts of other imports; no
         // list of suspected duplicates or rejected rows on the page (#1622).
@@ -161,7 +162,7 @@ final class EncounterImportDetailPageTest extends WebTestCase
         self::assertSelectorExists('[data-test="count-conflicts"]');
     }
 
-    public function testEdVisitImportLinksToItsVisitsWithViewCases(): void
+    public function testAVisitImportLinksToItsRecordsWithViewCases(): void
     {
         $importId = $this->uploadVisit('linked visits');
         $this->client->loginUser($this->userCalled('case viewer'));
@@ -170,7 +171,7 @@ final class EncounterImportDetailPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            '/explore/ed-visits/'.$this->hospital->getPublicIdString().'?importId='.$importId,
+            '/explore/inpatient-stays?importId='.$importId,
             $crawler->filter(self::VISITS_LINK)->attr('href'),
         );
     }
@@ -181,7 +182,7 @@ final class EncounterImportDetailPageTest extends WebTestCase
     public static function importsWithoutARecordsLink(): iterable
     {
         // UPLOAD alone does not show cases.
-        yield 'ED visits for the uploader without VIEW_CASES' => ['uploader', 'ed_visit'];
+        yield 'visits for the uploader without VIEW_CASES' => ['uploader', TestVisitDimension::SCHEMA];
         // The probe schema contributes no link to its records.
         yield 'probe records for a case viewer' => ['case viewer', ProbeDimension::SCHEMA];
     }
@@ -200,7 +201,7 @@ final class EncounterImportDetailPageTest extends WebTestCase
 
     public function testRejectedRawExportShowsTheReasonAndCannotBeReprocessed(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::rawVendorExport(), 'raw');
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EncounterFileBuilder::rawVendorExport(), 'raw');
         $this->client->loginUser($this->uploader);
 
         $this->client->request(Request::METHOD_GET, '/import/'.$importId);
@@ -278,7 +279,7 @@ final class EncounterImportDetailPageTest extends WebTestCase
     public function testAdminBackendShowsTheUploadConfirmation(bool $dataProtectionConfirmed, ?string $termsVersion, string $expectedDataProtection, string $expectedTerms): void
     {
         // EncounterImportRunner confirms every upload on 1 November 2026 at 10:00.
-        $importId = $this->storeEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'confirmed');
+        $importId = $this->storeEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'confirmed');
         $this->connection()->executeStatement(
             'UPDATE encounter_import SET data_protection_confirmed = ?, terms_version = ? WHERE import_id = ?',
             [$dataProtectionConfirmed, $termsVersion, $importId],
@@ -298,13 +299,13 @@ final class EncounterImportDetailPageTest extends WebTestCase
 
     private function uploadVisit(string $name): int
     {
-        return $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), $name);
+        return $this->uploadEncounterFile($this->hospital, $this->uploader, TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), $name);
     }
 
     private function uploadOfSchema(string $schema): int
     {
         return match ($schema) {
-            'ed_visit' => $this->uploadVisit('ed visits'),
+            TestVisitDimension::SCHEMA => $this->uploadVisit('visits'),
             ProbeDimension::SCHEMA => $this->uploadProbeRecords(),
             default => throw new \InvalidArgumentException('Unknown case '.$schema),
         };

@@ -62,16 +62,21 @@ final readonly class TestVisitHandler implements ReprocessingSchemaHandlerInterf
             }
         }
 
-        $arrivedAt = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $values['arrived_at'], new \DateTimeZone('Europe/Berlin'));
+        // A row without arrival is no visit (like a visit that was never assessed) and is skipped, not rejected.
         if ('' === $values['arrived_at']) {
-            $errors[] = new RowError('arrived_at', EncounterRowError::Required);
-        } elseif (false === $arrivedAt || $arrivedAt->format('Y-m-d\TH:i') !== $values['arrived_at']) {
+            return RowMappingResult::skipped();
+        }
+
+        $arrivedAt = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $values['arrived_at'], new \DateTimeZone('Europe/Berlin'));
+        if (false === $arrivedAt || $arrivedAt->format('Y-m-d\TH:i') !== $values['arrived_at']) {
             $errors[] = new RowError('arrived_at', EncounterRowError::InvalidFormat);
         }
 
-        $age = filter_var($values['age'], \FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 130]]);
+        $age = filter_var($values['age'], \FILTER_VALIDATE_INT);
         if (false === $age) {
             $errors[] = new RowError('age', '' === $values['age'] ? EncounterRowError::Required : EncounterRowError::InvalidFormat);
+        } elseif ($age < 0 || $age > 130) {
+            $errors[] = new RowError('age', EncounterRowError::OutOfRange);
         }
 
         $sex = Sex::tryFrom($values['sex']);
@@ -80,6 +85,7 @@ final readonly class TestVisitHandler implements ReprocessingSchemaHandlerInterf
         }
 
         if ([] !== $errors || false === $arrivedAt || false === $age || !$sex instanceof Sex) {
+            /* @var non-empty-list<RowError> $errors */
             return RowMappingResult::rejected($errors);
         }
 

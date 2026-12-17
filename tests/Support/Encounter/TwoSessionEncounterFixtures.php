@@ -62,6 +62,7 @@ trait TwoSessionEncounterFixtures
 
         if (null !== $this->ids) {
             $this->setup->executeStatement('DELETE FROM ed_visit WHERE import_id = ?', [$this->ids['import']]);
+            $this->setup->executeStatement('DELETE FROM test_visit WHERE import_id = ?', [$this->ids['import']]);
             $this->setup->executeStatement('DELETE FROM encounter WHERE hospital_id = ?', [$this->ids['hospital']]);
             $this->setup->executeStatement('DELETE FROM import WHERE id = ?', [$this->ids['import']]);
             $this->setup->executeStatement('DELETE FROM hospital WHERE id = ?', [$this->ids['hospital']]);

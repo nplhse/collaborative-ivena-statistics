@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Encounter\Integration\Infrastructure\Import;
+namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure\Import;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
-use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -28,11 +28,11 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataPrepToolOutputImportTest extends KernelTestCase
 {
-    use EncounterImportRunner;
+    use EdVisitImportRunner;
     use EncounterTestFixtures;
     use Factories;
 
-    private const string FILE = __DIR__.'/../../../DataPrep/fixtures/orbis-mts-sample.ed_visit.csv';
+    private const string FILE = __DIR__.'/../../../../../../tests/Encounter/DataPrep/fixtures/orbis-mts-sample.ed_visit.csv';
 
     private Hospital $hospital;
 

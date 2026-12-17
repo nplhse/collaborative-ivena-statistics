@@ -7,7 +7,6 @@ namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure\Import;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Tests\Support\Encounter\EdVisitFileBuilder;
-use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalogCuration;
@@ -16,6 +15,7 @@ use Cois\Plugin\EdVisit\Domain\Entity\MtsAlias;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsDiagram;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsIndicator;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -34,7 +34,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class MtsCatalogFirstSeenImportTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use EncounterImportRunner;
+    use EdVisitImportRunner;
     use EncounterTestFixtures;
     use Factories;
 

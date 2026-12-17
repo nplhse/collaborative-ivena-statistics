@@ -10,9 +10,8 @@ use App\Encounter\Domain\Entity\EncounterKeyState;
 use App\Encounter\Infrastructure\HospitalDataRemoval\EncounterHospitalDataRemovalParticipant;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -20,43 +19,42 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The encounter part of the hospital data removal (#1539): one hospital with an IVENA import of one allocation and an
- * ED import of one matched visit; a second hospital with one visit that stays.
+ * import of the test schema `test_visit` with one visit assigned to it; a second hospital with one visit that stays.
+ * The ED visit part is tested in the ED visit plugin (EdVisitHospitalDataRemovalTest).
  */
 #[ResetDatabase]
 final class EncounterHospitalDataRemovalParticipantTest extends KernelTestCase
 {
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use Factories;
-    use MatchingDataFixtures;
 
     public function testTheEncounterImportsPluginDataAndEncountersOfTheHospitalGo(): void
     {
         self::bootKernel();
         $hospital = $this->encounterHospital();
         $ivena = $this->encounterImport($hospital, 'IVENA', ImportType::ALLOCATION);
-        $this->allocationAt($hospital, $ivena, '10:00');
-        $ed = $this->encounterImport($hospital, 'ED');
-        $this->registerEncounterImport($ed);
-        $this->visitAt($hospital, $ed, '10:05');
-        $this->matchDay($hospital);
+        $allocation = (int) $this->allocationAt($hospital, $ivena, '10:00')->getId();
+        $visits = $this->encounterImport($hospital, 'visits');
+        $this->registerEncounterImport($visits);
+        $this->assignAllocation($allocation, $this->insertTestVisit($hospital, $visits, 'a', 'a', '2026-10-12 10:05'));
         $other = $this->encounterHospital();
-        $this->visitAt($other, $this->encounterImport($other, 'ED other'), '10:05');
+        $this->insertTestVisit($other, $this->encounterImport($other, 'visits other'), 'a', 'a', '2026-10-12 10:05');
         $participant = self::getContainer()->get(EncounterHospitalDataRemovalParticipant::class);
         $hospitalId = (int) $hospital->getId();
 
         $preview = $participant->countForHospital($hospitalId);
         self::assertSame(1, $preview['encounter_imports']);
-        self::assertSame(1, $preview['ed_visit_visits']);
+        self::assertSame(1, $preview['test_visit_visits']);
         self::assertSame(1, $preview['encounters']);
 
         $removed = $participant->removeForHospital($hospitalId);
 
         self::assertSame(1, $removed['encounter_imports']);
         self::assertSame(0, $this->rows('encounter', $hospital));
-        self::assertSame(0, $this->rows('ed_visit', $hospital));
-        self::assertSame(0, $this->rows('encounter_match', $hospital));
+        self::assertSame(0, $this->rows('test_visit', $hospital));
         self::assertSame(1, $this->rows('import', $hospital), 'the IVENA import is left for the import step');
-        self::assertSame(1, $this->rows('ed_visit', $other), 'the other hospital keeps its visit');
+        self::assertSame(1, $this->rows('test_visit', $other), 'the other hospital keeps its visit');
         self::assertSame(['encounter_imports' => 0], array_intersect_key($participant->removeForHospital($hospitalId), ['encounter_imports' => 1]), 'a second run finds nothing');
     }
 
@@ -64,20 +62,15 @@ final class EncounterHospitalDataRemovalParticipantTest extends KernelTestCase
     {
         self::bootKernel();
         $hospital = $this->encounterHospital();
-        $this->allocationAt($hospital, $this->encounterImport($hospital, 'IVENA', ImportType::ALLOCATION), '10:00');
-        $ed = $this->encounterImport($hospital, 'ED');
-        $edImport = $this->registerEncounterImport($ed);
-        $this->visitAt($hospital, $ed, '10:05');
-        $this->matchDay($hospital);
-        $match = (string) $this->connection()->fetchOne('SELECT id FROM encounter_match WHERE hospital_id = :id', ['id' => $hospital->getId()]);
-        self::assertNotSame('', $match, 'the day has a match');
+        $visits = $this->encounterImport($hospital, 'visits');
+        $encounterImport = $this->registerEncounterImport($visits);
+        $this->insertTestVisit($hospital, $visits, 'a', 'a', '2026-10-12 10:05');
         $this->connection()->insert('encounter_key_state', ['hospital_id' => $hospital->getId(), 'key_generation' => 2, 'created_at' => '2026-11-01 10:00:00']);
         $keyState = (string) $this->connection()->lastInsertId();
         $other = $this->encounterHospital();
-        $otherImport = $this->registerEncounterImport($this->encounterImport($other, 'ED other'));
+        $otherImport = $this->registerEncounterImport($this->encounterImport($other, 'visits other'));
         $entries = [
-            $this->auditEntry(EncounterImport::class, $edImport),
-            $this->auditEntry(EncounterMatch::class, $match),
+            $this->auditEntry(EncounterImport::class, $encounterImport),
             $this->auditEntry(EncounterKeyState::class, $keyState),
         ];
         $otherEntry = $this->auditEntry(EncounterImport::class, $otherImport);
@@ -111,7 +104,7 @@ final class EncounterHospitalDataRemovalParticipantTest extends KernelTestCase
     {
         $this->connection()->insert('encounter_import', [
             'import_id' => $import->getId(),
-            'exchange_schema' => 'ed_visit',
+            'exchange_schema' => 'test_visit',
             'key_generation' => 1,
             'confirmed_at' => '2026-11-01 10:00:00',
         ]);
