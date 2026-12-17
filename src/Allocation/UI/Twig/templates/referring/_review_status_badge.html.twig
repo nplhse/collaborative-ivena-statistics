@@ -1,0 +1,4 @@
+{# Status of a referring term as a badge, in the colours of the review tools (#1402). Expects `decision` (the ReferringTermDecision value, or null for an open term). #}
+{% set status = decision ?? 'open' %}
+{% set variants = {open: 'yellow', hospital: 'green', place: 'green'} %}
+<twig:Badge :variant="variants[status] ?? 'secondary'" data-status="{{ status }}">{{ ('referring.review.status.' ~ status)|trans({}, 'allocation') }}</twig:Badge>

@@ -28,7 +28,7 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="data-catalog-object"][data-object-key="allocation"]');
         self::assertSelectorTextContains('[data-object-key="allocation"]', 'Allocation');
-        self::assertSelectorTextContains('[data-object-key="allocation"]', '33 variables');
+        self::assertSelectorTextContains('[data-object-key="allocation"]', '36 variables');
     }
 
     public function testReferenceToADocumentedObjectLinksToItsEntry(): void
@@ -68,6 +68,8 @@ final class DataCatalogControllerTest extends WebTestCase
             'allocation' => ['object' => 'allocation', 'rawReferences' => ['allocation.indication_raw', 'allocation.secondary_indication_raw']],
             'MCI case' => ['object' => 'mci_case', 'rawReferences' => ['mci_case.indication_raw']],
             'hospital' => ['object' => 'hospital', 'rawReferences' => []],
+            'vehicle' => ['object' => 'vehicle', 'rawReferences' => []],
+            'vehicle of an allocation' => ['object' => 'allocation_vehicle', 'rawReferences' => []],
         ];
     }
 

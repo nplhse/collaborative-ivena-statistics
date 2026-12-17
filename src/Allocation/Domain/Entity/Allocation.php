@@ -11,6 +11,8 @@ use App\Allocation\Infrastructure\Repository\AllocationRepository;
 use App\Import\Domain\Entity\Import;
 use App\Shared\Domain\Traits\HasRequiredPublicId;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -142,6 +144,40 @@ class Allocation
     #[Audit\AuditIgnore]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $notes = null;
+
+    /** Version of the free-text extractor that read this allocation (ADR 054); null without a filled free text. */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $freeTextExtractorVersion = null;
+
+    /**
+     * Pathogen codes named in the free text (ADR 054); null when not extracted, empty when extracted without a match.
+     *
+     * @var list<string>|null
+     */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $freeTextPathogens = null;
+
+    /** Whether an infection pattern of the free text names something on no list (ADR 054); null when not extracted. */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(nullable: true)]
+    private ?bool $freeTextUnknownPathogen = null;
+
+    /** @var Collection<int, AllocationVehicle> vehicles named in the free text, in their order (ADR 054) */
+    #[ORM\OneToMany(targetEntity: AllocationVehicle::class, mappedBy: 'allocation', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    private Collection $vehicles;
+
+    /** @var Collection<int, AllocationReferringTerm> referring hospital terms named in the free text (ADR 054) */
+    #[ORM\OneToMany(targetEntity: AllocationReferringTerm::class, mappedBy: 'allocation', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
+    private Collection $referringTerms;
+
+    public function __construct()
+    {
+        $this->vehicles = new ArrayCollection();
+        $this->referringTerms = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -534,6 +570,76 @@ class Allocation
     public function setNotes(?string $notes): static
     {
         $this->notes = $notes;
+
+        return $this;
+    }
+
+    public function getFreeTextExtractorVersion(): ?int
+    {
+        return $this->freeTextExtractorVersion;
+    }
+
+    public function setFreeTextExtractorVersion(?int $freeTextExtractorVersion): static
+    {
+        $this->freeTextExtractorVersion = $freeTextExtractorVersion;
+
+        return $this;
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    public function getFreeTextPathogens(): ?array
+    {
+        return $this->freeTextPathogens;
+    }
+
+    public function isFreeTextUnknownPathogen(): ?bool
+    {
+        return $this->freeTextUnknownPathogen;
+    }
+
+    /**
+     * @param list<string> $pathogens pathogen codes, see `Pathogen`
+     */
+    public function setFreeTextPathogens(array $pathogens, bool $unknownPathogen): static
+    {
+        $this->freeTextPathogens = $pathogens;
+        $this->freeTextUnknownPathogen = $unknownPathogen;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, AllocationVehicle>
+     */
+    public function getVehicles(): Collection
+    {
+        return $this->vehicles;
+    }
+
+    public function addVehicle(AllocationVehicle $vehicle): static
+    {
+        if (!$this->vehicles->contains($vehicle)) {
+            $this->vehicles->add($vehicle);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, AllocationReferringTerm>
+     */
+    public function getReferringTerms(): Collection
+    {
+        return $this->referringTerms;
+    }
+
+    public function addReferringTerm(AllocationReferringTerm $referringTerm): static
+    {
+        if (!$this->referringTerms->contains($referringTerm)) {
+            $this->referringTerms->add($referringTerm);
+        }
 
         return $this;
     }

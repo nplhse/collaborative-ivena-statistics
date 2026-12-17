@@ -125,6 +125,13 @@
                             {% else %}
                                 <strong>{{ 'label.no_secondary_transport'|trans({}, 'messages') }}</strong>
                             {% endif %}
+                            {# Catalog hospitals the referring terms of the free text resolve to (ADR 054); the terms themselves are not shown. #}
+                            {% if freeText.referring_hospitals|default([]) is not empty %}
+                                <div class="small text-secondary mt-1" data-testid="allocation-referring-hospital">
+                                    {{ 'allocation.free_text.referring_hospital'|trans({}, 'allocation') }}:
+                                    <span class="fw-medium">{{ freeText.referring_hospitals|join(', ') }}</span>
+                                </div>
+                            {% endif %}
                         </div>
                     </div>
                 </twig:Card>
@@ -254,6 +261,18 @@
                             {% else %}
                                 <strong>{{ 'label.no_infection'|trans({}, 'messages') }}</strong>
                             {% endif %}
+                            {# Pathogens named in the free text (ADR 054). #}
+                            {% if freeText.pathogens|default([]) is not empty or freeText.unknown_pathogen|default(false) %}
+                                <div class="small text-secondary mt-1" data-testid="allocation-free-text-pathogens">
+                                    {% if freeText.pathogens is not empty %}
+                                        {{ 'allocation.free_text.according'|trans({}, 'allocation') }}:
+                                        <span class="fw-medium">{% for pathogen in freeText.pathogens %}{{ ('pathogen.' ~ pathogen)|trans({}, 'allocation') }}{{ not loop.last ? ', ' }}{% endfor %}</span>
+                                    {% endif %}
+                                    {% if freeText.unknown_pathogen %}
+                                        <div class="{{ freeText.pathogens is not empty ? 'mt-1' }}">{{ 'allocation.free_text.unknown_pathogen'|trans({}, 'allocation') }}</div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
                         </div>
                     </twig:Card>
                 </div>
@@ -285,6 +304,29 @@
                                         {{ 'field.isWithPhysician.false'|trans({}, 'messages') }}
                                     {% endif %}</div>
                             </div>
+                            {# Vehicles named in the free text (ADR 054); open spellings link to their review for those who may decide them. #}
+                            {% if freeText.vehicles|default([]) is not empty %}
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">{{ 'allocation.free_text.vehicles'|trans({}, 'allocation') }}</div>
+                                    <div class="datagrid-content">
+                                        <ul class="list-unstyled mb-0" data-testid="allocation-free-text-vehicles">
+                                            {% for vehicle in freeText.vehicles %}
+                                                <li class="d-flex flex-wrap align-items-center gap-2{{ not loop.last ? ' mb-1' }}">
+                                                    <strong>{{ ('vehicle.type.' ~ vehicle.type)|trans({}, 'allocation') }}</strong>
+                                                    <span class="font-monospace text-secondary">{{ vehicle.call_sign }}</span>
+                                                    {% if vehicle.dispatch_area %}<span class="text-secondary">{{ vehicle.dispatch_area }}</span>{% endif %}
+                                                    {% if vehicle.status != 'confirmed' %}
+                                                        {{ include('@Allocation/vehicles/_review_status_badge.html.twig', {status: vehicle.status}) }}
+                                                    {% endif %}
+                                                    {% if vehicle.review_id %}
+                                                        <a href="{{ path('app_tools_vehicle_review_item', {id: vehicle.review_id}) }}" class="small">{{ 'allocation.free_text.review'|trans({}, 'allocation') }}</a>
+                                                    {% endif %}
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            {% endif %}
                         </div>
                     </twig:Card>
                 </div>
