@@ -94,6 +94,7 @@ final class PageTranslationCrudController extends AbstractCrudController
             ->setEntityLabelInPlural(new TranslatableMessage('label.page_translations', domain: 'content'))
             ->setSearchFields(['id', 'title', 'slug', 'path', 'locale'])
             ->addFormTheme('@Admin/page_translation/form_theme.html.twig')
+            ->addFormTheme('@Admin/form/content_icon_theme.html.twig')
             ->setDefaultSort(['path' => 'ASC']);
     }
 

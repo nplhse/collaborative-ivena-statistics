@@ -1,0 +1,24 @@
+{# Icon select of page content with a preview of the chosen icon (#2569). #}
+{% block content_icon_widget %}
+    <div class="content-icon-field" data-controller="content-icon">
+        <span class="content-icon-preview{% if current_preview %} has-icon{% elseif value is not empty %} is-unknown{% endif %}" data-content-icon-target="preview" aria-hidden="true">
+            <span class="content-icon-glyph"{% if current_preview %} style="--content-icon: url('{{ current_preview }}')"{% endif %}></span>
+            <span class="content-icon-unknown">?</span>
+        </span>
+        <select id="{{ id }}" name="{{ full_name }}" class="form-select" data-content-icon-target="select" data-action="content-icon#update"{% if disabled %} disabled{% endif %}{% if required %} required{% endif %}>
+            {% if current_outside_catalog %}
+                <option value="{{ value }}"{% if current_preview %} data-preview="{{ current_preview }}"{% endif %} selected>{{ 'content_icon.current'|trans({icon: value}, 'content') }}</option>
+            {% endif %}
+            <option value=""{% if value is empty %} selected{% endif %}>{{ 'content_icon.none'|trans({}, 'content') }}</option>
+            {% for category, icons in icon_groups %}
+                <optgroup label="{{ ('content_icon.category.' ~ category)|trans({}, 'content') }}">
+                    {% for icon in icons %}
+                        <option value="{{ icon.value }}" data-preview="{{ icon.preview }}"{% if icon.value == value %} selected{% endif %}>
+                            {{- 'content_icon.option'|trans({label: ('content_icon.icon.' ~ icon.name)|trans({}, 'content'), name: icon.name}, 'content') -}}
+                        </option>
+                    {% endfor %}
+                </optgroup>
+            {% endfor %}
+        </select>
+    </div>
+{% endblock content_icon_widget %}

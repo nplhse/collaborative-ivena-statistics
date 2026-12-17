@@ -166,6 +166,18 @@ A migration adds `messenger_metric.memory_peak_bytes_max`; no command. Existing 
 → Monitoring → Messenger** shows "–" for them. The worker records the peak of each handling attempt from the deploy
 on, so the value fills in for the new hours only.
 
+### Content icons from a list (#2569)
+
+Editors now choose the icons of pages, help articles, highlight blocks and cards from a list instead of typing the
+name. No migration. Stored icons outside the list stay as they are. After the deploy, run:
+
+```bash
+bin/console app:content:check-icons
+```
+
+It lists stored icons that are not in the list (they stay valid) and icons that are not installed (exit code 1). An
+icon that is not installed cannot be saved again; choose another icon for that page in the admin area.
+
 ### Correlation id for background runs (#2701)
 
 A migration adds the column `job_run.correlation_id` with an index; no command. Existing job runs keep `null`. From
