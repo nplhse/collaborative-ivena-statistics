@@ -8,6 +8,7 @@ final readonly class AnalyticsScheduledAggregationResult
 {
     /**
      * @param list<string> $dates
+     * @param list<string> $monthsCounted the months whose distinct users were counted (`Y-m`, #2695)
      */
     public function __construct(
         public array $dates,
@@ -15,6 +16,7 @@ final readonly class AnalyticsScheduledAggregationResult
         public int $totalRawRequests,
         public int $totalAggregateRows,
         public int $rawRowsDeleted,
+        public array $monthsCounted = [],
     ) {
     }
 }

@@ -7,6 +7,7 @@ namespace App\Analytics\Application\Service;
 use App\Analytics\Application\DTO\UsageAnalyticsOverviewDto;
 use App\Analytics\Application\DTO\UsageTrendDto;
 use App\Analytics\Domain\AnalyticsCalendar;
+use App\Analytics\Infrastructure\Query\AnalyticsMonthlyUsersQuery;
 use App\Analytics\Infrastructure\Query\AnalyticsReportingQuery;
 use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
 use App\Shared\Application\DateTime\CalendarBucket;
@@ -19,6 +20,8 @@ final readonly class AnalyticsDashboardService
     public function __construct(
         private AnalyticsRequestRepository $requestRepository,
         private AnalyticsReportingQuery $reportingQuery,
+        private AnalyticsMonthlyUsersService $monthlyUsersService,
+        private AnalyticsMonthlyUsersQuery $monthlyUsersQuery,
     ) {
     }
 
@@ -66,8 +69,9 @@ final readonly class AnalyticsDashboardService
      * - Per day: DAU, WAU and MAU of the day.
      * - Per calendar week: the average DAU of its days in the period (one decimal), and the distinct users of the whole week, which
      *   is the stored WAU of its Sunday; null while the week has not ended.
-     * - Per calendar month: the average DAU of its days in the period; the distinct users of a month are not counted
-     *   yet (#2695), so that series is null for every month.
+     * - Per calendar month: the average DAU of its days in the period, and the distinct users of the whole month
+     *   (#2695): the stored count of an ended month (null when it could not be counted) and the month to date for the
+     *   current month.
      * - Per calendar year (more than CalendarBucket::MAX_MONTHS months): the average DAU of its days in the period.
      */
     public function getUsageTrend(?int $days, CalendarBucket $bucket): UsageTrendDto
@@ -81,6 +85,12 @@ final readonly class AnalyticsDashboardService
         $byDay = $this->reportingQuery->activeUsersByDay($from, $today);
         $live = $this->requestRepository->retentionSnapshot();
         $byDay[$today->format('Y-m-d')] = ['dau' => $live['dau'], 'wau' => $live['wau'], 'mau' => $live['mau']];
+
+        $monthlyUsers = [];
+        if (CalendarBucket::Month === $bucket) {
+            $monthlyUsers = $this->monthlyUsersQuery->storedMonths(CalendarBucket::Month->start($from), $tomorrow);
+            $monthlyUsers[CalendarBucket::Month->start($today)->format('Y-m-d')] = $this->monthlyUsersService->currentMonthToDate();
+        }
 
         $labels = $dau = $wau = $mau = [];
         foreach ($bucket->groups($from, $tomorrow) as $group) {
@@ -105,7 +115,7 @@ final readonly class AnalyticsDashboardService
             $dau[] = [] === $dailyUsers ? null : round(array_sum($dailyUsers) / \count($dailyUsers), 1);
             $groupEnd = $bucket->next($group['start']);
             $wau[] = $groupEnd <= $today ? ($byDay[$groupEnd->modify('-1 day')->format('Y-m-d')]['wau'] ?? null) : null;
-            $mau[] = null;
+            $mau[] = $monthlyUsers[$group['start']->format('Y-m-d')] ?? null;
         }
 
         return match ($bucket) {

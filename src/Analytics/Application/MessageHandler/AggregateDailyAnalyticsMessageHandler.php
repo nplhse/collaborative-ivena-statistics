@@ -49,6 +49,7 @@ final readonly class AggregateDailyAnalyticsMessageHandler
                 'raw_requests' => $result->totalRawRequests,
                 'aggregate_rows' => $result->totalAggregateRows,
                 'raw_rows_deleted' => $result->rawRowsDeleted,
+                'months_counted' => \count($result->monthsCounted),
             ]);
 
             $this->logger->info('Scheduled analytics aggregation finished successfully.', [
@@ -57,6 +58,7 @@ final readonly class AggregateDailyAnalyticsMessageHandler
                 'raw_requests' => $result->totalRawRequests,
                 'aggregate_rows' => $result->totalAggregateRows,
                 'raw_rows_deleted' => $result->rawRowsDeleted,
+                'months_counted' => $result->monthsCounted,
             ]);
         } catch (\Throwable $exception) {
             $this->logger->error('Scheduled analytics aggregation failed.', [
