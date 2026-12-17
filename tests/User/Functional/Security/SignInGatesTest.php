@@ -81,6 +81,15 @@ final class SignInGatesTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testTheEndRequiredPageSendsAUserWhoDoesNotImpersonateHome(): void
+    {
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+
+        $this->client->request(Request::METHOD_GET, '/impersonation/end-required');
+
+        self::assertResponseRedirects('/');
+    }
+
     public function testSwitchingOnTwoFactorEndsRememberMeSessions(): void
     {
         $user = UserFactory::createOne();
