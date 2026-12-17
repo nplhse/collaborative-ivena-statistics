@@ -12,12 +12,14 @@ use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -57,7 +59,7 @@ final class DispatchAreaCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.dispatch_area.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.dispatch_area.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'name'])
-            ->setDefaultSort(['id' => 'ASC']);
+            ->setDefaultSort(['name' => 'ASC']);
     }
 
     #[\Override]
@@ -66,6 +68,13 @@ final class DispatchAreaCrudController extends AbstractCrudController
         return $actions
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
             ->add(Crud::PAGE_EDIT, Action::INDEX);
+    }
+
+    #[\Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters
+            ->add(EntityFilter::new('state', new TranslatableMessage('label.state', domain: 'messages')));
     }
 
     #[\Override]

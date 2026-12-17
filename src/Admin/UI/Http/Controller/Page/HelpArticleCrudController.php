@@ -16,6 +16,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
@@ -27,6 +28,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -98,6 +101,14 @@ final class HelpArticleCrudController extends AbstractCrudController
         $root = $this->entityManager->getRepository(Page::class)->findOneBy(['key' => PageKey::Help]);
 
         return $root instanceof Page ? $page->setParent($root) : $page;
+    }
+
+    #[\Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters
+            ->add(EntityFilter::new('parent', new TranslatableMessage('label.help_parent', domain: 'content')))
+            ->add(ChoiceFilter::new('visibility', new TranslatableMessage('label.visibility', domain: 'messages'))->setTranslatableChoices([Page::VISIBILITY_PUBLIC => new TranslatableMessage('label.public', domain: 'messages'), Page::VISIBILITY_AUTHENTICATED => new TranslatableMessage('label.authenticated', domain: 'user')]));
     }
 
     #[\Override]

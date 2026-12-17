@@ -49,7 +49,7 @@ final class DepartmentCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.department.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.department.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'name'])
-            ->setDefaultSort(['id' => 'ASC']);
+            ->setDefaultSort(['name' => 'ASC']);
     }
 
     #[\Override]

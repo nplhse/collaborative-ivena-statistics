@@ -33,6 +33,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -101,7 +102,9 @@ final class HospitalAssignmentRequestCrudController extends AbstractCrudControll
             $choices[$status->value] = new TranslatableMessage('admin.hospital_assignment_request.status.'.$status->value, domain: 'admin');
         }
 
-        return $filters->add(ChoiceFilter::new('status', new TranslatableMessage('admin.hospital_assignment_request.field.status', domain: 'admin'))->setTranslatableChoices($choices));
+        return $filters
+            ->add(ChoiceFilter::new('status', new TranslatableMessage('admin.hospital_assignment_request.field.status', domain: 'admin'))->setTranslatableChoices($choices))
+            ->add(DateTimeFilter::new('createdAt', new TranslatableMessage('admin.hospital_assignment_request.field.created_at', domain: 'admin')));
     }
 
     #[\Override]
