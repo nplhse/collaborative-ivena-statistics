@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Admin\Functional\Controller\User;
 
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,7 +35,7 @@ final class AccountRemovalTest extends WebTestCase
     public function testTheDetailPageOffersTheRemovalForAnotherAccount(): void
     {
         $alice = UserFactory::createOne(['username' => 'alice']);
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'admin']));
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create(['username' => 'admin']));
 
         $this->client->request(Request::METHOD_GET, \sprintf('/admin/user/%d', $alice->getId()));
 
@@ -44,7 +45,7 @@ final class AccountRemovalTest extends WebTestCase
     public function testTheDetailPageDoesNotOfferTheRemovalOfTheOwnAccount(): void
     {
         $admin = UserFactory::new()->asAdmin()->create(['username' => 'admin']);
-        $this->client->loginUser($admin);
+        PasswordLogin::loginUser($this->client, $admin);
 
         $this->client->request(Request::METHOD_GET, \sprintf('/admin/user/%d', $admin->getId()));
 
@@ -54,7 +55,7 @@ final class AccountRemovalTest extends WebTestCase
     public function testAWrongUsernameChangesNothing(): void
     {
         $alice = UserFactory::createOne(['username' => 'alice']);
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'admin']));
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create(['username' => 'admin']));
         $this->client->request(Request::METHOD_GET, $this->url($alice));
 
         $this->client->submitForm('Remove account permanently', ['confirm_username' => 'Alice']);
@@ -67,7 +68,7 @@ final class AccountRemovalTest extends WebTestCase
     public function testTheTypedUsernameRemovesTheAccount(): void
     {
         $alice = UserFactory::createOne(['username' => 'alice']);
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'admin']));
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create(['username' => 'admin']));
         $this->client->request(Request::METHOD_GET, $this->url($alice));
         self::assertSelectorTextContains('h1', 'Remove account alice');
 
@@ -84,7 +85,7 @@ final class AccountRemovalTest extends WebTestCase
         $alice = UserFactory::createOne(['username' => 'alice']);
         $admin = UserFactory::new()->asAdmin()->create(['username' => 'admin']);
         HospitalFactory::createOne(['owner' => $alice, 'createdBy' => $admin]);
-        $this->client->loginUser($admin);
+        PasswordLogin::loginUser($this->client, $admin);
 
         $this->client->request(Request::METHOD_GET, $this->url($alice));
 
@@ -96,7 +97,7 @@ final class AccountRemovalTest extends WebTestCase
     public function testTheOwnAccountCannotBeRemovedHere(): void
     {
         $admin = UserFactory::new()->asAdmin()->create(['username' => 'admin']);
-        $this->client->loginUser($admin);
+        PasswordLogin::loginUser($this->client, $admin);
 
         $this->client->request(Request::METHOD_GET, $this->url($admin));
 
@@ -106,7 +107,7 @@ final class AccountRemovalTest extends WebTestCase
     public function testParticipantsCannotOpenThePage(): void
     {
         $alice = UserFactory::createOne(['username' => 'alice']);
-        $this->client->loginUser(UserFactory::createOne(['username' => 'bob', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
+        PasswordLogin::loginUser($this->client, UserFactory::createOne(['username' => 'bob', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
 
         $this->client->request(Request::METHOD_GET, $this->url($alice));
 

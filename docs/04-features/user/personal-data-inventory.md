@@ -13,7 +13,8 @@ imports) and what the account removal does with it. *Overview as JSON* (`/settin
 the same; *Your texts as JSON* (`/settings/personal-data/texts`) is a separate file with a copy under GDPR Art. 15 of
 the texts the person wrote: blog comments, comments on data extract requests, feedback messages and the texts of
 hospital assignment requests. A session restored from the remember-me cookie may open the page, but confirms the
-password before either download (`IS_AUTHENTICATED_FULLY`, #2508). Password hash, two-factor secret and
+password before either download (`IS_AUTHENTICATED_RECENTLY`, #2508,
+[re-authentication](authentication.md#re-authentication)). Password hash, two-factor secret and
 backup codes are never shown or exported, only whether two-factor authentication is on and how many backup codes are
 left.
 

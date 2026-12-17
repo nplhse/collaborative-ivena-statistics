@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\User\Functional\Security;
 
 use App\Tests\Support\Browser\ImpersonationTestHelper;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Application\Terms\TermsVersion;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -67,7 +68,7 @@ final class SignInGatesTest extends WebTestCase
     {
         $this->requireTwoFactorForAdmins();
         $participant = UserFactory::new()->asParticipant()->create();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
 
         $this->impersonate($this->client, $participant->getUserIdentifier());
         $this->client->request(Request::METHOD_GET, '/settings/account');
@@ -83,7 +84,7 @@ final class SignInGatesTest extends WebTestCase
 
     public function testTheEndRequiredPageSendsAUserWhoDoesNotImpersonateHome(): void
     {
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
 
         $this->client->request(Request::METHOD_GET, '/impersonation/end-required');
 

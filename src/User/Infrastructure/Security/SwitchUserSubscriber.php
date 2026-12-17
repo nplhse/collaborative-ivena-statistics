@@ -40,6 +40,9 @@ final readonly class SwitchUserSubscriber
 
         if ($token instanceof SwitchUserToken) {
             $this->assertCanImpersonate($token, $event->getTargetUser());
+            // An impersonation is as recent as the administrator's own sign-in (#2455); Symfony keeps the proofs only on
+            // the original token, so IS_AUTHENTICATED_RECENTLY would otherwise ask for the password of the impersonated account.
+            $token->setAuthenticationProofs($token->getOriginalToken()->getAuthenticationProofs());
             $this->recordImpersonationAudit('impersonate', $token, $event->getTargetUser());
 
             return;

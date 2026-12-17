@@ -245,6 +245,18 @@
         <source>label.login.remember_me</source>
         <target>Remember me</target>
       </trans-unit>
+      <trans-unit id="reAuth01" resname="title.login.re_authentication">
+        <source>title.login.re_authentication</source>
+        <target>Confirm your password</target>
+      </trans-unit>
+      <trans-unit id="reAuth02" resname="text.login.re_authentication">
+        <source>text.login.re_authentication</source>
+        <target>Please confirm your password.</target>
+      </trans-unit>
+      <trans-unit id="reAuth03" resname="label.login.re_authentication.submit">
+        <source>label.login.re_authentication.submit</source>
+        <target>Continue</target>
+      </trans-unit>
       <trans-unit id="LoginId01" resname="label.login.identifier">
         <source>label.login.identifier</source>
         <target>Username or email</target>
@@ -268,14 +280,6 @@
       <trans-unit id="VOPv4L_" resname="label.settings.verification_status">
         <source>label.settings.verification_status</source>
         <target>Verification status:</target>
-      </trans-unit>
-      <trans-unit id="cPw1Lbl" resname="label.confirm_password">
-        <source>label.confirm_password</source>
-        <target>Password</target>
-      </trans-unit>
-      <trans-unit id="cPw1Sub" resname="label.confirm_password.submit">
-        <source>label.confirm_password.submit</source>
-        <target>Continue</target>
       </trans-unit>
       <trans-unit id="titleRegisterCheckEmail" resname="title.register_check_email">
         <source>title.register_check_email</source>

@@ -13,8 +13,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * #2508: a session restored from the remember-me cookie may open "Your data", but confirms the password before a
- * download.
+ * #2508: a session restored from the remember-me cookie may open "Your data", but confirms the password on the login
+ * page before a download (#2455).
  */
 #[ResetDatabase]
 final class PersonalDataRememberedSessionTest extends WebTestCase
@@ -36,16 +36,12 @@ final class PersonalDataRememberedSessionTest extends WebTestCase
 
         foreach (['/settings/personal-data/download', '/settings/personal-data/texts'] as $download) {
             $client->request(Request::METHOD_GET, $download);
-            self::assertSelectorTextContains('h2', 'Confirm your password');
+            self::assertRouteSame('app_login');
+            self::assertSelectorExists('[data-test="re-authentication-account"]');
             self::assertResponseHeaderSame('Content-Type', 'text/html; charset=UTF-8');
         }
 
-        $csrfToken = $client->getCrawler()->filter('form:not([action="/logout"]) input[name="_csrf_token"]')->attr('value');
-        self::assertIsString($csrfToken);
-        $client->request(Request::METHOD_POST, '/login/confirm', [
-            'confirm_password' => ['password' => 'password'],
-            '_csrf_token' => $csrfToken,
-        ]);
+        $client->submit($client->getCrawler()->selectButton('Continue')->form(['login[password]' => 'password']));
 
         // The client follows the redirect back to the download that asked for the confirmation.
         self::assertResponseIsSuccessful();

@@ -7,6 +7,7 @@ namespace App\Tests\User\Functional\Controller;
 use App\Shared\Application\Privacy\KeyedHash;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
@@ -192,7 +193,7 @@ final class LoginLinkTest extends WebTestCase
 
     public function testSignedInUsersAreSentToTheDashboard(): void
     {
-        $this->client->loginUser($this->createUser('link-user'));
+        PasswordLogin::loginUser($this->client, $this->createUser('link-user'));
 
         $this->client->request(Request::METHOD_GET, '/login/link');
 
@@ -253,7 +254,7 @@ final class LoginLinkTest extends WebTestCase
 
     public function testTheOptInPageShowsTheLinkIsOff(): void
     {
-        $this->client->loginUser($this->createUser('link-user', ['loginLinkEnabled' => false]));
+        PasswordLogin::loginUser($this->client, $this->createUser('link-user', ['loginLinkEnabled' => false]));
 
         $this->client->request(Request::METHOD_GET, '/settings/login-link');
 
@@ -268,7 +269,7 @@ final class LoginLinkTest extends WebTestCase
     public function testUserSwitchesTheOptInOn(): void
     {
         $user = $this->createUser('link-user', ['loginLinkEnabled' => false]);
-        $this->client->loginUser($user);
+        PasswordLogin::loginUser($this->client, $user);
         $crawler = $this->client->request(Request::METHOD_GET, '/settings/login-link');
 
         $this->client->submit($crawler->selectButton('Switch on')->form());
@@ -285,7 +286,7 @@ final class LoginLinkTest extends WebTestCase
     public function testUserSwitchesTheOptInOff(): void
     {
         $user = $this->createUser('link-user');
-        $this->client->loginUser($user);
+        PasswordLogin::loginUser($this->client, $user);
         $crawler = $this->client->request(Request::METHOD_GET, '/settings/login-link');
 
         $this->client->submit($crawler->selectButton('Switch off')->form());
@@ -297,7 +298,7 @@ final class LoginLinkTest extends WebTestCase
     public function testSettingsSwitchNeedsAValidCsrfToken(): void
     {
         $user = $this->createUser('link-user', ['loginLinkEnabled' => false]);
-        $this->client->loginUser($user);
+        PasswordLogin::loginUser($this->client, $user);
 
         $this->client->request(Request::METHOD_POST, '/settings/login-link', ['enabled' => '1', '_csrf_token' => 'invalid']);
 
@@ -319,7 +320,7 @@ final class LoginLinkTest extends WebTestCase
     public function testAdministratorsDoNotGetTheOptIn(string $method, int $status): void
     {
         $admin = $this->createUser('link-admin', ['loginLinkEnabled' => false, 'roles' => [UserRole::USER, UserRole::ADMIN]]);
-        $this->client->loginUser($admin);
+        PasswordLogin::loginUser($this->client, $admin);
 
         $this->client->request($method, '/settings/login-link', Request::METHOD_POST === $method ? ['enabled' => '1'] : []);
 
@@ -330,7 +331,7 @@ final class LoginLinkTest extends WebTestCase
 
     public function testTheSecurityOverviewOffersNoLoginLinkToAdministrators(): void
     {
-        $this->client->loginUser($this->createUser('link-admin', ['roles' => [UserRole::USER, UserRole::ADMIN]]));
+        PasswordLogin::loginUser($this->client, $this->createUser('link-admin', ['roles' => [UserRole::USER, UserRole::ADMIN]]));
 
         $this->client->request(Request::METHOD_GET, '/settings/security');
 

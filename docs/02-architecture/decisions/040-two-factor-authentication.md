@@ -54,7 +54,9 @@ a `PostAuthenticationToken`, so the code follows the password and the login link
 
 - for remember-me sessions (`RememberMeToken`): the cookie is only issued after the code;
 - for `/login/confirm`: the session passed the code before; `SkipOnPasswordConfirmationCondition` skips it on that
-  route;
+  route; *Amended by #2455:* `/login/confirm` and the condition are gone. Sensitive actions ask for a re-authentication
+  through the login form, which is a password sign-in and asks for the code again
+  ([authentication.md](../../04-features/user/authentication.md#re-authentication));
 - for `switch_user` (`SwitchUserToken`): the administrator passed their own sign-in.
 
 There is no "trusted device" cookie; remember-me already covers returning on the same device.

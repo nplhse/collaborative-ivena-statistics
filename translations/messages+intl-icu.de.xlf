@@ -1269,10 +1269,6 @@
         <source>subtitle.indication.assign</source>
         <target>Dieses Formular ermöglicht es Ihnen, eine Indikation (original) mit einer passenden normalisierten Indikation aus der standardisierten Liste zu verknüpfen. Durch die Auswahl der passenden normalisierten Indikation tragen Sie zu einer einheitlichen Datenklassifikation bei und verbessern die Genauigkeit weiterer Analysen und Berichte.</target>
       </trans-unit>
-      <trans-unit id="Ded85229a0" resname="text.confirm_password.intro">
-        <source>text.confirm_password.intro</source>
-        <target>Zu Ihrer Sicherheit geben Sie bitte Ihr Passwort erneut ein, bevor Sie Ihre E-Mail-Adresse ändern.</target>
-      </trans-unit>
       <trans-unit id="De50ba89dd" resname="text.registration.check_email_intro">
         <source>text.registration.check_email_intro</source>
         <target>Ihre Registrierung war fast abgeschlossen. Bitte prüfen Sie Ihren Posteingang und klicken Sie auf den Verifizierungslink, um Ihr Konto zu aktivieren. Anschließend können Sie sich anmelden.</target>
@@ -1308,10 +1304,6 @@
       <trans-unit id="Dee4f2a562" resname="title.check_email">
         <source>title.check_email</source>
         <target>E-Mail prüfen</target>
-      </trans-unit>
-      <trans-unit id="De85bb27d4" resname="title.confirm_password">
-        <source>title.confirm_password</source>
-        <target>Passwort bestätigen</target>
       </trans-unit>
       <trans-unit id="Dee4e71995" resname="title.dashboard">
         <source>title.dashboard</source>

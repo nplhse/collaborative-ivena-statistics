@@ -6,6 +6,7 @@ namespace App\Tests\User\Functional\Controller;
 
 use App\Tests\Support\Browser\CookieConsentTestHelper;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorAvailability;
@@ -248,7 +249,7 @@ final class TwoFactorSettingsTest extends WebTestCase
 
         $this->client->request(Request::METHOD_GET, '/settings/two-factor');
 
-        self::assertResponseRedirects('/login/confirm');
+        self::assertResponseRedirects('/login');
     }
 
     private function createUser(bool $admin = false): User
@@ -291,7 +292,7 @@ final class TwoFactorSettingsTest extends WebTestCase
 
     private function signIn(User $user): void
     {
-        $this->client->loginUser($user);
+        PasswordLogin::loginUser($this->client, $user);
     }
 
     private function submit(string $button, string $code): void

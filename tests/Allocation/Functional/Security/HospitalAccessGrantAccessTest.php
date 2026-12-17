@@ -12,8 +12,10 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -41,7 +43,7 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
             'createdBy' => $owner,
         ]);
 
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
 
         self::assertResponseIsSuccessful();
@@ -71,7 +73,7 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         DispatchAreaFactory::createOne();
         $hospital = HospitalFactory::createOne(['owner' => $owner]);
 
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access/new');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('datalist-chooser', (string) $client->getResponse()->getContent());
@@ -110,7 +112,7 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
             'createdBy' => $owner,
         ]);
 
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $crawler = $client->request(
             Request::METHOD_GET,
             '/hospitals/'.$hospital->getId().'/edit/access/'.$grant->getId(),
@@ -154,7 +156,7 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
             'createdBy' => $owner,
         ]);
 
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
         self::assertResponseIsSuccessful();
 
@@ -169,6 +171,31 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         self::assertNull($repository->findForUserAndHospital($grantee, $hospital));
     }
 
+    /** #2455: changing a grant needs a recent sign-in; an older one confirms the password on the login page first. */
+    public function testAnOlderSignInConfirmsThePasswordBeforeAGrantIsDeleted(): void
+    {
+        $client = self::createClient();
+
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        StateFactory::createOne();
+        DispatchAreaFactory::createOne();
+        $hospital = HospitalFactory::createOne(['owner' => $owner]);
+        $grant = HospitalAccessGrantFactory::createOne([
+            'hospital' => $hospital,
+            'user' => $grantee,
+            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
+            'createdBy' => $owner,
+        ]);
+
+        PasswordLogin::loginUser($client, $owner, Clock::get()->now()->modify('-2 hours -1 second'));
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
+        $client->submit($crawler->filter('form[action$="/edit/access/'.$grant->getId().'/delete"]')->form());
+
+        self::assertResponseRedirects('/login');
+        self::assertNotNull(self::getContainer()->get(HospitalAccessGrantRepository::class)->findForUserAndHospital($grantee, $hospital));
+    }
+
     public function testLegacyAccessGrantsUrlRedirectsToEditAccess(): void
     {
         $client = self::createClient();
@@ -178,7 +205,7 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         DispatchAreaFactory::createOne();
         $hospital = HospitalFactory::createOne(['owner' => $owner]);
 
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/access-grants');
 
         self::assertResponseRedirects('/hospitals/'.$hospital->getId().'/edit/access', Response::HTTP_MOVED_PERMANENTLY);
@@ -194,7 +221,7 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         DispatchAreaFactory::createOne();
         $hospital = HospitalFactory::createOne(['owner' => $owner]);
 
-        $client->loginUser($intruder);
+        PasswordLogin::loginUser($client, $intruder);
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
 
         self::assertResponseStatusCodeSame(403);
@@ -210,7 +237,7 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         $hospital = HospitalFactory::createOne(['owner' => $owner]);
         $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
 
-        $client->loginUser($admin);
+        PasswordLogin::loginUser($client, $admin);
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
 
         self::assertResponseIsSuccessful();

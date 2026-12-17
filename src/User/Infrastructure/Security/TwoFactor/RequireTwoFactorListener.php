@@ -22,9 +22,9 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Sends administrators without two-factor authentication to its setup while the obligation is on (#1357, ADR 040,
- * `app.security.two_factor.required_for_admins`). Until it is set up they can only reach the setup, the password
- * confirmation, logout and the cookie and language choice. Page loads are redirected; other requests (forms, polling
- * in the background) get a 403. Runs after the firewall (priority 8).
+ * `app.security.two_factor.required_for_admins`). Until it is set up they can only reach the setup, the
+ * re-authentication on the login page, logout and the cookie and language choice. Page loads are redirected; other
+ * requests (forms, polling in the background) get a 403. Runs after the firewall (priority 8).
  *
  * @psalm-suppress UnusedClass
  */
@@ -40,7 +40,8 @@ final readonly class RequireTwoFactorListener
         'app_settings_two_factor',
         'app_settings_two_factor_enable',
         'app_settings_two_factor_backup_codes',
-        'app_confirm_password',
+        // The re-authentication that the setup asks for (#2455).
+        'app_login',
         // The terms of use come first (#1564); otherwise the two pages would send each other back and forth.
         'app_terms_accept',
         'app_logout',

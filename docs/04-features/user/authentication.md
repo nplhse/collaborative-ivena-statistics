@@ -33,11 +33,11 @@ area and its sub-items for the overview tiles and the settings navigation.
 ## Login link
 
 Users can sign in with a one-time link sent by email instead of their password (#1355). Every account keeps its
-password; `/login/confirm` (re-authentication) always asks for it.
+password; the [re-authentication](#re-authentication) always asks for it.
 
 - **Opt-in:** `User::$loginLinkEnabled` (column `login_link_enabled`, default off), switched on its own settings page
   below "Sign-in & security" (`GET /settings/login-link`, #1508; `POST /settings/login-link`, needs
-  `IS_AUTHENTICATED_FULLY`). The page shows the status prominently (badge and status row) and recommends two-factor
+  `IS_AUTHENTICATED_RECENTLY`). The page shows the status prominently (badge and status row) and recommends two-factor
   authentication
   ([below](#two-factor-authentication)) next to the switch, without requiring it, when it is available. Administrators do not get the option and cannot use a link:
   `User::isLoginLinkAllowed()` is false for `ROLE_ADMIN`.
@@ -71,9 +71,9 @@ Users can protect their account with a six-digit code from an authenticator app 
   `main` firewall). After the password or the login link, an account with two-factor authentication gets a two-factor
   token and can only reach `/2fa` (code form, `@User/security/two_factor.html.twig`), `/2fa/check` and `/logout` until
   the code is entered.
-- **Not asked** for remember-me sessions (the cookie is set only after the code), on `/login/confirm`
-  (`SkipOnPasswordConfirmationCondition`; it never confirms a sign-in that still waits for its code, #1689) and when an
-  administrator impersonates a user.
+- **Not asked** for remember-me sessions (the cookie is set only after the code) and when an administrator
+  impersonates a user. A [re-authentication](#re-authentication) is a password sign-in and always asks for the code
+  again (#2455).
 - **Wrong codes** are limited per account by `two_factor_code` (5 per 15 minutes, sliding window,
   `TwoFactorFailureThrottlingListener`, #1691): every code on `/2fa/check` takes a token before it is checked, and
   only an accepted code resets the limit. A password login or a login link does not, and a new IP or session does
@@ -82,7 +82,7 @@ Users can protect their account with a six-digit code from an authenticator app 
   once a limit is reached). Someone who knows the password can therefore block the code form of that account for
   up to 15 minutes; the account owner then waits or uses the same limit after it expires. A code is accepted once
   (`code_reuse_cache`); `leeway: 10` seconds.
-- **Setup:** `/settings/two-factor` (needs `IS_AUTHENTICATED_FULLY`) shows a QR code and the key; the first code
+- **Setup:** `/settings/two-factor` (needs `IS_AUTHENTICATED_RECENTLY`) shows a QR code and the key; the first code
   switches it on. Several devices scan the same QR code; setting it up again creates a new secret. The pending secret
   stays in the session (encrypted) until the code is confirmed.
 - **Backup codes:** ten codes of ten letters (`BackupCodeGenerator`), shown once after switching on or renewing, stored
@@ -102,12 +102,12 @@ Users can protect their account with a six-digit code from an authenticator app 
 - **Obligation for administrators:** `app.security.two_factor.required_for_admins` in `config/packages/app.yaml`
   (default `true` since #1567, forced off in dev, demo and test). When on and the feature is available, `RequireTwoFactorListener` sends
   administrators without it to `/settings/two-factor` on every page load (other requests get a 403) and they cannot
-  switch it off. Setup, password confirmation, logout, cookie and language choice stay reachable. It also checks
+  switch it off. Setup, the re-authentication on the login page, logout, cookie and language choice stay reachable. It also checks
   requests that sign in through the remember-me cookie, and an administrator without it who impersonates a user is
   sent out of the impersonation first (#1689): `/impersonation/end-required` (`ImpersonationEndRequiredController`)
   explains this and shows the button that ends the impersonation, which then leads to the setup (#2572).
 - **Reset:** administrators reset it for other accounts on the user's detail page in EasyAdmin (POST with CSRF token,
-  `IS_AUTHENTICATED_FULLY`); for the last administrator an operator runs `app:user:reset-two-factor <user id>`.
+  `IS_AUTHENTICATED_RECENTLY`); for the last administrator an operator runs `app:user:reset-two-factor <user id>`.
   `TwoFactorReset` switches it off, writes the audit intent `user.two_factor.reset_by_admin` or
   `user.two_factor.reset_by_console` and sends the notification `security.two_factor_reset` with a mandatory email.
 - **Availability:** offered only with a valid `APP_TWO_FACTOR_KEY` (64 hex characters) and never in the demo
@@ -198,7 +198,8 @@ account for three hours (`AccountLock::LOCK_DURATION`, column `user.login_locked
 
 - `AccountLockListener` refuses sign-ins with the password form and the login link while the account is locked, before
   the password is checked, with the same "Invalid credentials." as a wrong password, so the form does not reveal the
-  account or the lock. Password confirmation of a signed-in user and two-factor codes are not affected.
+  account or the lock. The [re-authentication](#re-authentication) is a password sign-in and is refused and counted
+  the same way (#2455). Two-factor codes are not affected.
 - Only a wrong password for an enabled, verified account counts. Unknown identifiers, CSRF errors, throttling and
   refusals for disabled or unverified accounts do not, and failures during a lock neither extend it nor count.
 - The lock ends on its own after three hours, or when the owner resets the password (`ResetPasswordController`, audit
@@ -220,8 +221,7 @@ refused. An existing `login_locked_until` is ignored while the lock is off. The 
 - Remember-me lasts 7 days (cookie `REMEMBERME`, with the demo prefix in the demo environment, ADR 023). Its signature
   covers `password` and `totpEnabledAt`, so changing the password or switching two-factor authentication on, off or
   resetting it ends remembered sessions (#1689).
-- Sensitive pages require `IS_AUTHENTICATED_FULLY`. A remembered user is sent to `/login/confirm`
-  (`ConfirmPasswordAuthenticator`), which always asks for the password.
+- Sensitive actions require a recent sign-in, see [Re-authentication](#re-authentication).
 - An expired password (`credentialsExpired`) leads to `app_force_change_password` after sign-in.
 - **Sign-out** is a POST to `/logout` with a CSRF token (#2461): the firewall sets `logout.enable_csrf`, and the route
   `app_logout` takes only POST. The token id `logout` is stateless (`config/packages/csrf.yaml`), so it is checked by
@@ -237,6 +237,45 @@ refused. An existing `login_locked_until` is ignored while the lock is off. The 
   `impersonation_button()`), for enabled accounts that are not administrators and not their own. The index has no
   impersonation action: its dropdown submits forms by script, without the double-submitted token (see
   [CSRF protection](#csrf-protection)). The user menu ends it with `impersonation_exit_button()`.
+
+## Re-authentication
+
+Sensitive actions require a recent sign-in (#2455). Symfony 8.2 provides this ("sudo mode"); the application uses it
+as it is, through the normal login form.
+
+- **Recent** means `IS_AUTHENTICATED_RECENTLY`: the password, or the password and the code, were entered within the
+  last two hours (Symfony's default `recent_authentication_lifetime`). Symfony records the time of every proof on the
+  security token (`AuthenticationProofsListener`): `LoginFormAuthenticator` states the password
+  (`AuthenticationMethodBadge`, `pwd`), scheb/2fa-bundle the code (`otp`). A sign-in by login link states no method;
+  Symfony records it as `unspecified`, which counts as recent for two hours as well. A session restored from the
+  remember-me cookie is never recent.
+- **Asking again:** when such an action is denied, the firewall starts the `re_authentication_entry_point`,
+  `LoginFormAuthenticator`. It sends the user to `/login`, which then shows the avatar and display name of the signed-in
+  account and below only "Please confirm your password." with the password field. The account comes from the
+  session, not from the form. A signed-in session that is not recent sees the same when it opens `/login` on its own; a
+  recent one is sent to the start page.
+- **Second factor:** the re-authentication is a password sign-in, so an account with two-factor authentication enters a
+  code on `/2fa` afterwards. Cancelling the code form signs out.
+- **Back to the action:** after the password (and the code) the user returns to the page that asked. Symfony stores
+  this page only for GET requests. A form sent with POST returns to the page it was sent from (the `Referer` header,
+  only when it names a page of the application), and the user sends the form again; the action is not repeated
+  automatically. Without a usable `Referer` the user lands on the start page. This keeps EasyAdmin actions and bulk
+  actions working: they return to the list or detail page.
+- **Wrong passwords** count like at the sign-in: `login_throttling` and the [account lock](#account-lock) apply.
+- **Impersonation:** an impersonation is as recent as the administrator's own sign-in. `SwitchUserSubscriber` copies the
+  administrator's proofs to the impersonation token, because Symfony reads them only from the token in use. An
+  administrator whose sign-in is older is asked for the password of the impersonated account; ending the impersonation
+  and signing in again is the way out.
+
+Two tiers decide which actions ask (#2455):
+
+| Tier | Requirement | Actions |
+|---|---|---|
+| Strict | `IS_AUTHENTICATED_RECENTLY`; a remember-me session re-authenticates | two-factor settings; change of email and password; login link on and off; deleting the own account; the personal data downloads; hospital access grants and encounter access grants (create, edit, delete); encounter key change; hospital data removal; account removal in the admin area (ADR 052); reset of two-factor authentication in the admin area; deleting imports (single and the delete action of the bulk form); comment redactions (blog and data requests) |
+| Everyday | signed in, remember-me is enough | new import upload; reprocessing imports (single and bulk); granting the participant role in the admin area |
+
+The forced password change after sign-in keeps `IS_AUTHENTICATED_FULLY`. The hard delete of spam accounts in the admin
+area needs no confirmation, as before.
 
 ## CSRF protection
 
@@ -261,7 +300,7 @@ The application uses stateless and session-based CSRF tokens (#2572).
   in the action URL, carries only the origin and is rejected. EasyAdmin's `renderAsForm()` actions work like that, so
   they cannot use a stateless token.
 - **Session tokens** for everything else: the two-factor code form (`two_factor`, scheb/2fa-bundle), the EasyAdmin
-  forms and actions, the password confirmation (`confirm_password`) and the tokens that controllers check with
+  forms and actions and the tokens that controllers check with
   `isCsrfTokenValid()` (for example `settings_two_factor`, `cookie_consent_banner`, `import_delete_<id>`).
 - **`check_header` is off.** It would also check the token in a header that the script adds to Turbo submissions.
   Sign-out and the end of an impersonation are plain submissions (`data-turbo="false"`), and Turbo submissions also
@@ -320,5 +359,6 @@ confirmation page, single use, invalidation, consent); `TwoFactorLoginTest`, `Tw
 password reset lifts the lock) and `AccountLockListenerTest` (which sign-ins are refused and which failures count) cover
 the account lock; `LoginFailureDayQueryTest` (SQL of the daily counts), `LoginFailureDailyTest` (patterns, which days a
 run writes), `LoginFailureAggregationTest` (one run with retention) and the contract tests of
-`LoginFailureRecorderInterface` and `AccountLockWriterInterface` (fakes in `tests/User/Doubles/`) cover the counters; `LoginFailureTrendTest`, `LoginFailureOverviewQueryTest` and `SignInSecurityControllerTest` (Admin) cover the admin view; `RegistrationControllerTest` covers the registration answers for new and existing addresses; `RememberMeLoginTest` and `ConfirmPasswordControllerTest` cover
-sessions and re-authentication.
+`LoginFailureRecorderInterface` and `AccountLockWriterInterface` (fakes in `tests/User/Doubles/`) cover the counters; `LoginFailureTrendTest`, `LoginFailureOverviewQueryTest` and `SignInSecurityControllerTest` (Admin) cover the admin view; `RegistrationControllerTest` covers the registration answers for new and existing addresses; `RememberMeLoginTest` covers
+sessions; `ReAuthenticationTest` and `LoginFormAuthenticatorTest` cover the re-authentication, `TwoFactorLoginTest` the
+code after it. The functional tests of the controllers check the tier of their actions.

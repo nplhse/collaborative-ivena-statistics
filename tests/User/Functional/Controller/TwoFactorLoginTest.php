@@ -19,8 +19,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Second factor at sign-in (#1357, ADR 040): asked after the password and the login link, not for remember-me,
- * `/login/confirm` or impersonation; wrong codes are throttled per account.
+ * Second factor at sign-in (#1357, ADR 040): asked after the password, the login link and a re-authentication (#2455),
+ * not for remember-me or impersonation; wrong codes are throttled per account.
  *
  * Checked lower down: the per-account limit, its reset by an accepted code and the minutes in the message in
  * `TwoFactorFailureThrottlingListenerTest`; an undecryptable secret in `TwoFactorSecretLoaderTest` and
@@ -191,7 +191,7 @@ final class TwoFactorLoginTest extends WebTestCase
         self::assertSelectorTextContains('h2', 'Account Settings');
     }
 
-    public function testPasswordConfirmationDoesNotAskForTheCodeAgain(): void
+    public function testReAuthenticationAsksForTheCodeAgain(): void
     {
         $this->createUserWithTwoFactor('totp-user');
         $this->loginWithRememberMe($this->client, 'totp-user');
@@ -201,12 +201,13 @@ final class TwoFactorLoginTest extends WebTestCase
 
         $this->client->request(Request::METHOD_GET, '/settings/email');
         $this->followRedirects();
-        self::assertSelectorTextContains('h2', 'Confirm your password');
-        $csrfToken = $this->client->getCrawler()->filter('form:not([action="/logout"]) input[name="_csrf_token"]')->attr('value');
-        $this->client->request(Request::METHOD_POST, '/login/confirm', [
-            'confirm_password' => ['password' => 'password'],
-            '_csrf_token' => $csrfToken,
-        ]);
+        self::assertSelectorExists('[data-test="re-authentication-account"]');
+        $this->client->submit($this->client->getCrawler()->selectButton('Continue')->form(['login[password]' => 'password']));
+        $this->followRedirects();
+        self::assertRouteSame('app_two_factor_login');
+
+        // The current code was used at the sign-in above and is not accepted twice (code_reuse_cache).
+        $this->submitCode(self::BACKUP_CODE);
         $this->followRedirects();
 
         self::assertResponseIsSuccessful();

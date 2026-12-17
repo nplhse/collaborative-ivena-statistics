@@ -201,14 +201,6 @@
         <source>label.authenticated</source>
         <target>Authentifiziert</target>
       </trans-unit>
-      <trans-unit id="lblConfirmPwdDe" resname="label.confirm_password">
-        <source>label.confirm_password</source>
-        <target>Passwort</target>
-      </trans-unit>
-      <trans-unit id="lblConfirmPwdSubDe" resname="label.confirm_password.submit">
-        <source>label.confirm_password.submit</source>
-        <target>Weiter</target>
-      </trans-unit>
       <trans-unit id="lblEmailDe" resname="label.email">
         <source>label.email</source>
         <target>E-Mail</target>
@@ -368,6 +360,18 @@
       <trans-unit id="DePwdSet05" resname="label.login.remember_me">
         <source>label.login.remember_me</source>
         <target>Angemeldet bleiben</target>
+      </trans-unit>
+      <trans-unit id="DeReAuth01" resname="title.login.re_authentication">
+        <source>title.login.re_authentication</source>
+        <target>Passwort bestätigen</target>
+      </trans-unit>
+      <trans-unit id="DeReAuth02" resname="text.login.re_authentication">
+        <source>text.login.re_authentication</source>
+        <target>Bitte bestätigen Sie Ihr Passwort.</target>
+      </trans-unit>
+      <trans-unit id="DeReAuth03" resname="label.login.re_authentication.submit">
+        <source>label.login.re_authentication.submit</source>
+        <target>Weiter</target>
       </trans-unit>
       <trans-unit id="DeLoginId01" resname="label.login.identifier">
         <source>label.login.identifier</source>
