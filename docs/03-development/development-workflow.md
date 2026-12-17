@@ -49,6 +49,8 @@ A worktree shares the development database of its source checkout (from the copi
 - Without `TEST_DATABASE_SUFFIX` (main checkout, a worktree not set up with `bin/worktree-init`, or a branch from before #1168) the test databases are the shared `app_test*`: do not run database tests in two such checkouts at the same time. Re-run `bin/worktree-init` on an older worktree to give it its own.
 - Migrations from a branch change the shared development database; other checkouts then run against that schema. For an isolated development database, set another database name in the worktree's `.env.local`, then run `make install-dev` there.
 
+Links built without a request, such as mail sent by the worker or URLs from console commands, use `DEFAULT_URI` (`http://127.0.0.1:8000` from `.env`). If you serve a worktree on another port, set `DEFAULT_URI` in the worktree's `.env.local`, otherwise those links point to the main checkout.
+
 When the work is merged, remove the worktree together with its test databases:
 
 ```bash

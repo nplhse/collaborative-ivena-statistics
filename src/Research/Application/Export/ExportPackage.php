@@ -14,7 +14,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The text files of an export archive (ADR 045): `manifest.json` for machines and a read-me in the recipient's
  * language with the request, the queries, the data state, the hospitals per file and a citation. Neither names a
  * person. The source is this installation: its title (`APP_TITLE`) and the absolute URL of its home page, which the
- * worker builds from `APP_URL`.
+ * worker builds from `DEFAULT_URI`.
  */
 final readonly class ExportPackage
 {

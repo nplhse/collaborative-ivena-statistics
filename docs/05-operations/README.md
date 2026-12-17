@@ -14,7 +14,7 @@ The project recommends [Uberspace](https://uberspace.de/) for hosting, and these
 | [upgrading.md](upgrading.md) | Runbook | Configuration changes and one-time commands when upgrading an existing installation |
 | [messenger-workers.md](messenger-workers.md) | Guide | systemd worker setup on Uberspace |
 | [messenger-monitoring.md](messenger-monitoring.md) | Guide | Messenger page, scheduler job runs, health checks, retention, runbooks |
-| [transactional-mail.md](transactional-mail.md) | Guide | Mail transport, `APP_URL`, deliverability |
+| [transactional-mail.md](transactional-mail.md) | Guide | Mail transport, `DEFAULT_URI`, deliverability |
 | [backup-restore.md](backup-restore.md) | Guide | Database and file backups |
 | [hospital-data-removal.md](hospital-data-removal.md) | Runbook | Removing all data of a hospital, what it covers beyond the database (#1539) |
 | [import-raw-data-retention.md](import-raw-data-retention.md) | Runbook | Deleting source files and rejected rows of imports after 12 months from v1.0, and its switch (#1574) |
