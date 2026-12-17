@@ -9,13 +9,13 @@ use App\Shared\Application\Navigation\Menu\NavigationBuilder;
 use App\Shared\Application\Navigation\Menu\NavigationNode;
 use App\Shared\Application\Navigation\Menu\NavigationSection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Menu\RouteMenuItem;
-use EasyCorp\Bundle\EasyAdminBundle\Config\Menu\SectionMenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Menu\SubMenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * The entries other contexts and encounter schema plugins contribute to the back office menu (`Menu::Admin`,
- * #2698), as EasyAdmin menu items. Order and access come from the navigation tree: lower weight first, then the
+ * #2698, #2719), as EasyAdmin menu items. Order and access come from the navigation tree: lower weight first, then the
  * translated label; an entry without access is left out, a group without visible entry too.
  */
 final readonly class ContributedAdminMenu
@@ -47,25 +47,26 @@ final readonly class ContributedAdminMenu
     }
 
     /**
-     * @return list<RouteMenuItem|SectionMenuItem|SubMenuItem> the section "Encounter data" with its entries; empty
-     *                                                         without a visible entry
+     * The submenu "Encounter data" of the section "Data" (#2719): every entry of the group as a flat link, because
+     * EasyAdmin renders two menu levels only. An entry with children adds its own link, if it has a route, and then
+     * the links of its children. Null without a visible entry.
      */
-    public function encounterDataSection(): array
+    public function encounterDataSubMenu(): ?SubMenuItem
     {
         $section = $this->section(Menu::ADMIN_GROUP_ENCOUNTER_DATA);
         if (!$section instanceof NavigationSection) {
-            return [];
+            return null;
         }
 
-        $items = [MenuItem::section($section->group->label, $section->group->icon)];
+        $links = [];
         foreach ($section->nodes as $node) {
-            $item = [] === $node->children ? $this->link($node) : $this->subMenu($node);
-            if (null !== $item) {
-                $items[] = $item;
-            }
+            array_push($links, ...$this->flatLinks($node));
         }
 
-        return $items;
+        // AdminNavigationProvider defines the group with its label.
+        $label = $section->group->label;
+
+        return [] === $links || !$label instanceof TranslatableInterface ? null : MenuItem::subMenu($label, $section->group->icon)->setSubItems($links);
     }
 
     private function section(string $groupId): ?NavigationSection
@@ -80,19 +81,17 @@ final readonly class ContributedAdminMenu
     }
 
     /**
-     * EasyAdmin renders two menu levels only, so the children of a child are left out.
+     * @return list<RouteMenuItem>
      */
-    private function subMenu(NavigationNode $node): ?SubMenuItem
+    private function flatLinks(NavigationNode $node): array
     {
-        $links = [];
+        $link = $this->link($node);
+        $links = $link instanceof RouteMenuItem ? [$link] : [];
         foreach ($node->children as $child) {
-            $link = $this->link($child);
-            if ($link instanceof RouteMenuItem) {
-                $links[] = $link;
-            }
+            array_push($links, ...$this->flatLinks($child));
         }
 
-        return [] === $links ? null : MenuItem::subMenu($node->item->label, $node->item->icon)->setSubItems($links);
+        return $links;
     }
 
     private function link(NavigationNode $node): ?RouteMenuItem

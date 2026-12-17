@@ -877,10 +877,13 @@ Lets a context add groups and entries to the named menus of `Menu` (`primary`, `
   links when there is none (after `cache:clear`). A change to a menu reaches the error pages within an hour.
 
 - The back office (`Menu::Admin`, #2698) is an EasyAdmin menu; `DashboardController` keeps its own entries and
-  takes two places from the navigation tree through `ContributedAdminMenu`. The section "Encounter data"
-  (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`) lists the encounter list first (weight -100) and then the entries of other
-  contexts and encounter schema plugins in alphabetical order; it is left out while it has no visible entry. An item
-  with children becomes a submenu; EasyAdmin renders two levels, so deeper children are ignored. Links in
+  takes two places from the navigation tree through `ContributedAdminMenu`. The submenu "Encounter data"
+  (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, #2719) sits in the section "Data", below the submenu "Data" and above
+  "Imports". It lists the encounter list first (weight -100), then the MTS diagrams and indicators of the ED visit
+  plugin (weight -50; added by `AdminNavigationProvider` by route name while the plugin is installed, until #2464
+  moves them into the plugin), then the entries of other contexts and encounter schema plugins in alphabetical order.
+  It is left out while it has no visible entry. All entries are flat links, because EasyAdmin renders two levels: an
+  item with children adds its own link, if it has a route, and then the links of its children. Links in
   `Menu::ADMIN_GROUP_DATA` are added at the end of the "Data" submenu. Icons of this menu are Font Awesome classes
   (`fas fa-…`), as in the rest of the back office. The whole back office needs `ROLE_ADMIN`; an entry can ask for more
   with its `grantedAttribute`.
