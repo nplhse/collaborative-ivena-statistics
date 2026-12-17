@@ -27,6 +27,7 @@ use Doctrine\DBAL\Connection;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\CorrelationStamp;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -145,6 +146,23 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
         );
     }
 
+    public function testAllRunsOfTheBatchShareTheBatchCorrelationId(): void
+    {
+        $bus = $this->busFailingForOneImport();
+        self::getContainer()->set(MessageBusInterface::class, $bus);
+        [$owner, $first, $second] = flush_after(function (): array {
+            $owner = $this->participant();
+            $hospital = $this->hospital($owner);
+
+            return [$owner, $this->import($owner, $hospital, 'first'), $this->import($owner, $hospital, 'second')];
+        });
+
+        $result = $this->service()->reprocess([(int) $first->getId(), (int) $second->getId()], $owner->getId(), static fn (): bool => true, static fn (): bool => true);
+
+        self::assertSame(2, $result->handled);
+        self::assertSame(['import-batch-'.$result->batchRunId, 'import-batch-'.$result->batchRunId], $bus->correlationIds);
+    }
+
     public function testUiBatchesAreNotResumedFromTheConsole(): void
     {
         $repository = self::getContainer()->get(ImportBatchRunRepository::class);
@@ -158,12 +176,15 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
     }
 
     /**
-     * Throws for the allocation message of `failingId`; every other message passes.
+     * Throws for the allocation message of `failingId`; every other message passes. Records the correlation ids of the allocation messages.
      */
     private function busFailingForOneImport(): object
     {
         return new class implements MessageBusInterface {
             public ?int $failingId = null;
+
+            /** @var list<string|null> correlation ids of the queued import runs */
+            public array $correlationIds = [];
 
             public function dispatch(object $message, array $stamps = []): Envelope
             {
@@ -171,7 +192,12 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
                     throw new \RuntimeException('bus down');
                 }
 
-                return new Envelope($message, $stamps);
+                $envelope = new Envelope($message, $stamps);
+                if ($message instanceof ImportAllocationsMessage) {
+                    $this->correlationIds[] = $envelope->last(CorrelationStamp::class)?->getId();
+                }
+
+                return $envelope;
             }
         };
     }

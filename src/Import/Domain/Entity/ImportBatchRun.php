@@ -71,6 +71,12 @@ class ImportBatchRun
         return $this->id;
     }
 
+    /** Correlation id of all Messenger messages of the batch, so its runs can be followed as one in logs and Sentry (#2701). */
+    public function correlationId(): string
+    {
+        return 'import-batch-'.$this->id;
+    }
+
     public function getStatus(): ImportBatchRunStatus
     {
         return $this->status;

@@ -216,6 +216,20 @@ final class SentryJobRunFilterTest extends TestCase
         self::assertNull($insert->getDescription());
     }
 
+    public function testEveryJobKeepsTheMessengerCorrelationId(): void
+    {
+        $filter = $this->filter();
+        $event = Event::createTransaction();
+        $event->setTransaction('test_job');
+        $event->setTags(['messenger.correlation_id' => 'import-batch-12', 'file' => 'klinikum.csv']);
+
+        $attributes = $filter->filterLogAttributes('test_job.summary', ['correlation_id' => '0199e5a0-1c2b-7000-8000-000000000000', 'passes' => 2]);
+        $filtered = $filter->filterTransaction($event);
+
+        self::assertSame(['correlation_id' => '0199e5a0-1c2b-7000-8000-000000000000'], $attributes);
+        self::assertSame(['messenger.correlation_id' => 'import-batch-12'], $filtered->getTags());
+    }
+
     private function filter(): SentryJobRunFilter
     {
         $testJob = new class implements JobRunSentryProfile {

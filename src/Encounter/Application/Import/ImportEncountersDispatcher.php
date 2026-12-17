@@ -12,6 +12,7 @@ use App\Import\Application\Exception\ImportNotFoundException;
 use App\Import\Application\Exception\ImportTypeMismatchException;
 use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Domain\Entity\Import;
+use App\Import\Domain\Entity\ImportBatchRun;
 use App\Import\Domain\Entity\ImportBatchRunItem;
 use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunTrigger;
@@ -19,6 +20,7 @@ use App\Import\Domain\Enum\ImportType;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\CorrelationStamp;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 
@@ -62,6 +64,10 @@ final readonly class ImportEncountersDispatcher implements ImportTypeWorkflowDis
             throw new ImportCreatorMissingException($importId);
         }
 
+        // All messages of a batch share one correlation id (#2701).
+        $batchRun = $batchRunItem?->getRun();
+        $stamps = $batchRun instanceof ImportBatchRun ? [new CorrelationStamp($batchRun->correlationId())] : [];
+
         // The creator is the audit user of the registration; restore the previous token afterwards.
         $previousToken = $this->tokenStorage->getToken();
         $this->tokenStorage->setToken(new PostAuthenticationToken($user, 'main', $user->getRoles()));
@@ -72,8 +78,8 @@ final readonly class ImportEncountersDispatcher implements ImportTypeWorkflowDis
                 $trigger,
                 $initiatedByUserId,
                 $batchRunItem,
-                function (ImportRun $run) use ($importId, $initiatedByUserId): void {
-                    $this->bus->dispatch(new ImportEncountersMessage($importId, $run->getId()->toRfc4122(), $initiatedByUserId));
+                function (ImportRun $run) use ($importId, $initiatedByUserId, $stamps): void {
+                    $this->bus->dispatch(new ImportEncountersMessage($importId, $run->getId()->toRfc4122(), $initiatedByUserId), $stamps);
                 },
             );
         } catch (\Throwable $e) {

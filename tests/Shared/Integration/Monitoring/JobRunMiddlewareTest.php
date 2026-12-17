@@ -11,6 +11,7 @@ use App\Shared\Infrastructure\Monitoring\JobRun\JobRunMiddleware;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Shared\Infrastructure\Monitoring\JobRun\RecordedJobsInterface;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerCorrelationContext;
 use App\Tests\Support\DateTime\ClockDurationClock;
 use Doctrine\DBAL\Connection;
 use Psr\Log\NullLogger;
@@ -18,11 +19,13 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Event\WorkerMessageReceivedEvent;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\Handler\HandlersLocator;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Middleware\HandleMessageMiddleware;
 use Symfony\Component\Messenger\Middleware\StackMiddleware;
+use Symfony\Component\Messenger\Stamp\CorrelationStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 use Symfony\Component\Messenger\Stamp\RedispatchStamp;
@@ -53,6 +56,17 @@ final class JobRunMiddlewareTest extends KernelTestCase
         self::assertNotNull($run['finished_at']);
         self::assertGreaterThan(0, (int) $run['peak_memory_bytes']);
         self::assertSame(['deliveries_resumed' => 0, 'published' => 0], $this->metrics($run));
+        self::assertNull($run['correlation_id'], 'no worker event announced a correlation id');
+    }
+
+    public function testTheRunKeepsTheCorrelationIdOfTheMessageTheWorkerHandles(): void
+    {
+        $envelope = new Envelope(new ReconcileNotificationsMessage(), [new ReceivedStamp('async_priority_low'), new CorrelationStamp('import-batch-12')]);
+        self::getContainer()->get(MessengerCorrelationContext::class)->onReceived(new WorkerMessageReceivedEvent($envelope, 'async_priority_low'));
+
+        $this->bus()->dispatch($envelope);
+
+        self::assertSame('import-batch-12', $this->onlyRun()['correlation_id']);
     }
 
     public function testAReminderRunOutsideTheFirstWorkingDayIsSkipped(): void

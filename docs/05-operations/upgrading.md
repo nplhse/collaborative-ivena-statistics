@@ -166,6 +166,14 @@ A migration adds `messenger_metric.memory_peak_bytes_max`; no command. Existing 
 → Monitoring → Messenger** shows "–" for them. The worker records the peak of each handling attempt from the deploy
 on, so the value fills in for the new hours only.
 
+### Correlation id for background runs (#2701)
+
+A migration adds the column `job_run.correlation_id` with an index; no command. Existing job runs keep `null`. From
+the deploy on, Messenger messages carry a correlation id, and the worker writes it to its logs
+(`extra.correlation_id`), as the Sentry tag `messenger.correlation_id` and into the job runs it records. Messages still
+queued during the deploy get a new id when the worker receives them. See
+[messenger-monitoring.md](messenger-monitoring.md#following-one-run-by-its-correlation-id).
+
 ## v0.4.3-beta → v0.4.4-beta
 
 Security hotfix: `scheb/2fa-bundle` (two-factor authentication) is updated to 8.10.0, which fixes the published
