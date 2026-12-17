@@ -254,6 +254,24 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
+    public function testAFailedStepOfARunningRemovalSaysItIsTriedAgain(): void
+    {
+        $admin = $this->admin();
+        $runId = $this->pendingRun($admin);
+        $this->connection()->executeStatement(
+            'UPDATE hospital_data_removal_run SET status = ?, steps = ? WHERE id = ?',
+            ['running', json_encode(['allocation' => ['status' => 'failed'], 'kpi' => ['status' => 'pending']], \JSON_THROW_ON_ERROR), $runId],
+        );
+        $this->entityManager()->clear();
+
+        $this->client->loginUser($admin);
+        $this->client->request(Request::METHOD_GET, '/hospitals/data-removal/'.$runId);
+
+        self::assertSelectorTextContains('[data-test="hospital-data-removal-status"]', 'Running');
+        self::assertSelectorTextSame('[data-test="hospital-data-removal-hint"]', 'A step failed. It is tried again automatically.');
+        self::assertSelectorExists('[data-step-key="allocation"][data-step-status="failed"]');
+    }
+
     public function testASubmitFromAnOlderPageIsRefusedWhileARemovalRuns(): void
     {
         $admin = $this->admin();
