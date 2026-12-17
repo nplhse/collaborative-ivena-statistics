@@ -7,6 +7,7 @@ namespace App\Tests\Admin\Unit\UI\Twig;
 use App\Admin\UI\Twig\AdminTwigExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\LocaleSwitcher;
 
 final class AdminTwigExtensionTest extends TestCase
 {
@@ -23,7 +24,7 @@ final class AdminTwigExtensionTest extends TestCase
     #[DataProvider('sizes')]
     public function testFormatsBytesLikeTheStorageContext(int $bytes, string $expected): void
     {
-        self::assertSame($expected, new AdminTwigExtension()->formatBytes($bytes));
+        self::assertSame($expected, $this->extension('en')->formatBytes($bytes));
     }
 
     /**
@@ -39,6 +40,19 @@ final class AdminTwigExtensionTest extends TestCase
     #[DataProvider('deltas')]
     public function testFormatsSizeChangesWithTheirSign(int $bytes, string $expected): void
     {
-        self::assertSame($expected, new AdminTwigExtension()->formatBytesDelta($bytes));
+        self::assertSame($expected, $this->extension('en')->formatBytesDelta($bytes));
+    }
+
+    public function testTheDecimalSeparatorFollowsTheCurrentLocale(): void
+    {
+        $extension = $this->extension('de');
+
+        self::assertSame('256,0 MB', $extension->formatBytes(256 * 1024 ** 2));
+        self::assertSame('+1,5 KB', $extension->formatBytesDelta(1536));
+    }
+
+    private function extension(string $locale): AdminTwigExtension
+    {
+        return new AdminTwigExtension(new LocaleSwitcher($locale, []));
     }
 }
