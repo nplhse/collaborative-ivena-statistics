@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Statistics\ClosureAnalytics\Application;
+
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsResult;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimeMetrics;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureTemporalQuery;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
+
+/**
+ * Keeps the overview analysis and the duration metrics of Closure Analytics per criteria (#2589): every result runs
+ * the base CTEs of {@see \App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureTemporalSql} again, about ten
+ * times for the analysis frame.
+ *
+ * The entries share the pool of {@see Volume\ClosureVolumeBurdenCache}, so every closure rebuild and every removal of
+ * hospital data clears them too. The current month is part of the key, because the development series runs until it.
+ */
+final readonly class ClosureOverviewCache
+{
+    private const int TTL_SECONDS = 86400;
+
+    public function __construct(
+        private ClosureAnalyticsService $service,
+        private ClosureTemporalQuery $temporalQuery,
+        private ClockInterface $clock,
+        #[Autowire(service: 'cache.statistics.closure_volume')]
+        private CacheInterface $cache,
+        private ?OperationalMetrics $metrics = null,
+    ) {
+    }
+
+    public function overview(ClosureAnalyticsCriteria $criteria): ClosureAnalyticsResult
+    {
+        $result = $this->get('closure_overview', $criteria, fn (): ClosureAnalyticsResult => $this->service->buildOverview($criteria));
+        if (!$result instanceof ClosureAnalyticsResult) {
+            throw new \LogicException('Cached closure overview has an unexpected type.');
+        }
+
+        return $result;
+    }
+
+    public function metrics(ClosureAnalyticsCriteria $criteria): ClosureTimeMetrics
+    {
+        $metrics = $this->get('closure_metrics', $criteria, fn (): ClosureTimeMetrics => $this->temporalQuery->fetchMetrics($criteria));
+        if (!$metrics instanceof ClosureTimeMetrics) {
+            throw new \LogicException('Cached closure metrics have an unexpected type.');
+        }
+
+        return $metrics;
+    }
+
+    /**
+     * @param \Closure(): object $compute
+     */
+    private function get(string $name, ClosureAnalyticsCriteria $criteria, \Closure $compute): mixed
+    {
+        // The criteria hold the permitted hospital scope, so a key never serves another scope.
+        $key = $name.'.'.hash('xxh128', serialize([$criteria, $this->clock->now()->format('Y-m')]));
+        $miss = false;
+        $value = $this->cache->get($key, function (ItemInterface $item) use ($compute, &$miss): object {
+            $item->expiresAfter(self::TTL_SECONDS);
+            $miss = true;
+
+            return $compute();
+        });
+        $this->metrics?->count(MetricCatalog::STATISTICS_PROJECTION_CACHE, ['query' => $name, 'result' => $miss ? 'miss' : 'hit']);
+
+        return $value;
+    }
+}

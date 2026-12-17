@@ -115,6 +115,29 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
         self::assertSame([0, 0], [$ownerCalculations, $granteeCalculations]);
     }
 
+    public function testAfterWarmingTheOverviewAnalysisAndDurationAreCacheHits(): void
+    {
+        $rebuild = function (): void {
+            $this->rebuild();
+        };
+        $rebuildAndWarm = function (): void {
+            $this->rebuild();
+            $this->warm();
+        };
+        $calculations = [];
+        foreach (['stats-closure-analysis', 'stats-closure-duration'] as $frameId) {
+            $frameUrl = $this->frameUrl($this->northOwner, $frameId);
+            foreach (['cold' => $rebuild, 'warm' => $rebuildAndWarm] as $state => $prepare) {
+                $calculations[$frameId.' '.$state] = $this->calculationsOfAFreshFrameRequest($this->northOwner, $frameUrl, $prepare, 'turbo-frame#'.$frameId, 'raw_scoped AS (');
+            }
+        }
+
+        self::assertGreaterThan(0, $calculations['stats-closure-analysis cold']);
+        self::assertGreaterThan(0, $calculations['stats-closure-duration cold']);
+        self::assertSame(0, $calculations['stats-closure-analysis warm']);
+        self::assertSame(0, $calculations['stats-closure-duration warm']);
+    }
+
     public function testARebuildOfOneHospitalRewarmsOnlyItsUsers(): void
     {
         $southFrame = $this->frameUrl($this->southOwner);
@@ -213,12 +236,12 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
      * The volume burden frame of the overview as the page links it: the overview without parameters redirects to the
      * user's scope and renders the frame URL.
      */
-    private function frameUrl(User $user): string
+    private function frameUrl(User $user, string $frameId = 'stats-closure-volume-burden'): string
     {
         $this->client->loginUser($user);
         $crawler = $this->client->request(Request::METHOD_GET, '/statistics/closure-analytics');
         self::assertResponseIsSuccessful();
-        $frameUrl = $crawler->filter('turbo-frame#stats-closure-volume-burden')->attr('src');
+        $frameUrl = $crawler->filter('turbo-frame#'.$frameId)->attr('src');
         self::assertNotNull($frameUrl);
 
         return $frameUrl;
@@ -231,6 +254,20 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
      * production the pool is shared by all processes.
      */
     private function burdenCalculationsOfAFreshFrameRequest(User $user, string $frameUrl, \Closure $prepare): int
+    {
+        return $this->calculationsOfAFreshFrameRequest(
+            $user,
+            $frameUrl,
+            $prepare,
+            'turbo-frame#stats-closure-volume-burden [data-testid="stats-closure-kpi-deviation"]',
+            'FROM closure_volume_hour WHERE hospital_id IN',
+        );
+    }
+
+    /**
+     * Like {@see burdenCalculationsOfAFreshFrameRequest()} for any frame: counts the queries that contain $sqlNeedle.
+     */
+    private function calculationsOfAFreshFrameRequest(User $user, string $frameUrl, \Closure $prepare, string $selector, string $sqlNeedle): int
     {
         self::ensureKernelShutdown();
         $this->client = self::createClient();
@@ -245,7 +282,7 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, $frameUrl);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('turbo-frame#stats-closure-volume-burden [data-testid="stats-closure-kpi-deviation"]');
+        self::assertSelectorExists($selector);
         $profile = $this->client->getProfile();
         self::assertNotFalse($profile);
         $collector = $profile->getCollector('db');
@@ -253,7 +290,7 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
         $calculations = 0;
         foreach ($collector->getQueries() as $queries) {
             foreach ($queries as $query) {
-                $calculations += str_contains((string) $query['sql'], 'FROM closure_volume_hour WHERE hospital_id IN') ? 1 : 0;
+                $calculations += str_contains((string) $query['sql'], $sqlNeedle) ? 1 : 0;
             }
         }
 

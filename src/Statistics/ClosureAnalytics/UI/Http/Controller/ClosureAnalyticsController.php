@@ -13,13 +13,13 @@ use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\ClosureAllocationExploreUrlFactory;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsCriteriaFactory;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsHospitalScope;
-use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsService;
 use App\Statistics\ClosureAnalytics\Application\ClosureDetailDayTimelineFactory;
 use App\Statistics\ClosureAnalytics\Application\ClosureDurationLoadService;
 use App\Statistics\ClosureAnalytics\Application\ClosureEventAssignmentPhase;
 use App\Statistics\ClosureAnalytics\Application\ClosureEventAssignmentPopulation;
 use App\Statistics\ClosureAnalytics\Application\ClosureEventLocalGroupResolver;
 use App\Statistics\ClosureAnalytics\Application\ClosureOverlappingAllocationsFinder;
+use App\Statistics\ClosureAnalytics\Application\ClosureOverviewCache;
 use App\Statistics\ClosureAnalytics\Application\ClosureUnitTableRows;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventRow;
@@ -63,7 +63,7 @@ final class ClosureAnalyticsController extends AbstractController
     private const string ASSIGNMENTS_FRAME = 'stats-closure-event-assignments';
 
     public function __construct(
-        private readonly ClosureAnalyticsService $service,
+        private readonly ClosureOverviewCache $overviewCache,
         private readonly ClosureIntervalDetailQuery $intervalQuery,
         private readonly ClosureEventQuery $eventQuery,
         private readonly ClosureAnalyticsChartPayloadFactory $chartPayloadFactory,
@@ -139,7 +139,7 @@ final class ClosureAnalyticsController extends AbstractController
         $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
 
         return $this->render('@Statistics/closure_analytics/_overview_duration_frame.html.twig', [
-            'metrics' => $this->temporalQuery->fetchMetrics($criteria),
+            'metrics' => $this->overviewCache->metrics($criteria),
         ]);
     }
 
@@ -154,7 +154,7 @@ final class ClosureAnalyticsController extends AbstractController
             return $redirect;
         }
         $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
-        $dashboard = $this->service->buildOverview($criteria);
+        $dashboard = $this->overviewCache->overview($criteria);
         $unitSchema = $this->unitTableColumns->preferenceSchema();
         $unitQueryPreferences = DataTablePreferenceQueryState::fromRequest(
             $request,
