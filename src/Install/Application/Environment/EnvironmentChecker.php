@@ -33,13 +33,18 @@ final readonly class EnvironmentChecker
             $this->checkAppSecret($profile, $variables),
             $this->checkAppHashKey($profile, $variables),
             $this->checkDatabaseUrl($profile, $variables),
-            $this->checkAppUrl($profile, $variables),
+            $this->checkDefaultUri($profile, $variables),
             $this->checkMailerDsn($profile, $variables),
             $this->checkMailerFrom($profile, $variables),
             $this->checkMessengerTransportDsn($profile, $variables),
             $this->checkSentryDsn($profile, $variables),
             $this->checkSentryEnvironment($profile, $variables),
         ];
+
+        $legacyAppUrl = $this->checkLegacyAppUrl($profile, $variables);
+        if ($legacyAppUrl instanceof EnvironmentCheckItem) {
+            $items[] = $legacyAppUrl;
+        }
 
         if (!$skipDatabase) {
             $items[] = $this->checkDatabaseConnection($profile, $variables);
@@ -163,31 +168,49 @@ final readonly class EnvironmentChecker
     /**
      * @param array<string, string> $variables
      */
-    private function checkAppUrl(EnvironmentCheckProfile $profile, array $variables): EnvironmentCheckItem
+    private function checkDefaultUri(EnvironmentCheckProfile $profile, array $variables): EnvironmentCheckItem
     {
-        $value = trim($this->value($variables, 'APP_URL'));
+        $value = trim($this->value($variables, 'DEFAULT_URI'));
 
         if ('' === $value) {
             return $this->item(
-                'APP_URL',
+                'DEFAULT_URI',
                 $profile->isStrict() ? EnvironmentCheckStatus::Fail : EnvironmentCheckStatus::Warn,
                 'not set',
             );
         }
 
         if (!$profile->isStrict()) {
-            return $this->item('APP_URL', EnvironmentCheckStatus::Ok, 'set');
+            return $this->item('DEFAULT_URI', EnvironmentCheckStatus::Ok, 'set');
         }
 
         if (!str_starts_with($value, 'https://')) {
-            return $this->item('APP_URL', EnvironmentCheckStatus::Fail, 'must use https:// in production');
+            return $this->item('DEFAULT_URI', EnvironmentCheckStatus::Fail, 'must use https:// in production');
         }
 
         if (str_contains($value, 'localhost') || str_contains($value, '127.0.0.1')) {
-            return $this->item('APP_URL', EnvironmentCheckStatus::Fail, 'must not point to localhost in production');
+            return $this->item('DEFAULT_URI', EnvironmentCheckStatus::Fail, 'must not point to localhost in production');
         }
 
-        return $this->item('APP_URL', EnvironmentCheckStatus::Ok, 'set (https)');
+        return $this->item('DEFAULT_URI', EnvironmentCheckStatus::Ok, 'set (https)');
+    }
+
+    /**
+     * APP_URL was renamed to DEFAULT_URI (#2685). A leftover value is not read any more.
+     *
+     * @param array<string, string> $variables
+     */
+    private function checkLegacyAppUrl(EnvironmentCheckProfile $profile, array $variables): ?EnvironmentCheckItem
+    {
+        if ('' === $this->value($variables, 'APP_URL')) {
+            return null;
+        }
+
+        return $this->item(
+            'APP_URL',
+            $profile->isStrict() ? EnvironmentCheckStatus::Fail : EnvironmentCheckStatus::Warn,
+            'no longer read; rename it to DEFAULT_URI',
+        );
     }
 
     /**

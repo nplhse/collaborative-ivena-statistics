@@ -12,13 +12,13 @@ Related: [../06-reference/configuration.md](../06-reference/configuration.md), [
 |----------|---------|-------|
 | `MAILER_DSN` | `smtp://user:pass@smtp.example.com:587` | **Required in production.** Without a real DSN, no mail leaves the server. |
 | `MAILER_FROM` | `no-reply@your-domain.example` | Sender address on all transactional mail. |
-| `APP_URL` | `https://your-username.uberspace.de` | **Required in production.** Base URL for password-reset links and assets in mail. |
+| `DEFAULT_URI` | `https://your-username.uberspace.de` | **Required in production.** Base URL for password-reset links and assets in mail. |
 
 The **display name** in the From header comes from `app.title` in [`config/packages/app.yaml`](../../config/packages/app.yaml). Set optional **`APP_TITLE`** to override per environment. The short brand label remains `app.short_title` (`COIS` by default).
 
-## Configuring `APP_URL`
+## Configuring `DEFAULT_URI`
 
-In production, transactional mail is rendered by the **Messenger worker**, not during a browser request. Symfony cannot infer your public hostname automatically — set **`APP_URL`** to the same address users type in the browser.
+In production, transactional mail is rendered by the **Messenger worker**, not during a browser request. Symfony cannot infer your public hostname automatically — set **`DEFAULT_URI`** to the same address users type in the browser. `DEFAULT_URI` sets `framework.router.default_uri` in every environment, so development and the demo use it as well. Until v0.4 the variable was called `APP_URL` ([upgrading](upgrading.md), #2685).
 
 | Do | Don't |
 |----|--------|
@@ -34,7 +34,7 @@ web_url: https://your-username.uberspace.de
 
 ```env
 # shared/.env.local on the server
-APP_URL=https://your-username.uberspace.de
+DEFAULT_URI=https://your-username.uberspace.de
 ```
 
 After saving, clear the prod cache and restart the Messenger worker from the current release ([paths on the server](deployment.md#paths-on-the-server)):
@@ -45,7 +45,7 @@ php bin/console cache:clear --env=prod
 systemctl --user restart messenger
 ```
 
-**Verify `APP_URL` is active:**
+**Verify `DEFAULT_URI` is active:**
 
 ```bash
 cd <deploy_path>/current
@@ -91,7 +91,7 @@ Configure SPF, DKIM, and DMARC for the domain used in `MAILER_FROM`.
 
 ## Post-deploy mail checklist
 
-1. Set `MAILER_DSN`, `MAILER_FROM`, and `APP_URL` in server `.env.local`.
+1. Set `MAILER_DSN`, `MAILER_FROM`, and `DEFAULT_URI` in server `.env.local`.
 2. Confirm the Messenger worker is active.
 3. Make sure at least one verified admin has *Feedback received* → E-Mail ticked under Settings → Notifications.
 4. Smoke-test: register a user, request a password reset, grant participant access, submit feedback.
@@ -104,7 +104,7 @@ Feedback admin notifications include a short, URL-stripped message preview (max 
 | Symptom | Likely cause |
 |---------|----------------|
 | No verification / reset / notification mail | `MAILER_DSN` missing or worker not consuming `async_mail` (notification mails also need `async_priority_low`) |
-| Reset link or mail images use `http://localhost` | `APP_URL` unset or wrong; restart worker after change |
+| Reset link or mail images use `http://localhost` | `DEFAULT_URI` unset or wrong; restart worker after change |
 | Feedback saved but no admin email | No verified admin, or the admins switched the feedback email off in their notification settings |
 | Mail in spam | SPF/DKIM/DMARC or `MAILER_FROM` not aligned with SMTP provider |
 | `554 5.7.1 Spam message rejected` (or other SMTP 5xx) | Permanent rejection by the MTA (often spammy user content in outbound mail). Message goes to the `failed` transport **without** the usual 5 retries. Do **not** blindly retry; inspect content, delete the failed message, and fix the source (e.g. feedback spam). |

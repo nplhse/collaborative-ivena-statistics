@@ -260,7 +260,7 @@ worker does nothing.
   or `README.txt` in the recipient's language (title and version, query descriptions, creation date, latest finished
   import as data state, hospitals per file, the minimum, the pseudonymisation note and a citation). Neither names a
   person. The source is the installation itself: `"source": {"name": …, "url": …}` in the manifest holds `app.title`
-  (`APP_TITLE`) and the absolute URL of the home page, built from `APP_URL`. The read-me heading names it, and the
+  (`APP_TITLE`) and the absolute URL of the home page, built from `DEFAULT_URI`. The read-me heading names it, and the
   citation reads "{name} ({url}), data extract for request no. …". Set `APP_TITLE` so that recipients cite the right
   source. The archive is a `.tar.gz` packed with `PharData`; without the `phar` extension `TarArchiveWriter` writes
   it, and without `zlib` it is an uncompressed `.tar` (#2652). The archive lies in `var/research/exports` under a

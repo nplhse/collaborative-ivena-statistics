@@ -52,7 +52,7 @@ and release. Sentry sees the server's address, not the visitor's. `SENTRY_CSP_RE
 ### Response header
 
 ```bash
-curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy
+curl -sI <DEFAULT_URI>/statistics/ | grep -i content-security-policy
 ```
 
 Expect `Content-Security-Policy-Report-Only` with `default-src 'self'`. When `SENTRY_DSN` is set, the header should also contain `report-uri /monitoring/csp-report`.

@@ -25,7 +25,7 @@ final readonly class FeedbackReplyComposer
         private TranslatorInterface $translator,
         #[Autowire(param: 'app.title')]
         private string $platformName,
-        #[Autowire(env: 'APP_URL')]
+        #[Autowire(env: 'DEFAULT_URI')]
         private string $platformUrl,
         #[Autowire(param: 'kernel.default_locale')]
         private string $defaultLocale,

@@ -490,7 +490,7 @@ The Symfony SDK (`sentry/sentry-symfony`) sends errors, logs, and traces **from 
 ### Setup (Sentry UI)
 
 1. Open **Alerts** → **Uptime Monitors** → create monitor.
-2. URL: `https://<APP_URL>/health` (same value as `APP_URL` in `shared/.env.local`).
+2. URL: `<DEFAULT_URI>/health` (same value as `DEFAULT_URI` in `shared/.env.local`).
 3. Interval: e.g. every 5 minutes.
 4. Expected HTTP status: **200**.
 
