@@ -28,7 +28,7 @@
 {% macro details(node, menu) %}
     {% set item = node.item %}
     <h3 class="h6 d-flex gap-2 align-items-center mb-2">
-        {% if item.icon %}{{ ux_icon(item.icon, {class: 'nav-inspector-icon', 'aria-hidden': 'true'}) }}{% endif %}
+        {% if item.icon and ':' in item.icon %}{{ ux_icon(item.icon, {class: 'nav-inspector-icon', 'aria-hidden': 'true'}) }}{% endif %}
         {{ node.label ? node.label.text : item.id }}
     </h3>
     <div class="mb-3">
@@ -94,7 +94,8 @@
                  data-action="click->navigation-inspector#select keydown.enter->navigation-inspector#select:prevent keydown.space->navigation-inspector#select:prevent">
                 <div class="nav-inspector-who">
                     {% if node.depth == 0 %}
-                        {% if item.icon %}{{ ux_icon(item.icon, {class: 'nav-inspector-icon', 'aria-hidden': 'true'}) }}{% else %}<span class="nav-inspector-icon" aria-hidden="true"></span>{% endif %}
+                        {# The back office menu (Menu::Admin) uses Font Awesome classes, which ux_icon() cannot render. #}
+                        {% if item.icon and ':' in item.icon %}{{ ux_icon(item.icon, {class: 'nav-inspector-icon', 'aria-hidden': 'true'}) }}{% else %}<span class="nav-inspector-icon" aria-hidden="true"></span>{% endif %}
                     {% endif %}
                     <div class="nav-inspector-text">
                         <span class="nav-inspector-label">{{ node.label ? node.label.text : item.id }}</span>

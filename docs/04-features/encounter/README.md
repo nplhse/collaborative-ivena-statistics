@@ -472,6 +472,7 @@ Overviews cross both attributes, for example "EMS arrival, not linked".
 | Delete an encounter import | beta role + `UPLOAD`, or `ROLE_ADMIN` |
 | Manage encounter grants of a hospital | hospital owner or `ROLE_ADMIN` |
 | Import status, counts, reject codes, match diagnostics without case details or file content | `ROLE_ADMIN` |
+| Encounter list in the back office: links to allocations and records, without case key, age and sex (#2698) | `ROLE_ADMIN` |
 | Plausibility table: edit problem areas, review, activate, retire and delete snapshots (points only, no case access) | beta role + `ROLE_ENCOUNTER_CATALOG_REVIEWER` (inherited by `ROLE_ADMIN`) |
 
 Hospital ownership and hospital grants do not imply an encounter grant. `ROLE_ADMIN` holds every
@@ -495,6 +496,28 @@ Implemented in #1046:
 Details:
 [ADR 028](../../02-architecture/decisions/028-encounter-access-grants.md),
 [permission-model.md](../../02-architecture/permission-model.md#encounter-grants).
+
+## Encounter list in the back office
+
+Admin → Encounter data → Encounters (`/admin/encounters`, #2698) lists the encounters of all hospitals, newest
+anchor first. It only reads: it shows how each encounter is linked, so an administrator can check the case hub without
+opening the clinical records. It shows nothing that is not already stored.
+
+- Columns: ID, hospital, anchor time, the IVENA allocation (empty without one), the assignment, when it was assigned,
+  and the records as one badge per schema with its count. "Automatic" means the assignment has no account: the
+  matching assigned it, or the account that assigned it by hand was removed since (`allocation_assigned_by_id` is set
+  to `NULL` then). An encounter without records says so; the daily cleanup removes it. An encounter whose records
+  come only from schemas without a count shows "—".
+- Filters: hospital, with or without allocation, anchor period, without records. The last one uses the same check as
+  the cleanup (foreign keys to `encounter`, [Model](#model)).
+- Detail page: the same fields and a link to the records page of the first schema that has one
+  (`EncounterLinkProviderInterface`).
+- Not shown: case key (pseudonym), age and sex.
+
+Schemas add their badges with `EncounterRecordCountProviderInterface` and their back office pages to the section
+"Encounter data" through the navigation tree (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`); see
+[extension-points.md](../../02-architecture/extension-points.md#encounter-record-counts). The ED visit plugin does
+neither yet; its MTS catalog stays under Admin → Data until #2464.
 
 ## Matching
 

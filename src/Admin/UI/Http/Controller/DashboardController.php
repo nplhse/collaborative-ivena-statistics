@@ -45,6 +45,7 @@ use App\Admin\UI\Http\Controller\Speciality\SpecialityCrudController;
 use App\Admin\UI\Http\Controller\State\StateCrudController;
 use App\Admin\UI\Http\Controller\Statistics\SavedExplorerViewCrudController;
 use App\Admin\UI\Http\Controller\User\UserCrudController;
+use App\Admin\UI\Navigation\ContributedAdminMenu;
 use App\Allocation\Infrastructure\Repository\HospitalAssignmentRequestRepository;
 use App\Analytics\Application\Service\AccessTrendService;
 use App\Analytics\Application\Service\AnalyticsDashboardService;
@@ -93,6 +94,7 @@ final class DashboardController extends AbstractDashboardController
         private readonly RequestStack $requestStack,
         private readonly LoginFailureOverviewQuery $loginFailureOverview,
         private readonly ClockInterface $clock,
+        private readonly ContributedAdminMenu $contributedMenu,
     ) {
     }
 
@@ -379,6 +381,8 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(InfectionCrudController::class, new TranslatableMessage('menu.data.infections', domain: 'admin'), 'fas fa-virus'),
             MenuItem::linkTo(OccasionCrudController::class, new TranslatableMessage('menu.data.occasions', domain: 'admin'), 'fas fa-flag'),
             MenuItem::linkTo(SecondaryTransportCrudController::class, new TranslatableMessage('menu.data.secondary_transports', domain: 'admin'), 'fas fa-helicopter'),
+            // Links other contexts and plugins add to this submenu (Menu::ADMIN_GROUP_DATA, #2698).
+            ...$this->contributedMenu->dataItems(),
         ]);
         // The ED visit plugin owns these pages; they are linked by route name because no context may use Encounter
         // (deptrac), and only while the plugin is installed (#1300).
@@ -403,6 +407,10 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(ImportBatchRunItemCrudController::class, new TranslatableMessage('menu.imports.batch_items', domain: 'admin'), 'fas fa-list-check'),
         ]);
         yield MenuItem::linkTo(SavedExplorerViewCrudController::class, new TranslatableMessage('menu.explorer_views', domain: 'admin'), 'fas fa-chart-bar');
+
+        // Encounter data (#2698): the encounter list of Encounter and the groups of encounter schema plugins, from the
+        // navigation tree (Menu::ADMIN_GROUP_ENCOUNTER_DATA); left out while it has no visible entry.
+        yield from $this->contributedMenu->encounterDataSection();
 
         yield MenuItem::section(new TranslatableMessage('menu.section.content', domain: 'admin'));
         yield MenuItem::subMenu(new TranslatableMessage('menu.blog', domain: 'admin'), 'fas fa-book')->setSubItems([

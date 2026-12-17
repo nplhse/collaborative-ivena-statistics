@@ -5277,6 +5277,78 @@
         <source>encounter.data_prep.changelog.1_6_0.remember_before_load</source>
         <target>"Remember on this computer" also works when it is ticked before the key file is loaded or created.</target>
       </trans-unit>
+      <trans-unit id="Enc39971789" resname="encounter.admin.list.entity.singular">
+        <source>encounter.admin.list.entity.singular</source>
+        <target>Encounter</target>
+      </trans-unit>
+      <trans-unit id="Enc983BA43B" resname="encounter.admin.list.entity.plural">
+        <source>encounter.admin.list.entity.plural</source>
+        <target>Encounters</target>
+      </trans-unit>
+      <trans-unit id="EncAE23453D" resname="encounter.admin.list.page.detail">
+        <source>encounter.admin.list.page.detail</source>
+        <target>Encounter {id}</target>
+      </trans-unit>
+      <trans-unit id="Enc82C33359" resname="encounter.admin.list.field.id">
+        <source>encounter.admin.list.field.id</source>
+        <target>ID</target>
+      </trans-unit>
+      <trans-unit id="EncF057746B" resname="encounter.admin.list.field.hospital">
+        <source>encounter.admin.list.field.hospital</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="Enc50EDEFB8" resname="encounter.admin.list.field.anchor_at">
+        <source>encounter.admin.list.field.anchor_at</source>
+        <target>Anchor time</target>
+      </trans-unit>
+      <trans-unit id="Enc9F0BC972" resname="encounter.admin.list.field.allocation">
+        <source>encounter.admin.list.field.allocation</source>
+        <target>IVENA allocation</target>
+      </trans-unit>
+      <trans-unit id="Enc7EC7D730" resname="encounter.admin.list.field.assignment">
+        <source>encounter.admin.list.field.assignment</source>
+        <target>Assignment</target>
+      </trans-unit>
+      <trans-unit id="Enc615AA0F9" resname="encounter.admin.list.field.assigned_at">
+        <source>encounter.admin.list.field.assigned_at</source>
+        <target>Assigned at</target>
+      </trans-unit>
+      <trans-unit id="Enc2CF39A18" resname="encounter.admin.list.field.records">
+        <source>encounter.admin.list.field.records</source>
+        <target>Records</target>
+      </trans-unit>
+      <trans-unit id="EncCB2A3B75" resname="encounter.admin.list.field.record_page">
+        <source>encounter.admin.list.field.record_page</source>
+        <target>Record page</target>
+      </trans-unit>
+      <trans-unit id="EncB7EAB7E0" resname="encounter.admin.list.filter.allocation.without">
+        <source>encounter.admin.list.filter.allocation.without</source>
+        <target>Without allocation</target>
+      </trans-unit>
+      <trans-unit id="Enc6808C52B" resname="encounter.admin.list.filter.allocation.with">
+        <source>encounter.admin.list.filter.allocation.with</source>
+        <target>With allocation</target>
+      </trans-unit>
+      <trans-unit id="Enc07589E44" resname="encounter.admin.list.filter.without_records">
+        <source>encounter.admin.list.filter.without_records</source>
+        <target>Without records</target>
+      </trans-unit>
+      <trans-unit id="EncF16B8490" resname="encounter.admin.list.assignment.automatic">
+        <source>encounter.admin.list.assignment.automatic</source>
+        <target>Automatic</target>
+      </trans-unit>
+      <trans-unit id="Enc95FB2C30" resname="encounter.admin.list.assignment.manual">
+        <source>encounter.admin.list.assignment.manual</source>
+        <target>By hand ({user})</target>
+      </trans-unit>
+      <trans-unit id="EncFB3C2AC7" resname="encounter.admin.list.records.none">
+        <source>encounter.admin.list.records.none</source>
+        <target>None, removed by the next cleanup</target>
+      </trans-unit>
+      <trans-unit id="Enc8DAFA5E3" resname="encounter.admin.list.record_page.open">
+        <source>encounter.admin.list.record_page.open</source>
+        <target>Open</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

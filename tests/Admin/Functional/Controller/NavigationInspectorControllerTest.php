@@ -28,7 +28,7 @@ final class NavigationInspectorControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            ['nav-inspector-menu-primary', 'nav-inspector-menu-footer', 'nav-inspector-menu-statistics', 'nav-inspector-menu-explore'],
+            ['nav-inspector-menu-primary', 'nav-inspector-menu-footer', 'nav-inspector-menu-statistics', 'nav-inspector-menu-explore', 'nav-inspector-menu-admin'],
             $crawler->filter('[data-testid^="nav-inspector-menu-"]')->each(static fn (Crawler $menu): string => (string) $menu->attr('data-testid')),
         );
         self::assertSelectorTextContains('[data-testid="nav-inspector-warnings"]', 'No problems found in any menu.');

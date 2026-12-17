@@ -70,11 +70,11 @@ class Encounter
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Allocation $allocation = null;
 
-    /** @psalm-suppress UnusedProperty Written with SQL by EncounterAllocationAssignments. */
+    /** Written with SQL by EncounterAllocationAssignments. */
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $allocationAssignedAt = null;
 
-    /** @psalm-suppress UnusedProperty Written with SQL by EncounterAllocationAssignments. */
+    /** Written with SQL by EncounterAllocationAssignments; null for an automatic assignment or a removed account. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?User $allocationAssignedBy = null;
@@ -146,5 +146,15 @@ class Encounter
     public function getAllocation(): ?Allocation
     {
         return $this->allocation;
+    }
+
+    public function getAllocationAssignedAt(): ?\DateTimeImmutable
+    {
+        return $this->allocationAssignedAt;
+    }
+
+    public function getAllocationAssignedBy(): ?User
+    {
+        return $this->allocationAssignedBy;
     }
 }
