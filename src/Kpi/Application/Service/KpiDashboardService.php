@@ -16,8 +16,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 final readonly class KpiDashboardService
 {
     private const string TIMEZONE = 'Europe/Berlin';
-    /** Periods of the admin KPI row in days; the first one is the default. */
-    public const array PERIODS = [30, 90, 365];
 
     public function __construct(
         private KpiDailyRepository $kpiDailyRepository,
@@ -28,31 +26,38 @@ final readonly class KpiDashboardService
     }
 
     /**
-     * A period from the query string, falling back to the default for anything that is not one of PERIODS.
+     * The KPI cards for the period, each compared with the period of the same length before it; all data has no
+     * comparison. Definitions: docs/04-features/kpi/kpi-aggregation.md#admin-kpi-row.
      */
-    public static function periodFromQuery(string $value): int
+    public function getCards(KpiPeriod $period): KpiCardsDto
     {
-        return \in_array((int) $value, self::PERIODS, true) ? (int) $value : self::PERIODS[0];
-    }
-
-    /**
-     * The KPI cards for the last `$days` Berlin calendar days including today, each compared with the `$days` days
-     * before. "Active hospitals" is today's status instead, without a comparison (#2111).
-     * Definitions: docs/04-features/kpi/kpi-aggregation.md#admin-kpi-row.
-     */
-    public function getCards(int $days = self::PERIODS[0]): KpiCardsDto
-    {
-        [$from, $toExclusive] = $this->period($days);
-        $previousFrom = $from->modify(sprintf('-%d days', $days));
+        [$from, $toExclusive] = $this->period($period);
+        $days = $period->days();
+        $previousFrom = null === $days ? null : $from->modify(sprintf('-%d days', $days));
 
         $current = $this->kpiDailyRepository->globalTotalsInRange($from, $toExclusive);
-        $previous = $this->kpiDailyRepository->globalTotalsInRange($previousFrom, $from);
-        $activeHospitals = $this->activeHospitalCounter->count();
-
+        $activeHospitals = $this->activeHospitalCounter->countInPeriod($from, $toExclusive);
         $imported = $current['recordsTotal'] - $current['recordsRejected'];
-        $previousImported = $previous['recordsTotal'] - $previous['recordsRejected'];
         $rejectionRate = $this->rejectionRate($current);
-        $previousRejectionRate = $this->rejectionRate($previous);
+
+        $activeHospitalsChange = $importedChange = $rejectionRateChange = null;
+        if ($previousFrom instanceof \DateTimeImmutable) {
+            $previous = $this->kpiDailyRepository->globalTotalsInRange($previousFrom, $from);
+            $previousRejectionRate = $this->rejectionRate($previous);
+            $activeHospitalsChange = new KpiChangeDto(
+                (float) ($activeHospitals - $this->activeHospitalCounter->countInPeriod($previousFrom, $from)),
+                KpiChangeDto::UNIT_COUNT,
+            );
+            $importedChange = new KpiChangeDto(
+                self::percentChange($imported, $previous['recordsTotal'] - $previous['recordsRejected']),
+                KpiChangeDto::UNIT_PERCENT,
+            );
+            $rejectionRateChange = new KpiChangeDto(
+                null === $rejectionRate || null === $previousRejectionRate ? null : round($rejectionRate - $previousRejectionRate, 2),
+                KpiChangeDto::UNIT_POINTS,
+                lowerIsBetter: true,
+            );
+        }
 
         return new KpiCardsDto([
             new KpiCardDto(
@@ -60,12 +65,12 @@ final readonly class KpiDashboardService
                 value: $activeHospitals,
                 detailUrl: $this->adminLinkGenerator->hospitalCrudIndexUrl(),
                 icon: 'fas fa-hospital',
-                // Today's status, whatever the period; says so when another period than the default is selected.
                 detail: new TranslatableMessage(
-                    self::PERIODS[0] === $days ? 'kpi.card.active_hospitals.detail' : 'kpi.card.active_hospitals.detail_today',
+                    'kpi.card.active_hospitals.detail',
                     ['participating' => $this->kpiDailyRepository->countParticipatingHospitals()],
                     'admin',
                 ),
+                change: $activeHospitalsChange,
             ),
             new KpiCardDto(
                 label: new TranslatableMessage('kpi.card.records_imported', domain: 'admin'),
@@ -76,7 +81,7 @@ final readonly class KpiDashboardService
                     'total' => $current['recordsTotal'],
                     'imports' => $current['importsCount'],
                 ], 'admin'),
-                change: new KpiChangeDto(self::percentChange($imported, $previousImported), KpiChangeDto::UNIT_PERCENT),
+                change: $importedChange,
             ),
             new KpiCardDto(
                 label: new TranslatableMessage('kpi.card.rejection_rate', domain: 'admin'),
@@ -88,11 +93,7 @@ final readonly class KpiDashboardService
                     'rejected' => $current['recordsRejected'],
                     'total' => $current['recordsTotal'],
                 ], 'admin'),
-                change: new KpiChangeDto(
-                    null === $rejectionRate || null === $previousRejectionRate ? null : round($rejectionRate - $previousRejectionRate, 2),
-                    KpiChangeDto::UNIT_POINTS,
-                    lowerIsBetter: true,
-                ),
+                change: $rejectionRateChange,
             ),
         ]);
     }
@@ -118,36 +119,52 @@ final readonly class KpiDashboardService
     }
 
     /**
-     * Imported and rejected records and the rejection rate per day of the last `$days` days including today.
-     * The rate is null on days without rows read.
+     * Imported and rejected records per day and the rejection rate, per day, calendar week, calendar month or calendar
+     * year of the period (`KpiPeriod::bucket()`, `CalendarBucket::fit()`). A week, month or year shows the average per
+     * day of its days inside the period, rounded, and the rate of its summed rows; the rate is null without rows read.
      */
-    public function getChart(int $days = self::PERIODS[0]): KpiChartSeriesDto
+    public function getChart(KpiPeriod $period): KpiChartSeriesDto
     {
-        [$from, $toExclusive] = $this->period($days);
+        [$from, $toExclusive] = $this->period($period);
+        $bucket = $period->bucket()->fit($from, $toExclusive);
         $indexed = [];
         foreach ($this->kpiDailyRepository->getDailySeriesGlobal($from, $toExclusive) as $row) {
             $indexed[$row['date']->format('Y-m-d')] = $row;
         }
 
         $labels = $imported = $rejected = $rates = [];
-        for ($day = $from; $day < $toExclusive; $day = $day->modify('+1 day')) {
-            $row = $indexed[$day->format('Y-m-d')] ?? ['recordsTotal' => 0, 'recordsRejected' => 0];
-            $labels[] = $day->format(365 === $days ? 'd.m.y' : 'd.m.');
-            $imported[] = $row['recordsTotal'] - $row['recordsRejected'];
-            $rejected[] = $row['recordsRejected'];
-            $rates[] = $this->rejectionRate($row);
+        foreach ($bucket->groups($from, $toExclusive) as $group) {
+            $totals = ['recordsTotal' => 0, 'recordsRejected' => 0];
+            $days = 0;
+            for ($day = $group['from']; $day < $group['toExclusive']; $day = $day->modify('+1 day')) {
+                $row = $indexed[$day->format('Y-m-d')] ?? null;
+                $totals['recordsTotal'] += $row['recordsTotal'] ?? 0;
+                $totals['recordsRejected'] += $row['recordsRejected'] ?? 0;
+                ++$days;
+            }
+
+            $labels[] = $bucket->label($group['start']);
+            $imported[] = (int) round(($totals['recordsTotal'] - $totals['recordsRejected']) / $days);
+            $rejected[] = (int) round($totals['recordsRejected'] / $days);
+            $rates[] = $this->rejectionRate($totals);
         }
 
         return new KpiChartSeriesDto($labels, $imported, $rejected, $rates);
     }
 
     /**
+     * All data starts with the first day of the global `kpi_daily` rows, or today without any.
+     *
      * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable} first day and the day after the last
      */
-    private function period(int $days): array
+    private function period(KpiPeriod $period): array
     {
         $today = $this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE))->modify('today');
+        $days = $period->days();
+        $from = null === $days
+            ? ($this->kpiDailyRepository->firstGlobalDate() ?? $today)
+            : $today->modify(sprintf('-%d days', $days - 1));
 
-        return [$today->modify(sprintf('-%d days', $days - 1)), $today->modify('+1 day')];
+        return [$from, $today->modify('+1 day')];
     }
 }

@@ -261,9 +261,11 @@ Failed sign-ins are also counted in the database (#1487), so operators can see a
   (`LoginFailureDaily::MANY_IDENTIFIERS_PER_IP`).
 - **Retention:** the same job deletes single failures after 30 days (`LoginFailureDaily::EVENT_RETENTION_DAYS`) and
   daily rows after one year (`LoginFailureDaily::DAILY_RETENTION_DAYS`).
-- **Admin view:** the admin dashboard shows a card with the attempts of the last 30 finished days as bars (flagged days
-  in red, days without a daily row are not counted), the number of flagged days and of accounts locked right now
-  (`LoginFailureTrend`). It links to *System → Sign-in security* (`/admin/operations/sign-in-security`,
+- **Admin view:** the admin dashboard shows a card with the attempts of the finished days of the selected
+  [dashboard period](../kpi/kpi-aggregation.md#admin-kpi-row) as bars (30 by default; for all data every stored daily
+  row; one bar per day, calendar week or calendar month like the other dashboard charts; a bar is red when one of its
+  days is flagged, days without a daily row are not counted), the number of flagged days in it and of
+  accounts locked right now (`LoginFailureTrend`, #2656). It links to *System → Sign-in security* (`/admin/operations/sign-in-security`,
   `SignInSecurityController`): whether the lock is on, today's counts read live from the single failures, the accounts
   locked right now with *Lift lock* (POST with CSRF), and the daily rows of the last 30 days with the flagged maxima.
   The column *Locks* adds locks and thresholds reached while the lock is off.

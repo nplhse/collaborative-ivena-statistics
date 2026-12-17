@@ -51,6 +51,7 @@ use App\Analytics\Application\Service\AnalyticsDashboardService;
 use App\Feedback\Infrastructure\Repository\FeedbackRepository;
 use App\Kpi\Application\DTO\KpiChangeDto;
 use App\Kpi\Application\Service\KpiDashboardService;
+use App\Kpi\Application\Service\KpiPeriod;
 use App\Storage\Application\View\StorageReportService;
 use App\User\Application\LoginFailure\LoginFailureTrend;
 use App\User\Infrastructure\Query\LoginFailureOverviewQuery;
@@ -99,7 +100,7 @@ final class DashboardController extends AbstractDashboardController
     public function index(): Response
     {
         $health = $this->operationalDashboardService->getHealthStatus();
-        $period = KpiDashboardService::periodFromQuery($this->requestStack->getCurrentRequest()?->query->getString('period') ?? '');
+        $period = KpiPeriod::fromQuery($this->requestStack->getCurrentRequest()?->query->getString('period') ?? '');
         $activeUsers = $this->analyticsDashboardService->getActiveUsers();
 
         return $this->render('@Admin/dashboard/index.html.twig', [
@@ -108,17 +109,18 @@ final class DashboardController extends AbstractDashboardController
                 null === $activeUsers['previousMau'] ? null : KpiDashboardService::percentChange($activeUsers['mau'], $activeUsers['previousMau']),
                 KpiChangeDto::UNIT_PERCENT,
             ),
-            'kpi_usage_trend' => $this->analyticsDashboardService->getUsageTrend(),
+            'kpi_usage_trend' => $this->analyticsDashboardService->getUsageTrend($period->days(), $period->bucket()),
             'kpi_users_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_usage_analytics_overview')->generateUrl(),
             'kpi_period' => $period,
-            'kpi_periods' => KpiDashboardService::PERIODS,
+            'kpi_periods' => KpiPeriod::cases(),
             'kpi_cards' => $this->kpiDashboardService->getCards($period),
             'kpi_chart' => $this->kpiDashboardService->getChart($period),
-            'kpi_chart_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_import_quality_index', ['period' => $period])->generateUrl(),
+            // The import quality page has no "all" period; all data opens its longest period.
+            'kpi_chart_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_import_quality_index', ['period' => $period->days() ?? KpiPeriod::Days365->days()])->generateUrl(),
             'ops_messenger' => $this->operationalDashboardService->getMessengerStatus($health),
             'ops_storage' => $this->operationalDashboardService->getStorageSummary(),
             'ops_storage_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_storage')->generateUrl(),
-            'ops_sign_in' => $this->signInTrend(),
+            'ops_sign_in' => $this->signInTrend($period),
             'ops_sign_in_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_sign_in_security_index')->generateUrl(),
             'ops_health' => $health,
             'recent_notifications' => $this->operationalDashboardService->getRecentNotificationEvents(),
@@ -267,15 +269,23 @@ final class DashboardController extends AbstractDashboardController
         }
     }
 
-    private function signInTrend(): LoginFailureTrend
+    /**
+     * The finished days of the period, grouped like the other dashboard charts; all data starts with the first daily row
+     * (kept for one year).
+     */
+    private function signInTrend(KpiPeriod $period): LoginFailureTrend
     {
         $now = $this->clock->now();
         $today = $now->setTime(0, 0);
+        $days = $period->days();
+        $from = null === $days ? ($this->loginFailureOverview->firstDailyDate() ?? $today) : $today->modify(\sprintf('-%d days', $days));
 
         return LoginFailureTrend::build(
-            $this->loginFailureOverview->dailySince($today->modify(\sprintf('-%d days', LoginFailureTrend::DAYS))),
+            $this->loginFailureOverview->dailySince($from),
             \count($this->loginFailureOverview->lockedAccounts($now)),
+            $from,
             $today,
+            $period->bucket(),
         );
     }
 

@@ -20,6 +20,16 @@ final readonly class LoginFailureOverviewQuery
     ) {
     }
 
+    /**
+     * First day with a daily row; null without any (#2656).
+     */
+    public function firstDailyDate(): ?\DateTimeImmutable
+    {
+        $date = $this->connection->fetchOne('SELECT MIN(date) FROM login_failure_daily');
+
+        return \is_string($date) ? new \DateTimeImmutable($date) : null;
+    }
+
     /** @return list<LoginFailureDaily> newest first */
     public function dailySince(\DateTimeImmutable $from): array
     {

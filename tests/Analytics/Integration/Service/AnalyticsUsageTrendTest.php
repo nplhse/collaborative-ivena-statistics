@@ -10,6 +10,7 @@ use App\Analytics\Domain\Enum\BrowserFamily;
 use App\Analytics\Domain\Enum\DeviceType;
 use App\Analytics\Domain\Enum\FeatureArea;
 use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
+use App\Shared\Application\DateTime\CalendarBucket;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -41,7 +42,7 @@ final class AnalyticsUsageTrendTest extends DatabaseKernelTestCase
 
     public function testTrendShowsAggregatedDaysAndTodayFromRawRows(): void
     {
-        $trend = self::getContainer()->get(AnalyticsDashboardService::class)->getUsageTrend();
+        $trend = self::getContainer()->get(AnalyticsDashboardService::class)->getUsageTrend(90, CalendarBucket::Day);
 
         self::assertCount(90, $trend->labels);
         self::assertSame('22.08.', $trend->labels[0]);
@@ -52,6 +53,31 @@ final class AnalyticsUsageTrendTest extends DatabaseKernelTestCase
         self::assertSame([null, null, 8, 3], \array_slice($trend->mau, 86));
         self::assertSame(6, $trend->mau[59], '20.10.');
         self::assertTrue($trend->hasMonthlyHistory());
+    }
+
+    public function test90DaysShowTheAverageDailyUsersAndTheUsersOfEachEndedWeek(): void
+    {
+        // Weeks from Monday; 16.–19.11. is the current week, 9.–15.11. ended on Sunday 15.11.
+        $this->aggregatedDay('2026-11-15', dau: 4, wau: 9, mau: null);
+        $this->aggregatedDay('2026-11-12', dau: 2, wau: 3, mau: null);
+
+        $trend = self::getContainer()->get(AnalyticsDashboardService::class)->getUsageTrend(90, CalendarBucket::Week);
+
+        self::assertSame(['17.08.', '16.11.'], [$trend->labels[0], $trend->labels[13]]);
+        self::assertSame([3.0, 9], [$trend->dau[12], $trend->wau[12]], '(2 + 4) / 2 counted days; WAU of Sunday 15.11.');
+        self::assertSame([1.7, null], [$trend->dau[13], $trend->wau[13]], '(0 + 3 + 2) / 3 counted days of 16.–19.11.; the week has not ended');
+        self::assertNull($trend->mau);
+        self::assertSame(['labels', 'dau', 'wau'], array_keys($trend->toChartValue()));
+    }
+
+    public function testAllDataShowsTheAverageDailyUsersPerMonthSinceTheFirstAggregatedDay(): void
+    {
+        $trend = self::getContainer()->get(AnalyticsDashboardService::class)->getUsageTrend(null, CalendarBucket::Month);
+
+        self::assertSame(['10/2026', '11/2026'], $trend->labels, 'first aggregated day 20.10.');
+        self::assertSame([1.0, 1.7], $trend->dau, 'October: 20.10. alone; November: (0 + 3 + 2) / 3');
+        self::assertNull($trend->wau);
+        self::assertSame([null, null], $trend->mau, 'users of a month are not counted yet (#2695)');
     }
 
     public function testPreviousMauIsTheStoredMauOfTheDay30DaysAgo(): void
@@ -67,7 +93,7 @@ final class AnalyticsUsageTrendTest extends DatabaseKernelTestCase
         $service = self::getContainer()->get(AnalyticsDashboardService::class);
 
         self::assertNull($service->getActiveUsers()['previousMau']);
-        self::assertFalse($service->getUsageTrend()->hasMonthlyHistory(), 'today alone does not count as history');
+        self::assertFalse($service->getUsageTrend(90, CalendarBucket::Day)->hasMonthlyHistory(), 'today alone does not count as history');
     }
 
     private function aggregatedDay(string $date, ?int $dau, ?int $wau, ?int $mau): void
