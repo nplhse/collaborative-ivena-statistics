@@ -88,7 +88,7 @@ final readonly class DataRequestService
         $request->recordSubmission($this->clock->now());
         $request->handBack(null);
         $request->recordEvent(TimelineEventType::Submitted, $applicant, Visibility::Public, $this->clock->now(), ['version' => $request->getCurrentVersion()->getNumber()]);
-        if ('submit_revision' === $transition) {
+        if (DataRequestWorkflow::SUBMIT_REVISION === $transition) {
             // A submitted revision goes straight into a new round, without a formal check.
             $this->review->openRoundAfterRevision($request);
         } else {
@@ -102,9 +102,9 @@ final readonly class DataRequestService
     public static function submitTransition(DataRequestStatus $status): ?string
     {
         return match ($status) {
-            DataRequestStatus::Draft => 'submit',
-            DataRequestStatus::Returned => 'resubmit',
-            DataRequestStatus::RevisionRequested => 'submit_revision',
+            DataRequestStatus::Draft => DataRequestWorkflow::SUBMIT,
+            DataRequestStatus::Returned => DataRequestWorkflow::RESUBMIT,
+            DataRequestStatus::RevisionRequested => DataRequestWorkflow::SUBMIT_REVISION,
             default => null,
         };
     }
@@ -132,7 +132,7 @@ final readonly class DataRequestService
     public function withdrawKeepingArchives(User $applicant, DataRequest $request): array
     {
         $this->assertOwn($applicant, $request);
-        $this->apply($request, 'withdraw');
+        $this->apply($request, DataRequestWorkflow::WITHDRAW);
         $this->review->cancelOpenRound($request);
         $request->recordClosing($this->clock->now());
         if ($request->wasSubmitted()) {
