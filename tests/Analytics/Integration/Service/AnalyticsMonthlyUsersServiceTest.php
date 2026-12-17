@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Analytics\Integration\Service;
 
 use App\Analytics\Application\Service\AnalyticsMonthlyUsersService;
+use App\Analytics\Domain\Entity\AnalyticsActiveUsersMonthly;
 use App\Analytics\Domain\Entity\AnalyticsRequest;
 use App\Analytics\Domain\Enum\BrowserFamily;
 use App\Analytics\Domain\Enum\DeviceType;
@@ -12,6 +13,7 @@ use App\Analytics\Domain\Enum\FeatureArea;
 use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
@@ -54,6 +56,15 @@ final class AnalyticsMonthlyUsersServiceTest extends DatabaseKernelTestCase
             $this->stored(),
             'November: g; December: h, f; January: e, d; February: a, b',
         );
+
+        $february = self::getContainer()->get(EntityManagerInterface::class)->getRepository(AnalyticsActiveUsersMonthly::class)
+            ->findOneBy(['month' => new \DateTimeImmutable('2027-02-01')]);
+        self::assertNotNull($february?->getId());
+        self::assertSame(['2027-02-01', 2, '2027-03-03 10:00'], [
+            $february->getMonth()->format('Y-m-d'),
+            $february->getUsers(),
+            $february->getCountedAt()->format('Y-m-d H:i'),
+        ]);
     }
 
     public function testAMonthWithDeletedRawRowsOrWithoutItsFirstDayIsNotCounted(): void

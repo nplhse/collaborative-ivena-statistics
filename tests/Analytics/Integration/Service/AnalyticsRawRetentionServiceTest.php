@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Analytics\Integration\Service;
 
 use App\Analytics\Application\Service\AnalyticsRawRetentionService;
+use App\Analytics\Domain\Entity\AnalyticsAggregationRun;
 use App\Analytics\Domain\Entity\AnalyticsRequest;
 use App\Analytics\Domain\Enum\BrowserFamily;
 use App\Analytics\Domain\Enum\DeviceType;
@@ -13,6 +14,7 @@ use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
@@ -93,9 +95,14 @@ final class AnalyticsRawRetentionServiceTest extends DatabaseKernelTestCase
 
         self::getContainer()->get(AnalyticsRawRetentionService::class)->purgeExpiredRaw();
 
+        $runs = self::getContainer()->get(EntityManagerInterface::class)->getRepository(AnalyticsAggregationRun::class)->findBy([], ['date' => 'ASC']);
         self::assertSame(
-            ['2026-10-19'],
-            $this->connection->fetchFirstColumn('SELECT CAST(date AS text) FROM analytics_aggregation_run WHERE raw_purged_at IS NOT NULL'),
+            ['2026-10-19' => '2026-11-19 10:00', '2026-10-20' => null],
+            array_combine(
+                array_map(static fn (AnalyticsAggregationRun $run): string => $run->getDate()->format('Y-m-d'), $runs),
+                array_map(static fn (AnalyticsAggregationRun $run): ?string => $run->getRawPurgedAt()?->format('Y-m-d H:i'), $runs),
+            ),
+            'only the deleted day is marked, at the Berlin time of the purge',
         );
     }
 
