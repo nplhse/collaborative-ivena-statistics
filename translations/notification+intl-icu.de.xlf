@@ -1135,7 +1135,7 @@
       </trans-unit>
       <trans-unit id="NtfHospitalDataRemovalFinished02De" resname="hospital_data_removal.finished.message">
         <source>hospital_data_removal.finished.message</source>
-        <target>{outcome, select, completed {Alle Schritte der von Ihnen gestarteten Löschung sind abgeschlossen.} other {Ein Schritt der von Ihnen gestarteten Löschung ist fehlgeschlagen. Die Administration kann sie erneut starten.}}</target>
+        <target>{outcome, select, completed {Alle Schritte der von Ihnen gestarteten Löschung sind abgeschlossen.} other {Ein Schritt der von Ihnen gestarteten Löschung ist auch nach mehreren Versuchen fehlgeschlagen. Ein:e Administrator:in kann sie erneut starten.}}</target>
       </trans-unit>
       <trans-unit id="NtfHospitalDataRemovalFinished03De" resname="hospital_data_removal.finished.label">
         <source>hospital_data_removal.finished.label</source>
