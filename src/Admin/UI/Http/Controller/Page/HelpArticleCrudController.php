@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Page;
 
+use App\Admin\UI\Form\ContentIconType;
 use App\Content\Application\Contract\HelpFeedbackStatsQueryInterface;
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Enum\PageKey;
@@ -15,6 +16,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Asset;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
@@ -63,7 +66,14 @@ final class HelpArticleCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('label.help_article', domain: 'content'))
             ->setEntityLabelInPlural(new TranslatableMessage('label.help_articles', domain: 'content'))
             ->setSearchFields(['id', 'helpKey', 'translations.title', 'translations.path'])
-            ->setDefaultSort(['parent' => 'ASC', 'sortOrder' => 'ASC', 'id' => 'ASC']);
+            ->setDefaultSort(['parent' => 'ASC', 'sortOrder' => 'ASC', 'id' => 'ASC'])
+            ->addFormTheme('@Admin/form/content_icon_theme.html.twig');
+    }
+
+    #[\Override]
+    public function configureAssets(Assets $assets): Assets
+    {
+        return $assets->addAssetMapperEntry(Asset::new('admin-page-form')->onlyOnForms());
     }
 
     #[\Override]
@@ -132,6 +142,7 @@ final class HelpArticleCrudController extends AbstractCrudController
             ->setRequired(false)
             ->setHelp(new TranslatableMessage('label.help_key_help', domain: 'content'));
         yield TextField::new('icon', new TranslatableMessage('label.page_icon', domain: 'content'))
+            ->setFormType(ContentIconType::class)
             ->setRequired(false)
             ->hideOnIndex()
             ->setHelp(new TranslatableMessage('label.page_icon_help', domain: 'content'));

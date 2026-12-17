@@ -37,14 +37,18 @@ Subpage cards also show an estimated reading time, from the words of the saved c
 | Block | Content |
 |---|---|
 | Rich text, image, call to action, quote, headline, highlight, accordion | editorial content |
-| Cards (`cards`, #1578) | one to four cards, each with an optional icon (`tabler:…`), title, short rich text and an optional link (a path on this site, an anchor or an http(s) address; label defaults to "Read more") |
+| Cards (`cards`, #1578) | one to four cards, each with an optional icon from the content icon list, title, short rich text and an optional link (a path on this site, an anchor or an http(s) address; label defaults to "Read more") |
 | Subpages (`child_pages`, #1578) | cards for the visible subpages of the page with title, short description and reading time; optionally numbered as steps |
 | Learn more (`read_more`, #1590) | an optional heading (default "Learn more") and one to eight curated links, usually at the end of the content. A link to a page on this site shows the page title and short description in the shown language unless a link text is given; any other address, and a page the viewer cannot see, is shown only with a link text |
 | Board members (`board_members`) | no settings; cards for all enabled users who hold `ROLE_BOARD_MEMBER` themselves (admins are not included through the role hierarchy), sorted by display name or username. Participants see the display name (username as fallback), the user's hospitals and a link to the profile. Everyone else sees the display name with its initials, or "Board Member" without one, and never the username, unlike the display name rule of #462 elsewhere: the block lists the board's accounts, so it must not reveal their sign-in names (#1711) |
 | Help search, help topics | see [help.md](help.md) |
 
-The admin checks card icons against the icon set when saving, because an unknown icon would fail when the page is
-shown. Rich text in cards and accordion items passes the same sanitizer as rich-text blocks.
+Editors choose card icons, the custom icon of a highlight block and the icon of a page or help article from a list
+of content icons (`ContentIconCatalog`, #2569): a select grouped by category, with a preview of the chosen icon next
+to it. A stored icon outside the list stays the selected value until an editor picks another one. The admin checks
+icons against the icon set when saving, because an unknown icon would fail when the page is shown.
+`bin/console app:content:check-icons` lists stored icons that are not installed or not in the list; it changes
+nothing. Rich text in cards and accordion items passes the same sanitizer as rich-text blocks.
 
 ## Block editor
 

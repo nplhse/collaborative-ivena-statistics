@@ -314,7 +314,7 @@ final readonly class PageContentBlockDataFieldsConfigurator
                 ],
                 'empty_data' => 'auto',
             ])
-            ->add('icon', TextType::class, [
+            ->add('icon', ContentIconType::class, [
                 'label' => 'label.highlight_icon',
                 'required' => false,
                 'help' => 'help.page.highlight_icon',

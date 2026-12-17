@@ -59,6 +59,24 @@ The interface is added when a test needs it, not ahead of time, and only for the
 
 Alternatives considered: keeping persistence tests on the database only (simple, but keeps application logic slow to test and pushes the suite towards database tests), and repository interfaces everywhere (rejected above). Sources: Symfony's guide on testing Doctrine repositories against a real database, and the "don't mock what you don't own" rule.
 
+## Amendment (December 2026, #2569): reads from the application layer
+
+Deptrac forbids `<Context>_Application` to depend on `<Context>_Infrastructure`, so application services cannot use
+the concrete repositories or query classes. The application layer must not work around this by reading through
+`EntityManagerInterface::getRepository()`, `ManagerRegistry::getRepository()` or a DBAL `Connection`. Doctrine is
+allowed in the domain and application layers (ADR 007), but such a read is the dependency the layer rule forbids.
+
+- **A read an application service needs** goes through a narrow interface in the owning context's
+  `Application/Contract/`, with only the methods the service uses. A repository or a query class in
+  `Infrastructure/` implements it and is wired with `#[AsAlias]`.
+- **Example:** `ContentIconUsageQueryInterface` and `ContentIconUsageQuery` for `app:content:check-icons` (#2569).
+- **Existing reads** through `getRepository()` in application services are moved to contracts in #2748, one context at
+  a time.
+- **Writes** (`persist`, `remove`, `flush`) are not covered by this amendment.
+
+This does not contradict "no repository interfaces by default": the interface describes what the application layer
+needs, not the whole repository.
+
 ## Consequences
 
 **Positive:**

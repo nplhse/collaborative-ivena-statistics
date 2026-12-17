@@ -811,7 +811,7 @@
       </trans-unit>
       <trans-unit id="page0026ad" resname="help.page.highlight_icon">
         <source>help.page.highlight_icon</source>
-        <target>Tabler icon name, e.g. tabler:info-circle</target>
+        <target>Icon from the list of content icons.</target>
       </trans-unit>
       <trans-unit id="page0026ah" resname="label.image_width_mode">
         <source>label.image_width_mode</source>
@@ -1343,7 +1343,7 @@
       </trans-unit>
       <trans-unit id="label_page_icon_help" resname="label.page_icon_help">
         <source>label.page_icon_help</source>
-        <target>Optional Tabler icon for topic and subpage cards, e.g. tabler:file-import.</target>
+        <target>Optional icon for topic and subpage cards.</target>
       </trans-unit>
       <trans-unit id="help_label_help_feedback" resname="label.help_feedback">
         <source>label.help_feedback</source>
@@ -1624,6 +1624,394 @@
       <trans-unit id="cmsBoardMembers01en" resname="label.block_type.board_members">
         <source>label.block_type.board_members</source>
         <target>Board members</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_001" resname="content_icon.none">
+        <source>content_icon.none</source>
+        <target>– no icon –</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_002" resname="content_icon.option">
+        <source>content_icon.option</source>
+        <target>{label} ({name})</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_003" resname="content_icon.current">
+        <source>content_icon.current</source>
+        <target>{icon} – current value, not in the list</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_004" resname="content_icon.category.documents">
+        <source>content_icon.category.documents</source>
+        <target>Documents and files</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_005" resname="content_icon.category.people">
+        <source>content_icon.category.people</source>
+        <target>People</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_006" resname="content_icon.category.medical">
+        <source>content_icon.category.medical</source>
+        <target>Medicine</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_007" resname="content_icon.category.places">
+        <source>content_icon.category.places</source>
+        <target>Places</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_008" resname="content_icon.category.time">
+        <source>content_icon.category.time</source>
+        <target>Time and dates</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_009" resname="content_icon.category.communication">
+        <source>content_icon.category.communication</source>
+        <target>Communication</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_010" resname="content_icon.category.data">
+        <source>content_icon.category.data</source>
+        <target>Data and charts</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_011" resname="content_icon.category.notices">
+        <source>content_icon.category.notices</source>
+        <target>Notices</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_012" resname="content_icon.category.project">
+        <source>content_icon.category.project</source>
+        <target>Project and research</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_013" resname="content_icon.icon.file-text">
+        <source>content_icon.icon.file-text</source>
+        <target>Document</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_014" resname="content_icon.icon.file-description">
+        <source>content_icon.icon.file-description</source>
+        <target>Description</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_015" resname="content_icon.icon.file-type-pdf">
+        <source>content_icon.icon.file-type-pdf</source>
+        <target>PDF</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_016" resname="content_icon.icon.file-spreadsheet">
+        <source>content_icon.icon.file-spreadsheet</source>
+        <target>Spreadsheet</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_017" resname="content_icon.icon.files">
+        <source>content_icon.icon.files</source>
+        <target>Files</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_018" resname="content_icon.icon.file-download">
+        <source>content_icon.icon.file-download</source>
+        <target>Download</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_019" resname="content_icon.icon.notes">
+        <source>content_icon.icon.notes</source>
+        <target>Notes</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_020" resname="content_icon.icon.clipboard-list">
+        <source>content_icon.icon.clipboard-list</source>
+        <target>Checklist</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_021" resname="content_icon.icon.book">
+        <source>content_icon.icon.book</source>
+        <target>Book</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_022" resname="content_icon.icon.books">
+        <source>content_icon.icon.books</source>
+        <target>Books</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_023" resname="content_icon.icon.news">
+        <source>content_icon.icon.news</source>
+        <target>News</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_024" resname="content_icon.icon.article">
+        <source>content_icon.icon.article</source>
+        <target>Article</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_025" resname="content_icon.icon.paperclip">
+        <source>content_icon.icon.paperclip</source>
+        <target>Attachment</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_026" resname="content_icon.icon.archive">
+        <source>content_icon.icon.archive</source>
+        <target>Archive</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_027" resname="content_icon.icon.user">
+        <source>content_icon.icon.user</source>
+        <target>Person</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_028" resname="content_icon.icon.users">
+        <source>content_icon.icon.users</source>
+        <target>People</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_029" resname="content_icon.icon.users-group">
+        <source>content_icon.icon.users-group</source>
+        <target>Group</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_030" resname="content_icon.icon.user-heart">
+        <source>content_icon.icon.user-heart</source>
+        <target>Care</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_031" resname="content_icon.icon.heart-handshake">
+        <source>content_icon.icon.heart-handshake</source>
+        <target>Partnership</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_032" resname="content_icon.icon.school">
+        <source>content_icon.icon.school</source>
+        <target>Education</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_033" resname="content_icon.icon.id-badge-2">
+        <source>content_icon.icon.id-badge-2</source>
+        <target>Badge</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_034" resname="content_icon.icon.stethoscope">
+        <source>content_icon.icon.stethoscope</source>
+        <target>Stethoscope</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_035" resname="content_icon.icon.heartbeat">
+        <source>content_icon.icon.heartbeat</source>
+        <target>Heartbeat</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_036" resname="content_icon.icon.ambulance">
+        <source>content_icon.icon.ambulance</source>
+        <target>Ambulance</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_037" resname="content_icon.icon.helicopter">
+        <source>content_icon.icon.helicopter</source>
+        <target>Helicopter</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_038" resname="content_icon.icon.first-aid-kit">
+        <source>content_icon.icon.first-aid-kit</source>
+        <target>First aid</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_039" resname="content_icon.icon.emergency-bed">
+        <source>content_icon.icon.emergency-bed</source>
+        <target>Emergency bed</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_040" resname="content_icon.icon.building-hospital">
+        <source>content_icon.icon.building-hospital</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_041" resname="content_icon.icon.bed">
+        <source>content_icon.icon.bed</source>
+        <target>Bed</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_042" resname="content_icon.icon.pill">
+        <source>content_icon.icon.pill</source>
+        <target>Medication</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_043" resname="content_icon.icon.vaccine">
+        <source>content_icon.icon.vaccine</source>
+        <target>Vaccine</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_044" resname="content_icon.icon.virus">
+        <source>content_icon.icon.virus</source>
+        <target>Virus</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_045" resname="content_icon.icon.brain">
+        <source>content_icon.icon.brain</source>
+        <target>Brain</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_046" resname="content_icon.icon.lungs">
+        <source>content_icon.icon.lungs</source>
+        <target>Lungs</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_047" resname="content_icon.icon.heart">
+        <source>content_icon.icon.heart</source>
+        <target>Heart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_048" resname="content_icon.icon.microscope">
+        <source>content_icon.icon.microscope</source>
+        <target>Microscope</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_049" resname="content_icon.icon.map-pin">
+        <source>content_icon.icon.map-pin</source>
+        <target>Location</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_050" resname="content_icon.icon.map">
+        <source>content_icon.icon.map</source>
+        <target>Map</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_051" resname="content_icon.icon.building">
+        <source>content_icon.icon.building</source>
+        <target>Building</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_052" resname="content_icon.icon.home">
+        <source>content_icon.icon.home</source>
+        <target>Home</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_053" resname="content_icon.icon.world">
+        <source>content_icon.icon.world</source>
+        <target>World</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_054" resname="content_icon.icon.route">
+        <source>content_icon.icon.route</source>
+        <target>Route</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_055" resname="content_icon.icon.calendar">
+        <source>content_icon.icon.calendar</source>
+        <target>Calendar</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_056" resname="content_icon.icon.calendar-event">
+        <source>content_icon.icon.calendar-event</source>
+        <target>Event</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_057" resname="content_icon.icon.clock">
+        <source>content_icon.icon.clock</source>
+        <target>Clock</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_058" resname="content_icon.icon.hourglass">
+        <source>content_icon.icon.hourglass</source>
+        <target>Hourglass</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_059" resname="content_icon.icon.history">
+        <source>content_icon.icon.history</source>
+        <target>History</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_060" resname="content_icon.icon.mail">
+        <source>content_icon.icon.mail</source>
+        <target>Email</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_061" resname="content_icon.icon.message-circle">
+        <source>content_icon.icon.message-circle</source>
+        <target>Message</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_062" resname="content_icon.icon.messages">
+        <source>content_icon.icon.messages</source>
+        <target>Discussion</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_063" resname="content_icon.icon.phone">
+        <source>content_icon.icon.phone</source>
+        <target>Phone</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_064" resname="content_icon.icon.speakerphone">
+        <source>content_icon.icon.speakerphone</source>
+        <target>Announcement</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_065" resname="content_icon.icon.rss">
+        <source>content_icon.icon.rss</source>
+        <target>RSS</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_066" resname="content_icon.icon.share">
+        <source>content_icon.icon.share</source>
+        <target>Share</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_067" resname="content_icon.icon.link">
+        <source>content_icon.icon.link</source>
+        <target>Link</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_068" resname="content_icon.icon.chart-bar">
+        <source>content_icon.icon.chart-bar</source>
+        <target>Bar chart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_069" resname="content_icon.icon.chart-line">
+        <source>content_icon.icon.chart-line</source>
+        <target>Line chart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_070" resname="content_icon.icon.chart-pie">
+        <source>content_icon.icon.chart-pie</source>
+        <target>Pie chart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_071" resname="content_icon.icon.chart-dots">
+        <source>content_icon.icon.chart-dots</source>
+        <target>Scatter chart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_072" resname="content_icon.icon.report-analytics">
+        <source>content_icon.icon.report-analytics</source>
+        <target>Report</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_073" resname="content_icon.icon.presentation-analytics">
+        <source>content_icon.icon.presentation-analytics</source>
+        <target>Presentation</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_074" resname="content_icon.icon.table">
+        <source>content_icon.icon.table</source>
+        <target>Table</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_075" resname="content_icon.icon.database">
+        <source>content_icon.icon.database</source>
+        <target>Database</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_076" resname="content_icon.icon.filter">
+        <source>content_icon.icon.filter</source>
+        <target>Filter</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_077" resname="content_icon.icon.info-circle">
+        <source>content_icon.icon.info-circle</source>
+        <target>Information</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_078" resname="content_icon.icon.alert-triangle">
+        <source>content_icon.icon.alert-triangle</source>
+        <target>Warning</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_079" resname="content_icon.icon.alert-circle">
+        <source>content_icon.icon.alert-circle</source>
+        <target>Attention</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_080" resname="content_icon.icon.help-circle">
+        <source>content_icon.icon.help-circle</source>
+        <target>Help</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_081" resname="content_icon.icon.bulb">
+        <source>content_icon.icon.bulb</source>
+        <target>Idea</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_082" resname="content_icon.icon.circle-check">
+        <source>content_icon.icon.circle-check</source>
+        <target>Done</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_083" resname="content_icon.icon.flag">
+        <source>content_icon.icon.flag</source>
+        <target>Flag</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_084" resname="content_icon.icon.star">
+        <source>content_icon.icon.star</source>
+        <target>Star</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_085" resname="content_icon.icon.shield-check">
+        <source>content_icon.icon.shield-check</source>
+        <target>Security</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_086" resname="content_icon.icon.lock">
+        <source>content_icon.icon.lock</source>
+        <target>Privacy</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_087" resname="content_icon.icon.flask">
+        <source>content_icon.icon.flask</source>
+        <target>Research</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_088" resname="content_icon.icon.certificate">
+        <source>content_icon.icon.certificate</source>
+        <target>Certificate</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_089" resname="content_icon.icon.award">
+        <source>content_icon.icon.award</source>
+        <target>Award</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_090" resname="content_icon.icon.target">
+        <source>content_icon.icon.target</source>
+        <target>Goal</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_091" resname="content_icon.icon.rocket">
+        <source>content_icon.icon.rocket</source>
+        <target>Launch</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_092" resname="content_icon.icon.puzzle">
+        <source>content_icon.icon.puzzle</source>
+        <target>Building block</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_093" resname="content_icon.icon.sparkles">
+        <source>content_icon.icon.sparkles</source>
+        <target>New</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_094" resname="content_icon.icon.confetti">
+        <source>content_icon.icon.confetti</source>
+        <target>Celebration</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_095" resname="content_icon.icon.tool">
+        <source>content_icon.icon.tool</source>
+        <target>Tool</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_file_import" resname="content_icon.icon.file-import">
+        <source>content_icon.icon.file-import</source>
+        <target>Import (file)</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_compass" resname="content_icon.icon.compass">
+        <source>content_icon.icon.compass</source>
+        <target>Compass</target>
       </trans-unit>
     </body>
   </file>
