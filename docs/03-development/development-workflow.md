@@ -289,6 +289,8 @@ extensions, Psalm and its plugins) stay on matching versions.
 Sunday the job `importmap-outdated` in the Security Scan workflow keeps one issue, "Outdated importmap packages", in step
 with `importmap:outdated` and closes it once nothing is outdated (#1749). Packages that stay behind on purpose are
 listed with their reason in `.github/scripts/report-outdated-importmap.sh`; today that is `bignumber.js` (see step 3).
+`importmap:outdated` and `importmap:update` withhold versions that were published less than 7 days ago
+(`minimum_release_age` in `config/packages/asset_mapper.yaml`, #648).
 
 1. `bin/console importmap:outdated` lists the packages with a newer release.
 2. Change the versions in `importmap.php` by hand and run `bin/console importmap:install`. Do not use
