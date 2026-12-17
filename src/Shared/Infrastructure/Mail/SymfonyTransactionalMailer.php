@@ -113,6 +113,27 @@ final readonly class SymfonyTransactionalMailer implements TransactionalMailer
         $this->mailer->send($email);
     }
 
+    #[\Override]
+    public function sendEmailChangeNoticeEmail(
+        string $recipientEmail,
+        string $username,
+        string $newEmail,
+        string $passwordResetUrl,
+        string $locale,
+    ): void {
+        $email = $this->createTemplatedEmail($locale)
+            ->to($recipientEmail)
+            ->subject($this->translator->trans('email.email_change_notice.title', [], 'user', $locale))
+            ->htmlTemplate('@User/email/email_change_notice.html.twig')
+            ->context([
+                'username' => $username,
+                'newEmail' => $newEmail,
+                'passwordResetUrl' => $passwordResetUrl,
+            ]);
+
+        $this->mailer->send($email);
+    }
+
     private function createTemplatedEmail(string $locale): TemplatedEmail
     {
         $email = new TemplatedEmail()

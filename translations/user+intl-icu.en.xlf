@@ -45,10 +45,6 @@
         <source>flash.registration.rate_limited</source>
         <target>Too many registration attempts. Please try again later.</target>
       </trans-unit>
-      <trans-unit id="FHE32nf" resname="flash.settings.email.updated_verify_required">
-        <source>flash.settings.email.updated_verify_required</source>
-        <target>Email address updated. Please verify your new email.</target>
-      </trans-unit>
       <trans-unit id="E8Dfb_w" resname="flash.settings.email.verification_resent">
         <source>flash.settings.email.verification_resent</source>
         <target>Verification email sent.</target>
@@ -1640,6 +1636,78 @@
       <trans-unit id="impEndRequired01" resname="text.impersonation.end_required">
         <source>text.impersonation.end_required</source>
         <target>Please end the impersonation first: your own account needs two-factor authentication, and its setup follows afterwards.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271201" resname="flash.settings.email.change_requested">
+        <source>flash.settings.email.change_requested</source>
+        <target>We sent a confirmation link to {email}. Your address changes once the link is opened. Until then, sign in with your current address.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271202" resname="flash.settings.email.change_cancelled">
+        <source>flash.settings.email.change_cancelled</source>
+        <target>The email change was cancelled. Your address stays the same.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271203" resname="flash.settings.email.unchanged">
+        <source>flash.settings.email.unchanged</source>
+        <target>This is already your email address.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271204" resname="flash.settings.email.change_confirmed">
+        <source>flash.settings.email.change_confirmed</source>
+        <target>Your email address is now {email}.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271205" resname="flash.settings.email.change_taken">
+        <source>flash.settings.email.change_taken</source>
+        <target>{email} now belongs to another account, so your address was not changed. Enter a different address.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271206" resname="validation.settings.email_taken">
+        <source>validation.settings.email_taken</source>
+        <target>This email address belongs to another account.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271207" resname="message.settings.email_change_pending">
+        <source>message.settings.email_change_pending</source>
+        <target>Confirmation pending: we sent a link to {email}. Your address changes once the link is opened.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271208" resname="label.settings.cancel_email_change">
+        <source>label.settings.cancel_email_change</source>
+        <target>Cancel change</target>
+      </trans-unit>
+      <trans-unit id="emailChangeResendLabel" resname="label.settings.resend_email_change">
+        <source>label.settings.resend_email_change</source>
+        <target>Send the link again</target>
+      </trans-unit>
+      <trans-unit id="emailChangeResendFlash" resname="flash.settings.email.change_link_resent">
+        <source>flash.settings.email.change_link_resent</source>
+        <target>We sent the confirmation link to {email} again.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271209" resname="email.email_change_notice.title">
+        <source>email.email_change_notice.title</source>
+        <target>Your email address is being changed</target>
+      </trans-unit>
+      <trans-unit id="emailChange271210" resname="email.email_change_notice.preheader">
+        <source>email.email_change_notice.preheader</source>
+        <target>A new email address was entered for your account.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271211" resname="email.email_change_notice.intro">
+        <source>email.email_change_notice.intro</source>
+        <target>A new email address was entered for your account at {app}:</target>
+      </trans-unit>
+      <trans-unit id="emailChange271212" resname="email.email_change_notice.new_email_label">
+        <source>email.email_change_notice.new_email_label</source>
+        <target>New email address</target>
+      </trans-unit>
+      <trans-unit id="emailChange271213" resname="email.email_change_notice.until_confirmed">
+        <source>email.email_change_notice.until_confirmed</source>
+        <target>The change takes effect only once the link sent to the new address is opened. Until then, sign-in, password reset and all messages use this address.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271214" resname="email.email_change_notice.not_you">
+        <source>email.email_change_notice.not_you</source>
+        <target>If this was not you, someone else knows your password. Reset your password at once and contact an administrator.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271215" resname="email.email_change_notice.cta">
+        <source>email.email_change_notice.cta</source>
+        <target>Reset password</target>
+      </trans-unit>
+      <trans-unit id="emailChange271216" resname="email.footer.reason.email_change_notice">
+        <source>email.footer.reason.email_change_notice</source>
+        <target>This is an automatic message from {app} because a new email address was entered for your account.</target>
       </trans-unit>
     </body>
   </file>

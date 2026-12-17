@@ -75,6 +75,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     #[Assert\Email]
     private ?string $email = null;
 
+    /**
+     * New address the user entered in the settings (#2712). `email` stays the sign-in and mail address until the
+     * signed link sent here confirms it; a later change replaces it, so links for an earlier address stop working.
+     */
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Assert\Email]
+    private ?string $pendingEmail = null;
+
     /** Optional name shown to signed-in users instead of the username (#462). */
     #[ORM\Column(length: self::DISPLAY_NAME_MAX_LENGTH, nullable: true)]
     #[Assert\Length(max: self::DISPLAY_NAME_MAX_LENGTH)]
@@ -195,6 +203,40 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
         $this->email = mb_strtolower(trim($email));
 
         return $this;
+    }
+
+    public function getPendingEmail(): ?string
+    {
+        return $this->pendingEmail;
+    }
+
+    /**
+     * Keeps the new address until it is confirmed (#2712). The current address cancels a pending change.
+     */
+    public function requestEmailChange(string $email): void
+    {
+        $email = mb_strtolower(trim($email));
+        $this->pendingEmail = $email === $this->email ? null : $email;
+    }
+
+    public function cancelEmailChange(): void
+    {
+        $this->pendingEmail = null;
+    }
+
+    /**
+     * The link sent to the pending address was opened: it becomes the address of the account. It is confirmed by
+     * that link, so the account counts as verified.
+     */
+    public function confirmEmailChange(): void
+    {
+        if (null === $this->pendingEmail) {
+            throw new \LogicException('There is no email change to confirm.');
+        }
+
+        $this->email = $this->pendingEmail;
+        $this->pendingEmail = null;
+        $this->isVerified = true;
     }
 
     public function getDisplayName(): ?string
@@ -552,6 +594,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
 
         $this->username = self::REMOVED_USERNAME_PREFIX.$this->id;
         $this->email = self::REMOVED_USERNAME_PREFIX.$this->id.'@'.self::REMOVED_EMAIL_DOMAIN;
+        $this->pendingEmail = null;
         $this->displayName = null;
         $this->roles = [];
         $this->password = $unusablePasswordHash;

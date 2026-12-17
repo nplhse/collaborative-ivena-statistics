@@ -50,6 +50,7 @@ account (ADR 052, section 2).
 | `id` | account id | **K**, stays so that every reference keeps resolving |
 | `username` | sign-in name, shown to others | **A** → `deleted-<id>` |
 | `email` | sign-in address, mail recipient | **A** → `deleted-<id>@deleted.invalid`: D6 names `deleted-<id>`, but the column is validated as an e-mail address; `.invalid` is reserved and never delivered (RFC 2606). No mail is sent to a removed account |
+| `pending_email` | new address entered in the settings (#2712), kept until the link sent to it is opened (then it moves to `email`), the change is cancelled or another address replaces it; it never expires on its own | **A** → `NULL` |
 | `display_name` | optional name (#462); the generated avatar uses its initials | **A** → `NULL` (the avatar falls back to the neutral icon; no avatar image is stored) |
 | `password` | password hash | **A** → hash of a random value nobody knows |
 | `roles` | roles | **A** → `[]` |
@@ -124,7 +125,7 @@ These rows describe what the person did for a hospital, the project or the Board
 | Place | Content | Treatment |
 |-------|---------|-----------|
 | `audit_log.metadata.clientIp`, `.userAgent` of entries with `actor_id` = the account | request data (#1573) | **A** → keys removed (D6) by the last participant, so entries written during the removal are covered too; after 90 days for everybody by the daily job `audit_connection_data_retention` (D10, #1573) |
-| `audit_log.changes` of entries about the account (`entity_class` = `User`, `entity_id` = id) | `username`, `email`, `displayName`, `locale` in clear text (password, TOTP secret and backup codes are already masked) | **A** → old and new values replaced by `null` |
+| `audit_log.changes` of entries about the account (`entity_class` = `User`, `entity_id` = id) | `username`, `email`, `pendingEmail`, `displayName`, `locale` in clear text (password, TOTP secret and backup codes are already masked) | **A** → old and new values replaced by `null` |
 | `audit_log.metadata.impersonatorUsername`, `.targetUsername` (`SwitchUserSubscriber`) | the account's username in impersonation entries | **A** → `null` |
 | `audit_log.changes` of `MonthlyReminderDispatch` entries with the old address | `recipientEmail` | **A** → replaced by `null` |
 | `audit_log.changes` of `CookieConsent` entries of the account | `subjectId`, `preferences` | **A** → replaced by `null` |
@@ -147,7 +148,7 @@ of cleared. What stays:
 
 | Place | Content |
 |-------|---------|
-| `audit_log` entries about the account (`entity_class` = `User`, `entity_id` = the former id): its registration, later changes and the deletion | action, time, actor, the former id and the fields that are not personal (for example `isEnabled`, `roles`); `username`, `email`, `displayName` and `locale` are `null` |
+| `audit_log` entries about the account (`entity_class` = `User`, `entity_id` = the former id): its registration, later changes and the deletion | action, time, actor, the former id and the fields that are not personal (for example `isEnabled`, `roles`); `username`, `email`, `pendingEmail`, `displayName` and `locale` are `null` |
 | deletion entry `user.cli.deleted` / `user.admin.deleted` | `intent_metadata` with `source` and `user_id` only |
 | rate limiter state, application logs, Sentry | as listed below (**E**) |
 

@@ -136,6 +136,35 @@ the issue). Usernames are public in Explore, so a taken username is still shown 
 - Accounts created by administrators (EasyAdmin, `app:user:create`) still report a taken username or email
   (`isIdentityTaken()`).
 
+## Email change
+
+A new address entered on `/settings/email` (`IS_AUTHENTICATED_RECENTLY`) does not replace the current one at once
+(#2712). A typo must not lock the user out, and the owner of the current address must notice when someone else moves
+the account.
+
+- The new address is stored in `User::$pendingEmail`. `email` and `isVerified` stay unchanged, so sign-in (also with
+  the email address), password reset and login links keep using the current address. The pending address is never
+  looked up for sign-in.
+- Two mails go through `async_mail`: the confirmation link to the new address (the registration mail template), and a
+  notice to the current address (`@User/email/email_change_notice.html.twig`) with the new address, the hint that the
+  change takes effect only after confirmation, and, if this was not the user, to reset the password at once and to
+  contact an administrator, with a link to the password reset.
+- The link (`/verify/email-change`, `EmailChangeController`) is signed by the VerifyEmail bundle over the account id
+  and the pending address, and expires like the registration link. It works without a session. It moves the pending
+  address to `email`, clears it and marks the account as verified. A link for an earlier pending address, or after the
+  change was cancelled, is refused.
+- Another pending change replaces the pending address. Entering the pending address again sends both mails again.
+  "Send the link again" on the settings page sends only the confirmation link to the pending address, with the same
+  limit as the verification resend (3 per 15 minutes per account and address).
+  Entering the current address, or "Cancel change" on the settings page, cancels the pending change.
+- The new address must not belong to another account: the form checks it when it is entered, and the link checks it
+  again. If another account took the address in between, the link changes nothing, keeps the pending address and asks
+  for a different one. Unlike the registration (#936), the form names a taken address; only a signed-in user who
+  confirmed the password recently can ask.
+- Audit intents: `user.settings.email_change_requested` (pending address set or replaced),
+  `user.settings.email_change_cancelled` and `user.settings.email_changed` (confirmed through the link). Account removal
+  clears the pending address ([personal-data-inventory.md](personal-data-inventory.md)).
+
 ## Terms of use acceptance
 
 Registration requires accepting the terms of use (#1564, [ADR 043](../../02-architecture/decisions/043-terms-of-use-version-by-configuration.md)).
@@ -177,8 +206,8 @@ environment have no version; tests of the prompt set one (`TermsAcceptanceAtLogi
 
 `UserAccountStatusChecker` rejects disabled and unverified accounts before the password is checked, with the same
 generic "Invalid credentials." as an unknown account or a wrong password. A disabled account is also signed out on its
-next request. Changing the email in the settings resets `isVerified` until the new address is
-confirmed. Sign-in also requires a cookie-consent decision.
+next request. Changing the email in the settings does not touch `isVerified` ([Email change](#email-change)). Sign-in
+also requires a cookie-consent decision.
 
 ## Throttling
 
