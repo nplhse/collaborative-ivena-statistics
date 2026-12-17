@@ -40,7 +40,7 @@ export default [
         },
     },
     {
-        files: ['tests/Encounter/DataPrep/**/*.js', 'tests/Admin/JS/**/*.js'],
+        files: ['tests/Encounter/DataPrep/**/*.js', 'plugins/*/tests/JavaScript/**/*.js', 'tests/Admin/JS/**/*.js'],
         languageOptions: {
             ecmaVersion: 'latest',
             sourceType: 'module',
