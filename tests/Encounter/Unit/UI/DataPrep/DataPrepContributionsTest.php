@@ -144,7 +144,7 @@ final class DataPrepContributionsTest extends TestCase
 
     public function testOnlyOneContributionMayDefineALocalMap(): void
     {
-        $map = new DataPrepLocalMap('t', 'e');
+        $map = new DataPrepLocalMap('t', 'e', 'r');
         $contributions = $this->registry([$this->contribution('probe', localMap: $map), $this->contribution('inpatient_stay', localMap: $map)]);
 
         $this->expectExceptionMessageIsOrContains('Only one data preparation contribution may define a local map');
@@ -154,7 +154,7 @@ final class DataPrepContributionsTest extends TestCase
 
     public function testTheOneLocalMapIsTheTools(): void
     {
-        $map = new DataPrepLocalMap('t', 'e');
+        $map = new DataPrepLocalMap('t', 'e', 'r');
         $contributions = $this->registry([$this->contribution('probe', localMap: $map), new InpatientStayDataPrepContribution()]);
 
         $localMap = $contributions->localMap();

@@ -115,7 +115,13 @@
                         {{ guide.step_number(2, true) }}
                         <div>
                             <strong>{{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</strong> <span class="text-secondary">{{ (g ~ 'steps.map.when')|trans({}, 'encounter') }}</span>
-                            <p class="mb-0">{{ (g ~ 'steps.map.text')|trans({}, 'encounter') }} <a href="{{ path('app_tools_data_prep_local_map_help') }}">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a></p>
+                            <p class="mb-0">
+                                {{ (g ~ 'steps.map.text')|trans({}, 'encounter') }}
+                                {#- The page that explains the local map belongs to the contribution that defines one (#2737). -#}
+                                {% if local_map_route is not null %}
+                                    <a href="{{ path(local_map_route) }}">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a>
+                                {% endif %}
+                            </p>
                         </div>
                     </div>
 
@@ -124,7 +130,7 @@
                         {{ guide.step_number(3) }}
                         <div>
                             <strong>{{ (g ~ 'steps.export.title')|trans({}, 'encounter') }}</strong>
-                            <p class="mb-1">{{ (g ~ 'steps.export.orbis')|trans({}, 'encounter') }}</p>
+                            <p class="mb-1">{{ (g ~ 'steps.export.text')|trans({}, 'encounter') }}</p>
                             <ul class="mb-1">
                                 {% for profile in profiles %}
                                     <li data-test="data-prep-profile">{{ profile.label }}: {{ (g ~ 'steps.export.columns')|trans({}, 'encounter') }} {% for column in profile.columns %}<code>{{ column }}</code>{{ not loop.last ? ', ' }}{% endfor %}</li>
@@ -177,7 +183,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6">
+                {% if local_map_route is not null %}
+                    <div class="col-md-6">
                     <div class="card h-100" data-test="data-prep-local-map-summary">
                         <div class="card-header">
                             <h3 class="card-title">{{ (g ~ 'map.title')|trans({}, 'encounter') }}</h3>
@@ -185,11 +192,12 @@
                         <div class="card-body d-flex flex-column">
                             <p>{{ (g ~ 'map.summary')|trans({}, 'encounter') }}</p>
                             <div class="mt-auto">
-                                <a class="btn btn-outline-primary" href="{{ path('app_tools_data_prep_local_map_help') }}" data-test="data-prep-local-map-link">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a>
+                                <a class="btn btn-outline-primary" href="{{ path(local_map_route) }}" data-test="data-prep-local-map-link">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a>
                             </div>
                         </div>
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
 

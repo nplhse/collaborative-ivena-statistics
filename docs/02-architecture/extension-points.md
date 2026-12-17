@@ -75,11 +75,11 @@ Texts stay in the page's own translation domain; the ED visit page still uses `s
 **Interface:** `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), value objects `DataPrepCatalog`,
 `DataPrepLocalMap`
 
-**Registry:** `DataPrepContributions` (`src/Encounter/UI/DataPrep/`), used by the tool renderer, the guide, the local
-map page and its downloads, `DataPrepToolProvider` and `HideDataPrepWithoutContributionsListener`
+**Registry:** `DataPrepContributions` (`src/Encounter/UI/DataPrep/`), used by the tool renderer, the guide (which links the
+local map page of the contribution, `DataPrepLocalMap::$helpRoute`), the local map downloads, `DataPrepToolProvider` and `HideDataPrepWithoutContributionsListener`
 
 **Implementations:** `EdVisitDataPrepContribution` of the ED visit plugin; in the `test` environment
-`InpatientStayDataPrepContribution` of the test bundle
+`InpatientStayDataPrepContribution` and `TestVisitDataPrepContribution` of the test bundle
 
 Lets an encounter schema join the offline data preparation tool (#1301): schema file (fields only; the key rules come
 from `EncounterDimensionInterface::keyRules()`), source profiles, an optional script module, catalogs and an optional

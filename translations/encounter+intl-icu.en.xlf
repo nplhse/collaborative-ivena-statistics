@@ -135,7 +135,7 @@
       </trans-unit>
       <trans-unit id="Enc25E79088" resname="encounter.data_prep.overview.intro">
         <source>encounter.data_prep.overview.intro</source>
-        <target>The tool turns the ED export of your hospital information system into a pseudonymised file for the upload. It runs offline in the browser: names, dates of birth, staff and free text never leave your computer.</target>
+        <target>The tool turns an export of your hospital information system into a pseudonymised file for the upload. It runs offline in the browser: names, dates of birth, staff and free text never leave your computer.</target>
       </trans-unit>
       <trans-unit id="EncA4467F2E" resname="encounter.data_prep.overview.download">
         <source>encounter.data_prep.overview.download</source>
@@ -2845,9 +2845,9 @@
         <source>encounter.data_prep.guide.steps.export.title</source>
         <target>Export</target>
       </trans-unit>
-      <trans-unit id="Enc0B527526" resname="encounter.data_prep.guide.steps.export.orbis">
-        <source>encounter.data_prep.guide.steps.export.orbis</source>
-        <target>ORBIS: export the ED list with the MTS triage (one row per ED visit) as a CSV file with semicolons and all columns, for a closed period, for example one month. The tool keeps only the fields it needs and drops names, dates of birth, staff and free text. It recognises the export by these columns:</target>
+      <trans-unit id="Enc7CBD4F12" resname="encounter.data_prep.guide.steps.export.text">
+        <source>encounter.data_prep.guide.steps.export.text</source>
+        <target>Export the list from your hospital system as a CSV file with semicolons and all columns, for a closed period, for example one month. The tool keeps only the fields it needs and drops names, dates of birth, staff and free text. It recognises these exports by their columns:</target>
       </trans-unit>
       <trans-unit id="Enc22421F49" resname="encounter.data_prep.guide.steps.export.columns">
         <source>encounter.data_prep.guide.steps.export.columns</source>
@@ -2871,7 +2871,7 @@
       </trans-unit>
       <trans-unit id="EncAEC61262" resname="encounter.data_prep.guide.steps.map.text">
         <source>encounter.data_prep.guide.steps.map.text</source>
-        <target>Your hospital's codes for departments, stations and discharge texts. After the first check the tool asks for the values it does not know and saves them as a file; keep it next to the key file. It never leaves your hospital.</target>
+        <target>Your hospital's own codes that the public profile does not know. After the first check the tool asks for the values it does not know and saves them as a file; keep it next to the key file. It never leaves your hospital.</target>
       </trans-unit>
       <trans-unit id="Enc389E34CE" resname="encounter.data_prep.guide.steps.upload.title">
         <source>encounter.data_prep.guide.steps.upload.title</source>
@@ -3103,11 +3103,11 @@
       </trans-unit>
       <trans-unit id="Enc083EDB21" resname="encounter.data_prep.guide.map.summary">
         <source>encounter.data_prep.guide.map.summary</source>
-        <target>Optional: your hospital's codes for departments, stations and discharge texts. The tool asks for them after the first check and saves them as a file that stays on your computer.</target>
+        <target>Optional: your hospital's own codes that the public profile does not know. The tool asks for them after the first check and saves them as a file that stays on your computer.</target>
       </trans-unit>
       <trans-unit id="Enc796DE610" resname="encounter.data_prep.guide.map.more">
         <source>encounter.data_prep.guide.map.more</source>
-        <target>Format, template and department names</target>
+        <target>Format, template and allowed values</target>
       </trans-unit>
       <trans-unit id="EncAE116859" resname="encounter.data_prep.guide.map.downloads_title">
         <source>encounter.data_prep.guide.map.downloads_title</source>

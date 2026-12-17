@@ -10,8 +10,7 @@ use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
-use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
-use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
+use Cois\Plugin\EdVisit\UI\Http\Controller\DataPrep\ShowLocalMapController;
 
 /**
  * The `ed_visit` part of the data preparation tool (#1301): schema file, the ORBIS MTS profile, the schema module
@@ -84,11 +83,7 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
         return new DataPrepLocalMap(
             $this->asset('/local-map/template.json'),
             $this->asset('/local-map/example.json'),
-            [
-                'care_levels' => CareLevel::cases(),
-                'dispositions' => Disposition::cases(),
-                'care_level_dispositions' => [Disposition::Admitted, Disposition::TransferredExternal],
-            ],
+            ShowLocalMapController::ROUTE,
         );
     }
 

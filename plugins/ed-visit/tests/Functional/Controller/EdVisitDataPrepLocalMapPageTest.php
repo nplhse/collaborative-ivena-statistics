@@ -9,18 +9,41 @@ use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The local map help of the data preparation tool and its template download with the ed_visit local map (#1130):
- * department names, care levels and dispositions. Moved from DataPrepGuideControllerTest (#2731).
+ * The local map page of the data preparation tool, which the plugin owns since #2737, the guide's link to it and the
+ * template download with the ed_visit local map (#1130): department names, care levels and dispositions.
  */
 #[ResetDatabase]
 final class EdVisitDataPrepLocalMapPageTest extends WebTestCase
 {
     use EncounterTestFixtures;
     use Factories;
+
+    public function testPageNeedsTheBetaRole(): void
+    {
+        $client = self::createClient();
+        $client->loginUser($this->user(['ROLE_USER', 'ROLE_PARTICIPANT']));
+
+        $client->request(Request::METHOD_GET, '/tools/data-prep/local-map');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    public function testTheGuideLinksThePageOfTheLocalMap(): void
+    {
+        $client = self::createClient();
+        $client->loginUser($this->user());
+
+        $crawler = $client->request(Request::METHOD_GET, '/tools/data-prep');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/tools/data-prep/local-map', $crawler->filter('[data-test="data-prep-local-map-link"]')->attr('href'));
+        self::assertSame(['/tools/data-prep/local-map'], $crawler->filter('[data-test="data-prep-step-map"] a')->each(static fn ($link): ?string => $link->attr('href')));
+    }
 
     public function testLocalMapHelpListsUniqueDepartmentNamesAndTheAllowedValues(): void
     {

@@ -51,7 +51,7 @@ interface DataPrepContributionInterface
     public function catalogs(): array;
 
     /**
-     * The hospital's private local map of this schema (format, template and example files, page values), or null.
+     * The hospital's private local map of this schema (template and example files, help page route), or null.
      */
     public function localMap(): ?DataPrepLocalMap;
 }
