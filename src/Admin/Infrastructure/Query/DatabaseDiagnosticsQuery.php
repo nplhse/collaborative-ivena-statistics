@@ -34,10 +34,7 @@ final readonly class DatabaseDiagnosticsQuery
         } catch (Exception) {
             return null;
         }
-
-        if (false === $row) {
-            return null;
-        }
+        \assert(false !== $row, 'a SELECT without FROM returns one row');
 
         return [
             'version' => $row['version'],
