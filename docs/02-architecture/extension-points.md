@@ -82,7 +82,7 @@ local map page of the contribution, `DataPrepLocalMap::$helpRoute`), the local m
 `InpatientStayDataPrepContribution` and `TestVisitDataPrepContribution` of the test bundle
 
 Lets an encounter schema join the offline data preparation tool (#1301): schema file (fields only; the key rules come
-from `EncounterDimensionInterface::keyRules()`), source profiles, an optional script module, catalogs and an optional
+from `EncounterDimensionInterface::keyRules()`), source profiles, an optional script module with its texts (`messages()`, #2743), catalogs and an optional
 local map. Contributions are ordered by schema name; without one the tool is hidden. Details:
 [data-preparation-tool.md](../04-features/encounter/data-preparation-tool.md#schema-contributions).
 

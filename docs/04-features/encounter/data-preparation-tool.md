@@ -4,7 +4,7 @@
 support hospitals.
 
 **Status:** v1 with the ORBIS MTS profile (#1051), 1.1.0 with the local map editor and the landing
-page (#1130), 1.2.0 with the MTS catalog from the server (#1157), 1.4.0 with the department names as a selection (#1638), 1.5.0 with the age as the source documents it (#1981), 1.6.0 with guided steps (#2467), part of the encounter data pilot (#1043). What changed per version: `DataPrepChangelog`,
+page (#1130), 1.2.0 with the MTS catalog from the server (#1157), 1.4.0 with the department names as a selection (#1638), 1.5.0 with the age as the source documents it (#1981), 1.6.0 with guided steps (#2467), 1.7.0 with the texts of the schema modules from their contributions (#2743), part of the encounter data pilot (#1043). What changed per version: `DataPrepChangelog`,
 shown on the landing page.
 
 Decisions: [ADR 026](../../02-architecture/decisions/026-encounter-data-context-and-exchange-format.md)
@@ -242,13 +242,18 @@ user-facing name of the local map (DE "Zuordnungen"). The last step happens in t
    Content Security Policy is unchanged) and says where to keep the key file, the mappings, the exchange file
    and the export.
 
-### Texts (1.6.0)
+### Texts (1.6.0, 1.7.0)
 
 Each step of the tool says "Why?" and "What do I need?" (`encounter.data_prep.tool.<step>_why` / `_need`). The export
 step lists the exports the tool recognises from the bundled profiles (label and required columns), so the shell names
 no vendor. Error messages say what to do next (unrecognised export, unreadable or damaged key file, mappings that
 cannot be used, failed check). User-facing texts call the local map "Mappings" (DE "Zuordnungen"); the file format,
 the code and these docs keep "local map".
+
+Since 1.7.0 (#2743) the core texts name no schema and no vendor: they count "records" (DE "Datensätze"), the
+anchor lines name the profile's anchor columns, and the catalog notes say "catalog". Texts that belong to a schema
+(its skip reasons, report lines, emptied values, catalog summary) come from the contribution's `messages()`. The
+sections "New catalog values" and "Other spellings recognised" appear only for a profile with a `catalog` field.
 
 ### Guide (1.6.0)
 
@@ -364,7 +369,8 @@ A schema joins the tool through a service implementing `DataPrepContributionInte
 | `schema()` | schema name, as in the manifest and in the profiles |
 | `schemaFile()` | schema file (`schema`, `version`, `fields`; no `keys`) |
 | `profileFiles()` | source profiles; each names the schema |
-| `scriptFile()` | optional script module that calls `EncounterDataPrep.registerSchema()` with its rule types and hooks (`beforeKeys`, `afterRow`, `columnPlan`, local map sections, catalog format); null for a schema the generic rule types cover |
+| `scriptFile()` | optional script module that calls `EncounterDataPrep.registerSchema()` with its rule types and hooks (`beforeKeys`, `afterRow`, `columnPlan`, local map sections, catalog format, `reportLines`, `reportEmptied`, `catalogSummary`); null for a schema the generic rule types cover |
+| `messages()` | texts of the script module (#2743): message id → `TranslatableInterface` in the contribution's own domain, translated when the tool is rendered (`config.schemaMessages`). The module names its skip reasons as `skipped_<reason>`, its report lines and emptied-value buckets and its catalog summary by these ids; placeholders like `{diagrams}` are filled in by the tool |
 | `catalogs()` | `DataPrepCatalog`: id, bundled payload (offline fallback) and the public route the tool refreshes it from (allowed in the CSP); without a route the payload is only bundled at download (#1638). A payload in the core's format `encounter-name-list` (`id`, `names`) is parsed by the core; a local map section with `catalog: '<id>'` then offers those names in the editor and warns about other names in a loaded map |
 | `localMap()` | `DataPrepLocalMap`: template and example files and the route of the contribution's own page that explains the sections (`helpRoute`, linked from the guide); at most one contribution may have one |
 
@@ -395,7 +401,7 @@ Profiles are data only: a new rule type needs a change to the core and a new too
 The core tests of the tool run without the ED visit plugin (#2731). They use the contribution of the test schema
 `test_visit` in the test bundle (`tests/Fixtures/Plugin/InpatientStay/`, `TestVisitDataPrepContribution`): a schema
 file, the profile `test-visit-poc`, a small schema module (`data-prep/js/test-visit.js`: skip reasons, a report
-field, the rule type `localCode`, the local map section `sexCodes` and the catalog format `test-visit-codes`) and two
+field and its report line, a catalog summary, the rule type `localCode`, the local map section `sexCodes` and the catalog format `test-visit-codes`) and two
 catalogs without a public route. `inpatient_stay` is the schema without a module. `PluginBoundaryTest` fails when a
 file of the core tests names a path, a class or a table of the ED visit plugin.
 

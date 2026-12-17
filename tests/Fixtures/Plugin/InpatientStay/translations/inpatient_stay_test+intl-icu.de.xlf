@@ -65,6 +65,22 @@
         <source>inpatient_stay_test.test_visit.open_visits</source>
         <target>Importierte Besuche anzeigen (Test)</target>
       </trans-unit>
+      <trans-unit id="IstA54A009D0" resname="inpatient_stay_test.test_visit.data_prep.skipped_no_age">
+        <source>inpatient_stay_test.test_visit.data_prep.skipped_no_age</source>
+        <target>Übersprungen: kein Alter</target>
+      </trans-unit>
+      <trans-unit id="Ist32B933DD5" resname="inpatient_stay_test.test_visit.data_prep.skipped_no_sex">
+        <source>inpatient_stay_test.test_visit.data_prep.skipped_no_sex</source>
+        <target>Übersprungen: kein Geschlecht</target>
+      </trans-unit>
+      <trans-unit id="IstF358828F1" resname="inpatient_stay_test.test_visit.data_prep.report_sex_from_local_map">
+        <source>inpatient_stay_test.test_visit.data_prep.report_sex_from_local_map</source>
+        <target>Geschlecht aus der lokalen Zuordnung</target>
+      </trans-unit>
+      <trans-unit id="Ist9E1C2FCAA" resname="inpatient_stay_test.test_visit.data_prep.catalog_codes">
+        <source>inpatient_stay_test.test_visit.data_prep.catalog_codes</source>
+        <target>Testcodes: {complaints} Beschwerden</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

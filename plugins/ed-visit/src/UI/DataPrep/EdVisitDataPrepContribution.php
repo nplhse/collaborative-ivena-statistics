@@ -11,6 +11,7 @@ use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Cois\Plugin\EdVisit\UI\Http\Controller\DataPrep\ShowLocalMapController;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The `ed_visit` part of the data preparation tool (#1301): schema file, the ORBIS MTS profile, the schema module
@@ -85,6 +86,25 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
             $this->asset('/local-map/example.json'),
             ShowLocalMapController::ROUTE,
         );
+    }
+
+    /**
+     * Texts of ed-visit.js (#2743); in the `encounter` domain until the plugin has its own (#2464).
+     */
+    #[\Override]
+    public function messages(): array
+    {
+        $js = 'encounter.data_prep.js.';
+
+        return array_map(static fn (string $key): TranslatableMessage => new TranslatableMessage($js.$key, [], 'encounter'), [
+            'skipped_noAge' => 'skipped_no_age',
+            'skipped_noSex' => 'skipped_no_sex',
+            'reportAgeFromBirthDate' => 'report_age_from_birth_date',
+            'reportAgeClamped' => 'report_age_clamped',
+            'reportCareLevelUnknown' => 'report_care_level_unknown',
+            'reportVitalsEmptied' => 'report_vitals_emptied',
+            'catalogCounts' => 'catalog_counts',
+        ]);
     }
 
     private function asset(string $path): string

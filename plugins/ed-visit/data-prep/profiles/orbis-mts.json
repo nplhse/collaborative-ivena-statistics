@@ -1,7 +1,7 @@
 {
     "id": "orbis-mts",
     "version": 1,
-    "label": "ORBIS MTS export",
+    "label": "ORBIS: Triage-Rohdaten-Export",
     "schema": "ed_visit",
     "schemaVersion": 1,
     "source": {

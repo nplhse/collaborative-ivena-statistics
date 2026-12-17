@@ -236,6 +236,14 @@ describe('transformation of the sample', () => {
         assert.deepEqual(result.report.unmapped, {});
     });
 
+    it('names the report lines of the module by message id (#2743)', async () => {
+        const result = await run({ localMap: prep.loadLocalMap(localMapJson, profile) });
+        const module = prep.schemaModule('test_visit');
+        assert.deepEqual(module.reportLines(result.report), [['reportSexFromLocalMap', 1]]);
+        assert.deepEqual(module.reportEmptied(result.report), [], 'the generic default');
+        assert.deepEqual(prep.schemaModule('inpatient_stay').reportLines(result.report), []);
+    });
+
     it('stops on a rule type that neither the core nor the module knows', async () => {
         const unknown = {
             ...profile,
@@ -246,6 +254,18 @@ describe('transformation of the sample', () => {
 });
 
 describe('catalogs', () => {
+    it('finds the module of a catalog format and lets it sum up the catalog (#2743)', () => {
+        const module = prep.catalogModule('test-visit-codes');
+        assert.equal(module.id, 'test_visit');
+        assert.deepEqual(module.catalogSummary(codeList()), ['catalogCodes', { complaints: 2 }]);
+        assert.equal(
+            prep.catalogModule('encounter-name-list'),
+            null,
+            'name lists belong to the core',
+        );
+        assert.equal(prep.catalogModule('other'), null);
+    });
+
     it('lets the schema module parse its own catalog format', () => {
         const catalog = codeList();
         assert.equal(catalog.format, 'test-visit-codes');

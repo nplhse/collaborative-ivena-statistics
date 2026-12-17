@@ -287,6 +287,19 @@ describe('transformation of the synthetic sample', () => {
             duplicate: 0,
         });
         assert.deepEqual(report.anchorSources, { assessment: 5, admission: 1 });
+        const module = prep.schemaModule('ed_visit');
+        assert.deepEqual(
+            module.reportLines(report),
+            [
+                ['reportAgeFromBirthDate', 1],
+                ['reportAgeClamped', 0],
+                ['reportCareLevelUnknown', report.careLevelUnknown],
+            ],
+            'the report lines the app shows with the texts of the contribution (#2743)',
+        );
+        assert.deepEqual(module.reportEmptied(report), [
+            ['reportVitalsEmptied', report.vitalsEmptied],
+        ]);
         assert.equal(report.ageFromBirthDate, 1);
         assert.equal(report.ageClamped, 0);
         assert.deepEqual(report.vitalsEmptied, {
@@ -383,6 +396,15 @@ describe('MTS catalog (#1157)', () => {
             'empty PHP arrays arrive as []',
         );
         assert.equal(catalog.diagrams[0].englishName, 'Abdominal pain in adults');
+        assert.equal(prep.catalogModule('encounter-mts-catalog').id, 'ed_visit');
+        assert.deepEqual(prep.catalogModule('encounter-mts-catalog').catalogSummary(catalog), [
+            'catalogCounts',
+            {
+                diagrams: catalog.diagrams.length,
+                indicators: catalog.indicators.length,
+                aliases: 0,
+            },
+        ]);
         for (const payload of [
             null,
             { format: 'other', version: 1, id: 'mts-de', diagrams: [], indicators: [] },

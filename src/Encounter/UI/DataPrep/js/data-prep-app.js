@@ -18,6 +18,13 @@
     const doc = root.document;
     const config = JSON.parse(doc.getElementById('data-prep-config').textContent);
     const t = (key) => config.messages[key] ?? key;
+    /** Text of a schema module (#2743), else the core's text of that id. */
+    const ts = (schema, key) => config.schemaMessages[schema]?.[key] ?? t(key);
+    const fill = (text, values) =>
+        Object.entries(values).reduce(
+            (result, [name, value]) => result.replaceAll(`{${name}}`, String(value)),
+            text,
+        );
     const $ = (id) => doc.getElementById(id);
     const PREVIEW_ROWS = 10;
     const DB_NAME = 'encounter-data-prep';
@@ -172,16 +179,17 @@
         refresh();
     }
 
-    // ------------------------------------------------------------------ MTS catalog
+    // ------------------------------------------------------------------ catalogs
 
-    function catalogSummary(catalog) {
-        const aliases =
-            Object.keys(catalog.aliases.diagrams).length +
-            Object.keys(catalog.aliases.indicators).length;
-        return t('catalogCounts')
-            .replace('{diagrams}', String(catalog.diagrams.length))
-            .replace('{indicators}', String(catalog.indicators.length))
-            .replace('{aliases}', String(aliases));
+    /** What a catalog holds, in the words of the module that declares its format (#2743). */
+    function catalogSummary(id, catalog) {
+        const module = prep.catalogModule(config.catalogs[id]?.format);
+        const summary = module?.catalogSummary(catalog) ?? null;
+        if (summary === null) {
+            return id;
+        }
+        const [messageId, values] = summary;
+        return fill(ts(module.id, messageId), values);
     }
 
     async function loadCatalog() {
@@ -212,9 +220,12 @@
                 throw new Error(`Unexpected catalog "${catalog.id}".`);
             }
             state.catalogs = { ...state.catalogs, [catalog.id]: catalog };
-            return { kind: 'success', text: `${t('catalogServer')} ${catalogSummary(catalog)}` };
+            return {
+                kind: 'success',
+                text: `${t('catalogServer')} ${catalogSummary(id, catalog)}`,
+            };
         } catch {
-            return { kind: 'info', text: `${t('catalogBundled')} ${catalogSummary(bundled)}` };
+            return { kind: 'info', text: `${t('catalogBundled')} ${catalogSummary(id, bundled)}` };
         }
     }
 
@@ -816,22 +827,33 @@
     }
 
     function renderResult({ header, rows, report, content }) {
+        const profile = state.profile;
+        const module = schemaOf(profile);
+        const { anchors } = profile.keys;
         const skipped = Object.entries(report.skipped).filter(([, n]) => n > 0);
+        const skippedLabel = (reason) =>
+            reason === 'noAnchor'
+                ? fill(t('skipped_noAnchor'), {
+                      columns: anchors.map(({ column }) => `„${column}“`).join(', '),
+                  })
+                : ts(profile.schema, `skipped_${reason}`);
         const summary = [
             [t('reportRowsRead'), report.rowsRead],
             [t('reportRowsWritten'), report.rowsWritten],
-            ...skipped.map(([reason, n]) => [t(`skipped_${reason}`), n]),
-            [t('reportAnchorAssessment'), report.anchorSources.assessment],
-            [t('reportAnchorAdmission'), report.anchorSources.admission],
-            [t('reportAgeFromBirthDate'), report.ageFromBirthDate],
-            [t('reportAgeClamped'), report.ageClamped],
-            [t('reportCareLevelUnknown'), report.careLevelUnknown],
+            ...skipped.map(([reason, n]) => [skippedLabel(reason), n]),
+            // Which anchor column gave the time, only when the profile has a fallback.
+            ...(anchors.length > 1
+                ? anchors.map(({ source, column }, index) => [
+                      fill(t(index === 0 ? 'reportAnchor' : 'reportAnchorFallback'), { column }),
+                      report.anchorSources[source],
+                  ])
+                : []),
+            ...module.reportLines(report).map(([id, value]) => [ts(profile.schema, id), value]),
             [t('reportPeriod'), `${report.firstAnchor ?? '—'} – ${report.lastAnchor ?? '—'}`],
-            // A schema without one of these counters (no assessment anchor, no age, no care level) leaves the line out.
-        ].filter(([, value]) => value !== undefined);
+        ];
         const emptied = [];
         for (const [bucket, label] of [
-            [report.vitalsEmptied ?? {}, t('reportVitalsEmptied')],
+            ...module.reportEmptied(report).map(([id, bucket]) => [bucket, ts(profile.schema, id)]),
             [report.invalidValues, t('reportInvalidValues')],
         ]) {
             for (const [field, reasons] of Object.entries(bucket)) {
@@ -856,16 +878,21 @@
                       emptied,
                   )
                 : element('p', { text: t('none') }),
-            element('h3', { text: t('reportUnlistedTitle') }),
-            element('p', { className: 'hint', text: t('reportUnlistedHint') }),
-            unlisted.length
-                ? table([t('reportField'), t('reportValue'), t('reportCount')], unlisted)
-                : element('p', { text: t('none') }),
-            element('h3', { text: t('reportAliasesTitle') }),
-            element('p', { className: 'hint', text: t('reportAliasesHint') }),
-            aliases.length
-                ? table([t('reportField'), t('reportValue'), t('reportCount')], aliases)
-                : element('p', { text: t('none') }),
+            // Catalog values only for a profile that reads a field through a catalog.
+            ...(Object.values(profile.fields).some((rule) => rule.type === 'catalog')
+                ? [
+                      element('h3', { text: t('reportUnlistedTitle') }),
+                      element('p', { className: 'hint', text: t('reportUnlistedHint') }),
+                      unlisted.length
+                          ? table([t('reportField'), t('reportValue'), t('reportCount')], unlisted)
+                          : element('p', { text: t('none') }),
+                      element('h3', { text: t('reportAliasesTitle') }),
+                      element('p', { className: 'hint', text: t('reportAliasesHint') }),
+                      aliases.length
+                          ? table([t('reportField'), t('reportValue'), t('reportCount')], aliases)
+                          : element('p', { text: t('none') }),
+                  ]
+                : []),
         );
 
         // Mapping loop (#2467): unmapped values get their own sub-step; assigning reruns the check.

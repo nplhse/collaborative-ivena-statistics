@@ -34,6 +34,12 @@
         columnPlan: () => {},
         internalColumns: () => [],
         localMap: { sections: [], reportSections: () => ({}) },
+        // Report lines of the module (#2743): [message id, value] for the summary and [message id, field → reason
+        // → count] for emptied values; the texts come from the schema's contribution (config.schemaMessages).
+        reportLines: () => [],
+        reportEmptied: () => [],
+        // [message id, placeholder values] summing up a catalog of the module's catalogFormat.
+        catalogSummary: () => null,
     });
 
     function registerSchema(id, module) {
@@ -989,6 +995,16 @@
         throw new Error('Not a catalog of a supported format.');
     }
 
+    /** The module that declares the catalog format, or null (name lists belong to the core). */
+    function catalogModule(format) {
+        for (const module of schemaModules.values()) {
+            if (module.catalogFormat !== undefined && format === module.catalogFormat) {
+                return module;
+            }
+        }
+        return null;
+    }
+
     /** A name list as written by the server (`id`, `names`: distinct strings), see NAME_LIST_FORMAT. */
     function parseNameList(payload) {
         const { id, names } = payload;
@@ -1224,6 +1240,7 @@
         roundHalfUp,
         catalogCode,
         parseCatalog,
+        catalogModule,
         contentFindings,
         caseNumberOf,
         keyInput,

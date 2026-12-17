@@ -7,6 +7,7 @@ namespace App\Tests\Fixtures\Plugin\InpatientStay;
 use App\Encounter\Contract\DataPrep\DataPrepCatalog;
 use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The data preparation contribution of the test schema `test_visit` (#2731): schema file, profile, script module and
@@ -62,5 +63,16 @@ final readonly class TestVisitDataPrepContribution implements DataPrepContributi
     public function localMap(): ?DataPrepLocalMap
     {
         return null;
+    }
+
+    #[\Override]
+    public function messages(): array
+    {
+        return array_map(static fn (string $key): TranslatableMessage => new TranslatableMessage('inpatient_stay_test.test_visit.data_prep.'.$key, [], 'inpatient_stay_test'), [
+            'skipped_noAge' => 'skipped_no_age',
+            'skipped_noSex' => 'skipped_no_sex',
+            'reportSexFromLocalMap' => 'report_sex_from_local_map',
+            'catalogCodes' => 'catalog_codes',
+        ]);
     }
 }

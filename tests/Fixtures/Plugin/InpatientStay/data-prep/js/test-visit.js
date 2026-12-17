@@ -43,6 +43,8 @@
         report() {
             return { sexFromLocalMap: 0 };
         },
+        reportLines: (report) => [['reportSexFromLocalMap', report.sexFromLocalMap]],
+        catalogSummary: (catalog) => ['catalogCodes', { complaints: catalog.complaints.length }],
 
         beforeKeys({ row, cell, profile }) {
             if (cell(row, profile.fields.age.column) === '') {
