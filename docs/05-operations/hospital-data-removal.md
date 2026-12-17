@@ -40,9 +40,13 @@ retries; a retry skips the steps that finished. When it has finished:
 - the audit entry `hospital.data_removed` records the rows per step, the routine version and the outcome
   ([audit-log.md](audit-log.md)).
 
-A failed step is recorded with the outcome `failed` and the step name. The message then stays in the failure
-transport ([messenger-monitoring.md](messenger-monitoring.md)). Every step can run again, so retrying the message
-finishes the removal.
+When a step fails, Messenger retries the job (`async_priority_low`, up to three times). Between the attempts the page
+shows the step as failed while the run is still running, and no audit entry or notification is written; a retry runs
+the failed step again and skips the completed ones. Only when no retry follows does the run end as failed
+(`HospitalDataRemovalRetriesExhaustedListener`, #2693): the audit entry records the outcome `failed` and the step
+name, and the person who started the removal is told once. The message then stays in the failure transport
+([messenger-monitoring.md](messenger-monitoring.md)). Every step can run again, so retrying the message from there
+finishes the removal; the success then gets its own audit entry and notification.
 
 ## What is removed
 

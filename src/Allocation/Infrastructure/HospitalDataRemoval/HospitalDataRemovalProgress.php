@@ -38,6 +38,14 @@ final readonly class HospitalDataRemovalProgress
         return $decoded;
     }
 
+    /** @return HospitalDataRemovalStatus|null null for an unknown run */
+    public function status(int $runId): ?HospitalDataRemovalStatus
+    {
+        $status = $this->connection->fetchOne('SELECT status FROM hospital_data_removal_run WHERE id = :id', ['id' => $runId]);
+
+        return \is_string($status) ? HospitalDataRemovalStatus::from($status) : null;
+    }
+
     /**
      * @param array<string, int>|null $counts rows removed per item, for a finished step
      */
@@ -52,7 +60,9 @@ final readonly class HospitalDataRemovalProgress
         // the job of this run writes it.
         $steps = $this->steps($runId);
         $steps[$key] = $state;
-        $runStatus = HospitalDataRemovalStatus::Completed === $status ? HospitalDataRemovalStatus::Running : $status;
+        // A failed step leaves the run running: Messenger may retry the job, and the run fails only when no retry
+        // follows (HospitalDataRemovalRetriesExhaustedListener, #2693).
+        $runStatus = \in_array($status, [HospitalDataRemovalStatus::Completed, HospitalDataRemovalStatus::Failed], true) ? HospitalDataRemovalStatus::Running : $status;
         $this->connection->executeStatement(
             'UPDATE hospital_data_removal_run SET steps = :steps, status = :status WHERE id = :id',
             ['id' => $runId, 'steps' => json_encode($steps, \JSON_THROW_ON_ERROR), 'status' => $runStatus->value],
