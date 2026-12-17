@@ -26,8 +26,6 @@ use Twig\Environment;
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 4)]
 final readonly class MaintenanceModeListener
 {
-    private const int RETRY_AFTER_SECONDS = 300;
-
     /** Routes everyone may use during the maintenance. */
     private const array ALLOWED_ROUTES = [
         'app_health',
@@ -68,7 +66,7 @@ final readonly class MaintenanceModeListener
             return;
         }
 
-        $headers = ['Retry-After' => (string) self::RETRY_AFTER_SECONDS, 'Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex'];
+        $headers = ['Retry-After' => (string) MaintenanceMode::RETRY_AFTER_SECONDS, 'Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex'];
         if (!$request->isMethod(Request::METHOD_GET) || $request->isXmlHttpRequest() || $request->headers->has('Turbo-Frame')) {
             $event->setResponse(new Response('', Response::HTTP_SERVICE_UNAVAILABLE, $headers));
 

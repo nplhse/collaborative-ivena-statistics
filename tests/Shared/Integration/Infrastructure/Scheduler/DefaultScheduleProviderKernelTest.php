@@ -24,6 +24,7 @@ use App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage;
 use App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage;
 use App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage;
 use App\Shared\Application\Monitoring\Message\SchedulerHeartbeatMessage;
+use App\Shared\Application\Monitoring\Message\WatchHealthMessage;
 use App\Shared\Infrastructure\Scheduler\DefaultScheduleProvider;
 use App\Statistics\Application\Message\CheckOverviewMaterializedViews;
 use App\Statistics\Application\Message\RebuildClosureVolumeProjection;
@@ -58,6 +59,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
                 SampleMessengerQueuesMessage::class,
                 CleanUpMonitoringMessage::class,
                 SchedulerHeartbeatMessage::class,
+                WatchHealthMessage::class,
                 EraseExpiredAuditConnectionDataMessage::class,
                 DeleteExpiredEncounterSourceFilesMessage::class,
                 CleanUpEncountersMessage::class,

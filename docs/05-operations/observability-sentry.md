@@ -491,8 +491,34 @@ The Symfony SDK (`sentry/sentry-symfony`) sends errors, logs, and traces **from 
 
 1. Open **Alerts** → **Uptime Monitors** → create monitor.
 2. URL: `<DEFAULT_URI>/health` (same value as `DEFAULT_URI` in `shared/.env.local`).
-3. Interval: e.g. every 5 minutes.
-4. Expected HTTP status: **200**.
+3. Interval: e.g. every minute (production) or every 5 minutes.
+4. Expected HTTP status: **200**; keep the failure tolerance of 3 failed checks in a row.
+
+During a planned maintenance `/health` answers 503 with `"status": "maintenance"`
+([ADR 056](../02-architecture/decisions/056-health-status-in-sentry.md)). A maintenance longer than the failure
+tolerance therefore opens an uptime issue whose failed checks show `maintenance`; resolve it after the work. Every
+switch is logged as `maintenance.enabled` and `maintenance.disabled` (with `since`, the start time) in Sentry Logs,
+together with the release.
+
+## Health watch
+
+The checks of `/health` that are not public (Messenger, scheduler jobs, media, two-factor key, research export) reach
+Sentry through the health watch (#2588, [ADR 056](../02-architecture/decisions/056-health-status-in-sentry.md)). Every
+15 minutes (UTC, with the heartbeat) the scheduler sends `WatchHealthMessage`;
+[`HealthWatchMessageHandler`](../../src/Shared/Infrastructure/Monitoring/Sentry/HealthWatchMessageHandler.php) runs
+the health checks and compares each check with its last status in the app cache.
+
+- **A check gets worse** (`degraded`, or `unhealthy` after `degraded`): one warning event with the message
+  `Health check <check> is <status>`, the tags `health.check` and `health.status` and the internal value as extra
+  `value` (for example `overdue: kpi_daily (9 h)`). The fingerprint is `health-check` plus the check name, so each
+  check has one issue. Route it with an issue alert, for example on the tag `health.check`.
+- **A check is healthy again:** the log `health.recovered` (warning, with `check`). The issue stays open until it is
+  resolved.
+- **No change:** nothing is sent. After a deploy the cache is empty, so a check that still fails sends one more event
+  into its issue.
+- The `maintenance` check is never reported, and nothing runs during a maintenance or without `SENTRY_DSN`. A failing
+  report logs `sentry.health_watch.failed` (warning) and never fails the scheduler. The watch is not recorded in
+  `job_run`.
 
 ## Scheduler heartbeat
 
@@ -539,12 +565,14 @@ Tune `N` after the first beta days based on normal issue volume, so noise stays 
 
 ### What triggers an alert
 
-| Condition | Uptime alert |
-|-----------|--------------|
-| Timeout or connection failure | yes |
-| HTTP **503** (`unhealthy`, database down) | yes |
-| HTTP **200** with `"status": "degraded"` (failed Messenger messages) | no (by design) |
+| Condition | Alert |
+|-----------|-------|
+| Timeout or connection failure | uptime issue |
+| HTTP **503** (`unhealthy`, for example database down) | uptime issue |
+| HTTP **503** with `"status": "maintenance"` | uptime issue, when the maintenance lasts longer than the failure tolerance |
+| HTTP **200** with `"status": "degraded"` | no uptime issue; the [health watch](#health-watch) opens one issue per failing check |
 
-`degraded` means the app is up but the failed queue has messages. Use `php bin/console messenger:failed:show`, the Admin ops dashboard, or [health-check.md](health-check.md) — Sentry Uptime does not parse JSON response bodies (public `/health` also omits version and messenger details).
+Sentry Uptime does not parse JSON response bodies, and the public `/health` omits the version and the details of the
+checks. Use `php bin/console app:check:health`, the Admin ops dashboard, or [health-check.md](health-check.md).
 
 Related: [health-check.md](health-check.md) (`GET /health` response format).

@@ -24,14 +24,14 @@ final class MonitoringScheduleContributionTest extends TestCase
         );
     }
 
-    public function testBothJobsAndTheHeartbeatAreScheduled(): void
+    public function testBothJobsTheHeartbeatAndTheHealthWatchAreScheduled(): void
     {
         $contribution = new MonitoringScheduleContribution();
 
         $recurringMessages = $contribution->recurringMessages();
 
         self::assertSame(
-            ['5 * * * *', '50 3 * * *', '*/15 * * * *'],
+            ['5 * * * *', '50 3 * * *', '*/15 * * * *', '*/15 * * * *'],
             array_map(static fn (RecurringMessage $recurring): string => (string) $recurring->getTrigger(), $recurringMessages),
         );
     }
