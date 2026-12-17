@@ -15,6 +15,7 @@ use App\Statistics\ClosureAnalytics\UI\Http\Controller\ClosureAnalyticsScopeRedi
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
 final class ClosureAnalyticsHospitalScopeTest extends TestCase
 {
@@ -85,6 +86,14 @@ final class ClosureAnalyticsHospitalScopeTest extends TestCase
             [2],
             $scope->effectiveHospitalIds($admin, $this->filter(StatisticsFilterScope::Hospital, 2), ClosureAnalyticsFilter::empty()),
         );
+    }
+
+    public function testAdministratorWithoutStoredParticipantRoleGetsTheGrantedHospitals(): void
+    {
+        $scope = $this->scope([4, 8], true);
+
+        self::assertSame([4, 8], $scope->allowedHospitalIds($this->user([UserRole::ADMIN])));
+        self::assertSame([], $scope->allowedHospitalIds($this->user([UserRole::USER])));
     }
 
     public function testRedirectCanonicalizesBroadScopesWithoutExpandingAnEmptySelection(): void
@@ -232,6 +241,10 @@ final class ClosureAnalyticsHospitalScopeTest extends TestCase
         $access = $this->createStub(HospitalAccessInterface::class);
         $access->method('isAdminHospitalScopeUser')->willReturn($admin);
         $access->method('accessibleHospitalIds')->willReturn($hospitalIds);
+        $hierarchy = new RoleHierarchy([UserRole::ADMIN => [UserRole::PARTICIPANT]]);
+        $access->method('isParticipant')->willReturnCallback(
+            static fn (User $user): bool => \in_array(UserRole::PARTICIPANT, $hierarchy->getReachableRoleNames($user->getRoles()), true),
+        );
 
         return new ClosureAnalyticsHospitalScope($access);
     }

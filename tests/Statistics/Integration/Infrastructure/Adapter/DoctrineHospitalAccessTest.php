@@ -30,6 +30,13 @@ final class DoctrineHospitalAccessTest extends DatabaseKernelTestCase
         self::assertFalse($this->access->isAdminHospitalScopeUser($user));
     }
 
+    public function testAdministratorsAreParticipantsThroughTheRoleHierarchy(): void
+    {
+        self::assertTrue($this->access->isParticipant(UserFactory::createOne(['roles' => ['ROLE_ADMIN']])));
+        self::assertTrue($this->access->isParticipant(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']])));
+        self::assertFalse($this->access->isParticipant(UserFactory::createOne(['roles' => ['ROLE_USER']])));
+    }
+
     public function testParticipantWithoutOwnedHospitalsCannotUseScope(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Integration\AnalysisExplorer;
 
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewFavoriteService;
+use App\Statistics\AnalysisExplorer\UI\Http\Controller\AnalysisExplorerLibraryPageViewModel;
 use App\Statistics\AnalysisExplorer\UI\Http\Controller\AnalysisExplorerLibraryPageViewModelFactory;
 use App\Statistics\AnalysisExplorer\UI\Http\Navigation\ExplorerLibraryQueryKeys;
 use App\Statistics\Domain\Entity\SavedExplorerView;
@@ -14,6 +15,7 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 #[ResetDatabase]
@@ -37,7 +39,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
     public function testCreateBuildsAllTabWithCategoryFiltersAndTranslatedCards(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $page = $this->factory->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $user);
+        $page = $this->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $user);
 
         self::assertSame('all', $page->activeTab);
         self::assertNull($page->activeCategory);
@@ -88,7 +90,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
     public function testCreateFiltersSystemCardsByCategory(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $page = $this->factory->create(
+        $page = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=all&'.ExplorerLibraryQueryKeys::CATEGORY.'=allocations',
                 Request::METHOD_GET,
@@ -107,7 +109,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
     public function testCreateBuildsEmptyFavoritesTabForUserWithoutFavorites(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $page = $this->factory->create(
+        $page = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=favorites',
                 Request::METHOD_GET,
@@ -130,7 +132,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertNotNull($overTime);
         $favoriteService->toggle($user, $overTime);
 
-        $page = $this->factory->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $user);
+        $page = $this->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $user);
 
         self::assertSame(1, $page->tabs[1]['count']);
         self::assertSame(0, $page->tabs[2]['count']);
@@ -138,7 +140,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
 
     public function testCreateGuestOnlyShowsOverviewTabWithoutCounts(): void
     {
-        $page = $this->factory->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), null);
+        $page = $this->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), null);
 
         self::assertFalse($page->isLoggedIn);
         self::assertSame('all', $page->activeTab);
@@ -149,7 +151,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
 
     public function testCreateFallsBackToOverviewForInvalidOrGuestOnlyTabs(): void
     {
-        $guestFavorites = $this->factory->create(
+        $guestFavorites = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=favorites',
                 Request::METHOD_GET,
@@ -159,7 +161,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertSame('all', $guestFavorites->activeTab);
 
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $invalidTab = $this->factory->create(
+        $invalidTab = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=unknown',
                 Request::METHOD_GET,
@@ -168,7 +170,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         );
         self::assertSame('all', $invalidTab->activeTab);
 
-        $guestPublic = $this->factory->create(
+        $guestPublic = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=public',
                 Request::METHOD_GET,
@@ -178,7 +180,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertSame('all', $guestPublic->activeTab);
 
         $member = UserFactory::createOne(['roles' => ['ROLE_USER']]);
-        $memberPage = $this->factory->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $member);
+        $memberPage = $this->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $member);
         self::assertCount(3, $memberPage->tabs);
         self::assertSame(['all', 'favorites', 'my_views'], array_column($memberPage->tabs, 'key'));
     }
@@ -246,7 +248,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertContains('Shared allocations', $allocationTitles);
         self::assertNotContains('Own public hospitals', $allocationTitles);
 
-        $myViews = $this->factory->create(
+        $myViews = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=my_views',
                 Request::METHOD_GET,
@@ -292,7 +294,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         $ownPublic->setCreatedBy($viewer);
         $this->repository->save($ownPublic);
 
-        $system = $this->factory->create(
+        $system = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::ORIGIN.'=system',
                 Request::METHOD_GET,
@@ -315,7 +317,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertStringNotContainsString(ExplorerLibraryQueryKeys::ORIGIN.'=', $system->originFilters[0]['url']);
         self::assertStringContainsString(ExplorerLibraryQueryKeys::ORIGIN.'=public', $system->originFilters[2]['url']);
 
-        $public = $this->factory->create(
+        $public = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::ORIGIN.'=public',
                 Request::METHOD_GET,
@@ -327,7 +329,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertContains('Public by viewer', $publicTitles);
         self::assertNotContains('Allocations over time', $publicTitles);
 
-        $byOwner = $this->factory->create(
+        $byOwner = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::USER.'=origin-own',
                 Request::METHOD_GET,
@@ -341,7 +343,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertNotContains('Allocations over time', $ownerTitles);
         self::assertStringContainsString(ExplorerLibraryQueryKeys::USER.'=origin-own', $byOwner->categoryFilters[0]['url']);
 
-        $myViews = $this->factory->create(
+        $myViews = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=my_views&'.ExplorerLibraryQueryKeys::ORIGIN.'=system&'.ExplorerLibraryQueryKeys::USER.'=origin-owner',
                 Request::METHOD_GET,
@@ -351,7 +353,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertSame([], $myViews->cards);
         self::assertSame(['all', 'system', 'public'], array_column($myViews->originFilters, 'key'));
 
-        $ownViews = $this->factory->create(
+        $ownViews = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=my_views',
                 Request::METHOD_GET,
@@ -372,7 +374,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         $favoriteService->toggle($user, $line);
         $favoriteService->toggle($user, $bars);
 
-        $chart = $this->factory->create(
+        $chart = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::CHART.'=bar&'.ExplorerLibraryQueryKeys::CATEGORY.'=allocations',
                 Request::METHOD_GET,
@@ -401,7 +403,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
             ['label' => 'Chart', 'value' => 'Bar chart'],
         ], $chart->activeFilterBadges);
 
-        $dimension = $this->factory->create(
+        $dimension = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::DIMENSION.'=gender&'.ExplorerLibraryQueryKeys::CHART.'=bar',
                 Request::METHOD_GET,
@@ -414,7 +416,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         }
         self::assertContains($bars->getId(), array_column($dimension->cards, 'id'));
 
-        $favorites = $this->factory->create(
+        $favorites = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=favorites&'.ExplorerLibraryQueryKeys::CHART.'=line',
                 Request::METHOD_GET,
@@ -440,7 +442,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
     public function testCreateSortsCardsAlphabeticallyByTitle(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $page = $this->factory->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $user);
+        $page = $this->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $user);
 
         $titles = array_map(static fn (array $card): string => $card['title'], $page->cards);
 
@@ -452,7 +454,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
     public function testCreateFiltersCardsBySearchInTitleAndDescription(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $page = $this->factory->create(
+        $page = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::SEARCH.'=gender',
                 Request::METHOD_GET,
@@ -467,7 +469,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
             self::assertStringContainsString('gender', $haystack);
         }
 
-        $noMatch = $this->factory->create(
+        $noMatch = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::SEARCH.'=zzznomatchzzz',
                 Request::METHOD_GET,
@@ -480,7 +482,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
     public function testSwitchingLibraryTabsDropsFilters(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $page = $this->factory->create(
+        $page = $this->create(
             Request::create(
                 '/statistics/analysis/library?'
                 .ExplorerLibraryQueryKeys::SEARCH.'=tier&'
@@ -536,7 +538,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         $view->setCreatedBy($user);
         $this->repository->save($view);
 
-        $page = $this->factory->create(
+        $page = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::TAB.'=my_views',
                 Request::METHOD_GET,
@@ -564,7 +566,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         // More than one page needs more than ten views.
         $this->seedExplorerSystemViews();
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $first = $this->factory->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $user);
+        $first = $this->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $user);
 
         self::assertCount(10, $first->cards);
         self::assertTrue($first->pagination->hasNext());
@@ -575,7 +577,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertGreaterThan(1, $first->pagination->getTotalPages());
         self::assertStringNotContainsString(ExplorerLibraryQueryKeys::PAGE.'=', $first->tabs[0]['url']);
 
-        $second = $this->factory->create(
+        $second = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::PAGE.'=2',
                 Request::METHOD_GET,
@@ -594,7 +596,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
             array_column($second->cards, 'id'),
         ));
 
-        $beyond = $this->factory->create(
+        $beyond = $this->create(
             Request::create(
                 '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::PAGE.'=99',
                 Request::METHOD_GET,
@@ -608,7 +610,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
     public function testSearchWithNoMatchesReportsAnEmptyRange(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER']]);
-        $page = $this->factory->create(
+        $page = $this->create(
             Request::create('/statistics/analysis/library?'.ExplorerLibraryQueryKeys::SEARCH.'=zzz-no-such-view'),
             $user,
         );
@@ -630,7 +632,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         $pageNumber = 1;
         do {
             $separator = str_contains($path, '?') ? '&' : '?';
-            $page = $this->factory->create(
+            $page = $this->create(
                 Request::create($path.$separator.ExplorerLibraryQueryKeys::PAGE.'='.$pageNumber, Request::METHOD_GET),
                 $viewer,
             );
@@ -642,5 +644,14 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         );
 
         return $cards;
+    }
+
+    /** The controller passes isGranted('ROLE_PARTICIPANT'), which follows the role hierarchy. */
+    private function create(Request $request, ?User $user): AnalysisExplorerLibraryPageViewModel
+    {
+        $participant = $user instanceof User
+            && \in_array('ROLE_PARTICIPANT', self::getContainer()->get(RoleHierarchyInterface::class)->getReachableRoleNames($user->getRoles()), true);
+
+        return $this->factory->create($request, $user, $participant);
     }
 }
