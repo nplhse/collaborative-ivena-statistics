@@ -885,6 +885,10 @@
         <source>ops.messenger.kpi.duration_max</source>
         <target>Longest</target>
       </trans-unit>
+      <trans-unit id="opsMsg48" resname="ops.messenger.kpi.memory_peak_max">
+        <source>ops.messenger.kpi.memory_peak_max</source>
+        <target>Peak memory</target>
+      </trans-unit>
       <trans-unit id="opsMsg16" resname="ops.messenger.kpi.pending">
         <source>ops.messenger.kpi.pending</source>
         <target>Pending now</target>

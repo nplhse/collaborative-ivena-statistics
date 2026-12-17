@@ -17,6 +17,7 @@ use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 /**
  * Feeds MessengerMetricRecorder from the worker events (ADR 019): every message a worker handles counts as one
  * attempt, measured from "received" to "handled" or "failed". Messages handled synchronously are not counted.
+ * The peak memory of an attempt is the process peak between the same two events (#2702).
  *
  * A worker handles one message at a time, so the start of the current attempt is kept in this service.
  * The failure listener runs at the default priority, after Symfony's retry listener (priority 100) decided whether
@@ -35,10 +36,18 @@ final class MessengerMetricSubscriber
     ) {
     }
 
-    /** @psalm-suppress UnusedParam The event type registers the listener; the attempt starts now. */
+    /**
+     * The worker dispatches this event before it passes the message to the bus. For a recorded job,
+     * JobRunMiddleware resets the peak again right before the handler, so job_run keeps the handler's own peak. The
+     * peak read here when the attempt ends still includes the handler; only the time between this event and the
+     * middleware is lost.
+     *
+     * @psalm-suppress UnusedParam The event type registers the listener; the attempt starts now.
+     */
     #[AsEventListener]
     public function onReceived(WorkerMessageReceivedEvent $event): void
     {
+        memory_reset_peak_usage();
         $this->receivedAt = $this->durations->start();
     }
 
@@ -52,6 +61,7 @@ final class MessengerMetricSubscriber
             $envelope->getMessage()::class,
             $event->getReceiverName(),
             $elapsedMs,
+            memory_get_peak_usage(true),
             RedeliveryStamp::getRetryCountFromEnvelope($envelope) > 0,
         );
         $this->sendMetrics($event->getReceiverName(), 'handled', $elapsedMs);
@@ -67,6 +77,7 @@ final class MessengerMetricSubscriber
             $envelope->getMessage()::class,
             $event->getReceiverName(),
             $elapsedMs,
+            memory_get_peak_usage(true),
             RedeliveryStamp::getRetryCountFromEnvelope($envelope) + 1,
             $event->willRetry(),
             $this->errorClass($event->getThrowable()),

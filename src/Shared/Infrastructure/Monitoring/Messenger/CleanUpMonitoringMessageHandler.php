@@ -26,10 +26,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 final readonly class CleanUpMonitoringMessageHandler
 {
     private const string FOLD = <<<'SQL'
-INSERT INTO messenger_metric (granularity, bucket_start, message_class, transport, attempts, handled, handled_after_retry, retried, failed, duration_ms_sum, duration_ms_max, last_activity_at)
+INSERT INTO messenger_metric (granularity, bucket_start, message_class, transport, attempts, handled, handled_after_retry, retried, failed, duration_ms_sum, duration_ms_max, memory_peak_bytes_max, last_activity_at)
 SELECT 'day', date_trunc('day', bucket_start AT TIME ZONE 'UTC') AT TIME ZONE 'UTC', message_class, transport,
        SUM(attempts), SUM(handled), SUM(handled_after_retry), SUM(retried), SUM(failed), SUM(duration_ms_sum),
-       MAX(duration_ms_max), MAX(last_activity_at)
+       MAX(duration_ms_max), MAX(memory_peak_bytes_max), MAX(last_activity_at)
 FROM messenger_metric
 WHERE granularity = 'hour' AND bucket_start < :cutoff
 GROUP BY 2, 3, 4
@@ -41,6 +41,7 @@ ON CONFLICT (granularity, bucket_start, message_class, transport) DO UPDATE SET
     failed = messenger_metric.failed + EXCLUDED.failed,
     duration_ms_sum = messenger_metric.duration_ms_sum + EXCLUDED.duration_ms_sum,
     duration_ms_max = GREATEST(messenger_metric.duration_ms_max, EXCLUDED.duration_ms_max),
+    memory_peak_bytes_max = GREATEST(messenger_metric.memory_peak_bytes_max, EXCLUDED.memory_peak_bytes_max),
     last_activity_at = GREATEST(messenger_metric.last_activity_at, EXCLUDED.last_activity_at)
 SQL;
 

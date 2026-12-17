@@ -160,6 +160,12 @@ kept as pending until the link sent to it is opened, and the current address get
 their address before the deploy keep the old behaviour: they stay unverified until the link from that time is opened,
 or an administrator marks them as verified. See [authentication.md](../04-features/user/authentication.md#email-change).
 
+### Peak memory per message type (#2702)
+
+A migration adds `messenger_metric.memory_peak_bytes_max`; no command. Existing rows start at 0, and **Admin → System
+→ Monitoring → Messenger** shows "–" for them. The worker records the peak of each handling attempt from the deploy
+on, so the value fills in for the new hours only.
+
 ## v0.4.3-beta → v0.4.4-beta
 
 Security hotfix: `scheb/2fa-bundle` (two-factor authentication) is updated to 8.10.0, which fixes the published

@@ -6,7 +6,7 @@ namespace App\Admin\Application\DTO\Messenger;
 
 /**
  * Summed counters of messenger_metric (ADR 019). handled + failed are final outcomes of logical messages;
- * attempts and retried count handling attempts.
+ * attempts and retried count handling attempts. memoryPeakBytesMax is the highest peak memory of one attempt.
  */
 final readonly class MessengerCountsDto
 {
@@ -18,6 +18,7 @@ final readonly class MessengerCountsDto
         public int $failed = 0,
         public int $durationMsSum = 0,
         public int $durationMsMax = 0,
+        public int $memoryPeakBytesMax = 0,
         public ?\DateTimeImmutable $lastActivityAt = null,
     ) {
     }
@@ -32,6 +33,7 @@ final readonly class MessengerCountsDto
             $this->failed + $other->failed,
             $this->durationMsSum + $other->durationMsSum,
             max($this->durationMsMax, $other->durationMsMax),
+            max($this->memoryPeakBytesMax, $other->memoryPeakBytesMax),
             !$this->lastActivityAt instanceof \DateTimeImmutable || ($other->lastActivityAt instanceof \DateTimeImmutable && $other->lastActivityAt > $this->lastActivityAt)
                 ? $other->lastActivityAt
                 : $this->lastActivityAt,

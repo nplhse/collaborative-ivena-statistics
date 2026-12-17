@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Integration\Monitoring;
 
+use App\Shared\Infrastructure\Monitoring\JobRun\CurrentJobRun;
+use App\Shared\Infrastructure\Monitoring\JobRun\JobRunMiddleware;
+use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
+use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
+use App\Shared\Infrastructure\Monitoring\JobRun\RecordedJobsInterface;
 use App\Shared\Infrastructure\Monitoring\Messenger\MessengerMetricRecorder;
 use App\Shared\Infrastructure\Monitoring\Messenger\MessengerMetricSubscriber;
 use App\Storage\Application\Message\MeasureStorageMessage;
@@ -12,12 +17,21 @@ use Doctrine\DBAL\Connection;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DependencyInjection\ServiceLocator;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageReceivedEvent;
+use Symfony\Component\Messenger\EventListener\StopWorkerOnMessageLimitListener;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\Handler\HandlersLocator;
+use Symfony\Component\Messenger\MessageBus;
+use Symfony\Component\Messenger\Middleware\HandleMessageMiddleware;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Messenger\Transport\Sender\SendersLocator;
+use Symfony\Component\Messenger\Worker;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -25,6 +39,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 final class MessengerMetricSubscriberTest extends KernelTestCase
 {
     private const string TRANSPORT = 'async_priority_low';
+    private const int MB = 1024 * 1024;
 
     public function testAHandledMessageIsCountedWithItsDurationAndRetryState(): void
     {
@@ -45,6 +60,65 @@ final class MessengerMetricSubscriberTest extends KernelTestCase
             ['message_class' => MeasureStorageMessage::class, 'transport' => self::TRANSPORT, 'attempts' => 2, 'handled' => 2, 'handled_after_retry' => 1, 'failed' => 0, 'duration_ms_sum' => 1750, 'duration_ms_max' => 1500],
             $this->metric(),
         );
+    }
+
+    public function testThePeakMemoryOfAnAttemptIsMeasuredFromItsReceivedEvent(): void
+    {
+        $clock = new MockClock('2026-10-26 08:15:00', 'UTC');
+        $subscriber = $this->subscriber($clock);
+        $envelope = new Envelope(new MeasureStorageMessage());
+
+        $subscriber->onReceived(new WorkerMessageReceivedEvent($envelope, self::TRANSPORT));
+        $atReceived = memory_get_usage(true);
+        $this->allocate(32 * self::MB);
+        $subscriber->onHandled(new WorkerMessageHandledEvent($envelope, self::TRANSPORT));
+        $clock->sleep(3600);
+        $subscriber->onReceived(new WorkerMessageReceivedEvent($envelope, self::TRANSPORT));
+        $subscriber->onHandled(new WorkerMessageHandledEvent($envelope, self::TRANSPORT));
+
+        $peaks = array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT memory_peak_bytes_max FROM messenger_metric ORDER BY bucket_start'));
+        self::assertCount(2, $peaks);
+        self::assertGreaterThanOrEqual($atReceived + 32 * self::MB, $peaks[0]);
+        self::assertGreaterThan(0, $peaks[1]);
+        self::assertLessThan($peaks[0], $peaks[1], 'The second attempt starts with a new peak.');
+    }
+
+    /**
+     * The worker dispatches WorkerMessageReceivedEvent before the bus runs JobRunMiddleware, which resets the peak
+     * again right before the handler: both values include the handler (32 MB), the time between the event and the
+     * middleware (64 MB here) is lost for both.
+     */
+    public function testInAWorkerTheAttemptAndTheJobRunBothKeepTheHandlersPeak(): void
+    {
+        $clock = new MockClock('2026-10-26 08:15:00', 'UTC');
+        $transport = new InMemoryTransport();
+        $transport->send(new Envelope(new \stdClass()));
+        $dispatcher = new EventDispatcher();
+        $subscriber = $this->subscriber($clock);
+        $dispatcher->addListener(WorkerMessageReceivedEvent::class, $subscriber->onReceived(...));
+        $dispatcher->addListener(WorkerMessageReceivedEvent::class, function (): void {
+            $this->allocate(64 * self::MB);
+        }, -10);
+        $dispatcher->addListener(WorkerMessageHandledEvent::class, $subscriber->onHandled(...));
+        $dispatcher->addSubscriber(new StopWorkerOnMessageLimitListener(1));
+        $bus = new MessageBus([
+            $this->jobRunMiddleware($clock),
+            new HandleMessageMiddleware(new HandlersLocator([\stdClass::class => [function (): void {
+                $this->allocate(32 * self::MB);
+            }]])),
+        ]);
+        $beforeRun = memory_get_usage(true);
+
+        new Worker([self::TRANSPORT => $transport], $bus, $dispatcher, clock: $clock)->run();
+
+        $peaks = [
+            'messenger_metric' => (int) $this->connection()->fetchOne('SELECT memory_peak_bytes_max FROM messenger_metric'),
+            'job_run' => (int) $this->connection()->fetchOne('SELECT peak_memory_bytes FROM job_run'),
+        ];
+        foreach ($peaks as $table => $peak) {
+            self::assertGreaterThanOrEqual($beforeRun + 32 * self::MB, $peak, $table);
+            self::assertLessThan($beforeRun + 64 * self::MB, $peak, $table);
+        }
     }
 
     public function testAnAttemptWithoutAReceivedEventCountsWithoutDuration(): void
@@ -134,6 +208,35 @@ final class MessengerMetricSubscriberTest extends KernelTestCase
             'duration_ms_sum' => (int) $row['duration_ms_sum'],
             'duration_ms_max' => (int) $row['duration_ms_max'],
         ];
+    }
+
+    /**
+     * Raises the process peak by at least $bytes and frees the memory again.
+     */
+    private function allocate(int $bytes): void
+    {
+        $block = str_repeat('x', $bytes);
+        unset($block);
+    }
+
+    private function jobRunMiddleware(MockClock $clock): JobRunMiddleware
+    {
+        $recordedJobs = new class implements RecordedJobsInterface {
+            #[\Override]
+            public function recordedJobs(): array
+            {
+                return [\stdClass::class => 'test_job'];
+            }
+        };
+
+        return new JobRunMiddleware(
+            new JobRunRecorder($this->connection(), $clock, new NullLogger()),
+            new JobRunThresholdConfig([]),
+            new CurrentJobRun(),
+            new ClockDurationClock($clock),
+            new SendersLocator([], new ServiceLocator([])),
+            [$recordedJobs],
+        );
     }
 
     private function subscriber(MockClock $clock): MessengerMetricSubscriber
