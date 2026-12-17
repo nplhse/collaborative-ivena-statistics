@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Monitoring\Messenger;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
-use Psr\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
@@ -26,11 +26,11 @@ use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
  */
 final class MessengerMetricSubscriber
 {
-    private ?\DateTimeImmutable $receivedAt = null;
+    private ?int $receivedAt = null;
 
     public function __construct(
         private readonly MessengerMetricRecorder $recorder,
-        private readonly ClockInterface $clock,
+        private readonly DurationClockInterface $durations,
         private readonly ?OperationalMetrics $metrics = null,
     ) {
     }
@@ -39,7 +39,7 @@ final class MessengerMetricSubscriber
     #[AsEventListener]
     public function onReceived(WorkerMessageReceivedEvent $event): void
     {
-        $this->receivedAt = $this->clock->now();
+        $this->receivedAt = $this->durations->start();
     }
 
     #[AsEventListener]
@@ -87,14 +87,11 @@ final class MessengerMetricSubscriber
     {
         $receivedAt = $this->receivedAt;
         $this->receivedAt = null;
-        if (!$receivedAt instanceof \DateTimeImmutable) {
+        if (null === $receivedAt) {
             return 0;
         }
 
-        $now = $this->clock->now();
-        $seconds = (float) $now->format('U.u') - (float) $receivedAt->format('U.u');
-
-        return max(0, (int) round($seconds * 1000.0));
+        return $this->durations->elapsedMilliseconds($receivedAt);
     }
 
     /**

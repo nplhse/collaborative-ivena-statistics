@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Monitoring\JobRun;
 
-use Psr\Clock\ClockInterface;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Messenger\Envelope;
@@ -49,7 +49,7 @@ final class JobRunMiddleware implements MiddlewareInterface
         private readonly JobRunRecorder $recorder,
         private readonly JobRunThresholdConfig $thresholds,
         private readonly CurrentJobRun $currentRun,
-        private readonly ClockInterface $clock,
+        private readonly DurationClockInterface $durations,
         #[Autowire(service: 'messenger.senders_locator')]
         private readonly SendersLocatorInterface $senders,
         #[AutowireIterator(RecordedJobsInterface::TAG)]
@@ -70,7 +70,7 @@ final class JobRunMiddleware implements MiddlewareInterface
         $this->recorder->start($runId, $job, $trigger, attempt: RedeliveryStamp::getRetryCountFromEnvelope($envelope) + 1);
         $this->currentRun->begin();
         memory_reset_peak_usage();
-        $startedAt = $this->clock->now();
+        $startedAt = $this->durations->start();
 
         try {
             $handled = $stack->next()->handle($envelope, $stack);
@@ -87,10 +87,9 @@ final class JobRunMiddleware implements MiddlewareInterface
         }
     }
 
-    private function finish(string $runId, string $job, string $status, \DateTimeImmutable $startedAt, ?\Throwable $error = null): void
+    private function finish(string $runId, string $job, string $status, int $startedAt, ?\Throwable $error = null): void
     {
-        $seconds = (float) $this->clock->now()->format('U.u') - (float) $startedAt->format('U.u');
-        $seconds = max(0.0, $seconds);
+        $seconds = $this->durations->elapsedSeconds($startedAt);
         $peakMemory = memory_get_peak_usage(true);
 
         $this->recorder->finish(
