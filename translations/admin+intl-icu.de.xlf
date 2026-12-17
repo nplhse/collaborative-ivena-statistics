@@ -113,6 +113,10 @@
         <source>menu.section.data</source>
         <target>Daten</target>
       </trans-unit>
+      <trans-unit id="menuSectionEncounterDataDe" resname="menu.section.encounter_data">
+        <source>menu.section.encounter_data</source>
+        <target>Behandlungsdaten</target>
+      </trans-unit>
       <trans-unit id="menuDataDe" resname="menu.data">
         <source>menu.data</source>
         <target>Daten</target>

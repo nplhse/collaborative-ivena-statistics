@@ -113,6 +113,10 @@
         <source>menu.section.data</source>
         <target>Data</target>
       </trans-unit>
+      <trans-unit id="menuSectionEncounterData" resname="menu.section.encounter_data">
+        <source>menu.section.encounter_data</source>
+        <target>Encounter data</target>
+      </trans-unit>
       <trans-unit id="menuData" resname="menu.data">
         <source>menu.data</source>
         <target>Data</target>
