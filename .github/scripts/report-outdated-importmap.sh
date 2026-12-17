@@ -14,7 +14,7 @@ TITLE='Outdated importmap packages'
 IGNORED='["bignumber.js"]'
 
 outdated=$(jq --argjson ignored "$IGNORED" \
-    '[.[] | select(.latest != null and .current != .latest and (.name | IN($ignored[]) | not))]' "$1")
+    '[.[] | select(.latest != null and .current != .latest and .["latest-status"] != "withheld" and (.name | IN($ignored[]) | not))]' "$1")
 count=$(jq 'length' <<<"$outdated")
 
 body=$(
