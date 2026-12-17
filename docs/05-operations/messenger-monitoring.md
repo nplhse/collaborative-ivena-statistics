@@ -22,12 +22,12 @@ Choose 24 hours (default), 7 days or 30 days. The queues always show their curre
   - handled messages, and how many only after a retry
   - failed for good, with the success rate `handled / (handled + failed)`
   - retries, with the retry rate `retried / attempts`
-  - average and longest duration
+  - average and longest duration, and the highest peak memory
   - messages pending now, and those waiting for a retry
   - last activity, and the size of the failure queue (links to **Failed messages**)
 - **History:** handled, retried and failed messages as bars; average duration and the queue backlog as lines. One point per hour, per day for 30 days. Gaps in the backlog line mean no queue sample was taken: the scheduler or the worker did not run.
 - **Transports:** per transport, pending messages, messages waiting for a retry, the oldest pending message and the counters of the period. `scheduler_default` has no queue ("No queue to measure"); whether its jobs run shows in the job runs.
-- **Message types:** attempts, success and retry rate, duration and last activity per message class.
+- **Message types:** attempts, success and retry rate, duration, highest peak memory and last activity per message class.
 - **Recent failures:** failed attempts grouped by message type and exception class: how many were retried, how many given up. Details are in Sentry and, for messages given up, in the failure queue.
 
 ### What is counted
@@ -35,6 +35,7 @@ Choose 24 hours (default), 7 days or 30 days. The queues always show their curre
 - Every handling attempt of a worker counts once: `WorkerMessageReceivedEvent` to `WorkerMessageHandledEvent` or `WorkerMessageFailedEvent`.
 - A failure that Messenger retries counts as a **retry**, not as failed. **Failed** means no retry follows: the message went to the failure queue or was dropped.
 - Messages handled synchronously (`sync://`; in `dev` mail and notification delivery) are not counted.
+- **Peak memory** (`memory_peak_bytes_max`, in bytes): the highest peak memory of the worker process during one handling attempt, from `WorkerMessageReceivedEvent` to the handled or failed event (#2702). The subscriber resets the PHP peak (`memory_reset_peak_usage()`) when the worker receives the message and reads `memory_get_peak_usage(true)` when the attempt ends. A row keeps the highest value of its attempts; the daily roll-up keeps the highest value of the day. Rows written before #2702 have `0`, and the page shows "–" for them. For scheduler jobs `JobRunMiddleware` resets the peak again right before the handler, so `job_run.peak_memory_bytes` covers the handler only. For these jobs the value in `messenger_metric` also starts at that reset: it includes the handler, but not the short time between the received event and the middleware.
 - **Tables:**
   - `messenger_metric`: one row per hour, message class and transport
   - `messenger_failure`: one row per failed attempt, with the exception class but without the message

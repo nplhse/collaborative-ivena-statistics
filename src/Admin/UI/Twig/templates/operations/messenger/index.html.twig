@@ -16,6 +16,11 @@
     {% endif %}
 {% endmacro %}
 
+{# 0 means not measured: rows written before #2702 have no peak. #}
+{% macro memory(bytes) %}
+    {% if bytes > 0 %}<span class="text-nowrap">{{ bytes|format_bytes }}</span>{% else %}<span class="text-secondary">–</span>{% endif %}
+{% endmacro %}
+
 {% macro time(at) %}
     {% if at is null %}<span class="text-secondary">–</span>{% else %}<span class="text-nowrap">{{ at|date('d.m.Y H:i', 'Europe/Berlin') }}</span>{% endif %}
 {% endmacro %}
@@ -63,6 +68,7 @@
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.duration'|trans({}, 'admin') }}</div>
                 <div class="fs-3 fw-bold" data-messenger-kpi="duration">{{ _self.duration(totals.averageDurationMs) }}</div>
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.duration_max'|trans({}, 'admin') }}: {{ _self.duration(totals.attempts > 0 ? totals.durationMsMax : null) }}</div>
+                <div class="text-secondary small">{{ 'ops.messenger.kpi.memory_peak_max'|trans({}, 'admin') }}: {{ _self.memory(totals.memoryPeakBytesMax) }}</div>
             </div></div>
         </div>
         <div class="col-sm-6 col-xl-2">
@@ -185,6 +191,7 @@
                                 <td class="text-end">
                                     {{ _self.duration(row.counts.averageDurationMs) }}
                                     <div class="small text-secondary">{{ 'ops.messenger.kpi.duration_max'|trans({}, 'admin') }}: {{ _self.duration(row.counts.durationMsMax) }}</div>
+                                    <div class="small text-secondary">{{ 'ops.messenger.kpi.memory_peak_max'|trans({}, 'admin') }}: {{ _self.memory(row.counts.memoryPeakBytesMax) }}</div>
                                 </td>
                                 <td>{{ _self.time(row.counts.lastActivityAt) }}</td>
                             </tr>

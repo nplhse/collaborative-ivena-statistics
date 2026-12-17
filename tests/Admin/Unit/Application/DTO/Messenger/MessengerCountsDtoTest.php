@@ -32,10 +32,10 @@ final class MessengerCountsDtoTest extends TestCase
         $earlier = new \DateTimeImmutable('2026-10-26 08:00:00+00:00');
         $later = new \DateTimeImmutable('2026-10-26 09:00:00+00:00');
 
-        $sum = new MessengerCountsDto(2, 2, 0, 0, 0, 100, 80, $later)
-            ->add(new MessengerCountsDto(3, 1, 1, 1, 1, 300, 200, $earlier))
+        $sum = new MessengerCountsDto(2, 2, 0, 0, 0, 100, 80, 40_000_000, $later)
+            ->add(new MessengerCountsDto(3, 1, 1, 1, 1, 300, 200, 96_000_000, $earlier))
             ->add(new MessengerCountsDto());
 
-        self::assertEquals(new MessengerCountsDto(5, 3, 1, 1, 1, 400, 200, $later), $sum);
+        self::assertEquals(new MessengerCountsDto(5, 3, 1, 1, 1, 400, 200, 96_000_000, $later), $sum);
     }
 }
