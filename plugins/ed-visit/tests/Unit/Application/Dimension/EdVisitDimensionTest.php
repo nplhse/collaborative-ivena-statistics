@@ -11,8 +11,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Field contract and key rules of schema `ed_visit` v1 (exchange-format.md). The case key shared with other
- * schemas: tests/Encounter/Unit/Contract/Schema/EncounterKeyRulesTest.php.
+ * Field contract and key rules of schema `ed_visit` v1 (exchange-format.md). The case key input `case:v1|…` is the
+ * one other schemas share (core: tests/Encounter/Unit/Contract/Schema/EncounterKeyRulesTest.php).
  */
 final class EdVisitDimensionTest extends TestCase
 {

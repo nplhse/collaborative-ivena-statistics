@@ -2,17 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Support\Encounter;
+namespace Cois\Plugin\EdVisit\Tests\Support;
 
+use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Encounter\Domain\Entity\Encounter;
+use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use Cois\Plugin\EdVisit\Application\Matching\MatchRunResult;
 use Cois\Plugin\EdVisit\Application\Matching\MatchScope;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
+use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
+use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Infrastructure\Matching\EncounterMatcher;
 
 /**
@@ -22,6 +28,7 @@ use Cois\Plugin\EdVisit\Infrastructure\Matching\EncounterMatcher;
  */
 trait MatchingDataFixtures
 {
+    use EdVisitDataFixtures;
     use EncounterAllocationFixtures;
 
     /**
@@ -76,5 +83,33 @@ trait MatchingDataFixtures
             null === $row['score'] ? '-' : number_format((float) $row['score'], 4, '.', ''),
             $row['conflict'] ? ' conflict' : '',
         ), $rows);
+    }
+
+    /**
+     * Effective (auto-accepted) link of the visit with the allocation. Create the allocation
+     * (allocationAt()) before an import run clears the entity manager.
+     */
+    private function linkVisit(int $allocationId, int $encounterId): void
+    {
+        $em = $this->encounterEntityManager();
+        $encounter = $em->find(Encounter::class, $encounterId);
+        self::assertInstanceOf(Encounter::class, $encounter);
+        $allocation = $em->find(Allocation::class, $allocationId);
+        self::assertInstanceOf(Allocation::class, $allocation);
+
+        $em->persist(new EncounterMatch($allocation, $encounter, MatchStatus::AutoAccepted, AnchorSource::Assessment, 7, new \DateTimeImmutable('2026-10-12 09:00'), 0.9697, 9, ['time' => 4, 'sex' => 2, 'age' => 2, 'arrival_route' => 1], 1, '1.0.0'));
+        $em->flush();
+        EffectiveAssignments::syncFromMatches($em->getConnection());
+    }
+
+    /**
+     * @return list<array{allocation_id: int, encounter_id: int, status: string}>
+     */
+    private function links(): array
+    {
+        /** @var list<array{allocation_id: int, encounter_id: int, status: string}> $rows */
+        $rows = $this->encounterEntityManager()->getConnection()->fetchAllAssociative('SELECT allocation_id, encounter_id, status FROM encounter_match ORDER BY id');
+
+        return $rows;
     }
 }

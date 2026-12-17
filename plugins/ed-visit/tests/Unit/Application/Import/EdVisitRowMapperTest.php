@@ -9,7 +9,6 @@ use App\Encounter\Application\Contract\DepartmentCatalogInterface;
 use App\Encounter\Contract\Import\RowError;
 use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\Sex;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Cois\Plugin\EdVisit\Application\Import\EdVisitRow;
 use Cois\Plugin\EdVisit\Application\Import\EdVisitRowMapper;
@@ -19,6 +18,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\Domain\Enum\IsolationCode;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitFileBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

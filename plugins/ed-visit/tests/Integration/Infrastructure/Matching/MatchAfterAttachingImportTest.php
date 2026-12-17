@@ -10,11 +10,11 @@ use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Domain\Entity\Import;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Encounter\Poc\InpatientStayPoc;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Message\MatchEncountersMessage;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitFileBuilder;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -52,7 +52,7 @@ final class MatchAfterAttachingImportTest extends KernelTestCase
         $this->hospital = $this->hospital($this->user());
         $this->uploader = $this->user();
         $this->encounterGrant($this->hospital, $this->uploader, [EncounterGrantAction::Upload, EncounterGrantAction::Review]);
-        $this->uploadEncounterFile($this->hospital, $this->uploader, InpatientStayPoc::edVisits(), 'ed visits');
+        $this->uploadEncounterFile($this->hospital, $this->uploader, $this->visits(), 'ed visits');
     }
 
     #[\Override]
@@ -118,5 +118,15 @@ final class MatchAfterAttachingImportTest extends KernelTestCase
         $import = $this->entityManager()->find(Import::class, $importId);
         self::assertInstanceOf(Import::class, $import);
         $service->delete($import);
+    }
+
+    /** The visits A, B and C of the proof as ED visits. */
+    private function visits(): string
+    {
+        return EdVisitFileBuilder::create()
+            ->visit('A', '2026-10-12T08:15', 'A')
+            ->visit('B', '2026-10-12T09:15', 'BC')
+            ->visit('C', '2026-10-12T15:40', 'BC')
+            ->build();
     }
 }

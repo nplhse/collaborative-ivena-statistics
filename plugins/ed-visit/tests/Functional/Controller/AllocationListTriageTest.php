@@ -11,10 +11,8 @@ use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Support\Encounter\EffectiveAssignments;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\VisitListReaderInterface;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
@@ -24,6 +22,9 @@ use Cois\Plugin\EdVisit\Domain\Entity\Triage;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
+use Cois\Plugin\EdVisit\Tests\Support\EffectiveAssignments;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +39,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AllocationListTriageTest extends WebTestCase
 {
+    use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
     use Factories;

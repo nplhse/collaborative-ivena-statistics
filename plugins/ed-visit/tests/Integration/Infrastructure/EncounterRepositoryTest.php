@@ -26,6 +26,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\IsolationCode;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Domain\Enum\ReferralSource;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -43,6 +44,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterRepositoryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
+    use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use Factories;
 

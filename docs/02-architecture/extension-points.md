@@ -594,7 +594,8 @@ page text leaves them out (#1375).
 **Registry:** `EncounterLinkRegistry`, used by `AssignmentConflictQuery` (the assignment conflict page) and
 `EncounterCrudController` (detail page of the encounter list in the back office, #2698)
 
-**Implementations:** `EdVisitEncounterLinkProvider` of the ED visit plugin (link to the visit page)
+**Implementations:** `EdVisitEncounterLinkProvider` of the ED visit plugin (link to the visit page); in the `test`
+environment `TestVisitEncounterLinks` of the test bundle
 
 Lets an encounter schema link encounters to its own record page on core pages that list encounters (#1300). The
 core asks once per page with the encounter ids, after it checked access to their hospital; the provider returns a
@@ -652,7 +653,8 @@ placeholder is removed and the cell stays empty.
 **Consumer:** `EncounterImportTypeExtension::detailSection()`, which passes the link to the import detail page as
 a record action (`ImportTypeDetailSection::$recordActions`)
 
-**Implementations:** `EdVisitImportRecordsLinkProvider` of the ED visit plugin (visit list filtered to the import)
+**Implementations:** `EdVisitImportRecordsLinkProvider` of the ED visit plugin (visit list filtered to the import); in
+the `test` environment `TestVisitImportRecordsLink` of the test bundle
 
 Lets an encounter schema link an import of its schema to the records it brought in, as a button in the actions of
 the import detail page (#1413). The core asks only with `VIEW_CASES` on the import's hospital, passing the schema,
@@ -683,7 +685,8 @@ action `VIEW_CASES` or `REVIEW` somewhere, or `ROLE_ADMIN`); the target page che
 `TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`, registered in `doctrine_migrations.yaml`)
 
 **Implementations:** `EdVisitBundle` (`plugins/ed-visit/`, schema `ed_visit`, #1300); in the `test` environment
-`InpatientStayTestBundle` (`tests/Fixtures/Plugin/InpatientStay/`, schema `inpatient_stay`, #1274)
+`InpatientStayTestBundle` (`tests/Fixtures/Plugin/InpatientStay/`, schemas `inpatient_stay`, #1274, and `test_visit`,
+#2714)
 
 How a Composer-installed bundle contributes an encounter schema without changes to the application
 ([ADR 037](decisions/037-encounter-case-hub-and-schema-plugins.md)); enabling it in `config/bundles.php` and running
@@ -732,7 +735,8 @@ the migrations is all a deployment needs:
 `EncounterImportDataRemover` and the upload form (`EncounterImportTypeExtension`)
 
 **Implementations:** `EdVisitSchemaHandler` (`ed_visit`, part of the core until MTS moves into its bundle,
-#1300); in the `test` environment the test bundle's `InpatientStayHandler` and the probe schema `probe`
+#1300); in the `test` environment the test bundle's `InpatientStayHandler` and `TestVisitHandler` (creates
+encounters, #2714) and the probe schema `probe`
 (`tests/Support/Encounter/Probe/`, `config/services/encounter_probe_test.yaml`, only the import seam)
 
 Processes the rows of one schema inside the shared encounter import workflow

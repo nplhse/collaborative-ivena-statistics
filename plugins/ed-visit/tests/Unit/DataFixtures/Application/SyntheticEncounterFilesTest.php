@@ -6,7 +6,6 @@ namespace Cois\Plugin\EdVisit\Tests\Unit\DataFixtures\Application;
 
 use App\DataFixtures\Generator\Infrastructure\Random\RandomStreams;
 use App\Encounter\Contract\Schema\EncounterField;
-use App\Tests\Support\Encounter\HandMadeAllocations;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Cois\Plugin\EdVisit\DataFixtures\Application\EdVisitExport;
 use Cois\Plugin\EdVisit\DataFixtures\Application\EncounterShares;
@@ -17,6 +16,7 @@ use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterKey;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterTruth;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisit;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisitKind;
+use Cois\Plugin\EdVisit\Tests\Support\HandMadeAllocations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -23,6 +23,7 @@ use Cois\Plugin\EdVisit\Domain\Entity\MtsIndicator;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -43,6 +44,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class MtsGlossaryControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
+    use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
     use Factories;

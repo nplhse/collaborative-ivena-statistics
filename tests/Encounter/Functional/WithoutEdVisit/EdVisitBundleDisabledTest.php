@@ -17,11 +17,11 @@ use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayTestBundle;
 use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\Tests\Support\Encounter\Poc\InpatientStayPoc;
 use App\Tests\Support\Kernel\KernelWithoutEdVisit;
 use App\User\Domain\Entity\User;
@@ -59,7 +59,7 @@ final class EdVisitBundleDisabledTest extends WebTestCase
     use EncounterImportRunner;
     use EncounterTestFixtures;
     use Factories;
-    use MatchingDataFixtures;
+    use EncounterAllocationFixtures;
     use NoMissingRouteLinks;
 
     private KernelBrowser $client;

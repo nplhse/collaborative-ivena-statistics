@@ -6,7 +6,6 @@ namespace Cois\Plugin\EdVisit\Tests\Support;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Import\Domain\Enum\ImportRunTrigger;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
