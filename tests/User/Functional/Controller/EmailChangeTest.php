@@ -133,6 +133,22 @@ final class EmailChangeTest extends WebTestCase
         self::assertSame('alice@example.test', $this->alice()->getEmail(), 'the link of a cancelled change does nothing');
     }
 
+    public function testTheLinkCanBeSentAgain(): void
+    {
+        $client = $this->signedIn();
+        $this->requestChange($client, 'alice.new@example.test');
+        $this->followAll($client);
+
+        $client->submit($client->getCrawler()->selectButton('Send the link again')->form());
+
+        self::assertCount(2, $this->mailsTo('alice.new@example.test'), 'a second link to the new address');
+        self::assertCount(1, $this->mailsTo('alice@example.test'), 'no second notice to the current address');
+        $this->linkInMail('alice.new@example.test');
+        $this->followAll($client);
+        self::assertSelectorTextContains('.alert-success', 'We sent the confirmation link to alice.new@example.test again.');
+        self::assertSame('alice.new@example.test', $this->alice()->getPendingEmail());
+    }
+
     private function signedIn(): KernelBrowser
     {
         $client = self::createClient();
@@ -173,12 +189,20 @@ final class EmailChangeTest extends WebTestCase
         return html_entity_decode($match[1]);
     }
 
-    private function lastMailTo(string $recipient): Email
+    /**
+     * @return list<Email>
+     */
+    private function mailsTo(string $recipient): array
     {
-        $mails = array_values(array_filter(
+        return array_values(array_filter(
             self::getMailerMessages(),
             static fn (object $message): bool => $message instanceof Email && \in_array($recipient, array_map(static fn (Address $address): string => $address->getAddress(), $message->getTo()), true),
         ));
+    }
+
+    private function lastMailTo(string $recipient): Email
+    {
+        $mails = $this->mailsTo($recipient);
         self::assertNotSame([], $mails, sprintf('no mail to %s', $recipient));
         $mail = end($mails);
         self::assertInstanceOf(Email::class, $mail);

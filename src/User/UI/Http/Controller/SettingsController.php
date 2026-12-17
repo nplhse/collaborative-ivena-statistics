@@ -287,6 +287,40 @@ final class SettingsController extends AbstractController
         ]);
     }
 
+    #[Route('/settings/email/resend', name: 'app_settings_email_resend', methods: ['POST'])]
+    public function resendEmailChange(
+        Request $request,
+        #[Autowire(service: 'limiter.verify_email_resend')] RateLimiterFactory $verifyEmailResendLimiter,
+    ): RedirectResponse {
+        $user = $this->requireUser();
+
+        if (!$this->isCsrfTokenValid('resend_email_change', (string) $request->request->get('_csrf_token'))) {
+            throw $this->createAccessDeniedException('flash.security.invalid_csrf');
+        }
+
+        $pendingEmail = $user->getPendingEmail();
+        if (null === $pendingEmail) {
+            return $this->redirectToRoute('app_settings_email');
+        }
+
+        // Same limit as the verification resend, per account and address (#1982).
+        $limiterKey = sprintf(
+            'verify_email_resend_%d_%s',
+            (int) $user->getId(),
+            $this->keyedHash->of('email', $pendingEmail),
+        );
+        if (!$verifyEmailResendLimiter->create($limiterKey)->consume(1)->isAccepted()) {
+            $this->addFlash('warning', new TranslatableMessage('flash.settings.email.resend_rate_limited', domain: 'user'));
+
+            return $this->redirectToRoute('app_settings_email');
+        }
+
+        $this->emailVerifier->sendEmailChangeConfirmation($user);
+        $this->addFlash('success', new TranslatableMessage('flash.settings.email.change_link_resent', ['email' => $pendingEmail], 'user'));
+
+        return $this->redirectToRoute('app_settings_email');
+    }
+
     #[Route('/settings/email/cancel', name: 'app_settings_email_cancel', methods: ['POST'])]
     public function cancelEmailChange(Request $request): RedirectResponse
     {

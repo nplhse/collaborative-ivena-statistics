@@ -30,7 +30,10 @@
                             {% if app.user.pendingEmail %}
                                 <div class="alert alert-info" role="status" data-testid="settings-email-pending">
                                     <p class="mb-2">{{ 'message.settings.email_change_pending'|trans({email: app.user.pendingEmail}, 'user') }}</p>
-                                    <button class="btn btn-outline-secondary" type="submit" form="settings-email-cancel-form">{{ 'label.settings.cancel_email_change'|trans({}, 'user') }}</button>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button class="btn btn-outline-primary" type="submit" form="settings-email-resend-form">{{ 'label.settings.resend_email_change'|trans({}, 'user') }}</button>
+                                        <button class="btn btn-outline-secondary" type="submit" form="settings-email-cancel-form">{{ 'label.settings.cancel_email_change'|trans({}, 'user') }}</button>
+                                    </div>
                                 </div>
                             {% endif %}
                             {{ form_row(emailForm.email) }}
@@ -41,6 +44,9 @@
                         </div>
                         {{ form_end(emailForm) }}
                         {% if app.user.pendingEmail %}
+                            <form id="settings-email-resend-form" method="post" action="{{ path('app_settings_email_resend') }}" hidden>
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('resend_email_change') }}">
+                            </form>
                             <form id="settings-email-cancel-form" method="post" action="{{ path('app_settings_email_cancel') }}" hidden>
                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('cancel_email_change') }}">
                             </form>

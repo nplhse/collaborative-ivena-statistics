@@ -1663,11 +1663,19 @@
       </trans-unit>
       <trans-unit id="emailChange271207" resname="message.settings.email_change_pending">
         <source>message.settings.email_change_pending</source>
-        <target>Confirmation pending: we sent a link to {email}. Your address changes once the link is opened. To send the link again, enter this address once more.</target>
+        <target>Confirmation pending: we sent a link to {email}. Your address changes once the link is opened.</target>
       </trans-unit>
       <trans-unit id="emailChange271208" resname="label.settings.cancel_email_change">
         <source>label.settings.cancel_email_change</source>
         <target>Cancel change</target>
+      </trans-unit>
+      <trans-unit id="emailChangeResendLabel" resname="label.settings.resend_email_change">
+        <source>label.settings.resend_email_change</source>
+        <target>Send the link again</target>
+      </trans-unit>
+      <trans-unit id="emailChangeResendFlash" resname="flash.settings.email.change_link_resent">
+        <source>flash.settings.email.change_link_resent</source>
+        <target>We sent the confirmation link to {email} again.</target>
       </trans-unit>
       <trans-unit id="emailChange271209" resname="email.email_change_notice.title">
         <source>email.email_change_notice.title</source>
