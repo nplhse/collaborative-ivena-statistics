@@ -213,8 +213,10 @@ While the maintenance mode is on, only signed-in administrators can use the appl
 another user (#1680, [ADR 046](../02-architecture/decisions/046-maintenance-mode-by-flag-file.md)). Everyone else gets
 a 503 with `Retry-After: 300` and a short page that maintenance work is in progress. `/health`, the sign-in with its
 second factor, logout, the cookie and language choice and media files stay reachable. Administrators see a red banner
-with the start time in the application; in the admin, the health check `maintenance` shows `on`, and `/health`
-reports `degraded`.
+with the start time in the application; in the admin, the health check `maintenance` shows `on`. `/health` answers
+503 with the status `maintenance`, so the uptime monitor reports a maintenance that lasts longer than its failure
+tolerance, and `app:maintenance on` and `off` log `maintenance.enabled` and `maintenance.disabled` to Sentry Logs
+([ADR 056](../02-architecture/decisions/056-health-status-in-sentry.md)).
 
 The switch is the file `shared/var/maintenance/enabled`, shared between releases, so the old and the new release see
 it at the same time. Console commands and the Messenger worker are not affected.

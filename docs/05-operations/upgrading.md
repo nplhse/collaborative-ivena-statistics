@@ -139,6 +139,20 @@ the same type refers to that file instead of storing it again, and **Create impo
 file. Deleting an import, removing a hospital's data and the raw data retention keep a file as long as another import
 with raw data uses it. Files stored twice before stay as they are.
 
+### Health status in Sentry (#2588)
+
+No migration and no command.
+
+- **`/health` answers 503 during a maintenance**, with `"status": "maintenance"` and `Retry-After: 300`, no longer
+  200 `degraded`. The uptime monitor opens an issue when a maintenance lasts longer than its failure tolerance; keep
+  the default of 3 failed checks in a row, and resolve the issue after the work. The maintenance of this deploy may
+  already open one if it lasts longer than 3 minutes.
+- **`app:maintenance on` and `off` log** `maintenance.enabled` and `maintenance.disabled` to Sentry Logs.
+- **Failing internal checks open Sentry issues.** Every 15 minutes the worker on `scheduler_default` reports checks
+  that got `degraded` or `unhealthy` as a warning event, one issue per check (`Health check <check> is <status>`).
+  Add an issue alert for them if wanted. See
+  [observability-sentry.md](observability-sentry.md#health-watch).
+
 ## v0.4.3-beta → v0.4.4-beta
 
 Security hotfix: `scheb/2fa-bundle` (two-factor authentication) is updated to 8.10.0, which fixes the published

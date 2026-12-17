@@ -11,10 +11,11 @@ Related: [observability-sentry.md](observability-sentry.md), [deployment.md](dep
 | `status` | HTTP | Meaning |
 |--------|------|---------|
 | `healthy` | 200 | Database reachable, no failed Messenger messages, queues and scheduler jobs fine, storage fine |
-| `degraded` | 200 | Database OK, but the failed queue has messages, a queue falls behind, many messages are retried, a scheduler job is overdue or its last run failed, or storage is at `warning`, `stale`, `unavailable` or `incomplete`, or the maintenance mode is on. Check the Admin ops dashboard |
+| `degraded` | 200 | Database OK, but the failed queue has messages, a queue falls behind, many messages are retried, a scheduler job is overdue or its last run failed, or storage is at `warning`, `stale`, `unavailable` or `incomplete`. Check the Admin ops dashboard |
 | `unhealthy` | 503 | Database unreachable, processing stalled, a queue far behind, a scheduler job overdue by more than twice its interval, or storage `critical` / `exceeded` |
+| `maintenance` | 503 | The maintenance mode is on, whatever the other checks say. The response has `Retry-After: 300` ([ADR 056](../02-architecture/decisions/056-health-status-in-sentry.md)) |
 
-The overall status is the worst of all checks. Public JSON includes only `status`, `checks.database` and `checks.storage` (no app `version`, no Messenger or scheduler details, no sizes or paths). Full details remain available in the Admin ops dashboard.
+The overall status is the worst of all checks, except during a maintenance. Public JSON includes only `status`, `checks.database` and `checks.storage` (no app `version`, no Messenger or scheduler details, no sizes or paths). Full details remain available in the Admin ops dashboard.
 
 Example:
 
@@ -37,7 +38,7 @@ curl -sS https://<host>/health | jq
 | `media` | no | Latest stored media integrity check (ADR 039), one query: `ok`, `unchecked` before the first run (healthy), or `missing=<n> damaged=<n>` (degraded). Details: `php bin/console app:media:verify` ([media storage](../04-features/content/media-storage.md#integrity-check)) |
 
 | `two_factor` | no | Two-factor key (ADR 040), at most two queries: `ok`, `disabled` without `APP_TWO_FACTOR_KEY` and without users of it (healthy), `missing_key users=<n>` or `key_mismatch` when accounts use two-factor authentication but their secrets cannot be decrypted (degraded; their codes fail, backup codes work) |
-| `maintenance` | no | Maintenance mode flag (#1680, [ADR 046](../02-architecture/decisions/046-maintenance-mode-by-flag-file.md)), no query: `off` (healthy) or `on` (degraded), so a mode left on after a deploy shows up. `/health` stays reachable during the maintenance ([maintenance mode](deployment.md#maintenance-mode)) |
+| `maintenance` | no | Maintenance mode flag (#1680, [ADR 046](../02-architecture/decisions/046-maintenance-mode-by-flag-file.md)), no query: `off` (healthy) or `on` (degraded in the admin dashboard and `app:check:health`), so a mode left on after a deploy shows up. `/health` stays reachable during the maintenance and answers 503 with the status `maintenance` ([maintenance mode](deployment.md#maintenance-mode)) |
 | `research_export` | no | Export connection of data extract requests (ADR 045), one query: `read_only` or `disabled` without `RESEARCH_DATABASE_URL` (healthy), `writable` when its role could change data, `unrestricted` when it can read more than the allowlist (run `app:research:grant-export-access --apply`, #1636) or `unreachable` when it fails (degraded). Details: [data extract requests](../04-features/research/README.md#export-connection) |
 
 Further checks come from services implementing `App\Shared\Application\Health\HealthCheckContributorInterface` (autoconfigured tag `app.health_check_contributor`). They run after the database check, in container order, and only mark themselves public when their value is a plain status string.
@@ -109,9 +110,14 @@ For external uptime monitoring (Sentry Uptime or similar), point the monitor at 
 |-----------|--------------|
 | Timeout or connection failure | yes |
 | HTTP **503** (`unhealthy`: database down, processing stalled, backlog or scheduler job far behind, or storage `critical` / `exceeded`) | yes |
-| HTTP **200** with `"status": "degraded"` | no (by design) |
+| HTTP **503** with `"status": "maintenance"` (planned maintenance) | yes, when it lasts longer than the failure tolerance (3 failed checks in a row) |
+| HTTP **200** with `"status": "degraded"` | no; the [health watch](observability-sentry.md#health-watch) opens a Sentry issue per failing check |
 
-`degraded` means the app is up but the failed queue has messages, background processing falls behind or storage needs attention. Investigate with `php bin/console messenger:failed:show` or the Admin ops panel. Sentry Uptime does not parse JSON response bodies.
+Sentry Uptime looks only at the HTTP status; it does not parse the JSON body. An uptime issue during a planned
+maintenance shows `maintenance` in the response of the failed checks, and the switch is logged as
+`maintenance.enabled` and `maintenance.disabled` in Sentry Logs. Resolve the issue after the maintenance.
+
+`degraded` means the app is up but the failed queue has messages, background processing falls behind or storage needs attention. Investigate with `php bin/console messenger:failed:show` or the Admin ops panel.
 
 ## Runbook: `degraded` or failed queue entries
 
@@ -154,7 +160,9 @@ For `warning`, `critical` or `exceeded`, free space (old releases, leftover impo
 
 1. Open **Alerts** → **Uptime Monitors** → create monitor.
 2. URL: `<DEFAULT_URI>/health` (same value as `DEFAULT_URI` in `shared/.env.local`).
-3. Interval: e.g. every 5 minutes.
-4. Expected HTTP status: **200**.
+3. Interval: e.g. every minute (production) or every 5 minutes.
+4. Expected HTTP status: **200** (the default: any 2xx).
+5. Failure tolerance: keep the default of 3 failed checks in a row. With a check every minute, the maintenance of a
+   regular deploy (usually less than 3 minutes) then opens no issue.
 
 Details: [observability-sentry.md](observability-sentry.md#uptime-monitoring)

@@ -29,6 +29,8 @@ Options considered:
    language choice and media files stay reachable. Console commands and the worker are not affected.
 3. **The mode is hard to miss.** Administrators see a red banner with the start time in the application, and the
    health check reports `degraded` while it is on, which the admin dashboard shows.
+   Since [ADR 056](056-health-status-in-sentry.md), `/health` answers 503 with the status `maintenance`, so the
+   uptime monitor sees the maintenance too.
 4. **Deploys switch it on and off.** On before the migrations, off after the switch to the new release.
    `-o keep_maintenance=true` keeps it on for one-time commands. A failed deploy leaves it on.
 

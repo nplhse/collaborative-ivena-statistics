@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\UI\Console\Command;
 
 use App\Shared\Infrastructure\Maintenance\MaintenanceMode;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -12,7 +13,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Switches the maintenance mode (#1680, ADR 046). Deployer runs `on` before the migrations and `off` after the
- * switch to the new release, unless the deploy keeps it on for the one-time commands.
+ * switch to the new release, unless the deploy keeps it on for the one-time commands. Each switch is logged, so the
+ * planned outage is documented in Sentry Logs with its release (#2588, ADR 056). The logs are warnings because only
+ * warnings of the main channel reach Sentry.
  *
  * @psalm-suppress UnusedClass Registered through #[AsCommand].
  */
@@ -27,6 +30,7 @@ final readonly class MaintenanceCommand
     /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private MaintenanceMode $maintenanceMode,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -37,10 +41,17 @@ final readonly class MaintenanceCommand
     ): int {
         switch ($action) {
             case 'on':
-                $this->maintenanceMode->enable();
+                if (!$this->maintenanceMode->isEnabled()) {
+                    $this->maintenanceMode->enable();
+                    $this->logger->warning('maintenance.enabled');
+                }
                 break;
             case 'off':
-                $this->maintenanceMode->disable();
+                $since = $this->maintenanceMode->enabledSince();
+                if ($since instanceof \DateTimeImmutable) {
+                    $this->maintenanceMode->disable();
+                    $this->logger->warning('maintenance.disabled', ['since' => $since->format(\DATE_ATOM)]);
+                }
                 break;
             case 'status':
                 break;
