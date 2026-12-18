@@ -9,7 +9,7 @@
                 }) }}
                 <div class="card-body">
                     {% if boxes is empty %}
-                        <p class="text-secondary mb-0">{{ 'stats.encounter.process.suppressed'|trans({threshold: threshold}, 'statistics') }}</p>
+                        <p class="text-secondary mb-0">{{ 'stats.encounter.process.suppressed'|trans({threshold: threshold}, 'EdVisit') }}</p>
                     {% else %}
                         <div data-controller="encounter-overview-chart" data-encounter-overview-chart-chart-value="{{ {
                             type: 'boxPlot',
@@ -29,19 +29,19 @@
 
 <div class="card">
     {{ include('@EdVisit/encounter_analytics/_card_header.html.twig', {
-        title: 'stats.encounter.process.title'|trans({}, 'statistics'),
+        title: 'stats.encounter.process.title'|trans({}, 'EdVisit'),
     }) }}
     <div class="table-responsive">
         <table class="table card-table table-vcenter" data-testid="encounter-process-times">
             <thead>
                 <tr>
-                    <th>{{ 'stats.encounter.process.interval'|trans({}, 'statistics') }}</th>
-                    <th class="text-end">{{ 'stats.encounter.process.median'|trans({}, 'statistics') }}</th>
-                    <th class="text-end">{{ 'stats.encounter.process.iqr'|trans({}, 'statistics') }}</th>
-                    <th class="text-end">{{ 'stats.encounter.process.valid'|trans({}, 'statistics') }}</th>
-                    <th class="text-end">{{ 'stats.encounter.process.missing'|trans({}, 'statistics') }}</th>
-                    <th class="text-end">{{ 'stats.encounter.process.negative'|trans({}, 'statistics') }}</th>
-                    <th class="text-end">{{ 'stats.encounter.process.implausible'|trans({hours: max_hours}, 'statistics') }}</th>
+                    <th>{{ 'stats.encounter.process.interval'|trans({}, 'EdVisit') }}</th>
+                    <th class="text-end">{{ 'stats.encounter.process.median'|trans({}, 'EdVisit') }}</th>
+                    <th class="text-end">{{ 'stats.encounter.process.iqr'|trans({}, 'EdVisit') }}</th>
+                    <th class="text-end">{{ 'stats.encounter.process.valid'|trans({}, 'EdVisit') }}</th>
+                    <th class="text-end">{{ 'stats.encounter.process.missing'|trans({}, 'EdVisit') }}</th>
+                    <th class="text-end">{{ 'stats.encounter.process.negative'|trans({}, 'EdVisit') }}</th>
+                    <th class="text-end">{{ 'stats.encounter.process.implausible'|trans({hours: max_hours}, 'EdVisit') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -52,7 +52,7 @@
                             <div class="small text-secondary">{{ ('encounter.process.' ~ row.interval.value ~ '.definition')|trans({}, d) }}</div>
                         </td>
                         {% if row.suppressed %}
-                            <td class="text-end text-secondary" colspan="2" data-testid="encounter-process-suppressed">{{ 'stats.encounter.process.suppressed'|trans({threshold: threshold}, 'statistics') }}</td>
+                            <td class="text-end text-secondary" colspan="2" data-testid="encounter-process-suppressed">{{ 'stats.encounter.process.suppressed'|trans({threshold: threshold}, 'EdVisit') }}</td>
                         {% else %}
                             <td class="text-end text-nowrap" data-testid="encounter-process-median">{{ 'encounter.unit.minutes_decimal'|trans({minutes: row.median|round(1)}, d) }}</td>
                             <td class="text-end text-nowrap" data-testid="encounter-process-iqr">{{ row.q1|round(1)|format_number({max_fraction_digit: 1}) }} – {{ 'encounter.unit.minutes_decimal'|trans({minutes: row.q3|round(1)}, d) }}</td>

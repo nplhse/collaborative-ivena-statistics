@@ -53,7 +53,7 @@ final class PlausibilityAreaType extends AbstractType
                     } catch (PlausibilityException $exception) {
                         $context->buildViolation('encounter.plausibility.error.pzc_invalid')
                             ->setParameters(['{pzc}' => (string) ($exception->parameters()['pzc'] ?? '')])
-                            ->setTranslationDomain('encounter')
+                            ->setTranslationDomain('EdVisit')
                             ->addViolation();
                     }
                 })],
@@ -89,7 +89,7 @@ final class PlausibilityAreaType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'translation_domain' => 'encounter',
+            'translation_domain' => 'EdVisit',
             'csrf_token_id' => 'encounter_plausibility_area',
         ]);
         $resolver->setRequired('diagrams');

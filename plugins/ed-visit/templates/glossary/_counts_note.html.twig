@@ -2,13 +2,13 @@
 {% if has_counts %}
     <twig:Alert type="info" class="mb-3" data-testid="mts-counts-scope">
         {% if scope.allHospitals %}
-            {{ 'encounter.mts.counts.scope_all'|trans({threshold: constant('Cois\\Plugin\\EdVisit\\Application\\Glossary\\MtsCount::THRESHOLD')}, 'encounter') }}
+            {{ 'encounter.mts.counts.scope_all'|trans({threshold: constant('Cois\\Plugin\\EdVisit\\Application\\Glossary\\MtsCount::THRESHOLD')}, 'EdVisit') }}
         {% else %}
-            {{ 'encounter.mts.counts.scope'|trans({hospitals: scope.hospitalIds|length, threshold: constant('Cois\\Plugin\\EdVisit\\Application\\Glossary\\MtsCount::THRESHOLD')}, 'encounter') }}
+            {{ 'encounter.mts.counts.scope'|trans({hospitals: scope.hospitalIds|length, threshold: constant('Cois\\Plugin\\EdVisit\\Application\\Glossary\\MtsCount::THRESHOLD')}, 'EdVisit') }}
         {% endif %}
     </twig:Alert>
 {% else %}
     <twig:Alert type="info" class="mb-3" data-testid="mts-counts-none">
-        {{ 'encounter.mts.counts.none'|trans({}, 'encounter') }}
+        {{ 'encounter.mts.counts.none'|trans({}, 'EdVisit') }}
     </twig:Alert>
 {% endif %}

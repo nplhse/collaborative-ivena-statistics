@@ -68,8 +68,8 @@ final class MtsAliasCrudController extends AbstractCrudController
     public function configureCrud(Crud $crud): Crud
     {
         return $crud
-            ->setEntityLabelInSingular(new TranslatableMessage('encounter.mts_catalog.alias.singular', domain: 'encounter'))
-            ->setEntityLabelInPlural(new TranslatableMessage('encounter.mts_catalog.alias.plural', domain: 'encounter'))
+            ->setEntityLabelInSingular(new TranslatableMessage('encounter.mts_catalog.alias.singular', domain: 'EdVisit'))
+            ->setEntityLabelInPlural(new TranslatableMessage('encounter.mts_catalog.alias.plural', domain: 'EdVisit'))
             ->setSearchFields(['code', 'label', 'targetCode'])
             ->setDefaultSort(['kind' => 'ASC', 'code' => 'ASC'])
             ->setPaginatorPageSize(100);
@@ -95,31 +95,31 @@ final class MtsAliasCrudController extends AbstractCrudController
     public function configureFilters(Filters $filters): Filters
     {
         return $filters
-            ->add(ChoiceFilter::new('kind', new TranslatableMessage('encounter.mts_catalog.field.kind', domain: 'encounter'))
+            ->add(ChoiceFilter::new('kind', new TranslatableMessage('encounter.mts_catalog.field.kind', domain: 'EdVisit'))
                 ->setChoices(MtsCatalogKind::cases()))
-            ->add(TextFilter::new('targetCode', new TranslatableMessage('encounter.mts_catalog.field.target', domain: 'encounter')));
+            ->add(TextFilter::new('targetCode', new TranslatableMessage('encounter.mts_catalog.field.target', domain: 'EdVisit')));
     }
 
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
         yield IdField::new('id')->onlyOnDetail();
-        $kind = ChoiceField::new('kind', new TranslatableMessage('encounter.mts_catalog.field.kind', domain: 'encounter'))
+        $kind = ChoiceField::new('kind', new TranslatableMessage('encounter.mts_catalog.field.kind', domain: 'EdVisit'))
             ->setChoices(MtsCatalogKind::cases());
         yield Crud::PAGE_EDIT === $pageName ? $kind->setDisabled() : $kind;
-        yield TextField::new('code', new TranslatableMessage('encounter.mts_catalog.field.code', domain: 'encounter'))
+        yield TextField::new('code', new TranslatableMessage('encounter.mts_catalog.field.code', domain: 'EdVisit'))
             ->hideOnForm();
-        $label = TextField::new('label', new TranslatableMessage('encounter.mts_catalog.field.label', domain: 'encounter'))
-            ->setHelp(new TranslatableMessage('encounter.mts_catalog.field.label.help', domain: 'encounter'));
+        $label = TextField::new('label', new TranslatableMessage('encounter.mts_catalog.field.label', domain: 'EdVisit'))
+            ->setHelp(new TranslatableMessage('encounter.mts_catalog.field.label.help', domain: 'EdVisit'));
         yield Crud::PAGE_EDIT === $pageName ? $label->setDisabled() : $label;
-        yield ChoiceField::new('targetCode', new TranslatableMessage('encounter.mts_catalog.field.target', domain: 'encounter'))
+        yield ChoiceField::new('targetCode', new TranslatableMessage('encounter.mts_catalog.field.target', domain: 'EdVisit'))
             ->setChoices($this->targetChoices())
             ->setFormTypeOption('choice_translation_domain', false)
-            ->setHelp(new TranslatableMessage('encounter.mts_catalog.field.target.help', domain: 'encounter'));
-        yield DateTimeField::new('createdAt', new TranslatableMessage('label.created', domain: 'messages'))
+            ->setHelp(new TranslatableMessage('encounter.mts_catalog.field.target.help', domain: 'EdVisit'));
+        yield DateTimeField::new('createdAt', new TranslatableMessage('label.created', domain: 'admin'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->onlyOnDetail();
-        yield DateTimeField::new('updatedAt', new TranslatableMessage('label.updated', domain: 'messages'))
+        yield DateTimeField::new('updatedAt', new TranslatableMessage('label.updated', domain: 'admin'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->onlyOnDetail();
     }
@@ -201,7 +201,7 @@ final class MtsAliasCrudController extends AbstractCrudController
     {
         $choices = [];
         foreach (MtsCatalogKind::cases() as $kind) {
-            $group = $this->translator->trans('encounter.mts_catalog.'.$kind->value.'.plural', [], 'encounter');
+            $group = $this->translator->trans('encounter.mts_catalog.'.$kind->value.'.plural', [], 'EdVisit');
             foreach ($this->repository->activeEntries($kind) as $entry) {
                 $choices[$group][(string) $entry] = $entry->getCode();
             }
@@ -231,6 +231,6 @@ final class MtsAliasCrudController extends AbstractCrudController
 
     private function message(MtsCatalogException $exception): string
     {
-        return $this->translator->trans($exception->translationKey(), $exception->parameters(), 'encounter');
+        return $this->translator->trans($exception->translationKey(), $exception->parameters(), 'EdVisit');
     }
 }

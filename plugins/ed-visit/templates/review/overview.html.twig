@@ -1,14 +1,14 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% block title %}{{ 'encounter.review.overview.title'|trans({}, 'encounter') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
+{% block title %}{{ 'encounter.review.overview.title'|trans({}, 'EdVisit') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'encounter.review.overview.title'|trans({}, 'encounter')" :pretitle="hospital.name">
+    <twig:PageHeader :title="'encounter.review.overview.title'|trans({}, 'EdVisit')" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.review.title', {}, 'encounter'), path: path('app_tools_encounter_review_hospital', {id: hospital.id}|merge(context.period.query())) },
-                { label: t('encounter.review.overview.title', {}, 'encounter') }
+                { label: t('encounter.review.title', {}, 'EdVisit'), path: path('app_tools_encounter_review_hospital', {id: hospital.id}|merge(context.period.query())) },
+                { label: t('encounter.review.overview.title', {}, 'EdVisit') }
             ]" />
         </twig:block>
         <twig:block name="context">
@@ -19,10 +19,10 @@
         </twig:block>
         <twig:block name="secondaryActions">
             <a class="btn" href="{{ path('app_tools_encounter_review_hospital', {id: hospital.id}|merge(context.period.query())) }}">
-                <twig:ux:icon name="tabler:list-check" class="w-3 h-3 me-1" /> {{ 'encounter.review.overview.worklist'|trans({}, 'encounter') }}
+                <twig:ux:icon name="tabler:list-check" class="w-3 h-3 me-1" /> {{ 'encounter.review.overview.worklist'|trans({}, 'EdVisit') }}
             </a>
             <a class="btn" href="{{ path('app_tools_encounter_validation', {id: hospital.id}|merge(context.period.query())) }}" data-test="encounter-review-validation-link">
-                <twig:ux:icon name="tabler:clipboard-check" class="w-3 h-3 me-1" /> {{ 'encounter.validation.title'|trans({}, 'encounter') }}
+                <twig:ux:icon name="tabler:clipboard-check" class="w-3 h-3 me-1" /> {{ 'encounter.validation.title'|trans({}, 'EdVisit') }}
             </a>
         </twig:block>
     </twig:PageHeader>
@@ -32,13 +32,13 @@
     {% import '@EdVisit/review/_macros.html.twig' as review %}
     {% set base = {id: hospital.id}|merge(context.period.query()) %}
 
-    <twig:Alert type="info" :message="'encounter.review.agreement_note'|trans({}, 'encounter')" data-test="encounter-review-agreement-note" />
+    <twig:Alert type="info" :message="'encounter.review.agreement_note'|trans({}, 'EdVisit')" data-test="encounter-review-agreement-note" />
 
     <div class="row row-cards">
         <div class="col-lg-6">
             <div class="card h-100" data-test="encounter-review-summary-allocations">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.review.summary.allocations'|trans({count: summary.allocations}, 'encounter') }}</h3>
+                    <h3 class="card-title">{{ 'encounter.review.summary.allocations'|trans({count: summary.allocations}, 'EdVisit') }}</h3>
                 </div>
                 <table class="table card-table table-vcenter">
                     <tbody>
@@ -52,45 +52,45 @@
                         {% for key, target in targets %}
                             <tr data-test="summary-{{ key }}">
                                 <td{% if key == 'conflicts' %} class="ps-4 text-secondary"{% endif %}>
-                                    <a class="text-reset" href="{{ path('app_tools_encounter_review_hospital', base|merge(target)) }}">{{ ('encounter.review.summary.' ~ key)|trans({}, 'encounter') }}</a>
+                                    <a class="text-reset" href="{{ path('app_tools_encounter_review_hospital', base|merge(target)) }}">{{ ('encounter.review.summary.' ~ key)|trans({}, 'EdVisit') }}</a>
                                 </td>
                                 <td class="text-end">{{ summary[key]|format_number }}</td>
                                 <td class="text-end text-secondary w-1">{{ review.percent(summary[key], summary.allocations) }}</td>
                             </tr>
                         {% endfor %}
                         <tr data-test="summary-rejected">
-                            <td class="text-secondary"><a class="text-reset" href="{{ path('app_tools_encounter_review_hospital', base|merge({segment: 'done', status: 'rejected'})) }}">{{ 'encounter.review.summary.rejected'|trans({}, 'encounter') }}</a></td>
+                            <td class="text-secondary"><a class="text-reset" href="{{ path('app_tools_encounter_review_hospital', base|merge({segment: 'done', status: 'rejected'})) }}">{{ 'encounter.review.summary.rejected'|trans({}, 'EdVisit') }}</a></td>
                             <td class="text-end">{{ summary.rejected|format_number }}</td>
                             <td></td>
                         </tr>
                         <tr data-test="summary-swaps">
-                            <td class="text-secondary"><a class="text-reset" href="{{ path('app_tools_encounter_review_hospital', base|merge({segment: 'open', kind: 'swaps'})) }}">{{ 'encounter.review.summary.swaps'|trans({}, 'encounter') }}</a></td>
+                            <td class="text-secondary"><a class="text-reset" href="{{ path('app_tools_encounter_review_hospital', base|merge({segment: 'open', kind: 'swaps'})) }}">{{ 'encounter.review.summary.swaps'|trans({}, 'EdVisit') }}</a></td>
                             <td class="text-end">{{ swap_count|format_number }}</td>
                             <td></td>
                         </tr>
                     </tbody>
                 </table>
-                <div class="card-footer text-secondary small">{{ 'encounter.review.summary.allocations_help'|trans({}, 'encounter') }}</div>
+                <div class="card-footer text-secondary small">{{ 'encounter.review.summary.allocations_help'|trans({}, 'EdVisit') }}</div>
             </div>
         </div>
         <div class="col-lg-6">
             <div class="card h-100" data-test="encounter-review-summary-visits">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.review.summary.visits'|trans({count: summary.visits_total}, 'encounter') }}</h3>
+                    <h3 class="card-title">{{ 'encounter.review.summary.visits'|trans({count: summary.visits_total}, 'EdVisit') }}</h3>
                 </div>
                 <table class="table card-table table-vcenter">
                     <thead>
                         <tr>
-                            <th>{{ 'encounter.review.column.route'|trans({}, 'encounter') }}</th>
-                            <th class="text-end">{{ 'encounter.review.summary.total'|trans({}, 'encounter') }}</th>
-                            <th class="text-end">{{ 'encounter.review.summary.linked'|trans({}, 'encounter') }}</th>
-                            <th class="text-end">{{ 'encounter.review.summary.unlinked'|trans({}, 'encounter') }}</th>
+                            <th>{{ 'encounter.review.column.route'|trans({}, 'EdVisit') }}</th>
+                            <th class="text-end">{{ 'encounter.review.summary.total'|trans({}, 'EdVisit') }}</th>
+                            <th class="text-end">{{ 'encounter.review.summary.linked'|trans({}, 'EdVisit') }}</th>
+                            <th class="text-end">{{ 'encounter.review.summary.unlinked'|trans({}, 'EdVisit') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for route_value, counts in summary.visits %}
                             <tr data-test="summary-visits-{{ route_value }}">
-                                <td>{{ ('encounter.review.value.route_' ~ route_value)|trans({}, 'encounter') }}</td>
+                                <td>{{ ('encounter.review.value.route_' ~ route_value)|trans({}, 'EdVisit') }}</td>
                                 <td class="text-end">{{ counts.total|format_number }}</td>
                                 <td class="text-end">{{ counts.linked|format_number }} <span class="text-secondary">{{ review.percent(counts.linked, counts.total) }}</span></td>
                                 <td class="text-end">
@@ -100,7 +100,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
-                <div class="card-footer text-secondary small">{{ 'encounter.review.summary.visits_help'|trans({}, 'encounter') }}</div>
+                <div class="card-footer text-secondary small">{{ 'encounter.review.summary.visits_help'|trans({}, 'EdVisit') }}</div>
             </div>
         </div>
     </div>

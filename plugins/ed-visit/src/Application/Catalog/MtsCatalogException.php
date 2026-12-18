@@ -6,7 +6,7 @@ namespace Cois\Plugin\EdVisit\Application\Catalog;
 
 /**
  * A change to the MTS catalog that MtsCatalogCuration refuses (ADR 032). The message is the translation key
- * `encounter.mts_catalog.error.<reason>` with parameters() in the `encounter` domain.
+ * `encounter.mts_catalog.error.<reason>` with parameters() in the `EdVisit` domain.
  */
 final class MtsCatalogException extends \DomainException
 {

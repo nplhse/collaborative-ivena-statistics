@@ -30,7 +30,7 @@ final readonly class EdVisitImportRecordsLinkProvider implements ImportRecordsLi
         }
 
         return new ImportRecordsLink(
-            new TranslatableMessage('encounter.import.action.open_visits', domain: 'encounter'),
+            new TranslatableMessage('encounter.import.action.open_visits', domain: 'EdVisit'),
             $this->urlGenerator->generate('app_explore_ed_visit_list', ['publicId' => $hospitalPublicId, 'importId' => $importId]),
             'tabler:stethoscope',
         );

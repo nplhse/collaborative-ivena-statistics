@@ -38,7 +38,7 @@ final class EdVisitDataCatalogContributorTest extends KernelTestCase
         $category = $this->variable($object, 'ed_visit.mts_category');
         self::assertSame(['mts_category', DataCatalogType::CODE], [$category->column, $category->type]);
         self::assertSame(['red', 'orange', 'yellow', 'green', 'blue'], array_map(static fn (CatalogCode $code): string => $code->code, $category->codes));
-        self::assertSame(['encounter.mts.category.red.name', 'encounter'], [$category->codes[0]->labelKey, $category->codes[0]->domain]);
+        self::assertSame(['encounter.mts.category.red.name', 'EdVisit'], [$category->codes[0]->labelKey, $category->codes[0]->domain]);
 
         self::assertSame('retriage_at', $this->variable($object, 'ed_visit.retriage_at')->column);
         self::assertSame('disposition_code', $this->variable($object, 'ed_visit.disposition')->column);
@@ -57,7 +57,7 @@ final class EdVisitDataCatalogContributorTest extends KernelTestCase
             ['gastroenteritis', 'clostridioides', 'covid19', 'mdro', 'mrsa', 'esbl', 'pseudomonas', 'tb', 'other'],
             array_map(static fn (CatalogCode $code): string => $code->code, $isolation->codes),
         );
-        self::assertSame(['encounter.visit.isolation.tb', 'encounter'], [$isolation->codes[7]->labelKey, $isolation->codes[7]->domain]);
+        self::assertSame(['encounter.visit.isolation.tb', 'EdVisit'], [$isolation->codes[7]->labelKey, $isolation->codes[7]->domain]);
     }
 
     public function testRangesComeFromTheFieldContract(): void

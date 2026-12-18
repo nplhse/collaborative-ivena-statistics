@@ -31,7 +31,7 @@ final class ChangePlausibilitySnapshotController extends AbstractController
     {
         $id = (int) $snapshot->getId();
         if (!$this->isCsrfTokenValid(\sprintf('encounter_plausibility_snapshot_%s_%d', $action, $id), $request->request->getString('_token'))) {
-            $this->addFlash('danger', new TranslatableMessage('encounter.plausibility.flash.invalid_token', domain: 'encounter'));
+            $this->addFlash('danger', new TranslatableMessage('encounter.plausibility.flash.invalid_token', domain: 'EdVisit'));
 
             return $this->redirectToRoute('app_tools_encounter_plausibility_snapshot', ['id' => $id]);
         }
@@ -43,12 +43,12 @@ final class ChangePlausibilitySnapshotController extends AbstractController
                 default => $this->snapshots->deleteDraft($snapshot),
             };
         } catch (PlausibilityException $exception) {
-            $this->addFlash('danger', new TranslatableMessage($exception->translationKey(), $exception->parameters(), 'encounter'));
+            $this->addFlash('danger', new TranslatableMessage($exception->translationKey(), $exception->parameters(), 'EdVisit'));
 
             return $this->redirectToRoute('app_tools_encounter_plausibility_snapshot', ['id' => $id]);
         }
 
-        $this->addFlash('success', new TranslatableMessage('encounter.plausibility.flash.snapshot_'.$action, ['id' => $id], 'encounter'));
+        $this->addFlash('success', new TranslatableMessage('encounter.plausibility.flash.snapshot_'.$action, ['id' => $id], 'EdVisit'));
 
         return 'delete' === $action
             ? $this->redirectToRoute('app_tools_encounter_plausibility')

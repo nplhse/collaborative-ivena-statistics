@@ -1,7 +1,7 @@
 {# Visit list of one hospital (#1178). Expects `hospital`, `hospitals`, `filter`, `import` (filtered import or null, #1413), `period`, the filter options and the DataTable state. #}
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 {% set list_route = 'app_explore_ed_visit_list' %}
 {% set list_params = {publicId: hospital.publicIdString} %}
 {% set query = app.request.query.all %}
@@ -24,7 +24,7 @@
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
-                { label: t('encounter.visit_list.title', {}, 'encounter') }
+                { label: t('encounter.visit_list.title', {}, 'EdVisit') }
             ]" />
         </twig:block>
         <twig:block name="context">

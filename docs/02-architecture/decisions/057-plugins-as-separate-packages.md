@@ -93,11 +93,11 @@ analyses, reports or other functions without an encounter schema.
   repository. A plugin that an installation added itself would be dropped by the next update or deploy. #2757
   introduces the standard model for this (core package and project template, each installation with its own
   `composer.json` and `composer.lock`) and switches our production to it without a visible difference.
-- Names: `ed-visit` wherever the project chooses the name: repository, package suffix, folder, docs and the
-  translation domain. `ed_visit` only where a rule requires the underscore: the schema identifier and its tables
+- Names: `ed-visit` wherever the project chooses the name: repository, package suffix, folder and docs.
+  `ed_visit` only where a rule requires the underscore: the schema identifier and its tables
   (stored in the database and named in the manifest of every exchange file) and the configuration alias with its
-  parameters (Symfony expects the underscored bundle name). `EdVisit` in PHP namespaces and as Twig namespace
-  `@EdVisit`.
+  parameters (Symfony expects the underscored bundle name). `EdVisit` in PHP namespaces, as Twig namespace
+  `@EdVisit` and as translation domain (Symfony's best practices for bundles name the domain after the bundle).
 
 ### The plugin is a Symfony bundle for this application
 
@@ -108,8 +108,9 @@ analyses, reports or other functions without an encounter schema.
   autoconfiguration tags, the route type `plugins`) and the [plugin API](#plugin-api).
 - It brings its own configuration tree `ed_visit:` (matching, validation, plausibility) with the current values as
   defaults, and sets its own parameters `ed_visit.*`. The application configuration no longer holds ED values.
-- It brings all its texts in its own translation domain `ed-visit` (EN and DE), also texts that exist in a domain
-  of the application.
+- It brings its own texts in its own translation domain `EdVisit` (EN and DE). Texts the application has for
+  itself, such as general labels and the labels of core data, it takes from the domains of the application instead
+  of copying them.
 - `data-prep/` stays a folder of the package root: it holds the contribution to the data preparation tool.
 - `legacy-class-aliases.php` is removed without replacement: no release contained the old class name.
 
@@ -134,10 +135,10 @@ abstraction layer is added for it: the list names what exists.
 | Category | Content | Check |
 |---|---|---|
 | **Extension contracts** | `App\Plugin\Contract\…` (`PluginBundleInterface`), `App\Encounter\Contract\…`, the classes listed in ADR 037 (amendment #1300), the tagged interfaces and providers (`#[AutoconfigureTag]`), `EncounterPluginBundleInterface`, encounter schemas and handlers, admin navigation groups (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, `Menu::ADMIN_GROUP_DATA`), record counts, personal data columns, the fixture API (dev, test, demo); the module format of the data preparation tool (the JavaScript hooks a schema module registers: rule types, report lines, catalog summaries, local map editors, and the texts from `messages()`) | `PluginBoundaryTest`, Deptrac; the test bundle uses every hook, also with its data preparation module (`test-visit.js`) and the JavaScript tests |
-| **Integration surface** | the layouts, embeds, macros, Twig components and Twig functions on a list; the routes and container parameters of the application on a list; the route type `plugins`; the navigation tree | template boundary check against the list; the test bundle renders the parts |
+| **Integration surface** | the layouts, embeds, macros, Twig components and Twig functions on a list; the routes and container parameters of the application on a list; the route type `plugins`; the navigation tree; the texts of the application a plugin translates | template boundary check against the list; the test bundle renders the parts; the plugin's `TranslationKeysTest` (every literal key exists in EN and DE) |
 | **Operations contract** | registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type `plugins`; Messenger transports and their routing by `#[AsMessage]`; Doctrine mapping and migrations through `prependExtension()`, migration class names that never change; AssetMapper paths, importmap entries on a list and Stimulus controllers; the PHP, Symfony and PostgreSQL versions of ADR 053 | plugin CI (`lint:container`, `asset-map:compile`, migrations on an empty and on a migrated database) |
 
-- Not part of the API: the translation domains of the application, the test helpers in `tests/Support/` (a plugin
+- Not part of the API: the texts of the application a plugin does not use, the test helpers in `tests/Support/` (a plugin
   may use them in its tests, without a promise that they stay), internal classes, templates not on the list, the
   database schema of the core, and CSS classes of Tabler and of the application. Plugin templates may use the CSS
   classes, but an update of Tabler or of the application styles can change how they look; the application checks
@@ -393,7 +394,7 @@ application 1.0. #2755 examines and implements a cleaned migration baseline with
    `feature/ed-visit-plugin-extraction`): hooks for the admin
    menu, record counts and personal data columns used by the plugin; plugin API version and build check with the
    Composer test against the root `composer.json`; page "Plugins" and `app:plugin:status`; read-only maintenance
-   mode; configuration tree `ed_visit:`; translation domain `ed-visit`; plugin API list and template boundary check;
+   mode; configuration tree `ed_visit:`; translation domain `EdVisit`; plugin API list and template boundary check;
    the plugin folder as a standalone package with its own tool configuration and CI; docs into the plugin folder.
 2. **New repository** (#2758, application 0.6.0; only on the maintainer's word): history with `git filter-repo` and the reference check,
    repository with permissions, labels, milestones, CI green against the integration branch, issue transfer.

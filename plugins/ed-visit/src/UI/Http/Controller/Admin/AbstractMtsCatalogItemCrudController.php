@@ -81,8 +81,8 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
         $key = 'encounter.mts_catalog.'.$this->kind()->value;
 
         return $crud
-            ->setEntityLabelInSingular(new TranslatableMessage($key.'.singular', domain: 'encounter'))
-            ->setEntityLabelInPlural(new TranslatableMessage($key.'.plural', domain: 'encounter'))
+            ->setEntityLabelInSingular(new TranslatableMessage($key.'.singular', domain: 'EdVisit'))
+            ->setEntityLabelInPlural(new TranslatableMessage($key.'.plural', domain: 'EdVisit'))
             ->setSearchFields(['code', 'germanName', 'englishName'])
             ->setDefaultSort(['code' => 'ASC'])
             ->setPaginatorPageSize(100);
@@ -91,11 +91,11 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
     #[\Override]
     public function configureActions(Actions $actions): Actions
     {
-        $merge = Action::new('mergeEntry', new TranslatableMessage('encounter.mts_catalog.action.merge', domain: 'encounter'), 'fas fa-code-merge')
+        $merge = Action::new('mergeEntry', new TranslatableMessage('encounter.mts_catalog.action.merge', domain: 'EdVisit'), 'fas fa-code-merge')
             ->linkToUrl(fn (MtsCatalogItem $entry): string => $this->actionUrl('mergeEntry', $entry))
             ->displayIf(static fn (MtsCatalogItem $entry): bool => MtsCatalogStatus::Provisional === $entry->getStatus());
 
-        $undo = Action::new('undoMerge', new TranslatableMessage('encounter.mts_catalog.action.undo_merge', domain: 'encounter'), 'fas fa-rotate-left')
+        $undo = Action::new('undoMerge', new TranslatableMessage('encounter.mts_catalog.action.undo_merge', domain: 'EdVisit'), 'fas fa-rotate-left')
             ->linkToUrl(fn (MtsCatalogItem $entry): string => $this->actionUrl('undoMerge', $entry, [
                 'token' => $this->container->get('security.csrf.token_manager')->getToken(self::CSRF_TOKEN_ID)->getValue(),
             ]))
@@ -104,19 +104,19 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
             ->displayIf(static fn (MtsCatalogItem $entry): bool => MtsCatalogStatus::Merged === $entry->getStatus());
 
         // Aliases and assignments are reached from here, not from the menu (#2719).
-        $assignments = Action::new('assignments', new TranslatableMessage('encounter.mts_catalog.action.'.$this->counterpartKey(), domain: 'encounter'), 'fas fa-link')
+        $assignments = Action::new('assignments', new TranslatableMessage('encounter.mts_catalog.action.'.$this->counterpartKey(), domain: 'EdVisit'), 'fas fa-link')
             ->linkToUrl(fn (MtsCatalogItem $entry): string => $this->listUrl(MtsDiagramIndicatorCrudController::class, [
                 $this->kind()->value => ['comparison' => '=', 'value' => $entry->getId()],
             ]));
-        $aliases = Action::new('aliases', new TranslatableMessage('encounter.mts_catalog.action.aliases', domain: 'encounter'), 'fas fa-clone')
+        $aliases = Action::new('aliases', new TranslatableMessage('encounter.mts_catalog.action.aliases', domain: 'EdVisit'), 'fas fa-clone')
             ->linkToUrl(fn (MtsCatalogItem $entry): string => $this->listUrl(MtsAliasCrudController::class, [
                 'kind' => ['comparison' => '=', 'value' => $this->kind()->value],
                 'targetCode' => ['comparison' => '=', 'value' => $entry->getCode()],
             ]));
-        $allAliases = Action::new('allAliases', new TranslatableMessage('encounter.mts_catalog.action.all_aliases', domain: 'encounter'), 'fas fa-clone')
+        $allAliases = Action::new('allAliases', new TranslatableMessage('encounter.mts_catalog.action.all_aliases', domain: 'EdVisit'), 'fas fa-clone')
             ->linkToUrl($this->listUrl(MtsAliasCrudController::class))
             ->createAsGlobalAction();
-        $allAssignments = Action::new('allAssignments', new TranslatableMessage('encounter.mts_catalog.action.all_assignments', domain: 'encounter'), 'fas fa-link')
+        $allAssignments = Action::new('allAssignments', new TranslatableMessage('encounter.mts_catalog.action.all_assignments', domain: 'EdVisit'), 'fas fa-link')
             ->linkToUrl($this->listUrl(MtsDiagramIndicatorCrudController::class))
             ->createAsGlobalAction();
 
@@ -142,16 +142,16 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
     public function configureFields(string $pageName): iterable
     {
         yield IdField::new('id')->onlyOnDetail();
-        yield TextField::new('code', new TranslatableMessage('encounter.mts_catalog.field.code', domain: 'encounter'))
+        yield TextField::new('code', new TranslatableMessage('encounter.mts_catalog.field.code', domain: 'EdVisit'))
             ->hideOnForm();
-        yield TextField::new('germanName', new TranslatableMessage('encounter.mts_catalog.field.german_name', domain: 'encounter'))
+        yield TextField::new('germanName', new TranslatableMessage('encounter.mts_catalog.field.german_name', domain: 'EdVisit'))
             ->setHelp(Crud::PAGE_NEW === $pageName
-                ? new TranslatableMessage('encounter.mts_catalog.field.german_name.help_new', domain: 'encounter')
-                : new TranslatableMessage('encounter.mts_catalog.field.german_name.help_edit', domain: 'encounter'));
-        yield TextField::new('englishName', new TranslatableMessage('encounter.mts_catalog.field.english_name', domain: 'encounter'));
-        yield ChoiceField::new('source', new TranslatableMessage('encounter.mts_catalog.field.source', domain: 'encounter'))
+                ? new TranslatableMessage('encounter.mts_catalog.field.german_name.help_new', domain: 'EdVisit')
+                : new TranslatableMessage('encounter.mts_catalog.field.german_name.help_edit', domain: 'EdVisit'));
+        yield TextField::new('englishName', new TranslatableMessage('encounter.mts_catalog.field.english_name', domain: 'EdVisit'));
+        yield ChoiceField::new('source', new TranslatableMessage('encounter.mts_catalog.field.source', domain: 'EdVisit'))
             ->setChoices(MtsCatalogSource::cases());
-        yield ChoiceField::new('status', new TranslatableMessage('encounter.mts_catalog.field.status', domain: 'encounter'))
+        yield ChoiceField::new('status', new TranslatableMessage('encounter.mts_catalog.field.status', domain: 'EdVisit'))
             ->setChoices(Crud::PAGE_INDEX === $pageName || Crud::PAGE_DETAIL === $pageName
                 ? MtsCatalogStatus::cases()
                 : [MtsCatalogStatus::Curated, MtsCatalogStatus::Provisional])
@@ -161,13 +161,13 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
                 MtsCatalogStatus::Merged->name => 'secondary',
             ])
             ->setBadgeVariant(BadgeVariant::Dot);
-        yield DateTimeField::new('firstSeenAt', new TranslatableMessage('encounter.mts_catalog.field.first_seen_at', domain: 'encounter'))
+        yield DateTimeField::new('firstSeenAt', new TranslatableMessage('encounter.mts_catalog.field.first_seen_at', domain: 'EdVisit'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->hideOnForm();
-        yield DateTimeField::new('createdAt', new TranslatableMessage('label.created', domain: 'messages'))
+        yield DateTimeField::new('createdAt', new TranslatableMessage('label.created', domain: 'admin'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->onlyOnDetail();
-        yield DateTimeField::new('updatedAt', new TranslatableMessage('label.updated', domain: 'messages'))
+        yield DateTimeField::new('updatedAt', new TranslatableMessage('label.updated', domain: 'admin'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->onlyOnDetail();
     }
@@ -227,7 +227,7 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
 
         $form = $this->createFormBuilder()
             ->add('target', ChoiceType::class, [
-                'label' => new TranslatableMessage('encounter.mts_catalog.merge.target', domain: 'encounter'),
+                'label' => new TranslatableMessage('encounter.mts_catalog.merge.target', domain: 'EdVisit'),
                 'choices' => $targets,
                 'choice_translation_domain' => false,
                 'placeholder' => '',
@@ -246,7 +246,7 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
                 }
 
                 $this->curation->merge($entry, $target);
-                $this->addFlash('success', new TranslatableMessage('encounter.mts_catalog.flash.merged', ['code' => $entry->getCode(), 'target' => $target->getCode()], 'encounter'));
+                $this->addFlash('success', new TranslatableMessage('encounter.mts_catalog.flash.merged', ['code' => $entry->getCode(), 'target' => $target->getCode()], 'EdVisit'));
 
                 return $this->redirect($this->actionUrl(Action::DETAIL, $entry));
             } catch (MtsCatalogException $exception) {
@@ -267,14 +267,14 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
     {
         $entry = $this->entry($request);
         if (!$this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->query->getString('token'))) {
-            $this->addFlash('danger', new TranslatableMessage('encounter.mts_catalog.flash.invalid_token', domain: 'encounter'));
+            $this->addFlash('danger', new TranslatableMessage('encounter.mts_catalog.flash.invalid_token', domain: 'EdVisit'));
 
             return $this->redirect($this->actionUrl(Action::DETAIL, $entry));
         }
 
         try {
             $this->curation->undoMerge($entry);
-            $this->addFlash('success', new TranslatableMessage('encounter.mts_catalog.flash.merge_undone', ['code' => $entry->getCode()], 'encounter'));
+            $this->addFlash('success', new TranslatableMessage('encounter.mts_catalog.flash.merge_undone', ['code' => $entry->getCode()], 'EdVisit'));
         } catch (MtsCatalogException $exception) {
             $this->addFlash('danger', $this->message($exception));
         }
@@ -293,13 +293,13 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
     {
         $alias = $this->repository->findAlias($entry->getKind(), $entry->getCode());
         if (!$alias instanceof MtsAlias) {
-            return new TranslatableMessage('encounter.mts_catalog.action.undo_merge.confirm', domain: 'encounter');
+            return new TranslatableMessage('encounter.mts_catalog.action.undo_merge.confirm', domain: 'EdVisit');
         }
 
         return new TranslatableMessage('encounter.mts_catalog.action.undo_merge.confirm_target', [
             'code' => $entry->getCode(),
             'target' => $alias->getTargetCode(),
-        ], 'encounter');
+        ], 'EdVisit');
     }
 
     private function entry(Request $request): MtsCatalogItem
@@ -354,6 +354,6 @@ abstract class AbstractMtsCatalogItemCrudController extends AbstractCrudControll
 
     private function message(MtsCatalogException $exception): string
     {
-        return $this->translator->trans($exception->translationKey(), $exception->parameters(), 'encounter');
+        return $this->translator->trans($exception->translationKey(), $exception->parameters(), 'EdVisit');
     }
 }

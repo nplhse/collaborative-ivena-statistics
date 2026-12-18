@@ -54,15 +54,15 @@ final class ApplySwapController extends AbstractController
                 throw $this->createNotFoundException('Allocation not found in this hospital.', $exception);
             }
 
-            $this->addFlash('warning', new TranslatableMessage($exception->translationKey(), domain: 'encounter'));
+            $this->addFlash('warning', new TranslatableMessage($exception->translationKey(), domain: 'EdVisit'));
 
             return $this->redirect($this->nextUrl->allocation($hospitalId, $context, $allocationId));
         }
 
-        $this->addFlash('success', new TranslatableMessage('encounter.review.flash.swapped', domain: 'encounter'));
+        $this->addFlash('success', new TranslatableMessage('encounter.review.flash.swapped', domain: 'EdVisit'));
         $next = $this->nextUrl->after($hospitalId, $context, $allocationId, $position);
         if ($next['done']) {
-            $this->addFlash('info', new TranslatableMessage('encounter.review.flash.segment_done', domain: 'encounter'));
+            $this->addFlash('info', new TranslatableMessage('encounter.review.flash.segment_done', domain: 'EdVisit'));
         }
 
         return $this->redirect($next['url']);

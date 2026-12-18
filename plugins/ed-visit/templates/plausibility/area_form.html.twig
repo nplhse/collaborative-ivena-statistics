@@ -1,16 +1,16 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 {% set heading = area ? area.germanName : 'encounter.plausibility.area.new_title'|trans({}, d) %}
 
 {% block title %}{{ heading }} - {{ 'encounter.plausibility.title'|trans({}, d) }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="heading" :pretitle="'encounter.plausibility.area.pretitle'|trans({}, 'encounter')">
+    <twig:PageHeader :title="heading" :pretitle="'encounter.plausibility.area.pretitle'|trans({}, 'EdVisit')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.plausibility.title', {}, 'encounter'), path: path('app_tools_encounter_plausibility') },
+                { label: t('encounter.plausibility.title', {}, 'EdVisit'), path: path('app_tools_encounter_plausibility') },
                 { label: heading }
             ]" />
         </twig:block>
@@ -18,7 +18,7 @@
 {% endblock %}
 
 {% block page_content %}
-    <twig:Alert type="info" :message="'encounter.plausibility.area.intro'|trans({}, 'encounter')" />
+    <twig:Alert type="info" :message="'encounter.plausibility.area.intro'|trans({}, 'EdVisit')" />
 
     <div class="card" data-test="encounter-plausibility-area-form">
         <div class="card-body">

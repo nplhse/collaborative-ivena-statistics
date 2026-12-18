@@ -93,23 +93,22 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
     }
 
     /**
-     * The match review, linked from the guide next to the upload (#2464); its title in the `encounter` domain until the
-     * plugin has its own.
+     * The match review, linked from the guide next to the upload (#2464).
      */
     #[\Override]
     public function review(): DataPrepReview
     {
-        return new DataPrepReview(ListReviewHospitalsController::ROUTE, new TranslatableMessage('encounter.review.title', [], 'encounter'));
+        return new DataPrepReview(ListReviewHospitalsController::ROUTE, new TranslatableMessage('encounter.review.title', [], 'EdVisit'));
     }
 
     /**
-     * Texts of ed-visit.js (#2743); in the `encounter` domain until the plugin has its own (#2464).
+     * Texts of ed-visit.js (#2743).
      */
     #[\Override]
     public function messages(): array
     {
         $js = 'encounter.data_prep.js.';
-        $message = static fn (string $key): TranslatableMessage => new TranslatableMessage($key, [], 'encounter');
+        $message = static fn (string $key): TranslatableMessage => new TranslatableMessage($key, [], 'EdVisit');
 
         $messages = array_map(static fn (string $key): TranslatableMessage => $message($js.$key), [
             'skipped_noAge' => 'skipped_no_age',

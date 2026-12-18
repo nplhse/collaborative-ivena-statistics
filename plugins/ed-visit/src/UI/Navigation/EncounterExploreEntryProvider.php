@@ -24,8 +24,8 @@ final readonly class EncounterExploreEntryProvider implements ExploreEntryProvid
         return [new ExploreEntry(
             key: 'ed-visits',
             group: ExploreGroup::Cases,
-            title: new TranslatableMessage('encounter.visit_list.title', domain: 'encounter'),
-            description: new TranslatableMessage('encounter.explore.tile.ed_visits', domain: 'encounter'),
+            title: new TranslatableMessage('encounter.visit_list.title', domain: 'EdVisit'),
+            description: new TranslatableMessage('encounter.explore.tile.ed_visits', domain: 'EdVisit'),
             icon: 'tabler:stethoscope',
             route: 'app_explore_ed_visit_hospitals',
             grantedAttribute: UserRole::ENCOUNTER_BETA,

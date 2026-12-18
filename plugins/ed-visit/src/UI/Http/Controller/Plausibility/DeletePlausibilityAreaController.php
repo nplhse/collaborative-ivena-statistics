@@ -32,14 +32,14 @@ final class DeletePlausibilityAreaController extends AbstractController
     {
         $area = $this->repository->findAreaByCode($code) ?? throw new NotFoundHttpException();
         if (!$this->isCsrfTokenValid('encounter_plausibility_area_delete_'.$code, $request->request->getString('_token'))) {
-            $this->addFlash('danger', new TranslatableMessage('encounter.plausibility.flash.invalid_token', domain: 'encounter'));
+            $this->addFlash('danger', new TranslatableMessage('encounter.plausibility.flash.invalid_token', domain: 'EdVisit'));
 
             return $this->redirectToRoute('app_tools_encounter_plausibility_area_edit', ['code' => $code]);
         }
 
         $name = $area->getGermanName();
         $this->curation->deleteArea($area);
-        $this->addFlash('success', new TranslatableMessage('encounter.plausibility.flash.area_deleted', ['name' => $name], 'encounter'));
+        $this->addFlash('success', new TranslatableMessage('encounter.plausibility.flash.area_deleted', ['name' => $name], 'EdVisit'));
 
         return $this->redirectToRoute('app_tools_encounter_plausibility');
     }

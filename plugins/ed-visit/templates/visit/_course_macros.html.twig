@@ -5,11 +5,11 @@
 
 {# Agreement of a link or proposal (score 0–1); the colour follows the matcher's thresholds and score bands. #}
 {% macro agreement_badge(score, testid = null) %}
-    <span class="badge {{ encounter_agreement_badge_class(score) }}"{% if testid %} data-testid="{{ testid }}"{% endif %}>{{ 'encounter.course.agreement'|trans({percent: (score * 100)|round(0, 'floor')}, 'encounter') }}</span>
+    <span class="badge {{ encounter_agreement_badge_class(score) }}"{% if testid %} data-testid="{{ testid }}"{% endif %}>{{ 'encounter.course.agreement'|trans({percent: (score * 100)|round(0, 'floor')}, 'EdVisit') }}</span>
 {% endmacro %}
 
 {% macro triage(encounter, diagram_name, indicator_name) %}
-    {% set d = 'encounter' %}
+    {% set d = 'EdVisit' %}
     <div class="datagrid" data-testid="encounter-course-triage">
         <div class="datagrid-item">
             <div class="datagrid-title">{{ 'encounter.course.field.category'|trans({}, d) }}</div>
@@ -37,7 +37,7 @@
 
 {# with_hint: the case card labels documented first values; the visit detail page shows only the values. compact: the documented values, at most three per row, the explanation moves into the badge's tooltip. #}
 {% macro vitals(course, with_hint = true, compact = false) %}
-    {% set d = 'encounter' %}
+    {% set d = 'EdVisit' %}
     {% set vitals = course.encounter.vitals %}
     {% if vitals.reference is null %}
         <p class="text-secondary mb-0" data-testid="encounter-course-vitals-none">{{ 'encounter.course.vitals.none'|trans({}, d) }}</p>
@@ -76,7 +76,7 @@
 {% endmacro %}
 
 {% macro disposition(encounter) %}
-    {% set d = 'encounter' %}
+    {% set d = 'EdVisit' %}
     <div class="datagrid" data-testid="encounter-course-disposition">
         <div class="datagrid-item">
             <div class="datagrid-title">{{ 'encounter.course.field.disposition'|trans({}, d) }}</div>

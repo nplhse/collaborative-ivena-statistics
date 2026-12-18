@@ -44,7 +44,7 @@ final readonly class EdVisitDimension implements EncounterDimensionInterface
     #[\Override]
     public function label(): TranslatableInterface
     {
-        return new TranslatableMessage('encounter.import.schema.ed_visit', domain: 'encounter');
+        return new TranslatableMessage('encounter.import.schema.ed_visit', domain: 'EdVisit');
     }
 
     #[\Override]
