@@ -652,8 +652,8 @@ already reaches more than 100,000 rows. Each population hour (hospital,
 speciality, department, metric, wall-clock bucket) counts once: among its rows
 that overlap the period, the one with the earliest reference cutoff. Its observed
 and expected area count with the share of the bucket inside the period, measured
-on the Europe/Berlin clock like `ClosureVolumeClock::overlapSeconds()`; the
-repeated hour of the fall-back night is not weighted correctly yet (#2772). On a
+on the wall clock. A bucket inside the period counts in full, also the repeated
+hour of the fall-back night, whose one bucket holds both passes (#2772). On a
 copy of the production data this is two to three times faster than streaming the
 rows to PHP and summing them there, with the same results. The hospital baseline loads hourly counts one hospital at a time, only for its
 closure data ranges plus the reference weeks around their months, and walks

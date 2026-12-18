@@ -44,7 +44,8 @@ final readonly class ClosureVolumeProjectionQuery
      * Sums the closure hours of the scope for the overview burden (#2740). A population hour (hospital, speciality,
      * department, metric, wall-clock bucket) counts once: among its rows that overlap the period, the one with the
      * earliest reference cutoff. Each hour is weighted with the share of its bucket inside the period, measured on
-     * the Europe/Berlin clock like {@see ClosureVolumeClock::overlapSeconds()}.
+     * the wall clock: a bucket inside the period counts in full, also the repeated hour of the fall-back night, whose
+     * one bucket holds both passes (#2772). A period bound inside that repeated hour is read as its first pass.
      */
     public function burdenTotals(
         ClosureAnalyticsCriteria $criteria,
@@ -59,8 +60,8 @@ final readonly class ClosureVolumeProjectionQuery
         $params['volume_metrics'] = $stratum->metricValues();
         $params['volume_scope'] = ClosureVolumeSeriesScope::Department->sqlValue();
         $params['volume_hospital_ids'] = $criteria->scope->hospitalIds;
-        $params['burden_from'] = $from instanceof \DateTimeImmutable ? ClosureVolumeClock::wall($from)->format(\DATE_ATOM) : null;
-        $params['burden_to'] = ClosureVolumeClock::wall($periodTo)->format(\DATE_ATOM);
+        $params['burden_from'] = $from instanceof \DateTimeImmutable ? ClosureVolumeClock::wall($from)->format('Y-m-d H:i:s') : null;
+        $params['burden_to'] = ClosureVolumeClock::wall($periodTo)->format('Y-m-d H:i:s');
         $types['volume_metrics'] = ArrayParameterType::STRING;
         $types['volume_scope'] = ParameterType::STRING;
         $types['volume_hospital_ids'] = ArrayParameterType::INTEGER;
@@ -73,14 +74,12 @@ final readonly class ClosureVolumeProjectionQuery
 WITH {$base},
 clipped AS (
     SELECT h.hospital_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start, h.reference_cutoff, h.event_id,
-           h.observed_area, h.expected_area, h.bucket_seconds,
+           h.observed_area, h.expected_area,
            EXTRACT(EPOCH FROM (
-               LEAST(h.bucket_end AT TIME ZONE 'Europe/Berlin', CAST(:burden_to AS timestamptz))
-               - GREATEST(
-                   h.bucket_start AT TIME ZONE 'Europe/Berlin',
-                   COALESCE(CAST(:burden_from AS timestamptz), h.bucket_start AT TIME ZONE 'Europe/Berlin')
-               )
-           )) AS overlap_seconds
+               LEAST(h.bucket_end, CAST(:burden_to AS timestamp))
+               - GREATEST(h.bucket_start, COALESCE(CAST(:burden_from AS timestamp), h.bucket_start))
+           )) AS overlap_seconds,
+           EXTRACT(EPOCH FROM (h.bucket_end - h.bucket_start)) AS wall_seconds
     FROM closure_volume_hour h
     JOIN (
         SELECT DISTINCT CAST(v.event_key AS integer) AS event_id
@@ -96,7 +95,7 @@ population_hours AS (
     SELECT DISTINCT ON (hospital_id, speciality_id, department_id, metric_kind, bucket_start)
            observed_area,
            expected_area,
-           CASE WHEN bucket_seconds > 0 THEN overlap_seconds / bucket_seconds ELSE 0 END AS fraction
+           CASE WHEN wall_seconds > 0 THEN overlap_seconds / wall_seconds ELSE 0 END AS fraction
     FROM clipped
     WHERE overlap_seconds > 0
     ORDER BY hospital_id, speciality_id, department_id, metric_kind, bucket_start, reference_cutoff, event_id

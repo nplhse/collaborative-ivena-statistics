@@ -77,13 +77,12 @@ final class ClosureVolumeBurdenTotalsTest extends KernelTestCase
         self::assertSame(3, $totals->sliceCount);
     }
 
-    public function testReadsBucketsOnTheBerlinClockAndHasNoLowerBoundForAllTime(): void
+    public function testCountsTheFallBackHoursOnceAndHasNoLowerBoundForAllTime(): void
     {
         [$event] = $this->events(['fall-back' => ['2026-10-25 01:00:00', '2026-10-25 04:00:00']]);
         $department = (int) DepartmentFactory::createOne()->getId();
-        // Naive bucket times are read on the Berlin clock, and a time in the repeated hour as CET. This is the
-        // behaviour of the former PHP aggregation, see #2772: 01:00 (CEST) to 02:00 (CET) gives 7200 seconds, twice the
-        // bucket, and the repeated hour 02:00 to 03:00 (one bucket of 7200 seconds) gives 3600 seconds, half of it.
+        // Buckets inside the period count in full on the wall clock (#2772): 01:00 to 02:00 once, and the repeated
+        // hour 02:00 to 03:00, one bucket of 7200 seconds that holds both passes, once as well.
         $this->hour($event, $department, '2026-10-25 01:00:00', '2026-10-25 02:00:00', 3, 3, '2026-10-20 00:00:00');
         $this->hour($event, $department, '2026-10-25 02:00:00', '2026-10-25 03:00:00', 4, 4, '2026-10-20 00:00:00', 7200);
         $this->hour($event, $department, '2026-10-25 03:00:00', '2026-10-25 04:00:00', 5, null, '2026-10-20 00:00:00');
@@ -94,8 +93,8 @@ final class ClosureVolumeBurdenTotalsTest extends KernelTestCase
             new \DateTimeImmutable('2026-11-01 00:00:00'),
         );
 
-        self::assertEqualsWithDelta(3.0 * 2 + 4.0 / 2 + 5.0, $totals->observedArea ?? -1, 0.0001);
-        self::assertEqualsWithDelta(3.0 * 2 + 4.0 / 2, $totals->expectedArea ?? -1, 0.0001);
+        self::assertEqualsWithDelta(3.0 + 4.0 + 5.0, $totals->observedArea ?? -1, 0.0001);
+        self::assertEqualsWithDelta(3.0 + 4.0, $totals->expectedArea ?? -1, 0.0001);
         self::assertTrue($totals->partialReference);
         self::assertSame(3, $totals->sliceCount);
     }
