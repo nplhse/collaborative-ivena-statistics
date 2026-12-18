@@ -468,11 +468,23 @@ deptrac:
                     type: directory
                     value: src/Plugin/Contract/.*
         -
+            name: Plugin_Application
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/Application/.*
+        -
             name: Plugin_Infrastructure
             collectors:
                 -
                     type: directory
                     value: src/Plugin/Infrastructure/.*
+        -
+            name: Plugin_UI
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/UI/.*
         # Public contract for schema plugins (ADR 037): plugins may only use this layer of Encounter.
         -
             name: Encounter_Contract
@@ -813,8 +825,15 @@ deptrac:
             - Plugin_Contract
         # The plugin contract depends on nothing of the application (ADR 057).
         Plugin_Contract: []
-        Plugin_Infrastructure:
+        Plugin_Application:
             - Plugin_Contract
+        Plugin_Infrastructure:
+            - Plugin_Application
+            - Plugin_Contract
+        Plugin_UI:
+            - Plugin_Application
+            - Plugin_Contract
+            - Plugin_Infrastructure
         # Plugins (ADR 037, #1300): the contract, the Encounter plugin API, the entities and enums of other contexts and
         # their documented extension points (PluginBoundaryTest::ALLOWED is the exact list and fails CI).
         # Same dependencies as Encounter_Application, which the plugin API classes belong to by folder.
@@ -880,6 +899,8 @@ deptrac:
             - Import_Domain
             - Notification_Application
             - Notification_Domain
+            # Component provider of the page "Plugins" (ADR 057).
+            - Plugin_Application
             - Shared_Application
             - Shared_Domain
             - Shared_Infrastructure

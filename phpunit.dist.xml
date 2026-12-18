@@ -84,6 +84,7 @@
             <directory>tests/Kpi/Functional</directory>
             <directory>tests/Notification/Functional</directory>
             <directory>tests/Onboarding/Functional</directory>
+            <directory>tests/Plugin/Functional</directory>
             <directory>tests/Research/Functional</directory>
             <directory>tests/Shared/Functional</directory>
             <directory>tests/Statistics/Functional</directory>

@@ -5413,6 +5413,14 @@
         <source>encounter.data_prep.changelog.1_7_0.not_needed</source>
         <target>When the exports need no mappings, the tool shows step 2 as "not needed".</target>
       </trans-unit>
+      <trans-unit id="EncB5AE60F6" resname="plugin.components.schemas">
+        <source>plugin.components.schemas</source>
+        <target>Encounter schemas</target>
+      </trans-unit>
+      <trans-unit id="Enc51DBE2AC" resname="plugin.components.import_count">
+        <source>plugin.components.import_count</source>
+        <target>{count, plural, one {# import} other {# imports}}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -294,7 +294,8 @@ Under System, a read-only page lists every installed plugin: package name and in
 `InstalledVersions`), the supported API range and whether it is compatible, the schemas it registers (none for a
 plugin without an encounter schema) and the state of its migrations (executed, new, executed unavailable). A second list shows schemas with imports whose plugin is
 not installed. The page shows the installation and integration status. A valid Doctrine mapping does not prove that
-a plugin works, so the page makes no such claim. It has no actions: installing, updating, removing and purging are
+a plugin works, so the page makes no such claim. Its header shows the number of installed plugins and the plugin API
+version of the application. It has no actions: installing, updating, removing and purging are
 not done in the web interface.
 
 ### Versions, CI and release order

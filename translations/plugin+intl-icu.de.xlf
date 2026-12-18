@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="file.ext">
+    <header>
+      <tool tool-id="symfony" tool-name="Symfony" />
+    </header>
+    <body>
+      <trans-unit id="Plg25FF3037" resname="plugins.menu">
+        <source>plugins.menu</source>
+        <target>Plugins</target>
+      </trans-unit>
+      <trans-unit id="PlgA3FC6E5D" resname="plugins.page.title">
+        <source>plugins.page.title</source>
+        <target>Plugins</target>
+      </trans-unit>
+      <trans-unit id="Plg242C7F7D" resname="plugins.kpi.installed">
+        <source>plugins.kpi.installed</source>
+        <target>Installierte Plugins</target>
+      </trans-unit>
+      <trans-unit id="PlgAC34A24A" resname="plugins.kpi.api_version">
+        <source>plugins.kpi.api_version</source>
+        <target>Version der Plugin-API</target>
+      </trans-unit>
+      <trans-unit id="PlgA6ED0250" resname="plugins.installed.title">
+        <source>plugins.installed.title</source>
+        <target>Installierte Plugins</target>
+      </trans-unit>
+      <trans-unit id="PlgAACDCEDF" resname="plugins.installed.none">
+        <source>plugins.installed.none</source>
+        <target>Es ist kein Plugin installiert.</target>
+      </trans-unit>
+      <trans-unit id="PlgD2B9A9FD" resname="plugins.column.package">
+        <source>plugins.column.package</source>
+        <target>Paket</target>
+      </trans-unit>
+      <trans-unit id="Plg08CAC1BE" resname="plugins.column.version">
+        <source>plugins.column.version</source>
+        <target>Version</target>
+      </trans-unit>
+      <trans-unit id="Plg906C29D3" resname="plugins.column.api">
+        <source>plugins.column.api</source>
+        <target>Plugin-API</target>
+      </trans-unit>
+      <trans-unit id="Plg2802CE54" resname="plugins.column.components">
+        <source>plugins.column.components</source>
+        <target>Bestandteile</target>
+      </trans-unit>
+      <trans-unit id="Plg1A949BD6" resname="plugins.column.migrations">
+        <source>plugins.column.migrations</source>
+        <target>Migrationen</target>
+      </trans-unit>
+      <trans-unit id="Plg1FE284D6" resname="plugins.api.compatible">
+        <source>plugins.api.compatible</source>
+        <target>kompatibel</target>
+      </trans-unit>
+      <trans-unit id="Plg04C97EB7" resname="plugins.api.incompatible">
+        <source>plugins.api.incompatible</source>
+        <target>nicht kompatibel</target>
+      </trans-unit>
+      <trans-unit id="Plg7259E92E" resname="plugins.components.none">
+        <source>plugins.components.none</source>
+        <target>keine</target>
+      </trans-unit>
+      <trans-unit id="Plg8D391ED9" resname="plugins.migrations.summary">
+        <source>plugins.migrations.summary</source>
+        <target>{executed, number} ausgeführt, {new, number} neu</target>
+      </trans-unit>
+      <trans-unit id="Plg2737DDD4" resname="plugins.migrations.executed_unavailable">
+        <source>plugins.migrations.executed_unavailable</source>
+        <target>{count, plural, one {# ausgeführt, Klasse nicht verfügbar} other {# ausgeführt, Klassen nicht verfügbar}}</target>
+      </trans-unit>
+      <trans-unit id="Plg8B0287E6" resname="plugins.without_plugin.title">
+        <source>plugins.without_plugin.title</source>
+        <target>Daten ohne installiertes Plugin</target>
+      </trans-unit>
+      <trans-unit id="Plg004107FD" resname="plugins.without_plugin.none">
+        <source>plugins.without_plugin.none</source>
+        <target>Es gibt keine Daten eines nicht installierten Plugins.</target>
+      </trans-unit>
+      <trans-unit id="Plg7602EBAB" resname="plugins.without_plugin.intro">
+        <source>plugins.without_plugin.intro</source>
+        <target>Daten, die ein entferntes Plugin zurückgelassen hat: Encounter-Schemas mit Importen und ausgeführte Migrationen. Das ist so vorgesehen und kein Fehler.</target>
+      </trans-unit>
+      <trans-unit id="PlgA2D051F1" resname="plugins.without_plugin.migrations">
+        <source>plugins.without_plugin.migrations</source>
+        <target>Ausgeführte Migrationen ohne Migrationspfad</target>
+      </trans-unit>
+      <trans-unit id="Plg3E7078AA" resname="plugins.without_plugin.migration_count">
+        <source>plugins.without_plugin.migration_count</source>
+        <target>{count, plural, one {# ausgeführte Migration} other {# ausgeführte Migrationen}}</target>
+      </trans-unit>
+      <trans-unit id="PlgAD9AB1AA" resname="plugins.without_plugin.column.kind">
+        <source>plugins.without_plugin.column.kind</source>
+        <target>Art</target>
+      </trans-unit>
+      <trans-unit id="PlgD0A8C341" resname="plugins.without_plugin.column.identifier">
+        <source>plugins.without_plugin.column.identifier</source>
+        <target>Bezeichner</target>
+      </trans-unit>
+      <trans-unit id="Plg430DB582" resname="plugins.without_plugin.column.data">
+        <source>plugins.without_plugin.column.data</source>
+        <target>Daten</target>
+      </trans-unit>
+      <trans-unit id="Plg9062ACA4" resname="plugins.column.compatibility">
+        <source>plugins.column.compatibility</source>
+        <target>Kompatibilität</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -20,6 +20,7 @@ The project recommends [Uberspace](https://uberspace.de/) for hosting, and these
 | [import-raw-data-retention.md](import-raw-data-retention.md) | Runbook | Deleting source files and rejected rows of imports after 12 months from v1.0, and its switch (#1574) |
 | [observability-sentry.md](observability-sentry.md) | Guide | Sentry integration and monitoring |
 | [content-security-policy.md](content-security-policy.md) | Guide | CSP report-only, Sentry triage, beta checklist |
+| [plugins.md](plugins.md) | Reference | Page "Plugins" and `app:plugin:status`: installed plugins, plugin API, migrations, data without installed plugin |
 | [health-check.md](health-check.md) | Reference | `GET /health` endpoint |
 | [troubleshooting.md](troubleshooting.md) | Guide | Symptom → cause → fix; recovering statistics data (rebuild, view refresh, rejects) |
 | [audit-log.md](audit-log.md) | Reference | Audit log fields, producers, request correlation, access |
