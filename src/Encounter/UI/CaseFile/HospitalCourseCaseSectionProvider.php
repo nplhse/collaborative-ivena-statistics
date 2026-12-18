@@ -23,8 +23,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * card says so; proposals are not shown here (match review, #1054). With a link, the card shows the course of
  * the schema that decides the assignment (EncounterCourseProviderInterface, the ED visit) and the record
  * sections of every schema for the linked encounter (ADR 037).
- *
- * @psalm-suppress UnusedClass Tagged via AllocationCaseSectionProviderInterface.
  */
 final readonly class HospitalCourseCaseSectionProvider implements AllocationCaseSectionProviderInterface
 {

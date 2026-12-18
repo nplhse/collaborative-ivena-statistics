@@ -29,8 +29,6 @@ final readonly class HospitalDataRemover
 
     /**
      * @param iterable<HospitalDataRemovalParticipantInterface> $participants
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         private EntityManagerInterface $entityManager,

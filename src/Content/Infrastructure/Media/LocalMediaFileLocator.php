@@ -9,7 +9,6 @@ namespace App\Content\Infrastructure\Media;
  */
 final readonly class LocalMediaFileLocator
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private MediaStorage $storage,
     ) {

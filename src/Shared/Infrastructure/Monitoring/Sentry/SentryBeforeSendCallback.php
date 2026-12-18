@@ -6,9 +6,6 @@ namespace App\Shared\Infrastructure\Monitoring\Sentry;
 
 use Sentry\Event;
 
-/**
- * @psalm-suppress UnusedClass
- */
 final readonly class SentryBeforeSendCallback
 {
     public function __construct(

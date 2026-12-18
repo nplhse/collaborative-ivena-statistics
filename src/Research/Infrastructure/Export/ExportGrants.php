@@ -37,7 +37,6 @@ final readonly class ExportGrants
         ORDER BY table_name, ordinal_position
         SQL;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
     ) {

@@ -14,8 +14,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Runs the export of a release in the worker (ADR 045). Idempotent: a run that is no longer queued, or that another
  * worker took over first, is left alone, so a redelivered message never starts a second run. Errors end in a failed
  * run instead of a Messenger retry.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class RunDataExportMessageHandler

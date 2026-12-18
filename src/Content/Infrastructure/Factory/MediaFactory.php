@@ -20,7 +20,6 @@ final class MediaFactory extends PersistentObjectFactory
     private const string SAMPLE_PNG_BYTES = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     private const string SAMPLE_PDF_BYTES = "%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
 
-    /** @psalm-suppress PossiblyUnusedMethod Foundry creates the factory as a service */
     public function __construct(
         private readonly MediaStorage $storage,
     ) {
@@ -59,7 +58,6 @@ final class MediaFactory extends PersistentObjectFactory
         return $factory;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Used in tests via Foundry state API */
     public function asPdf(): self
     {
         return $this->with([

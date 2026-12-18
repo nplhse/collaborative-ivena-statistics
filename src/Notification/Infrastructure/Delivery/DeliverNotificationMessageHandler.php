@@ -31,8 +31,6 @@ use Symfony\Component\Notifier\Recipient\Recipient;
  * 4. set `queued` in the same transaction; the lock is released with the commit.
  *
  * Mail events then move the delivery to `sent` or `failed` (NotificationDeliveryStatusSubscriber).
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class DeliverNotificationMessageHandler

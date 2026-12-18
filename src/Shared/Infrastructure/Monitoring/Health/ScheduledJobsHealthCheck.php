@@ -15,8 +15,6 @@ use Psr\Clock\ClockInterface;
  * finished a run within it. Overdue is degraded, overdue by more than twice the interval unhealthy; a job whose last
  * run failed is degraded. A job that never ran counts from the start of the run log or from the last migration,
  * whichever is later, so a job that a release adds is not overdue right after the deploy (#1562).
- *
- * @psalm-suppress UnusedClass Tagged via HealthCheckContributorInterface.
  */
 final readonly class ScheduledJobsHealthCheck implements HealthCheckContributorInterface
 {

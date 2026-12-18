@@ -16,8 +16,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * user who started it. Runs of a batch send no notification of their own. A batch with failures uses the
  * high-priority type `import.batch_failed`, so the failures stay visible. The publisher joins the caller's
  * transaction.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for ImportBatchSummaryPublisherInterface.
  */
 #[AsAlias(ImportBatchSummaryPublisherInterface::class)]
 final readonly class ImportBatchSummaryNotifier implements ImportBatchSummaryPublisherInterface

@@ -12,7 +12,6 @@ use App\Kpi\Application\Contract\AdminLinkGeneratorInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for AdminLinkGeneratorInterface. */
 #[AsAlias(AdminLinkGeneratorInterface::class)]
 final readonly class EasyAdminAdminLinkGenerator implements AdminLinkGeneratorInterface
 {

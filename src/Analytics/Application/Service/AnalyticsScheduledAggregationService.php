@@ -9,7 +9,6 @@ use App\Analytics\Application\DTO\AnalyticsScheduledAggregationResult;
 use App\Analytics\Domain\AnalyticsCalendar;
 use App\Analytics\Infrastructure\Query\AnalyticsDayAggregationQuery;
 
-/** @psalm-suppress UnusedClass Wired via AnalyticsScheduledAggregationRunnerInterface autowiring. */
 final readonly class AnalyticsScheduledAggregationService implements AnalyticsScheduledAggregationRunnerInterface
 {
     private const int CATCH_UP_LIMIT = 30;

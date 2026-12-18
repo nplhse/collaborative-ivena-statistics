@@ -14,8 +14,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 /**
  * The encounter list as the first entry of the back office section "Encounter data" (#2698); the entries of
  * schema plugins follow in alphabetical order.
- *
- * @psalm-suppress UnusedClass Tagged via NavigationProviderInterface.
  */
 final readonly class EncounterAdminNavigation implements NavigationProviderInterface
 {

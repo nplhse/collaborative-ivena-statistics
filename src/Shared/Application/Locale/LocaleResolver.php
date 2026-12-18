@@ -10,7 +10,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 final readonly class LocaleResolver
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private LocaleCookieManager $localeCookieManager,
     ) {

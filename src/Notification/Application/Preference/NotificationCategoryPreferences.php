@@ -6,9 +6,6 @@ namespace App\Notification\Application\Preference;
 
 use App\Notification\Domain\Enum\NotificationCategory;
 
-/**
- * @psalm-suppress PossiblyUnusedProperty Read by the settings template.
- */
 final readonly class NotificationCategoryPreferences
 {
     /**

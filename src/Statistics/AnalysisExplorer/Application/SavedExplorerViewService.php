@@ -56,8 +56,6 @@ final readonly class SavedExplorerViewService
 
     /**
      * @param array<string, mixed> $appliedState
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue
      */
     public function update(
         SavedExplorerView $view,
@@ -98,9 +96,6 @@ final readonly class SavedExplorerViewService
         $this->repository->remove($view);
     }
 
-    /**
-     * @psalm-suppress PossiblyUnusedReturnValue
-     */
     public function setVisibility(SavedExplorerView $view, User $user, AnalysisViewVisibility $visibility): SavedExplorerView
     {
         if (!$view->isEditableBy($user)) {

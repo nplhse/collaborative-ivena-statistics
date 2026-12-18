@@ -13,8 +13,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * Daily scheduler job `audit_connection_data_retention` (#1573, decision D10, ADR 052): IP address and user agent
  * leave the audit entries after 90 days. Action, entity, time, outcome, actor and field changes stay.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class EraseExpiredAuditConnectionDataMessageHandler

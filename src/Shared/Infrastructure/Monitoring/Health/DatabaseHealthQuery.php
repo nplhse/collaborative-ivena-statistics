@@ -14,7 +14,6 @@ final readonly class DatabaseHealthQuery
 {
     private const string FAILED_QUEUE_NAME = 'failed';
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
     ) {

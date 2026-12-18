@@ -11,12 +11,8 @@ use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 
-/**
- * @psalm-suppress UnusedClass Wired as the only implementation of HospitalMembershipReaderInterface.
- */
 final readonly class HospitalMembershipQuery implements HospitalMembershipReaderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private EntityManagerInterface $entityManager,
     ) {

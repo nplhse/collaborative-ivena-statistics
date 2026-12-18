@@ -10,9 +10,6 @@ namespace App\Encounter\Contract\Assignment;
  */
 final readonly class EncounterBaseData
 {
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Contract for encounter schema plugins (ADR 037); plugins and tests call it.
-     */
     public function __construct(
         public int $hospitalId,
         public int $keyGeneration,

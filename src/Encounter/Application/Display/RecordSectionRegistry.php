@@ -16,8 +16,6 @@ final readonly class RecordSectionRegistry
 {
     /**
      * @param iterable<RecordSectionProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(RecordSectionProviderInterface::TAG)]

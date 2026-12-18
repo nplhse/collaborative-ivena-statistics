@@ -30,7 +30,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
 final class RedactDataRequestCommentController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly DataRequestRepository $requests,
         private readonly EntityManagerInterface $entityManager,

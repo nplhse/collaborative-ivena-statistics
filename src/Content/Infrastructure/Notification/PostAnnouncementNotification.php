@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * A blog post an administrator sent as an announcement (#1486). On by default on every channel, so important news
  * reaches everyone; users can switch it off like any other type.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: PostAnnouncementNotification::TYPE,

@@ -143,7 +143,6 @@ SQL,
         if ([] === $requestIds) {
             return;
         }
-        /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
         $this->connection->executeStatement(
             'UPDATE closure_rebuild_request SET consumed_at = :now, last_error = NULL WHERE id IN (:ids) AND consumed_at IS NULL',
             ['now' => $this->now(), 'ids' => $requestIds],
@@ -242,7 +241,6 @@ SQL,
             $params['hospital'] = $hospitalId;
             $types['hospital'] = ParameterType::INTEGER;
         }
-        /** @psalm-suppress InvalidArgument Doctrine DBAL parameter types */
         $count = (int) $this->connection->executeStatement($sql, $params, $types);
         if ($count > 0) {
             $this->messageBus->dispatch(new RebuildClosureVolumeProjection());
@@ -308,7 +306,6 @@ SQL,
             'from' => $ranged ? ParameterType::STRING : ParameterType::NULL,
             'to' => $ranged ? ParameterType::STRING : ParameterType::NULL,
         ];
-        /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
         $widened = $this->connection->fetchOne(
             <<<'SQL'
 UPDATE closure_rebuild_request
@@ -330,7 +327,6 @@ SQL,
         if (false !== $widened) {
             return false;
         }
-        /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
         $queued = $this->connection->fetchOne(
             <<<'SQL'
 INSERT INTO closure_rebuild_request (kind, hospital_id, requested_at, range_from, range_to)

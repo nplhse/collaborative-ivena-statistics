@@ -16,7 +16,6 @@ use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for TransportTimeProfileSliceQueryInterface. */
 #[AsAlias(TransportTimeProfileSliceQueryInterface::class)]
 final readonly class TransportTimeProfileSliceQuery implements TransportTimeProfileSliceQueryInterface
 {

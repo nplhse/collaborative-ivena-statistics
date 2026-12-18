@@ -54,8 +54,6 @@ final readonly class NotificationPreferenceControl
 
     /**
      * A category whose types are currently set differently, shown as a partly ticked checkbox.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by the settings template.
      */
     public function isMixed(): bool
     {

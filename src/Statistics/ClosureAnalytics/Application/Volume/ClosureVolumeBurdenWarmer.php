@@ -68,8 +68,6 @@ final readonly class ClosureVolumeBurdenWarmer
      * @param positive-int   $limit       at most this many distinct criteria per run
      *
      * @return int the number of distinct criteria warmed
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue Production callers ignore the result; tests assert it.
      */
     public function warm(?array $hospitalIds = null, int $limit = self::MAX_COMBINATIONS): int
     {

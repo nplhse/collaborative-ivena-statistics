@@ -6,8 +6,6 @@ namespace App\Research\Application\Export;
 
 /**
  * Why an export query cannot be released. The code is a translation key suffix, the parameters fill it.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the template and stored with the query version.
  */
 final readonly class QueryViolation
 {

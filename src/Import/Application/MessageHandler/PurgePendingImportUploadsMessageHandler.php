@@ -11,8 +11,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Hourly scheduler job `import_pending_upload_purge` (ADR 019 job run log).
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class PurgePendingImportUploadsMessageHandler

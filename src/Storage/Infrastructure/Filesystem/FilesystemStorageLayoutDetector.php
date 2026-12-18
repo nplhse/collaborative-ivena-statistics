@@ -17,8 +17,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * Shared paths are the symlinks of the current release that resolve into shared/. Deployer links shallow
  * paths, so the search stops at a few levels and skips directories that never hold such links.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for StorageLayoutDetectorInterface.
  */
 #[AsAlias(StorageLayoutDetectorInterface::class)]
 final readonly class FilesystemStorageLayoutDetector implements StorageLayoutDetectorInterface

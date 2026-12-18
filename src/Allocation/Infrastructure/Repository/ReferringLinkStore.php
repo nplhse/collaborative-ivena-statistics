@@ -7,9 +7,6 @@ namespace App\Allocation\Infrastructure\Repository;
 use App\Allocation\Application\Contracts\ReferringLinkStoreInterface;
 use Doctrine\DBAL\Connection;
 
-/**
- * @psalm-suppress UnusedClass Wired via ReferringLinkStoreInterface autowiring.
- */
 final readonly class ReferringLinkStore implements ReferringLinkStoreInterface
 {
     public function __construct(

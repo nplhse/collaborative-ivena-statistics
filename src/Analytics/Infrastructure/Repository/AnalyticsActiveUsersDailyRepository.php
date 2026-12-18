@@ -13,7 +13,6 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class AnalyticsActiveUsersDailyRepository extends ServiceEntityRepository
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, AnalyticsActiveUsersDaily::class);

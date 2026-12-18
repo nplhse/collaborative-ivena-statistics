@@ -27,12 +27,9 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * Impersonation needs no special case: the token carries the impersonated user's roles and grants.
  *
  * @extends Voter<string, Hospital>
- *
- * @psalm-suppress UnusedClass Registered as a security voter; callers use EncounterAttribute.
  */
 final class EncounterVoter extends Voter
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly AccessDecisionManagerInterface $accessDecisionManager,
         private readonly EncounterAccessGrantRepositoryInterface $grantRepository,

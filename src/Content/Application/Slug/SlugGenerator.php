@@ -11,7 +11,6 @@ final readonly class SlugGenerator
     public const int MAX_LENGTH_POST = 200;
     public const int MAX_LENGTH_PAGE = 180;
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private SluggerInterface $slugger,
     ) {

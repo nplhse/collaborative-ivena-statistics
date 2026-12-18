@@ -12,8 +12,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
 /**
  * Without a schema contribution there is no data preparation tool (#1301): its pages, the download and the local
  * map files answer 404 (after the firewall, so a guest still gets the login). The public update check (`latest.json`) stays, older downloaded tools still ask it.
- *
- * @psalm-suppress UnusedClass Registered via #[AsEventListener].
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 7)]
 final readonly class HideDataPrepWithoutContributionsListener

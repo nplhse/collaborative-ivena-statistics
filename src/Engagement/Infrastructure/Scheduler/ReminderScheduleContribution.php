@@ -11,8 +11,6 @@ use Symfony\Component\Scheduler\RecurringMessage;
 
 /**
  * Schedule and job_run names of this context's scheduler jobs (ADR 019).
- *
- * @psalm-suppress UnusedClass Tagged via ScheduleContributionInterface and RecordedJobsInterface.
  */
 final readonly class ReminderScheduleContribution implements ScheduleContributionInterface, RecordedJobsInterface
 {

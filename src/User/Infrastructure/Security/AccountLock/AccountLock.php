@@ -34,7 +34,6 @@ final readonly class AccountLock
 
     public const int LOCK_DURATION_HOURS = 3;
 
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         #[Autowire(service: 'limiter.login_account_failure')]
         private RateLimiterFactoryInterface $failureLimiter,

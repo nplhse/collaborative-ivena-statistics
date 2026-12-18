@@ -7,8 +7,6 @@ namespace App\Import\UI\Http\Presenter\Coverage;
 /**
  * Data coverage card of the import detail page. Dates are preformatted (`d.m.Y`, `d.m.Y H:i`)
  * because they are naive wall-clock values that must not be shifted by the Twig timezone.
- *
- * @psalm-suppress PossiblyUnusedProperty Consumed by the import detail template.
  */
 final readonly class ImportCoverageView
 {
@@ -35,13 +33,11 @@ final readonly class ImportCoverageView
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the import detail template. */
     public function isAvailable(): bool
     {
         return ImportCoverageState::Available === $this->state;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the import detail template. */
     public function hasGaps(): bool
     {
         return $this->detectsGaps && [] !== $this->gaps;
@@ -49,8 +45,6 @@ final readonly class ImportCoverageView
 
     /**
      * Calendar days without records in all gaps together.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by the import detail template.
      */
     public function gapDays(): int
     {
@@ -59,8 +53,6 @@ final readonly class ImportCoverageView
 
     /**
      * @return list<ImportCoverageGapView>
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by the import detail template.
      */
     public function visibleGaps(): array
     {
@@ -69,8 +61,6 @@ final readonly class ImportCoverageView
 
     /**
      * @return list<ImportCoverageGapView>
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by the import detail template.
      */
     public function collapsedGaps(): array
     {

@@ -9,18 +9,14 @@ use Twig\Attribute\AsTwigFunction;
 
 /**
  * `maintenance_since()` for the banner that administrators see while the maintenance mode is on (#1680, ADR 046).
- *
- * @psalm-suppress UnusedClass Registered through #[AsTwigFunction].
  */
 final readonly class MaintenanceExtension
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private MaintenanceMode $maintenanceMode,
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called from Twig. */
     #[AsTwigFunction('maintenance_since')]
     public function since(): ?\DateTimeImmutable
     {

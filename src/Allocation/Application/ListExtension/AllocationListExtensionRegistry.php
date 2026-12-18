@@ -19,8 +19,6 @@ final readonly class AllocationListExtensionRegistry
 
     /**
      * @param iterable<AllocationListExtensionInterface> $extensions
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(AllocationListExtensionInterface::TAG)]

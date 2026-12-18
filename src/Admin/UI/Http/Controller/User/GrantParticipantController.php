@@ -24,7 +24,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 #[AdminRoute(path: '/users', name: 'user')]
 final class GrantParticipantController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly UriSigner $uriSigner,

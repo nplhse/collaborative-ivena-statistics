@@ -31,7 +31,6 @@ final class AccountRemovalController extends AbstractController
 
     private const string CSRF_TOKEN_ID = 'admin_user_account_removal';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly AccountRemover $accountRemover,

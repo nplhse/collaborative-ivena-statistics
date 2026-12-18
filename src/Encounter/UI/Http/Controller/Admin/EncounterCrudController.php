@@ -37,8 +37,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * the records of the schemas. All hospitals, administrators only. Case key, age and sex are not shown.
  *
  * @extends AbstractCrudController<Encounter>
- *
- * @psalm-suppress UnusedClass Discovered by EasyAdmin.
  */
 #[AdminRoute(path: '/encounters', name: 'encounter')]
 #[IsGranted('ROLE_ADMIN')]
@@ -53,7 +51,6 @@ final class EncounterCrudController extends AbstractCrudController
 
     private const string RECORD_PAGE = 'recordPage';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private readonly EncounterRecordCountRegistry $recordCounts,
         private readonly EncounterLinkRegistry $links,

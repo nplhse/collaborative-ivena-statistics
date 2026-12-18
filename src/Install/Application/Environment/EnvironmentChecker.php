@@ -12,7 +12,6 @@ final readonly class EnvironmentChecker
 
     private const string ROTATION_GUIDE = 'docs/06-reference/configuration.md#secrets-and-rotation';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private ?DatabaseHealthQuery $database = null,
     ) {

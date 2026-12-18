@@ -15,8 +15,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  * Runs after every other participant, Research included, because a participant can write audit entries of its own
  * with the account as actor (the research withdrawal does); those are covered too. It is a single update of the audit
  * log, so it adds little risk after the withdrawal has removed export archives.
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: -1000)]
 final readonly class AuditConnectionMetadataAccountRemovalParticipant implements AccountRemovalParticipantInterface

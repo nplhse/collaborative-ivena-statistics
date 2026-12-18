@@ -17,7 +17,6 @@ final readonly class FeedbackQuarantineReview
 {
     public const string MANUAL_REASON = 'manual';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,

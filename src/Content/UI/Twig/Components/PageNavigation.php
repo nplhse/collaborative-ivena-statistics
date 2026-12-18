@@ -37,14 +37,12 @@ final class PageNavigation
 
     private ?PageNavigationNode $rootNode = null;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly PageNavigationTreeProvider $treeProvider,
         private readonly PageNavigationTree $tree,
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the Twig component system. */
     #[PostMount]
     public function assignId(): void
     {

@@ -18,8 +18,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  * one entry by its route name (own route or detail route); frames, exports and other non-page routes are
  * left out, they mark only the area. The Insights dimensions share one route and are told apart by the
  * `dimension` parameter.
- *
- * @psalm-suppress UnusedClass Tagged via NavigationProviderInterface.
  */
 final readonly class StatisticsNavigationProvider implements NavigationProviderInterface
 {

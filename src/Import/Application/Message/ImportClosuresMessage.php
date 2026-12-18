@@ -7,7 +7,6 @@ namespace App\Import\Application\Message;
 use App\Import\Domain\Enum\ImportType;
 use Symfony\Component\Messenger\Attribute\AsMessage;
 
-/** @psalm-suppress PossiblyUnusedProperty initiatedByUserId and batchRunId are read by notification and batch handling (ADR 016) */
 #[AsMessage('async_priority_high')]
 final readonly class ImportClosuresMessage implements ImportRunMessageInterface
 {

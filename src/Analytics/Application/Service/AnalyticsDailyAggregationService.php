@@ -19,7 +19,6 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class AnalyticsDailyAggregationService
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private AnalyticsDayAggregationQuery $aggregationQuery,
         private AnalyticsDailyAggregateStore $aggregateStore,

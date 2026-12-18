@@ -12,8 +12,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * A navigation label as the admin navigation inspector shows it: the text in the current locale and where
  * it comes from.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the admin navigation template.
  */
 final readonly class InspectedLabel
 {

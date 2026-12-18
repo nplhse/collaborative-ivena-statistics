@@ -23,7 +23,6 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * Written and read with SQL (AssignmentDecisions, AssignmentConflictQuery), so the class has no accessors.
  *
- * @psalm-suppress UnusedClass
  * @psalm-suppress UnusedProperty
  */
 #[ORM\Entity]

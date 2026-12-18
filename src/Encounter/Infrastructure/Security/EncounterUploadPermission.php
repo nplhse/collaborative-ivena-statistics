@@ -19,7 +19,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  */
 final readonly class EncounterUploadPermission
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private RoleHierarchyInterface $roleHierarchy,
         private EncounterAccessGrantRepositoryInterface $grantRepository,

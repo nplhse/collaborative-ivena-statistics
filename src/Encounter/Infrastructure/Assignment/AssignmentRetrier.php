@@ -33,12 +33,9 @@ use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
  * encounter can change in parallel: when the handler attaches nothing (record gone or already attached) or
  * the encounter was deleted (foreign key), the record's savepoint is rolled back and the row stays for the
  * next retry. Retries record no decisions and do not change import report counters.
- *
- * @psalm-suppress UnusedClass Wired as AssignmentRetrierInterface.
  */
 final readonly class AssignmentRetrier implements AssignmentRetrierInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
         private EncounterHospitalLockInterface $lock,

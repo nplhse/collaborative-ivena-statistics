@@ -17,9 +17,6 @@ use Symfony\Component\Security\Http\Event\SwitchUserEvent;
 use Symfony\Component\Security\Http\SecurityEvents;
 use Symfony\Component\Uid\Uuid;
 
-/**
- * @psalm-suppress UnusedClass
- */
 final readonly class SwitchUserSubscriber
 {
     public function __construct(

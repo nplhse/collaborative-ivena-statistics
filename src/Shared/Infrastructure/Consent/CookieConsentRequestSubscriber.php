@@ -11,7 +11,6 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
-/** @psalm-suppress UnusedClass */
 final readonly class CookieConsentRequestSubscriber
 {
     public function __construct(

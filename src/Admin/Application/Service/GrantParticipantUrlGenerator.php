@@ -10,13 +10,11 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for GrantParticipantUrlGeneratorInterface. */
 #[AsAlias(GrantParticipantUrlGeneratorInterface::class)]
 final readonly class GrantParticipantUrlGenerator implements GrantParticipantUrlGeneratorInterface
 {
     private const int EXPIRATION_SECONDS = 604800;
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private UrlGeneratorInterface $urlGenerator,
         private UriSigner $uriSigner,

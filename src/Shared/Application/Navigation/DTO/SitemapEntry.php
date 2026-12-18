@@ -9,8 +9,6 @@ use App\Shared\Application\Navigation\Menu\NavBadge;
 /**
  * One entry of the HTML sitemap. An entry without URL only groups its children (for example the Insights
  * dimensions).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the sitemap template.
  */
 final readonly class SitemapEntry
 {

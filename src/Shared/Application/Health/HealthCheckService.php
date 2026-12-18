@@ -12,8 +12,6 @@ final readonly class HealthCheckService
 {
     /**
      * @param iterable<HealthCheckContributorInterface> $contributors
-     *
-     * @psalm-suppress PossiblyUnusedMethod
      */
     public function __construct(
         private DatabaseHealthQuery $database,

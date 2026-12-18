@@ -54,8 +54,6 @@ final readonly class ReactionTarget
 
     /**
      * Id of the element that holds the reaction bar of this target.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by the reaction templates.
      */
     public function domId(): string
     {

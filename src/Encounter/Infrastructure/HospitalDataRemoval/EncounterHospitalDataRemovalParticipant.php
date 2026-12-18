@@ -28,8 +28,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  * section 9). Those of the encounter imports (of every import type) and the plugin rows are cleared first, because
  * deleting the imports already takes them (ON DELETE CASCADE); the plugins clear theirs through
  * EncounterHospitalDataRemoverInterface::clearAuditChangesForHospital().
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: 200)]
 final readonly class EncounterHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
@@ -43,9 +41,6 @@ final readonly class EncounterHospitalDataRemovalParticipant implements Hospital
         'encounter_grants' => 'encounter_access_grant',
     ];
 
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
-     */
     public function __construct(
         private Connection $connection,
         private EncounterImportRepository $encounterImports,

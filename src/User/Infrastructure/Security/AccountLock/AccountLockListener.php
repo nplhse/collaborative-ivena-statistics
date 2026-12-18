@@ -22,8 +22,6 @@ use Symfony\Component\Security\Http\Event\LoginFailureEvent;
  *
  * Two-factor codes (own limit, #1691) are neither refused nor counted. Only a wrong password for an enabled, verified account counts; unknown usernames,
  * CSRF errors, throttling and refusals for disabled or unverified accounts do not.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class AccountLockListener
 {

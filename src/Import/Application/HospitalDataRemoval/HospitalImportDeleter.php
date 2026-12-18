@@ -44,7 +44,6 @@ final readonly class HospitalImportDeleter
         ClosureInterval::class => 'SELECT id FROM closure_interval WHERE import_id = :import',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ImportLookupInterface $imports,

@@ -12,9 +12,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/**
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for StorageMeasurementRepositoryInterface.
- */
 #[AsAlias(StorageMeasurementRepositoryInterface::class)]
 final readonly class DoctrineStorageMeasurementRepository implements StorageMeasurementRepositoryInterface
 {

@@ -16,8 +16,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * The published terms of use page (`PageKey::Terms`) for the acceptance records of #1564. The hash covers the
  * published block content only, with object keys sorted, so it changes with the text and not with page metadata.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for TermsDocumentProviderInterface.
  */
 #[AsAlias(TermsDocumentProviderInterface::class)]
 final readonly class DoctrineTermsDocumentProvider implements TermsDocumentProviderInterface

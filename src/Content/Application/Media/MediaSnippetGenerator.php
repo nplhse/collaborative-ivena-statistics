@@ -9,7 +9,6 @@ use App\Content\Domain\Enum\MediaType;
 
 final readonly class MediaSnippetGenerator
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private MediaPublicUrlResolver $publicUrlResolver,
         private MediaImageFigureHtmlBuilder $imageFigureHtmlBuilder,

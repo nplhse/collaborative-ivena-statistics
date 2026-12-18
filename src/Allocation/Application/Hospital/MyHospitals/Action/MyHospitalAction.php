@@ -7,8 +7,6 @@ namespace App\Allocation\Application\Hospital\MyHospitals\Action;
 /**
  * A quick action of another context in the footer of a My Hospitals card, between the statistics and
  * the import buttons.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the My Hospitals card template.
  */
 final readonly class MyHospitalAction
 {

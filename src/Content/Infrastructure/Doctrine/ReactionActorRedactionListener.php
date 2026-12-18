@@ -15,8 +15,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Takes the name of a deleted account out of reaction notifications, read ones included (#973). It runs before the
  * delete: if the delete fails afterwards, an entry has only lost its names.
- *
- * @psalm-suppress UnusedClass Registered as a Doctrine listener.
  */
 #[AsDoctrineListener(event: Events::onFlush, connection: 'default')]
 final readonly class ReactionActorRedactionListener

@@ -45,7 +45,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class DataRequestReleaseService
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private DataRequestChangeAnnouncer $changes,

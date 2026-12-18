@@ -13,9 +13,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent(name: 'ReviewSkipLink', template: '@Shared/components/ReviewSkipLink.html.twig')]
 final class ReviewSkipLink
 {
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by ReviewSkipLink.html.twig. */
     public string $href = '';
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by ReviewSkipLink.html.twig. */
     public string $label = '';
 }

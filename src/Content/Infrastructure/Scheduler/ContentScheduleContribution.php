@@ -14,8 +14,6 @@ use Symfony\Component\Scheduler\RecurringMessage;
  * Schedule and job_run names of this context's scheduler jobs (ADR 019). The media integrity check runs after the
  * nightly backup and the storage measurement, so it rarely meets their lock. The reaction cleanup (#467) removes
  * reactions of deleted content.
- *
- * @psalm-suppress UnusedClass Tagged via ScheduleContributionInterface and RecordedJobsInterface.
  */
 final readonly class ContentScheduleContribution implements ScheduleContributionInterface, RecordedJobsInterface
 {

@@ -15,8 +15,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * OpenRouteService destination isochrones (driving-car, 5–50 minutes). Used by the fetch command only.
- *
- * @psalm-suppress UnusedClass Wired via HospitalIsochroneClientInterface autowiring.
  */
 final readonly class OpenRouteServiceIsochroneClient implements HospitalIsochroneClientInterface
 {

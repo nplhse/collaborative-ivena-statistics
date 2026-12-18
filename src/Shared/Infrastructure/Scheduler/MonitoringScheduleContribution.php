@@ -15,8 +15,6 @@ use Symfony\Component\Scheduler\RecurringMessage;
 /**
  * Schedule and job_run names of the monitoring jobs (ADR 019), the Sentry scheduler heartbeat (#974) and the health
  * watch (#2588).
- *
- * @psalm-suppress UnusedClass Tagged via ScheduleContributionInterface and RecordedJobsInterface.
  */
 final readonly class MonitoringScheduleContribution implements ScheduleContributionInterface, RecordedJobsInterface
 {

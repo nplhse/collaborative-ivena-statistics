@@ -22,7 +22,6 @@ final class EncounterCaseHospitals implements ResetInterface
     /** @var array<int, list<int>> hospital ids by user id */
     private array $byUser = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private readonly EncounterAccessInterface $access,
         private readonly EntityManagerInterface $entityManager,

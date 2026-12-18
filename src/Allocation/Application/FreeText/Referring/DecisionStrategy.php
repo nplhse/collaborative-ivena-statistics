@@ -11,8 +11,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 /**
  * Priority 1: the decision of the review. An assigned hospital wins; a place resolves like strategy 4 with that
  * place; a rejected term resolves to nothing. An open term goes on to the next strategy.
- *
- * @psalm-suppress UnusedClass Wired via the allocation.referring_strategy tag.
  */
 #[AsTaggedItem(priority: 400)]
 final readonly class DecisionStrategy implements ReferringStrategyInterface

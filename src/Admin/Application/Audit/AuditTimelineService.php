@@ -17,7 +17,6 @@ final readonly class AuditTimelineService
     /** The "new entries" notice counts up to this many and then says "more than". */
     public const int NEW_ENTRIES_LIMIT = 100;
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private AuditTimelineReader $reader,
         private AuditTimelineAssembler $assembler,

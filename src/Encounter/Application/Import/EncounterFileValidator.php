@@ -29,7 +29,6 @@ final readonly class EncounterFileValidator
     private const string PROFILE_VERSION_PATTERN = '/^[1-9]\d{0,3}$/';
     private const string TOOL_VERSION_PATTERN = '/^\d{1,4}\.\d{1,4}\.\d{1,4}$/';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EncounterDimensionRegistry $dimensions,
         private IdentifyingContentDetector $contentDetector,

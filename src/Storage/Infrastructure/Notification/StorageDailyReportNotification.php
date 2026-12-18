@@ -14,8 +14,6 @@ use App\Storage\Application\Notification\StorageNotificationParameters;
 /**
  * The daily storage report (ADR 017, "Notifications"). Opt-in: without default channels an administrator
  * only receives it after switching it on; the email is {@see StorageEmailCustomizer}.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

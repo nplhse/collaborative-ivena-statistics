@@ -21,8 +21,6 @@ final readonly class NotificationReconciliation
 
     /**
      * @param iterable<NotificationReconcilerInterface> $reconcilers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         #[AutowireIterator(NotificationReconcilerInterface::TAG)]

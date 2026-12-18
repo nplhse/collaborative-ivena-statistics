@@ -49,8 +49,6 @@ final readonly class NotificationEmailFactory
 
     /**
      * @param iterable<NotificationEmailCustomizerInterface> $customizers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         private TranslatorInterface $translator,

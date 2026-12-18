@@ -11,12 +11,9 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Deletes the upload reminders sent for a hospital (#1539, ADR 052 section 9); their audit entries lose `changes`.
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 final readonly class EngagementHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private AuditPersonalValueEraser $auditEraser,

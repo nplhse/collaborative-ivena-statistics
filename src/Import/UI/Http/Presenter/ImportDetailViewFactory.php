@@ -26,7 +26,6 @@ final readonly class ImportDetailViewFactory
 
     private const string CLOSURE_HOSPITALS_QUERY = 'closureHospitals';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,

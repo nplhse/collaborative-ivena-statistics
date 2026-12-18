@@ -8,7 +8,6 @@ use App\Storage\Application\Capacity\FilesystemSpace;
 use App\Storage\Application\Contract\FilesystemSpaceReaderInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for FilesystemSpaceReaderInterface. */
 #[AsAlias(FilesystemSpaceReaderInterface::class)]
 final readonly class PhpFilesystemSpaceReader implements FilesystemSpaceReaderInterface
 {

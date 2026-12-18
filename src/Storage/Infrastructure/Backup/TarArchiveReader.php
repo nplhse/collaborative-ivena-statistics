@@ -19,8 +19,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * and GNU long names. Header checksums are checked, so a damaged header is reported, not misread.
  *
  * Needs the `zlib` extension, which is optional (#2652): without it every archive fails with a message that names it.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for ArchiveReaderInterface.
  */
 #[AsAlias(ArchiveReaderInterface::class)]
 final readonly class TarArchiveReader implements ArchiveReaderInterface

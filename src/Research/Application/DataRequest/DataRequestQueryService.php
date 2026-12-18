@@ -26,7 +26,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class DataRequestQueryService
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private DataRequestChangeAnnouncer $changes,

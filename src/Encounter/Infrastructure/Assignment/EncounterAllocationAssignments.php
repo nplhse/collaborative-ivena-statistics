@@ -18,12 +18,9 @@ use Psr\Clock\ClockInterface;
 /**
  * Writes `encounter.allocation_id` (#1300). Changed encounters are cleared first, then holders of the target
  * allocations, then the targets are set, so the unique index holds at every statement (also for a swap).
- *
- * @psalm-suppress UnusedClass Wired as EncounterAllocationAssignmentsInterface in config/services.yaml.
  */
 final readonly class EncounterAllocationAssignments implements EncounterAllocationAssignmentsInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,

@@ -15,8 +15,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * Answers an unreachable database with 503 instead of 500 (#1684), so visitors see that the service is temporarily
  * unavailable and monitoring can tell an outage from a bug. The connection error may be wrapped, for example by Twig
  * when a template reads the database, so the whole chain is searched. The original exception stays the previous one.
- *
- * @psalm-suppress UnusedClass Registered through #[AsEventListener].
  */
 final class DatabaseUnavailableExceptionListener
 {

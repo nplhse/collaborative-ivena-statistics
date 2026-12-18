@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * A new user registered (ADR 016, "Admin notifications"). Goes to the administrators who receive system
  * notifications; the email is {@see AdminUserRegisteredEmailCustomizer}.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

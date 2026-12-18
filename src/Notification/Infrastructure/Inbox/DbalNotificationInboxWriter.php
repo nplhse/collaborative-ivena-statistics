@@ -13,8 +13,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * Changes the read and removal state of a recipient's own entries. Every visible change updates
  * version and unread_count of the recipient in the same transaction (ADR 016, "Polling").
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for NotificationInboxWriterInterface.
  */
 #[AsAlias(NotificationInboxWriterInterface::class)]
 final readonly class DbalNotificationInboxWriter implements NotificationInboxWriterInterface

@@ -15,7 +15,6 @@ final readonly class AnalyticsDailyAggregateStore
         'analytics_aggregation_run',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private Connection $connection,
     ) {

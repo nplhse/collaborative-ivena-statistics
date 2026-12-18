@@ -18,8 +18,6 @@ interface EncounterHospitalLockInterface
      * Blocks until the lock of the hospital is free, then holds it until the transaction ends.
      *
      * @throws \LogicException when called outside a transaction
-     *
-     * @psalm-suppress PossiblyUnusedMethod Contract for encounter schema plugins (ADR 037); plugins and tests call it.
      */
     public function lock(int $hospitalId): void;
 }

@@ -16,7 +16,6 @@ use Symfony\Component\Clock\Clock;
  */
 final readonly class AnalyticsMonthlyUsersService
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private AnalyticsMonthlyUsersQuery $query,
         private EntityManagerInterface $entityManager,

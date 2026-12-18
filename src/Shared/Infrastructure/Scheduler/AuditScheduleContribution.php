@@ -10,8 +10,6 @@ use Symfony\Component\Scheduler\RecurringMessage;
 
 /**
  * Schedule and job_run names of the audit log jobs (ADR 019).
- *
- * @psalm-suppress UnusedClass Tagged via ScheduleContributionInterface and RecordedJobsInterface.
  */
 final readonly class AuditScheduleContribution implements ScheduleContributionInterface, RecordedJobsInterface
 {

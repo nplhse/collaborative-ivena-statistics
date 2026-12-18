@@ -11,7 +11,6 @@ use App\User\Domain\Entity\User;
 
 final readonly class ImportListAccess
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private HospitalRepository $hospitalRepository,
         private HospitalPermissionAccess $hospitalPermissionAccess,

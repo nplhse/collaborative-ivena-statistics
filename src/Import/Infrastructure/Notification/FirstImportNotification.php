@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 
 /**
  * The user's first successful import (ADR 016, step 3b). Published once per recorded milestone.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: 'user.first_import',

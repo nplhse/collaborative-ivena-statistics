@@ -22,8 +22,6 @@ use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
  * A worker handles one message at a time, so the start of the current attempt is kept in this service.
  * The failure listener runs at the default priority, after Symfony's retry listener (priority 100) decided whether
  * a retry follows.
- *
- * @psalm-suppress UnusedClass Registered via #[AsEventListener].
  */
 final class MessengerMetricSubscriber
 {

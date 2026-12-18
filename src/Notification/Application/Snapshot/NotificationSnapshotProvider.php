@@ -20,7 +20,6 @@ final readonly class NotificationSnapshotProvider
     /** Upper bound of toasts claimed by one poll. */
     public const int TOAST_CLAIM_LIMIT = 10;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NotificationInboxQueryInterface $inboxQuery,
         private NotificationToastClaimerInterface $toastClaimer,

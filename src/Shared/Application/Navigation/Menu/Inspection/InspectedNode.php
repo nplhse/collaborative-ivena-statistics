@@ -9,8 +9,6 @@ use App\Shared\Application\Navigation\Menu\NavItem;
 
 /**
  * One item of a menu in the admin navigation inspector, visible or not, with its children in menu order.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the admin navigation template.
  */
 final readonly class InspectedNode
 {

@@ -7,8 +7,6 @@ namespace App\Research\Application\Export;
 /**
  * Summary of a dry run of an export query (ADR 045), stored with the query version and shown only to administrators.
  * The reserved hospital column is never part of the columns or the sample.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the template.
  */
 final readonly class DryRunResult
 {

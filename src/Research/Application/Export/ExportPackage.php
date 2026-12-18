@@ -18,7 +18,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class ExportPackage
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urls,

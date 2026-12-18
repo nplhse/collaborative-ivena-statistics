@@ -29,7 +29,6 @@ final readonly class SentryLogScrubber
         'import.other_hospital_rows',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private SentryEventScrubber $eventScrubber,
         private SentryJobRunFilter $jobRunFilter,

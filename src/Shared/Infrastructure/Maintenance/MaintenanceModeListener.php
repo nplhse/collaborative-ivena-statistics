@@ -20,8 +20,6 @@ use Twig\Environment;
  * frames, Live components, polling) get an empty 503. The health check, the sign-in with its second factor, logout,
  * the cookie and language choice and media stay reachable. Runs after the firewall (priority 8) and before the
  * terms and two-factor listeners (priorities 1 and 0), which would otherwise redirect blocked users first.
- *
- * @psalm-suppress UnusedClass
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 4)]
 final readonly class MaintenanceModeListener

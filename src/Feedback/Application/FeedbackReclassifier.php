@@ -25,7 +25,6 @@ final readonly class FeedbackReclassifier
 {
     public const string REASON = 'reclassified';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private FeedbackEntriesInterface $feedbacks,

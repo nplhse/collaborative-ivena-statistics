@@ -6,8 +6,6 @@ namespace App\Allocation\Application\ListExtension;
 
 /**
  * A select filter contributed to the Explore allocation list. Labels are translation keys of `domain`.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the filter drawer and the active filter badges.
  */
 final readonly class AllocationListExtensionFilter
 {

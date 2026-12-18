@@ -59,7 +59,6 @@ final readonly class WhatsNewService
      */
     public const array RELEASES_WITHOUT_CLICK_RECORDS = ['v0.3'];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private WhatsNewReleaseRepository $releases,
         private UserWhatsNewDismissalRepository $dismissals,
