@@ -179,6 +179,22 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
         );
     }
 
+    /**
+     * Usernames that are $prefix itself or $prefix followed by digits, such as demo, demo2, demo3.
+     *
+     * @return list<string>
+     */
+    public function findUsernamesMatching(string $prefix): array
+    {
+        /** @var list<string> $usernames */
+        $usernames = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT username FROM "user" WHERE username = :name OR username ~ :numbered',
+            ['name' => $prefix, 'numbered' => '^'.preg_quote($prefix).'[0-9]+$'],
+        );
+
+        return $usernames;
+    }
+
     #[\Override]
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
     {

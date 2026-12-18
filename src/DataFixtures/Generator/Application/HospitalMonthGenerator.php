@@ -11,6 +11,7 @@ use App\Allocation\Domain\Entity\State;
 use App\DataFixtures\FixtureVolume;
 use App\DataFixtures\Generator\Infrastructure\Dbal\AllocationRowWriter;
 use App\DataFixtures\Generator\Infrastructure\Dbal\ClosureIntervalWriter;
+use App\DataFixtures\Generator\Infrastructure\Query\SyntheticImportQuery;
 use App\DataFixtures\Generator\Infrastructure\Random\RandomStreams;
 use App\DataFixtures\Pattern\Application\InvalidPatternPackageException;
 use App\DataFixtures\Pattern\Application\PatternSetLoader;
@@ -39,6 +40,7 @@ final readonly class HospitalMonthGenerator
         private PatternSetLoader $patterns,
         private EntityManagerInterface $entityManager,
         private Connection $connection,
+        private SyntheticImportQuery $imports,
         private RandomStreams $streams,
         private ClosureIntervalWriter $closureWriter,
         private SyntheticDataPipeline $pipeline,
@@ -136,21 +138,12 @@ final readonly class HospitalMonthGenerator
      */
     private function hasImportFor(Hospital $hospital, string $month, \DateTimeImmutable $first): bool
     {
-        return false !== $this->connection->fetchOne(
-            'SELECT 1 FROM import i
-             WHERE i.hospital_id = :hospital
-               AND (i.file_path LIKE :allocations
-                    OR i.file_path LIKE :closures
-                    OR EXISTS (SELECT 1 FROM allocation a WHERE a.import_id = i.id AND a.created_at >= :from AND a.created_at < :to)
-                    OR EXISTS (SELECT 1 FROM closure_interval c WHERE c.import_id = i.id AND c.starts_at >= :from AND c.starts_at < :to))
-             LIMIT 1',
-            [
-                'hospital' => (int) $hospital->getId(),
-                'allocations' => SyntheticImportMarker::likeAnySeed(SyntheticImportMarker::ALLOCATIONS, $hospital->getPublicIdString(), $month),
-                'closures' => SyntheticImportMarker::likeAnySeed(SyntheticImportMarker::CLOSURES, $hospital->getPublicIdString(), $month),
-                'from' => $first->format('Y-m-d H:i:s'),
-                'to' => $first->modify('+1 month')->format('Y-m-d H:i:s'),
-            ],
+        return $this->imports->hasMonthData(
+            (int) $hospital->getId(),
+            SyntheticImportMarker::likeAnySeed(SyntheticImportMarker::ALLOCATIONS, $hospital->getPublicIdString(), $month),
+            SyntheticImportMarker::likeAnySeed(SyntheticImportMarker::CLOSURES, $hospital->getPublicIdString(), $month),
+            $first,
+            $first->modify('+1 month'),
         );
     }
 

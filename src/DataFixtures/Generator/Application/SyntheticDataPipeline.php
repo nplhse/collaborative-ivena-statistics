@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DataFixtures\Generator\Application;
 
 use App\Allocation\Infrastructure\Query\AllocationImportIdsQuery;
+use App\DataFixtures\Generator\Infrastructure\Query\SyntheticImportQuery;
 use App\Import\Application\Service\ImportDataCoverageCalculator;
 use App\Import\Application\Service\ImportExportPeriodDeriver;
 use App\Import\Domain\Entity\Import;
@@ -13,8 +14,6 @@ use App\Kpi\Application\Service\KpiAggregationService;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
-use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\Connection;
 
 /**
  * Runs synthetic imports through the same processing as uploaded ones (ADR 022).
@@ -41,7 +40,7 @@ final readonly class SyntheticDataPipeline
         private ClosureVolumeProjectionRebuildInterface $closureVolume,
         private MaterializedViewRefresherInterface $materializedViews,
         private KpiAggregationService $kpis,
-        private Connection $connection,
+        private SyntheticImportQuery $imports,
         private AllocationImportIdsQuery $importIds,
     ) {
     }
@@ -200,18 +199,6 @@ final readonly class SyntheticDataPipeline
             return [];
         }
 
-        $sql = 'SELECT DISTINCT CAST(created_at AS date) AS day FROM import';
-        $params = [];
-        $types = [];
-        if (null !== $importIds) {
-            $sql .= ' WHERE id IN (:ids)';
-            $params['ids'] = $importIds;
-            $types['ids'] = ArrayParameterType::INTEGER;
-        }
-
-        /** @var list<string> $days */
-        $days = $this->connection->fetchFirstColumn($sql.' ORDER BY day', $params, $types);
-
-        return array_map(static fn (string $day): \DateTimeImmutable => new \DateTimeImmutable($day), $days);
+        return array_map(static fn (string $day): \DateTimeImmutable => new \DateTimeImmutable($day), $this->imports->uploadDays($importIds));
     }
 }
