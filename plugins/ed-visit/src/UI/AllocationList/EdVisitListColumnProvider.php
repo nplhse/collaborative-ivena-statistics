@@ -36,9 +36,9 @@ final readonly class EdVisitListColumnProvider implements EncounterListColumnPro
     public function columns(): array
     {
         return [
-            new EncounterListColumn(self::CATEGORY, 'encounter.allocation_list.column.triage_category', 'encounter'),
-            new EncounterListColumn(self::DIAGRAM, 'encounter.allocation_list.column.triage_diagram', 'encounter'),
-            new EncounterListColumn(self::INDICATOR, 'encounter.allocation_list.column.triage_indicator', 'encounter'),
+            new EncounterListColumn(self::CATEGORY, 'encounter.allocation_list.column.triage_category', 'EdVisit'),
+            new EncounterListColumn(self::DIAGRAM, 'encounter.allocation_list.column.triage_diagram', 'EdVisit'),
+            new EncounterListColumn(self::INDICATOR, 'encounter.allocation_list.column.triage_indicator', 'EdVisit'),
         ];
     }
 

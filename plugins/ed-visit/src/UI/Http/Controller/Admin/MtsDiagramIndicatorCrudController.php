@@ -58,8 +58,8 @@ final class MtsDiagramIndicatorCrudController extends AbstractCrudController
     public function configureCrud(Crud $crud): Crud
     {
         return $crud
-            ->setEntityLabelInSingular(new TranslatableMessage('encounter.mts_catalog.assignment.singular', domain: 'encounter'))
-            ->setEntityLabelInPlural(new TranslatableMessage('encounter.mts_catalog.assignment.plural', domain: 'encounter'))
+            ->setEntityLabelInSingular(new TranslatableMessage('encounter.mts_catalog.assignment.singular', domain: 'EdVisit'))
+            ->setEntityLabelInPlural(new TranslatableMessage('encounter.mts_catalog.assignment.plural', domain: 'EdVisit'))
             ->setDefaultSort(['diagram' => 'ASC', 'indicator' => 'ASC'])
             ->setPaginatorPageSize(100);
     }
@@ -76,8 +76,8 @@ final class MtsDiagramIndicatorCrudController extends AbstractCrudController
     public function configureFilters(Filters $filters): Filters
     {
         return $filters
-            ->add(EntityFilter::new('diagram', new TranslatableMessage('encounter.mts_catalog.diagram.singular', domain: 'encounter')))
-            ->add(EntityFilter::new('indicator', new TranslatableMessage('encounter.mts_catalog.indicator.singular', domain: 'encounter')));
+            ->add(EntityFilter::new('diagram', new TranslatableMessage('encounter.mts_catalog.diagram.singular', domain: 'EdVisit')))
+            ->add(EntityFilter::new('indicator', new TranslatableMessage('encounter.mts_catalog.indicator.singular', domain: 'EdVisit')));
     }
 
     #[\Override]
@@ -88,13 +88,13 @@ final class MtsDiagramIndicatorCrudController extends AbstractCrudController
             ->setParameter('merged', MtsCatalogStatus::Merged)
             ->orderBy(\sprintf('%s.code', $queryBuilder->getRootAliases()[0]), \SortDirection::Ascending);
 
-        yield AssociationField::new('diagram', new TranslatableMessage('encounter.mts_catalog.diagram.singular', domain: 'encounter'))
+        yield AssociationField::new('diagram', new TranslatableMessage('encounter.mts_catalog.diagram.singular', domain: 'EdVisit'))
             ->setQueryBuilder($active)
             ->setRequired(true);
-        yield AssociationField::new('indicator', new TranslatableMessage('encounter.mts_catalog.indicator.singular', domain: 'encounter'))
+        yield AssociationField::new('indicator', new TranslatableMessage('encounter.mts_catalog.indicator.singular', domain: 'EdVisit'))
             ->setQueryBuilder($active)
             ->setRequired(true);
-        yield DateTimeField::new('createdAt', new TranslatableMessage('label.created', domain: 'messages'))
+        yield DateTimeField::new('createdAt', new TranslatableMessage('label.created', domain: 'admin'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->hideOnForm();
     }
@@ -150,6 +150,6 @@ final class MtsDiagramIndicatorCrudController extends AbstractCrudController
 
     private function message(MtsCatalogException $exception): string
     {
-        return $this->translator->trans($exception->translationKey(), $exception->parameters(), 'encounter');
+        return $this->translator->trans($exception->translationKey(), $exception->parameters(), 'EdVisit');
     }
 }

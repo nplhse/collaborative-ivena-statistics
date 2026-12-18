@@ -38,7 +38,7 @@ final readonly class EncounterNavigationProvider implements NavigationProviderIn
                 new NavItem(
                     id: 'mts-diagrams',
                     parentId: Menu::ADMIN_GROUP_ENCOUNTER_DATA,
-                    label: new TranslatableMessage('menu.data.mts_catalog.diagrams', [], 'admin'),
+                    label: new TranslatableMessage('menu.data.mts_catalog.diagrams', [], 'EdVisit'),
                     route: 'app_admin_dashboard_encounter_mts_diagram_index',
                     icon: 'fas fa-diagram-project',
                     grantedAttribute: UserRole::ADMIN,
@@ -47,7 +47,7 @@ final readonly class EncounterNavigationProvider implements NavigationProviderIn
                 new NavItem(
                     id: 'mts-indicators',
                     parentId: Menu::ADMIN_GROUP_ENCOUNTER_DATA,
-                    label: new TranslatableMessage('menu.data.mts_catalog.indicators', [], 'admin'),
+                    label: new TranslatableMessage('menu.data.mts_catalog.indicators', [], 'EdVisit'),
                     route: 'app_admin_dashboard_encounter_mts_indicator_index',
                     icon: 'fas fa-list',
                     grantedAttribute: UserRole::ADMIN,
@@ -61,10 +61,10 @@ final readonly class EncounterNavigationProvider implements NavigationProviderIn
                 new NavItem(
                     id: 'encounter-analytics',
                     parentId: Menu::STATISTICS_GROUP_CLINICAL,
-                    label: new TranslatableMessage('stats.nav.encounter', [], 'statistics'),
+                    label: new TranslatableMessage('stats.nav.encounter', [], 'EdVisit'),
                     route: 'app_stats_encounter_analytics',
                     icon: 'tabler:stethoscope',
-                    badge: new NavBadge(new TranslatableMessage('stats.nav.badge.beta', [], 'statistics')),
+                    badge: new NavBadge(new TranslatableMessage('stats.nav.badge.beta', [], 'EdVisit')),
                     grantedAttribute: UserRole::ENCOUNTER_BETA,
                 ),
             ];
@@ -78,7 +78,7 @@ final readonly class EncounterNavigationProvider implements NavigationProviderIn
             new NavItem(
                 id: 'ed-visits',
                 parentId: Menu::EXPLORE_GROUP_CASES,
-                label: new TranslatableMessage('encounter.visit_list.title', [], 'encounter'),
+                label: new TranslatableMessage('encounter.visit_list.title', [], 'EdVisit'),
                 route: 'app_explore_ed_visit_hospitals',
                 icon: 'tabler:stethoscope',
                 badge: new NavBadge(new TranslatableMessage('tools.beta', [], 'shared')),

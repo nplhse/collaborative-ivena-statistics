@@ -1,7 +1,7 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
 {# Beta user without VIEW_AGGREGATES on any hospital (#1055). #}
-{% block title %}{{ 'stats.encounter.heading'|trans({}, 'statistics') }} – {{ parent() }}{% endblock %}
+{% block title %}{{ 'stats.encounter.heading'|trans({}, 'EdVisit') }} – {{ parent() }}{% endblock %}
 
 {% block header %}
     {% embed '@Shared/_embeds/header.html.twig' %}
@@ -11,13 +11,13 @@
 
 {% block page_header %}
     <twig:PageHeader
-        :pretitle="'stats.encounter.pretitle'|trans({}, 'statistics')"
-        :title="'stats.encounter.heading'|trans({}, 'statistics')"
+        :pretitle="'stats.encounter.pretitle'|trans({}, 'EdVisit')"
+        :title="'stats.encounter.heading'|trans({}, 'EdVisit')"
     >
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
-                { label: t('stats.encounter.heading', {}, 'statistics') }
+                { label: t('stats.encounter.heading', {}, 'EdVisit') }
             ]" />
         </twig:block>
     </twig:PageHeader>
@@ -25,6 +25,6 @@
 
 {% block page_content %}
     <div data-testid="encounter-overview-no-access">
-        <twig:EmptyState title="{{ 'stats.encounter.no_access'|trans({}, 'statistics') }}" icon="tabler:building-hospital" />
+        <twig:EmptyState title="{{ 'stats.encounter.no_access'|trans({}, 'EdVisit') }}" icon="tabler:building-hospital" />
     </div>
 {% endblock %}

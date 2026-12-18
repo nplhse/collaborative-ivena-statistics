@@ -1,7 +1,7 @@
 {# Hospital choice of the visit list (#1178): only hospitals whose visits the user may see. #}
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% block title %}{{ 'encounter.visit_list.title'|trans({}, 'encounter') }} - {{ parent() }}{% endblock %}
+{% block title %}{{ 'encounter.visit_list.title'|trans({}, 'EdVisit') }} - {{ parent() }}{% endblock %}
 
 {% block header %}
     {% embed '@Shared/_embeds/header.html.twig' %}
@@ -12,11 +12,11 @@
 {% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'encounter.visit_list.title'|trans({}, 'encounter')">
+    <twig:PageHeader :title="'encounter.visit_list.title'|trans({}, 'EdVisit')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
-                { label: t('encounter.visit_list.title', {}, 'encounter') }
+                { label: t('encounter.visit_list.title', {}, 'EdVisit') }
             ]" />
         </twig:block>
     </twig:PageHeader>
@@ -25,9 +25,9 @@
 {% block page_content %}
     <div class="card">
         <div class="card-body">
-            <p class="text-secondary">{{ 'encounter.visit_list.choose_hospital'|trans({}, 'encounter') }}</p>
+            <p class="text-secondary">{{ 'encounter.visit_list.choose_hospital'|trans({}, 'EdVisit') }}</p>
             {% if hospitals is empty %}
-                <p class="text-secondary mb-0" data-testid="encounter-visit-list-no-hospitals">{{ 'encounter.visit_list.no_hospitals'|trans({}, 'encounter') }}</p>
+                <p class="text-secondary mb-0" data-testid="encounter-visit-list-no-hospitals">{{ 'encounter.visit_list.no_hospitals'|trans({}, 'EdVisit') }}</p>
             {% else %}
                 <div class="list-group" data-testid="encounter-visit-list-hospitals">
                     {% for choice in hospitals %}

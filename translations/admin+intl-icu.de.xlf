@@ -2737,14 +2737,6 @@
         <source>admin.import_batch_run_item.entity.plural</source>
         <target>Stapelpositionen</target>
       </trans-unit>
-      <trans-unit id="adm129C8908De" resname="menu.data.mts_catalog.diagrams">
-        <source>menu.data.mts_catalog.diagrams</source>
-        <target>MTS-Diagramme</target>
-      </trans-unit>
-      <trans-unit id="adm45229836De" resname="menu.data.mts_catalog.indicators">
-        <source>menu.data.mts_catalog.indicators</source>
-        <target>MTS-Indikatoren</target>
-      </trans-unit>
       <trans-unit id="admCrudFieldUserDe" resname="admin.field.user">
         <source>admin.field.user</source>
         <target>Benutzer</target>

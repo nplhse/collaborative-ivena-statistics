@@ -53,7 +53,7 @@ final class DrawValidationSampleController extends AbstractController
             /** @var array{from: \DateTimeImmutable, to: \DateTimeImmutable, sample_size: int} $data */
             $data = $form->getData();
             $sample = $this->validator->draw($hospitalId, new ReviewPeriod($data['from'], $data['to']), $data['sample_size'], $user);
-            $this->addFlash('success', new TranslatableMessage('encounter.validation.flash.drawn', domain: 'encounter'));
+            $this->addFlash('success', new TranslatableMessage('encounter.validation.flash.drawn', domain: 'EdVisit'));
 
             return $this->redirectToRoute('app_tools_encounter_validation_sample', ['id' => $hospitalId, 'sampleId' => $sample->getId()]);
         }

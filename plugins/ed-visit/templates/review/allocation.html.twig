@@ -4,20 +4,20 @@
 {% set skip_url = path('app_tools_encounter_review_skip', {id: hospital.id, allocationId: allocation.id}|merge(context.query())|merge(position is not null ? {pos: position} : {})) %}
 {% set header_variants = {auto_accepted: 'azure', confirmed: 'green', proposed: 'yellow', conflict: 'orange', not_linked: 'secondary'} %}
 
-{% block title %}{{ 'encounter.review.allocation_title'|trans({arrival: allocation.arrival_at|date('d.m.Y H:i')}, 'encounter') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
+{% block title %}{{ 'encounter.review.allocation_title'|trans({arrival: allocation.arrival_at|date('d.m.Y H:i')}, 'EdVisit') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'encounter.review.allocation_title'|trans({arrival: allocation.arrival_at|date('d.m.Y H:i')}, 'encounter')" :pretitle="hospital.name">
+    <twig:PageHeader :title="'encounter.review.allocation_title'|trans({arrival: allocation.arrival_at|date('d.m.Y H:i')}, 'EdVisit')" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.review.title', {}, 'encounter'), path: list_url },
+                { label: t('encounter.review.title', {}, 'EdVisit'), path: list_url },
                 { label: allocation.arrival_at|date('d.m.Y H:i') }
             ]" />
         </twig:block>
         <twig:block name="context">
-            <twig:Badge :variant="header_variants[header_status]" data-test="encounter-review-header-status">{{ ('encounter.review.header_status.' ~ header_status)|trans({}, 'encounter') }}</twig:Badge>
-            <span class="text-secondary ms-2">{{ context.filter.labelKey()|trans({}, 'encounter') }}</span>
+            <twig:Badge :variant="header_variants[header_status]" data-test="encounter-review-header-status">{{ ('encounter.review.header_status.' ~ header_status)|trans({}, 'EdVisit') }}</twig:Badge>
+            <span class="text-secondary ms-2">{{ context.filter.labelKey()|trans({}, 'EdVisit') }}</span>
         </twig:block>
         <twig:block name="secondaryActions">
             {{ include('@EdVisit/review/_case_file_link.html.twig', {allocation: allocation}) }}
@@ -35,14 +35,14 @@
         id: 'encounter-review-form',
         'data-controller': 'encounter-match-review',
         'data-encounter-match-review-linked-value': link ? link.encounter_id : 0,
-        'data-encounter-match-review-confirm-label-value': 'encounter.review.action.confirm'|trans({}, 'encounter'),
-        'data-encounter-match-review-change-label-value': 'encounter.review.action.change'|trans({}, 'encounter'),
+        'data-encounter-match-review-confirm-label-value': 'encounter.review.action.confirm'|trans({}, 'EdVisit'),
+        'data-encounter-match-review-change-label-value': 'encounter.review.action.change'|trans({}, 'EdVisit'),
     }}) }}
 
     {% for swap in swaps %}
         {% set swap_form_id = 'encounter-review-swap-form-' ~ loop.index %}
-        <twig:Alert type="info" icon="none" :title="'encounter.review.swap.title'|trans({}, 'encounter')" data-test="encounter-review-swap-alert">
-            <p class="mb-2">{{ 'encounter.review.swap.intro'|trans({}, 'encounter') }}</p>
+        <twig:Alert type="info" icon="none" :title="'encounter.review.swap.title'|trans({}, 'EdVisit')" data-test="encounter-review-swap-alert">
+            <p class="mb-2">{{ 'encounter.review.swap.intro'|trans({}, 'EdVisit') }}</p>
             {{ include('@EdVisit/review/_swap.html.twig', {swap: swap, hospital_id: hospital.id, query: context.query(), form: true, form_id: swap_form_id}) }}
         </twig:Alert>
     {% endfor %}
@@ -54,23 +54,23 @@
         <div class="col-lg-8">
             <div class="card h-100" data-test="encounter-review-decision">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.review.comparison_title'|trans({}, 'encounter') }}</h3>
+                    <h3 class="card-title">{{ 'encounter.review.comparison_title'|trans({}, 'EdVisit') }}</h3>
                 </div>
                 <div class="card-body border-bottom py-2 text-secondary small" data-test="encounter-review-current">
                     {% if link %}
-                        {{ 'encounter.review.linked_to'|trans({visit: link.encounter_id}, 'encounter') }}
+                        {{ 'encounter.review.linked_to'|trans({visit: link.encounter_id}, 'EdVisit') }}
                         {% if link.status.value == 'auto_accepted' %}
-                            <span data-test="encounter-review-automatic-origin">{{ 'encounter.review.automatic_origin'|trans({score: link.score|format_number({fraction_digit: 2}), pass: link.pass ?? '–'}, 'encounter') }}</span>
+                            <span data-test="encounter-review-automatic-origin">{{ 'encounter.review.automatic_origin'|trans({score: link.score|format_number({fraction_digit: 2}), pass: link.pass ?? '–'}, 'EdVisit') }}</span>
                         {% elseif link.decided_at %}
-                            {{ 'encounter.review.decided_by'|trans({user: link.decided_by ?? '–', at: link.decided_at|date('d.m.Y H:i')}, 'encounter') }}
+                            {{ 'encounter.review.decided_by'|trans({user: link.decided_by ?? '–', at: link.decided_at|date('d.m.Y H:i')}, 'EdVisit') }}
                         {% endif %}
                     {% else %}
-                        <span data-test="encounter-review-not-linked">{{ 'encounter.review.not_linked'|trans({}, 'encounter') }}</span>
+                        <span data-test="encounter-review-not-linked">{{ 'encounter.review.not_linked'|trans({}, 'EdVisit') }}</span>
                     {% endif %}
                 </div>
                 {% if candidates is empty %}
                     <div class="card-body">
-                        <twig:EmptyState :title="'encounter.review.no_candidates'|trans({}, 'encounter')" icon="tabler:link-off" />
+                        <twig:EmptyState :title="'encounter.review.no_candidates'|trans({}, 'EdVisit')" icon="tabler:link-off" />
                     </div>
                 {% else %}
                     {% for candidate in candidates %}
@@ -85,7 +85,7 @@
         <div class="col-lg-4">
             <div class="card h-100" data-test="encounter-review-candidates-card">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.review.candidate_choice'|trans({count: candidates|length}, 'encounter') }}</h3>
+                    <h3 class="card-title">{{ 'encounter.review.candidate_choice'|trans({count: candidates|length}, 'EdVisit') }}</h3>
                 </div>
                 {% if candidates is not empty %}
                     <div class="card-body">
@@ -103,17 +103,17 @@
                                         <span class="me-1"><span class="form-selectgroup-check"></span></span>
                                         <span class="flex-fill">
                                             <span class="d-flex flex-wrap justify-content-between gap-1 align-items-center">
-                                                <strong>{{ 'encounter.review.visit'|trans({id: candidate.encounter_id}, 'encounter') }}</strong>
+                                                <strong>{{ 'encounter.review.visit'|trans({id: candidate.encounter_id}, 'EdVisit') }}</strong>
                                                 {{ include('@EdVisit/review/_score.html.twig', {agreement: candidate.agreement, points: candidate.points, test_id: 'encounter-review-score'}) }}
                                             </span>
                                             <span class="d-block text-secondary small" data-test="encounter-review-agreement">
-                                                {{ candidate.anchor_at|date('H:i') }} · {{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'encounter') }}
-                                                {% if stored and stored.score is not null and stored.pass %} · {{ 'encounter.review.stored_score'|trans({score: stored.score|format_number({fraction_digit: 2}), pass: stored.pass}, 'encounter') }}{% endif %}
+                                                {{ candidate.anchor_at|date('H:i') }} · {{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'EdVisit') }}
+                                                {% if stored and stored.score is not null and stored.pass %} · {{ 'encounter.review.stored_score'|trans({score: stored.score|format_number({fraction_digit: 2}), pass: stored.pass}, 'EdVisit') }}{% endif %}
                                             </span>
                                             <span class="d-flex flex-wrap gap-1 mt-1">
                                                 {% if stored %}{{ include('@EdVisit/review/_status.html.twig', {pair: stored|merge({open_conflict: stored.conflict and candidate.rival_allocations is not empty, decided_at: null})}) }}{% endif %}
                                                 {% if candidate.linked_elsewhere %}
-                                                    <twig:Badge variant="secondary" data-test="encounter-review-linked-elsewhere">{{ 'encounter.review.linked_elsewhere_short'|trans({id: candidate.linked_elsewhere.allocation_id}, 'encounter') }}</twig:Badge>
+                                                    <twig:Badge variant="secondary" data-test="encounter-review-linked-elsewhere">{{ 'encounter.review.linked_elsewhere_short'|trans({id: candidate.linked_elsewhere.allocation_id}, 'EdVisit') }}</twig:Badge>
                                                 {% endif %}
                                             </span>
                                         </span>
@@ -124,19 +124,19 @@
                         </div>
                     </div>
                 {% endif %}
-                <div class="card-footer text-secondary small">{{ 'encounter.review.candidates_help'|trans({before: window.minutesBefore, after: window.minutesAfter, age: window.maxAgeDifference}, 'encounter') }}</div>
+                <div class="card-footer text-secondary small">{{ 'encounter.review.candidates_help'|trans({before: window.minutesBefore, after: window.minutesAfter, age: window.maxAgeDifference}, 'EdVisit') }}</div>
             </div>
         </div>
     </div>
 
-    <twig:ReviewActionBar :skipUrl="skip_url" :skipLabel="'encounter.review.action.leave_open'|trans({}, 'encounter')" skipTestId="encounter-review-leave-open" data-test="encounter-review-actions">
+    <twig:ReviewActionBar :skipUrl="skip_url" :skipLabel="'encounter.review.action.leave_open'|trans({}, 'EdVisit')" skipTestId="encounter-review-leave-open" data-test="encounter-review-actions">
         {{ form_widget(form.reject, {
-            label: '<span class="d-inline-flex align-items-center gap-1">' ~ ux_icon('tabler:ban', {class: 'w-3 h-3'}) ~ ('encounter.review.action.reject'|trans({}, 'encounter')|e) ~ '</span>',
+            label: '<span class="d-inline-flex align-items-center gap-1">' ~ ux_icon('tabler:ban', {class: 'w-3 h-3'}) ~ ('encounter.review.action.reject'|trans({}, 'EdVisit')|e) ~ '</span>',
             label_html: true,
             attr: {class: 'btn btn-outline-danger', 'data-encounter-match-review-target': 'reject', 'data-test': 'encounter-review-reject'},
         }) }}
         {{ form_widget(form.confirm, {
-            label: '<span data-encounter-match-review-target="confirmLabel">' ~ ('encounter.review.action.confirm'|trans({}, 'encounter')|e) ~ '</span>' ~ ux_icon('tabler:circle-check', {class: 'w-3 h-3 ms-1'}),
+            label: '<span data-encounter-match-review-target="confirmLabel">' ~ ('encounter.review.action.confirm'|trans({}, 'EdVisit')|e) ~ '</span>' ~ ux_icon('tabler:circle-check', {class: 'w-3 h-3 ms-1'}),
             label_html: true,
             attr: {class: 'btn btn-success', 'data-encounter-match-review-target': 'confirm', 'data-test': 'encounter-review-confirm'},
         }) }}

@@ -66,7 +66,7 @@ environment `InpatientStayStatisticsController` of the test bundle
 
 The sidebar entry comes from the page's own [navigation provider](#navigation-tree): encounter schema pages go
 into the group `Menu::STATISTICS_GROUP_CLINICAL`, which Statistics defines and drops while it has no visible entry.
-Texts stay in the page's own translation domain; the ED visit page still uses `statistics` until it gets its own.
+Texts are in the page's own translation domain.
 
 ## Encounter data preparation contributions
 
@@ -773,7 +773,9 @@ the migrations is all a deployment needs:
 - `config/routes.php` of the bundle, imported by `PluginRouteLoader` for every enabled plugin bundle.
   Name pages under Explore `app_explore_…`.
 - Templates in `templates/` (namespace `@<Bundle>` without the `Bundle` suffix) and translations in
-  `translations/` (own domain, EN and DE), registered by Symfony.
+  `translations/` (own domain named after the bundle without the `Bundle` suffix, EN and DE), registered by Symfony.
+  General labels and the labels of core data come from the domains of the application, not as copies; the plugin
+  checks in a test that every key it names exists in EN and DE.
 - Migrations named `Version<YYYYMMDDHHMMSS>`, ordered by timestamp with the core ones; record tables reference
   `encounter` with ON DELETE RESTRICT and their import with ON DELETE CASCADE.
 - From the application above all `App\Encounter\Contract\…`: schema (`EncounterDimensionInterface`), handler

@@ -1,5 +1,5 @@
 {# The grouped cells of a validation report row (#1057, #1402): judged "x of y" with a bar, the verdicts in one line, the share with its interval. Expects `row` (ValidationReportRow). #}
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 <td data-test="report-judged">
     <span class="text-nowrap">{{ 'encounter.validation.summary.progress'|trans({judged: row.judged, sampled: row.sampled}, d) }}</span>
     {% if row.sampled > 0 %}

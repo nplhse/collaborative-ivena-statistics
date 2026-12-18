@@ -2,25 +2,25 @@
 
 {% set period_label = sample.periodFrom|date('d.m.Y') ~ ' – ' ~ sample.periodTo|date('d.m.Y') %}
 
-{% block title %}{{ 'encounter.validation.sample_title'|trans({period: period_label}, 'encounter') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
+{% block title %}{{ 'encounter.validation.sample_title'|trans({period: period_label}, 'EdVisit') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'encounter.validation.sample_title'|trans({period: period_label}, 'encounter')" :pretitle="hospital.name">
+    <twig:PageHeader :title="'encounter.validation.sample_title'|trans({period: period_label}, 'EdVisit')" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.validation.title', {}, 'encounter'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
+                { label: t('encounter.validation.title', {}, 'EdVisit'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
                 { label: hospital.name, path: path('app_tools_encounter_validation', {id: hospital.id}) },
                 { label: period_label }
             ]" />
         </twig:block>
         <twig:block name="context">
-            <span class="text-secondary" data-test="encounter-validation-sample-meta">{{ 'encounter.validation.sample_meta'|trans({version: sample.matcherVersion, size: sample.sampleSize, seed: sample.seed}, 'encounter') }}</span>
+            <span class="text-secondary" data-test="encounter-validation-sample-meta">{{ 'encounter.validation.sample_meta'|trans({version: sample.matcherVersion, size: sample.sampleSize, seed: sample.seed}, 'EdVisit') }}</span>
         </twig:block>
         <twig:block name="primaryActions">
             {% if next %}
                 <a class="btn btn-primary" href="{{ path('app_tools_encounter_validation_item', {id: hospital.id, sampleId: sample.id, itemId: next.id}) }}" data-test="encounter-validation-continue">
-                    {{ 'encounter.validation.continue'|trans({}, 'encounter') }}
+                    {{ 'encounter.validation.continue'|trans({}, 'EdVisit') }}
                 </a>
             {% endif %}
         </twig:block>
@@ -31,8 +31,8 @@
     {{ include('@Shared/tools/_progress.html.twig', {
         done: judged_count,
         total: item_count,
-        label: 'encounter.validation.progress'|trans({judged: judged_count, cases: item_count}, 'encounter'),
-        help: 'encounter.validation.progress_help'|trans({}, 'encounter'),
+        label: 'encounter.validation.progress'|trans({judged: judged_count, cases: item_count}, 'EdVisit'),
+        help: 'encounter.validation.progress_help'|trans({}, 'EdVisit'),
         test_id: 'encounter-validation-progress',
     }) }}
 
@@ -41,7 +41,7 @@
         <div class="col-lg-8">
             <div data-test="encounter-validation-items">
                 <twig:DataTable
-                    :title="'encounter.validation.items_title'|trans({count: item_count}, 'encounter')"
+                    :title="'encounter.validation.items_title'|trans({count: item_count}, 'EdVisit')"
                     mobileLayout="cards"
                     mobilePrimaryColumn="case"
                     mobileBreakpoint="sm"
@@ -49,13 +49,13 @@
                     paginationRoute="app_tools_encounter_validation_sample"
                     :columns="[
                         {key: 'position', type: 'custom', label: '#', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
-                        {key: 'stratum', type: 'custom', label: 'encounter.validation.report.stratum', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
-                        {key: 'case', type: 'custom', label: 'encounter.validation.column.case', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
-                        {key: 'verdict', type: 'custom', label: 'encounter.validation.column.verdict', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                        {key: 'stratum', type: 'custom', label: 'encounter.validation.report.stratum', labelDomain: 'EdVisit', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                        {key: 'case', type: 'custom', label: 'encounter.validation.column.case', labelDomain: 'EdVisit', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                        {key: 'verdict', type: 'custom', label: 'encounter.validation.column.verdict', labelDomain: 'EdVisit', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
                     ]"
                     :cellContext="{hospital_id: hospital.id, sample_id: sample.id}"
                     rowTestId="encounter-validation-item"
-                    :emptyTitle="'encounter.validation.no_items'|trans({}, 'encounter')"
+                    :emptyTitle="'encounter.validation.no_items'|trans({}, 'EdVisit')"
                     emptyIcon="tabler:inbox"
                 />
             </div>
@@ -65,23 +65,23 @@
             {% set colors = constant('Cois\\Plugin\\EdVisit\\Application\\Validation\\ValidationReportRow::OUTCOME_COLORS') %}
             {% set segments = [] %}
             {% for key, value in report.breakdown() %}
-                {% set segments = segments|merge([{key: key, value: value, color: colors[key], label: ('encounter.validation.outcome.' ~ key)|trans({}, 'encounter')}]) %}
+                {% set segments = segments|merge([{key: key, value: value, color: colors[key], label: ('encounter.validation.outcome.' ~ key)|trans({}, 'EdVisit')}]) %}
             {% endfor %}
             <div class="mb-3">
                 {{ include('@Shared/tools/_status_card.html.twig', {
                     segments: segments,
-                    total_label: 'encounter.validation.pool.cases'|trans({}, 'encounter'),
+                    total_label: 'encounter.validation.pool.cases'|trans({}, 'EdVisit'),
                     help: null,
-                    empty_text: 'encounter.validation.no_items'|trans({}, 'encounter'),
+                    empty_text: 'encounter.validation.no_items'|trans({}, 'EdVisit'),
                     test_id: 'encounter-validation-outcomes',
                 }) }}
             </div>
             <div class="card" data-test="encounter-validation-sample-report">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.validation.report_title'|trans({}, 'encounter') }}</h3>
+                    <h3 class="card-title">{{ 'encounter.validation.report_title'|trans({}, 'EdVisit') }}</h3>
                 </div>
                 {{ include('@EdVisit/validation/_report_compact.html.twig', {report: report}) }}
-                <div class="card-footer small text-secondary" data-test="encounter-validation-report-note">{{ 'encounter.validation.report_note'|trans({}, 'encounter') }}</div>
+                <div class="card-footer small text-secondary" data-test="encounter-validation-report-note">{{ 'encounter.validation.report_note'|trans({}, 'EdVisit') }}</div>
             </div>
         </div>
     </div>

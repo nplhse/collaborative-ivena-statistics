@@ -51,7 +51,7 @@ final readonly class EncounterMyHospitalActionProvider implements MyHospitalActi
                 new MyHospitalAction(
                     key: self::KEY,
                     labelKey: 'my_hospitals.action.encounter_data',
-                    translationDomain: 'encounter',
+                    translationDomain: 'EdVisit',
                     icon: 'tabler:stethoscope',
                     route: 'app_stats_encounter_analytics',
                     routeParameters: ['scope' => 'hospital', 'hospital' => $hospitalId],
@@ -69,7 +69,7 @@ final readonly class EncounterMyHospitalActionProvider implements MyHospitalActi
             $actions[$hospital['id']][] = new MyHospitalAction(
                 key: self::VISITS_KEY,
                 labelKey: 'my_hospitals.action.ed_visits',
-                translationDomain: 'encounter',
+                translationDomain: 'EdVisit',
                 icon: 'tabler:list-details',
                 route: 'app_explore_ed_visit_list',
                 routeParameters: ['publicId' => $hospital['public_id']],

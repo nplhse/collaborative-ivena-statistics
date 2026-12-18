@@ -1,5 +1,5 @@
 {# Cells of the case list of a validation sample (#1402). `row` is a MatchValidationItem; `context` carries hospital_id and sample_id. #}
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 {% if column.key == 'position' %}
     <span class="text-secondary">{{ row.position }}</span>
 {% elseif column.key == 'stratum' %}

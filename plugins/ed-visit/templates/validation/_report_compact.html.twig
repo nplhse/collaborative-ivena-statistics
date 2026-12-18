@@ -9,7 +9,7 @@
             <div class="progress progress-sm mb-2" data-test="report-bar">
                 {% if row.sampled > 0 %}
                     {% for key, value in row.breakdown()|filter(v => v > 0) %}
-                        <div class="progress-bar" style="width: {{ (value / row.sampled * 100)|round(1) }}%; background-color: {{ colors[key] }}" title="{{ ('encounter.validation.outcome.' ~ key)|trans({}, 'encounter') }}: {{ value }}" data-key="{{ key }}" data-value="{{ value }}"></div>
+                        <div class="progress-bar" style="width: {{ (value / row.sampled * 100)|round(1) }}%; background-color: {{ colors[key] }}" title="{{ ('encounter.validation.outcome.' ~ key)|trans({}, 'EdVisit') }}: {{ value }}" data-key="{{ key }}" data-value="{{ value }}"></div>
                     {% endfor %}
                 {% endif %}
             </div>
@@ -19,9 +19,9 @@
             {% else %}
                 <span class="h3 mb-0 text-secondary" data-test="report-share-value">–</span>
             {% endif %}
-            <div class="text-secondary small" data-test="report-counts">{{ ('encounter.validation.summary.counts_' ~ (row.stratum.isPair() ? 'pair' : 'unlinked'))|trans({positive: row.positive, negative: row.negative, other: row.negativeOther, none: row.negativeNoPartner(), unclear: row.unclear}, 'encounter') }}</div>
-            <div class="text-secondary small" data-test="report-progress">{{ 'encounter.validation.summary.progress'|trans({judged: row.judged, sampled: row.sampled}, 'encounter') }}</div>
-            <div class="text-secondary small" data-test="report-population">{{ 'encounter.validation.summary.population'|trans({population: row.population ?? 0}, 'encounter') }}</div>
+            <div class="text-secondary small" data-test="report-counts">{{ ('encounter.validation.summary.counts_' ~ (row.stratum.isPair() ? 'pair' : 'unlinked'))|trans({positive: row.positive, negative: row.negative, other: row.negativeOther, none: row.negativeNoPartner(), unclear: row.unclear}, 'EdVisit') }}</div>
+            <div class="text-secondary small" data-test="report-progress">{{ 'encounter.validation.summary.progress'|trans({judged: row.judged, sampled: row.sampled}, 'EdVisit') }}</div>
+            <div class="text-secondary small" data-test="report-population">{{ 'encounter.validation.summary.population'|trans({population: row.population ?? 0}, 'EdVisit') }}</div>
         </div>
     </div>
 {% endmacro %}
@@ -30,28 +30,28 @@
     {% set rows = report.rows|filter(r => r.stratum.value == stratum) %}
     {% if rows is not empty %}
         <div class="card-body" data-test="report-block-{{ stratum }}">
-            <div class="subheader mb-2">{{ ('encounter.validation.stratum.' ~ stratum)|trans({}, 'encounter') }} · {{ 'encounter.validation.summary.share_correct'|trans({}, 'encounter') }}</div>
+            <div class="subheader mb-2">{{ ('encounter.validation.stratum.' ~ stratum)|trans({}, 'EdVisit') }} · {{ 'encounter.validation.summary.share_correct'|trans({}, 'EdVisit') }}</div>
             <div class="datagrid" style="{{ grid_style }}">
                 {% for row in rows %}
-                    {{ _self.entry(row, 'encounter.validation.summary.band'|trans({band: row.band}, 'encounter')) }}
+                    {{ _self.entry(row, 'encounter.validation.summary.band'|trans({band: row.band}, 'EdVisit')) }}
                 {% endfor %}
             </div>
             <div class="small text-secondary mt-2" data-test="weighted-{{ stratum }}">
-                {{ 'encounter.validation.summary.weighted'|trans({}, 'encounter') }}:
+                {{ 'encounter.validation.summary.weighted'|trans({}, 'EdVisit') }}:
                 {% if report.weighted[stratum] is not null %}
                     <span class="fw-medium text-body">{{ report.weighted[stratum]|format_percent_number({fraction_digit: 0}) }}</span>
                 {% else %}
-                    {{ 'encounter.validation.report.weighted_missing'|trans({}, 'encounter') }}
+                    {{ 'encounter.validation.report.weighted_missing'|trans({}, 'EdVisit') }}
                 {% endif %}
             </div>
         </div>
     {% endif %}
 {% endfor %}
 <div class="card-body" data-test="report-block-unlinked">
-    <div class="subheader mb-2">{{ 'encounter.validation.summary.unlinked'|trans({}, 'encounter') }} · {{ 'encounter.validation.summary.share_missed'|trans({}, 'encounter') }}</div>
+    <div class="subheader mb-2">{{ 'encounter.validation.summary.unlinked'|trans({}, 'EdVisit') }} · {{ 'encounter.validation.summary.share_missed'|trans({}, 'EdVisit') }}</div>
     <div class="datagrid" style="{{ grid_style }}">
         {% for row in report.rows|filter(r => not r.stratum.isPair()) %}
-            {{ _self.entry(row, ('encounter.validation.summary.title_' ~ row.stratum.value)|trans({}, 'encounter')) }}
+            {{ _self.entry(row, ('encounter.validation.summary.title_' ~ row.stratum.value)|trans({}, 'EdVisit')) }}
         {% endfor %}
     </div>
 </div>

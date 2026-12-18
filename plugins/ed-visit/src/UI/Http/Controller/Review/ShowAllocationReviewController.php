@@ -81,15 +81,15 @@ final class ShowAllocationReviewController extends AbstractController
                     throw $this->createNotFoundException('Allocation or visit not found in this hospital.', $exception);
                 }
 
-                $this->addFlash('warning', new TranslatableMessage($exception->translationKey(), domain: 'encounter'));
+                $this->addFlash('warning', new TranslatableMessage($exception->translationKey(), domain: 'EdVisit'));
 
                 return $this->redirect($here);
             }
 
-            $this->addFlash('success', new TranslatableMessage($message, domain: 'encounter'));
+            $this->addFlash('success', new TranslatableMessage($message, domain: 'EdVisit'));
             $next = $this->nextUrl->after($hospitalId, $context, $allocationId, $position);
             if ($next['done']) {
-                $this->addFlash('info', new TranslatableMessage('encounter.review.flash.segment_done', domain: 'encounter'));
+                $this->addFlash('info', new TranslatableMessage('encounter.review.flash.segment_done', domain: 'EdVisit'));
             }
 
             return $this->redirect($next['url']);

@@ -24,6 +24,12 @@ Symfony native translation with XLIFF files under `translations/`. No custom wra
 
 Bundle overrides (`EasyAdminBundle`, `ResetPasswordBundle`, `VerifyEmailBundle`) stay as-is.
 
+A plugin brings its own texts in its own domain, named after the bundle (`EdVisit` in
+`plugins/ed-visit/translations/EdVisit+intl-icu.{en,de}.xlf`). General labels and the labels of core data it takes
+from the domains above, not as copies; a test of the plugin checks that every key it names exists in EN and DE
+([ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md)). Before you rename or remove a key of
+the application, run the plugin tests.
+
 ## Recommended conventions
 
 These rules reflect how the codebase is structured after the domain split. They prevent the most common profiler noise (wrong domain, entity names treated as keys, auto-generated English form labels).

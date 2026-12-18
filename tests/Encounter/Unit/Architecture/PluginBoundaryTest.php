@@ -41,7 +41,7 @@ final class PluginBoundaryTest extends TestCase
     /** Directories of the application that must not name a route, table or class of the ED visit plugin (#2464). */
     private const array APPLICATION = ['/src', '/config'];
 
-    /** File types in those directories; translations follow with the plugin's own domain (#2464, A5). */
+    /** File types in those directories. */
     private const array APPLICATION_FILE_TYPES = ['php', 'yaml', 'twig', 'js'];
 
     /**

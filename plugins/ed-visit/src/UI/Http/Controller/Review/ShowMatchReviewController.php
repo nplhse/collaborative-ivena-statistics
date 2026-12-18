@@ -62,7 +62,7 @@ final class ShowMatchReviewController extends AbstractController
         ];
 
         $tabs = array_map(fn (ReviewFilter $filter): array => [
-            'name' => sprintf('%s (%d)', $this->translator->trans($filter->labelKey(), [], 'encounter'), $counts[$filter->value]),
+            'name' => sprintf('%s (%d)', $this->translator->trans($filter->labelKey(), [], 'EdVisit'), $counts[$filter->value]),
             'path' => $this->urls->list($hospitalId, $context->withFilter($filter)),
             'active' => $filter === $context->filter,
         ], ReviewFilter::cases());

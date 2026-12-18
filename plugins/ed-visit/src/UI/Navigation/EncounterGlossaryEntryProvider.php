@@ -24,7 +24,7 @@ final readonly class EncounterGlossaryEntryProvider implements CatalogGlossaryEn
                 key: 'mts',
                 titleKey: 'encounter.mts.glossary.title',
                 introKey: 'encounter.mts.glossary.intro',
-                translationDomain: 'encounter',
+                translationDomain: 'EdVisit',
                 icon: 'tabler:stethoscope',
                 route: 'app_help_glossary_mts',
                 detailRoutes: ['app_help_glossary_mts_diagram'],

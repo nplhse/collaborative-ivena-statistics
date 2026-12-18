@@ -1,6 +1,6 @@
 {# Cells of the visit list (#1178). The visit time links to the detail page, so the list needs no action column.
    The list sits in a Turbo frame; links to other pages leave it with target="_top" (#1380). #}
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 {% if column.key == 'anchor' %}
     <a class="fw-semibold" href="{{ path('app_explore_ed_visit_show', {visitUid: row.visit_uid}) }}" target="_top" data-testid="encounter-visit-list-link">{{ row.anchor_at|date('d.m.Y, H:i') }}</a>
     {% if row.substitute %}
@@ -8,7 +8,7 @@
     {% endif %}
 {% elseif column.key == 'age' %}
     {{ row.age }}
-    <span class="text-secondary">· {{ ('encounter.review.value.sex_' ~ row.sex)|trans({}, d) }}</span>
+    <span class="text-secondary">· {{ ('encounter.review.value.sex_' ~ row.sex)|trans({}, 'encounter') }}</span>
 {% elseif column.key == 'route' %}
     {{ ('encounter.arrival_route.' ~ row.arrival_route)|trans({}, d) }}{% if row.arrival_mode and row.arrival_mode != 'self' %} <span class="text-secondary">({{ ('encounter.review.value.mode_' ~ row.arrival_mode)|trans({}, d) }})</span>{% endif %}
 {% elseif column.key == 'triage' %}

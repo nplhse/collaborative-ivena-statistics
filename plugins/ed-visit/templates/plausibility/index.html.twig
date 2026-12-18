@@ -1,22 +1,22 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 
 {% block title %}{{ 'encounter.plausibility.title'|trans({}, d) }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'encounter.plausibility.title'|trans({}, 'encounter')">
+    <twig:PageHeader :title="'encounter.plausibility.title'|trans({}, 'EdVisit')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.plausibility.title', {}, 'encounter') }
+                { label: t('encounter.plausibility.title', {}, 'EdVisit') }
             ]" />
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
-    <twig:Alert type="info" :message="'encounter.plausibility.intro'|trans({}, 'encounter')" data-test="encounter-plausibility-intro" />
+    <twig:Alert type="info" :message="'encounter.plausibility.intro'|trans({}, 'EdVisit')" data-test="encounter-plausibility-intro" />
 
     <div class="card" data-test="encounter-plausibility-snapshots">
         <div class="card-header">
@@ -34,7 +34,7 @@
         </div>
         {% if snapshots is empty %}
             <div class="card-body">
-                <twig:EmptyState :title="'encounter.plausibility.no_snapshots'|trans({}, 'encounter')" icon="tabler:database-off" data-test="encounter-plausibility-no-snapshots" />
+                <twig:EmptyState :title="'encounter.plausibility.no_snapshots'|trans({}, 'EdVisit')" icon="tabler:database-off" data-test="encounter-plausibility-no-snapshots" />
             </div>
         {% else %}
             <div class="table-responsive">
@@ -79,7 +79,7 @@
         <div class="card-body border-bottom small text-secondary">{{ 'encounter.plausibility.areas_note'|trans({}, d) }}</div>
         {% if areas is empty %}
             <div class="card-body">
-                <twig:EmptyState :title="'encounter.plausibility.no_areas'|trans({}, 'encounter')" icon="tabler:layout-grid" data-test="encounter-plausibility-no-areas" />
+                <twig:EmptyState :title="'encounter.plausibility.no_areas'|trans({}, 'EdVisit')" icon="tabler:layout-grid" data-test="encounter-plausibility-no-areas" />
             </div>
         {% else %}
             <div class="table-responsive">
