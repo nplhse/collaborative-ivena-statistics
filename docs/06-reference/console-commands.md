@@ -67,7 +67,7 @@ Exceptions that act without `--apply`:
 |---|---|
 | `app:maintenance on\|off` | The argument is the action |
 | `app:backup:create` | Writes a new backup and changes nothing else |
-| `app:user:create`, `app:user:delete`, `app:user:promote-admin`, `app:user:demote-admin`, `app:user:reset-two-factor` | Interactive; ask for confirmation and show the username |
+| `app:user:create`, `app:user:delete`, `app:user:promote-admin`, `app:user:demote-admin`, `app:user:reset-two-factor`, `app:user:unlock` | Interactive; ask for confirmation and show the username |
 | `app:import:start <id>`, `app:generate:run:retry <run>` | One explicit action on one import or run |
 | File writers: `app:demo:csv`, `app:generate:encounter-files`, `app:generate:patterns:write-defaults`, `app:dev:generate-encoding-csv`, `app:reference:export`, `app:reference:propose-from-rejects`, `app:encounter:curation:export` | Write files only and change no state; `app:generate:patterns:write-defaults` replaces an existing file only with `--overwrite` |
 
@@ -257,6 +257,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 | `app:user:demote-admin <user>` | Remove `ROLE_ADMIN` from an existing user identified by its **ID**. Asks for confirmation. Refuses when no other administrator remains who can sign in (enabled, verified, not removed). |
 | `app:user:delete <user>` | Delete an existing user identified by its **ID**, for registrations without history such as spam accounts. Asks for confirmation. Refuses when the user is an administrator and no other administrator remains who can sign in, still owns hospitals, or has history: it lists every table and column that refers to the account (`AccountHistoryQuery`, ADR 052). Accounts with history are removed with *Remove account* in the admin instead. |
 | `app:user:reset-two-factor <user>` | Switch off two-factor authentication (#1357, ADR 040) of a user identified by its **ID**, for an administrator who lost the authenticator app and the backup codes and has no other administrator to reset it. Asks for confirmation, writes an audit entry (`user.two_factor.reset_by_console`) and tells the user by mail. |
+| `app:user:unlock <user>` | Lift the sign-in lock (#1762, #2506) of a user identified by its **ID**, when the page *Sign-in security* in the admin area cannot be reached. Asks for confirmation and writes the same audit entry as that page (`user.login.account_unlocked`). An account without a current lock needs nothing. |
 
 ### Doctrine / ad-hoc SQL
 

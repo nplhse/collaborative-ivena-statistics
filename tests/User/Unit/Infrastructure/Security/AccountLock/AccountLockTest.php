@@ -71,7 +71,17 @@ final class AccountLockTest extends TestCase
         self::assertCount(1, $this->published);
         self::assertSame('security.account_locked', $this->published[0]->type);
         self::assertSame([7], $this->published[0]->recipientUserIds);
-        self::assertSame(['hours' => 3], $this->published[0]->parameters);
+        self::assertSame(['hours' => 3, 'loginLink' => 'no'], $this->published[0]->parameters);
+    }
+
+    public function testTheOwnerIsToldAboutTheLoginLinkWhenTheAccountUsesIt(): void
+    {
+        $accountLock = $this->accountLock();
+        $user = $this->user(7)->setLoginLinkEnabled(true);
+
+        $this->failPasswords($accountLock, $user, 20);
+
+        self::assertSame(['hours' => 3, 'loginLink' => 'yes'], $this->published[0]->parameters);
     }
 
     public function testWrongPasswordsDuringALockNeitherExtendItNorTellTheOwnerAgain(): void
@@ -174,6 +184,33 @@ final class AccountLockTest extends TestCase
 
         self::assertSame(1, $this->writer->unlocks);
         self::assertSame([7 => null], $this->writer->savedLocks);
+    }
+
+    public function testASignInByLoginLinkLiftsTheLockAndForgetsEarlierFailures(): void
+    {
+        $accountLock = $this->accountLock();
+        $user = $this->user(7);
+        $this->failPasswords($accountLock, $user, 20);
+
+        $accountLock->liftAfterLoginLink($user);
+        $this->failPasswords($accountLock, $user, 19);
+
+        self::assertFalse($accountLock->isLocked($user));
+        self::assertSame(1, $this->writer->unlocks);
+        self::assertContains('security.login.account_unlocked', $this->logged);
+    }
+
+    public function testASignInByLoginLinkOfAnUnlockedAccountSavesNothing(): void
+    {
+        $accountLock = $this->accountLock();
+        $user = $this->user(7);
+        $this->failPasswords($accountLock, $user, 19);
+
+        $accountLock->liftAfterLoginLink($user);
+        $accountLock->recordFailedPassword($user);
+
+        self::assertSame(0, $this->writer->saves);
+        self::assertNull($user->getLoginLockedUntil());
     }
 
     public function testWhenNotEnforcedReachingTheThresholdIsOnlyLoggedAndRecorded(): void
