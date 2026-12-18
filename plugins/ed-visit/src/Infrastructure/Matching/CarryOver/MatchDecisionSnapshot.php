@@ -27,7 +27,7 @@ final readonly class MatchDecisionSnapshot implements ImportRerunParticipantInte
         private MatchTriggerQuery $triggers,
         private RerunsInProgress $reruns,
         private ClockInterface $clock,
-        #[Autowire(param: 'app.encounter.matching.carry_over_retention_days')]
+        #[Autowire(param: 'ed_visit.matching.carry_over_retention_days')]
         private int $retentionDays,
     ) {
     }

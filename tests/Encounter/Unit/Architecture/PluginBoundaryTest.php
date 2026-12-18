@@ -20,6 +20,9 @@ final class PluginBoundaryTest extends TestCase
     /** SQL that reads or writes a table of the ED visit plugin. */
     private const string PLUGIN_TABLE_SQL = '/\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:ed_visit|encounter_match|encounter_suspected_duplicate)\b/i';
 
+    /** A parameter of the ED visit plugin (`ed_visit.*`, its configuration). */
+    private const string PLUGIN_PARAMETER = '\\bed_visit\\.[a-z_]';
+
     /** A reference to a class of the ED visit plugin or its tests. */
     private const string PLUGIN_NAMESPACE = '/Cois\\\\Plugin\\\\EdVisit\\\\/';
 
@@ -41,8 +44,11 @@ final class PluginBoundaryTest extends TestCase
     /** File types in those directories; translations follow with the plugin's own domain (#2464, A5). */
     private const array APPLICATION_FILE_TYPES = ['php', 'yaml', 'twig', 'js'];
 
-    /** Registers the plugin bundle until the installation model of #2757 decides how plugins are enabled. */
-    private const array APPLICATION_FILES_NAMING_THE_PLUGIN = ['/config/bundles.php'];
+    /**
+     * Registers the plugin bundle until the installation model of #2757 decides how plugins are enabled; Symfony
+     * generates `config/reference.php` from the enabled bundles, so it holds the configuration `ed_visit:`.
+     */
+    private const array APPLICATION_FILES_NAMING_THE_PLUGIN = ['/config/bundles.php', '/config/reference.php'];
 
     /** Test bundles and the source of the shipped plugins. */
     private const array PLUGINS = ['/tests/Fixtures/Plugin', '/plugins/ed-visit/src'];
@@ -153,13 +159,13 @@ final class PluginBoundaryTest extends TestCase
 
     /**
      * The application reaches the plugin only through its extension points (#1375, ADR 057): no code or configuration
-     * in `src/` and `config/` names a route, a table or a class of the ED visit plugin, so the application works the
+     * in `src/` and `config/` names a route, a table, a parameter or a class of the ED visit plugin, so the application works the
      * same when the plugin is installed through Composer or missing (#2464). Comments may name them as examples.
      */
-    public function testTheApplicationNamesNoRouteTableOrClassOfTheEdVisitPlugin(): void
+    public function testTheApplicationNamesNoRouteTableParameterOrClassOfTheEdVisitPlugin(): void
     {
         $names = [...$this->pluginRoutes(), ...$this->pluginTables()];
-        $pattern = '/\b(?:'.implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), $names)).')\b|'.trim(self::PLUGIN_NAMESPACE, '/').'/';
+        $pattern = '/\b(?:'.implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), $names)).')\b|'.self::PLUGIN_PARAMETER.'|'.trim(self::PLUGIN_NAMESPACE, '/').'/';
 
         $violations = [];
         foreach (self::APPLICATION as $directory) {

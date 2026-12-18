@@ -28,7 +28,7 @@ final class PlausibilityLookup implements ResetInterface
     public function __construct(
         private readonly PlausibilityTableReaderInterface $reader,
         private readonly MtsCatalog $catalog,
-        #[Autowire(param: 'app.encounter.plausibility.min_observations')]
+        #[Autowire(param: 'ed_visit.plausibility.min_observations')]
         private readonly int $minObservations,
     ) {
     }
