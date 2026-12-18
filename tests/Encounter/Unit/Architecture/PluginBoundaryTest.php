@@ -35,6 +35,15 @@ final class PluginBoundaryTest extends TestCase
     /** The directory of the ED visit plugin, as a path in a file of the core tests would name it. */
     private const string PLUGIN_PATH = 'plugins/ed-visit';
 
+    /** Directories of the application that must not name a route, table or class of the ED visit plugin (#2464). */
+    private const array APPLICATION = ['/src', '/config'];
+
+    /** File types in those directories; translations follow with the plugin's own domain (#2464, A5). */
+    private const array APPLICATION_FILE_TYPES = ['php', 'yaml', 'twig', 'js'];
+
+    /** Registers the plugin bundle until the installation model of #2757 decides how plugins are enabled. */
+    private const array APPLICATION_FILES_NAMING_THE_PLUGIN = ['/config/bundles.php'];
+
     /** Test bundles and the source of the shipped plugins. */
     private const array PLUGINS = ['/tests/Fixtures/Plugin', '/plugins/ed-visit/src'];
 
@@ -140,17 +149,47 @@ final class PluginBoundaryTest extends TestCase
         self::assertSame([], $violations);
     }
 
-    public function testTheApplicationQueriesNoTableOfTheEdVisitPlugin(): void
+    /**
+     * The application reaches the plugin only through its extension points (#1375, ADR 057): no code or configuration
+     * in `src/` and `config/` names a route, a table or a class of the ED visit plugin, so the application works the
+     * same when the plugin is installed through Composer or missing (#2464). Comments may name them as examples.
+     */
+    public function testTheApplicationNamesNoRouteTableOrClassOfTheEdVisitPlugin(): void
     {
-        // The tables belong to the plugin (#1375); the application reaches them only through its extension points.
+        $names = [...$this->pluginRoutes(), ...$this->pluginTables()];
+        $pattern = '/\b(?:'.implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), $names)).')\b|'.trim(self::PLUGIN_NAMESPACE, '/').'/';
+
         $violations = [];
-        foreach ($this->phpFiles('/src') as $file) {
-            if (1 === preg_match(self::PLUGIN_TABLE_SQL, (string) file_get_contents($file))) {
-                $violations[] = substr($file, \strlen($this->root()));
+        foreach (self::APPLICATION as $directory) {
+            foreach ($this->files($directory, self::APPLICATION_FILE_TYPES) as $file) {
+                $path = substr($file, \strlen($this->root()));
+                if (\in_array($path, self::APPLICATION_FILES_NAMING_THE_PLUGIN, true)) {
+                    continue;
+                }
+                if (preg_match_all($pattern, $this->withoutComments($file), $matches) > 0) {
+                    $violations[] = $path.': '.implode(', ', array_unique($matches[0]));
+                }
             }
         }
 
+        self::assertNotEmpty($this->pluginRoutes());
+        self::assertNotEmpty($this->pluginTables());
         self::assertSame([], $violations);
+    }
+
+    public function testCommentsDoNotCountAsNamingThePlugin(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'boundary').'.php';
+        file_put_contents($file, "<?php\n/** Example schema `ed_visit`. */\n// encounter_match\n\$table = 'ed_visit';\n");
+
+        try {
+            $code = $this->withoutComments($file);
+        } finally {
+            unlink($file);
+        }
+
+        self::assertSame(1, substr_count($code, 'ed_visit'));
+        self::assertStringNotContainsString('encounter_match', $code);
     }
 
     /**
@@ -254,6 +293,58 @@ final class PluginBoundaryTest extends TestCase
         yield 'class outside the allow list' => [\App\Encounter\Infrastructure\Assignment\EncounterAssignments::class, false];
     }
 
+    /**
+     * Route names of the plugin's controllers: literal names in `#[Route]` and the `ROUTE` constants they use.
+     *
+     * @return list<string>
+     */
+    private function pluginRoutes(): array
+    {
+        $routes = [];
+        foreach ($this->phpFiles('/plugins/ed-visit/src') as $file) {
+            preg_match_all("/#\\[Route\\([^\\]]*?name: '([^']+)'|const string ROUTE = '([^']+)'/", (string) file_get_contents($file), $matches);
+            $routes = [...$routes, ...array_filter($matches[1]), ...array_filter($matches[2])];
+        }
+
+        return array_values(array_unique($routes));
+    }
+
+    /**
+     * Tables of the plugin: those its entities map and those its migrations create.
+     *
+     * @return list<string>
+     */
+    private function pluginTables(): array
+    {
+        $tables = [];
+        foreach ([...$this->phpFiles('/plugins/ed-visit/src'), ...$this->phpFiles('/plugins/ed-visit/migrations')] as $file) {
+            preg_match_all("/#\\[ORM\\\\Table\\(name: '([a-z_]+)'|CREATE TABLE ([a-z_]+)/", (string) file_get_contents($file), $matches);
+            $tables = [...$tables, ...array_filter($matches[1]), ...array_filter($matches[2])];
+        }
+
+        return array_values(array_unique($tables));
+    }
+
+    /**
+     * The file without its comments: PHP doc and line comments, Twig comments, YAML and JavaScript comment lines and
+     * JavaScript block comments.
+     */
+    private function withoutComments(string $file): string
+    {
+        $source = (string) file_get_contents($file);
+
+        return match (pathinfo($file, \PATHINFO_EXTENSION)) {
+            'php' => implode('', array_map(
+                static fn (array|string $token): string => \is_string($token) ? $token : (\in_array($token[0], [\T_COMMENT, \T_DOC_COMMENT], true) ? '' : $token[1]),
+                token_get_all($source),
+            )),
+            'twig' => (string) preg_replace('/\{#.*?#\}/s', '', $source),
+            'yaml' => (string) preg_replace('/(^|\s)#.*$/m', '$1', $source),
+            'js' => (string) preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $source),
+            default => $source,
+        };
+    }
+
     private function allowed(string $import): bool
     {
         return array_any(self::ALLOWED, fn (string $allowed): bool => str_ends_with($allowed, '\\') ? str_starts_with($import, $allowed) : $import === $allowed);
@@ -264,9 +355,19 @@ final class PluginBoundaryTest extends TestCase
      */
     private function phpFiles(string $directory): array
     {
+        return $this->files($directory, ['php']);
+    }
+
+    /**
+     * @param list<string> $extensions
+     *
+     * @return list<string>
+     */
+    private function files(string $directory, array $extensions): array
+    {
         $files = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->root().$directory, \FilesystemIterator::SKIP_DOTS)) as $file) {
-            if ($file instanceof \SplFileInfo && 'php' === $file->getExtension()) {
+            if ($file instanceof \SplFileInfo && \in_array($file->getExtension(), $extensions, true)) {
                 $files[] = $file->getPathname();
             }
         }
