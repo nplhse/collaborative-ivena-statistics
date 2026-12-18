@@ -10,6 +10,7 @@ use App\Analytics\Domain\Entity\AnalyticsRequest;
 use App\Analytics\Domain\Enum\BrowserFamily;
 use App\Analytics\Domain\Enum\DeviceType;
 use App\Analytics\Domain\Enum\FeatureArea;
+use App\Analytics\Infrastructure\Query\AnalyticsRetentionQuery;
 use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\ArrayParameterType;
@@ -71,7 +72,7 @@ final class AnalyticsRawRetentionServiceTest extends DatabaseKernelTestCase
 
     public function testRetentionIsAtLeastOneDay(): void
     {
-        $service = new AnalyticsRawRetentionService($this->connection, 0);
+        $service = new AnalyticsRawRetentionService($this->connection, new AnalyticsRetentionQuery($this->connection), 0);
 
         self::assertSame(1, $service->retentionDays());
     }
@@ -81,7 +82,7 @@ final class AnalyticsRawRetentionServiceTest extends DatabaseKernelTestCase
         $this->saveRequest('2026-11-17 09:00:00');
         $this->saveRequest('2026-11-18 09:00:00');
         $this->markAggregated('2026-11-17', '2026-11-18');
-        $service = new AnalyticsRawRetentionService($this->connection, 0);
+        $service = new AnalyticsRawRetentionService($this->connection, new AnalyticsRetentionQuery($this->connection), 0);
 
         $result = $service->purgeExpiredRaw();
 

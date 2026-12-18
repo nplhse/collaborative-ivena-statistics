@@ -9,6 +9,11 @@ use App\Install\Application\Environment\EnvironmentCheckItem;
 use App\Install\Application\Environment\EnvironmentCheckProfile;
 use App\Install\Application\Environment\EnvironmentCheckReport;
 use App\Install\Application\Environment\EnvironmentCheckStatus;
+use App\Shared\Infrastructure\Monitoring\Health\DatabaseHealthQuery;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\PDO\Exception as PdoDriverException;
+use Doctrine\DBAL\Exception\ConnectionException;
+use Doctrine\DBAL\Result;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -34,6 +39,32 @@ final class EnvironmentCheckerTest extends TestCase
             EnvironmentCheckStatus::Fail,
             $this->statusFor($report, 'APP_SECRET'),
         );
+    }
+
+    public function testAReachableDatabaseIsOk(): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('executeQuery')->willReturn($this->createStub(Result::class));
+        $checker = new EnvironmentChecker(new DatabaseHealthQuery($connection));
+
+        $report = $checker->check(EnvironmentCheckProfile::Prod, $this->validProdVariables(), false);
+
+        self::assertSame(EnvironmentCheckStatus::Ok, $this->statusFor($report, 'DATABASE_CONNECTION'));
+        self::assertSame('reachable', $this->messageFor($report, 'DATABASE_CONNECTION'));
+    }
+
+    public function testAnUnreachableDatabaseFailsWithTheError(): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('executeQuery')->willThrowException(
+            new ConnectionException(PdoDriverException::new(new \PDOException('refused')), null),
+        );
+        $checker = new EnvironmentChecker(new DatabaseHealthQuery($connection));
+
+        $report = $checker->check(EnvironmentCheckProfile::Prod, $this->validProdVariables(), false);
+
+        self::assertSame(EnvironmentCheckStatus::Fail, $this->statusFor($report, 'DATABASE_CONNECTION'));
+        self::assertSame('connection failed: An exception occurred in the driver: refused', $this->messageFor($report, 'DATABASE_CONNECTION'));
     }
 
     #[DataProvider('appHashKeyProvider')]
