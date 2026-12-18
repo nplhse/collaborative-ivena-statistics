@@ -62,7 +62,7 @@ final class SavedExplorerViewFavoriteRepository extends ServiceEntityRepository
             ->select('v', 'creator')
             ->from(SavedExplorerView::class, 'v')
             ->leftJoin('v.createdBy', 'creator')
-            ->innerJoin(SavedExplorerViewFavorite::class, 'f', 'WITH', 'f.savedView = v AND IDENTITY(f.user) = :userId')
+            ->innerJoin(SavedExplorerViewFavorite::class, 'f', 'ON', 'f.savedView = v AND IDENTITY(f.user) = :userId')
             ->setParameter('userId', $user->getId(), Types::INTEGER)
             ->orderBy('v.title', \SortDirection::Ascending)
             ->getQuery()

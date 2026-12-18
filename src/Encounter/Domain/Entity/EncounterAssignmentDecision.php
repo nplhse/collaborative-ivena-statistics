@@ -53,7 +53,7 @@ class EncounterAssignmentDecision
         private AssignmentDecisionAction $action,
         #[ORM\Column(length: 16, enumType: AssignmentKind::class)]
         private AssignmentKind $seenKind,
-        #[ORM\Column(type: Types::JSON, options: ['jsonb' => true])]
+        #[ORM\Column(type: Types::JSONB)]
         private array $seenCandidates,
         #[ORM\Column(nullable: true)]
         private ?int $encounterId,

@@ -56,7 +56,7 @@ final readonly class HospitalMembershipQuery implements HospitalMembershipReader
         $grantees = $this->entityManager->createQueryBuilder()
             ->select('u')
             ->from(User::class, 'u')
-            ->innerJoin(HospitalAccessGrant::class, 'g', 'WITH', 'g.user = u')
+            ->innerJoin(HospitalAccessGrant::class, 'g', 'ON', 'g.user = u')
             ->andWhere('IDENTITY(g.hospital) = :hospitalId')
             ->setParameter('hospitalId', $hospitalId, Types::INTEGER)
             ->getQuery()
