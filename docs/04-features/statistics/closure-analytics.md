@@ -479,9 +479,13 @@ them for the same criteria as the burden. A renamed hospital or department can t
 breakdowns until the next rebuild.
 
 `ClosureTemporalQuery` runs its queries over the base CTEs with `SET LOCAL jit = off` in a short read transaction
-(#2589). The planner overestimates the base by far (the lateral join over `closure_analysis_source`), so PostgreSQL
+(#2589). The planner overestimated the base by far (the lateral join over `closure_analysis_source`), so PostgreSQL
 compiled every query with JIT: on a copy of the production data about 0.65 s of compilation for a query that runs
 about 1 s, and twice the time for a scope of all hospitals.
+
+The base CTEs do not join `closure_analysis_source` (#2740). Only the interval detail shows the latest recorded and
+changed time of an interval's sources, so `ClosureIntervalDetailQuery` reads them for its one interval. On a copy of
+the production data this makes every query over the base about 45 % faster.
 
 ## Expected assignment volume
 

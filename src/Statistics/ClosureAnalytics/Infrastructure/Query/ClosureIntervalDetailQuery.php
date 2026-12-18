@@ -25,13 +25,20 @@ WITH {$base}
 SELECT v.id, v.hospital_id, h.name AS hospital_name, s.name AS speciality_name, d.name AS department_name,
        v.starts_utc AS starts_at, v.ends_utc AS ends_at, v.care_level, v.reason,
        v.closure_unit, NULLIF(BTRIM(v.source_group_id), '') AS source_group_id,
-       v.facility_kind, v.source_recorded_at, v.source_changed_at,
+       v.facility_kind, src.source_recorded_at, src.source_changed_at,
        ROUND(EXTRACT(EPOCH FROM (v.ends_utc - v.starts_utc)) / 60.0)::int AS duration_minutes,
        v.event_key, v.event_type, v.department_id
 FROM valid_closures v
 JOIN hospital h ON h.id = v.hospital_id
 JOIN speciality s ON s.id = v.speciality_id
 JOIN department d ON d.id = v.department_id
+LEFT JOIN LATERAL (
+    SELECT MAX(source.source_recorded_at) AS source_recorded_at,
+           MAX(source.source_changed_at) AS source_changed_at
+    FROM closure_analysis_source link
+    INNER JOIN closure_interval source ON source.id = link.closure_interval_id
+    WHERE link.analysis_interval_id = v.id
+) src ON TRUE
 WHERE v.id = :id
 SQL, [...$params, 'id' => $id], [...$types, 'id' => ParameterType::INTEGER]);
         if (false === $row) {
