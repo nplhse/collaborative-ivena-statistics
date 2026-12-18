@@ -90,9 +90,8 @@ both in the object's domain. Type, column and status labels (`data_catalog.type.
 
 Implement `DataCatalogContributorInterface` (tag `allocation.data_catalog_object`, autoconfigured) in the
 owning context or plugin, in its `Application/DataCatalog/` directory, and return `DataObjectDefinition`s.
-Contributors are wired only through the tag, which Psalm cannot see; `psalm.xml` exempts
-`src/*/Application/DataCatalog/` from `UnusedClass` for that reason (a plugin adds its own directory
-there). `PluginBoundaryTest::ALLOWED` lets a plugin use the extension point and `ValueRange`. Set `contributedByPlugin: true` for a plugin and a `grantedAttribute` when its data area is
+Contributors are wired only through the tag, which Psalm cannot see; Psalm counts every public class as an
+entry point, so a contributor needs no suppression. `PluginBoundaryTest::ALLOWED` lets a plugin use the extension point and `ValueRange`. Set `contributedByPlugin: true` for a plugin and a `grantedAttribute` when its data area is
 restricted. See
 [extension-points.md](../../02-architecture/extension-points.md#explore-data-catalog).
 

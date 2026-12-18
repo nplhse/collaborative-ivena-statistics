@@ -649,7 +649,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     public function __serialize(): array
     {
         $data = (array) $this;
-        /* @psalm-suppress PossiblyNullArgument */
         $data["\0".self::class."\0password"] = hash('crc32c', $this->password ?? '');
         // The decrypted TOTP secret never goes into the session; it is decrypted again when the user is refreshed.
         unset($data["\0".self::class."\0totpSecret"]);

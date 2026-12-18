@@ -12,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * EasyAdmin / Doctrine metadata use these getters; not all appear as direct calls in static analysis.
  *
- * @psalm-suppress ClassMustBeFinal
+ * @psalm-suppress ClassMustBeFinal Not final: Doctrine may generate proxies for entities.
  */
 #[ORM\Entity(repositoryClass: AuditEntryRepository::class)]
 #[ORM\Table(name: 'audit_log')]
