@@ -133,6 +133,12 @@ task('maintenance:on', function () {
     set('maintenance_switched_on_by_deploy', true);
 });
 
+desc('Switch the maintenance mode to read-only: administrators can read but not change anything');
+task('maintenance:read-only', function () {
+    run('cd {{release_or_current_path}} && {{bin/console}} app:maintenance read-only {{console_options}}');
+    set('maintenance_switched_on_by_deploy', true);
+});
+
 desc('Switch the maintenance mode off');
 task('maintenance:off', function () {
     run('cd {{release_or_current_path}} && {{bin/console}} app:maintenance off {{console_options}}');

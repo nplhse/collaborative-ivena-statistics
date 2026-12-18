@@ -100,6 +100,50 @@ final class MaintenanceCommandTest extends TestCase
         self::assertStringContainsString('Unknown action "maybe"', $tester->getDisplay());
     }
 
+    public function testReadOnlySwitchesToTheReadOnlyModeAndLogsIt(): void
+    {
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute(['action' => 'read-only']);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertTrue($this->mode->isReadOnly());
+        self::assertStringContainsString('Maintenance mode is on in read-only mode since', $tester->getDisplay());
+        self::assertTrue($this->logs->hasRecord('maintenance.read_only_enabled', Level::Warning));
+    }
+
+    public function testReadOnlyWhileItIsOnLogsNothing(): void
+    {
+        $this->mode->enableReadOnly();
+
+        $this->tester()->execute(['action' => 'read-only']);
+
+        self::assertFalse($this->logs->hasRecords(Level::Warning));
+    }
+
+    public function testOnSwitchesFromReadOnlyToTheNormalMaintenanceMode(): void
+    {
+        $this->mode->enableReadOnly();
+        $tester = $this->tester();
+
+        $tester->execute(['action' => 'on']);
+
+        self::assertTrue($this->mode->isEnabled());
+        self::assertFalse($this->mode->isReadOnly());
+        self::assertStringContainsString('Maintenance mode is on since', $tester->getDisplay());
+        self::assertTrue($this->logs->hasRecord('maintenance.enabled', Level::Warning));
+    }
+
+    public function testOffEndsTheReadOnlyMode(): void
+    {
+        $this->mode->enableReadOnly();
+
+        $this->tester()->execute(['action' => 'off']);
+
+        self::assertFalse($this->mode->isEnabled());
+        self::assertFalse($this->mode->isReadOnly());
+    }
+
     private function tester(): CommandTester
     {
         return new CommandTester(new MaintenanceCommand($this->mode, new Logger('test', [$this->logs])));

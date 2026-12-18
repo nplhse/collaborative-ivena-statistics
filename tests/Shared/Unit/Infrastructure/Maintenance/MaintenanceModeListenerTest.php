@@ -208,17 +208,75 @@ final class MaintenanceModeListenerTest extends TestCase
         self::assertSame('', $event->getResponse()->getContent());
     }
 
-    private function listener(bool $enabled = true): MaintenanceModeListener
+    public function testInTheReadOnlyModeAnAdministratorStillReads(): void
+    {
+        $this->tokenStorage->setToken($this->token(['ROLE_ADMIN']));
+        $event = $this->event(self::request('app_home', previousSession: true));
+
+        $this->listener(readOnly: true)($event);
+
+        self::assertNull($event->getResponse());
+    }
+
+    public function testInTheReadOnlyModeAChangeOfAnAdministratorIsRefusedWithAPageBackToItsOrigin(): void
+    {
+        $this->tokenStorage->setToken($this->token(['ROLE_ADMIN']));
+        $event = $this->event(self::request('app_admin_dashboard', Request::METHOD_POST, ['HTTP_REFERER' => 'http://localhost/admin/user/7/edit'], previousSession: true));
+
+        $this->listener(readOnly: true)($event);
+
+        self::assertSame(503, $event->getResponse()?->getStatusCode());
+        self::assertSame('read-only page, back to http://localhost/admin/user/7/edit', $event->getResponse()->getContent());
+        self::assertSame((string) MaintenanceMode::RETRY_AFTER_SECONDS, $event->getResponse()->headers->get('Retry-After'));
+    }
+
+    public function testAForeignRefererIsNoWayBack(): void
+    {
+        $this->tokenStorage->setToken($this->token(['ROLE_ADMIN']));
+        $event = $this->event(self::request('app_admin_dashboard', Request::METHOD_POST, ['HTTP_REFERER' => 'https://example.org/admin'], previousSession: true));
+
+        $this->listener(readOnly: true)($event);
+
+        self::assertSame('read-only page, back to /', $event->getResponse()?->getContent());
+    }
+
+    public function testInTheReadOnlyModeABackgroundChangeOfAnAdministratorGetsAnEmpty503(): void
+    {
+        $this->tokenStorage->setToken($this->token(['ROLE_ADMIN']));
+        $event = $this->event(self::request('ux_live_component', Request::METHOD_POST, ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'], previousSession: true));
+
+        $this->listener(readOnly: true)($event);
+
+        self::assertSame(503, $event->getResponse()?->getStatusCode());
+        self::assertSame('', $event->getResponse()->getContent());
+    }
+
+    /** Signing in and out must work in the read-only mode too, so an administrator can get in. */
+    public function testInTheReadOnlyModeTheSignInStillAcceptsItsForm(): void
+    {
+        $event = $this->event(self::request('app_login', Request::METHOD_POST));
+
+        $this->listener(readOnly: true)($event);
+
+        self::assertNull($event->getResponse());
+    }
+
+    private function listener(bool $enabled = true, bool $readOnly = false): MaintenanceModeListener
     {
         $mode = new MaintenanceMode($this->flagFile);
-        if ($enabled) {
+        if ($readOnly) {
+            $mode->enableReadOnly();
+        } elseif ($enabled) {
             $mode->enable();
         }
 
         return new MaintenanceModeListener(
             $mode,
             $this->tokenStorage,
-            new Environment(new ArrayLoader(['@Shared/maintenance/maintenance.html.twig' => 'maintenance page'])),
+            new Environment(new ArrayLoader([
+                '@Shared/maintenance/maintenance.html.twig' => 'maintenance page',
+                '@Shared/maintenance/read_only.html.twig' => 'read-only page, back to {{ back_url }}',
+            ])),
         );
     }
 
