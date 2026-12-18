@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Encounter\Application\Import;
 
 use App\Encounter\Application\Message\ImportEncountersMessage;
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Application\Contracts\ImportTypeWorkflowDispatcherInterface;
 use App\Import\Application\Exception\DispatchException;
 use App\Import\Application\Exception\ImportCreatorMissingException;
@@ -18,7 +19,6 @@ use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportType;
 use App\User\Domain\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\CorrelationStamp;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -34,7 +34,7 @@ final readonly class ImportEncountersDispatcher implements ImportTypeWorkflowDis
 {
     /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
-        private EntityManagerInterface $entityManager,
+        private ImportLookupInterface $imports,
         private MessageBusInterface $bus,
         private TokenStorageInterface $tokenStorage,
         private ImportRunLifecycle $runLifecycle,
@@ -50,7 +50,7 @@ final readonly class ImportEncountersDispatcher implements ImportTypeWorkflowDis
     #[\Override]
     public function dispatch(int $importId, ImportRunTrigger $trigger, ?int $initiatedByUserId = null, ?ImportBatchRunItem $batchRunItem = null): void
     {
-        $import = $this->entityManager->find(Import::class, $importId);
+        $import = $this->imports->findById($importId);
         if (!$import instanceof Import) {
             throw new ImportNotFoundException($importId);
         }

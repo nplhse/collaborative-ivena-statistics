@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\Application\Service;
 
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Application\Contracts\ImportTypeWorkflowDispatcherInterface;
 use App\Import\Application\Contracts\ImportWorkflowDispatcherInterface;
 use App\Import\Application\Exception\ImportNotFoundException;
@@ -12,7 +13,6 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportBatchRunItem;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportType;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -25,7 +25,7 @@ final readonly class ImportStartDispatcher
      * @param iterable<ImportTypeWorkflowDispatcherInterface> $typeDispatchers dispatchers of types other contexts process
      */
     public function __construct(
-        private EntityManagerInterface $entityManager,
+        private ImportLookupInterface $imports,
         #[Autowire(service: ImportAllocationsDispatcher::class)]
         private ImportWorkflowDispatcherInterface $allocationsDispatcher,
         #[Autowire(service: ImportClosuresDispatcher::class)]
@@ -53,7 +53,7 @@ final readonly class ImportStartDispatcher
         ImportRunTrigger $trigger = ImportRunTrigger::Console,
         ?ImportBatchRunItem $batchRunItem = null,
     ): ImportType {
-        $import = $this->entityManager->find(Import::class, $importId);
+        $import = $this->imports->findById($importId);
 
         if (!$import instanceof Import) {
             throw new ImportNotFoundException($importId);

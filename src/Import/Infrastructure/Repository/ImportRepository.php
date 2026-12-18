@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\Infrastructure\Repository;
 
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
@@ -12,11 +13,13 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * @extends ServiceEntityRepository<Import>
  */
-final class ImportRepository extends ServiceEntityRepository
+#[AsAlias(ImportLookupInterface::class)]
+final class ImportRepository extends ServiceEntityRepository implements ImportLookupInterface
 {
     /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
@@ -24,6 +27,22 @@ final class ImportRepository extends ServiceEntityRepository
         private readonly ClockInterface $clock,
     ) {
         parent::__construct($registry, Import::class);
+    }
+
+    #[\Override]
+    public function findById(int $id): ?Import
+    {
+        return $this->find($id);
+    }
+
+    #[\Override]
+    public function findFinishedClosureImports(int $hospitalId): array
+    {
+        return $this->findBy([
+            'hospital' => $hospitalId,
+            'type' => ImportType::CLOSURE,
+            'status' => [ImportStatus::COMPLETED, ImportStatus::PARTIAL],
+        ]);
     }
 
     /**

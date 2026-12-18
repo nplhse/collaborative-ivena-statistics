@@ -9,6 +9,7 @@ use App\Allocation\Domain\Entity\Assessment;
 use App\Allocation\Domain\Entity\ClosureInterval;
 use App\Allocation\Domain\Entity\MciCase;
 use App\Import\Application\Contracts\ImportDeletionRefusedException;
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Application\Service\ImportRelatedDataCleanupService;
 use App\Import\Domain\Entity\Import;
@@ -46,6 +47,7 @@ final readonly class HospitalImportDeleter
     /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private ImportLookupInterface $imports,
         private ManagerRegistry $managerRegistry,
         private ImportDeletionService $deletionService,
         private ImportRelatedDataCleanupService $relatedDataCleanup,
@@ -70,7 +72,7 @@ final readonly class HospitalImportDeleter
             // Entities of an import deleted before (its allocations) must not stay managed, or the next flush meets
             // them pointing at a removed import.
             $this->entityManager->clear();
-            $import = $this->entityManager->find(Import::class, $importId);
+            $import = $this->imports->findById($importId);
             if (!$import instanceof Import) {
                 continue;
             }

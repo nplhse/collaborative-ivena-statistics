@@ -6,6 +6,7 @@ namespace App\Import\Application\MessageHandler;
 
 use App\Import\Application\Contracts\ImportBulkDeletionPublisherInterface;
 use App\Import\Application\Contracts\ImportDeletionRefusedException;
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Application\DTO\ImportBulkDeletionSummary;
 use App\Import\Application\Message\DeleteImportsMessage;
 use App\Import\Application\Service\ImportDeletionService;
@@ -13,7 +14,6 @@ use App\Import\Application\Service\ImportRelatedDataCleanupService;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\Security\Voter\ImportVoter;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -33,7 +33,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final readonly class DeleteImportsMessageHandler
 {
     public function __construct(
-        private EntityManagerInterface $entityManager,
+        private ImportLookupInterface $imports,
         private ManagerRegistry $managerRegistry,
         private ImportDeletionService $deletionService,
         private ImportRelatedDataCleanupService $relatedDataCleanup,
@@ -52,7 +52,7 @@ final readonly class DeleteImportsMessageHandler
         $refreshOverview = false;
 
         foreach ($message->importIds as $importId) {
-            $import = $this->entityManager->find(Import::class, $importId);
+            $import = $this->imports->findById($importId);
             if (!$import instanceof Import) {
                 // Deleted meanwhile, or by an earlier attempt of this message.
                 $deleted[] = $importId;
