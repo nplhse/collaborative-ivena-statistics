@@ -16,6 +16,7 @@ use Symfony\Component\Clock\Clock;
 #[ORM\Index(name: 'idx_data_table_preference_user', columns: ['user_id'])]
 class DataTablePreference
 {
+    /** @psalm-suppress UnusedProperty Doctrine identifier; rows are found by user and table key. */
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -32,9 +33,11 @@ class DataTablePreference
     #[ORM\Column(type: Types::JSON)]
     private array $configuration = [];
 
+    /** @psalm-suppress UnusedProperty Stored with the row; nothing reads it yet. */
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
+    /** @psalm-suppress UnusedProperty Stored with the row; nothing reads it yet. */
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 

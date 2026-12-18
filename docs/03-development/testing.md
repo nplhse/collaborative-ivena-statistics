@@ -272,9 +272,15 @@ Both analysers stay (#2465). PHPStan (level 6) also covers `tests/`, `bin/` and 
 rules; Psalm adds the taint analysis and finds unused code. Since Psalm 7, `make psalm` runs the taint analysis too, so
 `make check` reports a tainted flow before the Security Scan does.
 
-- **Unused code:** until [#2622](https://github.com/nplhse/collaborative-ivena-statistics/issues/2622), `psalm.xml`
-  sets `markAllNonInternalCodeAsApi`. Every public class and method counts as an entry point, so Psalm reports unused
-  private methods, properties and variables, but no unused public method.
+- **Unused code:** `psalm.xml` sets `markAllNonInternalCodeAsApi`. Every public class and member counts as an entry
+  point, because Psalm sees neither the Twig templates nor the services the container calls
+  ([#2622](https://github.com/nplhse/collaborative-ivena-statistics/issues/2622)). Psalm reports unused private
+  methods, properties and variables, but no unused public class or method. Do not add `@psalm-suppress` for unused
+  public code; it has no effect. Remove unused private code instead of suppressing the finding, unless something
+  Psalm cannot see uses it (a Doctrine-mapped column read with SQL); then suppress it on the property with the reason.
+- **Suppressions:** suppress one issue type at the place it occurs and give the reason in the same line
+  (`@psalm-suppress PropertyNotSetInConstructor Hydrated by Twig Component attributes.`). Put the docblock before the
+  attributes; Psalm ignores a docblock between an attribute and the property.
 - **Taint findings:** fix them at the cause. Validate or escape the value, or mark a function that really sanitises it
   with `@psalm-taint-escape <kind>`. Where the flow is intended (the SQL an administrator writes for a data request)
   or Psalm cannot see why it is safe, put `@psalm-suppress TaintedInput` with the reason on the statement with the

@@ -15,7 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
  * Import and hospital are ids without foreign keys, so runs stay readable after either is deleted.
  * The migration creates idx_job_run_job_started with started_at DESC; Doctrine does not model the order.
  *
- * @psalm-suppress ClassMustBeFinal
+ * @psalm-suppress ClassMustBeFinal Not final: Doctrine may generate proxies for entities.
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'job_run')]
