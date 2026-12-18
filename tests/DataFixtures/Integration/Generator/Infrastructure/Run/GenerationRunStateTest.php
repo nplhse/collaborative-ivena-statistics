@@ -34,7 +34,6 @@ use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * State changes of a generation run (#791, ADR 023): every transition is conditional, so retries and
@@ -46,7 +45,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class GenerationRunStateTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     #[\Override]
     protected function setUp(): void

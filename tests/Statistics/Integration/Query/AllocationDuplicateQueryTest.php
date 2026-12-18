@@ -25,7 +25,6 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Each fixture holds a few allocations of the same case event (same created_at, arrival, age, …) unless a test
@@ -34,8 +33,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AllocationDuplicateQueryTest extends KernelTestCase
 {
-    use Factories;
-
     private const string EVENT_AT = '2025-03-01 08:00:00';
 
     private AllocationDuplicateQuery $query;

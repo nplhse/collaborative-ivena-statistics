@@ -21,7 +21,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #2647, #2669: the import page names the hospitals whose rows the file held, and the file can be imported for them.
@@ -29,8 +28,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ImportForOtherHospitalControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string CHECKSUM = 'c0ffee';
 
     /** @var list<string> */

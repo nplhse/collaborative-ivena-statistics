@@ -25,7 +25,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The two existence checks of the volume burden frame (#1195):
@@ -38,7 +37,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureVolumeBurdenExistenceChecksTest extends KernelTestCase
 {
-    use Factories;
     use RebuildsClosureAnalysis;
 
     /**

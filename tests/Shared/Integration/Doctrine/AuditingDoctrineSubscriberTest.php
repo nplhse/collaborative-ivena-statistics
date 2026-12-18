@@ -15,13 +15,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AuditingDoctrineSubscriberTest extends KernelTestCase
 {
-    use Factories;
-
     private EntityManagerInterface $em;
 
     private AuditEntryRepository $auditRepo;

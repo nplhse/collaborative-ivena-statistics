@@ -9,7 +9,6 @@ use App\DataFixtures\Generator\Infrastructure\Query\SyntheticImportQuery;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * What the data generator reads about the imports it stored before (#2762).
@@ -17,8 +16,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SyntheticImportQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testFindsImportsByTheirFilePathMarker(): void
     {
         $north = HospitalFactory::createOne(['name' => 'North']);

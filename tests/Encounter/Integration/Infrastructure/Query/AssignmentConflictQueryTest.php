@@ -23,7 +23,6 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -39,7 +38,6 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 final class AssignmentConflictQueryTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
 
     private const int GONE = 2_000_000_000;
 

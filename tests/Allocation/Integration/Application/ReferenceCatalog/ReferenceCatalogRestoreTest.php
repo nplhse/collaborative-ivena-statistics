@@ -30,13 +30,10 @@ use Doctrine\ORM\Events;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ReferenceCatalogRestoreTest extends KernelTestCase
 {
-    use Factories;
-
     public function testRestoreKeepsDistrictGeometryAndAppliesThePackageToTheDistrict(): void
     {
         self::bootKernel();

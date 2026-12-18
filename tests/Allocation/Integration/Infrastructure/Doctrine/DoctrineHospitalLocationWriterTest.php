@@ -15,15 +15,12 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[CoversClass(DoctrineHospitalLocationWriter::class)]
 #[ResetDatabase]
 final class DoctrineHospitalLocationWriterTest extends KernelTestCase
 {
     use HospitalLocationWriterContract;
-
-    use Factories;
 
     protected function setUp(): void
     {

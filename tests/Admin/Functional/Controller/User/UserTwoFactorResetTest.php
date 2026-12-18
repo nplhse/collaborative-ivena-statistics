@@ -13,7 +13,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The reset of two-factor authentication in the user detail page (#1357, ADR 040). Audit entry and notification are in
@@ -22,8 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class UserTwoFactorResetTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     protected function setUp(): void

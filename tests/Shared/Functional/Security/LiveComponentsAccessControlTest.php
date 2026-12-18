@@ -10,7 +10,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The `/_components` route of Live Components is behind `access_control` (signed-in users only).
@@ -18,7 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class LiveComponentsAccessControlTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     #[DataProvider('componentRequests')]

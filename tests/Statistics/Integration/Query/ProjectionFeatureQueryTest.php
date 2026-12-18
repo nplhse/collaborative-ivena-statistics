@@ -27,7 +27,6 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Fixture: hospital A has one allocation on 2025-04-01 with physician, CPR and resus, and one on 2024-06-15 with
@@ -37,7 +36,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ProjectionFeatureQueryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testClinicalFeatureCountsOnlyCountTheHospitalsAndPeriodAsked(): void
     {

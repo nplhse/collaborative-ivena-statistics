@@ -26,7 +26,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * A closure that IVENA cuts at the end of one monthly export and continues in the next
@@ -35,8 +34,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureExportBoundaryTest extends KernelTestCase
 {
-    use Factories;
-
     /**
      * @return iterable<string, array{bool}>
      */

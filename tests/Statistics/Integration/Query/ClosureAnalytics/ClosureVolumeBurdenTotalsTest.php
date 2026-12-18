@@ -23,7 +23,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The overview burden sums the closure hours in SQL (#2740). The hours are written straight into the projection, so
@@ -33,7 +32,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureVolumeBurdenTotalsTest extends KernelTestCase
 {
-    use Factories;
     use RebuildsClosureAnalysis;
 
     private int $hospitalId;

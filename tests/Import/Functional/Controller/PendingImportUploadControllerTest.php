@@ -17,7 +17,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Background upload of the import form (#977): `POST /import/upload` and its discard route.
@@ -26,7 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class PendingImportUploadControllerTest extends WebTestCase
 {
     use DeniesRateLimiter;
-    use Factories;
 
     private KernelBrowser $client;
     private string $pendingDir;

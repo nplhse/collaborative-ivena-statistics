@@ -13,7 +13,6 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -25,7 +24,6 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 final class EncounterCaseHospitalsQueryTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
 
     private Hospital $alpha;
 

@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Removing an assignment by hand in the case file (#1300, #1375) with the ED visit plugin installed: encounter A
@@ -69,7 +68,6 @@ final class UnassignEncounterControllerTest extends WebTestCase
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
 
     private KernelBrowser $client;
 

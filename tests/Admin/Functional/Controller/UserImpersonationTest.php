@@ -15,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Impersonation starts on the user's detail page in the admin and ends in the user menu, both with a POST and a
@@ -25,7 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class UserImpersonationTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
     use ImpersonationTestHelper;
 
     private KernelBrowser $client;

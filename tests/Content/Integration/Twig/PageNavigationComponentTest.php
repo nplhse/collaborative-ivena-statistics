@@ -18,7 +18,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 use Twig\Environment;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Tree in every test: Guide (key faq) > [Install > [Docker], Usage]; Members (signed-in only) > [Inside].
@@ -26,7 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PageNavigationComponentTest extends KernelTestCase
 {
-    use Factories;
     use InteractsWithTwigComponents;
 
     /** @var array<string, Page> */

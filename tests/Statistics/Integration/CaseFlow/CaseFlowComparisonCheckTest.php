@@ -40,7 +40,6 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #2516, #2529: every Case Flow scope is checked on the hospitals its populations contain after period and drawer
@@ -54,8 +53,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class CaseFlowComparisonCheckTest extends KernelTestCase
 {
-    use Factories;
-
     private State $state;
 
     private DispatchArea $areaA;

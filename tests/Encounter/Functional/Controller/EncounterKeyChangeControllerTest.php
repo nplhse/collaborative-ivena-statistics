@@ -15,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Key change page (ADR 027, #1050): hospital owner or administrator only, confirmation by the hospital
@@ -25,7 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterKeyChangeControllerTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     private KernelBrowser $client;
 

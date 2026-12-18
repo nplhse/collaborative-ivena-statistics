@@ -17,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The review page and its form actions (#1348). What each action changes is tested in IndicationRawReviewServiceTest,
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ReviewIndicationRawControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
-    use Factories;
 
     public function testParticipantCanViewButCannotPropose(): void
     {

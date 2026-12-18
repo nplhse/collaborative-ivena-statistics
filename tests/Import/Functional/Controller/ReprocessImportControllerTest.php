@@ -23,13 +23,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ReprocessImportControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
 
     /** @var list<string> */
     private array $storedFiles = [];

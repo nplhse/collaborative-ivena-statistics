@@ -21,7 +21,6 @@ use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The page carries the settings of the Sentry browser SDK only for signed-in users whose consent covers the browser
@@ -30,8 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SentryBrowserConfigTest extends WebTestCase
 {
-    use Factories;
-
     private const string DSN = 'https://public@o1.ingest.de.sentry.io/42';
 
     public function testASignedInUserWithTheConsentGetsTheSettingsAndTheTraceOfTheRequest(): void

@@ -29,13 +29,10 @@ use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class BenchmarkAggregationProviderTest extends KernelTestCase
 {
-    use Factories;
-
     public function testAggregatesPrimaryAndComparisonScopesInTwoQueries(): void
     {
         self::bootKernel();

@@ -25,7 +25,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -36,8 +35,6 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 #[ResetDatabase]
 final class ClosureVolumeIncrementalRebuildTest extends KernelTestCase
 {
-    use Factories;
-
     /** @var array<string, mixed> */
     private array $seed = [];
 

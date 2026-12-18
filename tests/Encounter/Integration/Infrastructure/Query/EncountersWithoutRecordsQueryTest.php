@@ -18,7 +18,6 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The reads behind the encounter list of the back office (#2698), with the test plugin's stays: encounter "two"
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class EncountersWithoutRecordsQueryTest extends KernelTestCase
 {
-    use Factories;
-
     private int $hospitalId;
 
     private int $importId;

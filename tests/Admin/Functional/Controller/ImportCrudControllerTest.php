@@ -27,13 +27,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ImportCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     protected function tearDown(): void
     {
         RefusingImportDataRemover::reset();

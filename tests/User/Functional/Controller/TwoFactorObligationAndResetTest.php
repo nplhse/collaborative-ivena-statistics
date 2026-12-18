@@ -17,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Second step of #1357 (ADR 040) over HTTP: the obligation for administrators sends them to the setup and leaves media
@@ -32,8 +31,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class TwoFactorObligationAndResetTest extends WebTestCase
 {
-    use Factories;
-
     private const string SECRET = 'JBSWY3DPEHPK3PXP';
 
     private KernelBrowser $client;

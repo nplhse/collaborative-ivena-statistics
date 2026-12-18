@@ -18,7 +18,6 @@ use App\Allocation\UI\Twig\HospitalListColumns;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Sorting and filters of the hospital list (#1348). `lastChange` is covered by HospitalAndIndicationListLastChangeSortTest.
@@ -41,8 +40,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalListQueryTest extends KernelTestCase
 {
-    use Factories;
-
     /** @var array<string, list<string>> ascending order per sort key; descending is the reverse */
     private const array ASCENDING = [
         'name' => ['Alpha', 'Bravo', 'Charlie'],

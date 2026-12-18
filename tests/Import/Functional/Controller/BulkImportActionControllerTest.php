@@ -26,13 +26,10 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class BulkImportActionControllerTest extends WebTestCase
 {
-    use Factories;
-
     /** @var list<string> */
     private array $storedFiles = [];
 

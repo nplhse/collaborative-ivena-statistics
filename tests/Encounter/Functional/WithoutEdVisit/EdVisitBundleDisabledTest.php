@@ -35,7 +35,6 @@ use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The application with the ED visit plugin disabled (#1300 step 5): only the schemas of the test bundle
@@ -58,7 +57,6 @@ final class EdVisitBundleDisabledTest extends WebTestCase
     use EncounterDataFixtures;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
     use EncounterAllocationFixtures;
     use NoMissingRouteLinks;
 

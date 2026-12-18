@@ -19,13 +19,10 @@ use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class HospitalAccessGrantAccessTest extends WebTestCase
 {
-    use Factories;
-
     public function testOwnerSeesTheAccessGrantMatrixWithTheGrantees(): void
     {
         $client = self::createClient();

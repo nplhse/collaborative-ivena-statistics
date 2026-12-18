@@ -21,7 +21,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Loading and toggling reactions, and the links of reaction notifications. Who may react to what is covered by
@@ -31,8 +30,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReactionControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string STREAM = 'text/vnd.turbo-stream.html';
 
     public function testBlogPostAndCommentsRenderPlaceholdersOnly(): void

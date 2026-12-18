@@ -23,7 +23,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Users without an acceptance of the configured version of the terms of use accept it before they continue (#1564,
@@ -38,7 +37,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class TermsAcceptanceAtLoginTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
-    use Factories;
 
     private KernelBrowser $client;
 

@@ -35,14 +35,11 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[Group('materialized-view')]
 final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
 {
-    use Factories;
-
     public function testWithoutApplyTheProjectionIsLeftAsItIs(): void
     {
         self::bootKernel();

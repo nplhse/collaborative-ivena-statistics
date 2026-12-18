@@ -13,7 +13,6 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Resolving, saving and resetting the stored preferences of a table. The registered table is the test-only
@@ -22,8 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataTablePreferenceServiceTest extends KernelTestCase
 {
-    use Factories;
-
     /** Input the service reconciles with the definition: an unknown column in the order. */
     private const array UNRECONCILED_INPUT = [
         'visibleColumns' => ['reasons'],

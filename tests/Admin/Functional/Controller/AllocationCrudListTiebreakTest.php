@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Allocations of one import share created_at, so the admin list needs id as a second sort key (#2312).
@@ -29,8 +28,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AllocationCrudListTiebreakTest extends WebTestCase
 {
-    use Factories;
-
     public function testPagesOfAllocationsWithTheSameCreationTimeHoldEveryRowOnceInIdOrder(): void
     {
         $client = self::createClient();

@@ -7,13 +7,10 @@ namespace App\Tests\Statistics\Functional\Controller;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class InsightsLegacyRedirectControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testLegacyIndexRedirectsToOverviewAndKeepsQuery(): void
     {
         $client = self::createClient();

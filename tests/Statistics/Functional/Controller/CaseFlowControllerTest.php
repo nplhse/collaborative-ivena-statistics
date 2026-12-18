@@ -30,7 +30,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[Group('materialized-view')]
@@ -38,7 +37,6 @@ final class CaseFlowControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
     use DispatchAreaShapes;
-    use Factories;
     use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsFunctionalDataTrait;
     use RefreshesStatisticsMaterializedViewsTrait;

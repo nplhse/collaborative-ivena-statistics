@@ -25,13 +25,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DiscardFailedImportRowsCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private Connection $connection;
     private Hospital $hospital;
     private User $user;

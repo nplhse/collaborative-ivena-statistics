@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The admin page "Failed messages": list, detail and the delete actions with their CSRF tokens. Which rows the
@@ -20,8 +19,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class FailedMessengerControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testTheListShowsTheMessageClassAndUsesStimulusInsteadOfInlineScripts(): void
     {
         $client = $this->adminClient();

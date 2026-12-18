@@ -14,7 +14,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Delivery of media files through /media (ADR 039). Which media items may be delivered (restricted items, missing
@@ -24,7 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class MediaFileControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
 
     public function testStoredFileIsDeliveredWithLongLivedPublicCaching(): void
     {

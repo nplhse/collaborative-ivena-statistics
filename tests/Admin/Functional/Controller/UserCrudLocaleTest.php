@@ -11,13 +11,10 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class UserCrudLocaleTest extends WebTestCase
 {
-    use Factories;
-
     public function testAdminCanEditLocale(): void
     {
         $client = self::createClient();

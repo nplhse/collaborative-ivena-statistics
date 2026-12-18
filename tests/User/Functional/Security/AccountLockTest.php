@@ -16,7 +16,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mime\Email;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Wiring of the account lock (#1762) into the sign-in form, the password reset and the login link (#2506). Counting, expiry and which failures
@@ -26,7 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class AccountLockTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
 
     private KernelBrowser $client;
 

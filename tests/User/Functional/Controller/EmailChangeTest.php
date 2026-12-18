@@ -15,7 +15,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 
@@ -28,7 +27,6 @@ final class EmailChangeTest extends WebTestCase
 {
     use ClockSensitiveTrait;
     use CookieConsentTestHelper;
-    use Factories;
 
     public function testTheCurrentAddressKeepsWorkingUntilTheLinkIsOpened(): void
     {

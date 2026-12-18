@@ -22,7 +22,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Who hears what about a release and its export (ADR 045): the recipient of the release, the provided archive and the
@@ -34,7 +33,6 @@ final class DataRequestExportNotificationTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use ExportFixtureTrait;
-    use Factories;
 
     private const string TOTAL = 'SELECT count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
     private const string FAILING = 'SELECT count(*) / 0 AS broken, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';

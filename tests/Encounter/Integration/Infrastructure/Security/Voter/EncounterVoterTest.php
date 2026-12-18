@@ -16,7 +16,6 @@ use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Access matrix of ADR 028. Each case names the user's relation to the hospital explicitly.
@@ -26,7 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterVoterTest extends KernelTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     private EncounterVoter $voter;
 

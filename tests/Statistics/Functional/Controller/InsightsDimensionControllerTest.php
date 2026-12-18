@@ -24,13 +24,10 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class InsightsDimensionControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testIndicationsDirectoryListsValuesAndGroupsToggle(): void
     {
         $client = self::createClient();

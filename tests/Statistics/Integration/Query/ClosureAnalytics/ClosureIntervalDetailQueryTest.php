@@ -22,7 +22,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The interval detail reads the source timestamps itself, since the base CTEs no longer join the sources (#2740).
@@ -31,7 +30,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureIntervalDetailQueryTest extends KernelTestCase
 {
-    use Factories;
     use RebuildsClosureAnalysis;
 
     public function testShowsTheLatestRecordedAndChangedTimeOfItsSources(): void

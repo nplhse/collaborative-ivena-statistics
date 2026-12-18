@@ -41,7 +41,6 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #2516: the small-cell rule on the cells of the Case Flow segment profile.
@@ -61,8 +60,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
 {
-    use Factories;
-
     private User $creator;
 
     private State $state;

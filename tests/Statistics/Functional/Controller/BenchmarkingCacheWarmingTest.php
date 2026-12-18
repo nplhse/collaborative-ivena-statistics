@@ -21,7 +21,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * After the projection changed, the default view of the benchmarking page is warmed in a message (#2327). Fixture:
@@ -35,7 +34,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class BenchmarkingCacheWarmingTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use InsertsProjectionRowsTrait;
 
     private const string NOW = '2026-06-15 10:00:00';

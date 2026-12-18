@@ -8,6 +8,7 @@ use App\Tests\Acceptance\AcceptanceTestCase;
 use App\User\Domain\Factory\UserFactory;
 use OTPHP\TOTP;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -30,8 +31,8 @@ final class SignInWithTwoFactorStoryTest extends AcceptanceTestCase
                 $secret = str_replace(' ', '', $crawler->filter('[data-test="two-factor-secret"]')->text());
             })
         ;
-        // The authenticator app, which knows the key from the QR code.
-        $app = TOTP::createFromSecret($secret);
+        // The authenticator app, which knows the key from the QR code and reads the same clock as the application.
+        $app = TOTP::createFromSecret($secret, Clock::get());
 
         $browser
             ->fillField('code', $app->now())

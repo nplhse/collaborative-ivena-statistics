@@ -25,7 +25,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Admin import quality page (#2113): access, masking, links and "Reprocess all affected imports".
@@ -35,7 +34,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ImportQualityControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string URL = '/admin/operations/import-quality';
 

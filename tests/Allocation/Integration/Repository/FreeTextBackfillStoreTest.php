@@ -10,7 +10,6 @@ use App\Tests\Support\Allocation\FreeTextAllocationFixture;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The backfill with its real store and registry on a small, invented fixture (ADR 054).
@@ -18,7 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class FreeTextBackfillStoreTest extends KernelTestCase
 {
-    use Factories;
     use FreeTextAllocationFixture;
 
     /**

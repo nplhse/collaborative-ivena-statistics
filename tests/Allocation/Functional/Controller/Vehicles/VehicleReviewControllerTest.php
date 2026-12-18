@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The vehicle review pages (ADR 054) on an invented fixture: hospital A, owned by the owner, names 'MTK 3-83-1' twice
@@ -25,7 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class VehicleReviewControllerTest extends WebTestCase
 {
-    use Factories;
     use FreeTextAllocationFixture;
 
     private KernelBrowser $client;

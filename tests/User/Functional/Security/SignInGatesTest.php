@@ -19,7 +19,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Http\RememberMe\ResponseListener;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Gaps of the sign-in checks closed before v0.3-beta (#1689): a remember-me cookie without a session, an
@@ -28,7 +27,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SignInGatesTest extends WebTestCase
 {
-    use Factories;
     use ImpersonationTestHelper;
 
     private const string SECRET = 'JBSWY3DPEHPK3PXP';

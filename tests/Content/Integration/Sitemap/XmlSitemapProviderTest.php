@@ -14,13 +14,11 @@ use App\Content\Infrastructure\Factory\PostFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class XmlSitemapProviderTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private XmlSitemapProvider $provider;
 

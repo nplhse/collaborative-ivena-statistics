@@ -31,7 +31,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #1071: the overview compares with the previous period of the same length.
@@ -52,7 +51,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     protected function setUp(): void
     {

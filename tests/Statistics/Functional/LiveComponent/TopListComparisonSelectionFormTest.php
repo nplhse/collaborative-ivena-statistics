@@ -11,13 +11,11 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class TopListComparisonSelectionFormTest extends WebTestCase
 {
     use EligibleBenchmarkScopeTrait;
-    use Factories;
     use InteractsWithLiveComponents;
 
     public function testApplyComparisonSideStartsCompareAndWritesComparisonQuery(): void

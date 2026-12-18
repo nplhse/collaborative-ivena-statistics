@@ -37,7 +37,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Automatic retries (#1307) at service level with stays of the test bundle: row 3 has the case of visits B
@@ -52,7 +51,6 @@ final class AssignmentRetrierTest extends KernelTestCase
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

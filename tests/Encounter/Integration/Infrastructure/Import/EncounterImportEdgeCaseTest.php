@@ -26,7 +26,6 @@ use App\User\Domain\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Edge cases of the encounter import (#1048): failing preconditions of a run and the key generation check inside the
@@ -38,7 +37,6 @@ final class EncounterImportEdgeCaseTest extends KernelTestCase
 {
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

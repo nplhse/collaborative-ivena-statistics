@@ -24,7 +24,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Decisions on hospital assignment requests (#975). Fixture: the requester asks for a hospital whose owner is
@@ -33,8 +32,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalAssignmentRequestDeciderTest extends KernelTestCase
 {
-    use Factories;
-
     private User $requester;
     private User $previousOwner;
     private User $reviewer;

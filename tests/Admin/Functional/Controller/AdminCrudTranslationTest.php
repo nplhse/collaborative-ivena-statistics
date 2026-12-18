@@ -43,7 +43,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #1121: the admin CRUD pages show German titles and labels for a German admin.
@@ -51,8 +50,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AdminCrudTranslationTest extends WebTestCase
 {
-    use Factories;
-
     /** English labels of these pages that differ in German; none may be left on a German page. */
     private const array ENGLISH_LABELS = [
         'Created', 'Updated', 'Created by', 'Updated by', 'Description', 'Category', 'Sort order', 'Indications',

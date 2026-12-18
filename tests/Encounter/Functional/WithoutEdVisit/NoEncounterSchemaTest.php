@@ -15,7 +15,6 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The application without any encounter schema (#1300 step 5).
@@ -30,7 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class NoEncounterSchemaTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
     use NoMissingRouteLinks;
 
     private KernelBrowser $client;

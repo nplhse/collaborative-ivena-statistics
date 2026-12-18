@@ -8,7 +8,6 @@ use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Without prod, no CSP header is sent. The prod header itself is checked by bin/check-prod-csp in the CI job
@@ -18,7 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ContentSecurityPolicyTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     public function testTestEnvHasNoCspHeader(): void

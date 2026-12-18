@@ -30,7 +30,6 @@ use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Result count of the Explore allocation list (#1432).
@@ -38,8 +37,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AllocationListResultCountQueryTest extends KernelTestCase
 {
-    use Factories;
-
     #[\Override]
     protected function setUp(): void
     {

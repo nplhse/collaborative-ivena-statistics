@@ -27,7 +27,6 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Reference hospital comparison (#1346) on PostgreSQL with a hand-checkable fixture, March 2024, scope "all":
@@ -48,8 +47,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReferenceComparisonExecutionTest extends KernelTestCase
 {
-    use Factories;
-
     private const int X = 101;
 
     private const int Y = 102;

@@ -26,13 +26,10 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ExplorerAnalysisQueryFactoryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testCreateResolvesRollingPeriodForAllFilter(): void
     {
         self::bootKernel();

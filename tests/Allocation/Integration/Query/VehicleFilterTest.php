@@ -16,7 +16,6 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Hand-checkable fixture for the vehicle filter of the allocation list (ADR 054), invented free texts only:
@@ -32,7 +31,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class VehicleFilterTest extends KernelTestCase
 {
-    use Factories;
     use FreeTextAllocationFixture;
 
     /** @var array<string, int> allocation id by fixture name */

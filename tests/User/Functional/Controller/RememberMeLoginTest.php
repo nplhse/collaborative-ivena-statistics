@@ -11,13 +11,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class RememberMeLoginTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
     use HasBrowser;
 
     private const int REMEMBER_ME_LIFETIME_SECONDS = 604800;

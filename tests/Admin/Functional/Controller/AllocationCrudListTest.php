@@ -19,7 +19,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The admin allocation list pages without collecting distinct ids over the whole table (#1197). Fixture: 25
@@ -28,8 +27,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AllocationCrudListTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     /** @var list<int> allocation ids, oldest first */

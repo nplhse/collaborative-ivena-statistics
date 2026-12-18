@@ -17,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * End-to-end wiring of the request tracking. Which requests are skipped or count as accesses is tested in
@@ -28,7 +27,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class AnalyticsRequestTrackingTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
 
     public function testAnalyticsConsentSetsAnalyticsCookiesAndStoresTheirKeys(): void
     {

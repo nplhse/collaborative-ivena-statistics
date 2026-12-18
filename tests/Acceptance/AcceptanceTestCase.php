@@ -9,7 +9,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Browser\Test\HasBrowser;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Base of the user-story acceptance tests (#1783): each test class is one story, told in its docblock, and goes
@@ -18,7 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 abstract class AcceptanceTestCase extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
     use HasBrowser;
 
     protected function setUp(): void

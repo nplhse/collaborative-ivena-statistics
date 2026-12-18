@@ -20,7 +20,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Submitting and withdrawing hospital assignment requests (#975, #1348). The form and its validation are tested in
@@ -30,7 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class HospitalAssignmentRequestServiceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private User $requester;
 

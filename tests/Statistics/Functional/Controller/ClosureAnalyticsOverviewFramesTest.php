@@ -21,7 +21,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The closure analytics overview is a shell; its blocks load in lazy frames (#1012). Fixture: hospital "Frame Own"
@@ -30,7 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureAnalyticsOverviewFramesTest extends WebTestCase
 {
-    use Factories;
     use RebuildsClosureAnalysis;
 
     private const array FRAMES = [

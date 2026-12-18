@@ -26,7 +26,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The two manual decisions on an assignment conflict (#1307) at service level, with a stay of the test bundle
@@ -40,7 +39,6 @@ final class AssignmentDeciderTest extends KernelTestCase
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

@@ -17,7 +17,6 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * One block of the page editor (#967) as a form, without the EasyAdmin page around it: the data fields of each block
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PageContentBlockTypeTest extends KernelTestCase
 {
-    use Factories;
-
     /**
      * @param list<string> $fields
      */

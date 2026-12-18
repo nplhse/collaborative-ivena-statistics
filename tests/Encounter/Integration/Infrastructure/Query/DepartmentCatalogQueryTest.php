@@ -11,7 +11,6 @@ use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * DepartmentCatalogQuery finds the department of an import cell by name. The catalog holds "Kardiologie",
@@ -20,8 +19,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DepartmentCatalogQueryTest extends KernelTestCase
 {
-    use Factories;
-
     /** @var array<string, int> */
     private array $departments = [];
 
