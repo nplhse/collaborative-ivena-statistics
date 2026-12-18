@@ -166,7 +166,7 @@ class Allocation
 
     /** @var Collection<int, AllocationVehicle> vehicles named in the free text, in their order (ADR 054) */
     #[ORM\OneToMany(targetEntity: AllocationVehicle::class, mappedBy: 'allocation', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $vehicles;
 
     /** @var Collection<int, AllocationReferringTerm> referring hospital terms named in the free text (ADR 054) */

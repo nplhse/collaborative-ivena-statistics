@@ -108,7 +108,7 @@ class Import implements \Stringable
      * @var array<string, mixed>|null
      */
     #[Audit\AuditIgnore]
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $dataCoverage = null;
 
     /**
@@ -118,7 +118,7 @@ class Import implements \Stringable
      * @var array<string, mixed>|null
      */
     #[Audit\AuditIgnore]
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $formatProfile = null;
 
     /**
@@ -137,7 +137,7 @@ class Import implements \Stringable
      * @psalm-suppress UnusedProperty Doctrine-mapped; read by ImportQualityQuery via DBAL.
      */
     #[Audit\AuditIgnore]
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $rejectReasonCounts = null;
 
     /**
@@ -154,7 +154,7 @@ class Import implements \Stringable
      * @var array<string, mixed>|null
      */
     #[Audit\AuditIgnore]
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $shortNameReport = null;
 
     /**

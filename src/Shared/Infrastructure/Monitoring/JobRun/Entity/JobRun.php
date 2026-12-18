@@ -60,7 +60,7 @@ class JobRun
     private ?string $errorMessage = null;
 
     /** @var array<string, mixed> */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     private array $metrics = [];
 
     public function __construct(

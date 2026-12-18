@@ -270,7 +270,7 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
             ->addSelect('s', 'da', 'IDENTITY(h.owner) AS ownerId', 'g.permissions AS grantPermissions')
             ->leftJoin('h.state', 's')
             ->leftJoin('h.dispatchArea', 'da')
-            ->leftJoin(HospitalAccessGrant::class, 'g', Join::WITH, 'g.hospital = h AND IDENTITY(g.user) = :userId')
+            ->leftJoin(HospitalAccessGrant::class, 'g', Join::ON, 'g.hospital = h AND IDENTITY(g.user) = :userId')
             ->andWhere('IDENTITY(h.owner) = :userId OR g.id IS NOT NULL')
             ->setParameter('userId', $userId, Types::INTEGER)
             ->orderBy('h.name', \SortDirection::Ascending)
