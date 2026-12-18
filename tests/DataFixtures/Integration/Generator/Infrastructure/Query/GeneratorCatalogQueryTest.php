@@ -11,7 +11,6 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\DataFixtures\Generator\Infrastructure\Query\GeneratorCatalogQuery;
 use App\User\Domain\Factory\UserFactory;
-use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -19,7 +18,6 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * The catalog rows the data generator samples from, in a stable order (#2762).
  */
-#[CoversClass(GeneratorCatalogQuery::class)]
 #[ResetDatabase]
 final class GeneratorCatalogQueryTest extends KernelTestCase
 {

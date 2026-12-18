@@ -7,7 +7,6 @@ namespace App\Tests\DataFixtures\Integration\Generator\Infrastructure\Query;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\DataFixtures\Generator\Infrastructure\Query\SyntheticImportQuery;
 use App\Import\Infrastructure\Factory\ImportFactory;
-use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -15,7 +14,6 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * What the data generator reads about the imports it stored before (#2762).
  */
-#[CoversClass(SyntheticImportQuery::class)]
 #[ResetDatabase]
 final class SyntheticImportQueryTest extends KernelTestCase
 {
