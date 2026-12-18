@@ -109,7 +109,7 @@ SELECT SUM(observed_area * fraction) AS observed,
 FROM population_hours
 SQL;
         // Like ClosureTemporalQuery (#2589): JIT compilation costs more than it saves for this query.
-        /** @var array{observed: string|null, expected: string|null, partial_reference: bool, partial_observation: bool, hour_count: int} $row */
+        /** @var array{observed: string|null, expected: string|null, partial_reference: bool, partial_observation: bool, hour_count: int|string} $row */
         $row = $this->connection->transactional(function () use ($sql, $params, $types): array|false {
             $this->connection->executeStatement('SET LOCAL jit = off');
 
@@ -121,7 +121,7 @@ SQL;
             $this->nullableFloat($row['expected']),
             $row['partial_reference'],
             $row['partial_observation'],
-            (int) ($row['hour_count'] ?? 0),
+            (int) $row['hour_count'],
         );
     }
 
