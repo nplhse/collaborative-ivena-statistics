@@ -15,8 +15,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Menu\RouteMenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Menu\SubMenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\MenuItemDto;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Routing\Exception\RouteNotFoundException;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecision;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -48,23 +46,6 @@ final class ContributedAdminMenuTest extends TestCase
             'menu.section.encounter_data[Encounters,Alpha list,Alpha deep,Beta,Beta list,Zeta]',
             $this->describe($menu->encounterDataSubMenu()),
             'A group without route adds only its children; a group with route adds itself first.',
-        );
-    }
-
-    public function testTheMtsCatalogFollowsTheEncounterListWhileThePluginIsInstalled(): void
-    {
-        $items = [
-            $this->item('plugin', Menu::ADMIN_GROUP_ENCOUNTER_DATA, 'Another plugin', 'r_plugin'),
-            $this->item('encounters', Menu::ADMIN_GROUP_ENCOUNTER_DATA, 'Encounters', 'r_encounters', weight: -100),
-        ];
-
-        self::assertSame(
-            'menu.section.encounter_data[Encounters,menu.data.mts_catalog.diagrams,menu.data.mts_catalog.indicators,Another plugin]',
-            $this->describe($this->menu($items, mtsCatalogInstalled: true)->encounterDataSubMenu()),
-        );
-        self::assertSame(
-            'menu.section.encounter_data[Encounters,Another plugin]',
-            $this->describe($this->menu($items)->encounterDataSubMenu()),
         );
     }
 
@@ -128,7 +109,7 @@ final class ContributedAdminMenuTest extends TestCase
      * @param list<NavItem>     $items
      * @param list<string>|null $granted attributes the user holds; null grants everything
      */
-    private function menu(array $items, ?array $granted = null, bool $mtsCatalogInstalled = false): ContributedAdminMenu
+    private function menu(array $items, ?array $granted = null): ContributedAdminMenu
     {
         $provider = new readonly class($items) implements NavigationProviderInterface {
             /**
@@ -167,12 +148,7 @@ final class ContributedAdminMenuTest extends TestCase
             }
         };
 
-        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
-        $urlGenerator->method('generate')->willReturnCallback(static fn (string $route): string => $mtsCatalogInstalled || !str_contains($route, '_mts_')
-            ? '/'.$route
-            : throw new RouteNotFoundException($route));
-
-        return new ContributedAdminMenu(new NavigationBuilder([new AdminNavigationProvider($urlGenerator), $provider], $authorizationChecker, $this->translator()));
+        return new ContributedAdminMenu(new NavigationBuilder([new AdminNavigationProvider(), $provider], $authorizationChecker, $this->translator()));
     }
 
     private function translator(): TranslatorInterface

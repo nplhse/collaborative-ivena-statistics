@@ -516,8 +516,8 @@ opening the clinical records. It shows nothing that is not already stored.
 
 Schemas add their badges with `EncounterRecordCountProviderInterface` and their back office pages to the submenu
 Data → "Encounter data" through the navigation tree (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, #2719); see
-[extension-points.md](../../02-architecture/extension-points.md#encounter-record-counts). The ED visit plugin does
-neither yet; until #2464 the admin context adds its MTS diagrams and indicators to that submenu by route name.
+[extension-points.md](../../02-architecture/extension-points.md#encounter-record-counts). The ED visit plugin counts
+its visits and adds its MTS diagrams and indicators to that submenu itself (#2464).
 
 ## Matching
 
