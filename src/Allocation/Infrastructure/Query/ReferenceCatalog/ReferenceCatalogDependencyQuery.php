@@ -2,17 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Allocation\Application\ReferenceCatalog\Restore;
+namespace App\Allocation\Infrastructure\Query\ReferenceCatalog;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogDependencyInspectorInterface;
+use App\Allocation\Application\ReferenceCatalog\Restore\RestoreBlocker;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * Finds every row outside the catalog that refers to catalog rows (ADR 020, inventory of #740).
  *
  * Any such row blocks a restore: with a foreign key it would stop the delete or, for cascading keys,
  * vanish silently; without one it would keep a local id that no longer exists.
+ *
+ * @psalm-suppress UnusedClass Wired via #[AsAlias] for ReferenceCatalogDependencyInspectorInterface.
  */
-final readonly class ReferenceCatalogDependencyInspector
+#[AsAlias(ReferenceCatalogDependencyInspectorInterface::class)]
+final readonly class ReferenceCatalogDependencyQuery implements ReferenceCatalogDependencyInspectorInterface
 {
     /**
      * Table → [kind, condition]. The condition limits the count to rows that refer to the catalog.
@@ -42,9 +48,7 @@ final readonly class ReferenceCatalogDependencyInspector
     ) {
     }
 
-    /**
-     * @return list<RestoreBlocker>
-     */
+    #[\Override]
     public function blockers(): array
     {
         // Some projection tables only exist after their migration; a missing table holds no rows.

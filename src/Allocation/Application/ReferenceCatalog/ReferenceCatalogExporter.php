@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\ReferenceCatalog;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogEntitiesInterface;
 use App\Allocation\Application\ReferenceCatalog\Package\AliasedEntry;
 use App\Allocation\Application\ReferenceCatalog\Package\AliasEntry;
 use App\Allocation\Application\ReferenceCatalog\Package\CatalogEntry;
@@ -40,7 +41,6 @@ use App\Allocation\Domain\Entity\SpecialityAlias;
 use App\Allocation\Domain\Entity\State;
 use App\Allocation\Domain\IndicationKey;
 use App\Allocation\Domain\ReferenceNameKey;
-use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -53,7 +53,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class ReferenceCatalogExporter
 {
     public function __construct(
-        private EntityManagerInterface $entityManager,
+        private ReferenceCatalogEntitiesInterface $catalog,
         private ReferenceCatalogPackageWriter $writer,
         private ClockInterface $clock,
         #[Autowire(param: 'app.version')]
@@ -113,7 +113,7 @@ final readonly class ReferenceCatalogExporter
     private function states(): array
     {
         $entries = [];
-        foreach ($this->entityManager->getRepository(State::class)->findAll() as $state) {
+        foreach ($this->catalog->findAll(State::class) as $state) {
             $entries[] = new StateEntry($state->getPublicIdString(), (string) $state->getName());
         }
 
@@ -127,7 +127,7 @@ final readonly class ReferenceCatalogExporter
     {
         $entries = [];
         $stateNames = [];
-        foreach ($this->entityManager->getRepository(DispatchArea::class)->findAll() as $area) {
+        foreach ($this->catalog->findAll(DispatchArea::class) as $area) {
             $state = $area->getState();
             $entry = new DispatchAreaEntry($area->getPublicIdString(), (string) $area->getName(), (string) $state?->getPublicIdString());
             $entries[] = $entry;
@@ -145,7 +145,7 @@ final readonly class ReferenceCatalogExporter
     private function districts(): array
     {
         $entries = [];
-        foreach ($this->entityManager->getRepository(District::class)->findAll() as $district) {
+        foreach ($this->catalog->findAll(District::class) as $district) {
             $entries[] = new DistrictEntry(
                 $district->getPublicIdString(),
                 $district->getAgs(),
@@ -169,7 +169,7 @@ final readonly class ReferenceCatalogExporter
     {
         /** @var array<string, list<AliasEntry>> $aliasesByOwner */
         $aliasesByOwner = [];
-        foreach ($this->entityManager->getRepository($aliasClass)->findAll() as $alias) {
+        foreach ($this->catalog->findAll($aliasClass) as $alias) {
             $owner = $alias instanceof DepartmentAlias ? $alias->getDepartment() : $alias->getSpeciality();
             $aliasesByOwner[$owner->getPublicIdString()][] = new AliasEntry(
                 $alias->getName(),
@@ -182,7 +182,7 @@ final readonly class ReferenceCatalogExporter
         }
 
         $entries = [];
-        foreach ($this->entityManager->getRepository($class)->findAll() as $entity) {
+        foreach ($this->catalog->findAll($class) as $entity) {
             $id = $entity->getPublicIdString();
             $aliases = $aliasesByOwner[$id] ?? [];
             usort($aliases, static fn (AliasEntry $left, AliasEntry $right): int => ReferenceNameKey::normalize($left->name) <=> ReferenceNameKey::normalize($right->name));
@@ -201,7 +201,7 @@ final readonly class ReferenceCatalogExporter
     private function namedEntries(string $class): array
     {
         $entries = [];
-        foreach ($this->entityManager->getRepository($class)->findAll() as $entity) {
+        foreach ($this->catalog->findAll($class) as $entity) {
             $entries[] = new NamedEntry($entity->getPublicIdString(), (string) $entity->getName());
         }
 
@@ -214,7 +214,7 @@ final readonly class ReferenceCatalogExporter
     private function normalizedIndications(): array
     {
         $entries = [];
-        foreach ($this->entityManager->getRepository(IndicationNormalized::class)->findAll() as $indication) {
+        foreach ($this->catalog->findAll(IndicationNormalized::class) as $indication) {
             $entries[] = new NormalizedIndicationEntry(
                 $indication->getPublicIdString(),
                 IndicationKey::normalizeCode((string) $indication->getCode()),
@@ -234,7 +234,7 @@ final readonly class ReferenceCatalogExporter
     private function rawIndications(): array
     {
         $entries = [];
-        foreach ($this->entityManager->getRepository(IndicationRaw::class)->findAll() as $indication) {
+        foreach ($this->catalog->findAll(IndicationRaw::class) as $indication) {
             $entries[] = new RawIndicationEntry(
                 $indication->getPublicIdString(),
                 IndicationKey::normalizeCode((string) $indication->getCode()),
@@ -260,7 +260,7 @@ final readonly class ReferenceCatalogExporter
     private function indicationGroups(): array
     {
         $entries = [];
-        foreach ($this->entityManager->getRepository(IndicationGroup::class)->findAll() as $group) {
+        foreach ($this->catalog->findAll(IndicationGroup::class) as $group) {
             $members = [];
             foreach ($group->getIndications() as $indication) {
                 $members[] = $indication->getPublicIdString();
@@ -288,7 +288,7 @@ final readonly class ReferenceCatalogExporter
     private function hospitals(): array
     {
         $entries = [];
-        foreach ($this->entityManager->getRepository(Hospital::class)->findAll() as $hospital) {
+        foreach ($this->catalog->findAll(Hospital::class) as $hospital) {
             $address = $hospital->getAddress();
             $latitude = $hospital->getLatitude();
             $longitude = $hospital->getLongitude();

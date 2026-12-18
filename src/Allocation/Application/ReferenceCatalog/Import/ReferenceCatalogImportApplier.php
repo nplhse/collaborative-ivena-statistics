@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\ReferenceCatalog\Import;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogEntitiesInterface;
 use App\Allocation\Application\ReferenceCatalog\Package\AliasedEntry;
 use App\Allocation\Application\ReferenceCatalog\Package\CatalogEntry;
 use App\Allocation\Application\ReferenceCatalog\Package\DispatchAreaEntry;
@@ -55,6 +56,7 @@ final readonly class ReferenceCatalogImportApplier
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private ReferenceCatalogEntitiesInterface $catalog,
         #[Autowire(service: 'cache.allocation.reference_data')]
         private CacheItemPoolInterface $referenceDataCache,
         private ?OperationalMetrics $metrics = null,
@@ -103,7 +105,7 @@ final readonly class ReferenceCatalogImportApplier
             throw new \LogicException('An import plan with conflicts must not be applied.');
         }
 
-        $entities = new ImportEntityRegistry($this->entityManager);
+        $entities = new ImportEntityRegistry($this->catalog);
 
         foreach ($plan->rows as $row) {
             $entity = $this->create($row->type, $row->entry, $user, $entities);
