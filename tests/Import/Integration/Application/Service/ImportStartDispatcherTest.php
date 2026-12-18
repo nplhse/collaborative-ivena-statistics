@@ -7,6 +7,7 @@ namespace App\Tests\Import\Integration\Application\Service;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Application\Contracts\ImportTypeWorkflowDispatcherInterface;
 use App\Import\Application\Contracts\ImportWorkflowDispatcherInterface;
 use App\Import\Application\Exception\ImportNotFoundException;
@@ -121,7 +122,7 @@ final class ImportStartDispatcherTest extends DatabaseKernelTestCase
     {
         $importId = $this->createImport(ImportType::ENCOUNTER);
         $dispatcher = new ImportStartDispatcher(
-            self::getContainer()->get(EntityManagerInterface::class),
+            self::getContainer()->get(ImportLookupInterface::class),
             $this->allocations,
             $this->closures,
         );
@@ -135,7 +136,7 @@ final class ImportStartDispatcherTest extends DatabaseKernelTestCase
     private function dispatcher(): ImportStartDispatcher
     {
         return new ImportStartDispatcher(
-            self::getContainer()->get(EntityManagerInterface::class),
+            self::getContainer()->get(ImportLookupInterface::class),
             $this->allocations,
             $this->closures,
             [$this->encounters],

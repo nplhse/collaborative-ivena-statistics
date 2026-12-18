@@ -423,9 +423,7 @@ final readonly class ImportClosuresMessageHandler
     {
         $this->entityManager();
 
-        /** @var ImportRepository $importRepository */
-        $importRepository = $this->managerRegistry->getRepository(Import::class);
-        $import = $importRepository->find($importId);
+        $import = $this->importRepository->find($importId);
         if (!$import instanceof Import) {
             return;
         }
