@@ -7,6 +7,7 @@ rules:
     - App\Tests\PHPStan\Rules\NoWallClockCreateFromFormatRule
     - App\Tests\PHPStan\Rules\NoTypedConsoleDateInputRule
     - App\Tests\PHPStan\Rules\SortDirectionOrderByRule
+    - App\Tests\PHPStan\Rules\ApplicationReadRule
 
 parameters:
     level: 6
@@ -65,6 +66,35 @@ parameters:
                 - tests/*
                 - plugins/*/tests/*
             reportUnmatched: false
+        # Reads in the application layer go through repositories or query classes (ADR 009).
+        # Reads inside a transaction or row lock the service opened itself:
+        -
+            identifier: applicationRead.find
+            paths:
+                - src/Import/Application/Service/ImportRunLifecycle.php
+        -
+            identifier: applicationRead.dbal
+            paths:
+                - src/Import/Application/Service/ImportBatchCompletion.php
+                - src/Import/Application/Service/ImportRelatedDataCleanupService.php
+                - src/Import/Application/Service/ImportRunCommitGuard.php
+        # INSERT … RETURNING through fetchOne() is a write:
+        -
+            identifier: applicationRead.dbal
+            path: src/Import/Application/Service/ImportMilestoneRecorder.php
+        # Not moved yet: data generator (#2762) and ED visit plugin (#2763).
+        -
+            identifier: applicationRead.dbal
+            paths:
+                - src/DataFixtures/Generator/Application/*
+                - plugins/ed-visit/src/Application/Catalog/MtsCatalogFirstSeenBackfill.php
+                - plugins/ed-visit/src/Application/Catalog/MtsCatalogFirstSeenWriter.php
+        -
+            identifier: applicationRead.find
+            path: src/DataFixtures/Generator/Application/*
+        -
+            identifier: applicationRead.getRepository
+            path: src/DataFixtures/Generator/Application/*
     doctrine:
         objectManagerLoader: tests/object-manager.php
         allowNullablePropertyForRequiredField: true
