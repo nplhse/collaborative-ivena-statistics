@@ -12,7 +12,6 @@ final readonly class ClosureVolumeReadModel
 {
     public function __construct(
         private ClosureVolumeProjectionQuery $query,
-        private ClosureVolumeBurdenAggregator $burdenAggregator,
         private ClosureVolumeHospitalBaseline $baseline,
         private ClosureVolumeWindowAggregator $windows,
         private ClosureVolumeChartFactory $charts,
@@ -33,7 +32,7 @@ final readonly class ClosureVolumeReadModel
         if (!$periodTo instanceof \DateTimeImmutable || $periodTo > $now) {
             $periodTo = $now;
         }
-        $totals = $this->burdenAggregator->aggregate($this->burdenSlices($criteria, $stratum, $periodTo));
+        $totals = $this->query->burdenTotals($criteria, $stratum, $periodTo);
         $hospital = $this->hospitalExpected($hospitalIds, $criteria->period->from, $periodTo, $stratum);
 
         return new ClosureVolumeBurdenView(
@@ -50,32 +49,6 @@ final readonly class ClosureVolumeReadModel
             $this->config->window,
             $this->config->minimumReferenceSlots,
         );
-    }
-
-    /**
-     * Built one at a time: a scope can hold well over 100,000 closure hours.
-     *
-     * @return \Generator<int, ClosureVolumeBurdenSlice>
-     */
-    private function burdenSlices(ClosureAnalyticsCriteria $criteria, ClosureVolumeStratum $stratum, \DateTimeImmutable $periodTo): \Generator
-    {
-        foreach ($this->query->affectedRows($criteria, $stratum) as $row) {
-            $start = new \DateTimeImmutable((string) $row['bucket_start']);
-            $end = new \DateTimeImmutable((string) $row['bucket_end']);
-            $overlap = ClosureVolumeClock::overlapSeconds($start, $end, $criteria->period->from, $periodTo);
-            yield new ClosureVolumeBurdenSlice(
-                (int) $row['hospital_id'],
-                (int) $row['department_id'],
-                (string) $row['metric_kind'],
-                ClosureVolumeClock::wall($start)->format('Y-m-d H:i:s'),
-                $this->nullableFloat($row['observed_area']),
-                $this->nullableFloat($row['expected_area']),
-                (int) $row['bucket_seconds'],
-                $overlap,
-                ClosureVolumeClock::wall(new \DateTimeImmutable((string) $row['reference_cutoff'])),
-                (int) $row['speciality_id'],
-            );
-        }
     }
 
     public function detail(
@@ -314,15 +287,6 @@ final readonly class ClosureVolumeReadModel
 
         return $criteria->period->toExclusive instanceof \DateTimeImmutable
             && $end > ClosureVolumeClock::wall($criteria->period->toExclusive);
-    }
-
-    private function nullableFloat(int|string|null $value): ?float
-    {
-        if (null === $value || '' === $value) {
-            return null;
-        }
-
-        return (float) $value;
     }
 
     /**

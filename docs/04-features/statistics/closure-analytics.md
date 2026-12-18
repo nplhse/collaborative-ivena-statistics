@@ -640,17 +640,22 @@ Department scope can return more `closure_volume_hour` rows per event than
 speciality scope (one grain per closed department). Overview burden aggregates
 across all filtered events. Before release, compare Symfony profiler timings for
 overview burden, event course, and interval detail against the previous
-speciality read path; `EXPLAIN (ANALYZE)` on `draftsForEvent` and `affectedRows`
+speciality read path; `EXPLAIN (ANALYZE)` on `draftsForEvent` and `burdenTotals`
 should use indexes on `(event_id, scope, …)`. The speciality reference on the
 department course view runs a second `draftsForEvent` (speciality) only to build
 the optional ratio reference line; `volumeSeries=speciality` replaces the primary
 series instead of overlaying it.
 
-Overview burden must not hold the filtered closure hours in memory: a single
-hospital already reaches more than 100,000 rows. `affectedRows` streams them
-ordered by population hour and reference cutoff, and the aggregator keeps only
-the current hour, so the earliest cutoff still wins per population hour. The
-hospital baseline loads hourly counts one hospital at a time, only for its
+Overview burden sums the filtered closure hours in one query
+(`ClosureVolumeProjectionQuery::burdenTotals`, #2740), because a single hospital
+already reaches more than 100,000 rows. Each population hour (hospital,
+speciality, department, metric, wall-clock bucket) counts once: among its rows
+that overlap the period, the one with the earliest reference cutoff. Its observed
+and expected area count with the share of the bucket inside the period, measured
+on the Europe/Berlin clock like `ClosureVolumeClock::overlapSeconds()`; the
+repeated hour of the fall-back night is not weighted correctly yet (#2772). On a
+copy of the production data this is two to three times faster than streaming the
+rows to PHP and summing them there, with the same results. The hospital baseline loads hourly counts one hospital at a time, only for its
 closure data ranges plus the reference weeks around their months, and walks
 those hours with `ClosureVolumeClock::buckets()` instead of a list. Rates are
 resolved once per calendar month and urgency.
