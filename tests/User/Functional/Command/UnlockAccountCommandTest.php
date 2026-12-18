@@ -13,13 +13,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class UnlockAccountCommandTest extends KernelTestCase
 {
-    use Factories;
-
     public function testLiftsTheLockAfterConfirmation(): void
     {
         $user = $this->lockedUser();
