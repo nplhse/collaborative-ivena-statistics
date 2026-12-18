@@ -33,6 +33,9 @@ Options considered:
    uptime monitor sees the maintenance too.
 4. **Deploys switch it on and off.** On before the migrations, off after the switch to the new release.
    `-o keep_maintenance=true` keeps it on for one-time commands. A failed deploy leaves it on.
+5. **Read-only mode (amendment, ADR 057).** A second mode in the same shared directory: administrators can read the
+   backend, but the server refuses every change through the web interface. Console commands stay possible. Plugin
+   operations start in this mode and switch to the normal maintenance mode after their technical steps passed.
 
 ## Consequences
 

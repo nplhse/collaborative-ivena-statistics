@@ -189,6 +189,9 @@ Two rules hold for all of them:
 - Shipped plugins live in `plugins/<name>/` as Composer path repositories, so that one can move to its
   own repository later. Test-only bundles live under `tests/` and are enabled in the `test` environment
   only.
+- **Amendment (ADR 057):** shipped plugins move to their own repositories and are installed from Packagist;
+  the parts of the application a plugin may use are the plugin API listed in
+  [extension points](../extension-points.md).
 
 ### Data preparation tool
 
