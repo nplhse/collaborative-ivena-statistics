@@ -33,6 +33,8 @@ use Symfony\UX\Pagination\PaginatorInterface;
 #[IsGranted('ROLE_ENCOUNTER_BETA')]
 final class ListReviewHospitalsController extends AbstractController
 {
+    public const string ROUTE = 'app_tools_encounter_review';
+
     public const string MODE_VALIDATION = 'validation';
 
     /** Page sizes of the DataTable footer. */
@@ -48,7 +50,7 @@ final class ListReviewHospitalsController extends AbstractController
     ) {
     }
 
-    #[Route('/tools/encounter-review', name: 'app_tools_encounter_review', methods: ['GET'])]
+    #[Route('/tools/encounter-review', name: self::ROUTE, methods: ['GET'])]
     public function __invoke(#[CurrentUser] User $user, Request $request): Response
     {
         $validation = self::MODE_VALIDATION === $request->query->getString('mode');

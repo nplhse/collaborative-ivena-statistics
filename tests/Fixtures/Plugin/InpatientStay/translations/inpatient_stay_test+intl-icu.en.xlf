@@ -85,6 +85,10 @@
         <source>inpatient_stay_test.test_visit.data_prep.map_sex_codes</source>
         <target>sex codes</target>
       </trans-unit>
+      <trans-unit id="IstE4D84A3F3" resname="inpatient_stay_test.review">
+        <source>inpatient_stay_test.review</source>
+        <target>Review stays (test)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

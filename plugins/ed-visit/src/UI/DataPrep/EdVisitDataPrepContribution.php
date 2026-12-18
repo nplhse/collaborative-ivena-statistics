@@ -8,11 +8,13 @@ use App\Encounter\Application\Contract\DepartmentCatalogInterface;
 use App\Encounter\Contract\DataPrep\DataPrepCatalog;
 use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
+use App\Encounter\Contract\DataPrep\DataPrepReview;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
 use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\UI\Http\Controller\DataPrep\ShowLocalMapController;
+use Cois\Plugin\EdVisit\UI\Http\Controller\Review\ListReviewHospitalsController;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -88,6 +90,16 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
             $this->asset('/local-map/example.json'),
             ShowLocalMapController::ROUTE,
         );
+    }
+
+    /**
+     * The match review, linked from the guide next to the upload (#2464); its title in the `encounter` domain until the
+     * plugin has its own.
+     */
+    #[\Override]
+    public function review(): DataPrepReview
+    {
+        return new DataPrepReview(ListReviewHospitalsController::ROUTE, new TranslatableMessage('encounter.review.title', [], 'encounter'));
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Encounter\Application\Dimension\EncounterDimensionRegistry;
 use App\Encounter\Contract\DataPrep\DataPrepCatalog;
 use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
+use App\Encounter\Contract\DataPrep\DataPrepReview;
 use App\Encounter\UI\DataPrep\DataPrepContributions;
 use App\Tests\Encounter\Doubles\StubDataPrepContribution;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDataPrepContribution;
@@ -15,6 +16,7 @@ use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
 use App\Tests\Support\Encounter\Probe\ProbeDimension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The registry of data preparation contributions (#1301): order by schema, never by registration; validation of
@@ -171,6 +173,16 @@ final class DataPrepContributionsTest extends TestCase
         self::assertNull($localMap);
     }
 
+    public function testTheReviewsOfTheContributionsAreListedBySchema(): void
+    {
+        $probe = new DataPrepReview('app_probe_review', new TranslatableMessage('probe.review'));
+        $contributions = $this->registry([$this->contribution('probe', review: $probe), new InpatientStayDataPrepContribution(), $this->contribution('alpha')]);
+
+        $routes = array_map(static fn (DataPrepReview $review): string => $review->route, $contributions->reviews());
+
+        self::assertSame(['app_explore_inpatient_stays', 'app_probe_review'], $routes);
+    }
+
     public function testUnreadableFilesAreReported(): void
     {
         $contributions = $this->registry([]);
@@ -224,9 +236,9 @@ final class DataPrepContributionsTest extends TestCase
      * @param array<string, mixed>  $schemaExtra
      * @param list<DataPrepCatalog> $catalogs
      */
-    private function contribution(string $schema, array $profiles = [], ?string $profileSchema = null, array $schemaExtra = [], array $catalogs = [], ?DataPrepLocalMap $localMap = null): DataPrepContributionInterface
+    private function contribution(string $schema, array $profiles = [], ?string $profileSchema = null, array $schemaExtra = [], array $catalogs = [], ?DataPrepLocalMap $localMap = null, ?DataPrepReview $review = null): DataPrepContributionInterface
     {
-        return StubDataPrepContribution::inDirectory($this->directory, $schema, $profiles, $profileSchema, $schemaExtra, $catalogs, $localMap);
+        return StubDataPrepContribution::inDirectory($this->directory, $schema, $profiles, $profileSchema, $schemaExtra, $catalogs, $localMap, review: $review);
     }
 
     private function removeDirectory(): void

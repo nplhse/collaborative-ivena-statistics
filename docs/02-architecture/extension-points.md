@@ -73,17 +73,19 @@ Texts stay in the page's own translation domain; the ED visit page still uses `s
 **Tag:** `encounter.data_prep_contribution`
 
 **Interface:** `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), value objects `DataPrepCatalog`,
-`DataPrepLocalMap`
+`DataPrepLocalMap`, `DataPrepReview`
 
 **Registry:** `DataPrepContributions` (`src/Encounter/UI/DataPrep/`), used by the tool renderer, the guide (which links the
-local map page of the contribution, `DataPrepLocalMap::$helpRoute`), the local map downloads, `DataPrepToolProvider` and `HideDataPrepWithoutContributionsListener`
+local map page of the contribution, `DataPrepLocalMap::$helpRoute`, and the review page of every contribution that
+has one, `review()`, #2464), the local map downloads, `DataPrepToolProvider` and `HideDataPrepWithoutContributionsListener`
 
 **Implementations:** `EdVisitDataPrepContribution` of the ED visit plugin; in the `test` environment
 `InpatientStayDataPrepContribution` and `TestVisitDataPrepContribution` of the test bundle
 
 Lets an encounter schema join the offline data preparation tool (#1301): schema file (fields only; the key rules come
 from `EncounterDimensionInterface::keyRules()`), source profiles, an optional script module with its texts (`messages()`, #2743), catalogs and an optional
-local map. Contributions are ordered by schema name; without one the tool is hidden. Details:
+local map, and an optional review page for the imported records. Contributions are ordered by schema name; without
+one the tool is hidden. Details:
 [data-preparation-tool.md](../04-features/encounter/data-preparation-tool.md#schema-contributions).
 
 ## DBAL-managed tables

@@ -7,6 +7,7 @@ namespace App\Tests\Fixtures\Plugin\InpatientStay;
 use App\Encounter\Contract\DataPrep\DataPrepCatalog;
 use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
+use App\Encounter\Contract\DataPrep\DataPrepReview;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -61,6 +62,12 @@ final readonly class TestVisitDataPrepContribution implements DataPrepContributi
 
     #[\Override]
     public function localMap(): ?DataPrepLocalMap
+    {
+        return null;
+    }
+
+    #[\Override]
+    public function review(): ?DataPrepReview
     {
         return null;
     }

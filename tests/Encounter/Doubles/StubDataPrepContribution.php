@@ -7,6 +7,7 @@ namespace App\Tests\Encounter\Doubles;
 use App\Encounter\Contract\DataPrep\DataPrepCatalog;
 use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
+use App\Encounter\Contract\DataPrep\DataPrepReview;
 
 /**
  * Data preparation contribution for registry and renderer tests: writes a minimal schema file and one profile
@@ -25,6 +26,7 @@ final readonly class StubDataPrepContribution implements DataPrepContributionInt
         private array $catalogs,
         private ?DataPrepLocalMap $localMap,
         private ?string $script,
+        private ?DataPrepReview $review,
     ) {
     }
 
@@ -34,7 +36,7 @@ final readonly class StubDataPrepContribution implements DataPrepContributionInt
      * @param array<string, mixed>  $schemaExtra   entries added to or replacing those of the schema file
      * @param list<DataPrepCatalog> $catalogs
      */
-    public static function inDirectory(string $directory, string $schema, array $profiles = [], ?string $profileSchema = null, array $schemaExtra = [], array $catalogs = [], ?DataPrepLocalMap $localMap = null, ?string $script = null): self
+    public static function inDirectory(string $directory, string $schema, array $profiles = [], ?string $profileSchema = null, array $schemaExtra = [], array $catalogs = [], ?DataPrepLocalMap $localMap = null, ?string $script = null, ?DataPrepReview $review = null): self
     {
         $schemaFile = $directory.'/'.$schema.'.json';
         file_put_contents($schemaFile, json_encode(['schema' => $schema, 'version' => 1, 'fields' => [], ...$schemaExtra], \JSON_THROW_ON_ERROR));
@@ -44,7 +46,7 @@ final readonly class StubDataPrepContribution implements DataPrepContributionInt
             file_put_contents($file, json_encode(['id' => $id, 'schema' => $profileSchema ?? $schema], \JSON_THROW_ON_ERROR));
         }
 
-        return new self($schema, $schemaFile, $profileFiles, $catalogs, $localMap, $script);
+        return new self($schema, $schemaFile, $profileFiles, $catalogs, $localMap, $script, $review);
     }
 
     #[\Override]
@@ -81,6 +83,12 @@ final readonly class StubDataPrepContribution implements DataPrepContributionInt
     public function localMap(): ?DataPrepLocalMap
     {
         return $this->localMap;
+    }
+
+    #[\Override]
+    public function review(): ?DataPrepReview
+    {
+        return $this->review;
     }
 
     #[\Override]

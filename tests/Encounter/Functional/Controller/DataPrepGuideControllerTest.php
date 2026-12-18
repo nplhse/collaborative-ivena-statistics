@@ -81,6 +81,7 @@ final class DataPrepGuideControllerTest extends WebTestCase
         self::assertSame('/tools/data-prep/key', $crawler->filter('[data-test="data-prep-key-link"]')->attr('href'));
         self::assertSelectorExists('[data-test="data-prep-step-map"]', 'the tool always has the mappings step');
         self::assertSelectorNotExists('[data-test="data-prep-key-change"]', 'the key change link is on the key page');
+        self::assertContains('/explore/inpatient-stays', $crawler->filter('[data-test="data-prep-review"]')->each(static fn ($link): ?string => $link->attr('href')), 'the review page of a contribution is linked (#2464)');
     }
 
     public function testOwnerWithoutGrantSeesTheHospitalWithTheGrantManagementButNoUpload(): void
