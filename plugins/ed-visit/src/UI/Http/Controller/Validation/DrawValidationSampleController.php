@@ -30,7 +30,7 @@ final class DrawValidationSampleController extends AbstractController
     public function __construct(
         private readonly MatchValidatorInterface $validator,
         private readonly ReviewContextResolver $contexts,
-        #[Autowire(param: 'app.encounter.validation.sample_size')]
+        #[Autowire(param: 'ed_visit.validation.sample_size')]
         private readonly int $defaultSampleSize,
     ) {
     }

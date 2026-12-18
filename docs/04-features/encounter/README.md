@@ -661,7 +661,7 @@ department, assignment, dispatch area, raw indication).
    key, visit or sample gone, the pair decided differently since, a side linked elsewhere, or the position taken);
    **ambiguous** (several allocations with the key, or two kept links claiming one allocation or visit).
 4. A failed run restores nothing; the carry-over stays pending and is added to by the next attempt. Pending
-   carry-overs older than `app.encounter.matching.carry_over_retention_days` (90) end, counted as dropped, the next time
+   carry-overs older than `ed_visit.matching.carry_over_retention_days` (90) end, counted as dropped, the next time
    a carry-over is kept or restored.
 
 **ED visit imports.** A visit whose fingerprint changed takes over its encounter when it is the only replacement
@@ -679,7 +679,7 @@ a "previously confirmed" proposal counts as unlinked until confirmed.
 prints counts only (including the new links and proposals the plausibility bonus decided). Synthetic encounters
 loaded by the fixtures are not matched until it runs.
 
-**Configuration** (`app.encounter.matching`): `auto_accept_threshold` (0.90), `proposal_threshold`
+**Configuration** (`ed_visit.matching`): `auto_accept_threshold` (0.90), `proposal_threshold`
 (0.50), `pass1` and `pass2` with `minutes_before`, `minutes_after`, `max_age_difference` (20/45/2 and
 30/90/5). A change applies from the next run; existing links stay.
 
@@ -737,7 +737,7 @@ report since #1155 ([learning job](#learning-job-1155)).
   kept areas (#1219); no snapshot is active afterwards
   ([Purging in development](../../03-development/fixtures.md#purging-in-development)).
 - **Lookup** (`PlausibilityLookup`, `PlausibilityTable`): the stored diagram code resolves to its canonical code
-  ([MTS glossary](#mts-glossary)); then the exact cell if it has at least `app.encounter.plausibility.min_observations`
+  ([MTS glossary](#mts-glossary)); then the exact cell if it has at least `ed_visit.plausibility.min_observations`
   observations (positives + negatives, default 10), otherwise the fallback cell of the PZC's area, otherwise 0. No
   PZC, no diagram or no active snapshot: 0. Indicator cells are not read. Points are capped at +3.
 - **Seed.** The migration `Version20261113235145` carries the a-priori draft of #1136 (no real data, no counts) and
@@ -819,7 +819,7 @@ created. A large period runs inside the web request; for many hospitals or month
   the viewer holds the encounter grant `REVIEW` (`EncounterVoter`); administrators see every hospital and the sum over
   all of them, including the eligible pairs over all hospitals. A reviewer without a review grant sees no replay
   figures. Counts per cell are never shown.
-- **Configuration** (`app.encounter.plausibility`): `min_observations` (10), `learning.smoothing` (α, 1.0),
+- **Configuration** (`ed_visit.plausibility`): `min_observations` (10), `learning.smoothing` (α, 1.0),
   `learning.shrinkage` (k, 10.0), `learning.fold` (`alternating_days`). The starting values are set by judgement;
   they are checked with the report on the trial copy of the pilot data before the first activation.
 - **Effect:** none until a person activates a learned draft. Then, as for any new active snapshot, links and manual
@@ -973,7 +973,7 @@ interval.
 
 **Sample** (`MatchValidator::draw()`, populations from `ValidationSampleQuery`): for a period (whole days,
 at most 92, period rules as in the review) up to *n* cases per cell (default 20,
-`app.encounter.validation.sample_size`):
+`ed_visit.validation.sample_size`):
 
 | Stratum | Population | Cells |
 |---|---|---|
@@ -982,7 +982,7 @@ at most 92, period rules as in the review) up to *n* cases per cell (default 20,
 | Allocation without link | no effective link and no open proposal | one |
 | Visit without link | EMS or unknown arrival route, no effective link and no open proposal; self-presenters are left out, their missing link is expected | one |
 
-Score bands come from `app.encounter.validation.score_bands` (lower bounds, default 0.50, 0.70, 0.90,
+Score bands come from `ed_visit.validation.score_bands` (lower bounds, default 0.50, 0.70, 0.90,
 0.99; the last band includes 1.0, labels like `0.90–0.99`). Within a cell the cases are ordered by
 `md5(seed, stratum, id)` and the first *n* are drawn, so the same seed on the same data draws the same
 sample. The sample stores period, *n*, seed, score bands, the current matcher version and the population
@@ -1231,8 +1231,8 @@ The card is an excerpt that gives an impression of the ED stay (#1401); all valu
 The blocks shared with the visit detail page (triage, vitals, disposition, agreement badge) are Twig macros in
 `@EdVisit/visit/_course_macros.html.twig`.
 
-**Agreement badge** (`AgreementBadgeExtension`): the colour follows `app.encounter.matching` and
-`app.encounter.validation.score_bands`. By default red below the proposal threshold (0.50), orange up to the next
+**Agreement badge** (`AgreementBadgeExtension`): the colour follows `ed_visit.matching` and
+`ed_visit.validation.score_bands`. By default red below the proposal threshold (0.50), orange up to the next
 band bound (0.70), yellow up to the auto-accept threshold (0.90), green from there. It is display only: the score is
 a ranking, not a probability (ADR 030), and a confirmed link can have a low score.
 
