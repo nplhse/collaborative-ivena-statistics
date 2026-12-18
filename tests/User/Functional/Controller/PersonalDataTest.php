@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * "Your data" in the settings (#1576): the page by category with purpose and what the removal does, and the JSON
@@ -21,8 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PersonalDataTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     protected function setUp(): void

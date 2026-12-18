@@ -19,7 +19,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Admin onboarding overview (#2476): access, menu, KPI cards, funnel, table filter and the What's new section. The
@@ -32,7 +31,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class OnboardingOverviewControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string URL = '/admin/users/onboarding';
 

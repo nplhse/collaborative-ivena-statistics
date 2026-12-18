@@ -29,7 +29,6 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #1017: `last_12_months` and the whole history (`all`, #1035; `all_time` until v0.3) select different populations.
@@ -42,7 +41,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class PeriodWindowCountTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testLast12MonthsCountsOnlyTheRollingWindowAndAllTimeCountsTheWholeHistory(): void
     {

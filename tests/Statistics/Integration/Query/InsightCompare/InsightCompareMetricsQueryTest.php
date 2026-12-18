@@ -35,13 +35,11 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class InsightCompareMetricsQueryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use InsertsProjectionRowsTrait;
 
     public function testCountsTwoIndicationsInOneScan(): void

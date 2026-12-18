@@ -11,7 +11,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -19,7 +18,6 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 final class ListInfectionsControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testTableWithResultsIsShown(): void
     {

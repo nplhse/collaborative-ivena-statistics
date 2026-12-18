@@ -21,13 +21,10 @@ use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class CaseFlowBaselineQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testPublicBaselineTransportMetricsUsePreciseTimestampMinutes(): void
     {
         self::bootKernel();

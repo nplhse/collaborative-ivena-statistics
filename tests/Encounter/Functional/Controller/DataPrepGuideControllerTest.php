@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Landing page of the data preparation tool (#1130): versions, changelog, grant-dependent key link and the local map
@@ -28,7 +27,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DataPrepGuideControllerTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     /**
      * @return iterable<string, array{string}>

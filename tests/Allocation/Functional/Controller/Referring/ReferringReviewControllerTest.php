@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The referring hospital review pages (ADR 054, section 7) on an invented fixture: hospital A 'Klinikum Musterstadt',
@@ -26,7 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReferringReviewControllerTest extends WebTestCase
 {
-    use Factories;
     use FreeTextAllocationFixture;
 
     private KernelBrowser $client;

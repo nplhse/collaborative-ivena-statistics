@@ -17,13 +17,10 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ProposeReferenceCatalogFromRejectsCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private ?string $writtenDir = null;
 
     #[\Override]

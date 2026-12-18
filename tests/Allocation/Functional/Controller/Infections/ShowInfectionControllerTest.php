@@ -9,13 +9,11 @@ use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowInfectionControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testDetailPageShowsInfectionCatalogModules(): void
     {

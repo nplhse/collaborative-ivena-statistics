@@ -26,12 +26,10 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class RebuildClosureVolumeProjectionCommandTest extends KernelTestCase
 {
-    use Factories;
     use RebuildsClosureAnalysis;
 
     public function testWithoutApplyOnlyTheScopeIsShown(): void

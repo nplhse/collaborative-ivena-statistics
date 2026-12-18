@@ -18,7 +18,6 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The input of the explorer comparison rule (#1859), on PostgreSQL. March 2024: A 3 cases (urgency 1 and 2), B 2,
@@ -28,8 +27,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
 {
-    use Factories;
-
     /** @var array<string, int> */
     private array $hospitals = [];
 

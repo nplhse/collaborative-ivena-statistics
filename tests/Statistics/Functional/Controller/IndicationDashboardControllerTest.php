@@ -23,13 +23,10 @@ use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterfac
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationDashboardControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testDashboardRendersForIndication(): void
     {
         $client = self::createClient();

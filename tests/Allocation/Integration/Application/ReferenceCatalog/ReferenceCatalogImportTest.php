@@ -36,13 +36,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ReferenceCatalogImportTest extends KernelTestCase
 {
-    use Factories;
-
     public function testImportsACompletePackageWithItsIdsAndCuratedFields(): void
     {
         self::bootKernel();

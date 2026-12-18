@@ -21,7 +21,6 @@ use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Keyset paging of the allocation list, two rows per page (#1348).
@@ -42,8 +41,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ListAllocationsQueryPaginationTest extends KernelTestCase
 {
-    use Factories;
-
     private const string TEN = '2026-03-01 10:00:00';
 
     private User $administrator;

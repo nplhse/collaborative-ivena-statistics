@@ -11,7 +11,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The page of both indication tabs (#1348). Sorting and search are tested in IndicationListQueryTest, the columns in
@@ -21,7 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ListIndicationsControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     #[DataProvider('tabProvider')]
     public function testTheTabListsItsIndications(string $type, int $userColumn): void

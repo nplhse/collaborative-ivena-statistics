@@ -21,13 +21,10 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DistrictCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     private int $httpCalls = 0;
 
     public function testTheNewFormStartsWithAnEmptyKey(): void

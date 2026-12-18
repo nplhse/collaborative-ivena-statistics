@@ -25,7 +25,6 @@ use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Vehicle review reads, permissions and decisions on a small invented fixture (ADR 054).
@@ -38,7 +37,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class VehicleReviewQueryTest extends KernelTestCase
 {
-    use Factories;
     use FreeTextAllocationFixture;
 
     private User $owner;

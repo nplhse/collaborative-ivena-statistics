@@ -13,7 +13,6 @@ use App\DataFixtures\Generator\Infrastructure\Query\GeneratorCatalogQuery;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The catalog rows the data generator samples from, in a stable order (#2762).
@@ -21,8 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class GeneratorCatalogQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testReadsCatalogRowsByName(): void
     {
         UserFactory::createOne();

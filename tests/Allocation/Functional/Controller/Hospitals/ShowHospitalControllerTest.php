@@ -30,13 +30,11 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowHospitalControllerTest extends WebTestCase
 {
     use DispatchAreaShapes;
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     public function testShowDisplaysHospitalDetails(): void

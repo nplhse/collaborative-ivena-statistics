@@ -42,7 +42,6 @@ use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -55,7 +54,6 @@ final class NewImportControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
     use DeniesRateLimiter;
-    use Factories;
 
     private const string SAMPLE_CSV = __DIR__.'/../../Fixtures/allocation_import_sample.csv';
 

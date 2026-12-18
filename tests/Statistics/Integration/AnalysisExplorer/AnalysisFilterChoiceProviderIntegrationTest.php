@@ -14,13 +14,10 @@ use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AnalysisFilterChoiceProviderIntegrationTest extends KernelTestCase
 {
-    use Factories;
-
     private AnalysisFilterChoiceProvider $provider;
 
     #[\Override]

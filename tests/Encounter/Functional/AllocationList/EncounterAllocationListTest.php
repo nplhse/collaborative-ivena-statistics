@@ -26,7 +26,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Filter "Linked encounter" and column "Encounter" of the Explore allocation list (#1203). Access is decided
@@ -39,7 +38,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterAllocationListTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     private KernelBrowser $client;
 

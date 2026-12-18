@@ -27,12 +27,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class UserCrudControllerTest extends WebTestCase
 {
-    use Factories;
     use MailerAssertionsTrait;
 
     public function testAdminCanDisableUser(): void

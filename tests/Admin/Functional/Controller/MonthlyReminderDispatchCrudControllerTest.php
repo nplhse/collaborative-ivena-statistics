@@ -19,12 +19,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
 {
-    use Factories;
     use MailerAssertionsTrait;
 
     private KernelBrowser $client;

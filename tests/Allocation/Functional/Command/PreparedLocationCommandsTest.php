@@ -32,7 +32,6 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Prepare online (mocked OpenRouteService), then list and apply without network access.
@@ -41,8 +40,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PreparedLocationCommandsTest extends KernelTestCase
 {
-    use Factories;
-
     private string $baseDir;
 
     #[\Override]

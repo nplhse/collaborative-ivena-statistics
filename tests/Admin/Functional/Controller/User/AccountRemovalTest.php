@@ -13,7 +13,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The admin action "Remove account" (ADR 052, #553). What the removal changes is in `AccountRemoverTest` (User,
@@ -22,8 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AccountRemovalTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     protected function setUp(): void

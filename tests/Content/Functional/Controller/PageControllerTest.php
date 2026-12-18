@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Page views: path resolution, access, language redirects and how the blocks reach the page. Which pages a viewer
@@ -26,8 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PageControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testPublishedPublicPageIsResolvedByPath(): void
     {
         $client = self::createClient();

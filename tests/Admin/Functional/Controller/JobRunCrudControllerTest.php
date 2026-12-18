@@ -20,7 +20,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The admin job run list (ADR 018): access, filters, shortcuts and the detail page. The metrics of every job are
@@ -30,7 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class JobRunCrudControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string INDEX = '/admin/job-run';
 

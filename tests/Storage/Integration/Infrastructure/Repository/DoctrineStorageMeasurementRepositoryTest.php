@@ -20,14 +20,11 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DoctrineStorageMeasurementRepositoryTest extends KernelTestCase
 {
     use StorageMeasurementRepositoryContract;
-
-    use Factories;
 
     private EntityManagerInterface $entityManager;
 

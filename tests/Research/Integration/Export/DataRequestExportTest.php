@@ -43,7 +43,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Release, export run, archive, download and cleanup of a data extract request on the fixture of ExportFixtureTrait
@@ -59,7 +58,6 @@ final class DataRequestExportTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use ExportFixtureTrait;
-    use Factories;
 
     private const string URBAN = "SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id WHERE h.location = 'Urban' GROUP BY h.location";
     private const string TOTAL = 'SELECT count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';

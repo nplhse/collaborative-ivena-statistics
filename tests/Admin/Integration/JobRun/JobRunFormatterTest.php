@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The metrics table of the job run detail page (ADR 018) with the hospital names of the database; the page itself is
@@ -25,8 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class JobRunFormatterTest extends KernelTestCase
 {
-    use Factories;
-
     protected function setUp(): void
     {
         self::bootKernel();

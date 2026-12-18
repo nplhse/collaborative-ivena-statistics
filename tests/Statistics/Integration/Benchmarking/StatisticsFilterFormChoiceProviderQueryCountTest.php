@@ -13,7 +13,6 @@ use App\Tests\Statistics\Support\Benchmarking\EligibleBenchmarkScopeTrait;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Guards Issue #409: scope/hospital choice loading must stay batch + request-memoized
@@ -23,7 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class StatisticsFilterFormChoiceProviderQueryCountTest extends KernelTestCase
 {
     use EligibleBenchmarkScopeTrait;
-    use Factories;
 
     /** First pass loads eligibility + batch name lookups + hospital summaries + cohorts. */
     private const int MAX_FIRST_PASS_QUERIES = 28;

@@ -23,7 +23,6 @@ use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The filters of the MCI case list (#1348). Fixture, one case per column; flags not listed are false:
@@ -47,7 +46,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class MciCaseListFilterTest extends KernelTestCase
 {
-    use Factories;
     use PaginatesQueries;
 
     /** @var array<string, int> */

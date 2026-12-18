@@ -10,7 +10,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The navigation tree in the admin backend (#1237): the real providers of all contexts.
@@ -18,8 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class NavigationInspectorControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string URL = '/admin/operations/navigation';
 
     public function testAdminsSeeEveryMenuWithoutWarningsAndTheSystemMenuLinksToIt(): void

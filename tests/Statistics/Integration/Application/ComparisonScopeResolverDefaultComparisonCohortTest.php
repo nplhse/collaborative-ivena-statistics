@@ -17,13 +17,11 @@ use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[Group('materialized-view')]
 final class ComparisonScopeResolverDefaultComparisonCohortTest extends KernelTestCase
 {
-    use Factories;
     use RefreshesStatisticsMaterializedViewsTrait;
 
     public function testUsesPrimaryHospitalCohortWhenPrimaryScopeIsHospitalCohort(): void

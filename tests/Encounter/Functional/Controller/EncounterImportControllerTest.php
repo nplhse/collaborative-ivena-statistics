@@ -20,7 +20,6 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Encounter imports in the import list and their actions (#1048, ADR 028): reprocess, download and delete, all
@@ -44,7 +43,6 @@ final class EncounterImportControllerTest extends WebTestCase
 {
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private KernelBrowser $client;
 

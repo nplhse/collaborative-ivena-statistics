@@ -32,13 +32,10 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class TransportDistributionQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testHospitalTransportTimeDistributionSummarisesOneValuePerHospital(): void
     {
         $this->seedAllocationsWithTransportTimes();

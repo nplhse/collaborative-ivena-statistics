@@ -16,13 +16,11 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class BenchmarkSelectionSideTypeTest extends KernelTestCase
 {
     use EligibleBenchmarkScopeTrait;
-    use Factories;
 
     private FormFactoryInterface $formFactory;
 

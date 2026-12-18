@@ -13,10 +13,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use OTPHP\TOTP;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Second factor at sign-in (#1357, ADR 040): asked after the password, the login link and a re-authentication (#2455),
@@ -32,7 +32,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class TwoFactorLoginTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
     use ImpersonationTestHelper;
 
     private const string SECRET = 'JBSWY3DPEHPK3PXP';
@@ -291,7 +290,7 @@ final class TwoFactorLoginTest extends WebTestCase
      */
     private function currentCode(): string
     {
-        return TOTP::createFromSecret(self::SECRET)->now();
+        return TOTP::createFromSecret(self::SECRET, Clock::get())->now();
     }
 
     private function wrongCode(): string

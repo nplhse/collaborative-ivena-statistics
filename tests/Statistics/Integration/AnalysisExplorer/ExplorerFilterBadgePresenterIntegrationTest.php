@@ -24,13 +24,10 @@ use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ExplorerFilterBadgePresenterIntegrationTest extends KernelTestCase
 {
-    use Factories;
-
     private ExplorerFilterBadgePresenter $presenter;
 
     #[\Override]

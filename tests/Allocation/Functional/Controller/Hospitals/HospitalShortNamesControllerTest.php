@@ -22,7 +22,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * IVENA short names in the hospital settings and on the hospital page (#2646). Invented hospitals: the uploader may
@@ -31,8 +30,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalShortNamesControllerTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     private EntityManagerInterface $entityManager;

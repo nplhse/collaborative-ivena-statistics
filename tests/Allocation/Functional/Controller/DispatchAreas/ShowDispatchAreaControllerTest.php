@@ -13,14 +13,12 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowDispatchAreaControllerTest extends WebTestCase
 {
     use DispatchAreaShapes;
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testDetailPageShowsCatalogModulesAndOrientationMap(): void
     {

@@ -27,7 +27,6 @@ use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Scheduler\Generator\MessageContext;
 use Symfony\Component\Scheduler\Messenger\ScheduledStamp;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * EncounterSourceFileRetention deletes encounter upload files after `app.encounter.source_file_retention_days`
@@ -44,7 +43,6 @@ final class EncounterSourceFileRetentionTest extends KernelTestCase
     use ClockSensitiveTrait;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private const string UPLOADED_AT = '2026-10-01 10:00:00';
 

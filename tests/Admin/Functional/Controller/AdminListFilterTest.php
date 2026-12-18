@@ -26,7 +26,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Default sort and filters of representative admin lists (#2547).
@@ -35,7 +34,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class AdminListFilterTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     /**
      * Fixture: Zeta (area North, basic), Alpha (area South, full), Mitte (area North, full), created in this order,

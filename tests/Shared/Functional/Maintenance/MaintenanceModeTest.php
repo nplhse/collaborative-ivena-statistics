@@ -13,7 +13,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouterInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Maintenance mode (#1680, ADR 046): while the flag is on, only administrators get past the maintenance page.
@@ -23,7 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class MaintenanceModeTest extends WebTestCase
 {
-    use Factories;
     use ImpersonationTestHelper;
 
     private KernelBrowser $client;

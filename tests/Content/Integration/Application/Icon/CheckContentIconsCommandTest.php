@@ -12,7 +12,6 @@ use App\Content\UI\Console\Command\CheckContentIconsCommand;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `app:content:check-icons` (#2569) reads page icons, custom highlight icons and card icons and lists the ones that
@@ -24,8 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class CheckContentIconsCommandTest extends KernelTestCase
 {
-    use Factories;
-
     public function testListedAndInstalledIconsPass(): void
     {
         PageFactory::createOne(['icon' => 'tabler:building-hospital']);

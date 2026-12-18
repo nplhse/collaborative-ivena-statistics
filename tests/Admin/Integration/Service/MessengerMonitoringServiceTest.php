@@ -12,7 +12,6 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The admin Messenger page (ADR 019) from messenger_metric, messenger_failure, messenger_queue_sample and the live
@@ -36,7 +35,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class MessengerMonitoringServiceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string IMPORT = \App\Import\Application\Message\ImportAllocationsMessage::class;
     private const string MAIL = \Symfony\Component\Mailer\Messenger\SendEmailMessage::class;

@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Help section (#596): start page, articles with outline, help navigation and neighbours, search, helpfulness, and
@@ -30,8 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HelpControllerTest extends WebTestCase
 {
-    use Factories;
-
     private Page $importing;
     private Page $rejects;
 

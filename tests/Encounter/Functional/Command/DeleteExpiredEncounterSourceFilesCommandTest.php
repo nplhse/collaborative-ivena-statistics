@@ -16,7 +16,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Manual run of the encounter upload file retention (#1049): the console wiring of the options and the output.
@@ -32,7 +31,6 @@ final class DeleteExpiredEncounterSourceFilesCommandTest extends KernelTestCase
     use ClockSensitiveTrait;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

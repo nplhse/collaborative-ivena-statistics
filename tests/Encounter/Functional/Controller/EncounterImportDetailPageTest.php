@@ -25,7 +25,6 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The detail page of an encounter import (#1048, ADR 028) and its upload confirmation in the admin backend
@@ -52,7 +51,6 @@ final class EncounterImportDetailPageTest extends WebTestCase
     use ClockSensitiveTrait;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private const string VISITS_LINK = 'a[href^="/explore/inpatient-stays"]';
 

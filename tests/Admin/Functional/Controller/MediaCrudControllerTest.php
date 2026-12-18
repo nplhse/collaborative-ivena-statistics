@@ -15,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The media library pages. Uploading and replacing files is tested in MediaUploadTest.
@@ -23,8 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class MediaCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testAPlainUserIsForbidden(): void
     {
         $client = self::createClient();

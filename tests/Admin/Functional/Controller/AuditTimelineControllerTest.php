@@ -13,7 +13,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The pages of the audit timeline (#955, ADR 025): wiring, access, filters in links and forms, and what only the
@@ -23,8 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AuditTimelineControllerTest extends WebTestCase
 {
-    use Factories;
-
     /**
      * @return iterable<string, array{string}>
      */

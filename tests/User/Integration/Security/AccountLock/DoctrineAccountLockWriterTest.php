@@ -14,15 +14,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[CoversClass(DoctrineAccountLockWriter::class)]
 #[ResetDatabase]
 final class DoctrineAccountLockWriterTest extends KernelTestCase
 {
     use AccountLockWriterContract;
-
-    use Factories;
 
     protected function setUp(): void
     {

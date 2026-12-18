@@ -23,7 +23,6 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Fixture: seven raw terms, each breaking at most two mapping rules.
@@ -43,8 +42,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class IndicationRawReviewHealthCheckQueryTest extends KernelTestCase
 {
-    use Factories;
-
     /** @var array<string, IndicationRaw> */
     private array $raws = [];
 

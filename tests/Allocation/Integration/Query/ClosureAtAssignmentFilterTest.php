@@ -30,7 +30,6 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Hand-checkable fixture for "closed at assignment" (#571).
@@ -47,7 +46,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureAtAssignmentFilterTest extends KernelTestCase
 {
-    use Factories;
     private ?User $administrator = null;
 
     /** @var array<string, int> */

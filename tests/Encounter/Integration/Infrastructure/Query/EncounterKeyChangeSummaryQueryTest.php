@@ -16,7 +16,6 @@ use Doctrine\DBAL\ParameterType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * What the key change page counts (ADR 027) for hospital H: three visits from two encounter imports, plus an
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterKeyChangeSummaryQueryTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

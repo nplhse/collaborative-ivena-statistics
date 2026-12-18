@@ -19,7 +19,6 @@ use App\Allocation\UI\Http\DTO\MciCaseQueryParametersDTO;
 use App\Tests\Support\Pagination\PaginatesQueries;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The catalog lists are covered by CatalogListNameSortTest::testAnUnknownSortKeyFallsBackToTheName.
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ExploreListUnknownSortFallbackTest extends KernelTestCase
 {
-    use Factories;
     use PaginatesQueries;
 
     #[\Override]

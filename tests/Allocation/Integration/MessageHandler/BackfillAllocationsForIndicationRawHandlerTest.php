@@ -25,13 +25,10 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class BackfillAllocationsForIndicationRawHandlerTest extends KernelTestCase
 {
-    use Factories;
-
     public function testHandlerBackfillsAllocationForMatchedRaw(): void
     {
         self::bootKernel();

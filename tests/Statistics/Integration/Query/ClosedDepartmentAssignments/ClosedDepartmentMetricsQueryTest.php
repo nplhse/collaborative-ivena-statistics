@@ -31,7 +31,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Fixture (hospital scope, period 2026):
@@ -44,8 +43,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosedDepartmentMetricsQueryTest extends KernelTestCase
 {
-    use Factories;
-
     private const string FROM = '2026-01-01 00:00:00';
     private const string TO_EXCLUSIVE = '2027-01-01 00:00:00';
 

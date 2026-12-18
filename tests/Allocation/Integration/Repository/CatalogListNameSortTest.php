@@ -19,7 +19,6 @@ use PHPUnit\Framework\Attributes\DataProviderExternal;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Covers the `name` sort of the catalog list queries and the fallback to it for an unknown sort key (#1348);
@@ -30,8 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class CatalogListNameSortTest extends KernelTestCase
 {
-    use Factories;
-
     #[\Override]
     protected function setUp(): void
     {

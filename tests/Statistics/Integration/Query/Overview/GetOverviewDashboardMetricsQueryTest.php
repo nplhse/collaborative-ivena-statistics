@@ -35,7 +35,6 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Fixture, with the clock at 2025-06-01 (last 12 months: 2024-07-01 up to 2025-06-01):
@@ -52,7 +51,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class GetOverviewDashboardMetricsQueryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testCountsOnlyTheScopedHospitalInsideThePeriod(): void
     {

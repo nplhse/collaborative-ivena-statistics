@@ -16,13 +16,10 @@ use App\Statistics\Benchmarking\Application\BenchmarkCriteriaFactory;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class BenchmarkCriteriaFactoryTest extends KernelTestCase
 {
-    use Factories;
-
     private BenchmarkCriteriaFactory $factory;
 
     #[\Override]

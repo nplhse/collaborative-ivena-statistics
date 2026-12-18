@@ -30,7 +30,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * A hospital breakdown names each hospital with its figures, so only admins get it.
@@ -39,7 +38,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[Group('materialized-view')]
 final class AnalysisExplorerHospitalDimensionAccessTest extends WebTestCase
 {
-    use Factories;
     use RefreshesStatisticsFunctionalDataTrait;
 
     /**

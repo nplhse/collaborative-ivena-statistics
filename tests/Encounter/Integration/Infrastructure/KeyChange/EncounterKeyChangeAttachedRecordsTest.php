@@ -20,7 +20,6 @@ use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Key change with the option "delete" while records of attaching schemas hang on the old visits (ADR 037):
@@ -34,7 +33,6 @@ final class EncounterKeyChangeAttachedRecordsTest extends KernelTestCase
     use EncounterDataFixtures;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private User $owner;
 

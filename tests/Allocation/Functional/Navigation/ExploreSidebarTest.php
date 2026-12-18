@@ -9,7 +9,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The explore sidebar (ADR 035, step 6): groups of the former Explore dropdowns, active entries for lists
@@ -18,8 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ExploreSidebarTest extends WebTestCase
 {
-    use Factories;
-
     public function testAParticipantSeesTheGroupsInTheOrderOfTheFormerDropdowns(): void
     {
         $client = self::createClient();

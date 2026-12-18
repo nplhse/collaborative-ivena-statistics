@@ -19,7 +19,6 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The shipped data preparation tool with two schema contributions of the test bundle (#1301, #2731): the HTML page
@@ -38,7 +37,6 @@ final class ShippedDataPrepToolTest extends KernelTestCase
 {
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private const string FIXTURES = __DIR__.'/../../../DataPrep/fixtures';
 

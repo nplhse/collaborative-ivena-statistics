@@ -22,7 +22,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Wiring of the operations panel on the admin dashboard. The health items are mapped in HealthCheckItemMapperTest,
@@ -33,7 +32,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DashboardOperationsTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string NOW = '2026-11-13 12:30:00 UTC';
 

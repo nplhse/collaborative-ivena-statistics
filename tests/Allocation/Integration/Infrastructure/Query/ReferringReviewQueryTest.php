@@ -11,7 +11,6 @@ use App\Tests\Support\Allocation\FreeTextAllocationFixture;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Referring review reads on a small invented fixture (ADR 054, section 7).
@@ -23,7 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReferringReviewQueryTest extends KernelTestCase
 {
-    use Factories;
     use FreeTextAllocationFixture;
 
     /** @var array{int, int} */

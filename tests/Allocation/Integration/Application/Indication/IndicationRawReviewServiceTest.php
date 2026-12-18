@@ -18,13 +18,11 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationRawReviewServiceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private IndicationRawReviewService $service;
 

@@ -8,7 +8,6 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Smoke: Explore GETs stay reachable under the generous when@test explore_list limit.
@@ -17,8 +16,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ExploreListRateLimitTest extends WebTestCase
 {
-    use Factories;
-
     public function testAnExploreListStaysReachableForAParticipant(): void
     {
         $client = self::createClient();

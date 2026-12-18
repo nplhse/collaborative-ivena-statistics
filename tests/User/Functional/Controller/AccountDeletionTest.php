@@ -27,7 +27,6 @@ use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * "Delete account" in the account settings (#1575, ADR 052): the confirmation by password, second factor and username,
@@ -37,7 +36,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class AccountDeletionTest extends WebTestCase
 {
     use DeniesRateLimiter;
-    use Factories;
 
     private const string URL = '/settings/account/delete';
 
@@ -139,7 +137,7 @@ final class AccountDeletionTest extends WebTestCase
         $alice = $this->createUserWithTwoFactor();
         PasswordLogin::loginUser($this->client, $alice);
         $this->client->request(Request::METHOD_GET, self::URL);
-        $current = TOTP::createFromSecret(self::SECRET)->now();
+        $current = TOTP::createFromSecret(self::SECRET, Clock::get())->now();
 
         $this->submit(['currentPassword' => 'password', 'code' => '000000' === $current ? '111111' : '000000', 'confirmUsername' => 'alice']);
         self::assertResponseStatusCodeSame(422);

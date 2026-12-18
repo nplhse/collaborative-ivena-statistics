@@ -22,7 +22,6 @@ use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * EncounterImportDataRemover through the deletion of an import (#1307): the pending records of the import's
@@ -34,7 +33,6 @@ final class EncounterImportDataRemoverTest extends KernelTestCase
 {
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

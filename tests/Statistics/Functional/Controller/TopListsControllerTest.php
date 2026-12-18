@@ -24,15 +24,12 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class TopListsControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsFunctionalDataTrait;
-
-    use Factories;
 
     public function testIndexListsAvailableTopLists(): void
     {

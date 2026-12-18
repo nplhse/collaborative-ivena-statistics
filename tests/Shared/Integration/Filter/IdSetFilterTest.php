@@ -13,7 +13,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\FilterDataDto;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Yes/no filter on ids from a provider, applied to a real user query. The participant filter of the user list uses
@@ -22,8 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class IdSetFilterTest extends KernelTestCase
 {
-    use Factories;
-
     /**
      * @param list<string> $providedUsernames users whose id the provider returns
      * @param list<string> $expected

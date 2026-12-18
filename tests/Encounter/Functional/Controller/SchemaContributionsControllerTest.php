@@ -27,7 +27,6 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Where a schema appears (ADR 037): the tile of the test bundle `inpatient_stay` on the Explore overview, its
@@ -55,7 +54,6 @@ final class SchemaContributionsControllerTest extends WebTestCase
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
 
     private KernelBrowser $client;
 

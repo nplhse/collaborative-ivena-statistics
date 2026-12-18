@@ -14,7 +14,6 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * ImportDeletionService: deleting an encounter import removes the encounters it leaves without records right away
@@ -31,7 +30,6 @@ final class EncounterImportDeletionCleanupTest extends KernelTestCase
     use AttachedRecordFixtures;
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

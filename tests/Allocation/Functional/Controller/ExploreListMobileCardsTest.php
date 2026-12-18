@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The smaller Explore lists use the DataTable card layout; the breakpoint follows their minimum width.
@@ -17,7 +16,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ExploreListMobileCardsTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     /**

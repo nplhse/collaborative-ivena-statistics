@@ -14,7 +14,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Activity card on the hospital page (#488): loads the shared activity feed filtered by hospital.
@@ -22,8 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalActivityFeedTest extends WebTestCase
 {
-    use Factories;
-
     public function testHospitalPageLoadsTheFeedOfThisHospitalLazily(): void
     {
         $client = self::createClient();

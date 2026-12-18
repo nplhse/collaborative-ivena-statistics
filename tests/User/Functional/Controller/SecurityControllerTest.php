@@ -14,7 +14,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The password sign-in over HTTP: cookie decision, success and logout, refused sign-ins, the redirect to the requested
@@ -24,7 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class SecurityControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
     use HasBrowser;
 
     protected function setUp(): void

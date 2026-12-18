@@ -14,7 +14,6 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Referring hospital terms through the backfill and the re-resolve run with the real stores, registry, catalog query
@@ -23,7 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReferringTermResolutionTest extends KernelTestCase
 {
-    use Factories;
     use FreeTextAllocationFixture;
 
     /** @var list<int> receiving, Musterstadt, second Doppelstadt hospital */

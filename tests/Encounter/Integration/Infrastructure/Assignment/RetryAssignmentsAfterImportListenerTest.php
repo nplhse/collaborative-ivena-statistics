@@ -18,7 +18,6 @@ use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * A later import that creates encounters retries the waiting records of its hospital (#1307): RetryAssignmentsAfterImportListener
@@ -31,7 +30,6 @@ final class RetryAssignmentsAfterImportListenerTest extends KernelTestCase
 {
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

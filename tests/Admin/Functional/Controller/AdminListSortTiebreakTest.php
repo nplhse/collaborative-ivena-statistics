@@ -14,7 +14,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Admin lists sorted by a timestamp use id as a second sort key (#2324, like #2312 for allocations).
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class AdminListSortTiebreakTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testPagesOfImportRejectsWithTheSameCreationTimeHoldEveryRowOnceInIdOrder(): void
     {

@@ -15,12 +15,10 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ListMciCasesControllerTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     private const string SHARED_MCI_ID = 'evt-shared-42';

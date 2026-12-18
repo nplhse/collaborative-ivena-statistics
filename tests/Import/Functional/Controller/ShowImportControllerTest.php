@@ -20,13 +20,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowImportControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testShowDisplaysImportDetails(): void
     {
         $client = self::createClient();

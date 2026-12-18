@@ -10,7 +10,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #2508: a session restored from the remember-me cookie may open "Your data", but confirms the password on the login
@@ -20,7 +19,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class PersonalDataRememberedSessionTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
     use HasBrowser;
 
     public function testARememberedSessionSeesThePageButConfirmsThePasswordBeforeADownload(): void
