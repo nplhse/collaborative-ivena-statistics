@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\UI\Console\Command;
 
+use App\Plugin\Application\PluginStatus;
 use App\Plugin\Infrastructure\PluginStatusReader;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -34,8 +35,12 @@ final readonly class PluginStatusCommand
         #[Option(description: 'Exit with 1 when a plugin is incompatible, has new migrations or executed migrations whose class is gone')]
         bool $strict = false,
     ): int {
-        $status = $this->reader->read();
+        return $this->render($io, $this->reader->read(), $strict);
+    }
 
+    /** The output for a given status, apart from reading it, so that every state can be tested. */
+    public function render(SymfonyStyle $io, PluginStatus $status, bool $strict): int
+    {
         $io->title(\sprintf('Plugins (plugin API %s)', $status->apiVersion));
 
         if ([] === $status->plugins) {
