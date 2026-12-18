@@ -1,6 +1,6 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% macro button_label(icon, label, iconClass) %}
+{% macro button_label(icon, label, iconClass = null) %}
     <twig:ux:icon name="{{ icon }}" class="{{ iconClass|default('w-3 h-3 me-1') }}" /> {{ label }}
 {% endmacro %}
 
