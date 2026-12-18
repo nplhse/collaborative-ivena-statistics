@@ -118,6 +118,23 @@ final class ClosureVolumeBurdenTotalsTest extends KernelTestCase
         self::assertSame(0, $totals->sliceCount);
     }
 
+    public function testAScopeWithoutHospitalsHasNoTotals(): void
+    {
+        self::bootKernel();
+        $criteria = new ClosureAnalyticsCriteria(
+            new StatisticsScopeCriteria([]),
+            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-06-01'), new \DateTimeImmutable('2026-07-01')),
+            TimeSeriesGrain::Month,
+            new StatisticsFilter(StatisticsFilterScope::MyHospitals, null, null, StatisticsFilterPeriod::AllTime),
+        );
+
+        $totals = $this->query()->burdenTotals($criteria, ClosureVolumeStratum::All, new \DateTimeImmutable('2026-07-01'));
+
+        self::assertNull($totals->observedArea);
+        self::assertNull($totals->expectedArea);
+        self::assertSame(0, $totals->sliceCount);
+    }
+
     /**
      * @param array<string, array{string, string}> $closures
      *
