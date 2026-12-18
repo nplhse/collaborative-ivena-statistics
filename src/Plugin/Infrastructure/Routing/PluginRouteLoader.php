@@ -2,25 +2,24 @@
 
 declare(strict_types=1);
 
-namespace App\Encounter\Infrastructure\Routing;
+namespace App\Plugin\Infrastructure\Routing;
 
-use App\Encounter\Contract\Plugin\EncounterPluginBundleInterface;
+use App\Plugin\Contract\PluginBundleInterface;
 use Symfony\Component\Config\Loader\Loader;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\RouteCollection;
 
 /**
- * Route type `encounter_plugins` (`config/routes/encounter_plugins.php`): imports `config/routes.php` of every
- * enabled bundle that implements EncounterPluginBundleInterface (ADR 037). Bundles without the file
- * contribute no routes.
+ * Route type `plugins` (`config/routes/plugins.php`): imports `config/routes.php` of every enabled bundle that
+ * implements PluginBundleInterface (ADR 057). Bundles without the file contribute no routes.
  *
  * @psalm-suppress UnusedClass Tagged as a routing loader.
  */
 #[AutoconfigureTag('routing.loader')]
-final class EncounterPluginRouteLoader extends Loader
+final class PluginRouteLoader extends Loader
 {
-    public const string TYPE = 'encounter_plugins';
+    public const string TYPE = 'plugins';
 
     /**
      * @param array<string, class-string>                           $bundles
@@ -42,7 +41,7 @@ final class EncounterPluginRouteLoader extends Loader
     {
         $routes = new RouteCollection();
         foreach ($this->bundles as $name => $class) {
-            if (!is_a($class, EncounterPluginBundleInterface::class, true)) {
+            if (!is_a($class, PluginBundleInterface::class, true)) {
                 continue;
             }
 

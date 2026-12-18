@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Shared\Integration\Infrastructure\Plugin;
+namespace App\Tests\Plugin\Integration\Infrastructure;
 
-use App\Shared\Infrastructure\Plugin\PluginApiCheck;
+use App\Plugin\Infrastructure\PluginApiCheck;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -58,7 +58,7 @@ final class PluginApiComposerTest extends TestCase
     private function project(string $range): void
     {
         /** @var array{provide: array<string, string>} $root */
-        $root = json_decode((string) file_get_contents(\dirname(__DIR__, 5).'/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
+        $root = json_decode((string) file_get_contents(\dirname(__DIR__, 4).'/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
 
         $filesystem = new Filesystem();
         $filesystem->dumpFile($this->directory.'/plugin/composer.json', json_encode([

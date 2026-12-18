@@ -72,7 +72,7 @@ Each ADR includes:
 | [054](054-free-text-extraction.md) | Extraction of vehicle call signs and pathogens from the IVENA free text | accepted |
 | [055](055-one-hospital-per-import-and-ivena-short-names.md) | One hospital per import, matched by IVENA short names | accepted |
 | [056](056-health-status-in-sentry.md) | Health status in Sentry | accepted |
-| [057](057-encounter-plugins-as-separate-packages.md) | Encounter plugins as separate Composer packages | accepted |
+| [057](057-plugins-as-separate-packages.md) | Plugins as separate Composer packages | accepted |
 
 ## Template
 

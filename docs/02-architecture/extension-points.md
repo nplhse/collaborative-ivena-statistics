@@ -501,7 +501,7 @@ also needs a workflow dispatcher (above) for its runs.
 **Version:** `Kernel::PLUGIN_API_VERSION` (`src/Kernel.php`), the same version as the virtual package
 `nplhse/cois-plugin-api` in `provide` of the root `composer.json`
 
-**Check:** `PluginApiCheck` (`src/Shared/Infrastructure/Plugin/`), called by `Kernel::build()`
+**Check:** `PluginApiCheck` (`src/Plugin/Infrastructure/`), called by `Kernel::build()`
 
 The extension points that plugins use have their own version, independent of the application version (ADR 057,
 "Plugin API version"). A plugin is every package that requires `nplhse/cois-plugin-api` with the range it supports,
@@ -719,12 +719,27 @@ Lets an encounter schema add a tile to the Explore overview. Explore shows it to
 one hospital (`EncounterAttribute::VIEW_CASES_IN_ANY_HOSPITAL`, `EncounterCasesAnywhereVoter`: beta role and grant
 action `VIEW_CASES` or `REVIEW` somewhere, or `ROLE_ADMIN`); the target page checks `VIEW_CASES` per hospital.
 
+## Plugin bundles
+
+**Marker:** `PluginBundleInterface` (`src/Plugin/Contract/`) on a Symfony bundle
+
+**Consumer:** `PluginRouteLoader` (`src/Plugin/Infrastructure/Routing/`, route type `plugins`,
+`config/routes/plugins.php`): imports `config/routes.php` of every enabled marked bundle
+
+**Implementations:** through `EncounterPluginBundleInterface`, the bundles below
+
+A plugin is a Composer package that requires `nplhse/cois-plugin-api` ([Plugin API version](#plugin-api-version))
+and ships a bundle with this marker (ADR 057, "Plugins in general"). What it adds follows from the extension points
+it implements; there is no plugin type. A plugin without an encounter schema implements `PluginBundleInterface`
+directly.
+
 ## Encounter schema bundles
 
-**Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`) on a Symfony bundle
+**Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`), which extends `PluginBundleInterface`
 
-**Consumers:** `EncounterPluginRouteLoader` (route type `encounter_plugins`, `config/routes/encounter_plugins.php`),
-`TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`, registered in `doctrine_migrations.yaml`)
+**Consumers:** `PluginRouteLoader` through the general marker; `HospitalDataRemovalPluginTest` checks that every
+encounter plugin removes its data of a hospital. `TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`,
+registered in `doctrine_migrations.yaml`) orders the migrations of every bundle with the core ones.
 
 **Implementations:** `EdVisitBundle` (`plugins/ed-visit/`, schema `ed_visit`, #1300); in the `test` environment
 `InpatientStayTestBundle` (`tests/Fixtures/Plugin/InpatientStay/`, schemas `inpatient_stay`, #1274, and `test_visit`,
@@ -739,7 +754,7 @@ the migrations is all a deployment needs:
   goes to `migrations/`, #1725), and, with assets, its AssetMapper path and Stimulus controller path (the
   application lists its own in `config/packages/stimulus.yaml`, so both apply); `loadExtension()` loads its services (autowired and autoconfigured, so the tags of
   the contract interfaces apply).
-- `config/routes.php` of the bundle, imported by `EncounterPluginRouteLoader` for every enabled marked bundle.
+- `config/routes.php` of the bundle, imported by `PluginRouteLoader` for every enabled plugin bundle.
   Name pages under Explore `app_explore_…`.
 - Templates in `templates/` (namespace `@<Bundle>` without the `Bundle` suffix) and translations in
   `translations/` (own domain, EN and DE), registered by Symfony.

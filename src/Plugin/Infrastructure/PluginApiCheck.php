@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Infrastructure\Plugin;
+namespace App\Plugin\Infrastructure;
 
 use Composer\Semver\Semver;
 

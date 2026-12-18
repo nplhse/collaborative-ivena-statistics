@@ -1,8 +1,9 @@
-# ADR 057: Encounter plugins as separate Composer packages
+# ADR 057: Plugins as separate Composer packages
 
 **Status:** accepted (#2464: preparation in the application repository, done in #2698, #2714, #2731, #2737 and
 #2743 and the remaining step 1 below, with application 0.5.0; the move into its own repository follows in #2758 with
-application 0.6.0; the complete plugin lifecycle with data purge follows in #2752, also with 0.6.0)
+application 0.6.0; the complete plugin lifecycle with data purge follows in #2752, also with 0.6.0; plugins in
+general instead of encounter plugins only: #2464, step A3f)
 
 ## Context
 
@@ -53,6 +54,28 @@ Forces:
 
 ## Decision
 
+### Plugins in general
+
+The ED visit plugin is the first plugin, but plugins are not limited to encounter schemas. A later plugin may add
+analyses, reports or other functions without an encounter schema.
+
+- **What a plugin is:** a Composer package that requires the virtual package `nplhse/cois-plugin-api` (see
+  [Plugin API version](#plugin-api-version)) and ships a Symfony bundle that implements
+  `App\Plugin\Contract\PluginBundleInterface`. The requirement identifies the plugin for the API check, the page
+  "Plugins", `app:plugin:status` and the plugin operations; the marker tells the application which bundles' routes
+  it imports (route type `plugins`).
+- **What a plugin can do** follows from the extension points it implements. There is no plugin type. A new kind of
+  plugin comes as a new extension point, which is a compatible extension of the plugin API (minor version).
+- **Encounter schema plugins** are the first kind: their bundle implements `EncounterPluginBundleInterface`, which
+  extends `PluginBundleInterface`, and they use the encounter contract (ADR 037).
+- **Plugins without data:** the page "Plugins", `app:plugin:status`, the read-only maintenance mode and the
+  lifecycle of #2752 work for every plugin. A plugin without an encounter schema is listed with its package, version
+  and API range; it has no schemas, imports or data to keep, make read-only or purge.
+- **Plugin context:** what the application does with plugins lives in its own bounded context `App\Plugin`: the
+  contract for plugin bundles (`App\Plugin\Contract`, which depends on nothing of the application), the route import
+  and the API check, later the page "Plugins", `app:plugin:status` and the lifecycle. The encounter contract may use
+  the plugin contract; nothing else of the application depends on a plugin.
+
 ### Repository and package
 
 - The plugin moves to the public repository `nplhse/cois-ed-visit` under the MIT license. The Composer package
@@ -82,7 +105,7 @@ Forces:
   `translations/`, `migrations/`, `assets/`, `tests/` and `docs/` in the package root. Inside `src/` it keeps its
   own layers (`Application`, `Domain`, `Infrastructure`, `UI`).
 - It connects to the application only through Symfony mechanisms (`AbstractBundle`, `prependExtension()`,
-  autoconfiguration tags, the route type `encounter_plugins`) and the [plugin API](#plugin-api).
+  autoconfiguration tags, the route type `plugins`) and the [plugin API](#plugin-api).
 - It brings its own configuration tree `ed_visit:` (matching, validation, plausibility) with the current values as
   defaults, and sets its own parameters `ed_visit.*`. The application configuration no longer holds ED values.
 - It brings all its texts in its own translation domain `ed-visit` (EN and DE), also texts that exist in a domain
@@ -110,9 +133,9 @@ abstraction layer is added for it: the list names what exists.
 
 | Category | Content | Check |
 |---|---|---|
-| **Extension contracts** | `App\Encounter\Contract\…`, the classes listed in ADR 037 (amendment #1300), the tagged interfaces and providers (`#[AutoconfigureTag]`), `EncounterPluginBundleInterface`, encounter schemas and handlers, admin navigation groups (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, `Menu::ADMIN_GROUP_DATA`), record counts, personal data columns, the fixture API (dev, test, demo); the module format of the data preparation tool (the JavaScript hooks a schema module registers: rule types, report lines, catalog summaries, local map editors, and the texts from `messages()`) | `PluginBoundaryTest`, Deptrac; the test bundle uses every hook, also with its data preparation module (`test-visit.js`) and the JavaScript tests |
-| **Integration surface** | the layouts, embeds, macros, Twig components and Twig functions on a list; the routes and container parameters of the application on a list; the route type `encounter_plugins`; the navigation tree | template boundary check against the list; the test bundle renders the parts |
-| **Operations contract** | registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type `encounter_plugins`; Messenger transports and their routing by `#[AsMessage]`; Doctrine mapping and migrations through `prependExtension()`, migration class names that never change; AssetMapper paths, importmap entries on a list and Stimulus controllers; the PHP, Symfony and PostgreSQL versions of ADR 053 | plugin CI (`lint:container`, `asset-map:compile`, migrations on an empty and on a migrated database) |
+| **Extension contracts** | `App\Plugin\Contract\…` (`PluginBundleInterface`), `App\Encounter\Contract\…`, the classes listed in ADR 037 (amendment #1300), the tagged interfaces and providers (`#[AutoconfigureTag]`), `EncounterPluginBundleInterface`, encounter schemas and handlers, admin navigation groups (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, `Menu::ADMIN_GROUP_DATA`), record counts, personal data columns, the fixture API (dev, test, demo); the module format of the data preparation tool (the JavaScript hooks a schema module registers: rule types, report lines, catalog summaries, local map editors, and the texts from `messages()`) | `PluginBoundaryTest`, Deptrac; the test bundle uses every hook, also with its data preparation module (`test-visit.js`) and the JavaScript tests |
+| **Integration surface** | the layouts, embeds, macros, Twig components and Twig functions on a list; the routes and container parameters of the application on a list; the route type `plugins`; the navigation tree | template boundary check against the list; the test bundle renders the parts |
+| **Operations contract** | registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type `plugins`; Messenger transports and their routing by `#[AsMessage]`; Doctrine mapping and migrations through `prependExtension()`, migration class names that never change; AssetMapper paths, importmap entries on a list and Stimulus controllers; the PHP, Symfony and PostgreSQL versions of ADR 053 | plugin CI (`lint:container`, `asset-map:compile`, migrations on an empty and on a migrated database) |
 
 - Not part of the API: the translation domains of the application, the test helpers in `tests/Support/` (a plugin
   may use them in its tests, without a promise that they stay), internal classes, templates not on the list, the
@@ -267,9 +290,9 @@ system. Console commands of the application do the checks, Deployer and make tar
 
 ### Admin page "Plugins"
 
-Under System, a read-only page lists for each enabled plugin bundle: package name and installed version (Composer
-`InstalledVersions`), the supported API range and whether it is compatible, the schemas it registers and the state
-of its migrations (executed, new, executed unavailable). A second list shows schemas with imports whose plugin is
+Under System, a read-only page lists every installed plugin: package name and installed version (Composer
+`InstalledVersions`), the supported API range and whether it is compatible, the schemas it registers (none for a
+plugin without an encounter schema) and the state of its migrations (executed, new, executed unavailable). A second list shows schemas with imports whose plugin is
 not installed. The page shows the installation and integration status. A valid Doctrine mapping does not prove that
 a plugin works, so the page makes no such claim. It has no actions: installing, updating, removing and purging are
 not done in the web interface.
