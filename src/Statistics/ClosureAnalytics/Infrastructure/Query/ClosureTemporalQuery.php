@@ -844,8 +844,9 @@ SQL, $params, $types);
 
     /**
      * Runs a query over {@see ClosureTemporalSql::base()} with JIT compilation switched off (#2589). The planner
-     * overestimates the base by far (the lateral join over the sources), so PostgreSQL compiled every query with JIT:
-     * about 0.65 s of compilation for a query that runs about 1 s. `SET LOCAL` ends with the transaction.
+     * overestimated the base by far, so PostgreSQL compiled every query with JIT: about 0.65 s of compilation for a
+     * query that runs about 1 s. The base no longer joins the sources (#2740), but larger queries over it can still
+     * pass the JIT threshold. `SET LOCAL` ends with the transaction.
      *
      * @template T
      *
