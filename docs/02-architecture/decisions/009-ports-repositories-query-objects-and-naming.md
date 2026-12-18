@@ -70,8 +70,8 @@ allowed in the domain and application layers (ADR 007), but such a read is the d
   `Application/Contract/`, with only the methods the service uses. A repository or a query class in
   `Infrastructure/` implements it and is wired with `#[AsAlias]`.
 - **Example:** `ContentIconUsageQueryInterface` and `ContentIconUsageQuery` for `app:content:check-icons` (#2569).
-- **Existing reads** through `getRepository()` in application services are moved to contracts in #2748, one context at
-  a time.
+- **Existing reads** through `getRepository()`, `find()` or DBAL in application services are moved to contracts in
+  #2748, one context at a time. This includes availability checks such as `SELECT 1` in the health check.
 - **Loading the entity a service is about to change** counts as a read. A lookup such as
   `getRepository()->findOneBy()` or `EntityManagerInterface::find()` before a write goes through a contract like any
   other read.
@@ -79,6 +79,12 @@ allowed in the domain and application layers (ADR 007), but such a read is the d
   application services. The entity manager is Doctrine's unit of work: it saves the changes of one use case together
   and keeps transactions across several entities simple. Hiding it behind write contracts would need one interface per
   entity and an own transaction abstraction, which contradicts "no repository interfaces by default" (#2748).
+  Bulk writes through DBAL (`executeStatement()`, own transactions) stay allowed for the same reason: through the ORM
+  they would be much slower.
+- **Reads inside a transaction or row lock the service opened itself** may use that entity manager or connection
+  directly. Example: the import run lifecycle reloads the locked import and run on the entity manager that holds the
+  lock, and resets that manager after a failure. There the read is part of the write and of the application logic;
+  a contract on another manager would read stale or closed state (#2748).
 
 This does not contradict "no repository interfaces by default": the interface describes what the application layer
 needs, not the whole repository.
