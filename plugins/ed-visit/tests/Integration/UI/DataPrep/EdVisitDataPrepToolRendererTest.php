@@ -68,18 +68,22 @@ final class EdVisitDataPrepToolRendererTest extends KernelTestCase
         self::assertStringContainsString('connect-src http://localhost/data-prep/latest.json http://localhost/data-prep/mts-catalog.json;', $this->html, 'the tool refreshes the MTS catalog at start (#1157)');
     }
 
-    public function testTheEditorLabelsCareLevels(): void
+    public function testTheContributionLabelsTheLocalMapSectionsAndValues(): void
     {
-        self::assertStringContainsString('"careLevel_icu":', $this->html);
+        $messages = $this->config()['schemaMessages']['ed_visit'];
+        self::assertSame('stations', $messages['mapSection_stations']);
+        self::assertSame('Intensive care', $messages['mapValue_stations_icu']);
+        self::assertSame('Admitted to this hospital', $messages['mapValue_dispositions_admitted']);
+        self::assertArrayHasKey('mapWhy', $messages, 'step 2 explains the ED codes (#2743)');
     }
 
     /**
-     * @return array{schemas: array<string, array{keys: mixed}>, catalogs: array<string, mixed>}
+     * @return array{schemas: array<string, array{keys: mixed}>, catalogs: array<string, mixed>, schemaMessages: array<string, array<string, string>>}
      */
     private function config(): array
     {
         self::assertSame(1, preg_match('/<script type="application\/json" id="data-prep-config">(.*?)<\/script>/s', $this->html, $match));
-        /** @var array{schemas: array<string, array{keys: mixed}>, catalogs: array<string, mixed>} $config */
+        /** @var array{schemas: array<string, array{keys: mixed}>, catalogs: array<string, mixed>, schemaMessages: array<string, array<string, string>>} $config */
         $config = json_decode($match[1], true, 512, \JSON_THROW_ON_ERROR);
 
         return $config;

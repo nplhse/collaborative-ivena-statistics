@@ -10,6 +10,8 @@ use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
+use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
+use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\UI\Http\Controller\DataPrep\ShowLocalMapController;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -95,8 +97,9 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
     public function messages(): array
     {
         $js = 'encounter.data_prep.js.';
+        $message = static fn (string $key): TranslatableMessage => new TranslatableMessage($key, [], 'encounter');
 
-        return array_map(static fn (string $key): TranslatableMessage => new TranslatableMessage($js.$key, [], 'encounter'), [
+        $messages = array_map(static fn (string $key): TranslatableMessage => $message($js.$key), [
             'skipped_noAge' => 'skipped_no_age',
             'skipped_noSex' => 'skipped_no_sex',
             'reportAgeFromBirthDate' => 'report_age_from_birth_date',
@@ -104,7 +107,22 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
             'reportCareLevelUnknown' => 'report_care_level_unknown',
             'reportVitalsEmptied' => 'report_vitals_emptied',
             'catalogCounts' => 'catalog_counts',
+            'mapSection_departments' => 'map_departments',
+            'mapSection_stations' => 'map_stations',
+            'mapSection_dispositions' => 'map_dispositions',
+            'mapEditHint' => 'map_edit_hint',
+            'mapEditCareLevel' => 'map_edit_care_level',
+            'mapEditCareLevelNone' => 'map_edit_care_level_none',
         ]);
+        $messages['mapWhy'] = $message('encounter.data_prep.tool.map_why');
+        foreach (CareLevel::cases() as $level) {
+            $messages['mapValue_stations_'.$level->value] = $message('encounter.care_level.'.$level->value);
+        }
+        foreach (Disposition::cases() as $disposition) {
+            $messages['mapValue_dispositions_'.$disposition->value] = $message('encounter.disposition.'.$disposition->value);
+        }
+
+        return $messages;
     }
 
     private function asset(string $path): string

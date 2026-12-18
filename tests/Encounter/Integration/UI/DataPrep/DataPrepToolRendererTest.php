@@ -81,9 +81,12 @@ final class DataPrepToolRendererTest extends KernelTestCase
             'skipped_noSex' => 'Skipped: no sex',
             'reportSexFromLocalMap' => 'Sex from the local map',
             'catalogCodes' => 'test codes: {complaints} complaints',
+            'mapSection_sexCodes' => 'sex codes',
         ], $this->config()['schemaMessages']['test_visit'], 'the texts of a schema module come from its contribution, translated in its domain (#2743)');
         self::assertSame([], $this->config()['schemaMessages']['inpatient_stay']);
         self::assertStringContainsString('id="map-save"', $this->html, 'the local map editor can save the map (#1130)');
+        self::assertArrayNotHasKey('careLevel_icu', $this->config()['messages'], 'the values of a map section are labelled by its contribution (#2743)');
+        self::assertSame('not needed', $this->config()['messages']['stepState_notNeeded']);
     }
 
     /**

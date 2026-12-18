@@ -192,11 +192,44 @@
         out.care_level = careLevel ?? 'unknown';
     }
 
+    /**
+     * Map editor of the `dispositions` section (#2743): the disposition and, for an admission or a transfer, the
+     * care level; the core passes its DOM helpers and the texts of this schema's contribution.
+     */
+    function dispositionEditor({ ariaLabel, value, label, element, option }) {
+        const disposition = element('select', { attrs: { 'aria-label': ariaLabel } }, [
+            option('', '—'),
+            ...DISPOSITIONS.map((code) => option(code, label(`mapValue_dispositions_${code}`))),
+        ]);
+        const careLevel = element(
+            'select',
+            { attrs: { 'aria-label': `${label('mapEditCareLevel')}: ${value}`, disabled: '' } },
+            [
+                option('', label('mapEditCareLevelNone')),
+                ...CARE_LEVELS.map((level) => option(level, label(`mapValue_stations_${level}`))),
+            ],
+        );
+        disposition.addEventListener('change', () => {
+            const allowed = CARE_LEVEL_DISPOSITIONS.includes(disposition.value);
+            careLevel.disabled = !allowed;
+            if (!allowed) {
+                careLevel.value = '';
+            }
+        });
+        return {
+            node: element('span', { className: 'map-edit-pair' }, [disposition, careLevel]),
+            read() {
+                if (disposition.value === '') {
+                    return null;
+                }
+                return careLevel.value === ''
+                    ? { disposition: disposition.value }
+                    : { disposition: disposition.value, careLevel: careLevel.value };
+            },
+        };
+    }
+
     prep.registerSchema('ed_visit', {
-        // Constants and checks the local map editor of the app uses.
-        CARE_LEVELS,
-        CARE_LEVEL_DISPOSITIONS,
-        DISPOSITIONS,
         isDepartmentName,
 
         catalogFormat: CATALOG_FORMAT,
@@ -351,8 +384,16 @@
             sections: [
                 // Names the import resolves, bundled into the tool at download (#1638).
                 { name: 'departments', valid: isDepartmentName, catalog: 'department-names' },
-                { name: 'stations', valid: (level) => CARE_LEVELS.includes(level) },
-                { name: 'dispositions', valid: isValidDispositionTarget },
+                {
+                    name: 'stations',
+                    valid: (level) => CARE_LEVELS.includes(level),
+                    values: CARE_LEVELS,
+                },
+                {
+                    name: 'dispositions',
+                    valid: isValidDispositionTarget,
+                    editor: dispositionEditor,
+                },
             ],
             /**
              * Report fields (`report.unmapped`) whose values the local map assigns, with the map section:

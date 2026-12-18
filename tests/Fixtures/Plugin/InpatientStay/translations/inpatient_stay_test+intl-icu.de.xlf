@@ -81,6 +81,10 @@
         <source>inpatient_stay_test.test_visit.data_prep.catalog_codes</source>
         <target>Testcodes: {complaints} Beschwerden</target>
       </trans-unit>
+      <trans-unit id="Ist330D8A7D4" resname="inpatient_stay_test.test_visit.data_prep.map_sex_codes">
+        <source>inpatient_stay_test.test_visit.data_prep.map_sex_codes</source>
+        <target>Geschlechtscodes</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

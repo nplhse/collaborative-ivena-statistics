@@ -33,6 +33,8 @@
         localMapFields: [],
         columnPlan: () => {},
         internalColumns: () => [],
+        // Sections of the hospital's local map: { name, valid(target), catalog?, values?, editor? }. The map editor
+        // offers the section's name list, its `values` or a text field; `editor` replaces that input (#2743).
         localMap: { sections: [], reportSections: () => ({}) },
         // Report lines of the module (#2743): [message id, value] for the summary and [message id, field → reason
         // → count] for emptied values; the texts come from the schema's contribution (config.schemaMessages).
@@ -520,6 +522,13 @@
     /** Empty map for the profile, the start of a map made in the editor. */
     function newLocalMapData(profile, hospital = '') {
         return localMapData({ hospital }, profile);
+    }
+
+    /** Whether one of the profiles has a schema with local map sections; else step 2 is not needed (#2743). */
+    function localMapNeeded(profiles) {
+        return profiles.some(
+            (profile) => schemaModule(profile.schema).localMap.sections.length > 0,
+        );
     }
 
     /** Report fields (`report.unmapped`) whose values the local map assigns, with the map section. */
@@ -1091,9 +1100,9 @@
      * 'unsaved'), `source` ('none', 'error', 'loaded'), `check` ('none', 'running', 'failed', 'done'),
      * `rows` (rows written), `unmapped` (unmapped values), `contentPassed`, `acknowledged` (content
      * findings confirmed), `saved` (exchange file of this result saved), `remembered` (key from browser
-     * storage).
+     * storage), `mapNeeded` (a profile has local map sections).
      *
-     * Returns `steps` (step → 'done', 'active', 'open', 'optional', 'warning'), `active` (step id or
+     * Returns `steps` (step → 'done', 'active', 'open', 'optional', 'notNeeded', 'warning'), `active` (step id or
      * null), `next` ({ message, action, secondary }: message suffix and the actions of the "What now?"
      * box) and `missing` ({ run, save }: why the button is disabled, or null).
      */
@@ -1110,6 +1119,7 @@
             acknowledged: false,
             saved: false,
             remembered: false,
+            mapNeeded: true,
             ...snapshot,
         };
         const checked = s.check === 'done';
@@ -1195,7 +1205,10 @@
                 if (done[step]) {
                     return [step, 'done'];
                 }
-                return [step, step === 'map' ? 'optional' : 'open'];
+                if (step === 'map') {
+                    return [step, s.mapNeeded ? 'optional' : 'notNeeded'];
+                }
+                return [step, 'open'];
             }),
         );
 
@@ -1253,6 +1266,7 @@
         exportFields,
         loadLocalMap,
         localMapNames,
+        localMapNeeded,
         emptyLocalMap,
         newLocalMapData,
         localMapSections,

@@ -22,6 +22,8 @@ final class DataPrepChangelog
             'notes' => [
                 'encounter.data_prep.changelog.1_7_0.schema_texts',
                 'encounter.data_prep.changelog.1_7_0.records',
+                'encounter.data_prep.changelog.1_7_0.map_sections',
+                'encounter.data_prep.changelog.1_7_0.not_needed',
                 'encounter.data_prep.changelog.1_7_0.compatible',
             ],
         ],

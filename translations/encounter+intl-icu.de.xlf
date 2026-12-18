@@ -3033,10 +3033,6 @@
         <source>encounter.data_prep.js.map_edit_column</source>
         <target>Zuordnen zu</target>
       </trans-unit>
-      <trans-unit id="EncF6DDCC29" resname="encounter.data_prep.js.map_edit_department">
-        <source>encounter.data_prep.js.map_edit_department</source>
-        <target>Name der Fachabteilung</target>
-      </trans-unit>
       <trans-unit id="Enc4BD6F635" resname="encounter.data_prep.js.map_edit_care_level">
         <source>encounter.data_prep.js.map_edit_care_level</source>
         <target>Versorgungsstufe</target>
@@ -3044,10 +3040,6 @@
       <trans-unit id="Enc8A2FDDE8" resname="encounter.data_prep.js.map_edit_care_level_none">
         <source>encounter.data_prep.js.map_edit_care_level_none</source>
         <target>Versorgungsstufe: aus dem Text</target>
-      </trans-unit>
-      <trans-unit id="Enc75D08A45" resname="encounter.data_prep.js.map_edit_disposition">
-        <source>encounter.data_prep.js.map_edit_disposition</source>
-        <target>Verbleib</target>
       </trans-unit>
       <trans-unit id="EncAEABA2EB" resname="encounter.data_prep.js.map_edit_profile">
         <source>encounter.data_prep.js.map_edit_profile</source>
@@ -5380,6 +5372,46 @@
       <trans-unit id="Enc591D6867" resname="encounter.data_prep.changelog.1_7_0.compatible">
         <source>encounter.data_prep.changelog.1_7_0.compatible</source>
         <target>Dateien und Zuordnungen früherer Versionen bleiben gültig.</target>
+      </trans-unit>
+      <trans-unit id="Enc9041A80A" resname="encounter.data_prep.js.map_edit_empty">
+        <source>encounter.data_prep.js.map_edit_empty</source>
+        <target>Leere Felder werden übergangen.</target>
+      </trans-unit>
+      <trans-unit id="Enc07F97560" resname="encounter.data_prep.js.summary_map_not_needed">
+        <source>encounter.data_prep.js.summary_map_not_needed</source>
+        <target>Die Exporte dieses Tools brauchen keine Zuordnungen.</target>
+      </trans-unit>
+      <trans-unit id="Enc3550974C" resname="encounter.data_prep.js.step_state.not_needed">
+        <source>encounter.data_prep.js.step_state.not_needed</source>
+        <target>nicht nötig</target>
+      </trans-unit>
+      <trans-unit id="Enc212F8B6D" resname="encounter.data_prep.tool.not_needed">
+        <source>encounter.data_prep.tool.not_needed</source>
+        <target>(nicht nötig)</target>
+      </trans-unit>
+      <trans-unit id="EncA9E21AC9" resname="encounter.data_prep.tool.map_not_needed">
+        <source>encounter.data_prep.tool.map_not_needed</source>
+        <target>Die Exporte, die dieses Tool kennt, brauchen keine Zuordnungen. Sie können diesen Schritt überspringen.</target>
+      </trans-unit>
+      <trans-unit id="EncBA805C9F" resname="encounter.data_prep.tool.map_why_codes">
+        <source>encounter.data_prep.tool.map_why_codes</source>
+        <target>Das Profil kennt nicht alle hauseigenen Kürzel Ihres Krankenhauses. Ohne Zuordnungen bleiben die betroffenen Werte leer.</target>
+      </trans-unit>
+      <trans-unit id="EncF12A33E4" resname="encounter.data_prep.guide.steps.map.not_needed_when">
+        <source>encounter.data_prep.guide.steps.map.not_needed_when</source>
+        <target>(nicht nötig)</target>
+      </trans-unit>
+      <trans-unit id="EncC5822601" resname="encounter.data_prep.guide.steps.map.not_needed_text">
+        <source>encounter.data_prep.guide.steps.map.not_needed_text</source>
+        <target>Die Exporte, die das Tool kennt, brauchen keine eigenen Zuordnungen Ihres Krankenhauses. Sie überspringen diesen Schritt.</target>
+      </trans-unit>
+      <trans-unit id="Enc9E5DE20F" resname="encounter.data_prep.changelog.1_7_0.map_sections">
+        <source>encounter.data_prep.changelog.1_7_0.map_sections</source>
+        <target>Schritt 2 und die Zuordnung nicht zugeordneter Werte richten sich nach den Abschnitten des jeweiligen Datensatztyps.</target>
+      </trans-unit>
+      <trans-unit id="Enc791EF2DB" resname="encounter.data_prep.changelog.1_7_0.not_needed">
+        <source>encounter.data_prep.changelog.1_7_0.not_needed</source>
+        <target>Brauchen die Exporte keine Zuordnungen, zeigt das Tool Schritt 2 als „nicht nötig“.</target>
       </trans-unit>
     </body>
   </file>

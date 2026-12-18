@@ -3033,10 +3033,6 @@
         <source>encounter.data_prep.js.map_edit_column</source>
         <target>Assign to</target>
       </trans-unit>
-      <trans-unit id="EncF6DDCC29" resname="encounter.data_prep.js.map_edit_department">
-        <source>encounter.data_prep.js.map_edit_department</source>
-        <target>Department name</target>
-      </trans-unit>
       <trans-unit id="Enc4BD6F635" resname="encounter.data_prep.js.map_edit_care_level">
         <source>encounter.data_prep.js.map_edit_care_level</source>
         <target>Care level</target>
@@ -3044,10 +3040,6 @@
       <trans-unit id="Enc8A2FDDE8" resname="encounter.data_prep.js.map_edit_care_level_none">
         <source>encounter.data_prep.js.map_edit_care_level_none</source>
         <target>Care level: from the text</target>
-      </trans-unit>
-      <trans-unit id="Enc75D08A45" resname="encounter.data_prep.js.map_edit_disposition">
-        <source>encounter.data_prep.js.map_edit_disposition</source>
-        <target>Disposition</target>
       </trans-unit>
       <trans-unit id="EncAEABA2EB" resname="encounter.data_prep.js.map_edit_profile">
         <source>encounter.data_prep.js.map_edit_profile</source>
@@ -5380,6 +5372,46 @@
       <trans-unit id="Enc591D6867" resname="encounter.data_prep.changelog.1_7_0.compatible">
         <source>encounter.data_prep.changelog.1_7_0.compatible</source>
         <target>Files and mappings of earlier versions stay valid.</target>
+      </trans-unit>
+      <trans-unit id="Enc9041A80A" resname="encounter.data_prep.js.map_edit_empty">
+        <source>encounter.data_prep.js.map_edit_empty</source>
+        <target>Empty fields are left out.</target>
+      </trans-unit>
+      <trans-unit id="Enc07F97560" resname="encounter.data_prep.js.summary_map_not_needed">
+        <source>encounter.data_prep.js.summary_map_not_needed</source>
+        <target>The exports of this tool need no mappings.</target>
+      </trans-unit>
+      <trans-unit id="Enc3550974C" resname="encounter.data_prep.js.step_state.not_needed">
+        <source>encounter.data_prep.js.step_state.not_needed</source>
+        <target>not needed</target>
+      </trans-unit>
+      <trans-unit id="Enc212F8B6D" resname="encounter.data_prep.tool.not_needed">
+        <source>encounter.data_prep.tool.not_needed</source>
+        <target>(not needed)</target>
+      </trans-unit>
+      <trans-unit id="EncA9E21AC9" resname="encounter.data_prep.tool.map_not_needed">
+        <source>encounter.data_prep.tool.map_not_needed</source>
+        <target>The exports this tool knows need no mappings. You can skip this step.</target>
+      </trans-unit>
+      <trans-unit id="EncBA805C9F" resname="encounter.data_prep.tool.map_why_codes">
+        <source>encounter.data_prep.tool.map_why_codes</source>
+        <target>The profile does not know all of your hospital's own codes. Without mappings, the affected values stay empty.</target>
+      </trans-unit>
+      <trans-unit id="EncF12A33E4" resname="encounter.data_prep.guide.steps.map.not_needed_when">
+        <source>encounter.data_prep.guide.steps.map.not_needed_when</source>
+        <target>(not needed)</target>
+      </trans-unit>
+      <trans-unit id="EncC5822601" resname="encounter.data_prep.guide.steps.map.not_needed_text">
+        <source>encounter.data_prep.guide.steps.map.not_needed_text</source>
+        <target>The exports the tool knows need no mappings of your hospital's own codes. You skip this step.</target>
+      </trans-unit>
+      <trans-unit id="Enc9E5DE20F" resname="encounter.data_prep.changelog.1_7_0.map_sections">
+        <source>encounter.data_prep.changelog.1_7_0.map_sections</source>
+        <target>Step 2 and the assignment of unmapped values follow the sections of each record type.</target>
+      </trans-unit>
+      <trans-unit id="Enc791EF2DB" resname="encounter.data_prep.changelog.1_7_0.not_needed">
+        <source>encounter.data_prep.changelog.1_7_0.not_needed</source>
+        <target>When the exports need no mappings, the tool shows step 2 as "not needed".</target>
       </trans-unit>
     </body>
   </file>

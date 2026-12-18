@@ -73,6 +73,7 @@ final readonly class TestVisitDataPrepContribution implements DataPrepContributi
             'skipped_noSex' => 'skipped_no_sex',
             'reportSexFromLocalMap' => 'report_sex_from_local_map',
             'catalogCodes' => 'catalog_codes',
+            'mapSection_sexCodes' => 'map_sex_codes',
         ]);
     }
 }
