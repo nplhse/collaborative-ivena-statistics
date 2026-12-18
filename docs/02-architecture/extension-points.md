@@ -496,6 +496,22 @@ after the type; the admin page escapes the values). The section can also set the
 passed validation: encounter imports count inserted visits, not the known visits they skip (#1463). The type
 also needs a workflow dispatcher (above) for its runs.
 
+## Plugin API version
+
+**Version:** `Kernel::PLUGIN_API_VERSION` (`src/Kernel.php`), the same version as the virtual package
+`nplhse/cois-plugin-api` in `provide` of the root `composer.json`
+
+**Check:** `PluginApiCheck` (`src/Shared/Infrastructure/Plugin/`), called by `Kernel::build()`
+
+The extension points that plugins use have their own version, independent of the application version (ADR 057,
+"Plugin API version"). A plugin is every package that requires `nplhse/cois-plugin-api` with the range it supports,
+for example `"nplhse/cois-plugin-api": "^1.0"` (the ED visit plugin). Composer refuses a plugin whose range does not
+include the provided version. When the container is built, `PluginApiCheck` reads `vendor/composer/installed.json`
+and stops the build with a message that names the plugin, its range and the API version; this covers installations
+that bypass Composer. An incompatible change of the plugin API raises the major version, a compatible new hook the
+minor version. `PluginApiCheckTest` keeps the constant and `composer.json` equal, `PluginApiComposerTest` lets
+Composer resolve a plugin against the provided version.
+
 ## Encounter schemas
 
 **Tag:** `encounter.dimension`
