@@ -12,7 +12,6 @@ use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCourseSeri
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCoverage;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileDepartment;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileEventLinks;
-use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileGroupUnitRedundancy;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileKind;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileListItem;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileMember;

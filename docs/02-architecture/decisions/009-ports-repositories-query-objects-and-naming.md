@@ -90,6 +90,9 @@ belong in the infrastructure layer.
   directly. Example: the import run lifecycle reloads the locked import and run on the entity manager that holds the
   lock, and resets that manager after a failure. There the read is part of the write and of the application logic;
   a contract on another manager would read stale or closed state (#2748).
+- **Checked by PHPStan:** `ApplicationReadRule` (`tests/PHPStan/Rules`) reports `getRepository()`, `find()` on the
+  entity manager and reading methods of a DBAL connection in application namespaces. The allowed exceptions above are
+  listed per file in `phpstan.dist.neon` with their reason; a new exception needs its own entry there (#2748).
 
 This does not contradict "no repository interfaces by default": an interface exists only where the layer rule needs
 it, and it describes what the application layer needs, not the whole repository.
