@@ -70,10 +70,10 @@ final readonly class ProjectionTopEntityQuery
         $qb = $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId);
         if ($requireJoinedEntity) {
             $this->assertProjectionProperty($projectionJoinProperty);
-            $qb->innerJoin($entityFqcn, 'ent', 'WITH', sprintf('ent.id = p.%s', $projectionJoinProperty))
+            $qb->innerJoin($entityFqcn, 'ent', 'ON', sprintf('ent.id = p.%s', $projectionJoinProperty))
                 ->andWhere(sprintf('p.%s IS NOT NULL', $projectionJoinProperty));
         } else {
-            $qb->leftJoin($entityFqcn, 'ent', 'WITH', sprintf('ent.id = p.%s', $projectionJoinProperty));
+            $qb->leftJoin($entityFqcn, 'ent', 'ON', sprintf('ent.id = p.%s', $projectionJoinProperty));
         }
 
         $qb->select('ent.id AS entityId', 'ent.publicId AS publicId', 'COALESCE(ent.name, :unknown) AS label', 'COUNT(p.id) AS cnt')

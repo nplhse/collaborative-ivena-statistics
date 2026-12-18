@@ -13,11 +13,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Mime\Email;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * Wiring of the account lock (#1762) into the sign-in form and the password reset. Counting, expiry and which failures
+ * Wiring of the account lock (#1762) into the sign-in form, the password reset and the login link (#2506). Counting, expiry and which failures
  * count are unit tests of AccountLock and AccountLockListener.
  */
 #[ResetDatabase]
@@ -73,9 +74,28 @@ final class AccountLockTest extends WebTestCase
         self::assertNull($this->reload($user)->getLoginLockedUntil());
     }
 
-    private function user(string $username): User
+    public function testTheOwnerSignsInByLoginLinkDespiteTheLockAndLiftsIt(): void
     {
-        return UserFactory::new(['username' => $username, 'email' => $username.'@example.test', 'isVerified' => true])->create();
+        $user = $this->user('locked', loginLink: true);
+        $this->lock($user);
+        $this->acceptEssentialCookiesOnly($this->client);
+        $crawler = $this->client->request(Request::METHOD_GET, '/login/link');
+        $this->client->submit($crawler->selectButton('Send me a sign-in link')->form(['identifier' => 'locked']));
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertSame(1, preg_match('#href="(https?://[^"]+/login/link/check\?[^"]+)"#', (string) $email->getHtmlBody(), $match));
+
+        $crawler = $this->client->request(Request::METHOD_GET, html_entity_decode($match[1]));
+        $this->client->submit($crawler->selectButton('Sign in')->form());
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('#user_name', 'locked');
+        self::assertNull($this->reload($user)->getLoginLockedUntil());
+    }
+
+    private function user(string $username, bool $loginLink = false): User
+    {
+        return UserFactory::new(['username' => $username, 'email' => $username.'@example.test', 'isVerified' => true, 'loginLinkEnabled' => $loginLink])->create();
     }
 
     private function lock(User $user): void

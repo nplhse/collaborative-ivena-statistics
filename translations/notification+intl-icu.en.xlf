@@ -735,7 +735,7 @@
       </trans-unit>
       <trans-unit id="fed2a3b19f" resname="security.account_locked.message">
         <source>security.account_locked.message</source>
-        <target>There were many failed sign-ins to your account. Sign-in with password or login link is locked for {hours, plural, one {one hour} other {# hours}}. If that was not you, reset your password: this also lifts the lock.</target>
+        <target>There were many failed sign-ins to your account. Sign-in with password is locked for {hours, plural, one {one hour} other {# hours}}. If that was not you, {loginLink, select, yes {sign in with a sign-in link or reset your password: both also lift the lock.} other {reset your password: this also lifts the lock.}}</target>
       </trans-unit>
       <trans-unit id="NtfAccountLockedLabel" resname="security.account_locked.label">
         <source>security.account_locked.label</source>
@@ -955,11 +955,11 @@
       </trans-unit>
       <trans-unit id="84573a0ba5" resname="security.account_locked.email.message">
         <source>security.account_locked.email.message</source>
-        <target>There were many failed sign-ins to your account. To protect it, signing in with a password or a sign-in link is now locked for {hours, plural, one {one hour} other {# hours}}.</target>
+        <target>There were many failed sign-ins to your account. To protect it, signing in with a password is now locked for {hours, plural, one {one hour} other {# hours}}.</target>
       </trans-unit>
       <trans-unit id="ff99f4f2b5" resname="security.account_locked.email.note">
         <source>security.account_locked.email.note</source>
-        <target>If this was not you, reset your password. This lifts the lock at once.</target>
+        <target>If this was not you, {loginLink, select, yes {sign in with a sign-in link or reset your password. Both lift the lock at once.} other {reset your password. This lifts the lock at once.}}</target>
       </trans-unit>
       <trans-unit id="7221fb7c0d" resname="security.account_locked.email.action">
         <source>security.account_locked.email.action</source>

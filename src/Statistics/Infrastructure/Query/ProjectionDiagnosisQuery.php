@@ -34,7 +34,7 @@ final readonly class ProjectionDiagnosisQuery
         ?int $dispatchAreaId = null,
     ): array {
         $qb = $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
-            ->leftJoin(\App\Allocation\Domain\Entity\IndicationNormalized::class, 'inorm', 'WITH', 'inorm.id = p.indicationNormalizedId')
+            ->leftJoin(\App\Allocation\Domain\Entity\IndicationNormalized::class, 'inorm', 'ON', 'inorm.id = p.indicationNormalizedId')
             ->select('inorm.id AS indicationId', 'inorm.publicId AS publicId', 'COALESCE(inorm.name, :unknown) AS label', 'COUNT(p.id) AS cnt')
             ->setParameter('unknown', 'Unknown')
             ->groupBy('indicationId', 'publicId', 'label')

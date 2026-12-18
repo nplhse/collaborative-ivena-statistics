@@ -18,7 +18,7 @@ class NotificationRecipientState
 {
     #[ORM\Id]
     #[ORM\OneToOne]
-    #[ORM\JoinColumn(name: 'user_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'user_id', onDelete: 'CASCADE')]
     private User $user;
 
     #[ORM\Column]

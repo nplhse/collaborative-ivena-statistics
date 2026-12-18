@@ -8,7 +8,6 @@ use App\Allocation\Application\DTO\DataCatalog\CatalogCode;
 use App\Allocation\Application\DTO\DataCatalog\CatalogGroup;
 use App\Allocation\Application\DTO\DataCatalog\CatalogObject;
 use App\Allocation\Application\DTO\DataCatalog\CatalogVariable;
-use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -118,7 +117,7 @@ final readonly class DataCatalogMetadataResolver
 
     private function storageType(FieldMapping $field): string
     {
-        // The platform's jsonb option is deprecated in DBAL; the mapping still sets it, so name it directly.
+        // Mappings that still use the deprecated jsonb platform option (the ED visit plugin) are named directly.
         if (Types::JSON === $field->type && true === ($field->options['jsonb'] ?? false)) {
             return 'jsonb';
         }
@@ -135,9 +134,10 @@ final readonly class DataCatalogMetadataResolver
             'scale' => $field->scale,
         ], static fn (?int $value): bool => null !== $value);
 
-        $platform = $this->entityManager->getConnection()->getDatabasePlatform();
+        $connection = $this->entityManager->getConnection();
+        $type = $connection->getConfiguration()->getTypeProvider()->get($field->type);
 
-        return strtolower(Type::getType($field->type)->getSQLDeclaration($column, $platform));
+        return strtolower($type->getSQLDeclaration($column, $connection->getDatabasePlatform()));
     }
 
     /**
@@ -160,7 +160,7 @@ final readonly class DataCatalogMetadataResolver
             throw new \LogicException(sprintf('Data catalog variable "%s": code set enum "%s" is no backed enum.', $variable->key, $enum));
         }
 
-        if (Types::JSON !== $columnType) {
+        if (!\in_array($columnType, [Types::JSON, Types::JSONB], true)) {
             throw new \LogicException(sprintf('Data catalog variable "%s": a code set needs a JSON column, "%s" is mapped as %s.', $variable->key, $variable->property, $columnType));
         }
 
