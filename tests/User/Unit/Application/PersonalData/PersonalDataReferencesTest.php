@@ -49,8 +49,7 @@ final class PersonalDataReferencesTest extends TestCase
     public static function refusedReferences(): iterable
     {
         yield 'listed by the core' => [['import.created_by_id' => 'imports'], 'already listed'];
-        yield 'unknown kind' => [['plugin_decision.decided_by_id' => 'plugin_decisions'], 'only a kind of record the account removal keeps'];
-        yield 'kind the removal deletes' => [['plugin_setting.user_id' => 'table_settings'], 'only a kind of record the account removal keeps'];
+        yield 'unknown kind' => [['plugin_decision.decided_by_id' => 'plugin_decisions'], 'no kind of record of the catalog'];
     }
 
     /**

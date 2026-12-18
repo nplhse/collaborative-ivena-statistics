@@ -370,12 +370,12 @@ included (`encounter_match`, `encounter_match_carry_over_item`, `encounter_match
   record. `PersonalDataReferences` combines them with the core references of the catalog. The overview (#1576) and
   `PersonalDataCatalogTest` use the combined list, so a plugin reference without an entry fails the test as before,
   and the overview reads no table of a plugin that is not installed.
-- **Only kept references.** A plugin uses a kind of record the catalog already has, in a category the removal keeps
-  (`contributions`, `decisions`, `audit`). A duplicate, an unknown kind or a kind the removal deletes fails when the
-  list is read. The account removal therefore needs nothing from a plugin for these references: they stay as the
-  pseudonymous historical reference (section 1). Kinds of their own, with their own texts, are not possible yet.
-- **Data the removal deletes.** A plugin that stores personal state of an account implements
-  `AccountRemovalParticipantInterface` as the contexts of the application do. The ED visit plugin stores none.
+- **Existing kinds only.** A plugin uses a kind of record the catalog already has. A duplicate or an unknown kind
+  fails when the list is read. Kinds of their own, with their own texts, are not possible yet.
+- **What the removal does.** The hook only lists references; it does not change the account removal. A plugin whose
+  data the removal must delete or clear implements `AccountRemovalParticipantInterface`, as the contexts of the
+  application do. The five references of the ED visit plugin are decisions; they stay as the pseudonymous historical
+  reference (section 1), so the plugin needs no participant.
 - **Inventory.** The rows of the ED visit plugin stay in the [personal data
   inventory](../../04-features/user/personal-data-inventory.md) until the plugin docs move into the plugin (#2464,
   A8); from then on each plugin documents its own references.

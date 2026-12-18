@@ -372,8 +372,8 @@ and `PersonalDataCatalogTest`
 
 Lets a plugin list the foreign keys to `user` in its own tables, so that the personal data overview (#1576) counts
 them and the application names no table of the plugin (ADR 052, amendment of #2464). Each entry is
-`table.column` => a kind of record of `PersonalDataCatalog::TYPES` in a category the account removal keeps; anything
-else fails when the list is read. Personal state that the removal must delete goes into an
+`table.column` => a kind of record of `PersonalDataCatalog::TYPES`; a duplicate or an unknown kind fails when the
+list is read. Data that the removal must delete or clear goes into an
 [account removal participant](#account-removal-participants).
 
 ## Hospital data removal participants

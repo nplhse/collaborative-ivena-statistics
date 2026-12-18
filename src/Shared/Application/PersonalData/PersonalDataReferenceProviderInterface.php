@@ -11,10 +11,9 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * amendment of #2464). The core lists its own references in `PersonalDataCatalog::REFERENCES`; a plugin lists its
  * own here, so that the application names no table of a plugin.
  *
- * A reference uses a kind of record the catalog already has (`PersonalDataCatalog::TYPES`) whose category the
- * account removal keeps (`PersonalDataTreatment::Kept`): the removal leaves these references as the pseudonymous
- * historical reference. A plugin that stores data the removal must delete or clear also implements
- * `AccountRemovalParticipantInterface`.
+ * A reference uses a kind of record the catalog already has (`PersonalDataCatalog::TYPES`). A plugin whose data the
+ * account removal must delete or clear also implements `AccountRemovalParticipantInterface`, as the contexts of the
+ * application do.
  */
 #[AutoconfigureTag(self::TAG)]
 interface PersonalDataReferenceProviderInterface
