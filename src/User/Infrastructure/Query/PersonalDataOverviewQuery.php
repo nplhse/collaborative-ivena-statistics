@@ -6,6 +6,7 @@ namespace App\User\Infrastructure\Query;
 
 use App\User\Application\PersonalData\PersonalDataCatalog;
 use App\User\Application\PersonalData\PersonalDataCategory;
+use App\User\Application\PersonalData\PersonalDataReferences;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -17,6 +18,7 @@ final readonly class PersonalDataOverviewQuery
     /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
+        private PersonalDataReferences $references,
     ) {
     }
 
@@ -123,15 +125,16 @@ final readonly class PersonalDataOverviewQuery
     }
 
     /**
-     * Rows per kind of record that refer to the account, over every foreign key in PersonalDataCatalog::REFERENCES. A
-     * row that refers to the account through several columns of the same kind (created and changed by) counts once.
+     * Rows per kind of record that refer to the account, over every foreign key in PersonalDataReferences (core and
+     * plugins). A row that refers to the account through several columns of the same kind (created and changed by)
+     * counts once.
      *
      * @return array<string, int>
      */
     private function records(int $userId): array
     {
         $columns = [];
-        foreach (PersonalDataCatalog::REFERENCES as $reference => $type) {
+        foreach ($this->references->all() as $reference => $type) {
             [$table, $column] = explode('.', $reference, 2) + [1 => ''];
             $columns[$type][$table][] = $column;
         }

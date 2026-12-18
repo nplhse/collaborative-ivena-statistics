@@ -76,6 +76,8 @@ final class PluginBoundaryTest extends TestCase
         'App\\User\\Domain\\Entity\\',
         \App\User\Domain\Security\UserRole::class,
         'App\\Shared\\Application\\Navigation\\',
+        // Foreign keys to `user` in the plugin's tables, for the personal data overview (ADR 052 amendment of #2464).
+        \App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface::class,
         'App\\Shared\\Application\\DataTable\\',
         'App\\Shared\\UI\\Twig\\DataTable\\',
         \App\Shared\UI\Http\DataTablePreferenceQueryState::class,

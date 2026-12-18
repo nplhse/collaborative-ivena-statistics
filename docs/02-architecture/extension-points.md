@@ -356,6 +356,24 @@ removal back; the failed step is recorded. Work that must not happen inside the 
 commit and `discard()` after a rollback (#2504; Research removes the export archives of the withdrawn requests there). A new personal field or reference to `user` needs an entry in the
 inventory and, where it holds personal data, a participant (raise `AccountRemover::ROUTINE_VERSION`).
 
+## Personal data references
+
+**Tag:** `app.personal_data_reference_provider`
+
+**Interface:** `PersonalDataReferenceProviderInterface` (`src/Shared/Application/PersonalData/`)
+
+**Consumer:** `PersonalDataReferences` (`src/User/Application/PersonalData/`), used by `PersonalDataOverviewQuery`
+and `PersonalDataCatalogTest`
+
+**Implementations:** `EdVisitPersonalDataReferences` of the ED visit plugin; in the `test` environment
+`TestVisitPersonalDataReferences` of the test bundle
+
+Lets a plugin list the foreign keys to `user` in its own tables, so that the personal data overview (#1576) counts
+them and the application names no table of the plugin (ADR 052, amendment of #2464). Each entry is
+`table.column` => a kind of record of `PersonalDataCatalog::TYPES` in a category the account removal keeps; anything
+else fails when the list is read. Personal state that the removal must delete goes into an
+[account removal participant](#account-removal-participants).
+
 ## Hospital data removal participants
 
 **Tag:** `app.hospital_data_removal_participant`
