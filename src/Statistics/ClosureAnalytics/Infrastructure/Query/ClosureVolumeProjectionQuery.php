@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\ClosureAnalytics\Infrastructure\Query;
 
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenTotals;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeClock;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeHourDraft;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeMetricKind;
@@ -40,45 +41,88 @@ final readonly class ClosureVolumeProjectionQuery
     }
 
     /**
-     * Streamed and ordered so that duplicates of one population hour are adjacent, earliest reference cutoff first.
-     *
-     * @return iterable<array<string, int|string|null>>
+     * Sums the closure hours of the scope for the overview burden (#2740). A population hour (hospital, speciality,
+     * department, metric, wall-clock bucket) counts once: among its rows that overlap the period, the one with the
+     * earliest reference cutoff. Each hour is weighted with the share of its bucket inside the period, measured on
+     * the Europe/Berlin clock like {@see ClosureVolumeClock::overlapSeconds()}.
      */
-    public function affectedRows(ClosureAnalyticsCriteria $criteria, ClosureVolumeStratum $stratum): iterable
-    {
+    public function burdenTotals(
+        ClosureAnalyticsCriteria $criteria,
+        ClosureVolumeStratum $stratum,
+        \DateTimeImmutable $periodTo,
+    ): ClosureVolumeBurdenTotals {
         if ([] === ($criteria->scope->hospitalIds ?? [])) {
-            return [];
+            return ClosureVolumeBurdenTotals::fromSums(null, null, false, false, 0);
         }
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
+        $from = $criteria->period->from;
         $params['volume_metrics'] = $stratum->metricValues();
         $params['volume_scope'] = ClosureVolumeSeriesScope::Department->sqlValue();
         $params['volume_hospital_ids'] = $criteria->scope->hospitalIds;
+        $params['burden_from'] = $from instanceof \DateTimeImmutable ? ClosureVolumeClock::wall($from)->format(\DATE_ATOM) : null;
+        $params['burden_to'] = ClosureVolumeClock::wall($periodTo)->format(\DATE_ATOM);
         $types['volume_metrics'] = ArrayParameterType::STRING;
         $types['volume_scope'] = ParameterType::STRING;
         $types['volume_hospital_ids'] = ArrayParameterType::INTEGER;
+        $types['burden_from'] = ParameterType::STRING;
+        $types['burden_to'] = ParameterType::STRING;
 
         // The matched events belong to these hospitals anyway; naming them lets the planner read only their rows
         // through the population index instead of the whole table (#2110).
-        /** @var iterable<array<string, int|string|null>> $rows */
-        $rows = $this->connection->iterateAssociative(<<<SQL
-WITH {$base}
-SELECT h.hospital_id, h.speciality_id, h.department_id, h.metric_kind,
-       h.bucket_start, h.bucket_end, h.observed_area, h.expected_area,
-       h.bucket_seconds, h.reference_cutoff
-FROM closure_volume_hour h
-JOIN (
-    SELECT DISTINCT CAST(v.event_key AS integer) AS event_id
-    FROM valid_closures v
-) matched ON matched.event_id = h.event_id
-WHERE h.hospital_id IN (:volume_hospital_ids)
-  AND h.scope = :volume_scope
-  AND h.in_closure = TRUE
-  AND h.metric_kind IN (:volume_metrics)
-  AND h.closure_relevance <> 'none'
-ORDER BY h.hospital_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start, h.reference_cutoff, h.event_id
-SQL, $params, $types);
+        $sql = <<<SQL
+WITH {$base},
+clipped AS (
+    SELECT h.hospital_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start, h.reference_cutoff, h.event_id,
+           h.observed_area, h.expected_area, h.bucket_seconds,
+           EXTRACT(EPOCH FROM (
+               LEAST(h.bucket_end AT TIME ZONE 'Europe/Berlin', CAST(:burden_to AS timestamptz))
+               - GREATEST(
+                   h.bucket_start AT TIME ZONE 'Europe/Berlin',
+                   COALESCE(CAST(:burden_from AS timestamptz), h.bucket_start AT TIME ZONE 'Europe/Berlin')
+               )
+           )) AS overlap_seconds
+    FROM closure_volume_hour h
+    JOIN (
+        SELECT DISTINCT CAST(v.event_key AS integer) AS event_id
+        FROM valid_closures v
+    ) matched ON matched.event_id = h.event_id
+    WHERE h.hospital_id IN (:volume_hospital_ids)
+      AND h.scope = :volume_scope
+      AND h.in_closure = TRUE
+      AND h.metric_kind IN (:volume_metrics)
+      AND h.closure_relevance <> 'none'
+),
+population_hours AS (
+    SELECT DISTINCT ON (hospital_id, speciality_id, department_id, metric_kind, bucket_start)
+           observed_area,
+           expected_area,
+           CASE WHEN bucket_seconds > 0 THEN overlap_seconds / bucket_seconds ELSE 0 END AS fraction
+    FROM clipped
+    WHERE overlap_seconds > 0
+    ORDER BY hospital_id, speciality_id, department_id, metric_kind, bucket_start, reference_cutoff, event_id
+)
+SELECT SUM(observed_area * fraction) AS observed,
+       SUM(expected_area * fraction) AS expected,
+       COALESCE(BOOL_OR(expected_area IS NULL), FALSE) AS partial_reference,
+       COALESCE(BOOL_OR(observed_area IS NULL), FALSE) AS partial_observation,
+       COUNT(*) AS hour_count
+FROM population_hours
+SQL;
+        // Like ClosureTemporalQuery (#2589): JIT compilation costs more than it saves for this query.
+        /** @var array{observed: string|null, expected: string|null, partial_reference: bool, partial_observation: bool, hour_count: int} $row */
+        $row = $this->connection->transactional(function () use ($sql, $params, $types): array|false {
+            $this->connection->executeStatement('SET LOCAL jit = off');
 
-        return $rows;
+            return $this->connection->fetchAssociative($sql, $params, $types);
+        });
+
+        return ClosureVolumeBurdenTotals::fromSums(
+            $this->nullableFloat($row['observed']),
+            $this->nullableFloat($row['expected']),
+            $row['partial_reference'],
+            $row['partial_observation'],
+            (int) ($row['hour_count'] ?? 0),
+        );
     }
 
     /**
