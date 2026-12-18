@@ -616,7 +616,8 @@ page shows the encounters' anchor without a link; they can still be assigned.
 **Registry:** `EncounterRecordCountRegistry`, used by `EncounterCrudController` (the encounter list of the back
 office, `/admin/encounters`)
 
-**Implementations:** `InpatientStayRecordCounts` of the test bundle; none in the ED visit plugin yet (#2464)
+**Implementations:** `EdVisitRecordCounts` of the ED visit plugin; in the `test` environment
+`InpatientStayRecordCounts` of the test bundle
 
 Lets an encounter schema say how many of its records each encounter has (#2698). The back office asks once per list
 or detail page with the encounter ids of that page; the provider returns a count per encounter in one query and
@@ -889,8 +890,7 @@ Lets a context add groups and entries to the named menus of `Menu` (`primary`, `
   takes two places from the navigation tree through `ContributedAdminMenu`. The submenu "Encounter data"
   (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, #2719) sits in the section "Data", below the submenu "Data" and above
   "Imports". It lists the encounter list first (weight -100), then the MTS diagrams and indicators of the ED visit
-  plugin (weight -50; added by `AdminNavigationProvider` by route name while the plugin is installed, until #2464
-  moves them into the plugin), then the entries of other contexts and encounter schema plugins in alphabetical order.
+  plugin (weight -50, from the plugin's `EncounterNavigationProvider`), then the entries of other contexts and encounter schema plugins in alphabetical order.
   It is left out while it has no visible entry. All entries are flat links, because EasyAdmin renders two levels: an
   item with children adds its own link, if it has a route, and then the links of its children. Links in
   `Menu::ADMIN_GROUP_DATA` are added at the end of the "Data" submenu. Icons of this menu are Font Awesome classes
