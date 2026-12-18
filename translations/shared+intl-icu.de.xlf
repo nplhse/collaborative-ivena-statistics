@@ -289,6 +289,22 @@
         <source>maintenance.banner.text</source>
         <target>Wartungsmodus aktiv seit {since}</target>
       </trans-unit>
+      <trans-unit id="ShrAFF10E2D" resname="maintenance.banner.read_only">
+        <source>maintenance.banner.read_only</source>
+        <target>Lesemodus seit {since}: Änderungen sind gerade nicht möglich.</target>
+      </trans-unit>
+      <trans-unit id="ShrF3BC72D9" resname="maintenance.read_only.title">
+        <source>maintenance.read_only.title</source>
+        <target>Änderungen sind gerade nicht möglich</target>
+      </trans-unit>
+      <trans-unit id="Shr13C3F85C" resname="maintenance.read_only.text">
+        <source>maintenance.read_only.text</source>
+        <target>Die Plattform ist wegen Wartungsarbeiten im Lesemodus. Ihre Änderung wurde nicht gespeichert. Bitte versuchen Sie es später noch einmal.</target>
+      </trans-unit>
+      <trans-unit id="Shr76CB6D0F" resname="maintenance.read_only.back">
+        <source>maintenance.read_only.back</source>
+        <target>Zurück</target>
+      </trans-unit>
       <trans-unit id="DTlK4ob" resname="maintenance.page.retry">
         <source>maintenance.page.retry</source>
         <target>Erneut versuchen</target>

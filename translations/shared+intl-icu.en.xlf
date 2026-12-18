@@ -253,6 +253,22 @@
         <source>maintenance.banner.text</source>
         <target>Maintenance mode on since {since}</target>
       </trans-unit>
+      <trans-unit id="ShrAFF10E2D" resname="maintenance.banner.read_only">
+        <source>maintenance.banner.read_only</source>
+        <target>Read-only mode since {since}: changes are not possible right now.</target>
+      </trans-unit>
+      <trans-unit id="ShrF3BC72D9" resname="maintenance.read_only.title">
+        <source>maintenance.read_only.title</source>
+        <target>Changes are not possible right now</target>
+      </trans-unit>
+      <trans-unit id="Shr13C3F85C" resname="maintenance.read_only.text">
+        <source>maintenance.read_only.text</source>
+        <target>The platform is in read-only mode for maintenance. Your change was not saved. Please try again later.</target>
+      </trans-unit>
+      <trans-unit id="Shr76CB6D0F" resname="maintenance.read_only.back">
+        <source>maintenance.read_only.back</source>
+        <target>Back</target>
+      </trans-unit>
       <trans-unit id="DTlK4ob" resname="maintenance.page.retry">
         <source>maintenance.page.retry</source>
         <target>Try again</target>

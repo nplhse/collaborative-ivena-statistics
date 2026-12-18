@@ -121,6 +121,31 @@ final class MaintenanceModeTest extends WebTestCase
         self::assertSelectorExists('[data-testid="maintenance-banner"]');
     }
 
+    public function testInTheReadOnlyModeAdministratorsReadButCannotChangeAnything(): void
+    {
+        $this->maintenanceMode->enableReadOnly();
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+
+        $this->client->request(Request::METHOD_GET, '/settings/account', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="maintenance-banner"]', 'Read-only mode since');
+
+        $this->client->request(Request::METHOD_POST, '/settings/account', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseStatusCodeSame(503);
+        self::assertSelectorTextContains('[data-testid="read-only-page"]', 'Changes are not possible right now');
+    }
+
+    public function testTheAdminShowsTheReadOnlyModeInItsHealthCheck(): void
+    {
+        $this->maintenanceMode->enableReadOnly();
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+
+        $this->client->request(Request::METHOD_GET, '/admin');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-health-check="maintenance"]', 'read-only');
+    }
+
     /** A route that was removed must not stay behind in the allow list (#2444). */
     public function testEveryAllowedRouteExists(): void
     {

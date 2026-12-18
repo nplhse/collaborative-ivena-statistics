@@ -37,3 +37,10 @@ The same data on the console. Without `--strict` it always exits with 0 and prin
 
 Data without an installed plugin does not make it fail. The plugin operations of ADR 057 run it with `--strict`
 after the migrations (#2758).
+
+## Read-only mode
+
+Plugin operations start in the read-only maintenance mode: administrators can read the backend, but no change goes
+through the web interface (`app:maintenance read-only`, Deployer `maintenance:read-only`). After the technical steps
+passed, they switch to the normal maintenance mode (`app:maintenance on`), so administrators can finish their work.
+Details: [deployment.md](deployment.md#maintenance-mode).

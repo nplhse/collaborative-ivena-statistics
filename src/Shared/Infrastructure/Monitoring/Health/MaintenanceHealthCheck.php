@@ -28,8 +28,10 @@ final readonly class MaintenanceHealthCheck implements HealthCheckContributorInt
     #[\Override]
     public function check(): HealthCheckResult
     {
-        return $this->maintenanceMode->isEnabled()
-            ? new HealthCheckResult(self::KEY, HealthCheckStatus::Degraded, 'on')
-            : new HealthCheckResult(self::KEY, HealthCheckStatus::Healthy, 'off');
+        if (!$this->maintenanceMode->isEnabled()) {
+            return new HealthCheckResult(self::KEY, HealthCheckStatus::Healthy, 'off');
+        }
+
+        return new HealthCheckResult(self::KEY, HealthCheckStatus::Degraded, $this->maintenanceMode->isReadOnly() ? 'read-only' : 'on');
     }
 }
