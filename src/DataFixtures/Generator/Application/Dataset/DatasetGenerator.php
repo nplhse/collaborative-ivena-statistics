@@ -7,6 +7,7 @@ namespace App\DataFixtures\Generator\Application\Dataset;
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
+use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\DataFixtures\FixtureVolume;
 use App\DataFixtures\FixtureVolumeResolver;
 use App\DataFixtures\Generator\Application\Catalog\CatalogMismatchException;
@@ -26,6 +27,7 @@ use App\DataFixtures\Generator\Infrastructure\Query\HospitalPeriodDataQuery;
 use App\DataFixtures\Pattern\Application\InvalidPatternPackageException;
 use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Domain\Entity\Import;
+use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Connection;
@@ -75,6 +77,8 @@ final readonly class DatasetGenerator
         private SyntheticDataPipeline $pipeline,
         private ClosureVolumeProjectionRebuildInterface $closureRebuilds,
         private EntityManagerInterface $entityManager,
+        private HospitalRepository $hospitals,
+        private ImportRepository $importRepository,
         private ManagerRegistry $managerRegistry,
         private Connection $connection,
         private RoleHierarchyInterface $roles,
@@ -264,7 +268,7 @@ final readonly class DatasetGenerator
         $this->runs->hospitalStarted($runId, $hospitalId);
         $selection = \is_array($selections[(string) $hospitalId] ?? null) ? ProfileSelectionCodec::decode($selections[(string) $hospitalId]) : null;
 
-        $hospital = $this->entityManager->find(Hospital::class, $hospitalId);
+        $hospital = $this->hospitals->find($hospitalId);
         $plan = $hospital instanceof Hospital
             ? $this->hospitalPlan($hospital, $period, $existing, $selection, $volume, $lastDay, false)
             : new DatasetHospitalPlan($hospitalId, $hospitalName, ['unknown hospital']);
@@ -292,7 +296,7 @@ final readonly class DatasetGenerator
                 if (\in_array($month, $plan->replace, true)) {
                     array_push($days, ...$this->delete($data->generatedImportIds($month)));
                 }
-                $hospital = $this->entityManager->find(Hospital::class, $hospitalId) ?? throw new \DomainException('The hospital was deleted.');
+                $hospital = $this->hospitals->find($hospitalId) ?? throw new \DomainException('The hospital was deleted.');
                 $generated = $this->connection->transactional(fn (): GeneratedMonth => $this->generator->generate($volume, $hospital, $month, $lastDay, $selection));
                 $written[] = $generated->importId;
                 $written[] = $generated->closureImportId;
@@ -411,7 +415,7 @@ final readonly class DatasetGenerator
      */
     private function hospitals(DatasetRequest $request): array
     {
-        $repository = $this->entityManager->getRepository(Hospital::class);
+        $repository = $this->hospitals;
         if (GenerationRunScope::AllParticipating === $request->scope) {
             return $repository->findBy(['isParticipating' => true], ['name' => 'ASC', 'id' => 'ASC']);
         }
@@ -542,7 +546,7 @@ final readonly class DatasetGenerator
     {
         $days = [];
         foreach ($importIds as $importId) {
-            $import = $this->entityManager->find(Import::class, $importId);
+            $import = $this->importRepository->findById($importId);
             if (!$import instanceof Import) {
                 continue;
             }

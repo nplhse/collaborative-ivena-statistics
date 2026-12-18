@@ -82,19 +82,12 @@ parameters:
         -
             identifier: applicationRead.dbal
             path: src/Import/Application/Service/ImportMilestoneRecorder.php
-        # Not moved yet: data generator (#2762) and ED visit plugin (#2763).
+        # Not moved yet: ED visit plugin (#2763).
         -
             identifier: applicationRead.dbal
             paths:
-                - src/DataFixtures/Generator/Application/*
                 - plugins/ed-visit/src/Application/Catalog/MtsCatalogFirstSeenBackfill.php
                 - plugins/ed-visit/src/Application/Catalog/MtsCatalogFirstSeenWriter.php
-        -
-            identifier: applicationRead.find
-            path: src/DataFixtures/Generator/Application/*
-        -
-            identifier: applicationRead.getRepository
-            path: src/DataFixtures/Generator/Application/*
     doctrine:
         objectManagerLoader: tests/object-manager.php
         allowNullablePropertyForRequiredField: true
