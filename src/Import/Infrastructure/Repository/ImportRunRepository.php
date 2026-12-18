@@ -4,21 +4,31 @@ declare(strict_types=1);
 
 namespace App\Import\Infrastructure\Repository;
 
+use App\Import\Application\Contracts\ImportRunLookupInterface;
 use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<ImportRun>
  */
-final class ImportRunRepository extends ServiceEntityRepository
+#[AsAlias(ImportRunLookupInterface::class)]
+final class ImportRunRepository extends ServiceEntityRepository implements ImportRunLookupInterface
 {
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ImportRun::class);
+    }
+
+    #[\Override]
+    public function findById(Uuid $id): ?ImportRun
+    {
+        return $this->find($id);
     }
 
     /**

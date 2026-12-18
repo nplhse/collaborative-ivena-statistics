@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Statistics\ClosureAnalytics\Application\Profile;
+namespace App\Statistics\ClosureAnalytics\Infrastructure\Query;
 
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
-use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureTemporalSql;
 use Doctrine\DBAL\Connection;
 
 /**
