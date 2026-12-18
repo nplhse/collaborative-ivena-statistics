@@ -20,7 +20,6 @@ use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
  */
 final class UserRepository extends ServiceEntityRepository implements PasswordUpgraderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod, UnusedParam */
     public function __construct(
         ManagerRegistry $registry,
         private readonly AuditContext $auditContext,

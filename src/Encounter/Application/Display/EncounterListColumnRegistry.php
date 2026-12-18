@@ -23,8 +23,6 @@ final readonly class EncounterListColumnRegistry
 
     /**
      * @param iterable<EncounterListColumnProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(EncounterListColumnProviderInterface::TAG)]

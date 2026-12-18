@@ -15,8 +15,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * Database and storage side of the media delivery (ADR 039). A row whose file is missing is logged, so the delivery
  * answers 404 instead of failing; the integrity check reports it as well.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for MediaFileLookupInterface.
  */
 #[AsAlias(MediaFileLookupInterface::class)]
 final readonly class MediaFileLookup implements MediaFileLookupInterface

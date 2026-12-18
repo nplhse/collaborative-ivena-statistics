@@ -12,7 +12,6 @@ use Doctrine\DBAL\Connection;
  */
 final readonly class AnalyticsRetentionQuery
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
     ) {

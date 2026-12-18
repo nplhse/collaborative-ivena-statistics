@@ -22,8 +22,6 @@ use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 
 /**
  * Logs every failed sign-in and records it for the daily counters (#1487).
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class LoginFailureSubscriber
 {

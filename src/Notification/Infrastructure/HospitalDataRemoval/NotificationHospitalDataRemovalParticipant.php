@@ -11,8 +11,6 @@ use Doctrine\DBAL\Connection;
  * Deletes the notifications about a hospital (#1539, ADR 052 section 9): those scoped to it (import runs, first
  * import, upload reminders), those that name it by id (`parameters.hospitalId`) and those that refer to it
  * (`metadata.reference` = `hospital:<id>`, such as the encounter key change).
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 final readonly class NotificationHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
 {
@@ -20,7 +18,6 @@ final readonly class NotificationHospitalDataRemovalParticipant implements Hospi
         OR parameters::jsonb ->> 'hospitalId' = CAST(:hospital AS text)
         OR metadata::jsonb ->> 'reference' = 'hospital:' || CAST(:hospital AS text)";
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
     ) {

@@ -8,11 +8,9 @@ use App\User\Application\Contract\AdminUserDetailUrlGeneratorInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for AdminUserDetailUrlGeneratorInterface. */
 #[AsAlias(AdminUserDetailUrlGeneratorInterface::class)]
 final readonly class AdminUserUrlGenerator implements AdminUserDetailUrlGeneratorInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private UrlGeneratorInterface $urlGenerator,
     ) {

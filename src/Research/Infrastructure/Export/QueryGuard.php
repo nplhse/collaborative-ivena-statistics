@@ -15,8 +15,6 @@ use Doctrine\DBAL\Exception\DriverException;
 /**
  * Checks an export query before it can be released (ADR 045): the text first, then EXPLAIN (VERBOSE, FORMAT JSON) and
  * the result column names on the export connection, in a read-only transaction. The query itself is not run.
- *
- * @psalm-suppress UnusedClass Autowired through its interface.
  */
 final readonly class QueryGuard implements QueryCheckerInterface
 {

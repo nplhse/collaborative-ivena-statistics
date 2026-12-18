@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\User\Application\Explore;
 
-/** @psalm-suppress PossiblyUnusedProperty Consumed by Twig dashboard templates. */
 final readonly class ProjectActivity
 {
     public function __construct(

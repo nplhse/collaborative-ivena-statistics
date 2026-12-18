@@ -16,7 +16,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 #[AsAlias(VehicleLookupInterface::class)]
 final class VehicleRepository extends ServiceEntityRepository implements VehicleLookupInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Vehicle::class);

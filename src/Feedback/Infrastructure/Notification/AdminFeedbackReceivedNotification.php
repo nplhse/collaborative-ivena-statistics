@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * Someone sent feedback (ADR 016, "Admin notifications"). Goes to the administrators who receive
  * feedback; the email is {@see AdminFeedbackEmailCustomizer}.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

@@ -11,7 +11,6 @@ use App\Allocation\Application\Contracts\IndicationNormalizedBackfillStoreInterf
  */
 final readonly class BackfillAllocationIndicationNormalizedService
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private IndicationNormalizedBackfillStoreInterface $store,
     ) {

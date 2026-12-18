@@ -15,8 +15,6 @@ final readonly class ExploreEntry
 {
     /**
      * @param array<string, scalar> $routeParameters
-     *
-     * @psalm-suppress PossiblyUnusedMethod Contract for encounter schema plugins (ADR 037); plugins and tests call it.
      */
     public function __construct(
         public string $key,

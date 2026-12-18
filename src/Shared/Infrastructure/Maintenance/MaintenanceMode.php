@@ -16,7 +16,6 @@ final readonly class MaintenanceMode
     /** How long visitors and monitors are asked to wait before they try again. */
     public const int RETRY_AFTER_SECONDS = 300;
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         #[Autowire(param: 'app.maintenance_flag_file')]
         private string $flagFile,

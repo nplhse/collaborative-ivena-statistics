@@ -151,7 +151,6 @@ class AuditEntry
             : null;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function getId(): ?int
     {
         return $this->id;
@@ -162,43 +161,36 @@ class AuditEntry
         $this->entityId = $entityId;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function getOccurredAt(): \DateTimeImmutable
     {
         return $this->occurredAt;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by Doctrine and tests; the timeline reads through DBAL. */
     public function getRequestId(): string
     {
         return $this->requestId;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function getActor(): ?User
     {
         return $this->actor;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function getOrigin(): string
     {
         return $this->origin;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function getAction(): string
     {
         return $this->action;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by Doctrine and tests; the timeline reads through DBAL. */
     public function getEntityClass(): string
     {
         return $this->entityClass;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by Doctrine and tests; the timeline reads through DBAL. */
     public function getEntityId(): ?string
     {
         return $this->entityId;
@@ -214,33 +206,27 @@ class AuditEntry
 
     /**
      * @return array<string, mixed>|null
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by tests; queries read the intent column or DBAL rows (#1089).
      */
     public function getMetadata(): ?array
     {
         return $this->metadata;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the audit timeline (#955, next step) and tests. */
     public function getIntent(): ?string
     {
         return $this->intent;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the audit timeline (#955, next step) and tests. */
     public function getOutcome(): ?string
     {
         return $this->outcome;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the audit timeline (#955, next step) and tests. */
     public function getRequestIdKind(): string
     {
         return $this->requestIdKind;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the audit timeline (#955, next step) and tests. */
     public function getSessionRef(): ?string
     {
         return $this->sessionRef;

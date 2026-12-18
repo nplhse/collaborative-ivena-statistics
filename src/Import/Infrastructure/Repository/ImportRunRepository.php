@@ -20,7 +20,6 @@ use Symfony\Component\Uid\Uuid;
 #[AsAlias(ImportRunLookupInterface::class)]
 final class ImportRunRepository extends ServiceEntityRepository implements ImportRunLookupInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ImportRun::class);

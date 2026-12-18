@@ -14,8 +14,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * Daily scheduler job `import_cycle_check` (#770, ADR 019 job run log). Each overdue hospital is one warning
  * `import.cycle_overdue` with numbers only, which a Sentry log alert picks up.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class CheckImportCyclesMessageHandler

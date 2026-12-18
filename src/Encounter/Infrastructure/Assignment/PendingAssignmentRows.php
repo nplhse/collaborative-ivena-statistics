@@ -26,7 +26,6 @@ final readonly class PendingAssignmentRows
 {
     public const string COLUMNS = 'id, hospital_id, key_generation, import_id, exchange_schema, record_id, status, kind, allocation_id, case_key, requested_at, candidates, seen_kind, seen_candidates';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
         private EncounterAssignmentsInterface $assignments,

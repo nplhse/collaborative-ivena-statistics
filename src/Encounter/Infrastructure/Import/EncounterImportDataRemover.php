@@ -25,8 +25,6 @@ use Doctrine\ORM\EntityManagerInterface;
  * go, as every other writer of encounter data does. Deleting an allocation or closure import, or reprocessing it,
  * leaves encounters to the daily cleanup; reprocessing an encounter import does not come here (it keeps the
  * encounters of unchanged records on purpose).
- *
- * @psalm-suppress UnusedClass Tagged via ImportDataRemoverInterface.
  */
 final readonly class EncounterImportDataRemover implements ImportDataRemoverInterface
 {

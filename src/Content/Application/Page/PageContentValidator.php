@@ -10,7 +10,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PageContentValidator
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private TranslatorInterface $translator,
     ) {

@@ -15,8 +15,6 @@ use Psr\Clock\ClockInterface;
 /**
  * Get-or-create of vehicle spellings with `INSERT … ON CONFLICT DO NOTHING` (ADR 054). The two partial unique indexes
  * of `vehicle` decide the conflict, so parallel imports never create a second row. Ids are remembered per run.
- *
- * @psalm-suppress UnusedClass Wired via VehicleRegistryInterface autowiring.
  */
 final class VehicleRegistry implements VehicleRegistryInterface
 {

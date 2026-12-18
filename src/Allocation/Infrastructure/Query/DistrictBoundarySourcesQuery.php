@@ -7,9 +7,6 @@ namespace App\Allocation\Infrastructure\Query;
 use App\Allocation\Application\Contracts\DistrictBoundarySourcesInterface;
 use Doctrine\DBAL\Connection;
 
-/**
- * @psalm-suppress UnusedClass Wired via DistrictBoundarySourcesInterface autowiring.
- */
 final readonly class DistrictBoundarySourcesQuery implements DistrictBoundarySourcesInterface
 {
     public function __construct(

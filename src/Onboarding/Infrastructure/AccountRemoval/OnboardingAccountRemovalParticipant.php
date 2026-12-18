@@ -11,8 +11,6 @@ use Doctrine\DBAL\Connection;
 /**
  * Onboarding part of the account removal (ADR 052): onboarding progress, dismissed release notes and opened items of
  * the "What's new for you" card (#2476) are deleted.
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 final readonly class OnboardingAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {

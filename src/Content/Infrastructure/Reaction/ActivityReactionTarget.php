@@ -17,12 +17,9 @@ use Psr\Clock\ClockInterface;
 /**
  * Activity timeline entries: signed-in users only, as the timeline; activities of disabled users and announcements of
  * posts not yet published are hidden, as in every feed (ProjectActivityQuery).
- *
- * @psalm-suppress UnusedClass Tagged via ReactionTargetProviderInterface.
  */
 final readonly class ActivityReactionTarget implements ReactionTargetProviderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,

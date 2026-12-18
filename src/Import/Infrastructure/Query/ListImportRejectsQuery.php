@@ -10,7 +10,6 @@ use App\Shared\Infrastructure\Doctrine\SortDirections;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
-/** @psalm-suppress UnusedClass */
 final readonly class ListImportRejectsQuery
 {
     public function __construct(

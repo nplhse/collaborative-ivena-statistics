@@ -13,8 +13,6 @@ use Psr\Clock\ClockInterface;
 /**
  * Creates referring term rows with an insert that ignores conflicts and remembers the state of every term it met, so
  * a run asks the database once per term.
- *
- * @psalm-suppress UnusedClass Wired via ReferringTermRegistryInterface autowiring.
  */
 final class ReferringTermRegistry implements ReferringTermRegistryInterface
 {

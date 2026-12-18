@@ -24,15 +24,12 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * Nothing runs during a maintenance, which the uptime monitor and the maintenance logs cover, and nothing runs
  * without Sentry. A failing report is logged and never fails the scheduler.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class HealthWatchMessageHandler
 {
     private const string CACHE_KEY_PREFIX = 'health_watch.';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private HealthCheckService $healthCheckService,
         private MaintenanceMode $maintenanceMode,

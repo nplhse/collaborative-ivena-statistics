@@ -16,8 +16,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * switch to the new release, unless the deploy keeps it on for the one-time commands. Each switch is logged, so the
  * planned outage is documented in Sentry Logs with its release (#2588, ADR 056). The logs are warnings because only
  * warnings of the main channel reach Sentry.
- *
- * @psalm-suppress UnusedClass Registered through #[AsCommand].
  */
 #[AsCommand(
     name: 'app:maintenance',
@@ -27,7 +25,6 @@ final readonly class MaintenanceCommand
 {
     private const array ACTIONS = ['on', 'off', 'status'];
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private MaintenanceMode $maintenanceMode,
         private LoggerInterface $logger,

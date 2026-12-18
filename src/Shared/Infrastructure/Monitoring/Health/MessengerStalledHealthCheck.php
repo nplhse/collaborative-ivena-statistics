@@ -13,8 +13,6 @@ use Psr\Clock\ClockInterface;
  * Stalled processing (ADR 019): unhealthy when messages have been ready for longer than the limit and no worker
  * recorded any handling attempt for as long. This catches a stopped worker, which leaves no failed message behind.
  * An empty queue or an idle worker is never a failure.
- *
- * @psalm-suppress UnusedClass Tagged via HealthCheckContributorInterface.
  */
 final readonly class MessengerStalledHealthCheck implements HealthCheckContributorInterface
 {

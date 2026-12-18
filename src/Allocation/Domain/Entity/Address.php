@@ -7,7 +7,6 @@ namespace App\Allocation\Domain\Entity;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** @psalm-suppress MissingConstructor */
 #[ORM\Embeddable]
 class Address
 {

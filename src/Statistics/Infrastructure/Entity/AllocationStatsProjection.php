@@ -10,7 +10,6 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Read-only schema mirror for allocation_stats_projection.
  *
- * @psalm-suppress UnusedClass Pro-forma Doctrine mapping; rows written via DBAL only.
  * @psalm-suppress MissingConstructor Hydrated by Doctrine ORM.
  * @psalm-suppress ClassMustBeFinal Not final: Doctrine may generate proxies for entities.
  *

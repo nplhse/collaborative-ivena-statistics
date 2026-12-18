@@ -14,8 +14,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  *
  * Any such row blocks a restore: with a foreign key it would stop the delete or, for cascading keys,
  * vanish silently; without one it would keep a local id that no longer exists.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for ReferenceCatalogDependencyInspectorInterface.
  */
 #[AsAlias(ReferenceCatalogDependencyInspectorInterface::class)]
 final readonly class ReferenceCatalogDependencyQuery implements ReferenceCatalogDependencyInspectorInterface

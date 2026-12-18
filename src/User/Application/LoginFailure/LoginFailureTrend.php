@@ -12,8 +12,6 @@ use App\User\Domain\Entity\LoginFailureDaily;
  * calendar week or calendar month. Attempts are failures plus refused attempts. A day without a daily row is not
  * counted (before counting started, or the job did not run); a bar without any counted day stays null. A bar is
  * flagged when one of its days is flagged.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by Twig templates.
  */
 final readonly class LoginFailureTrend
 {
@@ -70,8 +68,6 @@ final readonly class LoginFailureTrend
 
     /**
      * Largest attempts of one bar, at least 1, to scale the bars.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called from Twig.
      */
     public function peak(): int
     {

@@ -34,7 +34,6 @@ final readonly class PageContentBlockDataFieldsConfigurator
         'items', 'numbered',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private MediaRepository $mediaRepository,
         private MediaLibraryAdminUrlProviderInterface $mediaLibraryAdminUrlProvider,

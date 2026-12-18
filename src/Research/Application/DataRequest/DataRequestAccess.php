@@ -30,7 +30,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  */
 final readonly class DataRequestAccess
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private RoleHierarchyInterface $roleHierarchy,
     ) {

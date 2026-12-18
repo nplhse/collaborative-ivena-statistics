@@ -16,8 +16,6 @@ use App\User\Domain\Entity\User;
  * a short, link-free preview of the message ({@see FeedbackMailPreview}). The full message, email
  * addresses, the full page URL, user agent and context stay in the admin area. The entry is loaded at delivery time, so
  * the message is never stored in the notification; if it is gone, the generic email is sent.
- *
- * @psalm-suppress UnusedClass Tagged via NotificationEmailCustomizerInterface.
  */
 final readonly class AdminFeedbackEmailCustomizer implements NotificationEmailCustomizerInterface
 {

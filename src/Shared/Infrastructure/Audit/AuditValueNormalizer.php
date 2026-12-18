@@ -10,9 +10,6 @@ use Doctrine\Persistence\Mapping\MappingException;
 
 final readonly class AuditValueNormalizer
 {
-    /**
-     * @psalm-suppress PossiblyUnusedMethod
-     */
     public function __construct(
         private EntityManagerInterface $em,
     ) {

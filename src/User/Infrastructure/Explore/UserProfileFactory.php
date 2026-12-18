@@ -15,7 +15,6 @@ use App\User\Infrastructure\Query\UserProfileActivityQuery;
 
 final readonly class UserProfileFactory
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI. */
     public function __construct(
         private UserHospitalRelationsQuery $hospitalRelationsQuery,
         private UserImportActivityProviderInterface $importActivityProvider,

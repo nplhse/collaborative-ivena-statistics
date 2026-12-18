@@ -21,7 +21,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 #[AsAlias(ImportLookupInterface::class)]
 final class ImportRepository extends ServiceEntityRepository implements ImportLookupInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         ManagerRegistry $registry,
         private readonly ClockInterface $clock,

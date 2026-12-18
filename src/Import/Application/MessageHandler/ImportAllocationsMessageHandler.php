@@ -53,7 +53,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 #[AsMessageHandler]
 final readonly class ImportAllocationsMessageHandler
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private ImportRepository $importRepository,
         private EntityManagerInterface $em,
@@ -101,7 +100,6 @@ final readonly class ImportAllocationsMessageHandler
         $this->processRun($context);
     }
 
-    /** @psalm-suppress PossiblyUnusedReturnValue */
     public function run(Import $import, RowReaderInterface $reader, RejectWriterInterface $writer): ImportSummary
     {
         $started = $this->durations->start();

@@ -16,8 +16,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * saves the session once the firewall and the request listeners are done, which releases the lock. A later write in
  * the same request (a CSRF token of a form in the frame, the token of the firewall on the response) opens the session
  * again for a moment and is saved as usual, so nothing written is lost.
- *
- * @psalm-suppress UnusedClass Registered via #[AsEventListener].
  */
 final class LazyFrameSessionReleaseListener
 {

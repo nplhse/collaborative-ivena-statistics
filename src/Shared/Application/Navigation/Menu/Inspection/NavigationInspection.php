@@ -7,8 +7,6 @@ namespace App\Shared\Application\Navigation\Menu\Inspection;
 /**
  * The result of the admin navigation inspector (#1237): every menu and the routes of each area that no
  * entry claims.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the admin navigation template.
  */
 final readonly class NavigationInspection
 {

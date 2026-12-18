@@ -17,15 +17,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Footer texts of the notification emails (#1991): the reason with the type's label and the link to its setting for a
  * type the recipient can switch off, an account note for mandatory or not configurable types, a neutral note for a
  * type that is no longer declared.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for NotificationEmailFooterInterface.
  */
 #[AsAlias(NotificationEmailFooterInterface::class)]
 final readonly class NotificationEmailFooter implements NotificationEmailFooterInterface
 {
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
-     */
     public function __construct(
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,

@@ -12,8 +12,6 @@ interface NotificationInboxWriterInterface
 {
     /**
      * @return bool whether the entry changed from unread to read
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue Production callers ignore the result; tests assert it.
      */
     public function markRead(int $recipientId, int $notificationId): bool;
 
@@ -26,8 +24,6 @@ interface NotificationInboxWriterInterface
 
     /**
      * @return int number of entries that changed from unread to read
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue Production callers ignore the result; tests assert it.
      */
     public function markAllRead(int $recipientId): int;
 
@@ -35,8 +31,6 @@ interface NotificationInboxWriterInterface
      * Hides the entry at once; outstanding deliveries are not cancelled.
      *
      * @return bool whether the entry was removed by this call
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue Production callers ignore the result; tests assert it.
      */
     public function remove(int $recipientId, int $notificationId): bool;
 

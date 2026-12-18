@@ -15,13 +15,10 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * Reads the icons stored in pages, help articles, highlight blocks and cards (#2569). Pages are few, so it loads them
  * all.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for ContentIconUsageQueryInterface.
  */
 #[AsAlias(ContentIconUsageQueryInterface::class)]
 final readonly class ContentIconUsageQuery implements ContentIconUsageQueryInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private PageRepository $pages,
         private PageTranslationRepository $translations,

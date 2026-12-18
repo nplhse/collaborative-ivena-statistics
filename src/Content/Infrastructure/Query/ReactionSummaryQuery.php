@@ -17,8 +17,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * Counts, own reaction, tooltip names and the latest participants of many targets with at most two queries per target
  * type (#467, #973), so a page of the timeline or all comments of a post cost no query per item.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for ReactionSummaryQueryInterface.
  */
 #[AsAlias(ReactionSummaryQueryInterface::class)]
 final readonly class ReactionSummaryQuery implements ReactionSummaryQueryInterface
@@ -29,7 +27,6 @@ final readonly class ReactionSummaryQuery implements ReactionSummaryQueryInterfa
     /** Joins the names in SQL; a control character no display name contains. */
     private const string NAME_SEPARATOR = "\x1F";
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
     ) {

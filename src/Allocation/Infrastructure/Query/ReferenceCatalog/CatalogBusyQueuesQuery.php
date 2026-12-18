@@ -9,15 +9,11 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/**
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for CatalogBusyQueuesReaderInterface.
- */
 #[AsAlias(CatalogBusyQueuesReaderInterface::class)]
 final readonly class CatalogBusyQueuesQuery implements CatalogBusyQueuesReaderInterface
 {
     private const string FAILED_QUEUE = 'failed';
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
     ) {

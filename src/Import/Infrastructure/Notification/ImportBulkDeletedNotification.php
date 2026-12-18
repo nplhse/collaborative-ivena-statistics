@@ -11,8 +11,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 
 /**
  * A bulk deletion from the import list finished without failures (#720).
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: 'import.bulk_deleted',

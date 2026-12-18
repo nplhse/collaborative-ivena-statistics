@@ -14,8 +14,6 @@ use Symfony\Component\Routing\RouteCollection;
  * Route type `encounter_plugins` (`config/routes/encounter_plugins.php`): imports `config/routes.php` of every
  * enabled bundle that implements EncounterPluginBundleInterface (ADR 037). Bundles without the file
  * contribute no routes.
- *
- * @psalm-suppress UnusedClass Tagged as a routing loader.
  */
 #[AutoconfigureTag('routing.loader')]
 final class EncounterPluginRouteLoader extends Loader

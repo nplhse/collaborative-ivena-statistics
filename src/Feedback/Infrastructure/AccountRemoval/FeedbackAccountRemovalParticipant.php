@@ -10,8 +10,6 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Feedback part of the account removal (ADR 052): the user agent and any e-mail address stored with the account's feedback are cleared; the message stays (section 6).
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 final readonly class FeedbackAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {

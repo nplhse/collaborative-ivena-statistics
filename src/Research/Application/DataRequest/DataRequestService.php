@@ -24,7 +24,6 @@ use Symfony\Component\Workflow\WorkflowInterface;
  */
 final readonly class DataRequestService
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private DataRequestChangeAnnouncer $changes,

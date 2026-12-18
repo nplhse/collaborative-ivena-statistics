@@ -13,7 +13,6 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
  */
 final class UserFactory extends PersistentObjectFactory
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly UserPasswordHasherInterface $passwordHasher,
     ) {
@@ -43,7 +42,6 @@ final class UserFactory extends PersistentObjectFactory
         ];
     }
 
-    /** @psalm-suppress MoreSpecificReturnType */
     #[\Override]
     protected function initialize(): static
     {
@@ -63,19 +61,16 @@ final class UserFactory extends PersistentObjectFactory
         return $factory;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function asParticipant(): self
     {
         return $this->with(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function asBoardMember(): self
     {
         return $this->with(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_BOARD_MEMBER']]);
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function asAdmin(): self
     {
         return $this->with(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);

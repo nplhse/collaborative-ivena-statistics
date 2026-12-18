@@ -59,7 +59,6 @@ final class ImportCreateType extends AbstractType
         ],
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly HospitalRepository $hospitalRepository,
         private readonly Security $security,

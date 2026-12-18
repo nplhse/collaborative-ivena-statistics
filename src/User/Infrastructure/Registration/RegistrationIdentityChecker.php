@@ -14,14 +14,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Uniqueness checks for registration and administrative user creation. Usernames are compared case-insensitively,
  * emails lowercased. Self-registration only reports a taken username (#936); a taken email is answered like a new one
  * by RegistrationController.
- *
- * @psalm-suppress UnusedClass Wired via services.yaml alias for RegistrationIdentityGuard
  */
 final readonly class RegistrationIdentityChecker implements RegistrationIdentityGuard
 {
     public const string USERNAME_TAKEN_MESSAGE_KEY = 'validation.registration.username_taken';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private UserRepository $userRepository,
         private TranslatorInterface $translator,

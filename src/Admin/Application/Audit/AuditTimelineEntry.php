@@ -6,8 +6,6 @@ namespace App\Admin\Application\Audit;
 
 /**
  * One audit entry as the timeline shows it. Holds the names of changed fields, never their values.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the audit timeline templates.
  */
 final readonly class AuditTimelineEntry
 {
@@ -36,8 +34,6 @@ final readonly class AuditTimelineEntry
 
     /**
      * Class name without namespace: `Hospital` for `App\Allocation\Domain\Entity\Hospital`.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by the audit timeline templates.
      */
     public function entityName(): string
     {

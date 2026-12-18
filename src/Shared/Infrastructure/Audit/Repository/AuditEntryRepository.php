@@ -15,10 +15,6 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class AuditEntryRepository extends ServiceEntityRepository
 {
-    /**
-     * @psalm-suppress PossiblyUnusedMethod
-     * @psalm-suppress UnusedParam
-     */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, AuditEntry::class);

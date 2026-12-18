@@ -19,7 +19,6 @@ final readonly class AnalyticsRawRetentionService
      */
     public const int MONTHLY_COUNT_GRACE_DAYS = 7;
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private Connection $connection,
         private AnalyticsRetentionQuery $query,

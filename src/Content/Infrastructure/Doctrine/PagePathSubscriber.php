@@ -12,7 +12,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
 
-/** @psalm-suppress UnusedClass */
 #[AsDoctrineListener(event: Events::onFlush, priority: 300, connection: 'default')]
 final readonly class PagePathSubscriber
 {

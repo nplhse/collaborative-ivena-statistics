@@ -11,13 +11,10 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * Reads and writes the rows of the normalized indication backfill (ADR 009). Counts in a dry run use the same match
  * conditions as the updates.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for IndicationNormalizedBackfillStoreInterface.
  */
 #[AsAlias(IndicationNormalizedBackfillStoreInterface::class)]
 final readonly class IndicationNormalizedBackfillStore implements IndicationNormalizedBackfillStoreInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
     ) {

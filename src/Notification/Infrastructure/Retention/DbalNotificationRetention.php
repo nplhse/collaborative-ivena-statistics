@@ -22,8 +22,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  * An instance is only deleted when all its deliveries reached `sent` or `failed` at least 30 days ago.
  * Instances without inbox entry (external channels only) are deleted by that rule alone; removing an
  * entry from the inbox never cancels its deliveries.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for NotificationRetentionInterface.
  */
 #[AsAlias(NotificationRetentionInterface::class)]
 final readonly class DbalNotificationRetention implements NotificationRetentionInterface

@@ -30,8 +30,6 @@ use Symfony\Component\Security\Http\LoginLink\LoginLinkHandlerInterface;
  * Sign-in with a one-time link sent by email (#1355). Requesting a link always ends on the same page, whether or not
  * a mail was sent, so the form reveals nothing about accounts. The link itself opens a confirmation page; the firewall
  * (`login_link` in `security.yaml`) signs in only on its POST.
- *
- * @psalm-suppress UnusedClass
  */
 final class LoginLinkController extends AbstractController
 {

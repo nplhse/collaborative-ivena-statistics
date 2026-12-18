@@ -14,8 +14,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 /**
  * Lists the referring hospital review (ADR 054, section 7) in the Tools section (ADR 031), for administrators and
  * hospital owners.
- *
- * @psalm-suppress UnusedClass Tagged via ToolProviderInterface.
  */
 final readonly class ReferringReviewToolProvider implements ToolProviderInterface
 {

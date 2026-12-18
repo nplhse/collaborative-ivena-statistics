@@ -24,7 +24,6 @@ final readonly class DashboardMetricsService
 
     private const int CACHE_TTL_SECONDS = 3600;
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private CacheInterface $cache,
         private GetPlatformAllocationCountsQuery $allocationCountsQuery,

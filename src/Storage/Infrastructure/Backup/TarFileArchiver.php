@@ -20,8 +20,6 @@ use Symfony\Component\Filesystem\Filesystem;
  * a file that changed while it was packed fails the backup instead of producing an inconsistent archive.
  * Symbolic links are never followed or packed. The SHA-256 list uses the `sha256sum` format, so an operator
  * can also check extracted files by hand with `sha256sum -c`.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for FileArchiverInterface.
  */
 #[AsAlias(FileArchiverInterface::class)]
 final readonly class TarFileArchiver implements FileArchiverInterface

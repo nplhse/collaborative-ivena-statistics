@@ -16,7 +16,6 @@ final readonly class AnalyticsDashboardService
 {
     private const int MAU_DAYS = 30;
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private AnalyticsRequestRepository $requestRepository,
         private AnalyticsReportingQuery $reportingQuery,

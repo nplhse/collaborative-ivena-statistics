@@ -27,8 +27,6 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * The export archives of the withdrawn requests are removed only after the removal has committed (#2504), so a
  * rollback leaves them in place.
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: -100)]
 final class ResearchAccountRemovalParticipant implements AccountRemovalParticipantInterface, AccountRemovalAfterCommitInterface, ResetInterface

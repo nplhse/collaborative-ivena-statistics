@@ -14,8 +14,6 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 /**
  * Tells the administrators about a key change (`admin.encounter_key_changed`, ADR 027). One entry per
  * hospital and key generation.
- *
- * @psalm-suppress UnusedClass Registered as an event listener.
  */
 #[AsEventListener(event: EncounterKeyChanged::class, method: 'onKeyChanged')]
 final readonly class EncounterKeyChangedNotificationSubscriber

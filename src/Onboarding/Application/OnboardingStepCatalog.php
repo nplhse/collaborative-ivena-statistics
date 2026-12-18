@@ -25,7 +25,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 final readonly class OnboardingStepCatalog
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private HospitalPermissionAccess $hospitalPermissionAccess,
         private ImportUploadTargets $uploadTargets,

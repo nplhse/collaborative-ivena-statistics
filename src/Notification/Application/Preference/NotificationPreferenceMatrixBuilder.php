@@ -18,7 +18,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  */
 final readonly class NotificationPreferenceMatrixBuilder
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NotificationRegistry $registry,
         private RoleHierarchyInterface $roleHierarchy,

@@ -9,12 +9,8 @@ use App\Encounter\Infrastructure\Cleanup\NoRecordCondition;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
-/**
- * @psalm-suppress UnusedClass Wired as the only implementation of EncountersWithoutRecordsReaderInterface.
- */
 final readonly class EncountersWithoutRecordsQuery implements EncountersWithoutRecordsReaderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
     ) {

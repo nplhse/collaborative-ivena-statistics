@@ -10,7 +10,6 @@ use App\User\Domain\Entity\User;
 
 final readonly class DataTablePreferenceService
 {
-    /** @psalm-suppress PossiblyUnusedMethod Instantiated by the dependency injection container. */
     public function __construct(
         private DataTablePreferenceRepository $repository,
         private DataTablePreferenceDefinitionRegistry $registry,
@@ -152,7 +151,6 @@ final readonly class DataTablePreferenceService
 
         // Columns absent from an older stored order are newly introduced and use current defaults.
         foreach ($schema->columnOrder as $key) {
-            /** @psalm-suppress RedundantCondition Stored state may originate from older definitions. */
             if (!\in_array($key, $storedOrder, true)
                 && \in_array($key, $schema->defaultVisibleColumns, true)
                 && !\in_array($key, $visible, true)

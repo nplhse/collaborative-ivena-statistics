@@ -9,13 +9,9 @@ use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/**
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for ReferenceCatalogRestoreReaderInterface.
- */
 #[AsAlias(ReferenceCatalogRestoreReaderInterface::class)]
 final readonly class ReferenceCatalogRestoreQuery implements ReferenceCatalogRestoreReaderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private EntityManagerInterface $entityManager,
     ) {

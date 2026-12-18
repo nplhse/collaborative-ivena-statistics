@@ -66,7 +66,6 @@ final class DataRequestVoter extends Voter
         self::RELEASE,
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly AccessDecisionManagerInterface $accessDecisionManager,
         #[Target('data_request.state_machine')]

@@ -15,7 +15,6 @@ use Symfony\UX\Pagination\PaginatorInterface;
 
 final readonly class UserDirectoryFactory
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI. */
     public function __construct(
         private readonly ListExploreUsersQuery $listExploreUsersQuery,
         private readonly UserHospitalRelationsQuery $hospitalRelationsQuery,

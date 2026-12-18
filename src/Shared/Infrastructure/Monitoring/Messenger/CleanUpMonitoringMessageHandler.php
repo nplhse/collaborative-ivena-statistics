@@ -19,8 +19,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * - messenger_failure and messenger_queue_sample rows older than their retention are deleted;
  * - job_run rows are deleted after the routine retention when they succeeded or were skipped without an exceeded
  *   threshold, every other row after the longer one.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class CleanUpMonitoringMessageHandler
@@ -48,8 +46,6 @@ SQL;
     /**
      * @param array{hourly_days: int, failure_days: int, queue_sample_days: int} $retention
      * @param array{routine_days: int, other_days: int}                          $jobRunRetention
-     *
-     * @psalm-suppress PossiblyUnusedMethod
      */
     public function __construct(
         private Connection $connection,

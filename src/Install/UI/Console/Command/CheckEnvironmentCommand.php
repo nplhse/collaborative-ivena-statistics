@@ -34,7 +34,6 @@ final readonly class CheckEnvironmentCommand
         'APP_URL',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private EnvironmentChecker $environmentChecker,
         #[Autowire(param: 'kernel.environment')]

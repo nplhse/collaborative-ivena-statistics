@@ -210,7 +210,6 @@ final readonly class ImportFileStructureCheck
     /** Closure columns that a grouped export fills with one value per line (#1003). */
     private const array CLOSURE_LIST_HEADERS = ['fachgebiet', 'fachbereich', 'behandlungsdringlichkeit'];
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI. */
     public function __construct(
         private RowReaderFactory $rowReaderFactory,
     ) {

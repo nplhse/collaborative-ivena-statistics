@@ -15,7 +15,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class FeedbackAnswerRecorder
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,

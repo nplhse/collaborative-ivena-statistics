@@ -14,7 +14,6 @@ use Doctrine\DBAL\Connection;
  */
 final readonly class LoginFailureDayQuery
 {
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private Connection $connection,
     ) {

@@ -23,7 +23,6 @@ final readonly class AuditTimelineCursor
         return new self($entry->occurredAt, $entry->id);
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the audit timeline template for the next-page link. */
     public function encode(): string
     {
         $payload = json_encode([

@@ -17,7 +17,6 @@ use Doctrine\DBAL\Connection;
  */
 final readonly class AnalyticsAccessTrendQuery
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private Connection $connection,
     ) {

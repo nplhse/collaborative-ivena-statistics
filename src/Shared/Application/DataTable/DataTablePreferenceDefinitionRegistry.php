@@ -13,8 +13,6 @@ final class DataTablePreferenceDefinitionRegistry
 
     /**
      * @param iterable<DataTablePreferenceDefinitionInterface> $definitions
-     *
-     * @psalm-suppress PossiblyUnusedMethod Instantiated by the dependency injection container.
      */
     public function __construct(
         #[AutowireIterator('app.data_table_preference_definition')]

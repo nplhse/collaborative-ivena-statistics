@@ -20,8 +20,6 @@ final readonly class TwoFactorSecretCipher
 
     /**
      * @param ?bool $sodiumLoaded only for tests; null asks PHP
-     *
-     * @psalm-suppress PossiblyUnusedMethod Built by the container.
      */
     public function __construct(
         #[Autowire(env: 'APP_TWO_FACTOR_KEY')]

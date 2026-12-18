@@ -10,8 +10,6 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Departments of the reference catalog by name, case-insensitive (ADR 020).
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of DepartmentCatalogInterface.
  */
 final readonly class DepartmentCatalogQuery implements DepartmentCatalogInterface
 {

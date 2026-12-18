@@ -109,7 +109,6 @@ final readonly class MessengerStatsRepository
             return 0;
         }
 
-        /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
         return (int) $this->connection->executeStatement(
             'DELETE FROM messenger_messages WHERE queue_name = :queue AND id IN (:ids)',
             ['queue' => 'failed', 'ids' => $ids],

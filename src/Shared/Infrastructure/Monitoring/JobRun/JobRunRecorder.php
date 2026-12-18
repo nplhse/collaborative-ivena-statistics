@@ -23,7 +23,6 @@ final readonly class JobRunRecorder
     public const string STATUS_RUNNING = 'running';
     public const string STATUS_ABANDONED = 'abandoned';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,

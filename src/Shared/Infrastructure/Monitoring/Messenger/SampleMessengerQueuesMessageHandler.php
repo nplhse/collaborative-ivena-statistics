@@ -16,8 +16,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Stores one sample per hour of the Doctrine queues (messenger_messages, ADR 003): messages ready to be handled,
  * waiting for a retry or delay, in the failure queue, and the age of the oldest ready one (ADR 019). Running it
  * again in the same hour replaces that hour's sample. Doctrine stores the queue's times in UTC without a zone.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class SampleMessengerQueuesMessageHandler

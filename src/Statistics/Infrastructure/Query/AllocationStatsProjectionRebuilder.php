@@ -11,7 +11,6 @@ use App\Statistics\Application\DTO\AllocationStatsProjectionRebuildResult;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 
-/** @psalm-suppress UnusedClass */
 final readonly class AllocationStatsProjectionRebuilder implements AllocationStatsProjectionRebuildInterface
 {
     public function __construct(

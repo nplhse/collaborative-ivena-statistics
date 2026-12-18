@@ -67,7 +67,6 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
     /** @var array<string, int> rows not imported for another hospital and rows with unknown short names (#2647) */
     private array $shortNameRows = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly JobRunRecorder $recorder,
         private readonly JobRunThresholdConfig $thresholdConfig,

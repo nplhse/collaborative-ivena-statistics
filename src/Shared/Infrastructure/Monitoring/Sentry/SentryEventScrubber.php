@@ -98,7 +98,6 @@ final readonly class SentryEventScrubber
     /** Exception and log messages are cut here; database errors can be long. */
     private const int MAX_MESSAGE_LENGTH = 1024;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private SentryRequestPath $requestPath = new SentryRequestPath(),
     ) {

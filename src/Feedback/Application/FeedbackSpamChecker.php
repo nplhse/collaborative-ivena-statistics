@@ -37,7 +37,6 @@ final readonly class FeedbackSpamChecker
      * @param list<string> $blockedLinkDomains
      * @param list<string> $patterns           PCRE patterns with delimiters
      */
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI container. */
     public function __construct(
         #[Autowire(param: 'app.feedback.spam.min_submission_seconds')]
         private int $minSubmissionSeconds,

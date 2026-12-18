@@ -56,8 +56,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   file is kept or when it was deleted; never file content or cell values. With
  *   VIEW_CASES on the hospital, the schema's link to the imported records (`encounter.import_records_link`).
  * - Admin backend: the upload confirmation (who, when, data protection agreed, terms version), #1563.
- *
- * @psalm-suppress UnusedClass Tagged via ImportTypeExtensionInterface.
  */
 final readonly class EncounterImportTypeExtension implements ImportTypeExtensionInterface
 {
@@ -66,8 +64,6 @@ final readonly class EncounterImportTypeExtension implements ImportTypeExtension
 
     /**
      * @param iterable<ImportRecordsLinkProviderInterface> $recordsLinks
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         private RoleHierarchyInterface $roleHierarchy,

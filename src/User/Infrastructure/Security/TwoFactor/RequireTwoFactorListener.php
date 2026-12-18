@@ -25,8 +25,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  * `app.security.two_factor.required_for_admins`). Until it is set up they can only reach the setup, the
  * re-authentication on the login page, logout and the cookie and language choice. Page loads are redirected; other
  * requests (forms, polling in the background) get a 403. Runs after the firewall (priority 8).
- *
- * @psalm-suppress UnusedClass
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 0)]
 final readonly class RequireTwoFactorListener

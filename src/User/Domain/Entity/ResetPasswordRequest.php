@@ -11,8 +11,6 @@ use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordRequestTrait;
 
 /**
  * @implements ResetPasswordRequestInterface<User>
- *
- * @psalm-suppress UnusedClass, PossiblyUnusedProperty
  */
 #[ORM\Entity(repositoryClass: ResetPasswordRequestRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_reset_password_request_selector', columns: ['selector'])]

@@ -8,7 +8,6 @@ use App\Kpi\Application\Contract\KpiScheduledAggregationRunnerInterface;
 use App\Kpi\Application\DTO\KpiScheduledAggregationResult;
 use Psr\Clock\ClockInterface;
 
-/** @psalm-suppress UnusedClass Wired via KpiScheduledAggregationRunnerInterface autowiring. */
 final readonly class KpiScheduledAggregationService implements KpiScheduledAggregationRunnerInterface
 {
     private const string TIMEZONE = 'Europe/Berlin';

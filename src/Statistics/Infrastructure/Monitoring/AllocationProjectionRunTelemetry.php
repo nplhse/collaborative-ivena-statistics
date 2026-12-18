@@ -51,7 +51,6 @@ final class AllocationProjectionRunTelemetry implements AllocationProjectionRunT
     /** @var array<string, int> nested op => nanoseconds within the open top-level step */
     private array $nestedNs = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly JobRunRecorder $recorder,
         private readonly JobRunThresholdConfig $thresholdConfig,

@@ -20,8 +20,6 @@ final readonly class LocalMailCatcher
 
     /**
      * @param int $smtpPort port to probe; only tests pass another one
-     *
-     * @psalm-suppress PossiblyUnusedMethod autowired; only the container and tests call it
      */
     public function __construct(
         private int $smtpPort = self::SMTP_PORT,

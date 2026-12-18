@@ -16,7 +16,6 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class UserOnboardingStepRepository extends ServiceEntityRepository
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, UserOnboardingStep::class);

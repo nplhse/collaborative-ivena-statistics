@@ -284,7 +284,6 @@ final class SplCsvRowReader implements RowReaderInterface
         }
 
         if (\class_exists(\Normalizer::class)) {
-            /** @psalm-suppress InternalMethod */
             $n = \Normalizer::normalize($value, \Normalizer::FORM_C);
 
             return false !== $n ? $n : $value;

@@ -19,8 +19,6 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * becomes active. There is no matching by route prefix, with one exception for the areas of
  * the top navbar: a primary entry may name an `areaRoutePrefix` that marks it while no entry matches
  * exactly. Lower `weight` comes first; equal weights sort by the translated label.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the navigation components.
  */
 final readonly class NavItem
 {

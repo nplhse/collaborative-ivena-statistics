@@ -10,8 +10,6 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Import part of the account removal (ADR 052): the account's import milestones are deleted. Imports and runs keep the account as their pseudonymous reference.
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 final readonly class ImportAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {

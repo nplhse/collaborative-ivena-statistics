@@ -54,8 +54,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *   A raw HIS export or a file with identifying content is deleted at once (ADR 026).
  * - After a successful run with new visits, EncountersImported names the affected hospital-days.
  * - Every attempt is recorded as an `encounter_import` job run (ADR 018).
- *
- * @psalm-suppress UnusedClass Registered as a message handler.
  */
 #[AsMessageHandler]
 final readonly class ImportEncountersMessageHandler

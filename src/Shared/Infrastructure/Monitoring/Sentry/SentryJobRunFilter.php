@@ -35,8 +35,6 @@ final readonly class SentryJobRunFilter
 
     /**
      * @param iterable<JobRunSentryProfile> $profiles
-     *
-     * @psalm-suppress PossiblyUnusedMethod
      */
     public function __construct(
         #[AutowireIterator(JobRunSentryProfile::TAG)]

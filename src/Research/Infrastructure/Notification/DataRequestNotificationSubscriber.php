@@ -40,8 +40,6 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  *
  * The deduplication keys name the request and the event or comment, so a repeated announcement notifies once. The
  * notifications store the request number and title only, never comment texts or reasons.
- *
- * @psalm-suppress UnusedClass Registered as an event listener.
  */
 final readonly class DataRequestNotificationSubscriber
 {

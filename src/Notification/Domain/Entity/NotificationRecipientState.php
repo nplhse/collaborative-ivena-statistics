@@ -11,9 +11,6 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Change version and unread counter per recipient, used for the badge and for polling (ADR 016).
  * Updated by the publisher via DBAL in the same transaction as every visible change.
- *
- * @psalm-suppress ClassMustBeFinal
- * @psalm-suppress UnusedClass Doctrine-mapped; written via DBAL by the publisher, read by the inbox UI (step 2).
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'notification_recipient_state')]

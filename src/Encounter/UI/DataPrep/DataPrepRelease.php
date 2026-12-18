@@ -12,7 +12,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final readonly class DataPrepRelease
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         #[Autowire(param: 'app.encounter.data_prep.version')]
         public string $version,

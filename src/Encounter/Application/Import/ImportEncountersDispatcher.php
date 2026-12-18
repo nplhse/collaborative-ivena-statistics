@@ -27,12 +27,9 @@ use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 /**
  * Registers a run of an encounter import and queues ImportEncountersMessage in one transaction, for the
  * upload, the reprocess action and `app:import:start` (via ImportStartDispatcher).
- *
- * @psalm-suppress UnusedClass Tagged via ImportTypeWorkflowDispatcherInterface.
  */
 final readonly class ImportEncountersDispatcher implements ImportTypeWorkflowDispatcherInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private ImportLookupInterface $imports,
         private MessageBusInterface $bus,

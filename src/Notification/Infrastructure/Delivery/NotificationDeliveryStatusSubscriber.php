@@ -23,8 +23,6 @@ use Symfony\Component\Mime\RawMessage;
  * Moves deliveries to `sent` when the mail transport accepted the email, and to `failed` when the
  * email or the delivery job itself is given up (no retry follows); then announces the outcome
  * (NotificationDeliverySent, NotificationDeliveryFailed). Stores reason codes, never raw errors.
- *
- * @psalm-suppress UnusedClass Registered via #[AsEventListener].
  */
 final readonly class NotificationDeliveryStatusSubscriber
 {

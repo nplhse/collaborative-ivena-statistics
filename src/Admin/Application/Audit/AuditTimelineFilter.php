@@ -105,7 +105,6 @@ final readonly class AuditTimelineFilter
         return array_filter($query, static fn (?string $value): bool => null !== $value);
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the audit timeline templates. */
     public function isEmpty(): bool
     {
         return [] === $this->toQuery();

@@ -56,7 +56,6 @@ class PostComment
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $redactedAt = null;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     protected ?User $createdBy = null;

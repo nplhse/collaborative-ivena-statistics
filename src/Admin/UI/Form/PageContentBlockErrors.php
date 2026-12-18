@@ -20,7 +20,6 @@ use Symfony\UX\Icons\IconRendererInterface;
  */
 final readonly class PageContentBlockErrors
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private PageContentBlockDataNormalizer $normalizer,
         private PageContentMediaResolver $mediaResolver,

@@ -16,7 +16,6 @@ final readonly class TermsVersion
 
     private ?string $version;
 
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         #[Autowire(param: 'app.terms.version')]
         ?string $version = null,
