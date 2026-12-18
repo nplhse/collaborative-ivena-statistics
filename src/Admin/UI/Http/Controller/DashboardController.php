@@ -423,6 +423,7 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkToRoute(new TranslatableMessage('navigation.inspector.menu_label', domain: 'admin'), 'fas fa-compass', 'app_admin_dashboard_operations_navigation_index'),
             MenuItem::linkTo(CookieConsentCrudController::class, new TranslatableMessage('menu.system.cookie_consents', domain: 'admin'), 'fas fa-cookie-bite'),
         ]);
+        yield MenuItem::linkToRoute(new TranslatableMessage('plugins.menu', domain: 'plugin'), 'fas fa-puzzle-piece', 'app_admin_dashboard_operations_plugins_index');
         yield MenuItem::linkToRoute(new TranslatableMessage('diagnostics.menu', domain: 'admin'), 'fas fa-stethoscope', 'app_admin_dashboard_operations_system_diagnostics_index');
     }
 }

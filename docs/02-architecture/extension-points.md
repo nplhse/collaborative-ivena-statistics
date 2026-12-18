@@ -733,6 +733,22 @@ and ships a bundle with this marker (ADR 057, "Plugins in general"). What it add
 it implements; there is no plugin type. A plugin without an encounter schema implements `PluginBundleInterface`
 directly.
 
+## Plugin components
+
+**Tag:** `app.plugin_component_provider` (`PluginComponentProviderInterface`, `src/Plugin/Application/`)
+
+**Consumer:** `PluginStatusReader` (`src/Plugin/Infrastructure/`) for the page "Plugins" and `app:plugin:status`
+
+**Implementations:** `EncounterSchemaComponents` (`src/Encounter/Infrastructure/Plugin/`, encounter schemas)
+
+A context that plugins extend says which of its components a plugin contributes and which have data without an
+installed plugin (ADR 057, "Admin page Plugins"), so the plugin context does not depend on it. `componentsIn()` gets
+the real path of a plugin package's installation folder and returns the identifiers whose code lies in it (for
+encounter schemas: the class file of the registered schema). `withoutPlugin()` returns identifiers with data but
+without a registered component, each with a short description (for encounter schemas: the number of imports in
+`encounter_import`). Not part of the plugin API: only the application implements it, so it lives in
+`App\Plugin\Application`, not in the plugin contract.
+
 ## Encounter schema bundles
 
 **Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`), which extends `PluginBundleInterface`

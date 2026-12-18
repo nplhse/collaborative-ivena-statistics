@@ -22,23 +22,33 @@ final class PluginApiCheck
      */
     public static function assertCompatible(string $installedJson, string $apiVersion): void
     {
-        $content = is_file($installedJson) ? file_get_contents($installedJson) : false;
-        if (false === $content) {
-            throw new \RuntimeException(\sprintf('Composer\'s installed metadata "%s" cannot be read, so the plugin API cannot be checked.', $installedJson));
-        }
-
-        /** @var array{packages?: list<array{name: string, require?: array<string, string>}>} $installed */
-        $installed = json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
-
-        $incompatible = self::incompatible($installed['packages'] ?? [], $apiVersion);
+        $incompatible = self::incompatible(self::packages($installedJson), $apiVersion);
         if ([] !== $incompatible) {
             throw new \RuntimeException(implode(' ', $incompatible));
         }
     }
 
     /**
-     * @param list<array{name: string, require?: array<string, string>}> $packages installed packages as in
-     *                                                                             `vendor/composer/installed.json`
+     * @return list<array{name: string, version?: string, install-path?: string, require?: array<string, string>}>
+     *
+     * @throws \RuntimeException when the metadata cannot be read
+     */
+    public static function packages(string $installedJson): array
+    {
+        $content = is_file($installedJson) ? file_get_contents($installedJson) : false;
+        if (false === $content) {
+            throw new \RuntimeException(\sprintf('Composer\'s installed metadata "%s" cannot be read, so the plugin API cannot be checked.', $installedJson));
+        }
+
+        /** @var array{packages?: list<array{name: string, version?: string, install-path?: string, require?: array<string, string>}>} $installed */
+        $installed = json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
+
+        return $installed['packages'] ?? [];
+    }
+
+    /**
+     * @param list<array{name: string, version?: string, install-path?: string, require?: array<string, string>}> $packages installed packages as in
+     *                                                                                                                      `vendor/composer/installed.json`
      *
      * @return list<string> one message per incompatible plugin
      */
