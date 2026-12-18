@@ -57,6 +57,11 @@ interface DataPrepContributionInterface
     public function localMap(): ?DataPrepLocalMap;
 
     /**
+     * The page where a hospital reviews the imported records of this schema, or null.
+     */
+    public function review(): ?DataPrepReview;
+
+    /**
      * Texts of the script module, translated when the tool is rendered (#2743): message id as the module names it
      * (skip reasons as `skipped_<reason>`, report lines, catalog summaries) → text in the contribution's own domain.
      *

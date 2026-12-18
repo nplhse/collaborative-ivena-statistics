@@ -23,7 +23,10 @@ foreign key to `user` to a kind of record (`TYPES`), and each kind to a category
 settings, contributions, decisions, audit). `PersonalDataOverviewQuery` reads the values and counts the records per
 kind; a row that refers to the account through several columns of one kind (created and changed by) counts once.
 `PersonalDataCatalogTest` compares the catalog with the database: **a new column of `user` or a new foreign key to
-`user` fails it** until it is listed in the catalog and in this inventory, and so does one that is gone. Copies outside
+`user` fails it** until it is listed in the catalog and in this inventory, and so does one that is gone. Plugins list
+the foreign keys in their own tables through `PersonalDataReferenceProviderInterface`; `PersonalDataReferences` adds
+them to those of the catalog (ADR 052, amendment of #2464). The rows of the ED visit plugin below (`encounter_match`,
+the carry-over and validation tables) come from the plugin. Copies outside
 foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 
 Checked on `develop` at 7c079c8f against the Doctrine mapping and the migrated schema (all foreign keys to `user`,

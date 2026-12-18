@@ -8,7 +8,8 @@ namespace App\User\Application\PersonalData;
  * What the platform stores about an account, by category, and what the account removal does with it (#1576, ADR 052).
  * The categories follow docs/04-features/user/personal-data-inventory.md. `PersonalDataCatalogTest` compares the lists
  * below with the database: a new column of `user` or a new foreign key to `user` fails it until it is listed here (and
- * in the inventory).
+ * in the inventory). Plugins list the foreign keys of their own tables through PersonalDataReferenceProviderInterface
+ * (#2464); PersonalDataReferences combines both.
  */
 final class PersonalDataCatalog
 {
@@ -98,8 +99,8 @@ final class PersonalDataCatalog
     ];
 
     /**
-     * Every foreign key to `user` as `table.column` => the kind of record it marks. Rows of one table that refer to the
-     * account through several columns of the same kind count once.
+     * Every foreign key to `user` in a table of the core as `table.column` => the kind of record it marks. Rows of one
+     * table that refer to the account through several columns of the same kind count once.
      */
     public const array REFERENCES = [
         'reset_password_request.user_id' => 'password_resets',
@@ -161,12 +162,7 @@ final class PersonalDataCatalog
         'encounter.allocation_assigned_by_id' => 'encounter_decisions',
         'encounter_assignment_decision.decided_by_id' => 'encounter_decisions',
         'encounter_import.confirmed_by_id' => 'encounter_decisions',
-        'encounter_match.decided_by_id' => 'encounter_decisions',
-        'encounter_match_carry_over_item.decided_by_id' => 'encounter_decisions',
-        'encounter_match_carry_over_validation_item.decided_by_id' => 'encounter_decisions',
         'encounter_pending_assignment.decided_by_id' => 'encounter_decisions',
-        'encounter_validation_item.decided_by_id' => 'encounter_decisions',
-        'encounter_validation_sample.created_by_id' => 'encounter_decisions',
         'indication_raw.reviewed_by_id' => 'indication_reviews',
         'indication_raw.first_matched_by_id' => 'indication_reviews',
         'assignment.created_by_id' => 'master_data',

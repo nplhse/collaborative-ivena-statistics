@@ -14,8 +14,9 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The local map page of the data preparation tool, which the plugin owns since #2737, the guide's link to it and the
- * template download with the ed_visit local map (#1130): department names, care levels and dispositions.
+ * The local map page of the data preparation tool, which the plugin owns since #2737, the guide's links to it and to
+ * the match review (#2464), and the template download with the ed_visit local map (#1130): department names, care
+ * levels and dispositions.
  */
 #[ResetDatabase]
 final class EdVisitDataPrepLocalMapPageTest extends WebTestCase
@@ -44,6 +45,18 @@ final class EdVisitDataPrepLocalMapPageTest extends WebTestCase
         self::assertSame('/tools/data-prep/local-map', $crawler->filter('[data-test="data-prep-local-map-link"]')->attr('href'));
         self::assertSame(['/tools/data-prep/local-map'], $crawler->filter('[data-test="data-prep-step-map"] a')->each(static fn ($link): ?string => $link->attr('href')));
         self::assertSelectorNotExists('[data-test="data-prep-map-not-needed"]', 'the ED local map makes step 2 needed (#2743)');
+    }
+
+    public function testTheGuideLinksTheMatchReview(): void
+    {
+        $client = self::createClient();
+        $client->loginUser($this->user());
+
+        $crawler = $client->request(Request::METHOD_GET, '/tools/data-prep');
+
+        $review = $crawler->filter('[data-test="data-prep-review"][href="/tools/encounter-review"]');
+        self::assertCount(1, $review);
+        self::assertSame('ED match review', trim($review->text()));
     }
 
     public function testLocalMapHelpListsUniqueDepartmentNamesAndTheAllowedValues(): void
