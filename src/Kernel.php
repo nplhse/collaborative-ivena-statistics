@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App;
 
 use App\Notification\Infrastructure\DependencyInjection\NotificationDefinitionPass;
+use App\Plugin\Infrastructure\PluginApiCheck;
 use App\Shared\Infrastructure\DependencyInjection\AppExtension;
-use App\Shared\Infrastructure\Plugin\PluginApiCheck;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;

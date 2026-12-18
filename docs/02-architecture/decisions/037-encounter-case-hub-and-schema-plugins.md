@@ -191,7 +191,9 @@ Two rules hold for all of them:
   only.
 - **Amendment (ADR 057):** shipped plugins move to their own repositories and are installed from Packagist;
   the parts of the application a plugin may use are the plugin API listed in
-  [extension points](../extension-points.md).
+  [extension points](../extension-points.md). Plugins are not limited to encounter schemas: the marker
+  `EncounterPluginBundleInterface` extends the general `PluginBundleInterface` of the plugin context, which
+  is the one dependency of the encounter contract, and routes are imported through the route type `plugins`.
 
 ### Data preparation tool
 

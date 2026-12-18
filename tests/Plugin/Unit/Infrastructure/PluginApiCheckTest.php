@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Shared\Unit\Infrastructure\Plugin;
+namespace App\Tests\Plugin\Unit\Infrastructure;
 
 use App\Kernel;
-use App\Shared\Infrastructure\Plugin\PluginApiCheck;
+use App\Plugin\Infrastructure\PluginApiCheck;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -17,7 +17,7 @@ final class PluginApiCheckTest extends TestCase
     public function testTheKernelAndComposerJsonNameTheSameApiVersion(): void
     {
         /** @var array{provide: array<string, string>} $composer */
-        $composer = json_decode((string) file_get_contents(\dirname(__DIR__, 5).'/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
+        $composer = json_decode((string) file_get_contents(\dirname(__DIR__, 4).'/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
 
         self::assertSame(Kernel::PLUGIN_API_VERSION, $composer['provide'][PluginApiCheck::PACKAGE]);
     }

@@ -57,6 +57,8 @@ final class PluginBoundaryTest extends TestCase
      */
     private const array ALLOWED = [
         'App\\Encounter\\Contract\\',
+        // The marker of plugin bundles (ADR 057).
+        'App\\Plugin\\Contract\\',
         \App\Encounter\Domain\Entity\Encounter::class,
         \App\Encounter\Application\Security\EncounterAttribute::class,
         \App\Encounter\Domain\Enum\AnchorSource::class,
