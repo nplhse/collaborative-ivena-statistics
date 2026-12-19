@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Encounter\Unit\Architecture;
 
+use App\Tests\Support\Plugin\PluginApiList;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Encounter schema plugins use only the plugin API of the application (ADR 037, extension-points.md), and the
+ * Encounter schema plugins use only the plugin API of the application (ADR 057, the classes listed in plugin-api.md), and the
  * application knows no plugin (test bundles and `plugins/`). Deptrac reports the same rule (layer Encounter_Plugin)
  * but does not fail CI, this test does.
  */
@@ -53,77 +54,8 @@ final class PluginBoundaryTest extends TestCase
     /** Test bundles and the source of the shipped plugins. */
     private const array PLUGINS = ['/tests/Fixtures/Plugin', '/plugins/ed-visit/src'];
 
-    /**
-     * What a plugin may import from the application (#1300): the Encounter contract, the few Encounter classes
-     * a schema needs to reference (the encounter entity for its Doctrine relation, the voter attributes, the
-     * base-data enums, the grant repository, the department catalog, the import event), the entities and
-     * enums of other contexts, and their documented extension points, among them the Statistics page API for a
-     * plugin's statistics page (filter, period and analysis context, time series, query keys) and the fixture API
-     * for its synthetic data.
-     */
-    private const array ALLOWED = [
-        'App\\Encounter\\Contract\\',
-        // The marker of plugin bundles (ADR 057).
-        'App\\Plugin\\Contract\\',
-        \App\Encounter\Domain\Entity\Encounter::class,
-        \App\Encounter\Application\Security\EncounterAttribute::class,
-        \App\Encounter\Domain\Enum\AnchorSource::class,
-        \App\Encounter\Domain\Enum\CaseStatus::class,
-        \App\Encounter\Domain\Enum\EncounterGrantAction::class,
-        \App\Encounter\Domain\Enum\EncounterInsertOutcome::class,
-        \App\Encounter\Domain\Enum\Sex::class,
-        \App\Encounter\Application\Contract\DepartmentCatalogInterface::class,
-        \App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface::class,
-        \App\Encounter\Application\Event\EncountersImported::class,
-        'App\\Allocation\\Domain\\Entity\\',
-        'App\\Allocation\\Domain\\Enum\\',
-        'App\\Allocation\\Application\\Explore\\',
-        // Range of a documented variable in the Explore data catalog (#1415).
-        \App\Allocation\Application\DTO\DataCatalog\ValueRange::class,
-        'App\\Allocation\\Application\\Hospital\\MyHospitals\\Action\\',
-        'App\\Import\\Domain\\Entity\\',
-        'App\\Import\\Domain\\Enum\\',
-        \App\Import\Application\Event\ImportCompleted::class,
-        \App\Import\Application\Contracts\ImportDataRemoverInterface::class,
-        // Carry-over of match decisions on reprocess (ADR 050, #2108).
-        \App\Import\Application\Contracts\ImportRerunParticipantInterface::class,
-        \App\Import\Application\Contracts\ImportDetailSectionProviderInterface::class,
-        \App\Import\Application\DTO\ImportDetailSection::class,
-        \App\Allocation\Application\Identity\AllocationIdentityKey::class,
-        'App\\User\\Domain\\Entity\\',
-        \App\User\Domain\Security\UserRole::class,
-        'App\\Shared\\Application\\Navigation\\',
-        // Foreign keys to `user` in the plugin's tables, for the personal data overview (ADR 052 amendment of #2464).
-        \App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface::class,
-        'App\\Shared\\Application\\DataTable\\',
-        'App\\Shared\\UI\\Twig\\DataTable\\',
-        \App\Shared\UI\Http\DataTablePreferenceQueryState::class,
-        // One rule for --from/--to/--days in every console command, plugin commands included (#953, D14).
-        \App\Shared\UI\Console\Input\DayRange::class,
-        'App\\Shared\\Infrastructure\\Audit\\',
-        \App\Allocation\Application\Contracts\HospitalLookupInterface::class,
-        \App\Statistics\Application\DTO\StatisticsFilter::class,
-        \App\Statistics\Application\DTO\StatisticsFilterScope::class,
-        \App\Statistics\Application\StatisticsPeriodResolver::class,
-        \App\Statistics\Application\StatisticsQueryKeys::class,
-        \App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller::class,
-        \App\Statistics\Application\TimeSeries\TimeSeriesGrainResolver::class,
-        \App\Statistics\UI\Http\Controller\AnalysisContextScopeMode::class,
-        \App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory::class,
-        \App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory::class,
-        \App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver::class,
-        // Fixture API for a plugin's synthetic data (dev, test and demo only, #1300).
-        \App\DataFixtures\Allocation\FixtureHospitals::class,
-        \App\DataFixtures\Allocation\PatternAllocationFixture::class,
-        \App\DataFixtures\FixtureVolumeResolver::class,
-        \App\DataFixtures\Generator\Application\ImportBatchPlanner::class,
-        \App\DataFixtures\Generator\Infrastructure\Random\RandomStreams::class,
-        \App\DataFixtures\Purger\FixturePurgeParticipantInterface::class,
-        \App\Encounter\Domain\Entity\EncounterAccessGrant::class,
-        \App\Encounter\Domain\Entity\EncounterImport::class,
-        \App\Import\Domain\ValueObject\ImportDataCoverage::class,
-        'App\\Tests\\Fixtures\\Plugin\\',
-    ];
+    /** The test bundles may import their own classes. */
+    private const string TEST_BUNDLES = 'App\\Tests\\Fixtures\\Plugin\\';
 
     public function testPluginsImportOnlyThePluginApiOfTheApplication(): void
     {
@@ -142,6 +74,21 @@ final class PluginBoundaryTest extends TestCase
             self::assertNotEmpty($this->phpFiles($directory), $directory);
         }
         self::assertSame([], $violations);
+    }
+
+    public function testEveryDocumentedClassAndNamespaceExists(): void
+    {
+        $missing = [];
+        foreach (PluginApiList::entries('PHP classes and namespaces') as $entry) {
+            $exists = str_ends_with($entry, '\\')
+                ? is_dir($this->root().'/src/'.str_replace('\\', '/', substr($entry, \strlen('App\\'))))
+                : class_exists($entry) || interface_exists($entry) || enum_exists($entry);
+            if (!$exists) {
+                $missing[] = $entry;
+            }
+        }
+
+        self::assertSame([], $missing);
     }
 
     public function testTheApplicationNamesNoPlugin(): void
@@ -355,7 +302,9 @@ final class PluginBoundaryTest extends TestCase
 
     private function allowed(string $import): bool
     {
-        return array_any(self::ALLOWED, fn (string $allowed): bool => str_ends_with($allowed, '\\') ? str_starts_with($import, $allowed) : $import === $allowed);
+        $allowed = [...PluginApiList::entries('PHP classes and namespaces'), self::TEST_BUNDLES];
+
+        return array_any($allowed, static fn (string $entry): bool => str_ends_with($entry, '\\') ? str_starts_with($import, $entry) : $import === $entry);
     }
 
     /**

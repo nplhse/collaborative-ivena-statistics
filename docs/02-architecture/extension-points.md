@@ -504,7 +504,7 @@ also needs a workflow dispatcher (above) for its runs.
 **Check:** `PluginApiCheck` (`src/Plugin/Infrastructure/`), called by `Kernel::build()`
 
 The extension points that plugins use have their own version, independent of the application version (ADR 057,
-"Plugin API version"). A plugin is every package that requires `nplhse/cois-plugin-api` with the range it supports,
+"Plugin API version"). [plugin-api.md](plugin-api.md) lists what belongs to the plugin API and records its changes. A plugin is every package that requires `nplhse/cois-plugin-api` with the range it supports,
 for example `"nplhse/cois-plugin-api": "^1.0"` (the ED visit plugin). Composer refuses a plugin whose range does not
 include the provided version. When the container is built, `PluginApiCheck` reads `vendor/composer/installed.json`
 and stops the build with a message that names the plugin, its range and the API version; this covers installations
