@@ -1,38 +1,31 @@
 {% set overview = result.kpis %}
 <div class="row row-deck row-cards g-3 mb-3" data-testid="stats-hospital-population-kpi-deck">
     <div class="col-12 col-md-6 col-xl-3">
-        <div class="card">
-            <div class="card-body">
-                <div class="subheader">{{ 'stats.hospital_population.kpi.total_hospitals'|trans({}, 'statistics') }}</div>
-                <div class="h1 mb-0">{{ overview.totalHospitals|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
-            </div>
-        </div>
+        <twig:KpiCard
+            :label="'stats.hospital_population.kpi.total_hospitals'|trans({}, 'statistics')"
+            :value="overview.totalHospitals"
+        />
     </div>
     <div class="col-12 col-md-6 col-xl-3">
-        <div class="card">
-            <div class="card-body">
-                <div class="subheader">{{ 'stats.hospital_population.kpi.participants'|trans({}, 'statistics') }}</div>
-                <div class="h1 mb-0">{{ overview.participants|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
-            </div>
-        </div>
+        <twig:KpiCard
+            :label="'stats.hospital_population.kpi.participants'|trans({}, 'statistics')"
+            :value="overview.participants"
+        />
     </div>
     <div class="col-12 col-md-6 col-xl-3">
-        <div class="card" data-testid="stats-hospital-population-dispatch-areas-kpi">
-            <div class="card-body">
-                <div class="subheader">{{ 'stats.hospital_population.kpi.dispatch_areas'|trans({}, 'statistics') }}</div>
-                <div class="h1 mb-0">
-                    {{ overview.dispatchAreasRepresented|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
-                    <span class="fs-3 text-secondary">/ {{ overview.dispatchAreasTotal|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</span>
-                </div>
-            </div>
-        </div>
+        <twig:KpiCard
+            :label="'stats.hospital_population.kpi.dispatch_areas'|trans({}, 'statistics')"
+            :value="overview.dispatchAreasRepresented"
+            :unit="'/ ' ~ overview.dispatchAreasTotal|format_number({fraction_digit: 0, rounding_mode: 'halfup'})"
+            data-testid="stats-hospital-population-dispatch-areas-kpi"
+        />
     </div>
     <div class="col-12 col-md-6 col-xl-3">
-        <div class="card">
-            <div class="card-body">
-                <div class="subheader">{{ 'stats.hospital_population.kpi.coverage'|trans({}, 'statistics') }}</div>
-                <div class="h1 mb-0">{{ (overview.coverage * 100)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</div>
-            </div>
-        </div>
+        <twig:KpiCard
+            :label="'stats.hospital_population.kpi.coverage'|trans({}, 'statistics')"
+            :value="overview.coverage * 100"
+            unit="%"
+            :fractionDigits="1"
+        />
     </div>
 </div>
