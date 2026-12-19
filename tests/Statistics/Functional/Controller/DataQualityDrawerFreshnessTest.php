@@ -90,6 +90,47 @@ final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
     }
 
     /**
+     * #2795: one foreign hospital (owned by another user) with 2 cases fails the comparison rule, so total and mean are hidden from a
+     * participant; administrators see 2 and 2.0.
+     */
+    public function testTotalAndMeanFollowTheComparisonRule(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createClientAsRoleUser();
+        $this->cases((int) HospitalFactory::createOne(['name' => 'Klinikum Alone', 'isParticipating' => true, 'owner' => UserFactory::createOne()])->getId(), ['2026-10-02', '2026-10-03']);
+        $url = '/statistics/data-quality/drawer?scope=public&period=month&year=2026&month=10';
+
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('[data-testid="stats-data-quality-allocation-total"]', '—');
+        self::assertSelectorTextSame('[data-testid="stats-data-quality-allocation-mean"]', '—');
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('[data-testid="stats-data-quality-allocation-total"]', '2');
+        self::assertSelectorTextSame('[data-testid="stats-data-quality-allocation-mean"]', '2.0');
+    }
+
+    /**
+     * #2795: three foreign hospitals with 2, 2 and 3 cases pass the comparison rule, so a participant sees 7 and 2.3.
+     */
+    public function testTotalAndMeanAreShownWhenTheResultPasses(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createClientAsRoleUser();
+        foreach (['Klinikum A' => ['2026-10-02', '2026-10-03'], 'Klinikum B' => ['2026-10-02', '2026-10-03'], 'Klinikum C' => ['2026-10-02', '2026-10-03', '2026-10-04']] as $name => $days) {
+            $this->cases((int) HospitalFactory::createOne(['name' => $name, 'isParticipating' => true, 'owner' => UserFactory::createOne()])->getId(), $days);
+        }
+
+        $client->request(Request::METHOD_GET, '/statistics/data-quality/drawer?scope=public&period=month&year=2026&month=10');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('[data-testid="stats-data-quality-allocation-total"]', '7');
+        self::assertSelectorTextSame('[data-testid="stats-data-quality-allocation-mean"]', '2.3');
+    }
+
+    /**
      * @param list<string> $days
      */
     private function cases(int $hospitalId, array $days): void
