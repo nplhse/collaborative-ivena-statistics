@@ -25,10 +25,15 @@ kind; a row that refers to the account through several columns of one kind (crea
 `PersonalDataCatalogTest` compares the catalog with the database: **a new column of `user` or a new foreign key to
 `user` fails it** until it is listed in the catalog and in this inventory, and so does one that is gone. Plugins list
 the foreign keys in their own tables through `PersonalDataReferenceProviderInterface`; `PersonalDataReferences` adds
-them to those of the catalog (ADR 052, amendment of #2464). This inventory covers the application; each plugin lists
-the personal data of its own tables in its docs (ED visit plugin:
-[personal-data.md](../../../plugins/ed-visit/docs/personal-data.md)). Copies outside
-foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
+them to those of the catalog (ADR 052, amendment of #2464).
+
+This inventory covers the application only. A plugin stores personal data in its own tables, and the application
+does not know which plugins are installed. Each plugin therefore keeps its own personal data section in its docs,
+with its tables and their treatment on account removal. Because the plugin reports its foreign keys through the
+interface above, users see its records in the overview of stored data once it is installed. Before installing a
+plugin, an operator has to read that section of the plugin to know what it stores.
+
+Copies outside foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 
 Checked on `develop` at 7c079c8f against the Doctrine mapping and the migrated schema (all foreign keys to `user`,
 including tables without an entity; all columns whose name or content can hold personal data) and the security,

@@ -374,7 +374,10 @@ Lets a plugin list the foreign keys to `user` in its own tables, so that the per
 them and the application names no table of the plugin (ADR 052, amendment of #2464). Each entry is
 `table.column` => a kind of record of `PersonalDataCatalog::TYPES`; a duplicate or an unknown kind fails when the
 list is read. Data that the removal must delete or clear goes into an
-[account removal participant](#account-removal-participants).
+[account removal participant](#account-removal-participants). The plugin also documents these tables and their
+treatment on account removal in a personal data section of its own docs; the
+[personal data inventory](../04-features/user/personal-data-inventory.md) of the application covers only the
+application.
 
 ## Hospital data removal participants
 
