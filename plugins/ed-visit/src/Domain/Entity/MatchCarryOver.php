@@ -46,7 +46,7 @@ class MatchCarryOver
         /** When the first rerun of this carry-over kept its decisions. */
         #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
         private \DateTimeImmutable $preparedAt,
-        #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
+        #[ORM\Column(type: Types::JSONB, options: ['default' => '[]'])]
         private array $days = [],
         /** Null while pending. */
         #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]

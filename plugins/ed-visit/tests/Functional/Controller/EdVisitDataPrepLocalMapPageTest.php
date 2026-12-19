@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The local map page of the data preparation tool, which the plugin owns since #2737, the guide's links to it and to
@@ -22,7 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EdVisitDataPrepLocalMapPageTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     public function testPageNeedsTheBetaRole(): void
     {

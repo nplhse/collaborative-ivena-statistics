@@ -24,7 +24,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Visit list of one hospital (#1178), October 2026. Visits on 12 October:
@@ -38,7 +37,6 @@ final class ListVisitsControllerTest extends WebTestCase
     use AssertsNoMissingTranslations;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private const string PERIOD = '?from=2026-10-01&to=2026-10-31';

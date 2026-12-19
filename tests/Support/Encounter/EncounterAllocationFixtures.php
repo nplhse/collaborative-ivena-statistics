@@ -18,7 +18,7 @@ use App\Import\Domain\Entity\Import;
 
 /**
  * IVENA allocations and their assignment to encounters, without a schema plugin (#2714). Needs a booted kernel and
- * Foundry's Factories trait.
+ * Foundry's PHPUnit extension.
  */
 trait EncounterAllocationFixtures
 {

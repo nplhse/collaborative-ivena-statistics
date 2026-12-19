@@ -8,7 +8,6 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The ED visit page of the Explore data catalog (#1415): a plugin object, visible only with encounter access.
@@ -16,8 +15,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class EdVisitDataCatalogPageTest extends WebTestCase
 {
-    use Factories;
-
     public function testParticipantWithoutEncounterAccessDoesNotSeeTheEdVisitObject(): void
     {
         $client = self::createClient();

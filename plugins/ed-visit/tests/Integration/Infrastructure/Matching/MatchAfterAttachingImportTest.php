@@ -20,7 +20,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Event\SendMessageToTransportsEvent;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The matcher runs after imports that change ED visits (MatchAfterImportListener, EncounterMatchDataRemover, ADR 030),
@@ -33,8 +32,6 @@ final class MatchAfterAttachingImportTest extends KernelTestCase
 {
     use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
-
     private Hospital $hospital;
 
     private User $uploader;

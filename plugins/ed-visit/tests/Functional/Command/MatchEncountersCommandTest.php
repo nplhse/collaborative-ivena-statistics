@@ -13,7 +13,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `app:encounter:match` for a hospital and period (#1053).
@@ -23,7 +22,6 @@ final class MatchEncountersCommandTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     public function testMatchesThePeriodAndPrintsCounts(): void

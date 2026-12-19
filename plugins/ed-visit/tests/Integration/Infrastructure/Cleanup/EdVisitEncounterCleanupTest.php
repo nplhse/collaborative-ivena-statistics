@@ -10,7 +10,6 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The core EncounterCleanup removes an encounter whose ED visit is gone together with its ED matching history (#1300).
@@ -20,7 +19,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EdVisitEncounterCleanupTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     public function testTheMatchingHistoryOfARemovedEncounterGoesWithIt(): void

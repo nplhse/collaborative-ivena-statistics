@@ -7,7 +7,6 @@ namespace App\Tests\Plugin\Functional\Controller;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Page "Plugins" under System (ADR 057), with the plugins of this repository.
@@ -15,8 +14,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PluginsControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string URL = '/admin/operations/plugins';
 
     public function testAdministratorSeesTheInstalledPluginAndTheMenuEntry(): void

@@ -65,7 +65,7 @@ class MatchCarryOverItem
         private ?float $score = null,
         #[ORM\Column(type: Types::SMALLINT, nullable: true)]
         private ?int $points = null,
-        #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+        #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
         private array $contributions = [],
         #[ORM\Column(name: 'pass', type: Types::SMALLINT, nullable: true)]
         private ?int $pass = null,

@@ -36,7 +36,6 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Match validation (#1057): drawing a stratified sample, verdicts with their links ("correct" confirms,
@@ -55,7 +54,6 @@ final class MatchValidationControllerTest extends WebTestCase
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private KernelBrowser $client;

@@ -23,7 +23,6 @@ use Doctrine\Migrations\DependencyFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Migration Version20261116183100 (the split of `ed_visit` out of `encounter`, #1300) and the plugin readers on its
@@ -38,7 +37,6 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
     use EncounterDataFixtures;
     use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     /** The migrations directory is not autoloaded for the static analysis, so the class is built from its version. */

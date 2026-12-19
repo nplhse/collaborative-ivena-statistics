@@ -36,7 +36,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Card "Hospital course" on the allocation case file (#1055): only with VIEW_CASES on the allocation's
@@ -52,7 +51,6 @@ final class HospitalCourseCardTest extends WebTestCase
     use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private const string CARD = '[data-testid="encounter-hospital-course"]';

@@ -12,7 +12,6 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The shipped data preparation tool with the ed_visit contribution (#1301): the HTML page the download serves is run
@@ -23,8 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class EdVisitShippedDataPrepToolTest extends KernelTestCase
 {
-    use Factories;
-
     private const string FIXTURES = __DIR__.'/../../../JavaScript/DataPrep/fixtures';
 
     private const string RUNNER = __DIR__.'/../../../../../../tests/Encounter/DataPrep/run-shipped-tool.js';

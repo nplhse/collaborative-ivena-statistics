@@ -29,7 +29,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Triage columns of the Explore allocation list (#1203): category, diagram and indicator, picked on purpose and loaded
@@ -42,7 +41,6 @@ final class AllocationListTriageTest extends WebTestCase
     use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private const string CELLS = '/explore/allocation/encounter-cells';

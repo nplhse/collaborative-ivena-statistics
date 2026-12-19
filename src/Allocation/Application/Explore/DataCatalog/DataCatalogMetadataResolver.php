@@ -117,11 +117,6 @@ final readonly class DataCatalogMetadataResolver
 
     private function storageType(FieldMapping $field): string
     {
-        // Mappings that still use the deprecated jsonb platform option (the ED visit plugin) are named directly.
-        if (Types::JSON === $field->type && true === ($field->options['jsonb'] ?? false)) {
-            return 'jsonb';
-        }
-
         $length = $field->length;
         if (null === $length && Types::STRING === $field->type) {
             // Same default as the schema tool, so the declaration matches the created column.

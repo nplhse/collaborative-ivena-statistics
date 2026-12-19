@@ -20,7 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Small, explicit fixtures for encounter access tests: users, hospitals, hospital grants and
- * encounter grants. Needs a booted kernel and Foundry's Factories trait.
+ * encounter grants. Needs a booted kernel and Foundry's PHPUnit extension.
  */
 trait EncounterTestFixtures
 {

@@ -29,7 +29,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * MTS glossary in the help (#1056): definitions for every registered user (#1541), counts of the initial triage
@@ -47,8 +46,6 @@ final class MtsGlossaryControllerTest extends WebTestCase
     use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
-
     private KernelBrowser $client;
 
     private Hospital $hospitalA;

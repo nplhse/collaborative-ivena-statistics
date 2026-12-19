@@ -20,7 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * Hand-checkable encounter data: one visit per calendar day, identified by its date.
  *
  * The same date in the same hospital gives the same fingerprint, so two imports that both contain
- * "2026-10-12" contain the same visit. Needs a booted kernel and Foundry's Factories trait.
+ * "2026-10-12" contain the same visit. Needs a booted kernel and Foundry's PHPUnit extension.
  */
 trait EncounterDataFixtures
 {
