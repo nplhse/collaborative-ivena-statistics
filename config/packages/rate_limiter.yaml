@@ -3,6 +3,11 @@ rate_limiter:
         policy: fixed_window
         limit: 3
         interval: '15 minutes'
+    # Submits of the email change form and resends of its link together, per account (#2786): both send mails.
+    email_change:
+        policy: fixed_window
+        limit: 5
+        interval: '15 minutes'
     explore_list:
         policy: fixed_window
         limit: 100

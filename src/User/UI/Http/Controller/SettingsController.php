@@ -22,13 +22,17 @@ use App\User\UI\Form\SettingsProfileType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\RateLimit;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -239,9 +243,12 @@ final class SettingsController extends AbstractController
      */
     #[Route('/settings/email', name: 'app_settings_email')]
     #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
-    public function email(Request $request): Response
+    #[RateLimit('email_change', key: new Expression('"email_change_" ~ args["user"].getId()'), methods: ['POST'])]
+    public function email(Request $request, #[CurrentUser] User $user, ?RateLimitExceededException $rateLimited = null): Response
     {
-        $user = $this->requireUser();
+        if ($rateLimited instanceof RateLimitExceededException) {
+            return $this->emailChangeRateLimited();
+        }
 
         $form = $this->createForm(SettingsEmailType::class, [
             'email' => $user->getEmail(),
@@ -288,11 +295,12 @@ final class SettingsController extends AbstractController
     }
 
     #[Route('/settings/email/resend', name: 'app_settings_email_resend', methods: ['POST'])]
-    public function resendEmailChange(
-        Request $request,
-        #[Autowire(service: 'limiter.verify_email_resend')] RateLimiterFactory $verifyEmailResendLimiter,
-    ): RedirectResponse {
-        $user = $this->requireUser();
+    #[RateLimit('email_change', key: new Expression('"email_change_" ~ args["user"].getId()'))]
+    public function resendEmailChange(Request $request, #[CurrentUser] User $user, ?RateLimitExceededException $rateLimited = null): RedirectResponse
+    {
+        if ($rateLimited instanceof RateLimitExceededException) {
+            return $this->emailChangeRateLimited();
+        }
 
         if (!$this->isCsrfTokenValid('resend_email_change', (string) $request->request->get('_csrf_token'))) {
             throw $this->createAccessDeniedException('flash.security.invalid_csrf');
@@ -300,18 +308,6 @@ final class SettingsController extends AbstractController
 
         $pendingEmail = $user->getPendingEmail();
         if (null === $pendingEmail) {
-            return $this->redirectToRoute('app_settings_email');
-        }
-
-        // Same limit as the verification resend, per account and address (#1982).
-        $limiterKey = sprintf(
-            'verify_email_resend_%d_%s',
-            (int) $user->getId(),
-            $this->keyedHash->of('email', $pendingEmail),
-        );
-        if (!$verifyEmailResendLimiter->create($limiterKey)->consume(1)->isAccepted()) {
-            $this->addFlash('warning', new TranslatableMessage('flash.settings.email.resend_rate_limited', domain: 'user'));
-
             return $this->redirectToRoute('app_settings_email');
         }
 
@@ -415,6 +411,16 @@ final class SettingsController extends AbstractController
         return $this->render('@User/settings/force_password_change.html.twig', [
             'passwordForm' => $form,
         ]);
+    }
+
+    /**
+     * The email change form and the resend of its link share one limit per account (#2786), because both send mails.
+     */
+    private function emailChangeRateLimited(): RedirectResponse
+    {
+        $this->addFlash('warning', new TranslatableMessage('flash.settings.email.resend_rate_limited', domain: 'user'));
+
+        return $this->redirectToRoute('app_settings_email');
     }
 
     private function isEmailOfAnotherAccount(string $email, User $user): bool
