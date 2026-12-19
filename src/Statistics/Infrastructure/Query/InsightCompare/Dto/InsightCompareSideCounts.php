@@ -26,8 +26,6 @@ final readonly class InsightCompareSideCounts
         public int $male,
         public int $female,
         public int $genderOther,
-        public int $groundTransport,
-        public int $airTransport,
         public ?float $medianAge,
         public ?float $meanTransportMinutes,
     ) {
@@ -36,8 +34,6 @@ final readonly class InsightCompareSideCounts
     public static function empty(): self
     {
         return new self(
-            0,
-            0,
             0,
             0,
             0,

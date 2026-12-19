@@ -36,7 +36,6 @@ final readonly class ClosureProfileView
         public array $endCourse,
         public ClosureProfilePhaseTotals $phase,
         public array $heatmapMatrix,
-        public bool $specialityProfile,
     ) {
     }
 }

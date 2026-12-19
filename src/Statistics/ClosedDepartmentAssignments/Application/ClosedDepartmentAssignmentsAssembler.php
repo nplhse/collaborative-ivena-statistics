@@ -560,7 +560,6 @@ final readonly class ClosedDepartmentAssignmentsAssembler
             $regularPercent,
             ClosedDepartmentShareMath::deltaPp($closedPercent, $regularPercent),
             $this->label($closedHidden),
-            $this->label($regularHidden),
         );
     }
 

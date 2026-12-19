@@ -141,7 +141,7 @@ final class GeographicSegmentCatalogFactoryTest extends TestCase
     {
         return new GeographicSegmentCatalogFactory()->fromDashboardResult(new CaseFlowDashboardResult(
             CaseFlowMode::HospitalOrigin,
-            new CaseFlowKpiSet(24, 100.0, null, 20.0, 'Kassel', 100.0, 0.0, 10.0),
+            new CaseFlowKpiSet(24, 100.0, 20.0),
             [],
             [],
             [],

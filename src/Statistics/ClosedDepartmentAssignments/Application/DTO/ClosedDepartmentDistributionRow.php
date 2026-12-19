@@ -16,7 +16,6 @@ final readonly class ClosedDepartmentDistributionRow
         public ?float $deltaPp = null,
         /** Texts shown instead of the closed or the regular share when that cell is hidden (#1858). */
         public ?string $suppressionLabel = null,
-        public ?string $regularSuppressionLabel = null,
     ) {
     }
 }

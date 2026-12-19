@@ -76,7 +76,6 @@ final class SubgroupSupportDataQualityCalculator
 
         return new SubgroupSupportResult(
             DataQualityLevel::fromShareRatio($ratingShare),
-            \count($cells),
             $relevantCellsCount,
             $supportedCellsCount,
             round($supportedPopulationShare, 4),

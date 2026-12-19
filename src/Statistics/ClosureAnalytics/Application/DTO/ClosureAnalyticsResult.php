@@ -18,7 +18,6 @@ final readonly class ClosureAnalyticsResult
         public array $breakdowns,
         public array $events,
         public array $heatmap,
-        public int $eventTotal,
         public int $page,
         public int $pages,
     ) {

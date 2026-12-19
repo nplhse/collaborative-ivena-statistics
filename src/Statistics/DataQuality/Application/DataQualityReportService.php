@@ -123,7 +123,6 @@ final readonly class DataQualityReportService
             new DataQualityDimensionResult(
                 'coverage',
                 $coverage->level,
-                'stats.data_quality.dimension.coverage.metric',
                 sprintf('%.1f %%', $coverage->coveragePercentage),
                 'stats.data_quality.dimension.coverage.hint',
                 [
@@ -134,7 +133,6 @@ final readonly class DataQualityReportService
             new DataQualityDimensionResult(
                 'representativeness',
                 $representativeness->level,
-                'stats.data_quality.dimension.representativeness.metric',
                 sprintf('%.2f', $representativeness->averageDifference),
                 DataQualityLevel::High === $representativeness->level
                     ? 'stats.data_quality.dimension.representativeness.hint_similar'
@@ -143,7 +141,6 @@ final readonly class DataQualityReportService
             new DataQualityDimensionResult(
                 'subgroup',
                 $subgroupSupport->level,
-                'stats.data_quality.dimension.subgroup.metric',
                 sprintf('%d %%', (int) round($subgroupSupport->supportedPopulationShare * 100.0)),
                 \count($subgroupSupport->weaklySupportedCells) > 0
                     ? 'stats.data_quality.dimension.subgroup.hint_weak'
@@ -153,7 +150,6 @@ final readonly class DataQualityReportService
             new DataQualityDimensionResult(
                 'allocation',
                 $allocationVolume->level,
-                'stats.data_quality.dimension.allocation.metric',
                 $showsHospitalVolumes ? sprintf('%d %%', (int) round($allocationVolume->shareHospitalsWithSufficientAllocations * 100.0)) : '—',
                 DataQualityLevel::High === $allocationVolume->level
                     ? 'stats.data_quality.dimension.allocation.hint_ok'

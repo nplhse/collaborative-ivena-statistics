@@ -10,7 +10,6 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
-use App\Statistics\Application\Mapping\AllocationStatsTransportTypeProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Benchmarking\Infrastructure\Query\BenchmarkSqlFilter;
@@ -231,8 +230,6 @@ SQL;
             'male' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Male->value),
             'female' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Female->value),
             'gender_other' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Other->value),
-            'ground_transport' => sprintf('transport_type_code = %d', AllocationStatsTransportTypeProjectionCode::Ground->value),
-            'air_transport' => sprintf('transport_type_code = %d', AllocationStatsTransportTypeProjectionCode::Air->value),
         ];
     }
 
@@ -263,8 +260,6 @@ SQL;
             (int) ($row[$prefix.'male'] ?? 0),
             (int) ($row[$prefix.'female'] ?? 0),
             (int) ($row[$prefix.'gender_other'] ?? 0),
-            (int) ($row[$prefix.'ground_transport'] ?? 0),
-            (int) ($row[$prefix.'air_transport'] ?? 0),
             $this->toFloatOrNull($row[$prefix.'median_age'] ?? null),
             $this->toFloatOrNull($row[$prefix.'mean_transport'] ?? null),
         );

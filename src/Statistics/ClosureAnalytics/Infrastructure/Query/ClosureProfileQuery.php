@@ -571,7 +571,6 @@ SQL, $params, $types);
             $endCourse,
             $phase,
             $heatmap,
-            ClosureProfileKind::Speciality === $profile->kind,
         );
     }
 

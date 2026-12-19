@@ -65,12 +65,7 @@ final class BenchmarkingController extends AbstractController
         $report = $built->report;
         $comparisonWithheld = $built->comparisonWithheld;
 
-        $selection = $this->benchmarkSelectionViewModelFactory->create(
-            $request,
-            $user,
-            $filter,
-            $comparisonFilter,
-        );
+        $selection = $this->benchmarkSelectionViewModelFactory->create($request, $user, $comparisonFilter);
         $pageViewModel = $this->statisticsPageViewModelFactory->create(
             $request,
             'app_stats_benchmarking',

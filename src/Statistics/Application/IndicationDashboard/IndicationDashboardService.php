@@ -123,7 +123,6 @@ final readonly class IndicationDashboardService
                 $total,
                 $subject->publicId,
                 $subject->dimension->value,
-                'stats.insights.dimension.'.$this->dimensionTranslationSuffix($subject->dimension).'.label',
             ),
             $this->assembler->buildSummaryDeck($slice->genderCounts, $metrics, $cells),
             $this->insightEngine->build($metrics, $disabledInsightIds, $cells, $baselineCells),
@@ -139,10 +138,5 @@ final readonly class IndicationDashboardService
             $metrics,
             $totalHidden ? null : $metrics->meanTransportMinutesIndication,
         );
-    }
-
-    private function dimensionTranslationSuffix(InsightDimensionKey $dimension): string
-    {
-        return str_replace('-', '_', $dimension->value);
     }
 }
