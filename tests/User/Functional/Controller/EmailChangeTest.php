@@ -171,6 +171,8 @@ final class EmailChangeTest extends WebTestCase
         $client->request(Request::METHOD_POST, '/settings/email/cancel', ['_csrf_token' => 'wrong']);
         self::assertResponseStatusCodeSame(403);
 
+        // The form and the resend share five requests per account (#2786), and the refused resend above was the first:
+        // one change and three resends send mails, the fourth resend is refused.
         $this->requestChange($client, 'alice.new@example.test');
         $this->followAll($client);
         for ($i = 0; $i < 4; ++$i) {
@@ -178,6 +180,7 @@ final class EmailChangeTest extends WebTestCase
             $this->followAll($client);
         }
         self::assertSelectorTextContains('.alert-warning', 'Please wait before requesting another verification email.');
+        self::assertCount(4, $this->mailsTo('alice.new@example.test'));
 
         $resend = $client->getCrawler()->selectButton('Send the link again')->form();
         $client->submit($client->getCrawler()->selectButton('Cancel change')->form());
@@ -186,6 +189,22 @@ final class EmailChangeTest extends WebTestCase
 
         self::assertResponseRedirects('/settings/email');
         self::assertNull($this->alice()->getPendingEmail(), 'nothing to send without a pending change');
+    }
+
+    public function testTheFormSendsMailsFiveTimesIn15Minutes(): void
+    {
+        $client = $this->signedIn();
+        for ($i = 1; $i <= 5; ++$i) {
+            $this->requestChange($client, "alice.{$i}@example.test");
+            $this->followAll($client);
+        }
+
+        $this->requestChange($client, 'alice.6@example.test');
+        $this->followAll($client);
+
+        self::assertSelectorTextContains('.alert-warning', 'Please wait before requesting another verification email.');
+        self::assertCount(0, $this->mailsTo('alice.6@example.test'));
+        self::assertSame('alice.5@example.test', $this->alice()->getPendingEmail(), 'a refused submit changes nothing');
     }
 
     public function testALinkForAnUnknownAccountIsNotFound(): void
