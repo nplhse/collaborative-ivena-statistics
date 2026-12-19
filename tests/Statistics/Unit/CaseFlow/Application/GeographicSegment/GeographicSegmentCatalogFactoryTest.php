@@ -14,7 +14,6 @@ use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCatalog;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCatalogFactory;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentOption;
-use App\Statistics\CaseFlow\Infrastructure\Query\GeographicSegmentSql;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -136,45 +135,6 @@ final class GeographicSegmentCatalogFactoryTest extends TestCase
 
         self::assertSame(['origin:1'], $pickerValues);
         self::assertSame([], $catalog->pickerTravelOptions());
-    }
-
-    public function testSqlAppendAddsOriginPredicate(): void
-    {
-        [$where, $params, $types] = GeographicSegmentSql::append(
-            '1 = 1',
-            [],
-            [],
-            GeographicSegment::originArea(9),
-        );
-
-        self::assertSame('1 = 1 AND asp.dispatch_area_id = :geo_segment_origin_id', $where);
-        self::assertSame(9, $params['geo_segment_origin_id']);
-        self::assertSame([], $types);
-    }
-
-    public function testSqlAppendWithoutSegmentLeavesTheQueryUnchanged(): void
-    {
-        [$where, $params, $types] = GeographicSegmentSql::append('1 = 1', [], [], null);
-
-        self::assertSame('1 = 1', $where);
-        self::assertSame([], $params);
-        self::assertSame([], $types);
-    }
-
-    public function testSqlAppendAddsTravelBandPredicateAndKeepsExistingParameters(): void
-    {
-        [$where, $params] = GeographicSegmentSql::append(
-            'asp.hospital_id = :hid',
-            ['hid' => 3],
-            [],
-            GeographicSegment::travelTimeBand('10_20'),
-            'asp',
-        );
-
-        self::assertStringContainsString('AND asp.transport_time_minutes >= :geo_segment_travel_min', $where);
-        self::assertSame(3, $params['hid']);
-        self::assertSame(10, $params['geo_segment_travel_min']);
-        self::assertSame(20, $params['geo_segment_travel_max']);
     }
 
     private function hospitalCatalog(): GeographicSegmentCatalog

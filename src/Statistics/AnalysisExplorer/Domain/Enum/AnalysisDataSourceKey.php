@@ -16,12 +16,4 @@ enum AnalysisDataSourceKey: string
             self::Hospitals => 'stats.analysis_explorer.data_source.hospitals',
         };
     }
-
-    public function contextDescriptionTranslationKey(): string
-    {
-        return match ($this) {
-            self::Allocations => 'stats.analysis_explorer.data_source.context.allocations',
-            self::Hospitals => 'stats.analysis_explorer.data_source.context.hospitals',
-        };
-    }
 }

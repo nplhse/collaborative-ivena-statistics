@@ -67,17 +67,6 @@ final class ExplorerMetricProfileRegistry
     }
 
     /**
-     * @return list<AnalysisMetricKey>
-     */
-    public function profileMetricKeys(): array
-    {
-        return array_map(
-            static fn (ExplorerMetricProfileDefinition $definition): AnalysisMetricKey => $definition->storageKey,
-            array_values($this->profiles),
-        );
-    }
-
-    /**
      * @return list<BoxPlotTableColumn>
      */
     public function tableColumnsFor(AnalysisMetricKey $metricKey): array
@@ -88,11 +77,6 @@ final class ExplorerMetricProfileRegistry
         }
 
         return $profile->tableColumns;
-    }
-
-    public function chartTypeFor(AnalysisMetricKey $metricKey): ?ChartPresentationType
-    {
-        return $this->profileFor($metricKey)?->chartType;
     }
 
     public function formatRegistryKeyFor(AnalysisMetricKey $metricKey): string

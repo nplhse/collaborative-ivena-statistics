@@ -89,20 +89,6 @@ SQL, $params, $types);
     }
 
     /**
-     * @return list<ClosureProfileListItem>
-     */
-    public function recurringGroups(ClosureAnalyticsCriteria $criteria): array
-    {
-        if ([] === ($criteria->scope->hospitalIds ?? [])) {
-            return [];
-        }
-
-        [$base, $params, $types] = ClosureTemporalSql::base($criteria);
-
-        return $this->nonRedundantGroupItems($criteria, $base, $params, $types, null);
-    }
-
-    /**
      * All recurring profiles that match the search, sorted for the table.
      *
      * Rows are grouped, filtered and sorted in PHP, so the whole list is built

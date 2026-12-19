@@ -27,18 +27,6 @@ final class StatisticsScopeResolver
     ) {
     }
 
-    /**
-     * null = public aggregation without hospital IN filter, non-empty list = IN clause.
-     *
-     * Keeps existing semantics: my_hospitals with no accessible ids falls back to unscoped/public.
-     *
-     * @return list<int>|null
-     */
-    public function hospitalIdsOrNull(StatisticsContext $context): ?array
-    {
-        return $this->resolveCriteria($context)->hospitalIds;
-    }
-
     public function resolveCriteria(StatisticsContext $context): StatisticsScopeCriteria
     {
         $cacheKey = $this->cacheKey($context);
