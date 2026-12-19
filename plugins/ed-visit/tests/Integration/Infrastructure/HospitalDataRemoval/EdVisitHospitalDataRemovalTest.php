@@ -16,7 +16,6 @@ use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The ED visit part of the hospital data removal (#1539, EdVisitHospitalDataRemover) through the core participant: one
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EdVisitHospitalDataRemovalTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     public function testTheVisitsAndMatchesOfTheHospitalGo(): void

@@ -12,7 +12,6 @@ use Cois\Plugin\EdVisit\Domain\Entity\PlausibilitySnapshot;
  */
 final readonly class PlausibilityReviewer
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private PlausibilityLookup $lookup,
         private PlausibilityTableReaderInterface $reader,

@@ -31,7 +31,7 @@ Forces:
   first because ED admission times can be missing for whole periods and be entered later, which would
   change the fingerprint. The exchanged timestamps stay at minute precision. Triage, vitals and
   disposition are not part of the fingerprint. Exact normalisation and input format:
-  [exchange-format.md](../../04-features/encounter/exchange-format.md#visit-fingerprint-ed-visitv1).
+  [exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md#visit-fingerprint-ed-visitv1).
 - The server enforces uniqueness of `(hospital, key generation, fingerprint)` with a database
   constraint, so parallel imports cannot create the same visit twice.
 - Rows without any time anchor are skipped and counted in the import report; they get no encounter.

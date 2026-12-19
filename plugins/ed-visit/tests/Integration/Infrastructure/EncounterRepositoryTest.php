@@ -31,7 +31,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * EncounterRepository::insertIfNew(): stored fields, the anchor and duplicate detection by fingerprint (ADR 029).
@@ -46,7 +45,6 @@ final class EncounterRepositoryTest extends KernelTestCase
     use ClockSensitiveTrait;
     use EdVisitDataFixtures;
     use EncounterDataFixtures;
-    use Factories;
 
     #[\Override]
     protected function setUp(): void

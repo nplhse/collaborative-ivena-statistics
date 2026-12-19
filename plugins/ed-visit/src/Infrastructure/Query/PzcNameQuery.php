@@ -9,8 +9,6 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Names of PZC codes from the normalized indications (`indication_normalized`) for the plausibility review pages.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of PzcNameReaderInterface.
  */
 final readonly class PzcNameQuery implements PzcNameReaderInterface
 {

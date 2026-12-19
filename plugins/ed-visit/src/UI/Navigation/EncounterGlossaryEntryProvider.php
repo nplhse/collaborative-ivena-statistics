@@ -11,8 +11,6 @@ use App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntryProviderInter
  * Adds the MTS glossary (#1056) to the Explore glossary hub through the Allocation extension point,
  * so Allocation does not depend on Encounter. Definitions are for every participant, so the entry is
  * always shown.
- *
- * @psalm-suppress UnusedClass Tagged via CatalogGlossaryEntryProviderInterface.
  */
 final readonly class EncounterGlossaryEntryProvider implements CatalogGlossaryEntryProviderInterface
 {
@@ -24,7 +22,7 @@ final readonly class EncounterGlossaryEntryProvider implements CatalogGlossaryEn
                 key: 'mts',
                 titleKey: 'encounter.mts.glossary.title',
                 introKey: 'encounter.mts.glossary.intro',
-                translationDomain: 'encounter',
+                translationDomain: 'EdVisit',
                 icon: 'tabler:stethoscope',
                 route: 'app_help_glossary_mts',
                 detailRoutes: ['app_help_glossary_mts_diagram'],

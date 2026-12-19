@@ -4,7 +4,7 @@
  * dispositions with care levels, departments and stations of the local map, the MTS catalog format and the
  * vitals reference. Loaded after the core, before the app; the server inlines it into the offline HTML file.
  *
- * Rules: docs/04-features/encounter/exchange-format.md and data-preparation-tool.md.
+ * Rules: docs/exchange-format.md of the plugin and docs/04-features/encounter/data-preparation-tool.md of the application.
  */
 (function (root) {
     'use strict';

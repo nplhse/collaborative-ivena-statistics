@@ -24,7 +24,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `app:encounter:evaluate-matcher` (#1057, #1154): a read-only replay with changed points, thresholds or plausibility
@@ -39,7 +38,6 @@ final class EvaluateMatcherCommandTest extends KernelTestCase
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private Hospital $hospital;

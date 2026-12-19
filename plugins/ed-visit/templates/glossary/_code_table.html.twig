@@ -11,7 +11,7 @@
                 <tr>
                     <th>{{ 'catalog.glossary.column.label'|trans({}, 'allocation') }}</th>
                     {% if has_counts %}
-                        <th class="w-1 text-end">{{ 'encounter.mts.column.encounters'|trans({}, 'encounter') }}</th>
+                        <th class="w-1 text-end">{{ 'encounter.mts.column.encounters'|trans({}, 'EdVisit') }}</th>
                     {% endif %}
                 </tr>
             </thead>
@@ -30,7 +30,7 @@
                             <div class="d-flex flex-wrap gap-1 mt-1">
                                 {{ include('@EdVisit/glossary/_code_badge.html.twig', {code: row.code}) }}
                                 {% if not row.inCatalog %}
-                                    <span class="badge bg-secondary-lt">{{ 'encounter.mts.not_in_catalog'|trans({}, 'encounter') }}</span>
+                                    <span class="badge bg-secondary-lt">{{ 'encounter.mts.not_in_catalog'|trans({}, 'EdVisit') }}</span>
                                 {% endif %}
                             </div>
                         </td>

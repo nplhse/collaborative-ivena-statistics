@@ -21,7 +21,6 @@ use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Matcher 1.2.0 with the plausibility table against the database (ADR 030 amendment, ADR 033, #1154).
@@ -36,7 +35,6 @@ final class EncounterMatcherPlausibilityTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     #[\Override]

@@ -8,6 +8,7 @@ use App\Encounter\Application\Dimension\EncounterDimensionRegistry;
 use App\Encounter\Contract\DataPrep\DataPrepCatalog;
 use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
+use App\Encounter\Contract\DataPrep\DataPrepReview;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
@@ -143,6 +144,16 @@ final readonly class DataPrepContributions
         }
 
         return $maps[0] ?? null;
+    }
+
+    /**
+     * The review pages of the contributions, by schema (#2464).
+     *
+     * @return list<DataPrepReview>
+     */
+    public function reviews(): array
+    {
+        return array_values(array_filter(array_map(static fn (DataPrepContributionInterface $contribution): ?DataPrepReview => $contribution->review(), $this->contributions)));
     }
 
     /**

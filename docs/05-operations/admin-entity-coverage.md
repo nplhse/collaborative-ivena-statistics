@@ -32,7 +32,7 @@ are linked from the admin menu by route name (Data → Encounter data, #2719), b
 plugin. Aliases and assignments have no menu entry: the detail page of a diagram links to its indicators and aliases,
 the detail page of an indicator to its diagrams and aliases, and both index pages to all aliases and all assignments.
 The alias list filters by kind and target code, the assignment list by diagram and indicator. All changes go through
-`MtsCatalogCuration` and are audited ([encounter README](../04-features/encounter/README.md#mts-glossary), ADR 032).
+`MtsCatalogCuration` and are audited ([encounter README](../../plugins/ed-visit/docs/mts-glossary.md), ADR 032).
 
 | Entity | CRUD controller | Mode | Notes |
 |--------|-----------------|------|-------|

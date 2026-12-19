@@ -10,7 +10,6 @@ use Cois\Plugin\EdVisit\Application\Contract\ValidationPoolReaderInterface;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Validation samples per hospital for the data pool table (#1402), on hand-written rows:
@@ -24,8 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ValidationPoolQueryTest extends KernelTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
-
     private Hospital $alpha;
 
     private Hospital $beta;

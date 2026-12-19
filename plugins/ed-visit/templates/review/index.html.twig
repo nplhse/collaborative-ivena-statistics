@@ -3,14 +3,14 @@
 {% set page_title_key = validation ? 'encounter.validation.title' : 'encounter.review.title' %}
 {% set list_query = validation ? {mode: 'validation'} : {} %}
 
-{% block title %}{{ page_title_key|trans({}, 'encounter') }} - {{ parent() }}{% endblock %}
+{% block title %}{{ page_title_key|trans({}, 'EdVisit') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="page_title_key|trans({}, 'encounter')">
+    <twig:PageHeader :title="page_title_key|trans({}, 'EdVisit')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t(page_title_key, {}, 'encounter') }
+                { label: t(page_title_key, {}, 'EdVisit') }
             ]" />
         </twig:block>
         <twig:block name="context">
@@ -20,7 +20,7 @@
 {% endblock %}
 
 {% block page_content %}
-    {% set d = 'encounter' %}
+    {% set d = 'EdVisit' %}
     <div class="row row-cards">
         <div class="col-lg-8">
             <turbo-frame id="encounter-review-pool" data-turbo-action="advance">

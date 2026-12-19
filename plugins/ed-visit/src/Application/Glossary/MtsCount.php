@@ -9,8 +9,6 @@ use App\Allocation\Application\Explore\Catalog\CatalogPrivacyPolicy;
 /**
  * An encounter count shown in the MTS glossary, with small-cell suppression as in the Explore
  * catalog (ADR 012): counts of 1 to `CatalogPrivacyPolicy::MIN_ALLOCATIONS - 1` are not shown.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the glossary templates.
  */
 final readonly class MtsCount
 {

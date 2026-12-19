@@ -23,7 +23,6 @@ use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
  */
 final readonly class MtsGlossaryFactory
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private MtsCatalog $catalog,
         private MtsNames $names,

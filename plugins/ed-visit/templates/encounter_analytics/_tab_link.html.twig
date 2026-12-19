@@ -2,7 +2,7 @@
 {% set route_rows = overview.routeLink|filter(r => r.route != 'total') %}
 <div class="card">
     {{ include('@EdVisit/encounter_analytics/_card_header.html.twig', {
-        title: 'stats.encounter.route_link.title'|trans({}, 'statistics'),
+        title: 'stats.encounter.route_link.title'|trans({}, 'EdVisit'),
     }) }}
     <div class="card-body">
         <div data-controller="encounter-overview-chart" data-encounter-overview-chart-chart-value="{{ {
@@ -20,13 +20,13 @@
         <table class="table card-table table-vcenter" data-testid="encounter-route-link">
             <thead>
                 <tr>
-                    <th>{{ 'stats.encounter.column.arrival_route'|trans({}, 'statistics') }}</th>
+                    <th>{{ 'stats.encounter.column.arrival_route'|trans({}, 'EdVisit') }}</th>
                     <th class="text-end" colspan="2">{{ link_labels.automatic }}</th>
-                    <th class="text-end" colspan="2">{{ 'stats.encounter.route_link.bonus_decided'|trans({}, 'statistics') }}</th>
+                    <th class="text-end" colspan="2">{{ 'stats.encounter.route_link.bonus_decided'|trans({}, 'EdVisit') }}</th>
                     <th class="text-end" colspan="2">{{ link_labels.confirmed }}</th>
                     <th class="text-end" colspan="2">{{ 'encounter.link.linked'|trans({}, d) }}</th>
                     <th class="text-end" colspan="2">{{ link_labels.not_linked }}</th>
-                    <th class="text-end">{{ 'stats.encounter.total'|trans({}, 'statistics') }}</th>
+                    <th class="text-end">{{ 'stats.encounter.total'|trans({}, 'EdVisit') }}</th>
                 </tr>
             </thead>
             <tbody>

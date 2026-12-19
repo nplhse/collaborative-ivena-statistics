@@ -4,7 +4,7 @@
    without them the link is hidden. Expects the reviewed `hospital` in the context.
    Opens in a new tab so the review keeps its selection and position. #}
 {% if is_granted('ROLE_PARTICIPANT') and is_granted('ACCESS', hospital) %}
-    {% set label = 'encounter.review.action.view_allocation'|trans({}, 'encounter') %}
+    {% set label = 'encounter.review.action.view_allocation'|trans({}, 'EdVisit') %}
     {% set compact = compact|default(false) %}
     <a href="{{ path('app_explore_allocation_show', {publicId: allocation.public_id}) }}" target="_blank" rel="noopener" class="{{ class|default('btn') }}" title="{{ label }}" aria-label="{{ label }}" data-test="encounter-review-case-file">
         <span{% if compact %} class="d-none d-sm-inline"{% endif %}>{{ label }}</span>

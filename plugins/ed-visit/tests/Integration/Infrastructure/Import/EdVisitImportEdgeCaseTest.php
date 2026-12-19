@@ -16,7 +16,6 @@ use Cois\Plugin\EdVisit\Tests\Support\EdVisitFileBuilder;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Edge cases of the ED visit import (#1048): the admitting department and the suspected-duplicate mapping. Moved from
@@ -28,8 +27,6 @@ final class EdVisitImportEdgeCaseTest extends KernelTestCase
 {
     use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
-
     private Hospital $hospital;
 
     private User $uploader;

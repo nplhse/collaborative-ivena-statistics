@@ -22,11 +22,9 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * Schema `ed_visit`: one row = one ED visit (docs/04-features/encounter/exchange-format.md).
+ * Schema `ed_visit`: one row = one ED visit (docs/exchange-format.md of the plugin).
  *
  * Field contract; the encounter import (#1048) validates files against it and maps rows onto Encounter.
- *
- * @psalm-suppress UnusedClass Tagged via EncounterDimensionInterface.
  */
 final readonly class EdVisitDimension implements EncounterDimensionInterface
 {
@@ -44,7 +42,7 @@ final readonly class EdVisitDimension implements EncounterDimensionInterface
     #[\Override]
     public function label(): TranslatableInterface
     {
-        return new TranslatableMessage('encounter.import.schema.ed_visit', domain: 'encounter');
+        return new TranslatableMessage('encounter.import.schema.ed_visit', domain: 'EdVisit');
     }
 
     #[\Override]

@@ -31,7 +31,7 @@ final class EdVisitDimensionTest extends TestCase
 
         $names = array_map(static fn (EncounterField $field): string => $field->name, $dimension->fields(1));
 
-        // Order and names as in docs/04-features/encounter/exchange-format.md.
+        // Order and names as in docs/exchange-format.md of the plugin.
         self::assertSame([
             'visit_fingerprint', 'case_key',
             'age', 'sex',

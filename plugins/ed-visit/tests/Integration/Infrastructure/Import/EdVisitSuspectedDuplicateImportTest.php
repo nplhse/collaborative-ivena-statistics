@@ -12,7 +12,6 @@ use Cois\Plugin\EdVisit\Tests\Support\EdVisitFileBuilder;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Suspected duplicates of ED visits through the import run (ADR 029): a new visit of a known case within 15 minutes of
@@ -23,8 +22,6 @@ final class EdVisitSuspectedDuplicateImportTest extends KernelTestCase
 {
     use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
-
     private Hospital $hospital;
 
     private User $uploader;

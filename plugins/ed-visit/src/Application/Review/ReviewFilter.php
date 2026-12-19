@@ -17,7 +17,6 @@ enum ReviewFilter: string
     /** Decided pairs: automatic or confirmed links and rejected pairs; one row per pair. */
     case Done = 'done';
 
-    /** @psalm-suppress PossiblyUnusedMethod Used by the review templates. */
     public function labelKey(): string
     {
         return 'encounter.review.filter.'.$this->value;

@@ -1,46 +1,46 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% block title %}{{ 'encounter.validation.title'|trans({}, 'encounter') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
+{% block title %}{{ 'encounter.validation.title'|trans({}, 'EdVisit') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'encounter.validation.title'|trans({}, 'encounter')" :pretitle="hospital.name">
+    <twig:PageHeader :title="'encounter.validation.title'|trans({}, 'EdVisit')" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.validation.title', {}, 'encounter'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
+                { label: t('encounter.validation.title', {}, 'EdVisit'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
                 { label: hospital.name }
             ]" />
         </twig:block>
         <twig:block name="primaryActions">
             <a class="btn btn-primary" href="{{ path('app_tools_encounter_validation_new', {id: hospital.id}|merge(app.request.query.all|filter((value, key) => key in ['from', 'to']))) }}" data-test="encounter-validation-draw">
-                <twig:ux:icon name="tabler:plus" class="w-3 h-3 me-1" />{{ 'encounter.validation.form.draw'|trans({}, 'encounter') }}
+                <twig:ux:icon name="tabler:plus" class="w-3 h-3 me-1" />{{ 'encounter.validation.form.draw'|trans({}, 'EdVisit') }}
             </a>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
-    {% set d = 'encounter' %}
+    {% set d = 'EdVisit' %}
     <div class="row row-cards">
         <div class="col-lg-8">
             <div class="d-flex flex-column gap-3">
                 <div data-test="encounter-validation-samples">
                     <twig:DataTable
-                        :title="'encounter.validation.samples_title'|trans({}, 'encounter')"
+                        :title="'encounter.validation.samples_title'|trans({}, 'EdVisit')"
                         mobileLayout="cards"
                         mobilePrimaryColumn="period"
                         mobileBreakpoint="sm"
                         :paginator="samples"
                         paginationRoute="app_tools_encounter_validation"
                         :columns="[
-                            {key: 'period', type: 'custom', label: 'encounter.validation.column.period', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
-                            {key: 'version', type: 'text', label: 'encounter.validation.column.version', labelDomain: 'encounter', property: 'matcherVersion'},
-                            {key: 'drawn', type: 'custom', label: 'encounter.validation.column.drawn', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
+                            {key: 'period', type: 'custom', label: 'encounter.validation.column.period', labelDomain: 'EdVisit', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
+                            {key: 'version', type: 'text', label: 'encounter.validation.column.version', labelDomain: 'EdVisit', property: 'matcherVersion'},
+                            {key: 'drawn', type: 'custom', label: 'encounter.validation.column.drawn', labelDomain: 'EdVisit', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
                             {key: 'action', type: 'custom', label: '', align: 'end', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
                         ]"
                         :cellContext="{hospital_id: hospital.id}"
                         rowTestId="encounter-validation-sample"
-                        :emptyTitle="'encounter.validation.no_samples'|trans({}, 'encounter')"
+                        :emptyTitle="'encounter.validation.no_samples'|trans({}, 'EdVisit')"
                         emptyIcon="tabler:clipboard-check"
                     />
                 </div>

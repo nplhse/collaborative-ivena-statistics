@@ -1,0 +1,117 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}{{ 'plugins.page.title'|trans({}, 'plugin') }}{% endblock %}
+
+{% block main %}
+    <div class="row ea-dashboard-kpi" data-testid="plugins-kpis">
+        {{ include('@Admin/dashboard/_kpi_card.html.twig', {
+            key: 'plugins_installed',
+            label: 'plugins.kpi.installed'|trans({}, 'plugin'),
+            icon: 'fas fa-puzzle-piece',
+            value: status.plugins|length,
+            is_percent: false,
+            detail: null,
+            change: null,
+            url: null,
+        }) }}
+        <div class="col-12 col-sm-6 col-xl-3 mb-3 ea-kpi-card" data-kpi-card="plugins_api_version">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="fas fa-code-branch fa-lg text-secondary" aria-hidden="true"></i>
+                        <span class="text-secondary small mb-0">{{ 'plugins.kpi.api_version'|trans({}, 'plugin') }}</span>
+                    </div>
+                    <p class="ea-kpi-value mb-1" data-kpi-value>{{ status.apiVersion }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="mb-4" data-testid="plugins-installed">
+        <h2 class="h5 mb-3">{{ 'plugins.installed.title'|trans({}, 'plugin') }}</h2>
+        <div class="datagrid-scroll">
+            <table class="table datagrid{{ status.plugins is empty ? ' datagrid-empty' }}">
+                {% if status.plugins is not empty %}
+                    <thead>
+                        <tr>
+                            <th><span>{{ 'plugins.column.package'|trans({}, 'plugin') }}</span></th>
+                            <th><span>{{ 'plugins.column.version'|trans({}, 'plugin') }}</span></th>
+                            <th><span>{{ 'plugins.column.api'|trans({}, 'plugin') }}</span></th>
+                            <th><span>{{ 'plugins.column.compatibility'|trans({}, 'plugin') }}</span></th>
+                            <th><span>{{ 'plugins.column.components'|trans({}, 'plugin') }}</span></th>
+                            <th><span>{{ 'plugins.column.migrations'|trans({}, 'plugin') }}</span></th>
+                        </tr>
+                    </thead>
+                {% endif %}
+                <tbody>
+                    {% for plugin in status.plugins %}
+                        <tr data-plugin="{{ plugin.name }}">
+                            <td class="text-nowrap"><code>{{ plugin.name }}</code></td>
+                            <td class="text-nowrap">{{ plugin.version }}</td>
+                            <td class="text-nowrap"><code>{{ plugin.apiRange }}</code></td>
+                            <td class="text-nowrap" data-testid="plugin-compatibility">
+                                {% if plugin.compatible %}
+                                    <twig:ea:Badge color="success">{{ 'plugins.api.compatible'|trans({}, 'plugin') }}</twig:ea:Badge>
+                                {% else %}
+                                    <twig:ea:Badge color="danger">{{ 'plugins.api.incompatible'|trans({}, 'plugin') }}</twig:ea:Badge>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% for component in plugin.components %}
+                                    <div>
+                                        <span class="text-secondary">{{ component.label|trans }}:</span>
+                                        {% for identifier in component.identifiers %}<code>{{ identifier }}</code>{{ not loop.last ? ', ' }}{% else %}{{ 'plugins.components.none'|trans({}, 'plugin') }}{% endfor %}
+                                    </div>
+                                {% endfor %}
+                            </td>
+                            <td data-testid="plugin-migrations">
+                                <div class="text-nowrap">{{ 'plugins.migrations.summary'|trans({executed: plugin.migrations.executed, new: plugin.migrations.new}, 'plugin') }}</div>
+                                {% if plugin.migrations.executedUnavailable > 0 %}
+                                    <twig:ea:Badge color="warning">{{ 'plugins.migrations.executed_unavailable'|trans({count: plugin.migrations.executedUnavailable}, 'plugin') }}</twig:ea:Badge>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td class="no-results" colspan="6">{{ 'plugins.installed.none'|trans({}, 'plugin') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section data-testid="plugins-without-plugin">
+        <h2 class="h5 mb-1">{{ 'plugins.without_plugin.title'|trans({}, 'plugin') }}</h2>
+        <p class="text-secondary small mb-3">{{ 'plugins.without_plugin.intro'|trans({}, 'plugin') }}</p>
+        <div class="datagrid-scroll">
+            <table class="table datagrid{{ status.withoutPluginCount == 0 ? ' datagrid-empty' }}">
+                {% if status.withoutPluginCount > 0 %}
+                    <thead>
+                        <tr>
+                            <th><span>{{ 'plugins.without_plugin.column.kind'|trans({}, 'plugin') }}</span></th>
+                            <th><span>{{ 'plugins.without_plugin.column.identifier'|trans({}, 'plugin') }}</span></th>
+                            <th><span>{{ 'plugins.without_plugin.column.data'|trans({}, 'plugin') }}</span></th>
+                        </tr>
+                    </thead>
+                {% endif %}
+                <tbody>
+                    {% for kind in status.withoutPlugin %}
+                        {% for identifier, description in kind.entries %}
+                            <tr data-without-plugin="{{ identifier }}">
+                                <td>{{ kind.label|trans }}</td>
+                                <td><code>{{ identifier }}</code></td>
+                                <td>{{ description|trans }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% endfor %}
+                    {% if status.withoutPluginCount == 0 %}
+                        <tr>
+                            <td class="no-results" colspan="3">{{ 'plugins.without_plugin.none'|trans({}, 'plugin') }}</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

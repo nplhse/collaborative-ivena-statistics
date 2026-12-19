@@ -7,7 +7,7 @@ namespace Cois\Plugin\EdVisit\Application\Plausibility;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Parameters of the learning job of the plausibility table (`app.encounter.plausibility`, ADR 033, #1155).
+ * Parameters of the learning job of the plausibility table (`ed_visit.plausibility`, ADR 033, #1155).
  *
  * - `smoothing` (α): Laplace pseudo count added to every cell count of a row, so a share is (count + α) / (row total + α·K)
  *   with K distinct diagrams observed in the row.
@@ -22,15 +22,14 @@ final readonly class PlausibilityLearningSettings
 {
     public const string FOLD_ALTERNATING_DAYS = 'alternating_days';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
-        #[Autowire(param: 'app.encounter.plausibility.learning.smoothing')]
+        #[Autowire(param: 'ed_visit.plausibility.learning.smoothing')]
         public float $smoothing = 1.0,
-        #[Autowire(param: 'app.encounter.plausibility.learning.shrinkage')]
+        #[Autowire(param: 'ed_visit.plausibility.learning.shrinkage')]
         public float $shrinkage = 10.0,
-        #[Autowire(param: 'app.encounter.plausibility.min_observations')]
+        #[Autowire(param: 'ed_visit.plausibility.min_observations')]
         public int $minObservations = 10,
-        #[Autowire(param: 'app.encounter.plausibility.learning.fold')]
+        #[Autowire(param: 'ed_visit.plausibility.learning.fold')]
         public string $fold = self::FOLD_ALTERNATING_DAYS,
     ) {
         if ($smoothing <= 0.0 || $shrinkage < 0.0 || $minObservations < 1) {

@@ -1,5 +1,5 @@
 {# Match decisions carried over by the last reprocess of an allocation or ed_visit import (ADR 050, #2108). #}
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 <twig:Card title="{{ 'encounter.carry_over.title'|trans({}, d) }}" data-test="match-carry-over">
     {% if ed_visit|default(false) %}
         <p class="mb-2" data-test="match-carry-over-ed-visit">

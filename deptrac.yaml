@@ -460,6 +460,31 @@ deptrac:
                         -
                             type: classNameRegex
                             value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+        # Plugin context (ADR 057): the contract for plugin bundles, and what the application does with plugins.
+        -
+            name: Plugin_Contract
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/Contract/.*
+        -
+            name: Plugin_Application
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/Application/.*
+        -
+            name: Plugin_Infrastructure
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/Infrastructure/.*
+        -
+            name: Plugin_UI
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/UI/.*
         # Public contract for schema plugins (ADR 037): plugins may only use this layer of Encounter.
         -
             name: Encounter_Contract
@@ -795,8 +820,20 @@ deptrac:
             - Statistics_PageApiUi
         # Encounter (ADR 025, 027) may use Allocation, Import, Shared and User, its infrastructure also Notification
         # (admin notification of a key change, ADR 026); no context may use Encounter. Every Encounter layer may use
-        # Encounter_Contract, which itself depends on nothing of the application (ADR 037).
-        Encounter_Contract: []
+        # Encounter_Contract, which depends only on the plugin contract (ADR 037, ADR 057).
+        Encounter_Contract:
+            - Plugin_Contract
+        # The plugin contract depends on nothing of the application (ADR 057).
+        Plugin_Contract: []
+        Plugin_Application:
+            - Plugin_Contract
+        Plugin_Infrastructure:
+            - Plugin_Application
+            - Plugin_Contract
+        Plugin_UI:
+            - Plugin_Application
+            - Plugin_Contract
+            - Plugin_Infrastructure
         # Plugins (ADR 037, #1300): the contract, the Encounter plugin API, the entities and enums of other contexts and
         # their documented extension points (PluginBoundaryTest::ALLOWED is the exact list and fails CI).
         # Same dependencies as Encounter_Application, which the plugin API classes belong to by folder.
@@ -815,6 +852,7 @@ deptrac:
             - User_Domain
         Encounter_Plugin:
             - Encounter_Contract
+            - Plugin_Contract
             - Encounter_PluginApi
             - Statistics_PageApiApplication
             - Statistics_PageApiUi
@@ -861,6 +899,8 @@ deptrac:
             - Import_Domain
             - Notification_Application
             - Notification_Domain
+            # Component provider of the page "Plugins" (ADR 057).
+            - Plugin_Application
             - Shared_Application
             - Shared_Domain
             - Shared_Infrastructure

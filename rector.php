@@ -44,8 +44,6 @@ $config = RectorConfig::configure()
         Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector::class => [$entityPath, $pluginEntityPath],
         Rector\Php81\Rector\Property\ReadOnlyPropertyRector::class => [$entityPath, $pluginEntityPath],
         Rector\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector::class => [$entityPath, $pluginEntityPath],
-        // The ED visit plugin is not changed while it moves out of the repository (#2464, #1746).
-        Rector\Doctrine\Orm36\Rector\Property\RemoveNullableFromPrimaryKeyJoinColumnRector::class => [__DIR__.'/plugins/ed-visit/src'],
     ])
     ->withCache(__DIR__.'/var/cache/rector')
     ->withParallel();

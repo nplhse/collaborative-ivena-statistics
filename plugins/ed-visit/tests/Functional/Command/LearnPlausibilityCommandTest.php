@@ -15,7 +15,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `app:encounter:learn-plausibility` (ADR 033, #1155): learns a draft from the eligible pairs and prints aggregates for
@@ -26,7 +25,6 @@ final class LearnPlausibilityCommandTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     #[\Override]

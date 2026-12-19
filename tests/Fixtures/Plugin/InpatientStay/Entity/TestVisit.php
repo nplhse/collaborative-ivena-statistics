@@ -9,12 +9,14 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * One synthetic visit of the schema `test_visit` (#2714), the record behind an encounter it created. TestVisitHandler
- * writes visits with SQL. References hospital, import (cascade) and its encounter (RESTRICT, ADR 037) by id only;
- * constraints are in the bundle's migration. Case key, age and sex live on the encounter.
+ * writes visits with SQL. References hospital, import (cascade), its encounter (RESTRICT, ADR 037) and the deciding
+ * account (TestVisitPersonalDataReferences, #2464) by id only; constraints are in the bundle's migration. Case key,
+ * age and sex live on the encounter.
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'test_visit')]
 #[ORM\Index(name: 'idx_test_visit_import', columns: ['import_id'])]
+#[ORM\Index(name: 'idx_test_visit_decided_by', columns: ['decided_by_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_test_visit', columns: ['hospital_id', 'key_generation', 'visit_fingerprint'])]
 #[ORM\UniqueConstraint(name: 'uniq_test_visit_encounter', columns: ['encounter_id'])]
 class TestVisit
@@ -37,6 +39,8 @@ class TestVisit
         private string $visitFingerprint,
         #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
         private \DateTimeImmutable $arrivedAt,
+        #[ORM\Column(nullable: true)]
+        private ?int $decidedById = null,
     ) {
     }
 
@@ -73,5 +77,10 @@ class TestVisit
     public function getArrivedAt(): \DateTimeImmutable
     {
         return $this->arrivedAt;
+    }
+
+    public function getDecidedById(): ?int
+    {
+        return $this->decidedById;
     }
 }

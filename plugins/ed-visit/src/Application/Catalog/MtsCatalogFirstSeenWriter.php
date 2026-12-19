@@ -7,13 +7,13 @@ namespace Cois\Plugin\EdVisit\Application\Catalog;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\User\Domain\Entity\User;
+use Cois\Plugin\EdVisit\Application\Contract\MtsCatalogFirstSeenReaderInterface;
+use Cois\Plugin\EdVisit\Application\Contract\MtsCatalogRepositoryInterface;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsDiagram;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsIndicator;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogSource;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogStatus;
-use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Uuid;
@@ -35,12 +35,13 @@ final readonly class MtsCatalogFirstSeenWriter
 {
     public const string INTENT = 'encounter.mts_catalog.first_seen_created';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private AuditContext $auditContext,
         private ClockInterface $clock,
         private MtsCatalog $catalog,
+        private MtsCatalogFirstSeenReaderInterface $reader,
+        private MtsCatalogRepositoryInterface $repository,
     ) {
     }
 
@@ -61,15 +62,7 @@ final readonly class MtsCatalogFirstSeenWriter
             return [];
         }
 
-        $connection = $this->entityManager->getConnection();
-        $table = MtsCatalogKind::Diagram === $kind ? 'encounter_mts_diagram' : 'encounter_mts_indicator';
-
-        /** @var list<string> $known */
-        $known = $connection->fetchFirstColumn(
-            \sprintf('SELECT code FROM %s WHERE code IN (:codes) UNION SELECT code FROM encounter_mts_alias WHERE kind = :kind AND code IN (:codes)', $table),
-            ['codes' => array_map(strval(...), array_keys($firstSeen)), 'kind' => $kind->value],
-            ['codes' => ArrayParameterType::STRING],
-        );
+        $known = $this->reader->knownCodes($kind, array_map(strval(...), array_keys($firstSeen)));
         $unknown = array_diff_key($firstSeen, array_flip($known));
         ksort($unknown, \SORT_STRING);
 
@@ -77,24 +70,13 @@ final readonly class MtsCatalogFirstSeenWriter
         $created = [];
         foreach ($unknown as $code => $seenAt) {
             $code = (string) $code;
-            /** @var int|string|false $id */
-            $id = $connection->fetchOne(
-                \sprintf('INSERT INTO %s (code, german_name, source, status, first_seen_at, created_at) VALUES (:code, :code, :source, :status, :first_seen_at, :created_at) ON CONFLICT (code) DO NOTHING RETURNING id', $table),
-                [
-                    'code' => $code,
-                    'source' => MtsCatalogSource::FirstSeen->value,
-                    'status' => MtsCatalogStatus::Provisional->value,
-                    'first_seen_at' => $seenAt,
-                    'created_at' => $now,
-                ],
-                ['first_seen_at' => Types::DATETIME_IMMUTABLE, 'created_at' => Types::DATETIME_IMMUTABLE],
-            );
-            if (false === $id) {
+            $id = $this->repository->insertProvisional($kind, $code, $seenAt, $now);
+            if (null === $id) {
                 continue;
             }
 
             $created[] = $code;
-            $this->audit($kind, (string) $id, $code, $seenAt, $auditMetadata);
+            $this->audit($kind, $id, $code, $seenAt, $auditMetadata);
         }
 
         if ([] !== $created) {

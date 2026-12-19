@@ -33,7 +33,6 @@ use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The learning job against the database (ADR 033, #1155), with a minimum of 1 observation so that a tiny fixture
@@ -59,7 +58,6 @@ final class PlausibilityLearnerTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private const string U = 'urologisches_problem';

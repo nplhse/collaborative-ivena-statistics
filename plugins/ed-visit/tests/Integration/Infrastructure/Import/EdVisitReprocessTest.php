@@ -21,7 +21,6 @@ use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Reprocessing an ED import (#1300, ADR 029): visits reconcile by fingerprint inside one write transaction.
@@ -36,7 +35,6 @@ final class EdVisitReprocessTest extends KernelTestCase
     use EncounterDataFixtures;
     use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private Hospital $hospital;

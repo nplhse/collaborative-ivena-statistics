@@ -52,7 +52,7 @@ Each ADR includes:
 | [034](034-performance-monitoring-in-sentry.md) | Performance monitoring in Sentry, usage analytics without APM | accepted |
 | [035](035-navigation-tree-and-contextual-sidebar.md) | One navigation tree and a contextual sidebar for Statistics and Explore | accepted |
 | [036](036-page-editor-draft-copy.md) | Draft copy for autosave in the page block editor | accepted |
-| [037](037-encounter-case-hub-and-schema-plugins.md) | Encounter as treatment case, schemas as Symfony bundles | accepted |
+| [037](037-encounter-case-hub-and-schema-plugins.md) | Encounter as treatment case, schemas as Symfony bundles (amended: ADR 057) | accepted |
 | [038](038-verified-backup-format.md) | Verified backups as one directory with a manifest | accepted |
 | [039](039-managed-media-storage.md) | Managed media storage outside the web root with checksums and integrity checks | accepted |
 | [040](040-two-factor-authentication.md) | Two-factor authentication with an authenticator app (TOTP) | accepted |
@@ -61,17 +61,18 @@ Each ADR includes:
 | [043](043-terms-of-use-version-by-configuration.md) | Terms of use version by configuration | accepted |
 | [044](044-explore-restricted-to-own-hospitals.md) | Explore restricted to the viewer's own hospitals | accepted |
 | [045](045-data-extract-requests.md) | Data extract requests with Board vote, admin SQL and time-limited export | accepted |
-| [046](046-maintenance-mode-by-flag-file.md) | Maintenance mode by a shared flag file (amended: ADR 056) | accepted |
+| [046](046-maintenance-mode-by-flag-file.md) | Maintenance mode by a shared flag file (amended: ADR 056, ADR 057) | accepted |
 | [047](047-inline-style-attributes-allowed-by-csp.md) | Inline style attributes stay allowed by the Content Security Policy | accepted |
 | [048](048-dedicated-key-for-persistent-hashes.md) | Dedicated key for persistent hashes | accepted |
 | [049](049-column-privileges-for-the-export-role.md) | Column privileges for the export role | accepted |
 | [050](050-carry-over-of-match-decisions-on-reprocess.md) | Carry over match decisions when an import is reprocessed | accepted |
 | [051](051-chosen-submission-rhythm.md) | Chosen submission rhythm per hospital instead of the derived upload cycle | accepted |
-| [052](052-account-removal-by-pseudonymisation-in-place.md) | Account removal by pseudonymisation in place, and removal of a hospital's data | accepted |
+| [052](052-account-removal-by-pseudonymisation-in-place.md) | Account removal by pseudonymisation in place, and removal of a hospital's data (amended: ADR 057) | accepted |
 | [053](053-platform-support-policy.md) | Platform support policy for 1.0 | accepted |
 | [054](054-free-text-extraction.md) | Extraction of vehicle call signs and pathogens from the IVENA free text | accepted |
 | [055](055-one-hospital-per-import-and-ivena-short-names.md) | One hospital per import, matched by IVENA short names | accepted |
 | [056](056-health-status-in-sentry.md) | Health status in Sentry | accepted |
+| [057](057-plugins-as-separate-packages.md) | Plugins as separate Composer packages | accepted |
 
 ## Template
 

@@ -44,4 +44,14 @@ final class MaintenanceHealthCheckTest extends TestCase
         self::assertEquals(new HealthCheckResult('maintenance', HealthCheckStatus::Degraded, 'on'), $result);
         self::assertFalse($result->public);
     }
+
+    public function testTheReadOnlyModeIsNamedInTheValue(): void
+    {
+        $mode = new MaintenanceMode($this->flagFile);
+        $mode->enableReadOnly();
+
+        $result = new MaintenanceHealthCheck($mode)->check();
+
+        self::assertEquals(new HealthCheckResult('maintenance', HealthCheckStatus::Degraded, 'read-only'), $result);
+    }
 }

@@ -66,24 +66,26 @@ environment `InpatientStayStatisticsController` of the test bundle
 
 The sidebar entry comes from the page's own [navigation provider](#navigation-tree): encounter schema pages go
 into the group `Menu::STATISTICS_GROUP_CLINICAL`, which Statistics defines and drops while it has no visible entry.
-Texts stay in the page's own translation domain; the ED visit page still uses `statistics` until it gets its own.
+Texts are in the page's own translation domain.
 
 ## Encounter data preparation contributions
 
 **Tag:** `encounter.data_prep_contribution`
 
 **Interface:** `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), value objects `DataPrepCatalog`,
-`DataPrepLocalMap`
+`DataPrepLocalMap`, `DataPrepReview`
 
 **Registry:** `DataPrepContributions` (`src/Encounter/UI/DataPrep/`), used by the tool renderer, the guide (which links the
-local map page of the contribution, `DataPrepLocalMap::$helpRoute`), the local map downloads, `DataPrepToolProvider` and `HideDataPrepWithoutContributionsListener`
+local map page of the contribution, `DataPrepLocalMap::$helpRoute`, and the review page of every contribution that
+has one, `review()`, #2464), the local map downloads, `DataPrepToolProvider` and `HideDataPrepWithoutContributionsListener`
 
 **Implementations:** `EdVisitDataPrepContribution` of the ED visit plugin; in the `test` environment
 `InpatientStayDataPrepContribution` and `TestVisitDataPrepContribution` of the test bundle
 
 Lets an encounter schema join the offline data preparation tool (#1301): schema file (fields only; the key rules come
 from `EncounterDimensionInterface::keyRules()`), source profiles, an optional script module with its texts (`messages()`, #2743), catalogs and an optional
-local map. Contributions are ordered by schema name; without one the tool is hidden. Details:
+local map, and an optional review page for the imported records. Contributions are ordered by schema name; without
+one the tool is hidden. Details:
 [data-preparation-tool.md](../04-features/encounter/data-preparation-tool.md#schema-contributions).
 
 ## DBAL-managed tables
@@ -356,6 +358,27 @@ removal back; the failed step is recorded. Work that must not happen inside the 
 commit and `discard()` after a rollback (#2504; Research removes the export archives of the withdrawn requests there). A new personal field or reference to `user` needs an entry in the
 inventory and, where it holds personal data, a participant (raise `AccountRemover::ROUTINE_VERSION`).
 
+## Personal data references
+
+**Tag:** `app.personal_data_reference_provider`
+
+**Interface:** `PersonalDataReferenceProviderInterface` (`src/Shared/Application/PersonalData/`)
+
+**Consumer:** `PersonalDataReferences` (`src/User/Application/PersonalData/`), used by `PersonalDataOverviewQuery`
+and `PersonalDataCatalogTest`
+
+**Implementations:** `EdVisitPersonalDataReferences` of the ED visit plugin; in the `test` environment
+`TestVisitPersonalDataReferences` of the test bundle
+
+Lets a plugin list the foreign keys to `user` in its own tables, so that the personal data overview (#1576) counts
+them and the application names no table of the plugin (ADR 052, amendment of #2464). Each entry is
+`table.column` => a kind of record of `PersonalDataCatalog::TYPES`; a duplicate or an unknown kind fails when the
+list is read. Data that the removal must delete or clear goes into an
+[account removal participant](#account-removal-participants). The plugin also documents these tables and their
+treatment on account removal in a personal data section of its own docs; the
+[personal data inventory](../04-features/user/personal-data-inventory.md) of the application covers only the
+application.
+
 ## Hospital data removal participants
 
 **Tag:** `app.hospital_data_removal_participant`
@@ -475,6 +498,22 @@ after the type; the admin page escapes the values). The section can also set the
 (`ImportTypeDetailSection::$importedRecordCount`) when the type counts them differently from the rows that
 passed validation: encounter imports count inserted visits, not the known visits they skip (#1463). The type
 also needs a workflow dispatcher (above) for its runs.
+
+## Plugin API version
+
+**Version:** `Kernel::PLUGIN_API_VERSION` (`src/Kernel.php`), the same version as the virtual package
+`nplhse/cois-plugin-api` in `provide` of the root `composer.json`
+
+**Check:** `PluginApiCheck` (`src/Plugin/Infrastructure/`), called by `Kernel::build()`
+
+The extension points that plugins use have their own version, independent of the application version (ADR 057,
+"Plugin API version"). [plugin-api.md](plugin-api.md) lists what belongs to the plugin API and records its changes. A plugin is every package that requires `nplhse/cois-plugin-api` with the range it supports,
+for example `"nplhse/cois-plugin-api": "^1.0"` (the ED visit plugin). Composer refuses a plugin whose range does not
+include the provided version. When the container is built, `PluginApiCheck` reads `vendor/composer/installed.json`
+and stops the build with a message that names the plugin, its range and the API version; this covers installations
+that bypass Composer. An incompatible change of the plugin API raises the major version, a compatible new hook the
+minor version. `PluginApiCheckTest` keeps the constant and `composer.json` equal, `PluginApiComposerTest` lets
+Composer resolve a plugin against the provided version.
 
 ## Encounter schemas
 
@@ -616,7 +655,8 @@ page shows the encounters' anchor without a link; they can still be assigned.
 **Registry:** `EncounterRecordCountRegistry`, used by `EncounterCrudController` (the encounter list of the back
 office, `/admin/encounters`)
 
-**Implementations:** `InpatientStayRecordCounts` of the test bundle; none in the ED visit plugin yet (#2464)
+**Implementations:** `EdVisitRecordCounts` of the ED visit plugin; in the `test` environment
+`InpatientStayRecordCounts` of the test bundle
 
 Lets an encounter schema say how many of its records each encounter has (#2698). The back office asks once per list
 or detail page with the encounter ids of that page; the provider returns a count per encounter in one query and
@@ -682,12 +722,43 @@ Lets an encounter schema add a tile to the Explore overview. Explore shows it to
 one hospital (`EncounterAttribute::VIEW_CASES_IN_ANY_HOSPITAL`, `EncounterCasesAnywhereVoter`: beta role and grant
 action `VIEW_CASES` or `REVIEW` somewhere, or `ROLE_ADMIN`); the target page checks `VIEW_CASES` per hospital.
 
+## Plugin bundles
+
+**Marker:** `PluginBundleInterface` (`src/Plugin/Contract/`) on a Symfony bundle
+
+**Consumer:** `PluginRouteLoader` (`src/Plugin/Infrastructure/Routing/`, route type `plugins`,
+`config/routes/plugins.php`): imports `config/routes.php` of every enabled marked bundle
+
+**Implementations:** through `EncounterPluginBundleInterface`, the bundles below
+
+A plugin is a Composer package that requires `nplhse/cois-plugin-api` ([Plugin API version](#plugin-api-version))
+and ships a bundle with this marker (ADR 057, "Plugins in general"). What it adds follows from the extension points
+it implements; there is no plugin type. A plugin without an encounter schema implements `PluginBundleInterface`
+directly.
+
+## Plugin components
+
+**Tag:** `app.plugin_component_provider` (`PluginComponentProviderInterface`, `src/Plugin/Application/`)
+
+**Consumer:** `PluginStatusReader` (`src/Plugin/Infrastructure/`) for the page "Plugins" and `app:plugin:status`
+
+**Implementations:** `EncounterSchemaComponents` (`src/Encounter/Infrastructure/Plugin/`, encounter schemas)
+
+A context that plugins extend says which of its components a plugin contributes and which have data without an
+installed plugin (ADR 057, "Admin page Plugins"), so the plugin context does not depend on it. `componentsIn()` gets
+the real path of a plugin package's installation folder and returns the identifiers whose code lies in it (for
+encounter schemas: the class file of the registered schema). `withoutPlugin()` returns identifiers with data but
+without a registered component, each with a short description (for encounter schemas: the number of imports in
+`encounter_import`). Not part of the plugin API: only the application implements it, so it lives in
+`App\Plugin\Application`, not in the plugin contract.
+
 ## Encounter schema bundles
 
-**Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`) on a Symfony bundle
+**Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`), which extends `PluginBundleInterface`
 
-**Consumers:** `EncounterPluginRouteLoader` (route type `encounter_plugins`, `config/routes/encounter_plugins.php`),
-`TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`, registered in `doctrine_migrations.yaml`)
+**Consumers:** `PluginRouteLoader` through the general marker; `HospitalDataRemovalPluginTest` checks that every
+encounter plugin removes its data of a hospital. `TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`,
+registered in `doctrine_migrations.yaml`) orders the migrations of every bundle with the core ones.
 
 **Implementations:** `EdVisitBundle` (`plugins/ed-visit/`, schema `ed_visit`, #1300); in the `test` environment
 `InpatientStayTestBundle` (`tests/Fixtures/Plugin/InpatientStay/`, schemas `inpatient_stay`, #1274, and `test_visit`,
@@ -702,10 +773,12 @@ the migrations is all a deployment needs:
   goes to `migrations/`, #1725), and, with assets, its AssetMapper path and Stimulus controller path (the
   application lists its own in `config/packages/stimulus.yaml`, so both apply); `loadExtension()` loads its services (autowired and autoconfigured, so the tags of
   the contract interfaces apply).
-- `config/routes.php` of the bundle, imported by `EncounterPluginRouteLoader` for every enabled marked bundle.
+- `config/routes.php` of the bundle, imported by `PluginRouteLoader` for every enabled plugin bundle.
   Name pages under Explore `app_explore_…`.
 - Templates in `templates/` (namespace `@<Bundle>` without the `Bundle` suffix) and translations in
-  `translations/` (own domain, EN and DE), registered by Symfony.
+  `translations/` (own domain named after the bundle without the `Bundle` suffix, EN and DE), registered by Symfony.
+  General labels and the labels of core data come from the domains of the application, not as copies; the plugin
+  checks in a test that every key it names exists in EN and DE.
 - Migrations named `Version<YYYYMMDDHHMMSS>`, ordered by timestamp with the core ones; record tables reference
   `encounter` with ON DELETE RESTRICT and their import with ON DELETE CASCADE.
 - From the application above all `App\Encounter\Contract\…`: schema (`EncounterDimensionInterface`), handler
@@ -724,11 +797,11 @@ the migrations is all a deployment needs:
   `ImportBatchPlanner`, `RandomStreams`, [`FixturePurgeParticipantInterface`](#fixture-purge-participants),
   `EncounterAccessGrant`, `EncounterImport`, `ImportDataCoverage`. A bundle loads its fixture services only in the
   environments with the fixtures bundle, as `EdVisitBundle` does with `config/services_fixtures.php`.
-  `PluginBoundaryTest::ALLOWED` is the exact list and fails CI; it also checks that `src/` names no plugin,
-  apart from the files `NOT_YET_MOVED` lists while #1300 moves them. Deptrac reports the same rule (layers
+  The exact list is in [plugin-api.md](plugin-api.md#php-classes-and-namespaces); `PluginBoundaryTest` reads it and
+  fails CI, and it also checks that `src/` names no plugin. Deptrac reports the same rule (layers
   `Encounter_PluginApi`, `Encounter_Plugin`).
-- A message class that moves into a plugin keeps its old name as an alias in the plugin's
-  `legacy-class-aliases.php` (autoloaded by its `composer.json`) until no transport holds it any more.
+- A message class that moves into a plugin after a release keeps its old name as an alias in the plugin until no
+  transport holds it any more (PHP-serialized messages name their class).
 
 ## Encounter schema handlers
 
@@ -889,8 +962,7 @@ Lets a context add groups and entries to the named menus of `Menu` (`primary`, `
   takes two places from the navigation tree through `ContributedAdminMenu`. The submenu "Encounter data"
   (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, #2719) sits in the section "Data", below the submenu "Data" and above
   "Imports". It lists the encounter list first (weight -100), then the MTS diagrams and indicators of the ED visit
-  plugin (weight -50; added by `AdminNavigationProvider` by route name while the plugin is installed, until #2464
-  moves them into the plugin), then the entries of other contexts and encounter schema plugins in alphabetical order.
+  plugin (weight -50, from the plugin's `EncounterNavigationProvider`), then the entries of other contexts and encounter schema plugins in alphabetical order.
   It is left out while it has no visible entry. All entries are flat links, because EasyAdmin renders two levels: an
   item with children adds its own link, if it has a route, and then the links of its children. Links in
   `Menu::ADMIN_GROUP_DATA` are added at the end of the "Data" submenu. Icons of this menu are Font Awesome classes

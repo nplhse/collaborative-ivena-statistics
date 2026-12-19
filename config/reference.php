@@ -2380,6 +2380,35 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     exclude_paths?: list<scalar|Param|null>,
  *     ignore_selectors?: list<scalar|Param|null>,
  * }
+ * @psalm-type EdVisitConfig = array{
+ *     matching?: array{ // Thresholds and candidate windows of the matcher that links ED visits with IVENA allocations (ADR 030, #1053).
+ *         auto_accept_threshold?: float|Param, // Score from which a pair becomes an effective automatic link (no conflict). // Default: 0.9
+ *         proposal_threshold?: float|Param, // Score from which a pair is proposed for review. // Default: 0.5
+ *         pass1?: array{ // Pass 1: EMS arrivals only. Candidate window around the IVENA arrival and largest age difference.
+ *             minutes_before?: int|Param, // Default: 20
+ *             minutes_after?: int|Param, // Default: 45
+ *             max_age_difference?: int|Param, // Default: 2
+ *         },
+ *         pass2?: array{ // Pass 2: remaining allocations, all arrival routes. Candidate window around the IVENA arrival and largest age difference.
+ *             minutes_before?: int|Param, // Default: 30
+ *             minutes_after?: int|Param, // Default: 90
+ *             max_age_difference?: int|Param, // Default: 5
+ *         },
+ *         carry_over_retention_days?: int|Param, // Days the match decisions kept before a reprocess of an allocation import wait for a successful run; older ones are dropped (ADR 050, #2108). // Default: 90
+ *     },
+ *     validation?: array{ // Match validation (#1057): score bands of the report and the default sample size.
+ *         score_bands?: list<float|Param>,
+ *         sample_size?: int|Param, // Default number of items drawn per stratum and score band. // Default: 20
+ *     },
+ *     plausibility?: array{ // Plausibility table of PZC and MTS diagram (ADR 033, #1153).
+ *         min_observations?: int|Param, // Observations a cell needs before it gets learned points, and an exact cell (PZC × diagram) before its points are used instead of the problem-area cell. // Default: 10
+ *         learning?: array{ // Learning job of the plausibility table (ADR 033, #1155).
+ *             smoothing?: float|Param, // Laplace pseudo count added to every cell count of a row (> 0). // Default: 1.0
+ *             shrinkage?: float|Param, // Pseudo observations of the seed points: a cell with n observations gets (n · estimate + k · seed) / (n + k). // Default: 10.0
+ *             fold?: "alternating_days"|Param, // How the cross-fitted replay of the report splits the data. // Default: "alternating_days"
+ *         },
+ *     },
+ * }
  * @psalm-type SchebTwoFactorConfig = array{
  *     persister?: scalar|Param|null, // Default: "scheb_two_factor.persister.doctrine"
  *     model_manager_name?: scalar|Param|null, // Default: null
@@ -2448,6 +2477,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     sentry?: SentryConfig,
  *     nelmio_security?: NelmioSecurityConfig,
  *     ux_pagination?: UxPaginationConfig,
+ *     ed_visit?: EdVisitConfig,
  *     scheb_two_factor?: SchebTwoFactorConfig,
  *     "when@demo"?: array{
  *         imports?: ImportsConfig,
@@ -2492,6 +2522,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         sentry?: SentryConfig,
  *         nelmio_security?: NelmioSecurityConfig,
  *         ux_pagination?: UxPaginationConfig,
+ *         ed_visit?: EdVisitConfig,
  *         scheb_two_factor?: SchebTwoFactorConfig,
  *     },
  *     "when@dev"?: array{
@@ -2541,6 +2572,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         nelmio_security?: NelmioSecurityConfig,
  *         ux_pagination?: UxPaginationConfig,
  *         ux_inspector?: UxInspectorConfig,
+ *         ed_visit?: EdVisitConfig,
  *         scheb_two_factor?: SchebTwoFactorConfig,
  *     },
  *     "when@prod"?: array{
@@ -2585,6 +2617,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         sentry?: SentryConfig,
  *         nelmio_security?: NelmioSecurityConfig,
  *         ux_pagination?: UxPaginationConfig,
+ *         ed_visit?: EdVisitConfig,
  *         scheb_two_factor?: SchebTwoFactorConfig,
  *     },
  *     "when@test"?: array{
@@ -2632,6 +2665,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         dama_doctrine_test?: DamaDoctrineTestConfig,
  *         nelmio_security?: NelmioSecurityConfig,
  *         ux_pagination?: UxPaginationConfig,
+ *         ed_visit?: EdVisitConfig,
  *         scheb_two_factor?: SchebTwoFactorConfig,
  *     },
  *     ...<string, ExtensionType|array{ // extra keys must follow the when@%env% pattern or match an extension alias

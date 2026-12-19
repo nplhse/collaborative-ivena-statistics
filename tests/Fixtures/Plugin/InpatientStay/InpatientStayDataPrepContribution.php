@@ -6,10 +6,14 @@ namespace App\Tests\Fixtures\Plugin\InpatientStay;
 
 use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
+use App\Encounter\Contract\DataPrep\DataPrepReview;
+use App\Tests\Fixtures\Plugin\InpatientStay\Controller\ListInpatientStaysController;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * The test schema in the data preparation tool (#1301): schema file and one source profile, nothing else. No script
- * module, no catalog, no local map: the generic core of the tool handles it alone. Paths from the bundle directory.
+ * The test schema in the data preparation tool (#1301): schema file, one source profile and the list of stays as its
+ * review page (#2464). No script module, no catalog, no local map: the generic core of the tool handles it alone.
+ * Paths from the bundle directory.
  */
 final readonly class InpatientStayDataPrepContribution implements DataPrepContributionInterface
 {
@@ -47,6 +51,12 @@ final readonly class InpatientStayDataPrepContribution implements DataPrepContri
     public function localMap(): ?DataPrepLocalMap
     {
         return null;
+    }
+
+    #[\Override]
+    public function review(): DataPrepReview
+    {
+        return new DataPrepReview(ListInpatientStaysController::ROUTE, new TranslatableMessage('inpatient_stay_test.review', [], 'inpatient_stay_test'));
     }
 
     #[\Override]

@@ -47,7 +47,7 @@ class EdVisit
     /** The visit's encounter; the visit has no id of its own. Removing the encounter is refused while the visit exists. */
     #[ORM\Id]
     #[ORM\OneToOne]
-    #[ORM\JoinColumn(name: 'encounter_id', nullable: false)]
+    #[ORM\JoinColumn(name: 'encounter_id')]
     private Encounter $encounter;
 
     #[ORM\Column(type: 'uuid')]
@@ -115,7 +115,7 @@ class EdVisit
     private ?bool $tetanusProtected;
 
     /** @var list<string> sorted, distinct {@see IsolationCode} values */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '[]'])]
     private array $isolation;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]

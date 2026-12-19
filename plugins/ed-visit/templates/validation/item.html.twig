@@ -1,6 +1,6 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% set item_title = 'encounter.validation.item_title'|trans({position: item.position, stratum: ('encounter.validation.stratum.' ~ item.stratum.value)|trans({}, 'encounter')}, 'encounter') %}
+{% set item_title = 'encounter.validation.item_title'|trans({position: item.position, stratum: ('encounter.validation.stratum.' ~ item.stratum.value)|trans({}, 'EdVisit')}, 'EdVisit') %}
 {% set form_id = 'encounter-validation-form' %}
 {% set rival_query = {from: sample.periodFrom|date('Y-m-d'), to: sample.periodTo|date('Y-m-d')} %}
 
@@ -8,7 +8,7 @@
 {% macro mark(candidate, feature) %}
     {% set entry = candidate.features|filter(f => f.feature == feature)|first %}
     {% if entry %}
-        {% set label = ('encounter.review.feature.' ~ feature)|trans({}, 'encounter') ~ ': ' ~ ('encounter.review.direction.' ~ entry.direction)|trans({}, 'encounter') %}
+        {% set label = ('encounter.review.feature.' ~ feature)|trans({}, 'EdVisit') ~ ': ' ~ ('encounter.review.direction.' ~ entry.direction)|trans({}, 'EdVisit') %}
         <span class="{{ {for: 'text-green', against: 'text-red', neutral: 'text-secondary'}[entry.direction] }}" title="{{ label }}" data-test="mark-{{ feature }}" data-direction="{{ entry.direction }}">
             {% if entry.direction == 'neutral' %}<span aria-hidden="true">–</span>{% else %}<twig:ux:icon :name="entry.direction == 'for' ? 'tabler:check' : 'tabler:x'" class="w-3 h-3" />{% endif %}<span class="visually-hidden">{{ label }}</span>
         </span>
@@ -30,7 +30,7 @@
                     {{ include('@EdVisit/review/_score.html.twig', {agreement: candidate.agreement, points: candidate.points, test_id: 'option-score'}) }}
                 </span>
                 <span class="d-flex flex-wrap align-items-center gap-2 text-secondary small">
-                    <span>{{ entry.at|date('H:i') }} · {{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'encounter') }}</span>
+                    <span>{{ entry.at|date('H:i') }} · {{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'EdVisit') }}</span>
                     <span class="text-nowrap">{{ _self.mark(candidate, 'sex') }} {{ _self.mark(candidate, 'age') }} {{ _self.mark(candidate, 'arrival_route') }}</span>
                 </span>
                 {% if entry.badges|trim is not empty %}<span class="d-flex flex-wrap gap-1 mt-1">{{ entry.badges|raw }}</span>{% endif %}
@@ -43,16 +43,16 @@
 {% macro option_badges(option, kind) %}
     {% set plan = option.plan %}
     {% if plan.action == 'linked' %}
-        <twig:Badge variant="green" data-test="encounter-validation-linked">{{ 'encounter.validation.item.already_linked'|trans({}, 'encounter') }}</twig:Badge>
+        <twig:Badge variant="green" data-test="encounter-validation-linked">{{ 'encounter.validation.item.already_linked'|trans({}, 'EdVisit') }}</twig:Badge>
     {% elseif plan.action == 'swap' %}
-        <twig:Badge variant="azure">{{ 'encounter.validation.item.link_swap'|trans({}, 'encounter') }}</twig:Badge>
+        <twig:Badge variant="azure">{{ 'encounter.validation.item.link_swap'|trans({}, 'EdVisit') }}</twig:Badge>
     {% elseif plan.action == 'refused' %}
-        <twig:Badge variant="secondary" data-test="encounter-validation-refused-badge">{{ 'encounter.validation.item.decide_in_review'|trans({allocation: plan.allocationId}, 'encounter') }}</twig:Badge>
+        <twig:Badge variant="secondary" data-test="encounter-validation-refused-badge">{{ 'encounter.validation.item.decide_in_review'|trans({allocation: plan.allocationId}, 'EdVisit') }}</twig:Badge>
     {% endif %}
     {% if kind == 'visit' and option.link %}
-        <twig:Badge variant="secondary" data-test="option-linked">{{ 'encounter.validation.item.linked_to_visit'|trans({visit: option.link.encounter_id}, 'encounter') }}</twig:Badge>
+        <twig:Badge variant="secondary" data-test="option-linked">{{ 'encounter.validation.item.linked_to_visit'|trans({visit: option.link.encounter_id}, 'EdVisit') }}</twig:Badge>
     {% elseif kind != 'visit' and option.candidate.linked_elsewhere %}
-        <twig:Badge variant="secondary" data-test="option-linked">{{ 'encounter.validation.item.linked_to_allocation'|trans({allocation: option.candidate.linked_elsewhere.allocation_id}, 'encounter') }}</twig:Badge>
+        <twig:Badge variant="secondary" data-test="option-linked">{{ 'encounter.validation.item.linked_to_allocation'|trans({allocation: option.candidate.linked_elsewhere.allocation_id}, 'EdVisit') }}</twig:Badge>
     {% endif %}
 {% endmacro %}
 
@@ -70,7 +70,7 @@
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.validation.title', {}, 'encounter'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
+                { label: t('encounter.validation.title', {}, 'EdVisit'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
                 { label: hospital.name, path: path('app_tools_encounter_validation', {id: hospital.id}) },
                 { label: sample.periodFrom|date('d.m.Y') ~ ' – ' ~ sample.periodTo|date('d.m.Y'), path: path('app_tools_encounter_validation_sample', {id: hospital.id, sampleId: sample.id}) },
                 { label: '#' ~ item.position }
@@ -80,7 +80,7 @@
             {% if item.allocation %}
                 {{ include('@EdVisit/review/_case_file_link.html.twig', {allocation: {public_id: item.allocation.publicIdString}}) }}
                 <a class="btn" href="{{ path('app_tools_encounter_review_allocation', {id: hospital.id, allocationId: item.allocation.id}|merge(rival_query)) }}" data-test="encounter-validation-open-review">
-                    {{ 'encounter.validation.item.open_review'|trans({}, 'encounter') }}
+                    {{ 'encounter.validation.item.open_review'|trans({}, 'EdVisit') }}
                 </a>
             {% endif %}
         </twig:block>
@@ -96,30 +96,30 @@
         <div class="card-body py-2 small">
             {% if item.stratum.isPair() %}
                 <span data-test="encounter-validation-origin">{{ 'encounter.validation.item.sampled_pair'|trans({
-                    status: ('encounter.review.status.' ~ item.sampledStatus.value)|trans({}, 'encounter'),
+                    status: ('encounter.review.status.' ~ item.sampledStatus.value)|trans({}, 'EdVisit'),
                     score: item.score|format_number({fraction_digit: 2}),
                     band: item.band,
                     pass: item.pass ?? '–',
                     version: item.matcherVersion ?? '–',
-                }, 'encounter') }}</span>
+                }, 'EdVisit') }}</span>
             {% else %}
-                {{ ('encounter.validation.item.sampled_' ~ item.stratum.value)|trans({}, 'encounter') }}
+                {{ ('encounter.validation.item.sampled_' ~ item.stratum.value)|trans({}, 'EdVisit') }}
             {% endif %}
             {% if item.verdict %}
                 · <span data-test="encounter-validation-current-verdict">{{ 'encounter.validation.item.current_verdict'|trans({
                     verdict: item.replacementEncounter
-                        ? 'encounter.validation.item.verdict_wrong_other'|trans({visit: item.replacementEncounter.id}, 'encounter')
-                        : ('encounter.validation.verdict.' ~ item.verdict.value)|trans({}, 'encounter'),
+                        ? 'encounter.validation.item.verdict_wrong_other'|trans({visit: item.replacementEncounter.id}, 'EdVisit')
+                        : ('encounter.validation.verdict.' ~ item.verdict.value)|trans({}, 'EdVisit'),
                     user: item.decidedBy ? user_display_name(item.decidedBy.displayName, item.decidedBy.username) : '–',
                     at: item.decidedAt|date('d.m.Y H:i'),
-                }, 'encounter') }}</span>
+                }, 'EdVisit') }}</span>
             {% endif %}
         </div>
     </div>
 
     {% if page is null %}
         <div class="card"><div class="card-body">
-            <twig:EmptyState :title="'encounter.validation.item.gone'|trans({}, 'encounter')" icon="tabler:database-off" />
+            <twig:EmptyState :title="'encounter.validation.item.gone'|trans({}, 'EdVisit')" icon="tabler:database-off" />
         </div></div>
     {% else %}
         {# The candidate column: on a pair the sampled visit first, then the alternatives; otherwise the options. #}
@@ -127,8 +127,8 @@
         {% if page.kind == 'pair' %}
             {% set entries = entries|merge([{
                 key: 'sampled', value: '', candidate: page.sampled, at: page.sampled.anchor_at, can_link: false, link_label: '',
-                title: 'encounter.review.visit'|trans({id: page.sampled.encounter_id}, 'encounter'),
-                badges: '<span class="badge bg-blue-lt">' ~ ('encounter.validation.item.sampled_choice'|trans({}, 'encounter')|e) ~ '</span>',
+                title: 'encounter.review.visit'|trans({id: page.sampled.encounter_id}, 'EdVisit'),
+                badges: '<span class="badge bg-blue-lt">' ~ ('encounter.validation.item.sampled_choice'|trans({}, 'EdVisit')|e) ~ '</span>',
             }]) %}
         {% endif %}
         {% for option in page.options %}
@@ -136,8 +136,8 @@
                 key: 'o' ~ option.id, value: option.id, candidate: option.candidate,
                 at: page.kind == 'visit' ? option.allocation.arrival_at : option.candidate.anchor_at,
                 can_link: option.plan.canLink(),
-                link_label: option.plan.action == 'swap' ? 'encounter.validation.item.link_swap'|trans({}, 'encounter') : ('encounter.validation.item.link_' ~ page.kind)|trans({}, 'encounter'),
-                title: page.kind == 'visit' ? 'encounter.review.allocation'|trans({id: option.id}, 'encounter') : 'encounter.review.visit'|trans({id: option.id}, 'encounter'),
+                link_label: option.plan.action == 'swap' ? 'encounter.validation.item.link_swap'|trans({}, 'EdVisit') : ('encounter.validation.item.link_' ~ page.kind)|trans({}, 'EdVisit'),
+                title: page.kind == 'visit' ? 'encounter.review.allocation'|trans({id: option.id}, 'EdVisit') : 'encounter.review.visit'|trans({id: option.id}, 'EdVisit'),
                 badges: _self.option_badges(option, page.kind),
             }]) %}
         {% endfor %}
@@ -150,16 +150,16 @@
                 <div class="col-lg-8">
                     <div class="card h-100" data-test="encounter-validation-question">
                         <div class="card-header">
-                            <h3 class="card-title">{{ ('encounter.validation.item.question_' ~ item.stratum.value)|trans({}, 'encounter') }}</h3>
+                            <h3 class="card-title">{{ ('encounter.validation.item.question_' ~ item.stratum.value)|trans({}, 'EdVisit') }}</h3>
                         </div>
 
                         {% if page.kind == 'pair' %}
                             <div class="card-body py-2 small text-secondary border-bottom" data-test="encounter-validation-current-link">
                                 {% if page.link %}
-                                    {{ 'encounter.review.linked_to'|trans({visit: page.link.encounter_id}, 'encounter') }}
+                                    {{ 'encounter.review.linked_to'|trans({visit: page.link.encounter_id}, 'EdVisit') }}
                                     {{ include('@EdVisit/review/_status.html.twig', {pair: page.link}) }}
                                 {% else %}
-                                    {{ 'encounter.review.not_linked'|trans({}, 'encounter') }}
+                                    {{ 'encounter.review.not_linked'|trans({}, 'EdVisit') }}
                                 {% endif %}
                             </div>
                             <div class="{{ selected != 'sampled' ? 'd-none' }}" data-encounter-validation-choice-target="panel" data-key="sampled" data-test="encounter-validation-candidate" data-encounter="{{ page.sampled.encounter_id }}">
@@ -167,22 +167,22 @@
                             </div>
                         {% elseif page.kind == 'allocation' %}
                             <div class="card-body py-2 border-bottom" data-test="encounter-validation-allocation">
-                                <span class="fw-medium">{{ 'encounter.review.allocation'|trans({id: page.allocation.id}, 'encounter') }}</span>
-                                <span class="text-secondary">· {{ 'encounter.review.expected_arrival'|trans({}, 'encounter') }} {{ page.allocation.arrival_at|date('d.m.Y H:i') }}</span>
+                                <span class="fw-medium">{{ 'encounter.review.allocation'|trans({id: page.allocation.id}, 'EdVisit') }}</span>
+                                <span class="text-secondary">· {{ 'encounter.review.expected_arrival'|trans({}, 'EdVisit') }} {{ page.allocation.arrival_at|date('d.m.Y H:i') }}</span>
                             </div>
                         {% else %}
                             {% set visit = page.visit %}
                             <div class="card-body border-bottom" data-test="encounter-validation-visit">
-                                <div class="fw-medium mb-2">{{ 'encounter.review.visit'|trans({id: visit.encounter_id}, 'encounter') }}</div>
+                                <div class="fw-medium mb-2">{{ 'encounter.review.visit'|trans({id: visit.encounter_id}, 'EdVisit') }}</div>
                                 <dl class="row mb-0">
-                                    <dt class="col-5 col-md-3">{{ 'encounter.review.column.anchor'|trans({}, 'encounter') }}</dt>
-                                    <dd class="col-7 col-md-9">{{ visit.anchor_at|date('d.m.Y H:i') }}{% if visit.substitute %} <twig:Badge variant="purple">{{ 'encounter.review.substitute'|trans({}, 'encounter') }}</twig:Badge>{% endif %}</dd>
-                                    <dt class="col-5 col-md-3">{{ 'encounter.review.feature.sex'|trans({}, 'encounter') }}</dt>
+                                    <dt class="col-5 col-md-3">{{ 'encounter.review.column.anchor'|trans({}, 'EdVisit') }}</dt>
+                                    <dd class="col-7 col-md-9">{{ visit.anchor_at|date('d.m.Y H:i') }}{% if visit.substitute %} <twig:Badge variant="purple">{{ 'encounter.review.substitute'|trans({}, 'EdVisit') }}</twig:Badge>{% endif %}</dd>
+                                    <dt class="col-5 col-md-3">{{ 'encounter.review.feature.sex'|trans({}, 'EdVisit') }}</dt>
                                     <dd class="col-7 col-md-9">{{ ('encounter.review.value.sex_' ~ visit.sex)|trans({}, 'encounter') }}</dd>
-                                    <dt class="col-5 col-md-3">{{ 'encounter.review.feature.age'|trans({}, 'encounter') }}</dt>
+                                    <dt class="col-5 col-md-3">{{ 'encounter.review.feature.age'|trans({}, 'EdVisit') }}</dt>
                                     <dd class="col-7 col-md-9">{{ visit.age }}</dd>
-                                    <dt class="col-5 col-md-3">{{ 'encounter.review.feature.arrival_route'|trans({}, 'encounter') }}</dt>
-                                    <dd class="col-7 col-md-9 mb-0">{{ ('encounter.review.value.mode_' ~ (visit.arrival_mode ?? 'none'))|trans({}, 'encounter') }}</dd>
+                                    <dt class="col-5 col-md-3">{{ 'encounter.review.feature.arrival_route'|trans({}, 'EdVisit') }}</dt>
+                                    <dd class="col-7 col-md-9 mb-0">{{ ('encounter.review.value.mode_' ~ (visit.arrival_mode ?? 'none'))|trans({}, 'EdVisit') }}</dd>
                                 </dl>
                             </div>
                         {% endif %}
@@ -196,8 +196,8 @@
                                     </div>
                                 {% elseif plan.action == 'refused' %}
                                     <div class="card-body border-bottom py-2 small text-secondary">
-                                        {{ 'encounter.validation.item.refused_note'|trans({allocation: plan.allocationId}, 'encounter') }}
-                                        <a href="{{ path('app_tools_encounter_review_allocation', {id: hospital.id, allocationId: plan.allocationId}|merge(rival_query)) }}" data-test="encounter-validation-refused">{{ 'encounter.validation.item.decide_in_review'|trans({allocation: plan.allocationId}, 'encounter') }}</a>
+                                        {{ 'encounter.validation.item.refused_note'|trans({allocation: plan.allocationId}, 'EdVisit') }}
+                                        <a href="{{ path('app_tools_encounter_review_allocation', {id: hospital.id, allocationId: plan.allocationId}|merge(rival_query)) }}" data-test="encounter-validation-refused">{{ 'encounter.validation.item.decide_in_review'|trans({allocation: plan.allocationId}, 'EdVisit') }}</a>
                                     </div>
                                 {% endif %}
                                 {{ include('@EdVisit/review/_comparison.html.twig', {allocation: option.allocation, allocation_extended: option.allocation_extended, candidate: option.candidate, rival_query: rival_query, hospital: hospital, case_file_link: page.kind == 'visit'}) }}
@@ -206,7 +206,7 @@
 
                         {% if page.kind != 'pair' and page.options is empty %}
                             <div class="card-body">
-                                <twig:EmptyState :title="('encounter.validation.item.options_none_' ~ page.kind)|trans({}, 'encounter')" :icon="page.kind == 'visit' ? 'tabler:ambulance' : 'tabler:link-off'" />
+                                <twig:EmptyState :title="('encounter.validation.item.options_none_' ~ page.kind)|trans({}, 'EdVisit')" :icon="page.kind == 'visit' ? 'tabler:ambulance' : 'tabler:link-off'" />
                             </div>
                         {% endif %}
                     </div>
@@ -217,16 +217,16 @@
                         <div class="card-header">
                             <h3 class="card-title">
                                 {% if page.kind == 'pair' %}
-                                    {{ 'encounter.review.candidate_choice'|trans({count: entries|length}, 'encounter') }}
+                                    {{ 'encounter.review.candidate_choice'|trans({count: entries|length}, 'EdVisit') }}
                                 {% else %}
-                                    {{ ('encounter.validation.item.options_' ~ page.kind)|trans({count: page.options|length}, 'encounter') }}
+                                    {{ ('encounter.validation.item.options_' ~ page.kind)|trans({count: page.options|length}, 'EdVisit') }}
                                 {% endif %}
                             </h3>
                         </div>
                         <div class="card-body">
-                            <p class="small text-secondary" data-test="encounter-validation-options-hint">{{ ('encounter.validation.item.options_hint_' ~ page.kind)|trans({}, 'encounter') }}</p>
+                            <p class="small text-secondary" data-test="encounter-validation-options-hint">{{ ('encounter.validation.item.options_hint_' ~ page.kind)|trans({}, 'EdVisit') }}</p>
                             {% if entries is empty %}
-                                <p class="text-secondary mb-0">{{ ('encounter.validation.item.options_none_' ~ page.kind)|trans({}, 'encounter') }}</p>
+                                <p class="text-secondary mb-0">{{ ('encounter.validation.item.options_none_' ~ page.kind)|trans({}, 'EdVisit') }}</p>
                             {% else %}
                                 <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column gap-2">
                                     {% for entry in entries %}
@@ -239,20 +239,20 @@
                 </div>
             </div>
 
-            {% set link_label = chosen and chosen.value != '' ? chosen.link_label : ('encounter.validation.item.link_' ~ page.kind)|trans({}, 'encounter') %}
+            {% set link_label = chosen and chosen.value != '' ? chosen.link_label : ('encounter.validation.item.link_' ~ page.kind)|trans({}, 'EdVisit') %}
             {% set link_hidden = page.kind == 'pair' and selected == 'sampled' %}
             {% set link_disabled = not chosen or not chosen.can_link %}
-            {% set verdict_unclear = _self.verdict_button('unclear', 'encounter.validation.item.decide.unclear'|trans({}, 'encounter'), item, form_id, 'secondary', 'tabler:help-circle') %}
+            {% set verdict_unclear = _self.verdict_button('unclear', 'encounter.validation.item.decide.unclear'|trans({}, 'EdVisit'), item, form_id, 'secondary', 'tabler:help-circle') %}
             {% set verdict_negative = page.kind == 'pair'
-                ? _self.verdict_button('wrong', 'encounter.validation.item.decide.wrong_no_partner'|trans({}, 'encounter'), item, form_id, 'danger', 'tabler:ban')
-                : _self.verdict_button('no_partner', 'encounter.validation.item.decide.no_partner'|trans({}, 'encounter'), item, form_id, 'danger', 'tabler:ban') %}
+                ? _self.verdict_button('wrong', 'encounter.validation.item.decide.wrong_no_partner'|trans({}, 'EdVisit'), item, form_id, 'danger', 'tabler:ban')
+                : _self.verdict_button('no_partner', 'encounter.validation.item.decide.no_partner'|trans({}, 'EdVisit'), item, form_id, 'danger', 'tabler:ban') %}
             {% set verdict_correct = page.kind == 'pair'
-                ? _self.verdict_button('correct', 'encounter.validation.item.decide.correct'|trans({}, 'encounter'), item, form_id, 'success', 'tabler:circle-check', 'data-encounter-validation-choice-target="correct"', selected != 'sampled')
+                ? _self.verdict_button('correct', 'encounter.validation.item.decide.correct'|trans({}, 'EdVisit'), item, form_id, 'success', 'tabler:circle-check', 'data-encounter-validation-choice-target="correct"', selected != 'sampled')
                 : '' %}
-            {% set skip_note = 'encounter.validation.item.decision_note_skip'|trans({}, 'encounter') %}
-            {% set decision_note = ('encounter.validation.item.decision_note_' ~ (page.kind == 'pair' ? 'pair' : 'unlinked'))|trans({}, 'encounter') %}
+            {% set skip_note = 'encounter.validation.item.decision_note_skip'|trans({}, 'EdVisit') %}
+            {% set decision_note = ('encounter.validation.item.decision_note_' ~ (page.kind == 'pair' ? 'pair' : 'unlinked'))|trans({}, 'EdVisit') %}
             {% set has_options = page.options is not empty %}
-            <twig:ReviewActionBar :skipUrl="skip_url" :skipLabel="'encounter.validation.item.decide.skip'|trans({}, 'encounter')" skipTestId="encounter-validation-skip" data-test="encounter-validation-decision">
+            <twig:ReviewActionBar :skipUrl="skip_url" :skipLabel="'encounter.validation.item.decide.skip'|trans({}, 'EdVisit')" skipTestId="encounter-validation-skip" data-test="encounter-validation-decision">
                 {{ verdict_unclear }}
                 {{ verdict_negative }}
                 {{ verdict_correct }}

@@ -29,6 +29,7 @@
         "ext-pdo_pgsql": "*",
         "azuyalabs/yasumi": "^2.11",
         "bacon/bacon-qr-code": "^3.1",
+        "composer/semver": "^3.6.1",
         "doctrine/dbal": "^4.4.3",
         "doctrine/doctrine-bundle": "^3.2.4",
         "doctrine/doctrine-migrations-bundle": "^4.0",
@@ -132,6 +133,9 @@
             "App\\Tests\\": "tests/",
             "Cois\\Plugin\\EdVisit\\Tests\\": "plugins/ed-visit/tests/"
         }
+    },
+    "provide": {
+        "nplhse/cois-plugin-api": "1.0.0"
     },
     "replace": {
         "symfony/polyfill-ctype": "*",

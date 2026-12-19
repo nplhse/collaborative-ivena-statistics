@@ -9,8 +9,6 @@ use Cois\Plugin\EdVisit\Application\Glossary\MtsCount;
 /**
  * One process interval of the overview. Median and quartiles are shown only from MtsCount::THRESHOLD
  * valid durations on (ADR 012); below that they would describe single visits.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the overview templates.
  */
 final readonly class ProcessTimeRow
 {

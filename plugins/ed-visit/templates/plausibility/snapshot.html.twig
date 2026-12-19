@@ -1,17 +1,17 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 {% set snapshot = review.snapshot %}
 {% set heading = 'encounter.plausibility.snapshot.title'|trans({id: snapshot.id}, d) %}
 
 {% block title %}{{ heading }} - {{ 'encounter.plausibility.title'|trans({}, d) }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="heading" :pretitle="'encounter.plausibility.title'|trans({}, 'encounter')">
+    <twig:PageHeader :title="heading" :pretitle="'encounter.plausibility.title'|trans({}, 'EdVisit')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.plausibility.title', {}, 'encounter'), path: path('app_tools_encounter_plausibility') },
+                { label: t('encounter.plausibility.title', {}, 'EdVisit'), path: path('app_tools_encounter_plausibility') },
                 { label: heading }
             ]" />
         </twig:block>
@@ -51,9 +51,9 @@
     {% endif %}
 
     {% if review.comparedWithActive %}
-        <twig:Alert type="info" :message="'encounter.plausibility.snapshot.compared'|trans({id: review.activeSnapshotId, changed: review.changedAreaCells, pairs: review.pairChanges|length}, 'encounter')" data-test="encounter-plausibility-compared" />
+        <twig:Alert type="info" :message="'encounter.plausibility.snapshot.compared'|trans({id: review.activeSnapshotId, changed: review.changedAreaCells, pairs: review.pairChanges|length}, 'EdVisit')" data-test="encounter-plausibility-compared" />
     {% elseif review.activeSnapshotId is null %}
-        <twig:Alert type="info" :message="'encounter.plausibility.snapshot.no_active'|trans({}, 'encounter')" data-test="encounter-plausibility-no-active" />
+        <twig:Alert type="info" :message="'encounter.plausibility.snapshot.no_active'|trans({}, 'EdVisit')" data-test="encounter-plausibility-no-active" />
     {% endif %}
 
     <div class="card mt-3" data-test="encounter-plausibility-snapshot-areas">

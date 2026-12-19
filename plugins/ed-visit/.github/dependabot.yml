@@ -1,0 +1,20 @@
+# Dependabot for the plugin repository (#2758). The plugin is tested inside a checkout of the application, so
+# Composer updates mostly matter for the version ranges in composer.json.
+version: 2
+updates:
+    - package-ecosystem: "composer"
+      directory: "/"
+      schedule:
+          interval: "weekly"
+          day: "sunday"
+      versioning-strategy: "widen"
+      open-pull-requests-limit: 5
+    - package-ecosystem: "github-actions"
+      directory: "/"
+      schedule:
+          interval: "weekly"
+          day: "sunday"
+      groups:
+          actions:
+              patterns:
+                  - "*"

@@ -227,6 +227,22 @@ it at the same time. Console commands and the Messenger worker are not affected.
 | On / off on the server | `php bin/console app:maintenance on` / `off` |
 | On / off from the local machine | `vendor/bin/dep maintenance:on` / `maintenance:off` |
 | Deploy and keep it on for one-time commands | `vendor/bin/dep deploy -o keep_maintenance=true` |
+| Read-only mode on the server | `php bin/console app:maintenance read-only` (back to the normal mode: `on`) |
+| Read-only mode from the local machine | `vendor/bin/dep maintenance:read-only` |
+
+**Read-only mode.** A second mode for plugin operations (ADR 046, amendment of
+[ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md)): administrators get past the maintenance
+page as in the normal mode, but only with reading requests (GET, HEAD). Every other request, for example a saved form,
+gets a 503 page "Changes are not possible right now"; background requests get an empty 503. The sign-in with its
+second factor, logout and the cookie and language choice stay possible. The banner says "Read-only mode", the health
+check `maintenance` shows `read-only`, and switching to it logs `maintenance.read_only_enabled`. The mode is the file
+`shared/var/maintenance/read-only` next to `enabled`; it counts only while `enabled` exists, and the start time stays
+the one of `enabled`. Console commands and the worker are not affected. It refuses changes by the HTTP method: records
+that the application writes along a reading request (usage analytics, sessions) are still written. Interactive Live
+components in the admin do not work, because they also send POST requests to render. `app:maintenance on`, and so
+the `maintenance:on` task of a regular deploy, switches back to the normal mode. The release that brings the
+read-only mode does not know the file yet while it is deployed, so the first read-only mode needs this release
+already in place.
 
 A regular deploy switches it on before the migrations and off after the switch, so users are kept out only for the
 migrations and the data steps. Keep it on when an upgrade guide lists one-time commands: run them, check the

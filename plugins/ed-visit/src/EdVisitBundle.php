@@ -6,6 +6,9 @@ namespace Cois\Plugin\EdVisit;
 
 use App\Encounter\Contract\Plugin\EncounterPluginBundleInterface;
 use Cois\Plugin\EdVisit\Application\Message\MatchEncountersMessage;
+use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
+use Symfony\Component\Config\Definition\Builder\TreeBuilder;
+use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
@@ -13,9 +16,8 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 /**
  * Encounter schema plugin `ed_visit`: ED visits with MTS (ADR 037, #1300). It contributes everything through
  * the bundle: services (`config/services.php`), Doctrine mapping (`src/Domain/Entity`), migrations (`migrations/`),
- * assets and Stimulus controllers (`assets/`), routes (`config/routes.php`) and templates (`@EdVisit`). From the application it uses only `App\Encounter\Contract\…`.
- *
- * @psalm-suppress UnusedClass Enabled in config/bundles.php.
+ * assets and Stimulus controllers (`assets/`), routes (`config/routes.php`), templates (`@EdVisit`) and its configuration
+ * `ed_visit:` (matching, validation, plausibility). From the application it uses only `App\Encounter\Contract\…`.
  */
 final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundleInterface
 {
@@ -26,6 +28,96 @@ final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundl
     public function getPath(): string
     {
         return \dirname(__DIR__);
+    }
+
+    #[\Override]
+    public function configure(DefinitionConfigurator $definition): void
+    {
+        // The bundle configuration always has an array root (BundleConfiguration builds `new TreeBuilder($alias)`);
+        // the signature of AbstractBundle::configure() does not carry the template, so Psalm cannot infer it.
+        /** @var DefinitionConfigurator<'array'> $arrayDefinition */
+        $arrayDefinition = $definition;
+        $arrayDefinition->rootNode()
+            ->children()
+                ->arrayNode('matching')
+                    ->info('Thresholds and candidate windows of the matcher that links ED visits with IVENA allocations (ADR 030, #1053).')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->floatNode('auto_accept_threshold')
+                            ->info('Score from which a pair becomes an effective automatic link (no conflict).')
+                            ->defaultValue(0.90)
+                            ->min(0.01)->max(1.0)
+                        ->end()
+                        ->floatNode('proposal_threshold')
+                            ->info('Score from which a pair is proposed for review.')
+                            ->defaultValue(0.50)
+                            ->min(0.01)->max(1.0)
+                        ->end()
+                        ->append($this->matchingPass('pass1', 'Pass 1: EMS arrivals only.', 20, 45, 2))
+                        ->append($this->matchingPass('pass2', 'Pass 2: remaining allocations, all arrival routes.', 30, 90, 5))
+                        ->integerNode('carry_over_retention_days')
+                            ->info('Days the match decisions kept before a reprocess of an allocation import wait for a successful run; older ones are dropped (ADR 050, #2108).')
+                            ->defaultValue(90)
+                            ->min(1)
+                        ->end()
+                    ->end()
+                    ->validate()
+                        ->ifTrue(static fn (array $c): bool => $c['proposal_threshold'] > $c['auto_accept_threshold'])
+                        ->thenInvalid('proposal_threshold must not be higher than auto_accept_threshold. Got %s.')
+                    ->end()
+                ->end()
+                ->arrayNode('validation')
+                    ->info('Match validation (#1057): score bands of the report and the default sample size.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->arrayNode('score_bands')
+                            ->info('Lower bounds of the score bands, ascending; the last band reaches 1.0.')
+                            ->floatPrototype()->min(0.0)->max(1.0)->end()
+                            ->defaultValue([0.50, 0.70, 0.90, 0.99])
+                            ->validate()
+                                ->ifTrue(static function (array $bands): bool {
+                                    $sorted = $bands;
+                                    sort($sorted);
+
+                                    return [] === $bands || $sorted !== array_values($bands) || \count(array_unique($bands, \SORT_REGULAR)) !== \count($bands);
+                                })
+                                ->thenInvalid('Expected strictly ascending score bands, got %s.')
+                            ->end()
+                        ->end()
+                        ->integerNode('sample_size')
+                            ->info('Default number of items drawn per stratum and score band.')
+                            ->defaultValue(20)
+                            ->min(1)->max(200)
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('plausibility')
+                    ->info('Plausibility table of PZC and MTS diagram (ADR 033, #1153).')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('min_observations')
+                            ->info('Observations a cell needs before it gets learned points, and an exact cell (PZC × diagram) before its points are used instead of the problem-area cell.')
+                            ->defaultValue(10)
+                            ->min(1)
+                        ->end()
+                        ->arrayNode('learning')
+                            ->info('Learning job of the plausibility table (ADR 033, #1155).')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->floatNode('smoothing')
+                                    ->info('Laplace pseudo count added to every cell count of a row (> 0).')
+                                    ->defaultValue(1.0)
+                                    ->min(0.01)
+                                ->end()
+                                ->floatNode('shrinkage')
+                                    ->info('Pseudo observations of the seed points: a cell with n observations gets (n · estimate + k · seed) / (n + k).')
+                                    ->defaultValue(10.0)
+                                    ->min(0.0)
+                                ->end()
+                                ->enumNode('fold')
+                                    ->info('How the cross-fitted replay of the report splits the data.')
+                                    ->values(['alternating_days'])
+                                    ->defaultValue('alternating_days');
     }
 
     #[\Override]
@@ -64,9 +156,35 @@ final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundl
     #[\Override]
     public function loadExtension(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void
     {
+        /** @var array{matching: array<string, mixed>, validation: array<string, mixed>, plausibility: array{min_observations: int, learning: array<string, mixed>}} $config */
+        $parameters = $configurator->parameters();
+        foreach (['auto_accept_threshold', 'proposal_threshold', 'pass1', 'pass2', 'carry_over_retention_days'] as $key) {
+            $parameters->set('ed_visit.matching.'.$key, $config['matching'][$key]);
+        }
+        $parameters->set('ed_visit.validation.score_bands', $config['validation']['score_bands']);
+        $parameters->set('ed_visit.validation.sample_size', $config['validation']['sample_size']);
+        $parameters->set('ed_visit.plausibility.min_observations', $config['plausibility']['min_observations']);
+        foreach (['smoothing', 'shrinkage', 'fold'] as $key) {
+            $parameters->set('ed_visit.plausibility.learning.'.$key, $config['plausibility']['learning'][$key]);
+        }
+
         $configurator->import('../config/services.php');
         if (\in_array($container->getParameter('kernel.environment'), self::FIXTURE_ENVIRONMENTS, true)) {
             $configurator->import('../config/services_fixtures.php');
         }
+    }
+
+    private function matchingPass(string $name, string $info, int $minutesBefore, int $minutesAfter, int $maxAgeDifference): ArrayNodeDefinition
+    {
+        $node = new TreeBuilder($name, 'array')->getRootNode();
+        $node
+            ->info($info.' Candidate window around the IVENA arrival and largest age difference.')
+            ->addDefaultsIfNotSet()
+            ->children()
+                ->integerNode('minutes_before')->defaultValue($minutesBefore)->min(0)->end()
+                ->integerNode('minutes_after')->defaultValue($minutesAfter)->min(0)->end()
+                ->integerNode('max_age_difference')->defaultValue($maxAgeDifference)->min(0);
+
+        return $node;
     }
 }

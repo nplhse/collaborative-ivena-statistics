@@ -18,7 +18,6 @@ use Doctrine\ORM\Mapping as ORM;
  * restore drops the item (sample, visit) or its reference (replacement visit, as `ON DELETE SET NULL` would).
  * Written and read with SQL (MatchCarryOverStore), so the class has no accessors.
  *
- * @psalm-suppress UnusedClass
  * @psalm-suppress UnusedProperty
  */
 #[ORM\Entity]

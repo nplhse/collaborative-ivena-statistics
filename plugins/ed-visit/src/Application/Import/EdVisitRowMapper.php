@@ -51,7 +51,6 @@ final class EdVisitRowMapper
     /** @var array<string, Department|null> */
     private array $departments = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private readonly DepartmentCatalogInterface $departmentCatalog,
     ) {

@@ -20,6 +20,8 @@ use Twig\Environment;
  * frames, Live components, polling) get an empty 503. The health check, the sign-in with its second factor, logout,
  * the cookie and language choice and media stay reachable. Runs after the firewall (priority 8) and before the
  * terms and two-factor listeners (priorities 1 and 0), which would otherwise redirect blocked users first.
+ * In the read-only mode (ADR 046, amendment of ADR 057) administrators get past it only with reading requests (GET,
+ * HEAD); every other request is refused with a 503, so no change goes through the web interface.
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 4)]
 final readonly class MaintenanceModeListener
@@ -61,21 +63,40 @@ final readonly class MaintenanceModeListener
         // Reading the token starts the session, so it is read only when the visitor already has one (#1570), and
         // never on stateless routes, which must not use the session (#2452).
         if ($request->hasPreviousSession() && !$request->attributes->getBoolean('_stateless') && $this->isAdministrator($this->tokenStorage->getToken())) {
+            if (!$request->isMethodSafe() && $this->maintenanceMode->isReadOnly()) {
+                $this->refuse($event, '@Shared/maintenance/read_only.html.twig', ['back_url' => $this->backUrl($request)], background: $this->isBackground($request));
+            }
+
             return;
         }
 
+        $this->refuse($event, '@Shared/maintenance/maintenance.html.twig', [], background: !$request->isMethod(Request::METHOD_GET) || $this->isBackground($request));
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function refuse(RequestEvent $event, string $template, array $context, bool $background): void
+    {
         $headers = ['Retry-After' => (string) MaintenanceMode::RETRY_AFTER_SECONDS, 'Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex'];
-        if (!$request->isMethod(Request::METHOD_GET) || $request->isXmlHttpRequest() || $request->headers->has('Turbo-Frame')) {
-            $event->setResponse(new Response('', Response::HTTP_SERVICE_UNAVAILABLE, $headers));
-
-            return;
-        }
-
         $event->setResponse(new Response(
-            $this->twig->render('@Shared/maintenance/maintenance.html.twig'),
+            $background ? '' : $this->twig->render($template, $context),
             Response::HTTP_SERVICE_UNAVAILABLE,
             $headers,
         ));
+    }
+
+    private function isBackground(Request $request): bool
+    {
+        return $request->isXmlHttpRequest() || $request->headers->has('Turbo-Frame');
+    }
+
+    /** The page the change came from, if it is one of this application; else the start page. */
+    private function backUrl(Request $request): string
+    {
+        $referer = (string) $request->headers->get('referer');
+
+        return str_starts_with($referer, $request->getSchemeAndHttpHost().'/') ? $referer : '/';
     }
 
     private function isAdministrator(?TokenInterface $token): bool

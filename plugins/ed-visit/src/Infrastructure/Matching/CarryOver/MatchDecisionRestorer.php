@@ -46,7 +46,6 @@ final readonly class MatchDecisionRestorer
     private const string DROPPED = 'dropped';
     private const string RESTORED = 'restored';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MatchCarryOverStore $store,
@@ -56,7 +55,7 @@ final readonly class MatchDecisionRestorer
         private AuditContext $auditContext,
         private ClockInterface $clock,
         private ValidationItemRestorer $validationItems,
-        #[Autowire(param: 'app.encounter.matching.carry_over_retention_days')]
+        #[Autowire(param: 'ed_visit.matching.carry_over_retention_days')]
         private int $retentionDays,
     ) {
     }

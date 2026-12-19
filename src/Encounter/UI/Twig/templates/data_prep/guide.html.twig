@@ -167,9 +167,9 @@
                             {% if can_upload %}
                                 <a class="btn btn-outline-primary btn-sm" href="{{ path('app_import_new') }}" data-test="data-prep-guide-upload">{{ 'encounter.import.action.new'|trans({}, 'encounter') }}</a>
                             {% endif %}
-                            {% if review_url is not null %}
-                                <a class="btn btn-outline-secondary btn-sm" href="{{ review_url }}">{{ 'encounter.review.title'|trans({}, 'encounter') }}</a>
-                            {% endif %}
+                            {% for review in reviews %}
+                                <a class="btn btn-outline-secondary btn-sm" href="{{ path(review.route) }}" data-test="data-prep-review">{{ review.label|trans }}</a>
+                            {% endfor %}
                         </div>
                     </div>
                 </div>

@@ -15,7 +15,6 @@ use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -46,23 +45,12 @@ final class ShowDataPrepGuideController extends AbstractController
             'changelog' => $this->changelog->entries(),
             'profiles' => $this->toolRenderer->profileSummaries(),
             'hospitals' => $this->hospitals->forCurrentUser(),
-            'review_url' => $this->reviewUrl(),
+            // The review pages belong to the contributions; without one the guide links none (#2464).
+            'reviews' => $this->contributions->reviews(),
             // The page that explains the local map belongs to the contribution that defines it (#2737).
             'local_map_route' => $this->contributions->localMap()?->helpRoute,
             // The upload button only for users who can upload encounter data somewhere (#1351).
             'can_upload' => $user instanceof User && $this->uploadTargets->canUpload($user, ImportType::ENCOUNTER),
         ]);
-    }
-
-    /**
-     * The match review belongs to the ED visit plugin; without it the guide links no review (#1300).
-     */
-    private function reviewUrl(): ?string
-    {
-        try {
-            return $this->generateUrl('app_tools_encounter_review');
-        } catch (RouteNotFoundException) {
-            return null;
-        }
     }
 }

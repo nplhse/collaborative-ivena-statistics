@@ -20,6 +20,6 @@ enum PlausibilitySnapshotStatus: string implements TranslatableInterface
     #[\Override]
     public function trans(TranslatorInterface $translator, ?string $locale = null): string
     {
-        return $translator->trans('encounter.plausibility.snapshot.status.'.$this->value, [], 'encounter', $locale);
+        return $translator->trans('encounter.plausibility.snapshot.status.'.$this->value, [], 'EdVisit', $locale);
     }
 }

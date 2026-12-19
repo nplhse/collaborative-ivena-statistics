@@ -24,7 +24,6 @@ use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Cois\Plugin\EdVisit\Tests\Support\HandMadeAllocations;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Generated encounter data through the #1048 import and the direct writer (#1052).
@@ -39,8 +38,6 @@ final class SyntheticEncounterImportTest extends KernelTestCase
 {
     use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
-
     private const int SEED = 740;
 
     private Hospital $hospital;

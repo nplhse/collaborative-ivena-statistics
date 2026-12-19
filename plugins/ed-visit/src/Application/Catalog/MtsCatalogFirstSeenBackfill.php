@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Catalog;
 
+use Cois\Plugin\EdVisit\Application\Contract\MtsCatalogFirstSeenReaderInterface;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -14,10 +15,10 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class MtsCatalogFirstSeenBackfill
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MtsCatalogFirstSeenWriter $writer,
+        private MtsCatalogFirstSeenReaderInterface $reader,
     ) {
     }
 
@@ -27,28 +28,8 @@ final readonly class MtsCatalogFirstSeenBackfill
     public function run(): array
     {
         return $this->entityManager->wrapInTransaction(fn (): array => [
-            MtsCatalogKind::Diagram->value => $this->writer->record(MtsCatalogKind::Diagram, $this->storedCodes('mts_diagram', 'retriage_diagram'), ['source' => 'backfill']),
-            MtsCatalogKind::Indicator->value => $this->writer->record(MtsCatalogKind::Indicator, $this->storedCodes('mts_indicator', 'retriage_indicator'), ['source' => 'backfill']),
+            MtsCatalogKind::Diagram->value => $this->writer->record(MtsCatalogKind::Diagram, $this->reader->storedCodes(MtsCatalogKind::Diagram), ['source' => 'backfill']),
+            MtsCatalogKind::Indicator->value => $this->writer->record(MtsCatalogKind::Indicator, $this->reader->storedCodes(MtsCatalogKind::Indicator), ['source' => 'backfill']),
         ]);
-    }
-
-    /**
-     * @return array<string, \DateTimeImmutable> code => creation time of the oldest encounter with it
-     */
-    private function storedCodes(string $initialColumn, string $retriageColumn): array
-    {
-        /** @var array<string, string> $rows */
-        $rows = $this->entityManager->getConnection()->fetchAllKeyValue(\sprintf(
-            'SELECT code, MIN(created_at) FROM (SELECT %1$s AS code, created_at FROM ed_visit WHERE %1$s IS NOT NULL UNION ALL SELECT %2$s, created_at FROM ed_visit WHERE %2$s IS NOT NULL) AS codes GROUP BY code ORDER BY code',
-            $initialColumn,
-            $retriageColumn,
-        ));
-
-        $codes = [];
-        foreach ($rows as $code => $createdAt) {
-            $codes[(string) $code] = new \DateTimeImmutable($createdAt);
-        }
-
-        return $codes;
     }
 }

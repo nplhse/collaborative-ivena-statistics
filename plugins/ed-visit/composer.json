@@ -1,21 +1,69 @@
 {
     "name": "nplhse/cois-ed-visit",
-    "description": "ED visits (encounter schema ed_visit) with MTS for Collaborative IVENA Statistics (ADR 037).",
+    "description": "Plugin for Collaborative IVENA Statistics: emergency department visits (encounter schema ed_visit) with the Manchester Triage System, their matching with IVENA allocations and the analyses built on them.",
     "type": "symfony-bundle",
+    "keywords": ["collaborative-ivena-statistics", "plugin", "symfony-bundle", "emergency-department", "manchester-triage-system"],
     "license": "MIT",
     "require": {
         "php": ">=8.5.13",
         "ext-ctype": "*",
         "ext-intl": "*",
-        "ext-mbstring": "*"
+        "ext-mbstring": "*",
+        "nplhse/cois-plugin-api": "^1.0",
+        "doctrine/collections": "^3.1",
+        "doctrine/dbal": "^4.4",
+        "doctrine/doctrine-bundle": "^3.2",
+        "doctrine/doctrine-migrations-bundle": "^4.0",
+        "doctrine/orm": "^3.6",
+        "doctrine/persistence": "^4.2",
+        "easycorp/easyadmin-bundle": "^5.11",
+        "psr/clock": "^1.0",
+        "psr/log": "^3.0",
+        "symfony/asset-mapper": "^8.2",
+        "symfony/clock": "^8.2",
+        "symfony/config": "^8.2",
+        "symfony/console": "^8.2",
+        "symfony/dependency-injection": "^8.2",
+        "symfony/doctrine-bridge": "^8.2",
+        "symfony/event-dispatcher": "^8.2",
+        "symfony/filesystem": "^8.2",
+        "symfony/form": "^8.2",
+        "symfony/framework-bundle": "^8.2",
+        "symfony/http-foundation": "^8.2",
+        "symfony/http-kernel": "^8.2",
+        "symfony/messenger": "^8.2",
+        "symfony/options-resolver": "^8.2",
+        "symfony/routing": "^8.2",
+        "symfony/security-bundle": "^8.2",
+        "symfony/security-core": "^8.2",
+        "symfony/security-http": "^8.2",
+        "symfony/serializer": "^8.2",
+        "symfony/service-contracts": "^3.6",
+        "symfony/stimulus-bundle": "^3.2",
+        "symfony/translation": "^8.2",
+        "symfony/translation-contracts": "^3.6",
+        "symfony/twig-bundle": "^8.2",
+        "symfony/uid": "^8.2",
+        "symfony/ux-icons": "^3.9",
+        "symfony/ux-pagination": "^3.5",
+        "symfony/ux-twig-component": "^3.9",
+        "symfony/validator": "^8.2",
+        "twig/intl-extra": "^3.26",
+        "twig/twig": "^3.31"
+    },
+    "require-dev": {
+        "dama/doctrine-test-bundle": "^8.8",
+        "doctrine/data-fixtures": "^2.2",
+        "doctrine/doctrine-fixtures-bundle": "^4.3",
+        "phpunit/phpunit": "^13.5",
+        "symfony/dom-crawler": "^8.2",
+        "symfony/process": "^8.2",
+        "zenstruck/foundry": "^2.17"
     },
     "autoload": {
         "psr-4": {
             "Cois\\Plugin\\EdVisit\\": "src/"
-        },
-        "files": [
-            "legacy-class-aliases.php"
-        ]
+        }
     },
     "autoload-dev": {
         "psr-4": {

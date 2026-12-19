@@ -9,8 +9,6 @@ use Cois\Plugin\EdVisit\Application\Glossary\MtsCount;
 /**
  * One box of the process time box plot: an MTS category of one interval. Shown only from
  * MtsCount::THRESHOLD valid durations on (ADR 012); otherwise every value is null.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the overview templates.
  */
 final readonly class ProcessTimeBox
 {

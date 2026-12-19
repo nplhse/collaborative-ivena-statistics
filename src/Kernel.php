@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App;
 
 use App\Notification\Infrastructure\DependencyInjection\NotificationDefinitionPass;
+use App\Plugin\Infrastructure\PluginApiCheck;
 use App\Shared\Infrastructure\DependencyInjection\AppExtension;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -19,6 +20,9 @@ class Kernel extends BaseKernel
 {
     use MicroKernelTrait;
     public const string APP_VERSION = 'v0.4.4-beta';
+
+    /** Version of the plugin API (ADR 057); `provide` in composer.json names the same version. */
+    public const string PLUGIN_API_VERSION = '1.0.0';
 
     #[\Override]
     public function boot(): void
@@ -44,6 +48,7 @@ class Kernel extends BaseKernel
     #[\Override]
     protected function build(ContainerBuilder $container): void
     {
+        PluginApiCheck::assertCompatible($this->getProjectDir().'/vendor/composer/installed.json', self::PLUGIN_API_VERSION);
         NotificationDefinitionPass::register($container);
     }
 

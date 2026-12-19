@@ -14,7 +14,6 @@ use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * End-to-end contract of the data preparation tool and the import (#1052): the file the tool core
@@ -30,8 +29,6 @@ final class DataPrepToolOutputImportTest extends KernelTestCase
 {
     use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
-
     private const string FILE = __DIR__.'/../../../JavaScript/DataPrep/fixtures/orbis-mts-sample.ed_visit.csv';
 
     private Hospital $hospital;

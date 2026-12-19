@@ -12,8 +12,6 @@ use Cois\Plugin\EdVisit\Application\Contract\VisitListReaderInterface;
 /**
  * Initial triage of the ED visit as picker columns of the Explore allocation list (#1203): MTS category (colour badge
  * with its name), presentation diagram and indicator. One query for all encounters and columns of a page.
- *
- * @psalm-suppress UnusedClass Tagged via EncounterListColumnProviderInterface.
  */
 final readonly class EdVisitListColumnProvider implements EncounterListColumnProviderInterface
 {
@@ -36,9 +34,9 @@ final readonly class EdVisitListColumnProvider implements EncounterListColumnPro
     public function columns(): array
     {
         return [
-            new EncounterListColumn(self::CATEGORY, 'encounter.allocation_list.column.triage_category', 'encounter'),
-            new EncounterListColumn(self::DIAGRAM, 'encounter.allocation_list.column.triage_diagram', 'encounter'),
-            new EncounterListColumn(self::INDICATOR, 'encounter.allocation_list.column.triage_indicator', 'encounter'),
+            new EncounterListColumn(self::CATEGORY, 'encounter.allocation_list.column.triage_category', 'EdVisit'),
+            new EncounterListColumn(self::DIAGRAM, 'encounter.allocation_list.column.triage_diagram', 'EdVisit'),
+            new EncounterListColumn(self::INDICATOR, 'encounter.allocation_list.column.triage_indicator', 'EdVisit'),
         ];
     }
 

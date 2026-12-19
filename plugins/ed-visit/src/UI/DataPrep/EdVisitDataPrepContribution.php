@@ -8,11 +8,13 @@ use App\Encounter\Application\Contract\DepartmentCatalogInterface;
 use App\Encounter\Contract\DataPrep\DataPrepCatalog;
 use App\Encounter\Contract\DataPrep\DataPrepContributionInterface;
 use App\Encounter\Contract\DataPrep\DataPrepLocalMap;
+use App\Encounter\Contract\DataPrep\DataPrepReview;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
 use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\UI\Http\Controller\DataPrep\ShowLocalMapController;
+use Cois\Plugin\EdVisit\UI\Http\Controller\Review\ListReviewHospitalsController;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -23,8 +25,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  *
  * The files live in the plugin's `data-prep/` folder (step 4h of #1300); their paths are built from the bundle
  * directory, so they resolve wherever the package is installed.
- *
- * @psalm-suppress UnusedClass Tagged via DataPrepContributionInterface.
  */
 final readonly class EdVisitDataPrepContribution implements DataPrepContributionInterface
 {
@@ -33,7 +33,6 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
     /** Catalog id of the department names; the `departments` section of the local map refers to it (ed-visit.js). */
     public const string DEPARTMENT_NAMES = 'department-names';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MtsCatalog $mtsCatalog,
         private DepartmentCatalogInterface $departmentCatalog,
@@ -91,13 +90,22 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
     }
 
     /**
-     * Texts of ed-visit.js (#2743); in the `encounter` domain until the plugin has its own (#2464).
+     * The match review, linked from the guide next to the upload (#2464).
+     */
+    #[\Override]
+    public function review(): DataPrepReview
+    {
+        return new DataPrepReview(ListReviewHospitalsController::ROUTE, new TranslatableMessage('encounter.review.title', [], 'EdVisit'));
+    }
+
+    /**
+     * Texts of ed-visit.js (#2743).
      */
     #[\Override]
     public function messages(): array
     {
         $js = 'encounter.data_prep.js.';
-        $message = static fn (string $key): TranslatableMessage => new TranslatableMessage($key, [], 'encounter');
+        $message = static fn (string $key): TranslatableMessage => new TranslatableMessage($key, [], 'EdVisit');
 
         $messages = array_map(static fn (string $key): TranslatableMessage => $message($js.$key), [
             'skipped_noAge' => 'skipped_no_age',

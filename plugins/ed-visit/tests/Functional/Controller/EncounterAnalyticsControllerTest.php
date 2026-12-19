@@ -20,7 +20,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Encounter analytics in Statistics (#1055): the statistics scope and period picker with exactly one
@@ -37,7 +36,6 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
     use AssertsNoMissingTranslations;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
     use OverviewDataFixtures;
 

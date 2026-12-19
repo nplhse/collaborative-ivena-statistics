@@ -17,8 +17,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * open (#1128): the hospitals of their encounter grants with VIEW_AGGREGATES, for administrators every
  * hospital with stored visits. Replaces the grant list of the removed encounter overview page. The scope
  * is read once per page. "ED visits" (#1178) links to the visit list of the hospitals with VIEW_CASES.
- *
- * @psalm-suppress UnusedClass Tagged via MyHospitalActionProviderInterface.
  */
 final readonly class EncounterMyHospitalActionProvider implements MyHospitalActionProviderInterface
 {
@@ -51,7 +49,7 @@ final readonly class EncounterMyHospitalActionProvider implements MyHospitalActi
                 new MyHospitalAction(
                     key: self::KEY,
                     labelKey: 'my_hospitals.action.encounter_data',
-                    translationDomain: 'encounter',
+                    translationDomain: 'EdVisit',
                     icon: 'tabler:stethoscope',
                     route: 'app_stats_encounter_analytics',
                     routeParameters: ['scope' => 'hospital', 'hospital' => $hospitalId],
@@ -69,7 +67,7 @@ final readonly class EncounterMyHospitalActionProvider implements MyHospitalActi
             $actions[$hospital['id']][] = new MyHospitalAction(
                 key: self::VISITS_KEY,
                 labelKey: 'my_hospitals.action.ed_visits',
-                translationDomain: 'encounter',
+                translationDomain: 'EdVisit',
                 icon: 'tabler:list-details',
                 route: 'app_explore_ed_visit_list',
                 routeParameters: ['publicId' => $hospital['public_id']],

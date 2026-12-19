@@ -1,5 +1,5 @@
 {# Replay of one hospital (or the sum for administrators): no bonus, active snapshot, draft, cross-fitted draft. #}
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 <div class="card-body border-top pb-0" data-test="encounter-plausibility-replay" data-hospital="{{ test_id }}">
     <h4 class="mb-1">{{ title }}</h4>
     <p class="small text-secondary mb-2">{{ 'encounter.plausibility.learning.eligible_value'|trans({pairs: figures.eligible_pairs, bonus: figures.eligible_from_bonus}, d) }}</p>

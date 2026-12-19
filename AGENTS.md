@@ -62,6 +62,9 @@ The maintainer decides; agents prepare and implement. These rules come first.
   [development-workflow.md](docs/03-development/development-workflow.md#dependencies-and-platform-versions).
 - Respect context boundaries and use the existing extension points
   ([extension-points.md](docs/02-architecture/extension-points.md)) instead of new mechanisms.
+- A change to a part of the plugin API ([plugin-api.md](docs/02-architecture/plugin-api.md)) raises
+  `Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` and adds an entry to the changelog on that page
+  (ADR 057). An incompatible change raises the major version, an addition the minor version.
 - Prefer attributes to configuration files: `#[Route]`, `#[IsGranted]`, `#[AsCommand]`,
   `#[AsEventListener]`, `#[AsMessageHandler]`, `#[Autowire]`, `#[Target]`. Services are autowired and
   autoconfigured, so a service definition in YAML is the last resort.
@@ -93,7 +96,10 @@ The maintainer decides; agents prepare and implement. These rules come first.
   ([development-workflow.md](docs/03-development/development-workflow.md#keep-configreferencephp-current)).
   Read it, or `config/schema.json`, to look up an option instead of guessing.
 - Migrations: never edit one that is already on `develop` or `main`; new ones follow
-  [development-workflow.md](docs/03-development/development-workflow.md#migrations).
+  [development-workflow.md](docs/03-development/development-workflow.md#migrations). Generate core migrations only
+  in a core-only environment and plugin migrations only with the plugin linked; never against a database that
+  holds tables of plugins the target state does not include (ADR 057). A generated core migration must not drop a
+  plugin table.
 
 ## When a package gets in the way
 

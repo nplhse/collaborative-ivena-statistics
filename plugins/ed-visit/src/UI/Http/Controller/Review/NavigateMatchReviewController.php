@@ -39,7 +39,7 @@ final class NavigateMatchReviewController extends AbstractController
 
         $first = $this->navigator->first($hospitalId, $context);
         if (null === $first) {
-            $this->addFlash('info', new TranslatableMessage('encounter.review.flash.segment_empty', domain: 'encounter'));
+            $this->addFlash('info', new TranslatableMessage('encounter.review.flash.segment_empty', domain: 'EdVisit'));
 
             return $this->redirect($this->nextUrl->list($hospitalId, $context));
         }
@@ -57,7 +57,7 @@ final class NavigateMatchReviewController extends AbstractController
         $position = $request->query->has('pos') ? $request->query->getInt('pos') : null;
         $next = $this->nextUrl->after($hospitalId, $context, $allocationId, $position);
         if ($next['done']) {
-            $this->addFlash('info', new TranslatableMessage('encounter.review.flash.segment_done', domain: 'encounter'));
+            $this->addFlash('info', new TranslatableMessage('encounter.review.flash.segment_done', domain: 'EdVisit'));
         }
 
         return $this->redirect($next['url']);

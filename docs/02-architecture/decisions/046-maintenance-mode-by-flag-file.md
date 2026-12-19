@@ -33,6 +33,17 @@ Options considered:
    uptime monitor sees the maintenance too.
 4. **Deploys switch it on and off.** On before the migrations, off after the switch to the new release.
    `-o keep_maintenance=true` keeps it on for one-time commands. A failed deploy leaves it on.
+5. **Read-only mode (amendment, ADR 057).** A second mode in the same shared directory: administrators can read the
+   backend, but the server refuses every change through the web interface. Console commands stay possible. Plugin
+   operations start in this mode and switch to the normal maintenance mode after their technical steps passed.
+   The mode is a second file `read-only` next to `enabled`, valid only together with it, so "since" stays the start
+   of the maintenance. `app:maintenance read-only` switches to it, `on` back to the normal mode, `off` ends both;
+   Deployer has `maintenance:read-only`. The listener lets administrators pass only with reading requests (GET, HEAD)
+   and refuses every other request with a 503 and `Retry-After`: a page with a way back, or an empty response for
+   background requests. Sign-in, second factor, logout and the cookie and language choice stay possible. The
+   banner in the application and the health check value `read-only` show the mode. The method is the boundary:
+   records written along a reading request (usage analytics, sessions) are not refused, and interactive Live
+   components do not work in this mode.
 
 ## Consequences
 

@@ -9,7 +9,7 @@ shown on the landing page.
 
 Decisions: [ADR 026](../../02-architecture/decisions/026-encounter-data-context-and-exchange-format.md)
 (tool, CSP, profiles), [ADR 027](../../02-architecture/decisions/027-encounter-pseudonym-key.md) (key
-file, check value, prefixes). Output format: [exchange-format.md](exchange-format.md).
+file, check value, prefixes). Output format: [exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md).
 
 ## What it is
 
@@ -73,34 +73,7 @@ query):
 
 ### MTS catalog
 
-`GET /data-prep/mts-catalog.json` (#1157, [ADR 032](../../02-architecture/decisions/032-mts-catalog-as-maintained-data.md))
-serves the maintained catalog in the tool's catalog format, with the same rules as `latest.json`: public,
-stateless, `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `Cache-Control: public,
-max-age=300` and an `ETag`. It only reads the catalog; entries are created by the import, never by this
-endpoint.
-
-```json
-{
-    "format": "encounter-mts-catalog",
-    "version": 1,
-    "id": "mts-de",
-    "diagrams": [{ "code": "thoraxschmerz", "name": "Thoraxschmerz", "englishName": "Chest pain" }],
-    "indicators": [{ "code": "heiss", "name": "Heiß", "englishName": null }],
-    "aliases": { "diagrams": { "brust_schmerzen": "thoraxschmerz" }, "indicators": {} }
-}
-```
-
-- `diagrams`, `indicators`: the `curated` entries ordered by code; `name` is the German name. Provisional
-  entries are left out: their codes come from hospital exports, nobody has reviewed them yet and the endpoint
-  needs no login. The tool lists such codes as new catalog values and writes them as usual. Merged entries are
-  not listed; their codes are aliases.
-- `aliases`: alias code → code of a curated target, only aliases that resolve (ADR 032).
-
-At start the tool fetches it once (`credentials: 'omit'`, `cache: 'no-store'`, no query) and validates it
-(`parseCatalog()`: format, version, codes `^[a-z0-9_]{1,64}$`). Without a valid answer it uses the bundled
-copy, `mts-de.json` turned into the same format by the renderer (codes derived from the labels, no English
-names, no aliases). A status line under the version says which catalog is in use and how many diagrams,
-indicators and aliases it has. The catalog is the one in use when the user presses "Prepare".
+The endpoint of the maintained MTS catalog is described in [data-preparation.md](../../../plugins/ed-visit/docs/data-preparation.md#mts-catalog) of the ED visit plugin.
 
 ### Content Security Policy
 
@@ -144,39 +117,9 @@ key file is loaded or created. "Forget key" deletes the entry.
 
 ## Local map (private, per hospital)
 
-Hospital-specific codes are never part of the public profile, the repository or the server; keep the
-real local map next to the key file (for development under the git-ignored `var/demo/`). Each hospital keeps a
-JSON file next to the key file and loads it per run (optional):
-
-```json
-{
-    "format": "encounter-local-map",
-    "version": 1,
-    "profile": "orbis-mts",
-    "hospital": "ZNA Musterklinik",
-    "departments": {
-        "INN XYZ": "<name of a department of the reference catalog>"
-    },
-    "stations": {
-        "ITS XYZ": "icu",
-        "IMC XYZ": "monitoring",
-        "S1 XYZ": "ward"
-    },
-    "dispositions": {
-        "<hospital-specific Entlassung text>": { "disposition": "admitted", "careLevel": "ward" }
-    }
-}
-```
-
-| Key | Effect |
-|---|---|
-| `profile` | optional; a map for another profile is rejected |
-| `departments` | source department code (`Stat_Fachrichtung`, else `Med. Fachabteilungskürzel`) → `admitting_department`: the name of a department of the reference catalog as the import resolves it (case-insensitive); 1–64 characters, no `;`, `"`, control characters or surrounding spaces, and nothing the import's content check would take for a person's name (`Word, Word`, a title like `Dr.` or `Herr` before a capitalised word) or a date; such a value would reject the whole file on the server. Since 1.4.0 the tool carries the names the import resolves (`department-names`, as of the download): a loaded map lists entries with another name as a warning in the map status ("Not in the department catalog …") but stays usable; the import still rejects rows with an unknown or ambiguous name, also when the catalog changed after the download |
-| `stations` | `Stat_Station` → `care_level` (`ward`, `monitoring`, `icu`, `or`, `unknown`) for `admitted` |
-| `dispositions` | additional or overriding `Entlassung` texts → `disposition` and optional `careLevel` (only with `admitted` or `transferred_external`) |
-
-Keys match case-insensitively, with whitespace collapsed. Values that no map knows are written empty
-and listed in the tool's report ("Unmapped values"); the report shows them only on screen.
+Hospital-specific codes are never part of the public profile, the repository or the server; each hospital keeps
+its local map next to the key file and loads it per run (optional). The file format belongs to the schema; for
+`ed_visit` it is described in [data-preparation.md](../../../plugins/ed-visit/docs/data-preparation.md#local-map-private-per-hospital) of the ED visit plugin.
 
 ### Local map editor (1.1.0)
 
@@ -213,7 +156,7 @@ ask for no codes. Layout: main column (2/3) and side column (1/3).
 
 | Page | Main column | Side column |
 |---|---|---|
-| `/tools/data-prep` | How it works (#2467): a flow graphic with the same step names and numbers as the tool, then "Set up once" (grants beforehand: what upload, review and view cases allow, the user's hospitals from encounter grants and ownership with the user's own grant actions and, for `MANAGE_GRANTS`, a link to the grants page; 1. key; 2. mappings, with a link to the page of the contribution that defines the local map) and "For every delivery" (3. export with the profiles' required columns; 4. check; 5. save; 6. upload and review). Below, short summaries of the key file and, when a contribution defines a local map, the mappings with links to their pages. The texts name no schema or hospital system (#2737) | current version (`version`, `released_at`, `min_version`, download), What's new (`DataPrepChangelog`, newest first) |
+| `/tools/data-prep` | How it works (#2467): a flow graphic with the same step names and numbers as the tool, then "Set up once" (grants beforehand: what upload, review and view cases allow, the user's hospitals from encounter grants and ownership with the user's own grant actions and, for `MANAGE_GRANTS`, a link to the grants page; 1. key; 2. mappings, with a link to the page of the contribution that defines the local map) and "For every delivery" (3. export with the profiles' required columns; 4. check; 5. save; 6. upload and, for every contribution with a review page, a link to it). Below, short summaries of the key file and, when a contribution defines a local map, the mappings with links to their pages. The texts name no schema or hospital system (#2737) | current version (`version`, `released_at`, `min_version`, download), What's new (`DataPrepChangelog`, newest first) |
 | `/tools/data-prep/key` | what the key is for, creating and keeping it, key generations, a lost key | key change: links to `app_encounter_key_change` only for hospitals with `CHANGE_KEY` (owner, administrator); others read who can change it |
 | `/tools/data-prep/local-map` (ED visit plugin) | purpose, format and sections, allowed care levels and dispositions (from `CareLevel`, `Disposition`), example | downloads of the empty template and the example; the department names the import resolves (`DepartmentCatalogInterface::uniqueNames()`: names of the reference catalog that no other entry shares, case-insensitive) |
 
@@ -242,7 +185,7 @@ user-facing name of the local map (DE "Zuordnungen"). The last step happens in t
    the preview are folded below.
 5. Save: two rows, the changed mappings (only while they are not saved) and the exchange file, each with its
    own button, so that the browser asks for one file at a time. The exchange file name is `<schema>_<profile>_<first anchor date>_<last anchor date>.csv` (for ORBIS `ed_visit_orbis-mts_…`), UTF-8, LF, manifest line
-   first ([exchange-format.md](exchange-format.md#file)).
+   first ([exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md#file)).
 6. Upload: in the application; the tool uploads nothing. The step names the saved file, links the upload page
    (`app_import_new`, an absolute URL rendered into the file; a link the user opens, not a request, so the
    Content Security Policy is unchanged) and says where to keep the key file, the mappings, the exchange file
@@ -286,12 +229,12 @@ do not keep the guide at "assign".
 ## Transformation rules
 
 The allow-list is the profile: a column the profile does not map is dropped. Rules of the format
-(ranges, fingerprint, codes) are in [exchange-format.md](exchange-format.md); the tool implements:
+(ranges, fingerprint, codes) are in [exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md); the tool implements:
 
 | Topic | Rule |
 |---|---|
 | Rows | rows without case number or without both anchor timestamps are skipped and counted; so are rows without age (and without date of birth) or without a mappable sex, both required fields; a second row with the same fingerprint is skipped as duplicate |
-| Keys | `visit_fingerprint` and `case_key` exactly per [`ed-visit:v1`](exchange-format.md#visit-fingerprint-ed-visitv1), WebCrypto HMAC-SHA256 with the key file, built from the [key rules](#key-rules) the server renders |
+| Keys | `visit_fingerprint` and `case_key` exactly per [`ed-visit:v1`](../../../plugins/ed-visit/docs/exchange-format.md#visit-fingerprint-ed-visitv1), WebCrypto HMAC-SHA256 with the key file, built from the [key rules](#key-rules) the server renders |
 | Export boundary | only the fields of the active schema version reach the file (`exportFields()`); a schema module may read source values such as the case number or the date of birth, but never writes them |
 | Age | leading number of `Alter`; without it, age at the anchor date from `Geburtsdatum`; then limited to 0–130, which keeps 0 for infants and ages above 99 (#1981) |
 | Timestamps | `dd.mm.yyyy HH:MM[:SS]` with any whitespace between date and time; output `YYYY-MM-DDTHH:MM`, seconds cut; invalid values are emptied and counted |
@@ -305,38 +248,7 @@ The allow-list is the profile: a column the profile does not map is dropped. Rul
 
 ### ORBIS MTS value mapping (profile v1)
 
-| Column | Source values → code |
-|---|---|
-| `Geschlecht` | `M` → `M`, `W` → `F`, `D` → `X` |
-| `Transport` | `Ohne` → `self`, `RTW` → `ambulance`, `KTW` → `patient_transport`, `NAW/NEF/ITW` → `physician_vehicle`, `Anderes` → `other` |
-| `Einweisung` | `Ohne` → `self`, `Rettungsdienst` → `ems`, `Notarzt` → `emergency_physician`, `Klinik/Verlegung` → `hospital_transfer`, `Vertragsarzt/Praxis` → `physician`, `KV-Notfallpraxis am Krankenhaus` → `kv_practice`, `Andere` → `other` |
-| `Notfallpatient - Elektivpatient` | `Notfallpatient` → `emergency`, `Elektivpatient` → `elective` |
-| `Fallstatus` | `ambulant` → `outpatient`, `stationär` → `inpatient`, `vorstationär` → `pre_inpatient`, `nachstationär` → `post_inpatient` |
-| `MTS Einstufung`, `MTS Einstufung Zweiteinschätzung` | `rot`, `orange`, `gelb`, `grün`, `blau` → `red`, `orange`, `yellow`, `green`, `blue` (`mts_category`, `retriage_category`) |
-| `MTS Diagramm`, `ZweiteinschaetzungDiagramm` | `mts_diagram`, `retriage_diagram` (catalog) |
-| `Indikator`, `ZweiteinschaetzungIndikator` | `mts_indicator`, `retriage_indicator` (catalog, `-- keine --` → empty) |
-| `Zweiteinschätzung` (twice), `spätester Arztkontakt Zweiteinschätzung` | dropped (meaning unknown, empty in the analysed export); `retriage_at` stays empty |
-| `BegruendungHerabtriagierung` | dropped (free text) |
-
-`Entlassung` → `disposition` / `care_level`:
-
-| Text | Disposition | Care level |
-|---|---|---|
-| `Entlassung nach Hause` | `home` | |
-| `Entlassung zu weiterbehandelnden Arzt` | `to_physician` | |
-| `Weiterleitung an KV-Notdienstpraxis` | `kv_practice` | |
-| `Entlassung gegen ärztlichen Rat` | `against_advice` | |
-| `Behandlung durch Pat. abgebrochen` | `left_before_completion` | |
-| `Verlegung intern: Normalstation` / `Überwachung` / `OP / Intervention` | `admitted` | `ward` / `monitoring` / `or`, overridden by the station map (for example ITS → `icu`) |
-| `Verlegung extern: Normalstation` / `Überwachung` / `OP / Intervention` | `transferred_external` | `ward` / `monitoring` / `or` |
-| `Verstorben` | `died` | |
-| `Sonstiges` | `other` | |
-
-`icu` only comes from the private station map; the public profile contains no station codes.
-
-| Column | Source values → code |
-|---|---|
-| `Isolation`, `Infektiös` | `Gastroenteritis`, `Clostridien`, `COVID-19` / `COVID-19 Positiv`, `Multiresistente Erreger`, `MRSA`, `ESBL`, `Pseudomonaden`, `TBC`, `Sonstiges / Kommentar` → `gastroenteritis`, `clostridioides`, `covid19`, `mdro`, `mrsa`, `esbl`, `pseudomonas`, `tb`, `other` |
+The value mapping of the profile `orbis-mts` is described in the docs of the ED visit plugin: [data-preparation.md](../../../plugins/ed-visit/docs/data-preparation.md#orbis-mts-value-mapping-profile-v1).
 
 ## Content check
 
@@ -381,6 +293,7 @@ A schema joins the tool through a service implementing `DataPrepContributionInte
 | `messages()` | texts of the script module (#2743): message id → `TranslatableInterface` in the contribution's own domain, translated when the tool is rendered (`config.schemaMessages`). The module names its skip reasons as `skipped_<reason>`, its report lines and emptied-value buckets and its catalog summary by these ids; placeholders like `{diagrams}` are filled in by the tool. For the local map: `mapSection_<section>`, `mapValue_<section>_<value>`, `mapEditHint`, `mapWhy` and the ids the module's own `editor` asks for |
 | `catalogs()` | `DataPrepCatalog`: id, bundled payload (offline fallback) and the public route the tool refreshes it from (allowed in the CSP); without a route the payload is only bundled at download (#1638). A payload in the core's format `encounter-name-list` (`id`, `names`) is parsed by the core; a local map section with `catalog: '<id>'` then offers those names in the editor and warns about other names in a loaded map |
 | `localMap()` | `DataPrepLocalMap`: template and example files and the route of the contribution's own page that explains the sections (`helpRoute`, linked from the guide); at most one contribution may have one |
+| `review()` | `DataPrepReview`: route and label of the contribution's page where a hospital reviews its imported records (for `ed_visit` the match review, #2464), linked from the guide next to the upload; null for none |
 
 Paths are absolute and must resolve from the installed package (bundle path or project directory).
 `DataPrepContributions` orders contributions by schema name and checks them when they are read (files,

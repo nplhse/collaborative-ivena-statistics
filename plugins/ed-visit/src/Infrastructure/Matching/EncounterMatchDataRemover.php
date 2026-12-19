@@ -27,8 +27,6 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * Manual decisions of a deleted allocation or visit are lost with it. Before a rerun of an allocation import,
  * MatchDecisionSnapshot has kept its decisions (ADR 050); then no rerun is queued here, because the restore after
  * the run queues it (otherwise the rerun could link the freed visits elsewhere before the restore).
- *
- * @psalm-suppress UnusedClass Tagged via ImportDataRemoverInterface.
  */
 #[AsTaggedItem(priority: 10)]
 final readonly class EncounterMatchDataRemover implements ImportDataRemoverInterface

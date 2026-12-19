@@ -1,0 +1,208 @@
+# Plugin API
+
+The plugin API is everything of the application a plugin may use. This page lists it, says what is not part of it,
+how a plugin connects to the application and how the API changes. The reasons are in
+[ADR 057](decisions/057-plugins-as-separate-packages.md#plugin-api); how each hook works is in
+[extension-points.md](extension-points.md).
+
+The lists on this page are checked: `PluginBoundaryTest` reads the [PHP classes and namespaces](#php-classes-and-namespaces),
+`PluginIntegrationSurfaceTest` reads the lists of the [integration surface](#integration-surface). A plugin that uses
+something of the application that is not on a list fails these tests. Keep the format of the list entries: one entry
+per line, starting with `` - `name` ``.
+
+## Version
+
+The plugin API has its own version, independent of the application version and of the plugin versions:
+`Kernel::PLUGIN_API_VERSION` and the virtual package `nplhse/cois-plugin-api` in `provide` of `composer.json`
+(see [Plugin API version](extension-points.md#plugin-api-version)). The version follows Semantic Versioning:
+
+- An incompatible change of a part on this page raises the major version, for example a removed or renamed class,
+  method, template, Twig component property, route or parameter, or a changed meaning.
+- A compatible addition raises the minor version, for example a new hook, a new entry on a list or a new optional
+  property of a Twig component.
+- A fix that changes no part of the API raises the patch version, if it is relevant for plugins at all.
+
+## Connect a plugin
+
+1. The plugin is a Composer package that requires `nplhse/cois-plugin-api` with the range it supports, for example
+   `"nplhse/cois-plugin-api": "^1.0"`. Every package with this requirement counts as a plugin.
+2. It ships a Symfony bundle that implements `App\Plugin\Contract\PluginBundleInterface`, or
+   `App\Encounter\Contract\Plugin\EncounterPluginBundleInterface` for an encounter schema
+   ([Plugin bundles](extension-points.md#plugin-bundles)).
+3. The bundle is registered in `config/bundles.php`. Its `config/routes.php` is imported through the route type
+   `plugins`.
+4. It implements the extension points it needs. What a plugin adds follows from these hooks; there is no plugin type.
+5. When the container is built, `PluginApiCheck` stops the build if the plugin's range does not include the API
+   version. The page "Plugins" and `app:plugin:status` show the result.
+
+The ED visit plugin in `plugins/ed-visit` and the test bundle in `tests/Fixtures/Plugin/InpatientStay` are examples.
+
+## Extension contracts
+
+The interfaces, classes and enums a plugin may use in its PHP code. [extension-points.md](extension-points.md)
+describes the hooks among them. Beyond the PHP code, the extension contracts include the module format of the data
+preparation tool: the JavaScript hooks a schema module registers (rule types, report lines, catalog summaries, local
+map editors) and the texts from `messages()` ([Encounter data preparation contributions](extension-points.md#encounter-data-preparation-contributions)).
+
+### PHP classes and namespaces
+
+An entry that ends with `\` covers every class in that namespace.
+
+- `App\Plugin\Contract\` – the marker of plugin bundles
+- `App\Encounter\Contract\` – the encounter contract (schemas, handlers, hooks of the encounter pages)
+- `App\Encounter\Domain\Entity\Encounter` – for the Doctrine relation of a schema
+- `App\Encounter\Domain\Entity\EncounterAccessGrant`
+- `App\Encounter\Domain\Entity\EncounterImport`
+- `App\Encounter\Application\Security\EncounterAttribute` – voter attributes
+- `App\Encounter\Domain\Enum\AnchorSource`
+- `App\Encounter\Domain\Enum\CaseStatus`
+- `App\Encounter\Domain\Enum\EncounterGrantAction`
+- `App\Encounter\Domain\Enum\EncounterInsertOutcome`
+- `App\Encounter\Domain\Enum\Sex`
+- `App\Encounter\Application\Contract\DepartmentCatalogInterface`
+- `App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface`
+- `App\Encounter\Application\Event\EncountersImported`
+- `App\Allocation\Domain\Entity\`
+- `App\Allocation\Domain\Enum\`
+- `App\Allocation\Application\Explore\` – Explore tiles, glossary and data catalog
+- `App\Allocation\Application\DTO\DataCatalog\ValueRange` – range of a documented variable in the Explore data catalog (#1415)
+- `App\Allocation\Application\Hospital\MyHospitals\Action\`
+- `App\Allocation\Application\Identity\AllocationIdentityKey`
+- `App\Allocation\Application\Contracts\HospitalLookupInterface`
+- `App\Import\Domain\Entity\`
+- `App\Import\Domain\Enum\`
+- `App\Import\Domain\ValueObject\ImportDataCoverage`
+- `App\Import\Application\Event\ImportCompleted`
+- `App\Import\Application\Contracts\ImportDataRemoverInterface`
+- `App\Import\Application\Contracts\ImportRerunParticipantInterface` – carry-over of match decisions on reprocess (ADR 050, #2108)
+- `App\Import\Application\Contracts\ImportDetailSectionProviderInterface`
+- `App\Import\Application\DTO\ImportDetailSection`
+- `App\User\Domain\Entity\`
+- `App\User\Domain\Security\UserRole`
+- `App\Shared\Application\Navigation\` – the navigation tree
+- `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface` – foreign keys to `user` in the plugin's tables, for the personal data overview (ADR 052)
+- `App\Shared\Application\DataTable\`
+- `App\Shared\UI\Twig\DataTable\`
+- `App\Shared\UI\Http\DataTablePreferenceQueryState`
+- `App\Shared\UI\Console\Input\DayRange` – one rule for `--from`, `--to` and `--days` in every console command (#953)
+- `App\Shared\Infrastructure\Audit\`
+- `App\Statistics\Application\DTO\StatisticsFilter` – Statistics page API: filter, period and analysis context, time series, query keys
+- `App\Statistics\Application\DTO\StatisticsFilterScope`
+- `App\Statistics\Application\StatisticsPeriodResolver`
+- `App\Statistics\Application\StatisticsQueryKeys`
+- `App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller`
+- `App\Statistics\Application\TimeSeries\TimeSeriesGrainResolver`
+- `App\Statistics\UI\Http\Controller\AnalysisContextScopeMode`
+- `App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory`
+- `App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory`
+- `App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver`
+- `App\DataFixtures\Allocation\FixtureHospitals` – fixture API for a plugin's synthetic data (dev, test and demo only, #1300)
+- `App\DataFixtures\Allocation\PatternAllocationFixture`
+- `App\DataFixtures\FixtureVolumeResolver`
+- `App\DataFixtures\Generator\Application\ImportBatchPlanner`
+- `App\DataFixtures\Generator\Infrastructure\Random\RandomStreams`
+- `App\DataFixtures\Purger\FixturePurgeParticipantInterface`
+
+## Integration surface
+
+What a plugin may use in its templates and controllers. A plugin's own templates, components, routes and parameters
+are not affected by these lists.
+
+### Templates
+
+A `*` stands for any part of the path.
+
+- `@Shared/_layout_*.html.twig` – page layouts
+- `@Shared/_embeds/*`
+- `@Shared/_macros/*`
+- `@Shared/components/*` – templates of the Shared Twig components and the DataTable parts
+- `@Shared/tools/*` – parts of a tool page
+- `@Statistics/_header_*.html.twig` – header parts of a statistics page
+- `@Allocation/glossary/_catalog_usages.html.twig`
+
+### Twig components
+
+Every Twig component of the Shared context (`src/Shared/UI/Twig/Components`, for example `Card`, `KpiCard`,
+`DataTable`, `Navigation:Sidebar`) is part of the API. Components of other contexts are part of it only when they are
+listed here; there are none so far.
+
+### Twig functions and filters
+
+Functions and filters of the application. Those of Symfony, Twig and the Symfony UX packages are not affected.
+
+- `data_table_view_query`
+- `explore_entity_link`
+- `help_breadcrumbs`
+- `user_display_name`
+
+### Routes
+
+- `app_data_table_preferences_save`
+- `app_explore_allocation_show`
+- `app_explore_index`
+- `app_help_glossary_index`
+- `app_stats_dashboard`
+- `app_tools_data_prep`
+- `app_tools_data_prep_local_map`
+- `app_tools_index`
+
+### Container parameters
+
+Parameters of the application. Those of Symfony (`kernel.*`) are not affected.
+
+- `app.version`
+- `app.encounter.data_prep.version`
+
+### Texts
+
+A plugin brings its own texts in its own translation domain, named after the bundle (the ED visit plugin: `EdVisit`).
+Texts the application has for itself, such as general labels and the labels of core data, it takes from the domains
+of the application instead of copying them ([translations.md](../03-development/translations.md)). The keys of the
+application a plugin translates are part of the API. The plugin's `TranslationKeysTest` checks that every literal key
+exists in EN and DE.
+
+### Navigation
+
+The plugin adds its pages through the navigation tree ([Navigation tree](extension-points.md#navigation-tree)) and the
+admin navigation groups (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, `Menu::ADMIN_GROUP_DATA`).
+
+## Operations contract
+
+What the application provides for running a plugin. The plugin CI checks it (`lint:container`, `asset-map:compile`,
+migrations on an empty and on a migrated database).
+
+- Registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type
+  `plugins`.
+- The Messenger transports of the application and their routing by `#[AsMessage]`, for example `async_priority_low`.
+- Doctrine mapping and migrations through `prependExtension()`. Migration class names never change.
+- AssetMapper paths of the bundle, Stimulus controllers of the plugin, and these importmap entries of the
+  application: `@hotwired/stimulus`, `app/lib/load-apexcharts`.
+- The PHP, Symfony and PostgreSQL versions of [ADR 053](decisions/053-platform-support-policy.md).
+
+## Not part of the API
+
+- Classes, templates, Twig components of other contexts, functions, routes and parameters that are not on a list.
+- Texts of the application a plugin does not use.
+- The test helpers in `tests/Support/`. A plugin may use them in its tests, without a promise that they stay.
+- The database schema of the core.
+- CSS classes of Tabler and of the application. Plugin templates may use them, but an update of Tabler or of the
+  application styles can change how they look. The application checks the plugin pages in the browser after such an
+  update, as it does with its own pages.
+
+## Change the API
+
+When a change touches a part on this page:
+
+1. Decide whether it is incompatible (major), a compatible addition (minor) or neither.
+2. Raise `Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` to the new version. `PluginApiCheckTest` keeps
+   both equal.
+3. Add an entry to the [changelog](#changelog) below and update the lists on this page.
+4. A new hook is used by the test bundle first, then by a plugin.
+
+Until application 0.5.0 is released, the API is still being built and stays at 1.0.0.
+
+## Changelog
+
+### 1.0.0
+
+The state of application 0.5.0: the lists on this page as of that release.

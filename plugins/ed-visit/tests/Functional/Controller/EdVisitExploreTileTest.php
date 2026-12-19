@@ -8,7 +8,6 @@ use App\Tests\Support\Encounter\EncounterTestFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The ED visit list comes first among the case tiles on the Explore overview, before the tiles of schema bundles
@@ -18,7 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EdVisitExploreTileTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     public function testTheVisitListTileComesBeforeTheTilesOfSchemaBundles(): void
     {

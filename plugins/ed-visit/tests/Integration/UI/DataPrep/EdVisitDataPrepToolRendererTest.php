@@ -10,7 +10,6 @@ use App\User\Domain\Factory\UserFactory;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The ed_visit contribution in the offline data preparation tool as the download serves it (ADR 026, #1301): the
@@ -19,8 +18,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class EdVisitDataPrepToolRendererTest extends KernelTestCase
 {
-    use Factories;
-
     private string $html;
 
     #[\Override]

@@ -12,7 +12,6 @@ use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\UI\CaseFile\EdVisitCourseProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The ED course of an encounter for the hospital course card (#1300): none without an ED visit, an empty course
@@ -22,7 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EdVisitCourseProviderTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     public function testTheCourseFollowsTheVisitAndItsLink(): void

@@ -107,21 +107,21 @@ final class ShowValidationItemController extends AbstractController
         try {
             $result = $this->validator->record($item, $verdict, $user, $partner);
         } catch (ValidationLinkRefusedException $exception) {
-            $this->addFlash('warning', new TranslatableMessage('encounter.validation.flash.link_refused', ['allocation' => $exception->allocationId], 'encounter'));
+            $this->addFlash('warning', new TranslatableMessage('encounter.validation.flash.link_refused', ['allocation' => $exception->allocationId], 'EdVisit'));
 
             return $this->redirect($itemUrl);
         } catch (MatchDecisionException $exception) {
-            $this->addFlash('warning', new TranslatableMessage($exception->translationKey(), domain: 'encounter'));
+            $this->addFlash('warning', new TranslatableMessage($exception->translationKey(), domain: 'EdVisit'));
 
             return $this->redirect($itemUrl);
         }
 
         $flash = ValidationRecordResult::RECORDED === $result->outcome ? 'recorded' : 'recorded_'.$result->outcome;
-        $this->addFlash('success', new TranslatableMessage('encounter.validation.flash.'.$flash, domain: 'encounter'));
+        $this->addFlash('success', new TranslatableMessage('encounter.validation.flash.'.$flash, domain: 'EdVisit'));
 
         $next = $this->nextOpen($sample, $item);
         if (!$next instanceof MatchValidationItem) {
-            $this->addFlash('info', new TranslatableMessage('encounter.validation.flash.sample_done', domain: 'encounter'));
+            $this->addFlash('info', new TranslatableMessage('encounter.validation.flash.sample_done', domain: 'EdVisit'));
 
             return $this->redirectToRoute('app_tools_encounter_validation_sample', ['id' => $hospitalId, 'sampleId' => $sample->getId()]);
         }
