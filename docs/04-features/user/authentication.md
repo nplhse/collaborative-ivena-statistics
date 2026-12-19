@@ -207,8 +207,10 @@ environment have no version; tests of the prompt set one (`TermsAcceptanceAtLogi
 ## Account checks
 
 `UserAccountStatusChecker` rejects disabled and unverified accounts before the password is checked, with the same
-generic "Invalid credentials." as an unknown account or a wrong password. A disabled account is also signed out on its
-next request. Changing the email in the settings does not touch `isVerified` ([Email change](#email-change)). Sign-in
+generic "Invalid credentials." as an unknown account or a wrong password. These refusals also take as long as a wrong
+password: `RejectedSignInTimingListener` hashes the presented password once for a disabled, unverified or
+[locked](#account-lock) account, as Symfony's `UserNotFoundPasswordCheckListener` does for an unknown username or
+address (#2807). A disabled account is also signed out on its next request. Changing the email in the settings does not touch `isVerified` ([Email change](#email-change)). Sign-in
 also requires a cookie-consent decision.
 
 ## Throttling
