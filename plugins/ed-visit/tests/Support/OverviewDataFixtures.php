@@ -44,7 +44,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
  * B2 and B3 belong to a second import. The other hospital has 6 red EMS visits on 11 October with
  * an automatic link each; they must never be counted.
  *
- * Needs EncounterDataFixtures, MatchingDataFixtures, a booted kernel and Foundry's Factories trait.
+ * Needs EncounterDataFixtures, MatchingDataFixtures, a booted kernel and Foundry's PHPUnit extension.
  */
 trait OverviewDataFixtures
 {

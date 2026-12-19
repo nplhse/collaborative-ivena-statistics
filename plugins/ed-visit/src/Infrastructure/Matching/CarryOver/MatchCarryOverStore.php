@@ -20,7 +20,6 @@ final readonly class MatchCarryOverStore
     /** Manual decisions (MatchStatus::isManual()); written into the SQL, they are constants. */
     private const string DECISIONS = "'confirmed', 'rejected'";
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
     ) {

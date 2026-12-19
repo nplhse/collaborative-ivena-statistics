@@ -16,8 +16,6 @@ use Doctrine\DBAL\Connection;
  * samples (with their items), matches and carry-overs (with their items), and any ED visit left without an import.
  * Called after the hospital's imports were deleted and before its encounters are. Before the imports are deleted, the
  * audit entries of the hospital's matches, validation samples and validation items lose their `changes`.
- *
- * @psalm-suppress UnusedClass Tagged via EncounterHospitalDataRemoverInterface.
  */
 final readonly class EdVisitHospitalDataRemover implements EncounterHospitalDataRemoverInterface
 {
@@ -36,7 +34,6 @@ final readonly class EdVisitHospitalDataRemover implements EncounterHospitalData
         MatchValidationItem::class => 'SELECT i.id FROM encounter_validation_item i JOIN encounter_validation_sample s ON s.id = i.sample_id WHERE s.hospital_id = :hospital',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private AuditPersonalValueEraser $auditEraser,

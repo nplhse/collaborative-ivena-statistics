@@ -27,7 +27,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The production matcher (1.2.0, without plausibility snapshot) against the database (ADR 030, #1053): stored explanation, reruns, manual decisions,
@@ -39,7 +38,6 @@ final class EncounterMatcherTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     #[\Override]

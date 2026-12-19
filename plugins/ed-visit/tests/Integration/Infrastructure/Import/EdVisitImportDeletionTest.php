@@ -17,7 +17,6 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Deleting an encounter import removes the visits it created through EdVisitSchemaHandler::removeForImport()
@@ -34,8 +33,6 @@ final class EdVisitImportDeletionTest extends KernelTestCase
 {
     use EdVisitDataFixtures;
     use EncounterDataFixtures;
-    use Factories;
-
     private const array DAYS_A = ['2026-10-01', '2026-10-05', '2026-10-10', '2026-10-12', '2026-10-15'];
     private const array DAYS_B = ['2026-10-10', '2026-10-12', '2026-10-15', '2026-10-20', '2026-10-31'];
 

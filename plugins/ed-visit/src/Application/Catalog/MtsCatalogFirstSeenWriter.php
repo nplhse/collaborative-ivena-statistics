@@ -35,7 +35,6 @@ final readonly class MtsCatalogFirstSeenWriter
 {
     public const string INTENT = 'encounter.mts_catalog.first_seen_created';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private AuditContext $auditContext,

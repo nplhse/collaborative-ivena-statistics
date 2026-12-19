@@ -24,7 +24,7 @@ use Cois\Plugin\EdVisit\Infrastructure\Matching\EncounterMatcher;
 /**
  * Hand-checkable allocations and visits for matcher DB tests on 12 October 2026. Defaults as in the unit
  * tests: female, 70 years, ambulance, no physician, no work accident (9 points at the arrival time).
- * Needs EncounterDataFixtures, a booted kernel and Foundry's Factories trait.
+ * Needs EncounterDataFixtures, a booted kernel and Foundry's PHPUnit extension.
  */
 trait MatchingDataFixtures
 {

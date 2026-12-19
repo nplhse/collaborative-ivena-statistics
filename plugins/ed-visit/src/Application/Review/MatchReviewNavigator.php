@@ -17,7 +17,6 @@ use Cois\Plugin\EdVisit\Application\Contract\MatchReviewReaderInterface;
  */
 final readonly class MatchReviewNavigator
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MatchReviewReaderInterface $review,
         private OpenReviewItems $open,

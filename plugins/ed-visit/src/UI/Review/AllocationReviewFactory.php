@@ -34,7 +34,6 @@ use Cois\Plugin\EdVisit\UI\Glossary\MtsNames;
  */
 final readonly class AllocationReviewFactory
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MatchCandidateReaderInterface $input,
         private MatchReviewReaderInterface $review,

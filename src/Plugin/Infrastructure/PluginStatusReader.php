@@ -24,8 +24,6 @@ final readonly class PluginStatusReader
 {
     /**
      * @param iterable<PluginComponentProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[Autowire(service: 'doctrine.migrations.dependency_factory')]

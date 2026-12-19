@@ -12,8 +12,6 @@ use Doctrine\DBAL\Connection;
 /**
  * Reads the cells and memberships of a plausibility snapshot (ADR 033). Indicator cells are reserved and not read.
  * Positives and negatives are summed to observations for the lookup rule only.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of PlausibilityTableReaderInterface.
  */
 final readonly class PlausibilityTableQuery implements PlausibilityTableReaderInterface
 {

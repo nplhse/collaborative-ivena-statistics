@@ -14,7 +14,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
  */
 final readonly class MtsNames
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private RequestStack $requestStack,
     ) {

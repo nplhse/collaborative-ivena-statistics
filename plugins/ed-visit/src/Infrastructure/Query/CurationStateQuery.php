@@ -13,8 +13,6 @@ use Doctrine\DBAL\Connection;
 /**
  * Reads the MTS catalog tables (ADR 032) and the problem areas with their PZC codes and rules (ADR 033), ordered by
  * code. Snapshots, cells and counts are never read.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of CurationStateReaderInterface.
  */
 final readonly class CurationStateQuery implements CurationStateReaderInterface
 {

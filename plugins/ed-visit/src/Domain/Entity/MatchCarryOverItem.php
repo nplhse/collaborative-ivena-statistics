@@ -18,7 +18,6 @@ use Doctrine\ORM\Mapping as ORM;
  * restore, the decision is counted as dropped. Written and read with SQL (MatchCarryOverStore), so the class has
  * no accessors.
  *
- * @psalm-suppress UnusedClass
  * @psalm-suppress UnusedProperty
  */
 #[ORM\Entity]
@@ -65,7 +64,7 @@ class MatchCarryOverItem
         private ?float $score = null,
         #[ORM\Column(type: Types::SMALLINT, nullable: true)]
         private ?int $points = null,
-        #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+        #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
         private array $contributions = [],
         #[ORM\Column(name: 'pass', type: Types::SMALLINT, nullable: true)]
         private ?int $pass = null,

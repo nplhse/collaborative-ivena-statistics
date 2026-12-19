@@ -33,7 +33,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Carry-over of manual match decisions when an allocation import is reprocessed (ADR 050, #2108).
@@ -55,7 +54,6 @@ final class MatchCarryOverTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private const string DECIDED_AT = '2026-11-12 09:30:00';

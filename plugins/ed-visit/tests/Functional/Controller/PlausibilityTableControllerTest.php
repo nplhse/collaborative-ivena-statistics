@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Review pages of the plausibility table (ADR 033), a tool under /tools (ADR 031): only for
@@ -30,8 +29,6 @@ final class PlausibilityTableControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
     use EncounterTestFixtures;
-    use Factories;
-
     private const array REVIEWER = ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA', 'ROLE_ENCOUNTER_CATALOG_REVIEWER'];
 
     private KernelBrowser $client;

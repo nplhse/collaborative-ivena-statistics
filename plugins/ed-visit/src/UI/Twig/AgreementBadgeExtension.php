@@ -12,8 +12,6 @@ use Cois\Plugin\EdVisit\Application\Validation\ScoreBands;
  * below the proposal threshold red, proposals orange and, from the first band bound between both thresholds,
  * yellow, from the auto-accept threshold green. Display only: the score is a ranking, not a probability
  * (ADR 030).
- *
- * @psalm-suppress UnusedClass Registered through the AsTwigFunction attribute.
  */
 final readonly class AgreementBadgeExtension
 {

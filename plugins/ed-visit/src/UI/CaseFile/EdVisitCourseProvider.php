@@ -18,8 +18,6 @@ use Cois\Plugin\EdVisit\UI\Glossary\MtsNames;
  * The ED course in the hospital course card (#1055): triage, process times, disposition, timeline and vitals of
  * the encounter's ED visit with its effective link. An ED visit without effective link shows nothing; its
  * assignment is decided in the match review.
- *
- * @psalm-suppress UnusedClass Tagged via EncounterCourseProviderInterface.
  */
 final readonly class EdVisitCourseProvider implements EncounterCourseProviderInterface
 {

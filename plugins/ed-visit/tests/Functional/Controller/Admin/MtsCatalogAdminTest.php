@@ -17,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Back-office maintenance of the MTS catalog (ADR 032): admins only, codes derived on creation, collisions shown on
@@ -28,8 +27,6 @@ final class MtsCatalogAdminTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
     use EncounterTestFixtures;
-    use Factories;
-
     private KernelBrowser $client;
 
     #[\Override]

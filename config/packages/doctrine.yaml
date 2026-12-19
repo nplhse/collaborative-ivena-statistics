@@ -9,6 +9,9 @@ doctrine:
                 server_version: '16'
                 url: '%env(resolve:DATABASE_URL)%'
                 profiling_collect_backtrace: '%kernel.debug%'
+                # Introspect jsonb columns as the JSONB type, not as JSON with the deprecated jsonb option (#1746).
+                mapping_types:
+                    jsonb: jsonb
             # Export connection for data extract requests (#1635, ADR 045): in production the hosting's read-only
             # user. Empty RESEARCH_DATABASE_URL keeps query checks, dry runs and exports disabled; there is no fallback
             # to the application user. Only the Research runner uses it, never the ORM.
@@ -24,97 +27,8 @@ doctrine:
         auto_mapping: true
         # Schema generation through the DBAL schema editor API, the only way in ORM 4 (#1398).
         use_schema_editor_api: true
-        mappings:
-            Allocation:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Allocation/Domain/Entity'
-                prefix: 'App\Allocation\Domain\Entity'
-            Content:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Content/Domain/Entity'
-                prefix: 'App\Content\Domain\Entity'
-            Import:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Import/Domain/Entity'
-                prefix: 'App\Import\Domain\Entity'
-            User:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/User/Domain/Entity'
-                prefix: 'App\User\Domain\Entity'
-            Feedback:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Feedback/Domain/Entity'
-                prefix: 'App\Feedback\Domain\Entity'
-            Research:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Research/Domain/Entity'
-                prefix: 'App\Research\Domain\Entity'
-            Shared:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Shared/Domain/Entity'
-                prefix: 'App\Shared\Domain\Entity'
-            SharedAudit:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Shared/Infrastructure/Audit/Entity'
-                prefix: 'App\Shared\Infrastructure\Audit\Entity'
-            SharedJobRun:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Shared/Infrastructure/Monitoring/JobRun/Entity'
-                prefix: 'App\Shared\Infrastructure\Monitoring\JobRun\Entity'
-            Statistics:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Statistics/Infrastructure/Entity'
-                prefix: 'App\Statistics\Infrastructure\Entity'
-            StatisticsDomain:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Statistics/Domain/Entity'
-                prefix: 'App\Statistics\Domain\Entity'
-            Kpi:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Kpi/Domain/Entity'
-                prefix: 'App\Kpi\Domain\Entity'
-            Encounter:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Encounter/Domain/Entity'
-                prefix: 'App\Encounter\Domain\Entity'
-            Engagement:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Engagement/Domain/Entity'
-                prefix: 'App\Engagement\Domain\Entity'
-            Onboarding:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Onboarding/Domain/Entity'
-                prefix: 'App\Onboarding\Domain\Entity'
-            Analytics:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Analytics/Domain/Entity'
-                prefix: 'App\Analytics\Domain\Entity'
-            Notification:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Notification/Domain/Entity'
-                prefix: 'App\Notification\Domain\Entity'
-            Storage:
-                type: attribute
-                is_bundle: false
-                dir: '%kernel.project_dir%/src/Storage/Domain/Entity'
-                prefix: 'App\Storage\Domain\Entity'
+        # Entities are found by the container scan of src/ (#648); bundles such as encounter schema plugins add their own mappings.
+        auto_discover_entities: true
         dql:
             string_functions:
                 JSON_GET_TEXT: App\User\Infrastructure\Doctrine\JsonGetTextFunction

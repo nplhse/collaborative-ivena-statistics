@@ -16,8 +16,6 @@ use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
  * Vitals with the reference `documented_initial` are documented first values without an assured time
  * reference: `vitalsOnTimeline` is false and they never appear on the timeline. Only
  * `admission_measurement` with a measurement time is placed there.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the case card template.
  */
 final readonly class HospitalCourse
 {
@@ -34,7 +32,6 @@ final readonly class HospitalCourse
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the template. */
     public function isAutomatic(): bool
     {
         return MatchStatus::AutoAccepted === $this->link?->getStatus();
@@ -42,8 +39,6 @@ final readonly class HospitalCourse
 
     /**
      * Agreement score in percent (0–100), null without link or when the pair has no score.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by the template.
      */
     public function agreementPercent(): ?float
     {

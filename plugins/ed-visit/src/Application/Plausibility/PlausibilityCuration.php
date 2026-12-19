@@ -29,7 +29,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class PlausibilityCuration
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private PlausibilityRepositoryInterface $repository,

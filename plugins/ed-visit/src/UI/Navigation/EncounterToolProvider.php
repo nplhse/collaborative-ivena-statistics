@@ -17,8 +17,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * ROLE_ENCOUNTER_BETA, like their controllers; the per-hospital REVIEW grant is checked on the pages (the hospital
  * list shows only the hospitals the user may review), so the navigation needs no database query. The plausibility table of the
  * matcher (ADR 033) is listed only for ROLE_ENCOUNTER_CATALOG_REVIEWER as well.
- *
- * @psalm-suppress UnusedClass Tagged via ToolProviderInterface.
  */
 final readonly class EncounterToolProvider implements ToolProviderInterface
 {
@@ -26,7 +24,6 @@ final readonly class EncounterToolProvider implements ToolProviderInterface
     public const string VALIDATION = 'encounter_validation';
     public const string PLAUSIBILITY = 'encounter_plausibility';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired; the constants are read by the entry pages (#1402). */
     public function __construct(
         private AuthorizationCheckerInterface $authorizationChecker,
     ) {

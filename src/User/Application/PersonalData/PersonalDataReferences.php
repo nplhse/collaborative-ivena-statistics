@@ -15,8 +15,6 @@ final readonly class PersonalDataReferences
 {
     /**
      * @param iterable<PersonalDataReferenceProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(PersonalDataReferenceProviderInterface::TAG)]

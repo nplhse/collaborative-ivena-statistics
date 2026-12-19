@@ -46,7 +46,6 @@ final readonly class MatchDecisionRestorer
     private const string DROPPED = 'dropped';
     private const string RESTORED = 'restored';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MatchCarryOverStore $store,

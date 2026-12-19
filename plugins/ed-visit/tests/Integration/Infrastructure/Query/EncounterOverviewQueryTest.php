@@ -21,7 +21,6 @@ use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\Tests\Support\OverviewDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Figures of the encounter overview (#1055) on the hand-made data of OverviewDataFixtures: period
@@ -33,7 +32,6 @@ final class EncounterOverviewQueryTest extends KernelTestCase
 {
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
     use OverviewDataFixtures;
 

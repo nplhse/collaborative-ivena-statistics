@@ -43,8 +43,6 @@ use Psr\Clock\ClockInterface;
  * a review decision), in one transaction with the verdict and under the verdict's audit intent: "correct"
  * confirms an automatic link or proposal, "wrong" rejects the pair, a chosen partner is linked (for a pair
  * "instead"). Changing a verdict later undoes no link: links are manual decisions now.
- *
- * @psalm-suppress UnusedClass Autowired as MatchValidatorInterface.
  */
 final readonly class MatchValidator implements MatchValidatorInterface
 {
@@ -52,7 +50,6 @@ final readonly class MatchValidator implements MatchValidatorInterface
 
     public const string INTENT_VERDICT = 'encounter.validation.verdict_recorded';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ValidationSampleQuery $population,

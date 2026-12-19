@@ -31,7 +31,6 @@ use Cois\Plugin\EdVisit\Tests\Support\EffectiveAssignments;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Visit list (#1178) of hospital A on 12 October 2026:
@@ -50,7 +49,6 @@ final class VisitListQueryTest extends KernelTestCase
     use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private Hospital $hospital;

@@ -28,7 +28,6 @@ use Cois\Plugin\EdVisit\UI\Review\AllocationReviewFactory;
  */
 final readonly class ValidationItemFactory
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private AllocationReviewFactory $allocations,
         private MatchCandidateReaderInterface $input,

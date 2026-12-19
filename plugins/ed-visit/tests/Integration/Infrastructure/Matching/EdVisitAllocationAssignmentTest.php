@@ -16,7 +16,6 @@ use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The ED matching writes its history in `encounter_match` and the effective assignment `encounter.allocation_id`
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EdVisitAllocationAssignmentTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private Hospital $hospital;

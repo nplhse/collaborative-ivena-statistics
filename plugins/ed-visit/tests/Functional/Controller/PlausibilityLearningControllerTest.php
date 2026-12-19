@@ -15,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Learning job on the plausibility tool pages (ADR 033, #1155): only catalog reviewers with the beta role and
@@ -27,8 +26,6 @@ final class PlausibilityLearningControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
     use EncounterTestFixtures;
-    use Factories;
-
     private const array REVIEWER = ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA', 'ROLE_ENCOUNTER_CATALOG_REVIEWER'];
 
     private KernelBrowser $client;

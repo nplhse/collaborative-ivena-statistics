@@ -16,8 +16,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  * the clinical group of the statistics sidebar, and the MTS diagrams and indicators (ADR 032) to the encounter data
  * of the back office (#2698, #2719). Aliases and assignments are reached from the diagram and indicator pages. The entries need only the beta role, because navigation must not
  * query the database; the pages check VIEW_CASES or VIEW_AGGREGATES per hospital (ADR 028).
- *
- * @psalm-suppress UnusedClass Tagged via NavigationProviderInterface.
  */
 final readonly class EncounterNavigationProvider implements NavigationProviderInterface
 {

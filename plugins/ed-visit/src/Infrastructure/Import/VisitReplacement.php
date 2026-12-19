@@ -31,7 +31,6 @@ final readonly class VisitReplacement
 {
     public const string INTENT_CARRIED_OVER = 'encounter.match.carried_over';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EncounterAllocationAssignmentsInterface $assignments,

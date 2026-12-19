@@ -18,7 +18,6 @@ use Symfony\Bundle\SecurityBundle\Security;
  */
 final readonly class AggregateHospitalScope
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Security $security,
         private EncounterAccessGrantRepositoryInterface $grantRepository,

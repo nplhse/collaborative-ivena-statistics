@@ -9,7 +9,6 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The encounter list of the back office counts the ED visits of each encounter through the plugin's provider (#2698).
@@ -18,7 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EdVisitRecordCountsTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     public function testTheRegistryCountsTheEdVisitsOfEachEncounter(): void

@@ -18,8 +18,6 @@ use Doctrine\DBAL\Types\Types;
  * `uniq_encounter_match_effective_encounter` allows at most one), open proposals are only tested with EXISTS,
  * never joined. The period uses the matching anchor of the review (ED admission, else first assessment); a list
  * of one import ignores it (#1413).
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of VisitListReaderInterface.
  */
 final readonly class VisitListQuery implements VisitListReaderInterface
 {

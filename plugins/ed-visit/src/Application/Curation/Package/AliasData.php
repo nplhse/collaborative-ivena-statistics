@@ -29,8 +29,6 @@ final readonly class AliasData
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function kinds(): array

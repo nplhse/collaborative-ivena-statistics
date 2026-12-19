@@ -15,7 +15,6 @@ use Doctrine\ORM\Mapping as ORM;
  * Mapped for the schema only: PlausibilitySnapshotBuilder writes and PlausibilityTableQuery reads the rows with SQL,
  * so the class has no constructor and no accessors.
  *
- * @psalm-suppress UnusedClass
  * @psalm-suppress UnusedProperty
  * @psalm-suppress MissingConstructor
  */

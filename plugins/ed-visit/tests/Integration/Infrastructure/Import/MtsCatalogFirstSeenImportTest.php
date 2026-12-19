@@ -21,7 +21,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Provisional MTS catalog entries for codes seen for the first time (ADR 032, #1157).
@@ -36,8 +35,6 @@ final class MtsCatalogFirstSeenImportTest extends KernelTestCase
     use ClockSensitiveTrait;
     use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
-
     private Hospital $hospital;
 
     private User $uploader;
