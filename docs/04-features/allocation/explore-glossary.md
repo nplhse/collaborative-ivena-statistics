@@ -48,5 +48,7 @@ page on their own routes and templates, so Allocation does not depend on them. R
   owning context and use small-cell suppression with `CatalogPrivacyPolicy` (#1860): a coverage, and each year of
   its heatmap, needs `MIN_ALLOCATIONS` (5) cases from `MIN_HOSPITALS` (3) hospitals, and no hospital may hold more
   than `MAX_HOSPITAL_SHARE_PERCENT` (85 %) of them. A suppressed coverage shows the notice instead of its metrics; a
-  suppressed year keeps its presence but not its count, and does not set the heatmap scale. The hospital page is
+  suppressed year keeps its presence but not its count, and does not set the heatmap scale. The years add up to the
+  shown count, so the hidden years are checked together as one cell (hospitals united); while they fail the rule, the
+  smallest shown year is hidden as well (#2796). The rule runs after the cache, on every request. The hospital page is
   exempt: it describes one hospital on purpose, behind the View permission.

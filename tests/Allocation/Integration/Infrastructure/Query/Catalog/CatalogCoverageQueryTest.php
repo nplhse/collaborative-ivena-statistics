@@ -41,8 +41,9 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  * | South    | Surgery    | Trauma     | 2024-05-10 08:00 | 4           |
  *
  * Cardiology has 8 of 12 allocations (66.67 %) at 3 hospitals, North the largest with 4 (50 %). Its year 2023 holds
- * 2 allocations of North only and hides its count (#1860); 2025 holds 6 at 3 hospitals. Surgery has 4, below the
- * minimum of 5.
+ * 2 allocations of North only and hides its count (#1860); 2025 holds 6 at 3 hospitals. The total of 8 minus 2025 would
+ * give 2023 away, and 2023 alone fails the rule, so 2025 is hidden as well (#2796): both together are the shown total.
+ * Surgery has 4, below the minimum of 5.
  */
 #[ResetDatabase]
 final class CatalogCoverageQueryTest extends KernelTestCase
@@ -73,7 +74,7 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         self::assertSame(12, $coverage->totalAllocationCount);
         self::assertSame(66.67, $coverage->sharePercent());
         self::assertSame([3, 1, 1], [$coverage->hospitalCount, $coverage->dispatchAreaCount, $coverage->stateCount]);
-        self::assertSame([['year' => 2023, 'count' => 2, 'hidden' => true], ['year' => 2025, 'count' => 6, 'hidden' => false]], $coverage->years);
+        self::assertSame([['year' => 2023, 'count' => 2, 'hidden' => true], ['year' => 2025, 'count' => 6, 'hidden' => true]], $coverage->years);
         self::assertSame('2023-03-10 08:00', $coverage->firstAt?->format('Y-m-d H:i'));
         self::assertSame('2025-05-10 08:00', $coverage->lastAt?->format('Y-m-d H:i'));
         self::assertSame(2025, $coverage->currentYear);
@@ -127,7 +128,7 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         self::assertSame(8, $coverage->allocationCount);
         self::assertSame(66.67, $coverage->sharePercent());
         self::assertSame(3, $coverage->hospitalCount);
-        self::assertSame([['year' => 2023, 'count' => 2, 'hidden' => true], ['year' => 2025, 'count' => 6, 'hidden' => false]], $coverage->years);
+        self::assertSame([['year' => 2023, 'count' => 2, 'hidden' => true], ['year' => 2025, 'count' => 6, 'hidden' => true]], $coverage->years);
     }
 
     public function testNoIndicationsMeanNoData(): void
