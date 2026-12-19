@@ -73,6 +73,7 @@ Each ADR includes:
 | [055](055-one-hospital-per-import-and-ivena-short-names.md) | One hospital per import, matched by IVENA short names | accepted |
 | [056](056-health-status-in-sentry.md) | Health status in Sentry | accepted |
 | [057](057-plugins-as-separate-packages.md) | Plugins as separate Composer packages | accepted |
+| [058](058-differencing-between-published-results.md) | Differencing between published results | accepted |
 
 ## Template
 
