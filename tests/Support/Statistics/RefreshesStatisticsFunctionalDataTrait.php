@@ -30,7 +30,7 @@ trait RefreshesStatisticsFunctionalDataTrait
     /**
      * @param list<int> $importIds
      */
-    protected function rebuildProjectionForImports(array $importIds): void
+    protected static function rebuildProjectionForImports(array $importIds): void
     {
         $container = static::getContainer();
         $container->get(Connection::class)->executeStatement('TRUNCATE TABLE allocation_stats_projection');
@@ -41,7 +41,7 @@ trait RefreshesStatisticsFunctionalDataTrait
         }
     }
 
-    protected function refreshOverviewMaterializedViews(): void
+    protected static function refreshOverviewMaterializedViews(): void
     {
         static::getContainer()->get(MaterializedViewRefresher::class)->refresh(
             [StatisticsMaterializedViewGroups::OVERVIEW],
@@ -101,7 +101,7 @@ trait RefreshesStatisticsFunctionalDataTrait
             ]);
         }
 
-        $this->rebuildProjectionForImports([(int) $importA->getId(), (int) $importB->getId(), (int) $importC->getId()]);
-        $this->refreshOverviewMaterializedViews();
+        self::rebuildProjectionForImports([(int) $importA->getId(), (int) $importB->getId(), (int) $importC->getId()]);
+        self::refreshOverviewMaterializedViews();
     }
 }
