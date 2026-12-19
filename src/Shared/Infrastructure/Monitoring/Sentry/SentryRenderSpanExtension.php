@@ -24,8 +24,6 @@ use Twig\Profiler\Profile;
  *
  * Twig calls leave() only when a template renders without an exception, so the state is reset when the kernel
  * handles an exception (before the error page renders) and between requests or messages (ResetInterface).
- *
- * @psalm-suppress UnusedClass Registered as a Twig extension by autoconfiguration.
  */
 final class SentryRenderSpanExtension extends AbstractExtension implements ResetInterface
 {

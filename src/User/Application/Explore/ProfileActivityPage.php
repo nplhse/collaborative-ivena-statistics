@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\User\Application\Explore;
 
-/** @psalm-suppress PossiblyUnusedProperty Consumed by Twig explore templates. */
 final readonly class ProfileActivityPage
 {
     public const int PAGE_SIZE = 20;
@@ -19,13 +18,11 @@ final readonly class ProfileActivityPage
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Consumed by Twig explore templates. */
     public function hasMore(): bool
     {
         return null !== $this->nextCursor;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Consumed by Twig explore templates. */
     public function nextFrameId(): ?string
     {
         if (null === $this->nextCursor) {

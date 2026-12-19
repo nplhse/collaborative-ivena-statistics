@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Wiring of locale resolution and the locale switch over HTTP. The account locale is checked on more than one request:
@@ -26,8 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class LocaleResolutionTest extends WebTestCase
 {
-    use Factories;
-
     public function testGuestWithGermanBrowserGetsGermanLocale(): void
     {
         $client = self::createClient();

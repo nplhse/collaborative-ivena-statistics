@@ -19,7 +19,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * After the projection changed, the public view of Case Flow is warmed in a message (#2346). Fixture: three hospitals
@@ -33,7 +32,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class CaseFlowCacheWarmingTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use InsertsProjectionRowsTrait;
 
     private const string NOW = '2026-06-15 10:00:00';

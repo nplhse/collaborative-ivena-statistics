@@ -23,12 +23,9 @@ use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
  *
  * The check is part of the delete statement; the foreign keys are the last guard: if one still refuses, the
  * hospital's transaction is rolled back and counted as skipped.
- *
- * @psalm-suppress UnusedClass Wired as EncounterCleanupInterface.
  */
 final readonly class EncounterCleanup implements EncounterCleanupInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
         private EncounterHospitalLockInterface $lock,

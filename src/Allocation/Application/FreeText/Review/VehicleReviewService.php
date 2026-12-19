@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\FreeText\Review;
 
+use App\Allocation\Application\Contracts\VehicleLookupInterface;
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\Vehicle;
 use App\Allocation\Domain\Enum\VehicleStatus;
@@ -19,6 +20,7 @@ final readonly class VehicleReviewService
 {
     public function __construct(
         private EntityManagerInterface $em,
+        private VehicleLookupInterface $vehicles,
         private ClockInterface $clock,
     ) {
     }
@@ -39,7 +41,7 @@ final readonly class VehicleReviewService
         $applied = 0;
         $ids = array_values(array_diff($alsoAssignTo, [$vehicle->getId()]));
         if ($dispatchArea instanceof DispatchArea && [] !== $ids) {
-            foreach ($this->em->getRepository(Vehicle::class)->findBy(['id' => $ids]) as $other) {
+            foreach ($this->vehicles->findByIds($ids) as $other) {
                 if (VehicleStatus::PROPOSED === $other->getStatus() && $other->getRegionCode() === $vehicle->getRegionCode() && !$other->getDispatchArea() instanceof DispatchArea) {
                     $other->assignDispatchArea($dispatchArea, $now);
                     ++$applied;
@@ -60,7 +62,7 @@ final readonly class VehicleReviewService
 
     public function find(int $id): ?Vehicle
     {
-        return $this->em->find(Vehicle::class, $id);
+        return $this->vehicles->findById($id);
     }
 
     /**
@@ -86,7 +88,7 @@ final readonly class VehicleReviewService
             throw new \DomainException('A spelling cannot be merged into one of its own aliases.');
         }
 
-        foreach ($this->em->getRepository(Vehicle::class)->findBy(['aliasOf' => $vehicle]) as $alias) {
+        foreach ($this->vehicles->findAliasesOf($vehicle) as $alias) {
             $alias->unlinkAlias($now);
             $alias->linkAsAliasOf($canonical, $now);
         }

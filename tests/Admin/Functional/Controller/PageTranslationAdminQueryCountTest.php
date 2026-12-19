@@ -13,7 +13,6 @@ use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The page translation admin loads the titles of the pages it shows with the pages, not with one query per page (#2565):
@@ -22,8 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PageTranslationAdminQueryCountTest extends WebTestCase
 {
-    use Factories;
-
     public function testThePageSelectAndTheListNeedNoQueryPerPage(): void
     {
         $admin = UserFactory::new()->asAdmin()->create(['username' => 'page-query-admin']);

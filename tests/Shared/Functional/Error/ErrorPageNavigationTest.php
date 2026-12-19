@@ -9,7 +9,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The navigation of the error pages (#1684): only the stored copy of the public links, which normal pages keep, so an
@@ -22,8 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ErrorPageNavigationTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     #[\Override]

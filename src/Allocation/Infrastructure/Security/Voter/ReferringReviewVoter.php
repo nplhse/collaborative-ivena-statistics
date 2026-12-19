@@ -20,8 +20,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  * and change or reopen decided ones.
  *
  * @extends Voter<string, ReferringTerm|null>
- *
- * @psalm-suppress UnusedClass Registered as a security voter; callers use ReferringReviewAttribute.
  */
 final class ReferringReviewVoter extends Voter
 {

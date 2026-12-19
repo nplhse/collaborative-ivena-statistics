@@ -6,8 +6,6 @@ namespace App\User\Application\Explore;
 
 /**
  * A board member for the board members block of the CMS pages.
- *
- * @psalm-suppress PossiblyUnusedProperty Consumed by Twig templates.
  */
 final readonly class BoardMember
 {

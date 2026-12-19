@@ -13,8 +13,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * Lists the vehicle review (ADR 054) in the Tools section (ADR 031), for administrators and hospital owners.
- *
- * @psalm-suppress UnusedClass Tagged via ToolProviderInterface.
  */
 final readonly class VehicleReviewToolProvider implements ToolProviderInterface
 {

@@ -43,8 +43,6 @@ final readonly class AccountRemover
 
     /**
      * @param iterable<AccountRemovalParticipantInterface> $participants
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         private ManagerRegistry $registry,

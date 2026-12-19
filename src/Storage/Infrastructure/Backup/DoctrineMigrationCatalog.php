@@ -11,8 +11,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The migrations of all configured migration paths, plugins included (ADR 037).
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for MigrationCatalogInterface.
  */
 #[AsAlias(MigrationCatalogInterface::class)]
 final readonly class DoctrineMigrationCatalog implements MigrationCatalogInterface

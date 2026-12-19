@@ -9,8 +9,6 @@ namespace App\Encounter\Application\Event;
  * the affected hospital-days (#1053).
  *
  * Dispatched once per successful run with at least one inserted visit, after the run has committed.
- *
- * @psalm-suppress PossiblyUnusedProperty importId is for listeners that need the import.
  */
 final readonly class EncountersImported
 {

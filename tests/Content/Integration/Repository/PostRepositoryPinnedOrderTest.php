@@ -12,7 +12,6 @@ use App\Content\Infrastructure\Repository\PostRepository;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Pinned posts stand first on the blog start page and in the dashboard's blog card (#1486); the sidebars, RSS, the
@@ -22,7 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class PostRepositoryPinnedOrderTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     #[\Override]
     protected function setUp(): void

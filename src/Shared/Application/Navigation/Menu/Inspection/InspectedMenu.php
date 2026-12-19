@@ -10,8 +10,6 @@ use App\Shared\Application\Navigation\Menu\NavigationActiveRule;
 /**
  * One menu in the admin navigation inspector: the whole tree with every group and item, the warnings and,
  * for a checked route, the active path.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the admin navigation template.
  */
 final readonly class InspectedMenu
 {

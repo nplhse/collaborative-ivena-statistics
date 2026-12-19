@@ -18,8 +18,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * back to the normal maintenance mode. Each switch is logged, so the
  * planned outage is documented in Sentry Logs with its release (#2588, ADR 056). The logs are warnings because only
  * warnings of the main channel reach Sentry.
- *
- * @psalm-suppress UnusedClass Registered through #[AsCommand].
  */
 #[AsCommand(
     name: 'app:maintenance',
@@ -29,7 +27,6 @@ final readonly class MaintenanceCommand
 {
     private const array ACTIONS = ['on', 'read-only', 'off', 'status'];
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private MaintenanceMode $maintenanceMode,
         private LoggerInterface $logger,

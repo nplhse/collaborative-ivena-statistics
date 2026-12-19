@@ -23,13 +23,10 @@ use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureRebuildSchedulerTest extends KernelTestCase
 {
-    use Factories;
-
     public function testRequestTimesAreStoredAsEuropeBerlinWallClock(): void
     {
         [$scheduler, $clock] = $this->scheduler('2026-10-14 15:58:55');

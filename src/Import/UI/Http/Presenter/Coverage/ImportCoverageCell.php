@@ -7,8 +7,6 @@ namespace App\Import\UI\Http\Presenter\Coverage;
 /**
  * One day of the coverage calendar. Days before the first or after the last record only pad
  * the first and last week and are rendered blank.
- *
- * @psalm-suppress PossiblyUnusedProperty Consumed by the import detail template.
  */
 final readonly class ImportCoverageCell
 {

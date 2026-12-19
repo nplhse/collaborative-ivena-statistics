@@ -11,8 +11,6 @@ use App\Notification\Application\Contract\NotificationReconcilerInterface;
 /**
  * Re-publishes `generation.completed` for runs that finished in the reconciliation window (ADR 016,
  * "Recovery"), in case the process died between the terminal transition and publishing.
- *
- * @psalm-suppress UnusedClass Tagged via NotificationReconcilerInterface.
  */
 final readonly class GenerationRunNotificationReconciler implements NotificationReconcilerInterface
 {

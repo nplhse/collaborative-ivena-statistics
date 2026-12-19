@@ -13,8 +13,6 @@ use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
  * Engagement part of the account removal (ADR 052): audit entries of reminder dispatches written before the dispatches
  * kept the account id lose the copy of the account's e-mail address. The dispatches themselves keep the pseudonymous
  * account id (section 10).
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 final readonly class EngagementAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {

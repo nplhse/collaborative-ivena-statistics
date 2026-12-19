@@ -13,8 +13,6 @@ use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 /**
  * Counts messages sent to a transport (#974), so dispatched and handled messages (`messenger.messages`) can be
  * compared per transport. Retries sent back to their transport are not counted again.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class MessengerDispatchMetricSubscriber
 {

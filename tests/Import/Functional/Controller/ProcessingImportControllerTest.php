@@ -15,13 +15,11 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ProcessingImportControllerTest extends WebTestCase
 {
     use HasBrowser;
-    use Factories;
 
     public function testProcessingPageShowsStepsForPendingImport(): void
     {

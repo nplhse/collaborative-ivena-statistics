@@ -16,8 +16,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Data extract requests (#1635) on the "My requests" page.
- *
- * @psalm-suppress UnusedClass Tagged via MyRequestsProviderInterface.
  */
 final readonly class DataRequestMyRequestsProvider implements MyRequestsProviderInterface
 {

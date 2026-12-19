@@ -16,7 +16,6 @@ final readonly class UserQueryParameters
     #[Assert\Choice(choices: ['username', 'createdAt'])]
     public string $sortBy;
 
-    /** @psalm-suppress PossiblyUnusedMethod Instantiated by Symfony MapQueryString. */
     public function __construct(
         #[Assert\GreaterThan(0)]
         public int $page = 1,

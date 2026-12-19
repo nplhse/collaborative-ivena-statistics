@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Slug field of the blog post form. How a slug is generated from a title is tested in tests/Content.
@@ -24,8 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PostSlugCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     #[DataProvider('createdSlugs')]
     public function testANewPostGetsItsSlug(string $title, string $slug, string $expected): void
     {

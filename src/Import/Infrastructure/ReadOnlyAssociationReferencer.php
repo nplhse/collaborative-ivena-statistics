@@ -14,7 +14,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class ReadOnlyAssociationReferencer
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private EntityManagerInterface $em,
     ) {

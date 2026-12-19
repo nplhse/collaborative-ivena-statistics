@@ -16,8 +16,6 @@ use Doctrine\DBAL\Connection;
  * User part of the account removal (ADR 052): password reset requests, the activity projection, the acceptances of
  * the terms of use (the upload authority stays) and the failed sign-ins with the old username or e-mail are deleted;
  * the personal fields leave the audit entries about the account, and its username the impersonation entries.
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 final readonly class UserAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {

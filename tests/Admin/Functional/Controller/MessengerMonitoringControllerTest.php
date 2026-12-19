@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Wiring of the admin Messenger page; periods, counters, queues and history are tested in
@@ -21,7 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class MessengerMonitoringControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string IMPORT = \App\Import\Application\Message\ImportAllocationsMessage::class;
     private const string MAIL = \Symfony\Component\Mailer\Messenger\SendEmailMessage::class;

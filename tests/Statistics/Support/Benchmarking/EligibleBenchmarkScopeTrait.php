@@ -23,12 +23,9 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
 use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
 use App\User\Domain\Entity\User;
-use Zenstruck\Foundry\Test\Factories;
 
 trait EligibleBenchmarkScopeTrait
 {
-    use Factories;
-
     /**
      * @return array{state: State, dispatchArea: DispatchArea, hospitalA: Hospital, hospitalB: Hospital, hospitalC: Hospital}
      */

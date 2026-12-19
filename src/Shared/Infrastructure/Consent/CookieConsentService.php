@@ -18,7 +18,6 @@ final readonly class CookieConsentService
     /** Cookie name without the prefix of app.cookie_prefix (empty except in the demo environment). */
     public const string SUBJECT_COOKIE_NAME = 'consent_subject_id';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private CookieConsentRepository $repository,
         private ClockInterface $clock,
@@ -116,7 +115,6 @@ final readonly class CookieConsentService
             && !$consent->isDecidedUnderCurrentVersion();
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function buildSubjectCookie(Request $request, CookieConsent $consent): Cookie
     {
         return $this->buildSubjectCookieForSubjectId($request, $consent->getSubjectId());

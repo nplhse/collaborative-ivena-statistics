@@ -17,8 +17,6 @@ final readonly class WhatsNewOverviewService
 {
     /**
      * @param list<string> $releasesWithoutClickRecords
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         private WhatsNewService $whatsNewService,

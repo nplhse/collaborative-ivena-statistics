@@ -38,13 +38,10 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class GeographicSegmentProfileServiceTest extends KernelTestCase
 {
-    use Factories;
-
     private int $homeId;
 
     private CaseFlowCriteria $criteria;

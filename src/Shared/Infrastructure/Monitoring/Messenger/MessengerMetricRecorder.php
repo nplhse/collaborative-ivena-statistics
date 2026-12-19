@@ -34,7 +34,6 @@ ON CONFLICT (granularity, bucket_start, message_class, transport) DO UPDATE SET
     last_activity_at = GREATEST(messenger_metric.last_activity_at, EXCLUDED.last_activity_at)
 SQL;
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,

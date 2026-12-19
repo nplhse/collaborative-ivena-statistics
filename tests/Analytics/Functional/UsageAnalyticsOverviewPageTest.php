@@ -11,13 +11,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class UsageAnalyticsOverviewPageTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string PATH = '/admin/operations/usage-analytics/overview';
 

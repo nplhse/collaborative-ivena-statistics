@@ -9,8 +9,6 @@ use App\Encounter\Contract\Assignment\AssignmentKind;
 /**
  * An open assignment conflict of a record (ADR 037) as listed for review: ambiguous or contradictory, with
  * its candidates, decided on the conflict page (#1307).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the conflict page template.
  */
 final readonly class AssignmentConflict
 {
@@ -31,8 +29,6 @@ final readonly class AssignmentConflict
 
     /**
      * The conflict as the reviewer sees it, carried by the decision forms.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by the conflict page template.
      */
     public function state(): AssignmentState
     {

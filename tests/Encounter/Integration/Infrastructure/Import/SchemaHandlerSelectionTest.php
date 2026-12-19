@@ -23,7 +23,6 @@ use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * EncounterSchemaHandlerRegistry picks the schema's handler in the shared encounter import. First proof of the schema seam (ADR 037, #1274): a schema registered through the container like a
@@ -35,7 +34,6 @@ final class SchemaHandlerSelectionTest extends KernelTestCase
 {
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

@@ -22,8 +22,6 @@ use Twig\Environment;
  * terms and two-factor listeners (priorities 1 and 0), which would otherwise redirect blocked users first.
  * In the read-only mode (ADR 046, amendment of ADR 057) administrators get past it only with reading requests (GET,
  * HEAD); every other request is refused with a 503, so no change goes through the web interface.
- *
- * @psalm-suppress UnusedClass
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 4)]
 final readonly class MaintenanceModeListener

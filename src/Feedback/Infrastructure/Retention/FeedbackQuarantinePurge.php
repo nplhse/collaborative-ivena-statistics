@@ -14,8 +14,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * An entry expires when it went into quarantine (`classified_at`) more than the retention ago; an entry
  * quarantined exactly at the cutoff is kept. Normal feedback is never touched. Only counts are reported.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for FeedbackQuarantinePurgeInterface.
  */
 #[AsAlias(FeedbackQuarantinePurgeInterface::class)]
 final readonly class FeedbackQuarantinePurge implements FeedbackQuarantinePurgeInterface

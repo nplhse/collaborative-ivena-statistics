@@ -16,8 +16,6 @@ use Symfony\Component\Filesystem\Filesystem;
  *
  * `phar` and `zlib` are optional (#2652): without `phar` the archive is written by {@see TarArchiveWriter}, without
  * `zlib` it stays an uncompressed `.tar`.
- *
- * @psalm-suppress UnusedClass Autowired through its interface.
  */
 final readonly class ExportStorage implements ExportStorageInterface
 {

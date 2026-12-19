@@ -23,7 +23,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[AdminRoute(path: '/operations/navigation', name: 'operations_navigation')]
 final class NavigationInspectorController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly NavigationInspector $inspector,
         private readonly UserRepository $users,

@@ -55,8 +55,6 @@ final readonly class AssignmentState
 
     /**
      * Comma-separated candidate ids, as the conflict form carries them.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by the conflict page template.
      */
     public function encounterIdList(): string
     {

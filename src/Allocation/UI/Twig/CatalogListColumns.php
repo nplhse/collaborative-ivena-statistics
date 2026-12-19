@@ -62,8 +62,6 @@ final class CatalogListColumns
      * @param list<array<string, mixed>> $extra
      *
      * @return list<DataTableColumn>
-     *
-     * @psalm-suppress PossiblyUnusedMethod Used by unit tests to assert hydrated columns.
      */
     public static function standardColumns(string $showRoute, array $extra = []): array
     {

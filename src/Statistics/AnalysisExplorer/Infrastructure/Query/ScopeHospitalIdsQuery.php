@@ -18,8 +18,6 @@ use Doctrine\DBAL\Connection;
  * projection, no check for "all" and "my hospitals"). The comparison needs ids, to check that each reference belongs
  * to the scope, and one rule for every scope kind. Counting only hospitals with data is the conservative choice:
  * a hospital without allocations cannot shield the figures of another one.
- *
- * @psalm-suppress UnusedClass Wired as ScopeHospitalIdsReaderInterface.
  */
 final readonly class ScopeHospitalIdsQuery implements ScopeHospitalIdsReaderInterface
 {

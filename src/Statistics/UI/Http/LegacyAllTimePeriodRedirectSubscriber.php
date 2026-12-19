@@ -23,8 +23,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * Runs after routing so only statistics pages are affected: controllers of the Statistics context and pages
  * under `/statistics/` that plugins add. Other contexts (e.g. the admin dashboard) use their own `period` values.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class LegacyAllTimePeriodRedirectSubscriber
 {

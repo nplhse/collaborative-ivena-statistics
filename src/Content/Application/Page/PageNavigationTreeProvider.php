@@ -30,7 +30,6 @@ final class PageNavigationTreeProvider implements ResetInterface
 
     private int $instanceCount = 0;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly PageRepository $pageRepository,
         private readonly PageAccessChecker $pageAccessChecker,

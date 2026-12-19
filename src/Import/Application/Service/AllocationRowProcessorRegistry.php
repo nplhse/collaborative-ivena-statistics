@@ -14,8 +14,6 @@ final class AllocationRowProcessorRegistry
     private array $processorsByType = [];
 
     /**
-     * @psalm-suppress PossiblyUnusedMethod
-     *
      * @param iterable<AllocationRowProcessorInterface> $processors
      */
     public function __construct(

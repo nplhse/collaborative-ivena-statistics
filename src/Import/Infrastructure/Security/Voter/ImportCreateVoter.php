@@ -36,7 +36,6 @@ final class ImportCreateVoter extends Voter
 
     private const array ATTRIBUTES = [self::CREATE, self::OPTION_HOSPITAL_OVERRIDE];
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private readonly ImportUploadTargets $uploadTargets,
         private readonly ImportHospitalOverride $hospitalOverride,

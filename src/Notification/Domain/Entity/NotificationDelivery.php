@@ -14,9 +14,6 @@ use Doctrine\ORM\Mapping as ORM;
  * One external delivery of a notification, e.g. its email (ADR 016). Rows are written via DBAL by the
  * publisher and the delivery handler; the entity only maps the table.
  *
- * @psalm-suppress ClassMustBeFinal
- * @psalm-suppress UnusedClass Doctrine-mapped; written via DBAL.
- *
  * The partial index conditions are written in the form PostgreSQL stores them (pg_get_expr), so the schema diff
  * stays empty (#1398).
  */

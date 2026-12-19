@@ -74,7 +74,6 @@ final readonly class DataTablePreferenceSchema
         );
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Used by tests and future consumers. */
     public function defaults(): DataTablePreferenceState
     {
         return new DataTablePreferenceState(

@@ -12,7 +12,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * IVENA short names in the admin area (#2646), with invented names.
@@ -20,8 +19,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalShortNameCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testUnassignedFilterListsOnlyUnassignedNames(): void
     {
         $client = self::createClient();

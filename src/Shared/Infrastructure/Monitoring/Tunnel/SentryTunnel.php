@@ -34,7 +34,6 @@ final readonly class SentryTunnel
 
     private ?SentryDsn $dsn;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private HttpClientInterface $httpClient,
         private LoggerInterface $logger,

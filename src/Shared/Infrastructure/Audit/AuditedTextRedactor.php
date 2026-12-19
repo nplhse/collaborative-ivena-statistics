@@ -23,7 +23,6 @@ use Symfony\Component\Uid\Uuid;
  */
 final readonly class AuditedTextRedactor
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private AuditContext $auditContext,

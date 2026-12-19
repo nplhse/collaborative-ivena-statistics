@@ -21,8 +21,6 @@ use Psr\Clock\ClockInterface;
  * transaction, so every file sees the same data, with a statement timeout and limits for rows and file size per query.
  * The reserved hospital column is checked against the minimum of hospitals per group and dropped before a row is
  * written; the IDs are not kept.
- *
- * @psalm-suppress UnusedClass Autowired through its interface.
  */
 final readonly class ExportRunner implements ExportRunnerInterface
 {

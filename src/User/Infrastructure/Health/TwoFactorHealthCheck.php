@@ -16,8 +16,6 @@ use Doctrine\DBAL\Connection;
  * or does not decrypt their secrets (`key_mismatch`): their codes are rejected, only backup codes work. Also degraded
  * when the key is set or accounts use it but PHP lacks the `sodium` extension (`missing_sodium`, #2652). At most two queries,
  * one decryption. Not public.
- *
- * @psalm-suppress UnusedClass Tagged via HealthCheckContributorInterface.
  */
 final readonly class TwoFactorHealthCheck implements HealthCheckContributorInterface
 {

@@ -57,7 +57,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 #[AsMessageHandler]
 final readonly class ImportClosuresMessageHandler
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private ImportRepository $importRepository,
         private EntityManagerInterface $em,
@@ -423,9 +422,7 @@ final readonly class ImportClosuresMessageHandler
     {
         $this->entityManager();
 
-        /** @var ImportRepository $importRepository */
-        $importRepository = $this->managerRegistry->getRepository(Import::class);
-        $import = $importRepository->find($importId);
+        $import = $this->importRepository->find($importId);
         if (!$import instanceof Import) {
             return;
         }

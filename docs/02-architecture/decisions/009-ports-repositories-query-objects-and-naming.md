@@ -61,17 +61,22 @@ Alternatives considered: keeping persistence tests on the database only (simple,
 
 ## Amendment (December 2026, #2569): reads from the application layer
 
-Deptrac forbids `<Context>_Application` to depend on `<Context>_Infrastructure`, so application services cannot use
-the concrete repositories or query classes. The application layer must not work around this by reading through
-`EntityManagerInterface::getRepository()`, `ManagerRegistry::getRepository()` or a DBAL `Connection`. Doctrine is
-allowed in the domain and application layers (ADR 007), but such a read is the dependency the layer rule forbids.
+Application services read through a repository or a query class in `Infrastructure/`, not through
+`EntityManagerInterface::getRepository()`, `EntityManagerInterface::find()`, `ManagerRegistry::getRepository()` or a
+DBAL `Connection`. Doctrine is allowed in the domain and application layers (ADR 007), but the SQL and the query
+belong in the infrastructure layer.
 
-- **A read an application service needs** goes through a narrow interface in the owning context's
-  `Application/Contract/`, with only the methods the service uses. A repository or a query class in
-  `Infrastructure/` implements it and is wired with `#[AsAlias]`.
-- **Example:** `ContentIconUsageQueryInterface` and `ContentIconUsageQuery` for `app:content:check-icons` (#2569).
-- **Existing reads** through `getRepository()`, `find()` or DBAL in application services are moved to contracts in
-  #2748, one context at a time. This includes availability checks such as `SELECT 1` in the health check.
+- **Where Deptrac allows the dependency** (for example `Analytics_Application` and `Shared_Application` on their own
+  infrastructure, or `Import_Application` on `Allocation_Infrastructure`), the service depends on the concrete
+  repository or query class, without an interface ("no repository interfaces by default").
+- **Where Deptrac forbids it** (most contexts on their own infrastructure), the read goes through a narrow interface
+  in the owning context's `Application/Contract/`, with only the methods the service uses. A repository or a query
+  class in `Infrastructure/` implements it and is wired with `#[AsAlias]`. Reading through the entity manager instead
+  would be a dependency the layer rule forbids.
+- **Examples:** `ContentIconUsageQueryInterface` and `ContentIconUsageQuery` for `app:content:check-icons` (#2569);
+  `AnalyticsRetentionQuery`, used directly by `AnalyticsRawRetentionService` (#2748).
+- **Existing reads** through `getRepository()`, `find()` or DBAL in application services are moved to these classes
+  in #2748, one context at a time. This includes availability checks such as `SELECT 1` in the health check.
 - **Loading the entity a service is about to change** counts as a read. A lookup such as
   `getRepository()->findOneBy()` or `EntityManagerInterface::find()` before a write goes through a contract like any
   other read.
@@ -85,9 +90,12 @@ allowed in the domain and application layers (ADR 007), but such a read is the d
   directly. Example: the import run lifecycle reloads the locked import and run on the entity manager that holds the
   lock, and resets that manager after a failure. There the read is part of the write and of the application logic;
   a contract on another manager would read stale or closed state (#2748).
+- **Checked by PHPStan:** `ApplicationReadRule` (`tests/PHPStan/Rules`) reports `getRepository()`, `find()` on the
+  entity manager and reading methods of a DBAL connection in application namespaces. The allowed exceptions above are
+  listed per file in `phpstan.dist.neon` with their reason; a new exception needs its own entry there (#2748).
 
-This does not contradict "no repository interfaces by default": the interface describes what the application layer
-needs, not the whole repository.
+This does not contradict "no repository interfaces by default": an interface exists only where the layer rule needs
+it, and it describes what the application layer needs, not the whole repository.
 
 ## Consequences
 

@@ -20,8 +20,6 @@ use Symfony\Component\Security\Core\User\UserInterface;
  *
  * Runs after the security firewall (priority 8) so the user identity is available
  * for the limiter key instead of collapsing every request into "anon".
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class ExploreListRateLimitSubscriber
 {

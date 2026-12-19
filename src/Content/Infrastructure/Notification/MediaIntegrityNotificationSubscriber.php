@@ -14,8 +14,6 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 /**
  * Tells the administrators about missing or damaged media files (`admin.media_integrity_problem`, ADR 039). The
  * deduplication key is the set of affected files, so the same problem is reported once and a new one again.
- *
- * @psalm-suppress UnusedClass Registered as an event listener.
  */
 #[AsEventListener(event: MediaIntegrityChecked::class, method: 'onChecked')]
 final readonly class MediaIntegrityNotificationSubscriber

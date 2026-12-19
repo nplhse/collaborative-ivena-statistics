@@ -29,7 +29,6 @@ final readonly class StorageDiskUsageBuilder
     /** How many days before the comparison day a measurement may be, when the day itself has none. */
     private const int COMPARISON_TOLERANCE_DAYS = 3;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private StorageSummaryBuilder $summaryBuilder,
         private StorageSettings $settings,

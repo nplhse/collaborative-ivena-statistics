@@ -17,8 +17,6 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  * case data and after the ED visit list. They are shown to users who may view cases of at least one hospital; each
  * target page checks the encounter grant per hospital (ADR 028). The core forwards them, so the tiles of a schema
  * stay when the ED visit plugin is not installed (#1300).
- *
- * @psalm-suppress UnusedClass Tagged via ExploreEntryProviderInterface.
  */
 final readonly class SchemaExploreEntryForwarder implements ExploreEntryProviderInterface
 {

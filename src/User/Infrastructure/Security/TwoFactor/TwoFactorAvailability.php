@@ -18,7 +18,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final readonly class TwoFactorAvailability implements TwoFactorStatusInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private TwoFactorSecretCipher $cipher,
         #[Autowire(param: 'app.demo_mode')]

@@ -16,7 +16,6 @@ use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Upload and replacement of media files through the media library (ADR 039). Deleting is tested in
@@ -26,7 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class MediaUploadTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string PNG_3X2 = 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAC0lEQVQImWNgwAQAABQAAWX1h1kAAAAASUVORK5CYII=';
 

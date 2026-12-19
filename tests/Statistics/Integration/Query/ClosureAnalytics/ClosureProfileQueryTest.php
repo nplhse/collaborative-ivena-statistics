@@ -39,13 +39,11 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureProfileQueryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testConfigurationsDurationsSpecialitiesAndPeriodStayDistinct(): void
     {

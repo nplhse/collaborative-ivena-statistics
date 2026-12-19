@@ -6,8 +6,6 @@ namespace App\Import\Application\DTO;
 
 /**
  * A link to the records of an import that an import type extension adds to the actions of the detail page.
- *
- * @psalm-suppress PossiblyUnusedProperty Consumed by ImportDetailViewFactory.
  */
 final readonly class ImportTypeRecordAction
 {

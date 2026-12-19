@@ -29,7 +29,6 @@ final class ImportVoter extends Voter
 
     public const string REPROCESS = 'REPROCESS';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly ImportListAccess $importListAccess,
         private readonly HospitalPermissionAccess $hospitalPermissionAccess,

@@ -14,8 +14,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Regular retry of records kept without encounter (#1307), for operators and tests: records without candidate
  * and records left unassigned for now. Open conflicts wait for review.
- *
- * @psalm-suppress UnusedClass Registered via #[AsCommand].
  */
 #[AsCommand(
     name: 'app:encounter:retry-assignments',

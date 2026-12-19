@@ -28,7 +28,6 @@ final class PageContentBlockType extends AbstractType
     /** Unmapped field that carries a refused type change from PRE_SUBMIT to POST_SUBMIT. */
     private const string REFUSED_FIELDS = 'refusedTypeChange';
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires form types */
     public function __construct(
         private readonly PageContentBlockDataFieldsConfigurator $blockFields,
         private readonly FormFactoryInterface $formFactory,

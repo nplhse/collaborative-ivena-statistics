@@ -9,8 +9,6 @@ namespace App\Admin\Application\Audit;
  *
  * A stack is complete only when every entry of the request is on the page. Entries of background jobs the
  * request started (origin messenger) are kept apart from the request's own entries.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the audit timeline templates.
  */
 final readonly class AuditRequestStack
 {
@@ -29,13 +27,11 @@ final readonly class AuditRequestStack
         return $this->entries[0];
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the audit timeline templates. */
     public function isComplete(): bool
     {
         return \count($this->entries) >= $this->stats->total;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the audit timeline templates. */
     public function isLegacy(): bool
     {
         return $this->first()->legacyRequestId;
@@ -55,8 +51,6 @@ final readonly class AuditRequestStack
 
     /**
      * @return list<AuditTimelineEntry>
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by the audit timeline templates.
      */
     public function backgroundEntries(): array
     {
@@ -70,8 +64,6 @@ final readonly class AuditRequestStack
     /**
      * Names of the affected object types on this page, most frequent first, at most $limit.
      *
-     * @psalm-suppress PossiblyUnusedMethod Read by the audit timeline templates.
-     *
      * @return list<string>
      */
     public function entityNames(int $limit = 3): array
@@ -84,8 +76,6 @@ final readonly class AuditRequestStack
 
     /**
      * The intent that names the request: the first entry with one, else null.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by the audit timeline templates.
      */
     public function intent(): ?string
     {

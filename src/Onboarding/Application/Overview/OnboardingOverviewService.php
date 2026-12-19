@@ -16,7 +16,6 @@ use App\User\Domain\Entity\User;
  */
 final readonly class OnboardingOverviewService
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private OnboardingOverviewQuery $query,
         private OnboardingStepCatalog $stepCatalog,

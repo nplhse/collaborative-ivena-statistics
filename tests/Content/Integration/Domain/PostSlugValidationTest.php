@@ -14,13 +14,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PostSlugValidationTest extends KernelTestCase
 {
-    use Factories;
-
     private ValidatorInterface $validator;
 
     private EntityManagerInterface $entityManager;

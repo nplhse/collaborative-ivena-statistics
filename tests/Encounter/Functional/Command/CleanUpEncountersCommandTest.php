@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The operator command of the encounter cleanup (#1300): visit A at 10:05 (test schema `test_visit`) and one encounter without record. The
@@ -22,7 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class CleanUpEncountersCommandTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

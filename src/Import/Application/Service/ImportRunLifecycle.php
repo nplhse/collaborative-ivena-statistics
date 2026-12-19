@@ -64,8 +64,6 @@ final readonly class ImportRunLifecycle
      * superseded previous run and the queued message are committed together, or none of them is.
      *
      * @param (\Closure(ImportRun): void)|null $dispatch dispatches the run's message; called inside the transaction
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue Production callers dispatch inside the closure; tests use the run.
      */
     public function register(
         int $importId,
@@ -192,8 +190,6 @@ final readonly class ImportRunLifecycle
      * @param \Closure(Import): ImportRunOutcome $evaluate applies the result to the freshly loaded, locked import
      *
      * @return ImportRunOutcome|null null when the run was superseded or already ended; nothing was committed then
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue
      */
     public function finish(ImportRunContext $context, \Closure $evaluate): ?ImportRunOutcome
     {
@@ -240,8 +236,6 @@ final readonly class ImportRunLifecycle
 
     /**
      * Ends the run of a message that Messenger gave up on.
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue
      */
     public function failAfterRetriesExhausted(ImportRunMessageInterface $message): bool
     {

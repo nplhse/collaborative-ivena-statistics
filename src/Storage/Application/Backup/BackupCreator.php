@@ -25,7 +25,6 @@ final readonly class BackupCreator
 {
     public const string LOCK = 'backup-maintenance';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private DatabaseDumperInterface $dumper,
         private FileArchiverInterface $archiver,

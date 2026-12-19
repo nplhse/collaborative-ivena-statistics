@@ -27,7 +27,6 @@ use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The decision forms on the detail page of a conflict (#1307, #1402): access, CSRF, redirect, flash and the persisted
@@ -57,7 +56,6 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
 
     private KernelBrowser $client;
 

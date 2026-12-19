@@ -30,8 +30,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 /**
  * Two-factor authentication with an authenticator app in the settings (#1357, ADR 040): set it up with a QR code and a
  * first code, renew the backup codes, switch it off. Changes need a recent sign-in (#2455) and a current code.
- *
- * @psalm-suppress UnusedClass
  */
 #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
 final class TwoFactorSettingsController extends AbstractController

@@ -12,7 +12,6 @@ use App\Content\Infrastructure\Notification\PostAnnouncementNotification;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The background part of an announcement (#1486): nothing is published for a post that is gone or when no user is
@@ -21,8 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AnnouncePostMessageHandlerTest extends KernelTestCase
 {
-    use Factories;
-
     public function testAPostThatIsGonePublishesNothing(): void
     {
         self::bootKernel();

@@ -33,7 +33,6 @@ final readonly class DataRequestReminders
     public const string DOWNLOAD_BEFORE = '+24 hours';
     private const string SHOW_ROUTE = 'app_data_requests_show';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private NotificationPublisherInterface $publisher,

@@ -25,10 +25,8 @@ final class Alert
 
     public string $type = 'info';
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by Alert.html.twig. */
     public string $message = '';
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by Alert.html.twig. */
     public ?string $title = null;
 
     public string $icon = 'auto';

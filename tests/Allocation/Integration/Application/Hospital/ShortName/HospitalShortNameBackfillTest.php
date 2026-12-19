@@ -18,7 +18,6 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Backfill of the short names (#2646) with an invented catalog: "Klinikum Nord" (A) and "Kreiskrankenhaus Süd" (B).
@@ -26,8 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalShortNameBackfillTest extends KernelTestCase
 {
-    use Factories;
-
     private EntityManagerInterface $entityManager;
 
     private HospitalShortNameBackfill $backfill;

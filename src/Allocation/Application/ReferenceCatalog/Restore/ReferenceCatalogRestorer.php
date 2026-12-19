@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\ReferenceCatalog\Restore;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogDependencyInspectorInterface;
+use App\Allocation\Application\Contracts\ReferenceCatalogEntitiesInterface;
+use App\Allocation\Application\Contracts\ReferenceCatalogRestoreReaderInterface;
 use App\Allocation\Application\ReferenceCatalog\Import\ReferenceCatalogImportApplier;
 use App\Allocation\Application\ReferenceCatalog\Import\ReferenceCatalogImportPlanner;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackage;
@@ -12,6 +15,7 @@ use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\District;
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
 use App\User\Domain\Entity\User;
+use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -49,7 +53,10 @@ final readonly class ReferenceCatalogRestorer
 
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private ReferenceCatalogDependencyInspector $inspector,
+        private ReferenceCatalogDependencyInspectorInterface $inspector,
+        private ReferenceCatalogRestoreReaderInterface $reader,
+        private ReferenceCatalogEntitiesInterface $catalog,
+        private UserRepository $users,
         private ReferenceCatalogImportPlanner $planner,
         private ReferenceCatalogImportApplier $applier,
         private MaterializedViewRefresherInterface $materializedViews,
@@ -65,21 +72,7 @@ final readonly class ReferenceCatalogRestorer
      */
     public function currentCounts(): array
     {
-        $connection = $this->entityManager->getConnection();
-        $counts = [];
-        foreach (ReferenceCatalogType::importOrder() as $type) {
-            if (ReferenceCatalogType::District === $type) {
-                continue;
-            }
-
-            $table = $this->entityManager->getClassMetadata($type->entityClass())->getTableName();
-            $counts[$type->value] = (int) $connection->fetchOne(sprintf('SELECT COUNT(*) FROM %s', $table));
-            if (ReferenceCatalogType::Department === $type || ReferenceCatalogType::Speciality === $type) {
-                $counts[$type->value.'-alias'] = (int) $connection->fetchOne(sprintf('SELECT COUNT(*) FROM %s_alias', $table));
-            }
-        }
-
-        return $counts;
+        return $this->reader->currentCounts();
     }
 
     /**
@@ -108,16 +101,15 @@ final readonly class ReferenceCatalogRestorer
             throw new ReferenceCatalogRestoreBlockedException($blockers);
         }
 
-        $connection = $this->entityManager->getConnection();
-        /** @var array<string, string> $previousAssignments */
-        $previousAssignments = $connection->fetchAllKeyValue('SELECT d.ags, a.public_id FROM district d JOIN dispatch_area a ON a.id = d.dispatch_area_id');
+        $previousAssignments = $this->reader->districtAssignments();
 
+        $connection = $this->entityManager->getConnection();
         foreach (self::PURGE_ORDER as $table) {
             $connection->executeStatement(sprintf('DELETE FROM %s', $table));
         }
         $this->entityManager->clear();
 
-        $importingUser = $this->entityManager->find(User::class, $userId);
+        $importingUser = null === $userId ? null : $this->users->find($userId);
         if (!$importingUser instanceof User) {
             throw new \RuntimeException('The importing user no longer exists.');
         }
@@ -137,7 +129,7 @@ final readonly class ReferenceCatalogRestorer
     private function restoreDistricts(ReferenceCatalogPackage $package, array $previousAssignments): void
     {
         $areas = [];
-        foreach ($this->entityManager->getRepository(DispatchArea::class)->findAll() as $area) {
+        foreach ($this->catalog->findAll(DispatchArea::class) as $area) {
             $areas[strtolower($area->getPublicIdString())] = $area;
         }
 
@@ -147,7 +139,7 @@ final readonly class ReferenceCatalogRestorer
         }
         $packageHasDistricts = \in_array(ReferenceCatalogType::District->value, $package->meta->types, true);
 
-        foreach ($this->entityManager->getRepository(District::class)->findAll() as $district) {
+        foreach ($this->catalog->findAll(District::class) as $district) {
             $ags = $district->getAgs();
             if (!$packageHasDistricts) {
                 $district->setDispatchArea($areas[strtolower($previousAssignments[$ags] ?? '')] ?? null);

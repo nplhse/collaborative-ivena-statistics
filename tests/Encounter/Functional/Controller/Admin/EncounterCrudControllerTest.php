@@ -25,7 +25,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The encounter list of the back office (#2698) with the test plugin: one encounter with a stay of the test plugin,
@@ -35,8 +34,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class EncounterCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     #[\Override]

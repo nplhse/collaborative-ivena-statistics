@@ -10,7 +10,6 @@ use Doctrine\ORM\Query\Parser;
 use Doctrine\ORM\Query\SqlWalker;
 use Doctrine\ORM\Query\TokenType;
 
-/** @psalm-suppress UnusedClass Registered as DQL CAST_TEXT. */
 final class CastTextFunction extends FunctionNode
 {
     /** @psalm-suppress PropertyNotSetInConstructor Set by parse(). */

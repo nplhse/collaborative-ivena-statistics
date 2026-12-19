@@ -27,7 +27,6 @@ use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Key change of a hospital (EncounterKeyChanger and its deletion handler, ADR 027, #1050) with small
@@ -44,7 +43,6 @@ final class EncounterKeyChangeTest extends KernelTestCase
 {
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private const string NEW_KEY_CHECK = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 

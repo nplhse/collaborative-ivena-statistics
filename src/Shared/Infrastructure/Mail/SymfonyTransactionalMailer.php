@@ -12,11 +12,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
 
-/** @psalm-suppress UnusedClass */
 #[AsAlias(TransactionalMailer::class)]
 final readonly class SymfonyTransactionalMailer implements TransactionalMailer
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private MailerInterface $mailer,
         private MailConfig $mailConfig,

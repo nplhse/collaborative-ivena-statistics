@@ -28,7 +28,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Saved and public views and the CSV export render the comparison that is effective for the current viewer (#1346).
@@ -39,8 +38,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReferenceComparisonVisibilityTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     private int $reference;

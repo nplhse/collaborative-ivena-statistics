@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\User\Application\Explore;
 
-/** @psalm-suppress PossiblyUnusedProperty Consumed by Twig explore templates. */
 final readonly class UserProfileView
 {
     /**
@@ -30,13 +29,11 @@ final readonly class UserProfileView
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Consumed by Twig explore templates. */
     public function hasMoreActivities(): bool
     {
         return null !== $this->activityNextCursor;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Consumed by Twig explore templates. */
     public function activityNextFrameId(): ?string
     {
         if (null === $this->activityNextCursor) {

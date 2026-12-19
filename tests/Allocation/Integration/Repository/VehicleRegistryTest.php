@@ -14,13 +14,10 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class VehicleRegistryTest extends KernelTestCase
 {
-    use Factories;
-
     /**
      * Keys: MTK|3-83-1, MTK|3-83-1 again, area A|3-83-1, area B|3-83-1, MTK|3-83-1 from a second registry instance.
      * Expected: 3 rows (the coded one, and one per assumed area); the repeat and the second instance get the existing

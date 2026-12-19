@@ -17,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 
@@ -34,7 +33,6 @@ final class LoginLinkTest extends WebTestCase
 {
     use CookieConsentTestHelper;
     use DeniesRateLimiter;
-    use Factories;
 
     private KernelBrowser $client;
 

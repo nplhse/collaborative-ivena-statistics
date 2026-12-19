@@ -18,7 +18,6 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * EncounterCleanup removes encounters without clinical records (#1300, ADR 037). Visit A (test schema `test_visit`)
@@ -35,7 +34,6 @@ final class EncounterCleanupTest extends KernelTestCase
     use AttachedRecordFixtures;
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

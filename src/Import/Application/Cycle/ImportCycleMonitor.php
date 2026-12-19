@@ -17,7 +17,6 @@ final class ImportCycleMonitor
     /** @var array<int, ImportCycleAssessment>|null */
     private ?array $assessments = null;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private readonly ImportCycleReaderInterface $reader,
         private readonly ImportCyclePolicy $policy,

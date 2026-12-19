@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The operator command of the regular assignment retry (#1307), with one stay of the test bundle that was kept
@@ -28,7 +27,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class RetryEncounterAssignmentsCommandTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

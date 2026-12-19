@@ -23,8 +23,6 @@ use Symfony\Component\Messenger\Stamp\CorrelationStamp;
  * The listeners run after Sentry's MessengerListener (priority 50): on "received" after it may have opened a scope
  * for the message, on "handled" and "failed" after it captured the error, so the error event still carries the tag.
  * The id is forgotten only after SendFailedMessageToFailureTransportListener (priority -100), so its log line keeps it.
- *
- * @psalm-suppress UnusedClass Registered via #[AsEventListener] and #[AsMonologProcessor].
  */
 final class MessengerCorrelationContext
 {

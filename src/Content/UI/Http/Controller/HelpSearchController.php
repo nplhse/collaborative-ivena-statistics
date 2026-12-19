@@ -15,8 +15,6 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Results of the help search (#596), with the help sidebar. Only articles the viewer may open are searched.
- *
- * @psalm-suppress UnusedClass
  */
 final class HelpSearchController extends AbstractController
 {

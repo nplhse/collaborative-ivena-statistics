@@ -30,7 +30,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 #[AdminRoute(path: '/operations/sign-in-security', name: 'operations_sign_in_security')]
 final class SignInSecurityController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly LoginFailureOverviewQuery $overview,
         private readonly LoginFailureDayQuery $dayQuery,

@@ -6,8 +6,6 @@ namespace App\Admin\Application\Audit;
 
 /**
  * A stored audit value prepared for display as plain text. Templates escape it; nothing here is HTML.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the audit entry templates.
  */
 final readonly class AuditDetailValue
 {

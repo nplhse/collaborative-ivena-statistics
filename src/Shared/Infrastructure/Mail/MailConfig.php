@@ -8,7 +8,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class MailConfig
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         #[Autowire(param: 'app.mailer_from')]
         public string $fromEmail,

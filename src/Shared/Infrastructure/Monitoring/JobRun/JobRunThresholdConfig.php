@@ -13,8 +13,6 @@ final readonly class JobRunThresholdConfig
 {
     /**
      * @param array<string, array{slow_seconds: int|null, long_seconds: int|null, memory_mb: int|null, overdue_after_minutes?: int|null}> $thresholds
-     *
-     * @psalm-suppress PossiblyUnusedMethod
      */
     public function __construct(
         #[Autowire(param: 'app.job_runs')]

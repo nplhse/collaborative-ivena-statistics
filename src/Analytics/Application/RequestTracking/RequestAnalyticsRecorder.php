@@ -12,7 +12,6 @@ use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
 
 final readonly class RequestAnalyticsRecorder
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private AnalyticsRequestRepository $repository,
     ) {

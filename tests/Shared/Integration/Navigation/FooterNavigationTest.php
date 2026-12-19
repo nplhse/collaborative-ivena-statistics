@@ -21,7 +21,6 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The footer menu built from the real providers (ADR 035, step 4); replaces the tests of the former
@@ -30,8 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class FooterNavigationTest extends KernelTestCase
 {
-    use Factories;
-
     #[\Override]
     protected function setUp(): void
     {

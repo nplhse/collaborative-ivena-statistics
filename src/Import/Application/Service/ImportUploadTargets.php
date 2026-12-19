@@ -26,7 +26,6 @@ final class ImportUploadTargets implements ResetInterface
     /** @var array<int, array<string, list<int>>> */
     private array $byUser = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private readonly HospitalPermissionAccess $hospitalPermissionAccess,
         private readonly ImportTypeExtensionRegistry $typeExtensions,

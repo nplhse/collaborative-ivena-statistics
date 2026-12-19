@@ -225,18 +225,27 @@ the two-factor settings use `two_factor_settings_code` (5 per 15 minutes per use
 passwords per account across all IPs in `login_account_failure` (sliding window, 20 per hour). The 20th locks the
 account for three hours (`AccountLock::LOCK_DURATION`, column `user.login_locked_until`):
 
-- `AccountLockListener` refuses sign-ins with the password form and the login link while the account is locked, before
-  the password is checked, with the same "Invalid credentials." as a wrong password, so the form does not reveal the
-  account or the lock. The [re-authentication](#re-authentication) is a password sign-in and is refused and counted
-  the same way (#2455). Two-factor codes are not affected.
+- `AccountLockListener` refuses sign-ins with the password form while the account is locked, before the password is
+  checked, with the same "Invalid credentials." as a wrong password, so the form does not reveal the account or the
+  lock. The [re-authentication](#re-authentication) is a password sign-in and is refused and counted the same way
+  (#2455). Two-factor codes are not affected.
+- The [login link](#login-link) is not refused (#2506). It goes only to the stored email address, so whoever uses it
+  has access to the mailbox, and a lock that someone else caused cannot keep the owner out. A sign-in with it lifts the
+  lock and forgets earlier wrong passwords (`AccountLock::liftAfterLoginLink()`, audit intent
+  `user.login.account_unlocked`, log `security.login.account_unlocked` with `by: login_link`); without a lock it only
+  resets the counter. Two-factor authentication still asks for the code after the link.
 - Only a wrong password for an enabled, verified account counts. Unknown identifiers, CSRF errors, throttling and
   refusals for disabled or unverified accounts do not, and failures during a lock neither extend it nor count.
-- The lock ends on its own after three hours, or when the owner resets the password (`ResetPasswordController`, audit
-  intent `user.password_reset_completed` with `login_lock_lifted`), or when an administrator lifts it on the page
-  *Sign-in security* (`AccountLock::unlock()`, audit intent `user.login.account_unlocked`, see below).
+- The lock ends on its own after three hours, when the owner resets the password (`ResetPasswordController`, audit
+  intent `user.password_reset_completed` with `login_lock_lifted`) or signs in with a login link, or when an
+  administrator lifts it on the page *Sign-in security* or with `app:user:unlock <user id>` (`AccountLock::unlock()`,
+  audit intent `user.login.account_unlocked`, see below).
+- What this does not prevent: someone who knows a username can keep its password sign-in locked. The owner then signs
+  in with the login link or resets the password. Administrators cannot use the login link, so the password reset is
+  their way in.
 - Locking writes the audit intent `user.login.account_locked` (`DoctrineAccountLockWriter`), logs `security.login.account_locked` (user id only) and
   tells the owner once per lock with the notification `security.account_locked` (in-app and a mandatory email), which
-  points to the password reset.
+  points to the password reset and, for accounts that use it, to the login link (parameter `loginLink`).
 
 The lock is **off by default** (`app.security.account_lock.enabled: false` in `config/packages/app.yaml`,
 [configuration](../../06-reference/configuration.md)).

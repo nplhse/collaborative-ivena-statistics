@@ -9,13 +9,10 @@ use App\Allocation\Domain\Entity\DistrictGeometry;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DataSourcesControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testAGuestSeesTheSourcesWithStoredProvenanceButNoDistrict(): void
     {
         $client = self::createClient();

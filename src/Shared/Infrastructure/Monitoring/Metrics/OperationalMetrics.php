@@ -22,8 +22,6 @@ final readonly class OperationalMetrics
 
     /**
      * @param (\Closure(string, string, int|float, array<string, string>, ?Unit): void)|null $emit replaces the SDK in tests
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         private SentryMonitoringSettings $monitoring,

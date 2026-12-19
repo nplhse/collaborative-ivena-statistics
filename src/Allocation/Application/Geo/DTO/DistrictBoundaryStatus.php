@@ -12,8 +12,6 @@ use App\Allocation\Domain\Enum\DistrictBoundaryFetchStatus;
  * worker cannot block a district.
  *
  * @psalm-immutable
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the district boundary field template.
  */
 final readonly class DistrictBoundaryStatus
 {

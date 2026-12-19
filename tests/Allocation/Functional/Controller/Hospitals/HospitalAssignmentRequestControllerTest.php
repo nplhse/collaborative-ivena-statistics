@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Participants request, list and withdraw hospital assignments (#975).
@@ -26,8 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalAssignmentRequestControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testMyHospitalsWithoutHospitalLeadsToTheRequestForm(): void
     {
         $client = $this->participantClient();

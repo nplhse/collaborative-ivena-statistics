@@ -25,7 +25,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -42,7 +41,6 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 final class ExploreUsersControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     /** Measured 18 queries for /explore/user (#1348), the same with 6 or 16 listed users; 4 to spare. */

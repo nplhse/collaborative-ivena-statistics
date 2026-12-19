@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\DataFixtures\Functional\Command;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogDependencyInspectorInterface;
 use App\Allocation\Application\ReferenceCatalog\Restore\CatalogMaintenanceGuard;
-use App\Allocation\Application\ReferenceCatalog\Restore\ReferenceCatalogDependencyInspector;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
@@ -26,13 +26,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ResetOperationalDataCommandTest extends KernelTestCase
 {
-    use Factories;
-
     public function testRemovesEverythingThatBlocksARestoreAndKeepsUsersAndCatalog(): void
     {
         $tester = $this->tester();
@@ -140,10 +137,10 @@ final class ResetOperationalDataCommandTest extends KernelTestCase
         return (string) preg_replace('/\s+/', ' ', $display);
     }
 
-    private function inspector(): ReferenceCatalogDependencyInspector
+    private function inspector(): ReferenceCatalogDependencyInspectorInterface
     {
-        /** @var ReferenceCatalogDependencyInspector $inspector */
-        $inspector = self::getContainer()->get(ReferenceCatalogDependencyInspector::class);
+        /** @var ReferenceCatalogDependencyInspectorInterface $inspector */
+        $inspector = self::getContainer()->get(ReferenceCatalogDependencyInspectorInterface::class);
 
         return $inspector;
     }

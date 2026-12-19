@@ -15,7 +15,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class HospitalDataRemovalProgress
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,

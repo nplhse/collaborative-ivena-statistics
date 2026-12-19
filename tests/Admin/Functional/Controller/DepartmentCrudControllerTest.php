@@ -11,13 +11,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DepartmentCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testAdminDetailShowsAliasClassificationAndSource(): void
     {
         $client = self::createClient();

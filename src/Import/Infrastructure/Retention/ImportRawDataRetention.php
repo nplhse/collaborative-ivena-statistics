@@ -40,7 +40,6 @@ final readonly class ImportRawDataRetention
 
     public const int BATCH = 200;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
         private EntityManagerInterface $entityManager,

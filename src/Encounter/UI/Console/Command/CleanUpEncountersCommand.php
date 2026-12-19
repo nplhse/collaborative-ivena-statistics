@@ -12,8 +12,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Removes encounters that no clinical record references any more (#1300), as the daily job does.
- *
- * @psalm-suppress UnusedClass Registered via #[AsCommand].
  */
 #[AsCommand(
     name: 'app:encounter:clean-up',

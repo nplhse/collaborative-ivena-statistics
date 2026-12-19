@@ -15,8 +15,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * Reads the inbox of one recipient: visible, not removed entries, newest first (keyset on created_at, id).
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for NotificationInboxQueryInterface.
  */
 #[AsAlias(NotificationInboxQueryInterface::class)]
 final readonly class NotificationInboxQuery implements NotificationInboxQueryInterface

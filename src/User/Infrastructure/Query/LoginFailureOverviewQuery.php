@@ -13,7 +13,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class LoginFailureOverviewQuery
 {
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private Connection $connection,

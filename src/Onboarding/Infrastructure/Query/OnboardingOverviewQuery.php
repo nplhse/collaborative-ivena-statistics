@@ -15,7 +15,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class OnboardingOverviewQuery
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private EntityManagerInterface $entityManager,

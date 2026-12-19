@@ -28,7 +28,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The operational tools around ADR 015: export period derivation, diagnostics and rebuild requests.
@@ -36,8 +35,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureVolumeToolingCommandTest extends KernelTestCase
 {
-    use Factories;
-
     #[Test]
     public function exportPeriodsAreShownInADryRunAndWrittenWithApply(): void
     {

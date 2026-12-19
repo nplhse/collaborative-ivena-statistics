@@ -26,8 +26,6 @@ use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
  * as failed, and the message stays in the failure transport for a manual retry (#2693). The run ends with one audit
  * entry `hospital.data_removed` (the rows per step, or the failed step, without any removed value) and one
  * HospitalDataRemovalFinished, which tells the person who started the removal (HospitalDataRemovalOutcome).
- *
- * @psalm-suppress UnusedClass Registered as a message handler.
  */
 #[AsMessageHandler]
 final readonly class RemoveHospitalDataMessageHandler
@@ -42,8 +40,6 @@ final readonly class RemoveHospitalDataMessageHandler
 
     /**
      * @param iterable<HospitalDataRemovalParticipantInterface> $participants
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         private EntityManagerInterface $entityManager,

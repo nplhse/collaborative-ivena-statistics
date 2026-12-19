@@ -23,7 +23,6 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/** @psalm-suppress ClassMustBeFinal */
 #[Audit\Audited]
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -180,7 +179,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
         return $this->id;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function getUsername(): ?string
     {
         return $this->username;
@@ -259,8 +257,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
      * A visual identifier that represents this user.
      *
      * @see UserInterface
-     *
-     * @psalm-suppress MoreSpecificReturnType
      */
     #[\Override]
     public function getUserIdentifier(): string
@@ -613,7 +609,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
         $this->deletedAt = $at;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Doctrine lifecycle callback */
     #[ORM\PreUpdate]
     public function touchUpdatedAt(): void
     {
@@ -622,15 +617,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
 
     /**
      * @return Collection<int, Hospital>
-     *
-     * @psalm-suppress PossiblyUnusedMethod
      */
     public function getHospitals(): Collection
     {
         return $this->hospitals;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function addHospital(Hospital $hospital): static
     {
         if (!$this->hospitals->contains($hospital)) {
@@ -641,7 +633,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
         return $this;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function removeHospital(Hospital $hospital): static
     {
         // set the owning side to null (unless already changed)
@@ -658,7 +649,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     public function __serialize(): array
     {
         $data = (array) $this;
-        /* @psalm-suppress PossiblyNullArgument */
         $data["\0".self::class."\0password"] = hash('crc32c', $this->password ?? '');
         // The decrypted TOTP secret never goes into the session; it is decrypted again when the user is refreshed.
         unset($data["\0".self::class."\0totpSecret"]);

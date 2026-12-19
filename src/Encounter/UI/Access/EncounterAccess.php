@@ -19,8 +19,6 @@ use Symfony\Bundle\SecurityBundle\Security;
  * EncounterAccessInterface through the Encounter voter. The hospital choice follows the grants as the voter does
  * for VIEW_CASES (grant action VIEW_CASES, also set by REVIEW; every hospital with encounters for ROLE_ADMIN); each
  * page still checks the voter.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of EncounterAccessInterface.
  */
 final readonly class EncounterAccess implements EncounterAccessInterface
 {

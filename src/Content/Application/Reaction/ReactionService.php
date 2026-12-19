@@ -21,7 +21,6 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  */
 final readonly class ReactionService
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private ReactionTargetRegistry $targets,
         private EntityManagerInterface $entityManager,

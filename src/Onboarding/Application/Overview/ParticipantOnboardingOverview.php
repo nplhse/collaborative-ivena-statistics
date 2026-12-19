@@ -9,8 +9,6 @@ use App\Onboarding\Domain\Enum\OnboardingStepKey;
 /**
  * Participant onboarding for the administrators (#2476): every participant with the steps they have done, and per
  * step how many participants have done it.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the admin onboarding overview template.
  */
 final readonly class ParticipantOnboardingOverview
 {
@@ -40,8 +38,6 @@ final readonly class ParticipantOnboardingOverview
 
     /**
      * Share of all participants in percent, null without participants.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by the admin onboarding overview template.
      */
     public function percent(OnboardingProgressStatus $status): ?float
     {
@@ -50,7 +46,6 @@ final readonly class ParticipantOnboardingOverview
         return 0 === $total ? null : $this->count($status) * 100 / $total;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the admin onboarding overview template. */
     public function completedForStep(OnboardingStepKey $step): int
     {
         return $this->completedPerStep[$step->value] ?? 0;

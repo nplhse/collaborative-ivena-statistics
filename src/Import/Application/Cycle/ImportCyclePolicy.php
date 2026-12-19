@@ -26,7 +26,6 @@ final readonly class ImportCyclePolicy
         'yearly' => ['expected_days' => 365, 'delayed_after_days' => 425, 'overdue_after_days' => 545],
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         #[Autowire(param: 'app.import.cycle.factor')]
         private int $factor = 3,

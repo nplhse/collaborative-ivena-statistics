@@ -16,8 +16,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * Publishes an announced blog post (`announcement.post`, #1486) to every enabled user. The deduplication key is the
  * post, so a retried message creates no second notification.
- *
- * @psalm-suppress UnusedClass Registered as a message handler.
  */
 #[AsMessageHandler]
 final readonly class AnnouncePostMessageHandler

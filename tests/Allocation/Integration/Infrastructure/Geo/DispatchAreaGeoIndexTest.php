@@ -14,13 +14,10 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DispatchAreaGeoIndexTest extends KernelTestCase
 {
-    use Factories;
-
     private const array SQUARE_A = [[[8.0, 50.0], [8.1, 50.0], [8.1, 50.1], [8.0, 50.1], [8.0, 50.0]]];
     private const array SQUARE_B = [[[8.1, 50.0], [8.2, 50.0], [8.2, 50.1], [8.1, 50.1], [8.1, 50.0]]];
 

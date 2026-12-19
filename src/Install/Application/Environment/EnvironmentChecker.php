@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Install\Application\Environment;
 
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Exception;
+use App\Shared\Infrastructure\Monitoring\Health\DatabaseHealthQuery;
 
 final readonly class EnvironmentChecker
 {
@@ -13,9 +12,8 @@ final readonly class EnvironmentChecker
 
     private const string ROTATION_GUIDE = 'docs/06-reference/configuration.md#secrets-and-rotation';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
-        private ?Connection $connection = null,
+        private ?DatabaseHealthQuery $database = null,
     ) {
     }
 
@@ -323,7 +321,7 @@ final readonly class EnvironmentChecker
             );
         }
 
-        if (!$this->connection instanceof Connection) {
+        if (!$this->database instanceof DatabaseHealthQuery) {
             return $this->item(
                 self::DATABASE_CHECK_VARIABLE,
                 $profile->isStrict() ? EnvironmentCheckStatus::Fail : EnvironmentCheckStatus::Warn,
@@ -331,17 +329,12 @@ final readonly class EnvironmentChecker
             );
         }
 
-        try {
-            $this->connection->executeQuery('SELECT 1');
-
+        $error = $this->database->ping();
+        if (null === $error) {
             return $this->item(self::DATABASE_CHECK_VARIABLE, EnvironmentCheckStatus::Ok, 'reachable');
-        } catch (Exception $exception) {
-            return $this->item(
-                self::DATABASE_CHECK_VARIABLE,
-                EnvironmentCheckStatus::Fail,
-                'connection failed: '.$exception->getMessage(),
-            );
         }
+
+        return $this->item(self::DATABASE_CHECK_VARIABLE, EnvironmentCheckStatus::Fail, 'connection failed: '.$error);
     }
 
     /**

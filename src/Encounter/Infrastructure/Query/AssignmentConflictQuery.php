@@ -22,14 +22,11 @@ use Doctrine\DBAL\ParameterType;
  * Open assignment conflicts (`encounter_pending_assignment` with status `open` and kind ambiguous or
  * contradictory) and deferred records (#1307) of a hospital, with the anchor and the record page link of each
  * candidate (from the encounter schemas, #1300).
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of AssignmentConflictReaderInterface.
  */
 final readonly class AssignmentConflictQuery implements AssignmentConflictReaderInterface
 {
     private const array CONFLICT_KINDS = ['ambiguous', 'contradictory'];
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
         private EncounterLinkRegistry $links,

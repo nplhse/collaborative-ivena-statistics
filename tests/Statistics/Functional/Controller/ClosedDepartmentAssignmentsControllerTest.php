@@ -27,13 +27,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testPageShowsKpisAndLazyFramesWithoutDetailCards(): void
     {

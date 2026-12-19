@@ -13,13 +13,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PostCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testAdminCanOpenBlogPostIndex(): void
     {
         $client = self::createClient();

@@ -28,8 +28,6 @@ use Symfony\Component\Uid\Uuid;
  * Only messages received by a worker are recorded (scheduler included): dispatching a message that is sent to
  * a transport handles nothing here, and synchronous handling (`sync://`) happens in the dispatching process.
  * Jobs with their own telemetry (ADR 018) are not registered.
- *
- * @psalm-suppress UnusedClass Registered as bus middleware in config/packages/messenger.yaml.
  */
 final class JobRunMiddleware implements MiddlewareInterface
 {
@@ -42,8 +40,6 @@ final class JobRunMiddleware implements MiddlewareInterface
 
     /**
      * @param iterable<RecordedJobsInterface> $recordedJobs
-     *
-     * @psalm-suppress PossiblyUnusedMethod
      */
     public function __construct(
         private readonly JobRunRecorder $recorder,

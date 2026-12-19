@@ -14,7 +14,6 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for UserActivityRecorderInterface. */
 #[AsAlias(UserActivityRecorderInterface::class)]
 final readonly class DoctrineUserActivityRecorder implements UserActivityRecorderInterface
 {

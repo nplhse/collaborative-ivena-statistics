@@ -19,8 +19,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * Recomputes the grouped reaction notification of a target from the reaction table (#973), so that retries, changed
  * and removed reactions need no bookkeeping. The row lock on the state serialises concurrent jobs of one target.
- *
- * @psalm-suppress UnusedClass Registered as a message handler.
  */
 #[AsMessageHandler]
 final readonly class RefreshReactionNotificationMessageHandler

@@ -14,8 +14,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  *
  * The list needs ROLE_PARTICIPANT like Explore. A profile page may also be the user's own profile opened
  * without that role; the entry is then hidden, and with it the whole sidebar.
- *
- * @psalm-suppress UnusedClass Tagged via NavigationProviderInterface.
  */
 final readonly class UserNavigationProvider implements NavigationProviderInterface
 {

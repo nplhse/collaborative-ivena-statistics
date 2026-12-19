@@ -23,8 +23,6 @@ final class LazyFrame
     /**
      * Where links inside the frame navigate: `_top` (the whole page, the default, so sorting and filter links keep
      * the page URL) or `null` for navigation inside the frame.
-     *
-     * @psalm-suppress PossiblyUnusedProperty Consumed by LazyFrame.html.twig.
      */
     public ?string $target = '_top';
 }

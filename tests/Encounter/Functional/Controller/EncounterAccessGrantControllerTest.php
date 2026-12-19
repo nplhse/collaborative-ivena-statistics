@@ -17,7 +17,6 @@ use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Encounter grant management on the hospital edit pages (ADR 028) and the beta gate of the encounter tools.
@@ -36,7 +35,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterAccessGrantControllerTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     public function testCandidatesAreHospitalMembersAndTheOwner(): void
     {

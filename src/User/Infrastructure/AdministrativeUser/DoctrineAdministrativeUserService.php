@@ -34,7 +34,6 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for AdministrativeUserService. */
 #[AsAlias(AdministrativeUserService::class)]
 final readonly class DoctrineAdministrativeUserService implements AdministrativeUserService
 {

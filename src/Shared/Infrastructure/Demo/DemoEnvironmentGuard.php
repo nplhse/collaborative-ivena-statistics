@@ -17,8 +17,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * database that is not a local "*_demo" database, e.g. when DATABASE_URL is set on the machine.
  * Reads the same DATABASE_URL as the Doctrine connection (config/packages/doctrine.yaml).
  * Registered only in the demo environment; dev, test and prod never load it.
- *
- * @psalm-suppress UnusedClass
  */
 #[When(env: 'demo')]
 final readonly class DemoEnvironmentGuard

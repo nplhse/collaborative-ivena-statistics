@@ -23,7 +23,6 @@ final readonly class TwoFactorReset
 
     public const string INTENT_CONSOLE = 'user.two_factor.reset_by_console';
 
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private AuditContext $auditContext,

@@ -30,13 +30,11 @@ use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowAllocationControllerTest extends WebTestCase
 {
     use DispatchAreaShapes;
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     /**

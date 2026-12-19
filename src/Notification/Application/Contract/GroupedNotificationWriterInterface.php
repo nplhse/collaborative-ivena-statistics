@@ -21,15 +21,11 @@ interface GroupedNotificationWriterInterface
      * @return int|null the entry's id, null when the recipient switched this type off
      *
      * @throws \InvalidArgumentException when the type offers another channel or the request has several recipients
-     *
-     * @psalm-suppress PossiblyUnusedMethod Port for producing contexts; the first caller arrives with #973.
      */
     public function create(NotificationRequest $request): ?int;
 
     /**
      * Whether the recipient currently receives this type. A producer stops updating its group when they do not.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Port for producing contexts.
      */
     public function isEnabledFor(string $type, int $recipientId): bool;
 
@@ -40,8 +36,6 @@ interface GroupedNotificationWriterInterface
      * @param \DateTimeImmutable|null    $moveTo     new position in the inbox; null keeps the current one
      *
      * @return bool false when the entry is gone, read or removed: the group is closed
-     *
-     * @psalm-suppress PossiblyUnusedMethod Port for producing contexts; the first caller arrives with #973.
      */
     public function replace(int $notificationId, array $parameters, ?\DateTimeImmutable $moveTo = null): bool;
 
@@ -49,8 +43,6 @@ interface GroupedNotificationWriterInterface
      * Removes an entry that is still unread, because nothing is left to report.
      *
      * @return bool false when the entry is gone, read or removed
-     *
-     * @psalm-suppress PossiblyUnusedMethod Port for producing contexts; the first caller arrives with #973.
      */
     public function withdraw(int $notificationId): bool;
 
@@ -62,8 +54,6 @@ interface GroupedNotificationWriterInterface
      * @param array<string, scalar|null> $parameters replacements for the parameters that identify people
      *
      * @return int number of changed entries
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue The count is for callers that report it.
      */
     public function redactPerson(string $type, int $personId, array $parameters): int;
 }

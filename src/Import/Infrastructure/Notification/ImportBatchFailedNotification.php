@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationPriority;
 /**
  * All imports of a batch are done and at least one failed (#720). High priority, so the toast stays until
  * it is closed and the failures are not hidden in a summary. Links to the import list filtered by the batch.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: 'import.batch_failed',

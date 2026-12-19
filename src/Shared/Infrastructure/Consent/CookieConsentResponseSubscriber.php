@@ -8,7 +8,6 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-/** @psalm-suppress UnusedClass */
 final readonly class CookieConsentResponseSubscriber
 {
     public function __construct(

@@ -16,9 +16,6 @@ final readonly class SavedExplorerViewFavoriteService
     ) {
     }
 
-    /**
-     * @psalm-suppress PossiblyUnusedReturnValue
-     */
     public function toggle(User $user, SavedExplorerView $view): bool
     {
         $existing = $this->repository->findForUserAndView($user, $view);

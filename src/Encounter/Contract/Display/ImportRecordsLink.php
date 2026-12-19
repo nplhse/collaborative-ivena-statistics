@@ -12,9 +12,6 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  */
 final readonly class ImportRecordsLink
 {
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Contract for encounter schema plugins (ADR 037); plugins and tests call it.
-     */
     public function __construct(
         public TranslatableInterface $label,
         public string $url,

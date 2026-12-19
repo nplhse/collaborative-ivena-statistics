@@ -13,8 +13,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * A viewer may still see a hospital-scoped notification while they have View permission on it (ADR 002).
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for NotificationHospitalAccessInterface.
  */
 #[AsAlias(NotificationHospitalAccessInterface::class)]
 final readonly class HospitalPermissionNotificationAccess implements NotificationHospitalAccessInterface

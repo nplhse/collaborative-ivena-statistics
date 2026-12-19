@@ -17,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Comments on the request page (#1635, ADR 045): the form, what a reader sees and who may post. Which levels each
@@ -26,8 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataRequestCommentControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testABoardMemberPostsACommentThroughTheForm(): void
     {
         $client = self::createClient();

@@ -14,15 +14,16 @@ use App\Analytics\Domain\Entity\AnalyticsUniquesDaily;
 use App\Analytics\Domain\Enum\FeatureArea;
 use App\Analytics\Infrastructure\Persistence\AnalyticsDailyAggregateStore;
 use App\Analytics\Infrastructure\Query\AnalyticsDayAggregationQuery;
+use App\Analytics\Infrastructure\Repository\AnalyticsActiveUsersDailyRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class AnalyticsDailyAggregationService
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private AnalyticsDayAggregationQuery $aggregationQuery,
         private AnalyticsDailyAggregateStore $aggregateStore,
         private EntityManagerInterface $entityManager,
+        private AnalyticsActiveUsersDailyRepository $activeUsers,
         private AnalyticsRawRetentionService $retentionService,
     ) {
     }
@@ -147,8 +148,8 @@ final readonly class AnalyticsDailyAggregationService
         $wau = $count(7);
         $mau = $count(30);
 
-        $row = $this->entityManager->getRepository(AnalyticsActiveUsersDaily::class)->findOneBy(['date' => $date]);
-        if (null === $row) {
+        $row = $this->activeUsers->findByDate($date);
+        if (!$row instanceof AnalyticsActiveUsersDaily) {
             if (null === $wau && null === $mau) {
                 return;
             }

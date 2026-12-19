@@ -13,6 +13,7 @@ use App\Allocation\Domain\Enum\ClosureCareLevel;
 use App\Allocation\Domain\Enum\ClosureReason;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
+use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\DataFixtures\FixtureVolume;
 use App\DataFixtures\Generator\Application\ClosedDepartments;
 use App\DataFixtures\Generator\Application\HospitalProfile;
@@ -23,6 +24,7 @@ use App\DataFixtures\Generator\Application\SyntheticImportMarker;
 use App\DataFixtures\Generator\Application\UploadTime;
 use App\DataFixtures\Generator\Infrastructure\Dbal\AllocationRowWriter;
 use App\DataFixtures\Generator\Infrastructure\Dbal\ClosureIntervalWriter;
+use App\DataFixtures\Generator\Infrastructure\Query\SyntheticImportQuery;
 use App\DataFixtures\Generator\Infrastructure\Random\RandomStreams;
 use App\DataFixtures\Pattern\Application\PatternLookupResolver;
 use App\DataFixtures\Pattern\Application\PatternSampler;
@@ -32,6 +34,7 @@ use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Import\Infrastructure\Repository\ImportRepository;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -68,6 +71,9 @@ final readonly class ScenarioGenerator
         private RandomStreams $streams,
         private EntityManagerInterface $entityManager,
         private Connection $connection,
+        private SyntheticImportQuery $imports,
+        private ImportRepository $importRepository,
+        private HospitalRepository $hospitals,
         private ImportDeletionService $importDeletion,
     ) {
     }
@@ -195,7 +201,7 @@ final readonly class ScenarioGenerator
 
         $refreshViews = false;
         foreach ($rows as $row) {
-            $import = $this->entityManager->find(Import::class, $row['id']);
+            $import = $this->importRepository->findById($row['id']);
             if ($import instanceof Import) {
                 $refreshViews = $this->importDeletion->delete($import, refreshMaterializedView: false) || $refreshViews;
             }
@@ -217,13 +223,7 @@ final readonly class ScenarioGenerator
      */
     private function scenarioImports(ScenarioDefinition $scenario, int $seed, \DateTimeImmutable $startDay): array
     {
-        /** @var list<array{id: int, hospital_id: int, name: string, day: string}> $rows */
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT i.id, i.hospital_id, h.name, CAST(i.created_at AS date) AS day
-             FROM import i JOIN hospital h ON h.id = i.hospital_id
-             WHERE i.file_path LIKE :marker ORDER BY i.id',
-            ['marker' => SyntheticImportMarker::likeScenarioAnyHospital($scenario->name, $seed, $startDay->format('Y-m-d'))],
-        );
+        $rows = $this->imports->importsMatching(SyntheticImportMarker::likeScenarioAnyHospital($scenario->name, $seed, $startDay->format('Y-m-d')));
         if ([] === $rows) {
             throw new \DomainException(sprintf('No imports of the scenario "%s" with seed %d start on %s.', $scenario->name, $seed, $startDay->format('Y-m-d')));
         }
@@ -233,7 +233,7 @@ final readonly class ScenarioGenerator
 
     private function write(ScenarioDefinition $scenario, FixtureVolume $volume, ScenarioHospitalPlan $plan, string $mciId, \DateTimeImmutable $lastDay): ScenarioHospitalResult
     {
-        $hospital = $this->entityManager->find(Hospital::class, (int) $plan->hospital->getId());
+        $hospital = $this->hospitals->find((int) $plan->hospital->getId());
         $owner = $hospital?->getOwner();
         $dispatchArea = $hospital?->getDispatchArea();
         $state = $hospital?->getState();
@@ -416,10 +416,7 @@ final readonly class ScenarioGenerator
 
     private function isApplied(ScenarioDefinition $scenario, Hospital $hospital, \DateTimeImmutable $start): bool
     {
-        return false !== $this->connection->fetchOne(
-            'SELECT 1 FROM import WHERE hospital_id = :hospital AND file_path LIKE :marker LIMIT 1',
-            ['hospital' => (int) $hospital->getId(), 'marker' => SyntheticImportMarker::likeScenario($scenario->name, $hospital->getPublicIdString(), $start->format('Y-m-d'))],
-        );
+        return $this->imports->hasImportMatching((int) $hospital->getId(), SyntheticImportMarker::likeScenario($scenario->name, $hospital->getPublicIdString(), $start->format('Y-m-d')));
     }
 
     private function createImport(ImportType $type, string $name, Hospital $hospital, int $rowCount, string $path, User $createdBy, \DateTimeImmutable $uploadedAt): Import

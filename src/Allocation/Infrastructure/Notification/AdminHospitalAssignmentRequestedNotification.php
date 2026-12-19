@@ -14,8 +14,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
  * A participant requested a hospital assignment (#975, ADR 016 "Admin notifications"). Each administrator chooses in
  * the settings whether and on which channels to receive it; it links to the review page, which only shows the
  * request: approving needs the protected form there.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

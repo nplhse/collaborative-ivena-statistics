@@ -16,7 +16,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The signed link that grants the participant role. How the link is built is tested in GrantParticipantUrlGeneratorTest;
@@ -26,7 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class GrantParticipantControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use MailerAssertionsTrait;
 
     private KernelBrowser $client;

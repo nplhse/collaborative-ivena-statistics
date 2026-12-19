@@ -15,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #1993: the report of the export variants per hospital and import type. Fixture: hospital "Alpha" has two closure
@@ -25,8 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReportImportFormatProfilesCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private const string GROUPED_CRLF = 'ISO-8859-1 | line endings CRLF | quoting partial | multi-line records | grouped | 13 columns';
 
     private const string FLAT_LF = 'UTF-8 with BOM | line endings LF | quoting all | single-line records | flat | 14 columns | unknown: tag';

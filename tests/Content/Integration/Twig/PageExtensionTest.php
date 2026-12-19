@@ -11,13 +11,10 @@ use App\Content\Infrastructure\Factory\PageFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PageExtensionTest extends KernelTestCase
 {
-    use Factories;
-
     private Environment $twig;
 
     #[\Override]

@@ -19,7 +19,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Deleting a single import. The owner deleting an import from its page is told by `DeleteImportStoryTest`.
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DeleteImportControllerTest extends WebTestCase
 {
-    use Factories;
-
     protected function tearDown(): void
     {
         RefusingImportDataRemover::reset();

@@ -37,7 +37,6 @@ final readonly class DataRequestReviewService
     public const string RESOLVE_RESTART = 'restart';
     public const string RESOLVE_REVISION = 'revision';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private DataRequestChangeAnnouncer $changes,

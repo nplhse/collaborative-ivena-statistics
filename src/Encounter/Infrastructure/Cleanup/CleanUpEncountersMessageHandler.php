@@ -11,8 +11,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Runs the cleanup of encounters without clinical records (#1300) and records its counts on the job run.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class CleanUpEncountersMessageHandler

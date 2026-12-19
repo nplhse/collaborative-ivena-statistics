@@ -22,13 +22,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class RequeueAllImportsCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private EntityManagerInterface $em;
     private ?string $sourceDir = null;
 

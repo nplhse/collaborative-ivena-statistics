@@ -8,6 +8,7 @@ use App\Shared\Application\Health\HealthCheckService;
 use App\Shared\Application\Health\HealthCheckStatus;
 use App\Shared\Application\Monitoring\Message\WatchHealthMessage;
 use App\Shared\Infrastructure\Maintenance\MaintenanceMode;
+use App\Shared\Infrastructure\Monitoring\Health\DatabaseHealthQuery;
 use App\Shared\Infrastructure\Monitoring\Health\MaintenanceHealthCheck;
 use App\Shared\Infrastructure\Monitoring\Sentry\HealthWatchMessageHandler;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
@@ -159,9 +160,10 @@ final class HealthWatchMessageHandlerTest extends TestCase
         $result->method('fetchOne')->willReturn(0);
         $connection = $this->createStub(Connection::class);
         $connection->method('executeQuery')->willReturn($result);
+        $connection->method('fetchOne')->willReturn(0);
 
         new HealthWatchMessageHandler(
-            new HealthCheckService($connection, '0.5.0', [$this->check]),
+            new HealthCheckService(new DatabaseHealthQuery($connection), '0.5.0', [$this->check]),
             new MaintenanceMode($this->flagFile),
             $this->cache,
             $hub,

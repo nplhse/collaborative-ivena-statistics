@@ -10,12 +10,10 @@ use App\Allocation\Infrastructure\Query\FreeText\FreeTextCallSignQuery;
 use App\Tests\Support\Allocation\FreeTextAllocationFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class FreeTextCallSignQueryTest extends KernelTestCase
 {
-    use Factories;
     use FreeTextAllocationFixture;
 
     /**

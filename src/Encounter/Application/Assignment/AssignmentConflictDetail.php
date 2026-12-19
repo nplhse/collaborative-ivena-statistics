@@ -9,8 +9,6 @@ use App\Encounter\Contract\Assignment\AssignmentKind;
 /**
  * One open assignment conflict for its detail page (#1402): the record, what its import asked for (case key,
  * allocation, time) and the candidates with their core data.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the conflict detail page.
  */
 final readonly class AssignmentConflictDetail
 {
@@ -34,8 +32,6 @@ final readonly class AssignmentConflictDetail
 
     /**
      * The state the reviewer sees, posted back with the decision (stale check of the decider).
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by the conflict detail page template.
      */
     public function state(): AssignmentState
     {

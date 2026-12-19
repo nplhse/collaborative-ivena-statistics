@@ -10,13 +10,10 @@ use App\Allocation\Infrastructure\Repository\DispatchAreaRepository;
 use App\Allocation\Infrastructure\Repository\StateRepository;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class StateAndDispatchAreaNamesByIdsTest extends KernelTestCase
 {
-    use Factories;
-
     public function testStateFindNamesByIdsReturnsIdToNameMap(): void
     {
         self::bootKernel();

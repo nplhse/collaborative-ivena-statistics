@@ -11,8 +11,6 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  *
  * A group without label is rendered without heading; the context that owns the menu defines its groups
  * (ADR 035).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the navigation components.
  */
 final readonly class NavGroup
 {

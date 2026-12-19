@@ -12,8 +12,6 @@ use Psr\Clock\ClockInterface;
 /**
  * Retry rate of the last 24 hours (ADR 019): degraded when more attempts than the limit failed and were retried.
  * Judged only with enough attempts, so a single retry on a quiet day does not alarm.
- *
- * @psalm-suppress UnusedClass Tagged via HealthCheckContributorInterface.
  */
 final readonly class MessengerRetryHealthCheck implements HealthCheckContributorInterface
 {

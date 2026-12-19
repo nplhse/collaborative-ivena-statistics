@@ -54,7 +54,6 @@ class SavedExplorerView
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     protected ?User $createdBy = null;

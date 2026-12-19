@@ -12,9 +12,6 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Uid\Uuid;
 
-/**
- * @psalm-suppress UnusedClass
- */
 final readonly class AuditRequestSubscriber
 {
     private const string HEADER = 'X-Request-Id';

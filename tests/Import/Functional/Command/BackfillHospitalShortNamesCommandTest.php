@@ -15,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The backfill command over stored files (#2646), with an invented catalog: "Klinikum Nord" and "Kreiskrankenhaus Süd".
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class BackfillHospitalShortNamesCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private string $directory;
     private Hospital $nord;
     private Hospital $sued;

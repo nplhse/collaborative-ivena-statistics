@@ -34,13 +34,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[Group('materialized-view')]
 final class OverviewMaterializedViewQueryTest extends KernelTestCase
 {
-    use Factories;
     use RefreshesStatisticsMaterializedViewsTrait;
 
     public function testMaterializedViewQueriesMatchProjectionScopeAfterRefresh(): void

@@ -23,12 +23,10 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureVolumeCoverageRebuildTest extends KernelTestCase
 {
-    use Factories;
     use RebuildsClosureAnalysis;
 
     #[Test]
