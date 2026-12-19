@@ -63,7 +63,7 @@ In `dev`, mail is synchronous. In `test`, most messages use `sync`.
 
 The scheduler requires a running worker consuming `scheduler_default`. Locally: `make consume`.
 
-Scheduled messages follow their Messenger routing (`framework.scheduler.use_messenger_routing: true` in
+Scheduled messages follow their Messenger routing (`scheduler.use_messenger_routing: true` in
 `config/packages/scheduler.yaml`, #2578): the scheduler worker sends a job with a route on to that transport, in practice
 `async_priority_low`, where it is handled with retries and the `failed` transport like any other message. A job without a
 route (for example `SchedulerHeartbeatMessage` or `WatchHealthMessage`) is still handled in the scheduler worker. `JobRunMiddleware` records a

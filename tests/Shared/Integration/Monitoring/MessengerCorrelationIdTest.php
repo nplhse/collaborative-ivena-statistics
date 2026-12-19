@@ -22,7 +22,7 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Messenger\Transport\Sender\SendersLocator;
 
 /**
- * `framework.messenger.identity_stamps` (#2701): every message gets an id and a correlation id, and the messages a
+ * `messenger.identity_stamps` (#2701): every message gets an id and a correlation id, and the messages a
  * handler dispatches inherit the correlation id of the message it handles.
  */
 final class MessengerCorrelationIdTest extends KernelTestCase
