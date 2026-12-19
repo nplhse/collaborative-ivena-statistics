@@ -95,6 +95,7 @@ referred to (for example raw indications) are shared by all hospitals and stay, 
 | Caches | projection results and list counts are keyed by table write versions and recompute after the deletion; the hospital data status cache is invalidated per hospital; the closure volume cache is cleared. Without Redis this is `cache.app` on disk, with Redis the same pools there |
 | Messenger messages (`messenger_messages`, failure transport) | import, encounter and rebuild messages that still refer to a deleted import find no import and end without writing. Uploads are refused while the removal runs, so no new import messages for the hospital appear |
 | Monitoring (`job_run.hospital_id`) | operational record of scheduled jobs with the id only; stays |
+| Closure rebuild queue (`closure_rebuild_request.hospital_id`) | past rebuild requests with the hospital id and the time range they covered, no closure or allocation data; stays |
 | Sentry (ADR 034) | `send_default_pii: false`; events can name the hospital in a context. They cannot be removed from the platform; delete them in Sentry if needed, otherwise they expire with the Sentry retention |
 | Backups (ADR 038) | stay until the backup retention ends (planned: up to 90 days). A restore re-runs no removal; restore only with the removal in mind |
 | Saved explorer views of users that filter on the hospital | stay; they show no data for it any more |
