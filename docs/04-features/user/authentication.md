@@ -154,8 +154,10 @@ the account.
   address to `email`, clears it and marks the account as verified. A link for an earlier pending address, or after the
   change was cancelled, is refused.
 - Another pending change replaces the pending address. Entering the pending address again sends both mails again.
-  "Send the link again" on the settings page sends only the confirmation link to the pending address, with the same
-  limit as the verification resend (3 per 15 minutes per account and address).
+  "Send the link again" on the settings page sends only the confirmation link to the pending address.
+- The form and "Send the link again" share one limit (#2786, limiter `email_change`, Symfony's `#[RateLimit]`): 5
+  requests per 15 minutes per account. Every sent form counts, also one with an error or the current address. Beyond
+  the limit nothing is saved or sent, and the page shows a warning.
   Entering the current address, or "Cancel change" on the settings page, cancels the pending change.
 - The new address must not belong to another account: the form checks it when it is entered, and the link checks it
   again. If another account took the address in between, the link changes nothing, keeps the pending address and asks
