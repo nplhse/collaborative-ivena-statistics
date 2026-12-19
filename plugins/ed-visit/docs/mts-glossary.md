@@ -53,7 +53,7 @@ the links to the data catalog need the participant role.
 - **Catalog for the tool (#1157).** `GET /data-prep/mts-catalog.json` (public, read only) serves the curated
   entries and the aliases to them (provisional entries stay off the public endpoint until a person curates them); the tool keeps `plugins/ed-visit/src/Application/Catalog/mts-de.json` as offline
   fallback and writes the code of the source label, also for an alias
-  ([data-preparation-tool.md](../../../docs/04-features/encounter/data-preparation-tool.md#mts-catalog)).
+  ([data-preparation.md](data-preparation.md#mts-catalog)).
 - **Transfer to another instance (#1198).** `app:encounter:curation:export` / `app:encounter:curation:import`
   carry the curated entries, aliases (a former merge as its alias) and assignments, together with the problem
   areas, in one [curation package](curation-package.md). The import only adds; differences such as another name

@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+Later decisions about this topic that concern only the ED visit plugin are recorded in its [decisions](../../../plugins/ed-visit/docs/decisions/README.md) ([ADR 057](057-plugins-as-separate-packages.md)).
+
 Amended by [ADR 037](037-encounter-case-hub-and-schema-plugins.md): matching belongs to the `ed_visit` schema.
 
 Amended by [ADR 050](050-carry-over-of-match-decisions-on-reprocess.md): reprocessing, requeueing and the
