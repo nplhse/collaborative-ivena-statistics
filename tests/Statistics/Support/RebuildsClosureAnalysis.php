@@ -9,7 +9,7 @@ use Doctrine\DBAL\Connection;
 
 trait RebuildsClosureAnalysis
 {
-    protected function rebuildClosureAnalysis(): void
+    protected static function rebuildClosureAnalysis(): void
     {
         $connection = self::getContainer()->get(Connection::class);
         $connection->executeStatement(
