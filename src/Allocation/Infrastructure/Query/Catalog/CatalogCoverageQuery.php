@@ -101,7 +101,7 @@ final readonly class CatalogCoverageQuery
         // The hospital page describes one hospital on purpose (View permission): no small-cell rule for its years.
         $countsByYear = $this->countsByYear($years);
         $years = array_map(
-            static fn (int $year, array $countsByHospital): array => ['year' => $year, 'count' => (int) array_sum($countsByHospital), 'hidden' => false],
+            static fn (int $year, array $countsByHospital): array => ['year' => $year, 'count' => array_sum($countsByHospital), 'hidden' => false],
             array_keys($countsByYear),
             array_values($countsByYear),
         );
@@ -424,14 +424,14 @@ SQL;
             if ([] === $shown) {
                 break;
             }
-            $sums = array_map(static fn (array $counts): int => (int) array_sum($counts), $shown);
+            $sums = array_map(static fn (array $counts): int => array_sum($counts), $shown);
             $smallest = array_keys($sums, min($sums), true)[0];
             $hidden[$smallest] = $countsByYear[$smallest];
         }
 
         $years = [];
         foreach ($countsByYear as $year => $counts) {
-            $years[] = ['year' => $year, 'count' => (int) array_sum($counts), 'hidden' => isset($hidden[$year])];
+            $years[] = ['year' => $year, 'count' => array_sum($counts), 'hidden' => isset($hidden[$year])];
         }
 
         return $years;
@@ -443,7 +443,7 @@ SQL;
     private function isSuppressed(array $countsByHospital): bool
     {
         return CatalogPrivacyPolicy::isSuppressed(
-            (int) array_sum($countsByHospital),
+            array_sum($countsByHospital),
             \count($countsByHospital),
             [] === $countsByHospital ? 0 : max($countsByHospital),
         );
