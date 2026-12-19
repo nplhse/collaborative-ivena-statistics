@@ -1,153 +1,150 @@
 # yaml-language-server: $schema=../schema.json
-framework:
-    messenger:
-        failure_transport: failed
-        # MessageIdStamp, CorrelationStamp and CausationStamp on every message; follow-up messages inherit the
-        # correlation id (#2701).
-        identity_stamps: true
+messenger:
+    failure_transport: failed
+    # MessageIdStamp, CorrelationStamp and CausationStamp on every message; follow-up messages inherit the
+    # correlation id (#2701).
+    identity_stamps: true
 
-        transports:
-            # https://symfony.com/doc/current/messenger.html#transport-configuration
-            async_priority_high:
-                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-                options:
-                    queue_name: high
-                retry_strategy:
-                    max_retries: 3
-                    multiplier: 2
-            async_priority_low:
-                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-                options:
-                    queue_name: low
-                retry_strategy:
-                    max_retries: 3
-                    multiplier: 2
-            async_mail:
-                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-                options:
-                    queue_name: mail
-                rate_limiter: transactional_mail
-                retry_strategy:
-                    max_retries: 5
-                    delay: 10000
-                    multiplier: 2
-                    max_delay: 300000
-            failed: 'doctrine://default?queue_name=failed'
-            sync: 'sync://'
+    transports:
+        # https://symfony.com/doc/current/messenger.html#transport-configuration
+        async_priority_high:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                queue_name: high
+            retry_strategy:
+                max_retries: 3
+                multiplier: 2
+        async_priority_low:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                queue_name: low
+            retry_strategy:
+                max_retries: 3
+                multiplier: 2
+        async_mail:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                queue_name: mail
+            rate_limiter: transactional_mail
+            retry_strategy:
+                max_retries: 5
+                delay: 10000
+                multiplier: 2
+                max_delay: 300000
+        failed: 'doctrine://default?queue_name=failed'
+        sync: 'sync://'
 
-        default_bus: messenger.bus.default
+    default_bus: messenger.bus.default
 
-        buses:
-            messenger.bus.default:
-                middleware:
-                    - 'App\Shared\Infrastructure\Audit\Messenger\AuditMessengerMiddleware'
-                    - 'App\Shared\Infrastructure\Mail\Messenger\SkipPermanentSmtpRetryMiddleware'
-                    # Records scheduler jobs in job_run (ADR 019); only for messages a worker received.
-                    - 'App\Shared\Infrastructure\Monitoring\JobRun\JobRunMiddleware'
+    buses:
+        messenger.bus.default:
+            middleware:
+                - 'App\Shared\Infrastructure\Audit\Messenger\AuditMessengerMiddleware'
+                - 'App\Shared\Infrastructure\Mail\Messenger\SkipPermanentSmtpRetryMiddleware'
+                # Records scheduler jobs in job_run (ADR 019); only for messages a worker received.
+                - 'App\Shared\Infrastructure\Monitoring\JobRun\JobRunMiddleware'
 
-        routing:
-            Symfony\Component\Mailer\Messenger\SendEmailMessage: async_mail
-            Symfony\Component\Notifier\Message\ChatMessage: async_priority_low
-            Symfony\Component\Notifier\Message\SmsMessage: async_priority_low
+    routing:
+        Symfony\Component\Mailer\Messenger\SendEmailMessage: async_mail
+        Symfony\Component\Notifier\Message\ChatMessage: async_priority_low
+        Symfony\Component\Notifier\Message\SmsMessage: async_priority_low
 
-            App\Import\Application\Message\ImportAllocationsMessage: async_priority_high
-            App\Import\Application\Message\ImportClosuresMessage: async_priority_high
-            App\Import\Application\Message\DeleteImportsMessage: async_priority_low
-            App\Import\Application\Message\PurgePendingImportUploadsMessage: async_priority_low
-            App\Import\Application\Message\DeleteExpiredImportRawDataMessage: async_priority_low
-            App\Import\Application\Message\CheckImportCyclesMessage: async_priority_low
-            App\Import\Application\Message\RefreshHospitalShortNamesMessage: async_priority_low
-            App\Statistics\Application\Message\RebuildAllocationStatsProjection: async_priority_low
-            App\Statistics\Application\Message\RebuildClosureVolumeProjection: async_priority_low
-            App\Statistics\Application\Message\WarmClosureVolumeBurdenCache: async_priority_low
-            App\Statistics\Application\Message\WarmBenchmarkingCache: async_priority_low
-            App\Statistics\Application\Message\WarmCaseFlowCache: async_priority_low
-            App\Statistics\Application\Message\RefreshOverviewMaterializedViews: async_priority_low
-            App\Statistics\Application\Message\CheckOverviewMaterializedViews: async_priority_low
-            App\Kpi\Application\Message\GenerateDailyKpisMessage: async_priority_low
-            App\Engagement\Application\Message\SendMonthlySubmissionRemindersMessage: async_priority_low
-            App\Analytics\Application\Message\AggregateDailyAnalyticsMessage: async_priority_low
-            App\Allocation\Application\Message\BackfillAllocationsForIndicationRawMessage: async_priority_low
-            App\Allocation\Application\Message\WarmHospitalDataSnapshot: async_priority_low
-            App\Allocation\Application\Message\FetchDistrictBoundaryMessage: async_priority_low
-            App\Notification\Application\Message\CleanUpNotificationsMessage: async_priority_low
-            App\Notification\Application\Message\ReconcileNotificationsMessage: async_priority_low
-            App\Notification\Application\Message\DeliverNotificationMessage: async_priority_low
-            App\Storage\Application\Message\MeasureStorageMessage: async_priority_low
-            App\Content\Application\Message\CheckMediaIntegrityMessage: async_priority_low
-            App\Content\Application\Message\CleanUpReactionsMessage: async_priority_low
-            App\Research\Application\Message\RunDataExportMessage: async_priority_low
-            App\Content\Application\Message\RefreshReactionNotificationMessage: async_priority_low
-            App\Content\Application\Message\AnnouncePostMessage: async_priority_low
-            App\Feedback\Application\Message\SendFeedbackQuarantineSummaryMessage: async_priority_low
-            App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage: async_priority_low
-            App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage: async_priority_low
-            App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage: async_priority_low
-            App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage: async_priority_low
-            App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage: async_priority_low
-            App\Encounter\Application\Message\CleanUpEncountersMessage: async_priority_low
-            App\User\Application\Message\AggregateLoginFailuresMessage: async_priority_low
+        App\Import\Application\Message\ImportAllocationsMessage: async_priority_high
+        App\Import\Application\Message\ImportClosuresMessage: async_priority_high
+        App\Import\Application\Message\DeleteImportsMessage: async_priority_low
+        App\Import\Application\Message\PurgePendingImportUploadsMessage: async_priority_low
+        App\Import\Application\Message\DeleteExpiredImportRawDataMessage: async_priority_low
+        App\Import\Application\Message\CheckImportCyclesMessage: async_priority_low
+        App\Import\Application\Message\RefreshHospitalShortNamesMessage: async_priority_low
+        App\Statistics\Application\Message\RebuildAllocationStatsProjection: async_priority_low
+        App\Statistics\Application\Message\RebuildClosureVolumeProjection: async_priority_low
+        App\Statistics\Application\Message\WarmClosureVolumeBurdenCache: async_priority_low
+        App\Statistics\Application\Message\WarmBenchmarkingCache: async_priority_low
+        App\Statistics\Application\Message\WarmCaseFlowCache: async_priority_low
+        App\Statistics\Application\Message\RefreshOverviewMaterializedViews: async_priority_low
+        App\Statistics\Application\Message\CheckOverviewMaterializedViews: async_priority_low
+        App\Kpi\Application\Message\GenerateDailyKpisMessage: async_priority_low
+        App\Engagement\Application\Message\SendMonthlySubmissionRemindersMessage: async_priority_low
+        App\Analytics\Application\Message\AggregateDailyAnalyticsMessage: async_priority_low
+        App\Allocation\Application\Message\BackfillAllocationsForIndicationRawMessage: async_priority_low
+        App\Allocation\Application\Message\WarmHospitalDataSnapshot: async_priority_low
+        App\Allocation\Application\Message\FetchDistrictBoundaryMessage: async_priority_low
+        App\Notification\Application\Message\CleanUpNotificationsMessage: async_priority_low
+        App\Notification\Application\Message\ReconcileNotificationsMessage: async_priority_low
+        App\Notification\Application\Message\DeliverNotificationMessage: async_priority_low
+        App\Storage\Application\Message\MeasureStorageMessage: async_priority_low
+        App\Content\Application\Message\CheckMediaIntegrityMessage: async_priority_low
+        App\Content\Application\Message\CleanUpReactionsMessage: async_priority_low
+        App\Research\Application\Message\RunDataExportMessage: async_priority_low
+        App\Content\Application\Message\RefreshReactionNotificationMessage: async_priority_low
+        App\Content\Application\Message\AnnouncePostMessage: async_priority_low
+        App\Feedback\Application\Message\SendFeedbackQuarantineSummaryMessage: async_priority_low
+        App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage: async_priority_low
+        App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage: async_priority_low
+        App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage: async_priority_low
+        App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage: async_priority_low
+        App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage: async_priority_low
+        App\Encounter\Application\Message\CleanUpEncountersMessage: async_priority_low
+        App\User\Application\Message\AggregateLoginFailuresMessage: async_priority_low
 
 when@dev:
-    framework:
-        messenger:
-            routing:
-                # Send mail at once in local development (Mailpit); no worker needed.
-                Symfony\Component\Mailer\Messenger\SendEmailMessage: sync
-                # Notification mails are also sent at once (ADR 016), in the request that triggers them.
-                App\Notification\Application\Message\DeliverNotificationMessage: sync
-                # Reaction notifications appear without a worker.
-                App\Content\Application\Message\RefreshReactionNotificationMessage: sync
-                # Background stages of tracked generation runs (ADR 023); their handlers exist only in dev, test and demo.
-                App\DataFixtures\Generator\Application\Run\Message\ProjectGeneratedHospital: async_priority_low
-                App\DataFixtures\Generator\Application\Run\Message\FinishGenerationRun: async_priority_low
+    messenger:
+        routing:
+            # Send mail at once in local development (Mailpit); no worker needed.
+            Symfony\Component\Mailer\Messenger\SendEmailMessage: sync
+            # Notification mails are also sent at once (ADR 016), in the request that triggers them.
+            App\Notification\Application\Message\DeliverNotificationMessage: sync
+            # Reaction notifications appear without a worker.
+            App\Content\Application\Message\RefreshReactionNotificationMessage: sync
+            # Background stages of tracked generation runs (ADR 023); their handlers exist only in dev, test and demo.
+            App\DataFixtures\Generator\Application\Run\Message\ProjectGeneratedHospital: async_priority_low
+            App\DataFixtures\Generator\Application\Run\Message\FinishGenerationRun: async_priority_low
 
 when@test:
-    framework:
-        messenger:
-            transports:
-                # Tests read and consume the queued messages with MessengerAssertionsTrait (#2682).
-                async_priority_high: 'in-memory://?serialize=true'
-                async_priority_low: 'in-memory://?serialize=true'
-                async_mail: 'in-memory://?serialize=true'
-                sync: 'sync://'
-            routing:
-                App\Import\Application\Message\ImportAllocationsMessage: sync
-                App\Import\Application\Message\ImportClosuresMessage: sync
-                App\Encounter\Application\Message\ImportEncountersMessage: sync
-                App\Encounter\Application\Message\DeleteEncounterDataAfterKeyChangeMessage: sync
-                App\Encounter\Application\Message\RetryEncounterAssignmentsMessage: sync
-                App\Encounter\Application\Message\RetryEncounterAssignmentMessage: sync
-                App\Import\Application\Message\DeleteImportsMessage: sync
-                App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage: sync
-                App\Import\Application\Message\CheckImportCyclesMessage: sync
-                App\Import\Application\Message\RefreshHospitalShortNamesMessage: sync
-                App\Import\Application\Message\DeleteExpiredImportRawDataMessage: sync
-                App\Statistics\Application\Message\RebuildAllocationStatsProjection: sync
-                App\Statistics\Application\Message\RebuildClosureVolumeProjection: sync
-                App\Statistics\Application\Message\RefreshOverviewMaterializedViews: sync
-                App\Statistics\Application\Message\CheckOverviewMaterializedViews: sync
-                App\Kpi\Application\Message\GenerateDailyKpisMessage: sync
-                App\Engagement\Application\Message\SendMonthlySubmissionRemindersMessage: sync
-                App\Analytics\Application\Message\AggregateDailyAnalyticsMessage: sync
-                App\Allocation\Application\Message\BackfillAllocationsForIndicationRawMessage: sync
-                App\Allocation\Application\Message\WarmHospitalDataSnapshot: sync
-                App\Allocation\Application\Message\FetchDistrictBoundaryMessage: sync
-                App\Notification\Application\Message\CleanUpNotificationsMessage: sync
-                App\Notification\Application\Message\ReconcileNotificationsMessage: sync
-                App\Notification\Application\Message\DeliverNotificationMessage: sync
-                App\Storage\Application\Message\MeasureStorageMessage: sync
-                App\Content\Application\Message\CheckMediaIntegrityMessage: sync
-                App\Content\Application\Message\CleanUpReactionsMessage: sync
-                App\Research\Application\Message\RunDataExportMessage: sync
-                App\Content\Application\Message\RefreshReactionNotificationMessage: sync
-                App\Content\Application\Message\AnnouncePostMessage: sync
-                App\Feedback\Application\Message\SendFeedbackQuarantineSummaryMessage: sync
-                App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage: sync
-                App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage: sync
-                App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage: sync
-                App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage: sync
-                App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage: sync
-                App\Encounter\Application\Message\CleanUpEncountersMessage: sync
-                App\User\Application\Message\AggregateLoginFailuresMessage: sync
-                Symfony\Component\Mailer\Messenger\SendEmailMessage: sync
+    messenger:
+        transports:
+            # Tests read and consume the queued messages with MessengerAssertionsTrait (#2682).
+            async_priority_high: 'in-memory://?serialize=true'
+            async_priority_low: 'in-memory://?serialize=true'
+            async_mail: 'in-memory://?serialize=true'
+            sync: 'sync://'
+        routing:
+            App\Import\Application\Message\ImportAllocationsMessage: sync
+            App\Import\Application\Message\ImportClosuresMessage: sync
+            App\Encounter\Application\Message\ImportEncountersMessage: sync
+            App\Encounter\Application\Message\DeleteEncounterDataAfterKeyChangeMessage: sync
+            App\Encounter\Application\Message\RetryEncounterAssignmentsMessage: sync
+            App\Encounter\Application\Message\RetryEncounterAssignmentMessage: sync
+            App\Import\Application\Message\DeleteImportsMessage: sync
+            App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage: sync
+            App\Import\Application\Message\CheckImportCyclesMessage: sync
+            App\Import\Application\Message\RefreshHospitalShortNamesMessage: sync
+            App\Import\Application\Message\DeleteExpiredImportRawDataMessage: sync
+            App\Statistics\Application\Message\RebuildAllocationStatsProjection: sync
+            App\Statistics\Application\Message\RebuildClosureVolumeProjection: sync
+            App\Statistics\Application\Message\RefreshOverviewMaterializedViews: sync
+            App\Statistics\Application\Message\CheckOverviewMaterializedViews: sync
+            App\Kpi\Application\Message\GenerateDailyKpisMessage: sync
+            App\Engagement\Application\Message\SendMonthlySubmissionRemindersMessage: sync
+            App\Analytics\Application\Message\AggregateDailyAnalyticsMessage: sync
+            App\Allocation\Application\Message\BackfillAllocationsForIndicationRawMessage: sync
+            App\Allocation\Application\Message\WarmHospitalDataSnapshot: sync
+            App\Allocation\Application\Message\FetchDistrictBoundaryMessage: sync
+            App\Notification\Application\Message\CleanUpNotificationsMessage: sync
+            App\Notification\Application\Message\ReconcileNotificationsMessage: sync
+            App\Notification\Application\Message\DeliverNotificationMessage: sync
+            App\Storage\Application\Message\MeasureStorageMessage: sync
+            App\Content\Application\Message\CheckMediaIntegrityMessage: sync
+            App\Content\Application\Message\CleanUpReactionsMessage: sync
+            App\Research\Application\Message\RunDataExportMessage: sync
+            App\Content\Application\Message\RefreshReactionNotificationMessage: sync
+            App\Content\Application\Message\AnnouncePostMessage: sync
+            App\Feedback\Application\Message\SendFeedbackQuarantineSummaryMessage: sync
+            App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage: sync
+            App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage: sync
+            App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage: sync
+            App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage: sync
+            App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage: sync
+            App\Encounter\Application\Message\CleanUpEncountersMessage: sync
+            App\User\Application\Message\AggregateLoginFailuresMessage: sync
+            Symfony\Component\Mailer\Messenger\SendEmailMessage: sync

@@ -4,6 +4,5 @@ parameters:
     # app:reminder:send reads it to detect the local mail catcher.
     app.mailer_dsn: '%env(MAILER_DSN)%'
 
-framework:
-    mailer:
-        dsn: '%app.mailer_dsn%'
+mailer:
+    dsn: '%app.mailer_dsn%'
