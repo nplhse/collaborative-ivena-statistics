@@ -3165,6 +3165,10 @@
         <source>stats.data_quality.freshness.data_until</source>
         <target>Daten bis {day}</target>
       </trans-unit>
+      <trans-unit id="statsDqFresh7De" resname="stats.data_quality.freshness.other_hospitals">
+        <source>stats.data_quality.freshness.other_hospitals</source>
+        <target>{count, plural, one {# weiteres Krankenhaus} other {# weitere Krankenhäuser}}</target>
+      </trans-unit>
       <trans-unit id="statsDqFreshR0De" resname="stats.data_quality.freshness.summary_rhythm_ok">
         <source>stats.data_quality.freshness.summary_rhythm_ok</source>
         <target>Alle {total, plural, one {# Krankenhaus} other {# Krankenhäuser}} mit Daten im Zeitraum haben Daten bis zum Ende des vorletzten Monats, Quartals oder Jahres ihres Import-Rhythmus.</target>

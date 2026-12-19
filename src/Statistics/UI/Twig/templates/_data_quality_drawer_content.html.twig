@@ -26,8 +26,8 @@
             {% if freshness.hospitalsWithData > 0 %}
                 <p class="small mb-0 mt-2" data-testid="stats-data-quality-freshness-summary">
                     <span class="fw-semibold">{{ 'stats.data_quality.freshness.label'|trans({}, 'statistics') }}:</span>
-                    {% set summaryParameters = {stale: freshness.staleHospitals|length, total: freshness.hospitalsWithData, day: freshness.referenceDay|date('d.m.Y')} %}
-                    {% if freshness.staleHospitals is empty %}
+                    {% set summaryParameters = {stale: freshness.staleCount, total: freshness.hospitalsWithData, day: freshness.referenceDay|date('d.m.Y')} %}
+                    {% if freshness.staleCount == 0 %}
                         {{ (freshness.followsRhythms ? 'stats.data_quality.freshness.summary_rhythm_ok' : 'stats.data_quality.freshness.summary_ok')|trans(summaryParameters, 'statistics') }}
                     {% else %}
                         <span class="text-warning">{{ (freshness.followsRhythms ? 'stats.data_quality.freshness.summary_rhythm_stale' : 'stats.data_quality.freshness.summary_stale')|trans(summaryParameters, 'statistics') }}</span>
@@ -75,7 +75,7 @@
         </div>
 
         <div class="accordion data-quality-details-accordion mt-4" id="statsDataQualityDetailsAccordion">
-            {% if dataQualityReport.freshness.staleHospitals is not empty %}
+            {% if dataQualityReport.freshness.staleCount > 0 %}
                 <div class="accordion-item">
                     <h3 class="accordion-header" id="statsDataQualityFreshnessHeading">
                         <button class="accordion-button collapsed"
@@ -85,7 +85,7 @@
                                 aria-expanded="false"
                                 aria-controls="statsDataQualityFreshnessPanel">
                             {{ 'stats.data_quality.drawer.freshness_title'|trans({}, 'statistics') }}
-                            <span class="badge bg-warning-lt ms-2">{{ dataQualityReport.freshness.staleHospitals|length }}</span>
+                            <span class="badge bg-warning-lt ms-2">{{ dataQualityReport.freshness.staleCount }}</span>
                         </button>
                     </h3>
                     <div id="statsDataQualityFreshnessPanel"
@@ -111,6 +111,12 @@
                                         </span>
                                     </li>
                                 {% endfor %}
+                                {# Other viewers see their own stale hospitals by name, the others only as a count (#2802). #}
+                                {% if dataQualityReport.freshness.otherStaleHospitals > 0 %}
+                                    <li class="text-secondary{% if dataQualityReport.freshness.staleHospitals is not empty %} mt-1{% endif %}" data-testid="stats-data-quality-freshness-others">
+                                        {{ 'stats.data_quality.freshness.other_hospitals'|trans({count: dataQualityReport.freshness.otherStaleHospitals}, 'statistics') }}
+                                    </li>
+                                {% endif %}
                             </ul>
                         </div>
                     </div>
