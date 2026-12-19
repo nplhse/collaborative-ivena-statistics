@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Allocation\Infrastructure\Query;
 
 use App\Allocation\Application\Export\AllocationListFilterApplicator;
-use App\Allocation\Application\Export\DTO\ExportDateTimeRange;
 use App\Allocation\Application\Export\DTO\OwnHospitalAllocationsExportFilter;
 use App\Allocation\Application\Export\ExportDateTimeRangeResolver;
 use App\Allocation\Domain\Entity\Allocation;
@@ -143,15 +142,5 @@ final readonly class OwnHospitalAllocationsExportQuery
             'a.isWithPhysician',
             'i.name as infection',
         ];
-    }
-
-    public function resolveDateTimeRange(OwnHospitalAllocationsExportFilter $filter): ExportDateTimeRange
-    {
-        return $this->dateTimeRangeResolver->resolve(
-            $filter->dateFrom,
-            $filter->dateTo,
-            $filter->timeFrom,
-            $filter->timeTo,
-        );
     }
 }

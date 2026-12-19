@@ -15,11 +15,6 @@ use Faker\Provider\Base;
  */
 final class Area extends Base
 {
-    public static function federalState(): string
-    {
-        return HesseDistricts::STATE;
-    }
-
     public static function dispatchArea(): string
     {
         return self::randomElement(HesseDistricts::names());

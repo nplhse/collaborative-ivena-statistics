@@ -162,13 +162,6 @@ final class MedicalSpecialities extends Base
         return self::randomElement(self::$departments);
     }
 
-    public function medicalSpecialty(): string
-    {
-        $allSpecialties = array_merge(...array_values(self::$specialties));
-
-        return self::randomElement($allSpecialties);
-    }
-
     /**
      * @return array{department: string, specialty: string}
      */
