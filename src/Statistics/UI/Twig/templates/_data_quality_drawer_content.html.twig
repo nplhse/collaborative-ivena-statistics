@@ -213,7 +213,7 @@
                                 <tbody>
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.total'|trans({}, 'statistics') }}</th>
-                                        <td class="text-end">{{ allocation.totalAllocations|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
+                                        <td class="text-end" data-testid="stats-data-quality-allocation-total">{{ dataQualityReport.showsAllocationTotals ? allocation.totalAllocations|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) : '—' }}</td>
                                     </tr>
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.participating_hospitals'|trans({}, 'statistics') }}</th>
@@ -221,9 +221,10 @@
                                     </tr>
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.mean'|trans({}, 'statistics') }}</th>
-                                        <td class="text-end">{{ allocation.meanAllocationsPerHospital|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}</td>
+                                        <td class="text-end" data-testid="stats-data-quality-allocation-mean">{{ dataQualityReport.showsAllocationTotals ? allocation.meanAllocationsPerHospital|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) : '—' }}</td>
                                     </tr>
-                                    {# Median, sufficient share and histogram describe single hospitals in a small scope (#1860). #}
+                                    {# Median, sufficient share and histogram describe single hospitals in a small scope (#1860).
+                                       Total and mean follow the comparison rule (#2795). #}
                                     {% if dataQualityReport.showsHospitalVolumes %}
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.median'|trans({}, 'statistics') }}</th>

@@ -122,7 +122,11 @@ Among participating hospitals, how many have enough allocation rows to stabilise
 | MEDIUM | 50 % – 79 % |
 | HIGH | ≥ 80 % |
 
-The drawer shows the total allocations, the participating hospitals and the mean per hospital. Administrators also see the median, the share of hospitals with a sufficient volume (x / N) and the histogram of hospitals per volume band (0–24, 25–99, 100–249, 250+); in a small scope these describe single hospitals, so other viewers do not get them, also not in the dimension summary or the explanation (#1860, #2009, `DataQualityReport::$showsHospitalVolumes`).
+The drawer shows the total allocations, the participating hospitals and the mean per hospital. Administrators also see the median, the share of hospitals with a sufficient volume (x / N) and the histogram of hospitals per volume band (0–24, 25–99, 100–249, 250+); in a small scope these describe single hospitals, so other viewers do not get them, also not in the dimension summary or the explanation (#1860, #2009, `DataQualityReport::$showsHospitalVolumes`). The
+total and the mean are the page's figures: for other viewers they follow the
+[comparison rule](statistics-filter-and-scope.md#comparison-rule-after-all-filters-1857) on the drawer's own counts per
+hospital and show "—" when the result fails it, also when the drawer is called directly (#2795,
+`DataQualityReport::$showsAllocationTotals`). The participating hospitals stay, as in the coverage dimension.
 
 ## Data up to date (hint, not scored)
 

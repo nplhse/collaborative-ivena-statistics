@@ -129,6 +129,8 @@ Pages that apply it:
   time profile.
 - Insights compare and Benchmarking: each side is checked with its own scope, period, drawer (#1041) and population;
   if one side fails, the whole comparison is withheld.
+- The data-quality drawer: total allocations and mean per hospital, checked on the drawer's counts per hospital
+  (scope, period and indication); a failing result shows "—" for both (#2795).
 - Insights lists (overview cards and the value list of a dimension): each list is checked like a top list, on the
   cases with a value in the dimension's column after scope, period and drawer (`InsightValueDirectoryService::isWithheld()`).
   A withheld list renders a placeholder; the overview shows one notice for all its lists.

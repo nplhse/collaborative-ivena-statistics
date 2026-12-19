@@ -26,6 +26,8 @@ final readonly class DataQualityReport
         public DataFreshnessResult $freshness,
         /** Median, sufficient share and histogram describe single hospitals: administrators only (#1860). */
         public bool $showsHospitalVolumes = true,
+        /** Total and mean per hospital: hidden from non-admins when the result fails the comparison rule (#2795). */
+        public bool $showsAllocationTotals = true,
     ) {
     }
 }

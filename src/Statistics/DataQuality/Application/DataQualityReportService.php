@@ -6,6 +6,7 @@ namespace App\Statistics\DataQuality\Application;
 
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
+use App\Statistics\Application\ComparisonPrivacyRule;
 use App\Statistics\DataQuality\AllocationVolumeDataQualityCalculator;
 use App\Statistics\DataQuality\CoverageDataQualityCalculator;
 use App\Statistics\DataQuality\DataFreshnessCalculator;
@@ -87,7 +88,10 @@ final readonly class DataQualityReportService
         );
 
         // In a small scope the median and the hospitals per volume band are single hospitals' counts (#1860, #2009).
-        $showsHospitalVolumes = null === $this->viewer->ownHospitalIds($criteria->user);
+        $ownHospitalIds = $this->viewer->ownHospitalIds($criteria->user);
+        $showsHospitalVolumes = null === $ownHospitalIds;
+        // The total and the mean are the page's figures, so they follow the comparison rule like the page (#1857, #2795).
+        $showsAllocationTotals = null === $ownHospitalIds || ComparisonPrivacyRule::isShown($allocationCounts, $ownHospitalIds);
         if (!$showsHospitalVolumes && 'stats.data_quality.explanation.low_allocation_volume' === $explanationKey) {
             $explanationKey = 'stats.data_quality.explanation.low_allocation_volume_without_share';
             $explanationParameters = [];
@@ -106,6 +110,7 @@ final readonly class DataQualityReportService
             $this->buildDimensionSummaries($coverage, $representativeness, $subgroupSupport, $allocationVolume, $showsHospitalVolumes),
             $freshness,
             $showsHospitalVolumes,
+            $showsAllocationTotals,
         );
     }
 
