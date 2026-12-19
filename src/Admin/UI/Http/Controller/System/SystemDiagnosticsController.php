@@ -19,7 +19,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[AdminRoute(path: '/operations/system-diagnostics', name: 'operations_system_diagnostics')]
 final class SystemDiagnosticsController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly SystemDiagnostics $diagnostics,
         private readonly OperationalDashboardService $operationalDashboardService,

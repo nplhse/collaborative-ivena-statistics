@@ -13,8 +13,6 @@ use Symfony\Component\DependencyInjection\Exception\RuntimeException;
  * local Mailpit, "off" discards every mail (a demo on a server without Mailpit). Only these two
  * values exist, so no variable can point the demo at a real mail server.
  * Used as %env(demo_mailer_dsn:DEMO_MAIL)% in config/packages/demo/framework.yaml.
- *
- * @psalm-suppress UnusedClass
  */
 #[When(env: 'demo')]
 final class DemoMailerDsnEnvVarProcessor implements EnvVarProcessorInterface

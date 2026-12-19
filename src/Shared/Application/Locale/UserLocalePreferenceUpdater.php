@@ -12,7 +12,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 final readonly class UserLocalePreferenceUpdater
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private LocaleCookieManager $localeCookieManager,

@@ -24,7 +24,6 @@ use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Reprocessing an encounter import (#1300, ADR 029) with files of the test schema `test_visit` (#2714): the run writes
@@ -39,7 +38,6 @@ final class EncounterReprocessTest extends KernelTestCase
     use EncounterDataFixtures;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

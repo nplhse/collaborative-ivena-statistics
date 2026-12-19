@@ -12,7 +12,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Re-authentication through the login page (#2455): an action that needs `IS_AUTHENTICATED_RECENTLY` sends a session
@@ -25,7 +24,6 @@ final class ReAuthenticationTest extends WebTestCase
 {
     use ClockSensitiveTrait;
     use CookieConsentTestHelper;
-    use Factories;
     use HasBrowser;
 
     public function testARememberedSessionConfirmsOnlyThePasswordOfItsAccount(): void

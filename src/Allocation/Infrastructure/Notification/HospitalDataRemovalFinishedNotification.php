@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * The removal of a hospital's data that the recipient started finished or failed (#1539). It stores the hospital name
  * and the outcome and links the page that shows the steps.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

@@ -17,8 +17,6 @@ final readonly class EncounterRecordCountRegistry
 {
     /**
      * @param iterable<EncounterRecordCountProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(EncounterRecordCountProviderInterface::TAG)]

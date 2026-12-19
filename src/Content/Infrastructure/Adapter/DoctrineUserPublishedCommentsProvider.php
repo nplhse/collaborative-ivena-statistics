@@ -12,7 +12,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for UserPublishedCommentsProviderInterface. */
 #[AsAlias(UserPublishedCommentsProviderInterface::class)]
 final readonly class DoctrineUserPublishedCommentsProvider implements UserPublishedCommentsProviderInterface
 {

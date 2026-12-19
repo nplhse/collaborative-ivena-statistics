@@ -9,8 +9,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * Everything the settings page shows for one user: the channel columns and, per category,
  * the category controls and the controls of its types.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the settings template.
  */
 final readonly class NotificationPreferenceMatrix
 {

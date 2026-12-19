@@ -36,7 +36,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Fixture: six allocations of one hospital and one indication with ages 17, 18, 64, 65, 80 and none (#181).
@@ -54,8 +53,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AgeGroupFilterCountsTest extends KernelTestCase
 {
-    use Factories;
-
     /**
      * @return iterable<string, array{?string, int}>
      */

@@ -19,13 +19,10 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PageNavigationTreeProviderTest extends KernelTestCase
 {
-    use Factories;
-
     public function testGuestSeesOnlyPublicPublishedPagesInOrder(): void
     {
         $this->createTree();

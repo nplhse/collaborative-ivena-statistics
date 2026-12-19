@@ -9,13 +9,10 @@ use App\Content\Application\Page\PageContentMediaResolver;
 use App\Content\Infrastructure\Factory\MediaFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PageContentMediaResolverTest extends KernelTestCase
 {
-    use Factories;
-
     public function testImageBlockResolvesMediaIdToSrcAndAlt(): void
     {
         self::bootKernel();

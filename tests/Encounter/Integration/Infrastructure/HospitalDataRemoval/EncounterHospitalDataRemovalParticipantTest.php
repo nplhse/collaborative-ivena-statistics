@@ -15,7 +15,6 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The encounter part of the hospital data removal (#1539): one hospital with an IVENA import of one allocation and an
@@ -27,7 +26,6 @@ final class EncounterHospitalDataRemovalParticipantTest extends KernelTestCase
 {
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
-    use Factories;
 
     public function testTheEncounterImportsPluginDataAndEncountersOfTheHospitalGo(): void
     {

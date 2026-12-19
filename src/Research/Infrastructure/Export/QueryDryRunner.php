@@ -17,8 +17,6 @@ use Psr\Clock\ClockInterface;
  * Runs an export query once for the administrator before release (ADR 045): read-only transaction, time limit and row
  * limit on the export connection. Reports the result columns, a few rows, the hospitals involved and the groups
  * below the minimum of contributing hospitals; the reserved hospital column never leaves this class.
- *
- * @psalm-suppress UnusedClass Autowired through its interface.
  */
 final readonly class QueryDryRunner implements QueryDryRunnerInterface
 {

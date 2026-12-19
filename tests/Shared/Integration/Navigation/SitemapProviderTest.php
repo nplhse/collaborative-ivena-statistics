@@ -24,7 +24,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The sitemap built from the real providers of all contexts: which sections and entries the contexts add for
@@ -36,8 +35,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SitemapProviderTest extends KernelTestCase
 {
-    use Factories;
-
     private const array PARTICIPANT = ['ROLE_USER', 'ROLE_PARTICIPANT'];
 
     private const array BETA = ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA'];

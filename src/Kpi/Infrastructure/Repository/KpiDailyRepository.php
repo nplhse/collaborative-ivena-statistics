@@ -18,7 +18,6 @@ final class KpiDailyRepository extends ServiceEntityRepository implements Recent
 {
     private const string TIMEZONE = 'Europe/Berlin';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         ManagerRegistry $registry,
         private readonly ClockInterface $clock,

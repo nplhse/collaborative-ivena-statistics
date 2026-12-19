@@ -21,16 +21,20 @@ use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface;
+use Symfony\Component\Security\Http\Authenticator\LoginLinkAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
+use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
+use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 
 /**
  * Which sign-ins the account lock refuses and which failures it counts (#1762). Counting is observed by arranging 19
@@ -104,6 +108,37 @@ final class AccountLockListenerTest extends TestCase
     }
 
     #[DoesNotPerformAssertions]
+    public function testALockedAccountMayStillSignInByLoginLink(): void
+    {
+        $user = $this->user();
+        $this->failPasswords($user, 20);
+
+        $this->listener->onCheckPassport(new CheckPassportEvent($this->loginLinkAuthenticator(), $this->passport(static fn (): User => $user)));
+    }
+
+    public function testASignInByLoginLinkLiftsTheLock(): void
+    {
+        $user = $this->user();
+        $this->failPasswords($user, 20);
+
+        $this->listener->onLoginSuccess($this->successEvent($this->loginLinkAuthenticator(), $user));
+
+        self::assertFalse($this->accountLock->isLocked($user));
+        self::assertSame(1, $this->writer->unlocks);
+    }
+
+    public function testASignInWithThePasswordDoesNotTouchTheCounter(): void
+    {
+        $user = $this->user();
+        $this->failPasswords($user, 19);
+
+        $this->listener->onLoginSuccess($this->successEvent($this->formAuthenticator(), $user));
+        $this->failPasswords($user, 1);
+
+        self::assertTrue($this->accountLock->isLocked($user));
+    }
+
+    #[DoesNotPerformAssertions]
     public function testALockedAccountMayStillUseOtherAuthenticators(): void
     {
         $user = $this->user();
@@ -136,6 +171,24 @@ final class AccountLockListenerTest extends TestCase
         $authenticator = $form ? $this->formAuthenticator() : $this->createStub(AuthenticatorInterface::class);
 
         return new LoginFailureEvent($exception, $authenticator, Request::create('/login'), null, 'main', $passport);
+    }
+
+    private function successEvent(AuthenticatorInterface $authenticator, User $user): LoginSuccessEvent
+    {
+        return new LoginSuccessEvent(
+            $authenticator,
+            new SelfValidatingPassport(new UserBadge('target', static fn (): User => $user)),
+            new UsernamePasswordToken($user, 'main', $user->getRoles()),
+            Request::create('/login'),
+            null,
+            'main',
+        );
+    }
+
+    /** Only its type matters to the listener. */
+    private function loginLinkAuthenticator(): LoginLinkAuthenticator
+    {
+        return new \ReflectionClass(LoginLinkAuthenticator::class)->newInstanceWithoutConstructor();
     }
 
     /** Only its type matters to the listener. */

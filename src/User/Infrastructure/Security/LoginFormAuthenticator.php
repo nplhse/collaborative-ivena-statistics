@@ -38,8 +38,6 @@ use Symfony\Component\Security\Http\Util\TargetPathTrait;
  * `IS_AUTHENTICATED_RECENTLY` sends a remembered session or a sign-in older than the recent lifetime back to `/login`,
  * which then asks only for the password of the signed-in account. Accounts with two-factor authentication enter their
  * code again afterwards.
- *
- * @psalm-suppress UnusedClass
  */
 final class LoginFormAuthenticator extends AbstractLoginFormAuthenticator implements ReAuthenticationEntryPointInterface
 {
@@ -47,7 +45,6 @@ final class LoginFormAuthenticator extends AbstractLoginFormAuthenticator implem
 
     private const string LOGIN_ROUTE = 'app_login';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly FormFactoryInterface $formFactory,

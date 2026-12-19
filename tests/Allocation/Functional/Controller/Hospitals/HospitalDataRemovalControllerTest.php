@@ -20,7 +20,6 @@ use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Pages of the removal of a hospital's data (#1539): the danger zone on the hospital edit pages, for the responsible
@@ -34,7 +33,6 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
 {
     use DeniesRateLimiter;
     use EncounterTestFixtures;
-    use Factories;
 
     private const string SECRET = 'JBSWY3DPEHPK3PXP';
 
@@ -140,13 +138,13 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         $this->assertNothingQueued();
 
-        $current = TOTP::createFromSecret(self::SECRET)->now();
+        $current = TOTP::createFromSecret(self::SECRET, Clock::get())->now();
         $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => '000000' === $current ? '111111' : '000000']);
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'The code is not correct.');
         $this->assertNothingQueued();
 
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => TOTP::createFromSecret(self::SECRET)->now()]);
+        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => TOTP::createFromSecret(self::SECRET, Clock::get())->now()]);
         $runId = (int) $this->connection()->fetchOne('SELECT id FROM hospital_data_removal_run');
         self::assertResponseRedirects('/hospitals/data-removal/'.$runId);
     }
@@ -174,7 +172,7 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, $this->url());
         $name = (string) $this->hospital->getName();
 
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'wrong', 'code' => TOTP::createFromSecret(self::SECRET)->now()]);
+        $this->submit(['confirmName' => $name, 'currentPassword' => 'wrong', 'code' => TOTP::createFromSecret(self::SECRET, Clock::get())->now()]);
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'The password is not correct.');
         $this->assertNothingQueued();

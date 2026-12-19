@@ -29,7 +29,6 @@ final readonly class StorageAnalyzer
 {
     private const string TIMEZONE = 'Europe/Berlin';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private StorageLayoutDetectorInterface $layoutDetector,
         private FileStorageScannerInterface $scanner,

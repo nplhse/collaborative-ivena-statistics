@@ -12,8 +12,6 @@ use Doctrine\DBAL\Connection;
 /**
  * Analytics part of the account removal (ADR 052): the raw request rows with the account's analytics key are deleted.
  * The daily aggregates hold no key and stay.
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 final readonly class AnalyticsAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {

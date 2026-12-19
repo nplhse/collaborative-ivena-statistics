@@ -33,8 +33,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *   until then.
  *
  * Audited as `encounter.key.changed` with the option; EncounterKeyChanged notifies the administrators.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of EncounterKeyChangerInterface.
  */
 final readonly class EncounterKeyChanger implements EncounterKeyChangerInterface
 {

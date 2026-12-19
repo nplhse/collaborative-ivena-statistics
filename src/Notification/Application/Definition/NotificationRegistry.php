@@ -15,8 +15,6 @@ final class NotificationRegistry
 
     /**
      * @param array<string, class-string<AppNotification>> $types
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container; NotificationDefinitionPass sets the type map.
      */
     public function __construct(
         private readonly array $types = [],

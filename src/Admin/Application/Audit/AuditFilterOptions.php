@@ -6,8 +6,6 @@ namespace App\Admin\Application\Audit;
 
 /**
  * Values that occur in the audit log, offered as choices in the timeline filter.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the audit timeline template.
  */
 final readonly class AuditFilterOptions
 {

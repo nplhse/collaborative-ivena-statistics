@@ -18,7 +18,6 @@ use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Explore shows an allocation only to participants with access to its hospital, and to administrators (#1566, ADR 044):
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AllocationVoterTest extends KernelTestCase
 {
-    use Factories;
-
     private User $participant;
 
     private Hospital $own;

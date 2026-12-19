@@ -118,9 +118,10 @@ app:
             # demo and test (below). Needs APP_TWO_FACTOR_KEY, without it the obligation has no effect.
             required_for_admins: true
         account_lock:
-            # Lock sign-in for three hours after 20 wrong passwords per hour and account (#1762). Off for now: reaching
-            # the threshold is only logged (security.login.account_lock_threshold_reached), to see how often it happens
-            # before sign-ins are refused. On in test (below).
+            # Lock password sign-in for three hours after 20 wrong passwords per hour and account (#1762); the login
+            # link and the password reset still work and lift the lock (#2506). Off for now: reaching the threshold is
+            # only logged (security.login.account_lock_threshold_reached), to see how often it happens before sign-ins
+            # are refused. On in test (below).
             enabled: false
 
     research:

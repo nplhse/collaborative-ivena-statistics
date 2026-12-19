@@ -6,8 +6,6 @@ namespace App\Admin\Application\Audit;
 
 /**
  * The expandable part of one audit entry: recorded changes and metadata, prepared as plain text.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the audit entry templates.
  */
 final readonly class AuditEntryDetails
 {

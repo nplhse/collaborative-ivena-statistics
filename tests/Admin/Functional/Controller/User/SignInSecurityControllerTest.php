@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Wiring of the sign-in security page (#1487). Counts and the trend are tested on the query and presenter level.
@@ -20,7 +19,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class SignInSecurityControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testAnAdministratorLiftsALockFromThePage(): void
     {

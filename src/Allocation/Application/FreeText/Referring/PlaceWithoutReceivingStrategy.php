@@ -10,8 +10,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 /**
  * Priority 4: the term is the place of several catalog hospitals; without the receiving hospital exactly one is left.
  * The only strategy that depends on the allocation.
- *
- * @psalm-suppress UnusedClass Wired via the allocation.referring_strategy tag.
  */
 #[AsTaggedItem(priority: 100)]
 final readonly class PlaceWithoutReceivingStrategy implements ReferringStrategyInterface

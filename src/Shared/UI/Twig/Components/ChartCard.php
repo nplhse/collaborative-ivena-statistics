@@ -14,10 +14,8 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent(name: 'ChartCard', template: '@Shared/components/ChartCard.html.twig')]
 final class ChartCard
 {
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by ChartCard.html.twig. */
     public ?string $title = null;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by ChartCard.html.twig. */
     public bool $withheld = false;
 
     /** Shape of the placeholder: `bar`, `line` or `heatmap` (see `Placeholder`). */
@@ -35,28 +33,20 @@ final class ChartCard
     /**
      * Download action in the header (#2356): exports the chart drawn inside the card as a PNG. The page's chart
      * controller must register the chart (assets/lib/chart-export-registry.js). Never shown on a withheld card.
-     *
-     * @psalm-suppress PossiblyUnusedProperty Consumed by ChartCard.html.twig.
      */
     public bool $download = false;
 
     /**
      * Title in the image; defaults to `title`. Needed when the card uses the `header` block (linked title).
-     *
-     * @psalm-suppress PossiblyUnusedProperty Consumed by ChartCard.html.twig.
      */
     public ?string $downloadTitle = null;
 
     /**
      * Context line in the image; defaults to the page's scope and period (the analysis context in the page header).
-     *
-     * @psalm-suppress PossiblyUnusedProperty Consumed by ChartCard.html.twig.
      */
     public ?string $downloadContext = null;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by ChartCard.html.twig. */
     public ?string $headerClass = 'py-2';
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by ChartCard.html.twig. */
     public ?string $bodyClass = null;
 }

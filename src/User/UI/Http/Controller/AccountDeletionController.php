@@ -31,7 +31,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
 final class AccountDeletionController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly AccountRemover $accountRemover,
         private readonly CurrentCredentialCheck $credentialCheck,

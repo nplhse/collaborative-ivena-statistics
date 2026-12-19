@@ -29,7 +29,6 @@ use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The filters of the allocation list, from the query parameters to the rows (#1348).
@@ -58,8 +57,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ListAllocationsQueryFiltersTest extends KernelTestCase
 {
-    use Factories;
-
     private User $administrator;
 
     /** @var array<int, string> allocation id => label */

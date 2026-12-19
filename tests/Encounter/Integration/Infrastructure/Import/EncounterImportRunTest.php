@@ -22,7 +22,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Encounter import runs (ImportEncountersMessageHandler) with small synthetic files of the test schema `test_visit`
@@ -42,7 +41,6 @@ final class EncounterImportRunTest extends KernelTestCase
     use ClockSensitiveTrait;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

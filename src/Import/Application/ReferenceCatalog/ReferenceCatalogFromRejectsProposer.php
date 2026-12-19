@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\Application\ReferenceCatalog;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogEntitiesInterface;
 use App\Allocation\Domain\Entity\Assignment;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
@@ -17,7 +18,6 @@ use App\Import\Application\Analysis\ImportRejectAnalysisReader;
 use App\Import\Application\Analysis\RejectMessageNormalizer;
 use App\Import\Application\Mapping\Cp850MojibakeRepair;
 use App\Import\Application\Mapping\DispatchAreaNameNormalizer;
-use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class ReferenceCatalogFromRejectsProposer
 {
@@ -35,7 +35,7 @@ final readonly class ReferenceCatalogFromRejectsProposer
         private ImportRejectAnalysisReader $importRejectRepository,
         private RejectMessageNormalizer $messageNormalizer,
         private DispatchAreaNameNormalizer $dispatchAreaNameNormalizer,
-        private EntityManagerInterface $entityManager,
+        private ReferenceCatalogEntitiesInterface $catalog,
     ) {
     }
 
@@ -245,7 +245,7 @@ final readonly class ReferenceCatalogFromRejectsProposer
     private function nameKeys(string $class): array
     {
         $keys = [];
-        foreach ($this->entityManager->getRepository($class)->findBy([]) as $entity) {
+        foreach ($this->catalog->findAll($class) as $entity) {
             $keys[$this->lookupKey((string) $entity->getName())] = true;
         }
 
@@ -260,7 +260,7 @@ final readonly class ReferenceCatalogFromRejectsProposer
     private function aliasKeys(string $class): array
     {
         $keys = [];
-        foreach ($this->entityManager->getRepository($class)->findBy([]) as $alias) {
+        foreach ($this->catalog->findAll($class) as $alias) {
             $keys[$alias->getNormalizedName()] = true;
         }
 

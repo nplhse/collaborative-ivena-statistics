@@ -12,7 +12,6 @@ use App\User\Domain\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Upload permission of a stored user outside a request (ADR 028): the beta role (also reached through
@@ -22,7 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterUploadPermissionTest extends KernelTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     private const array BETA = ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA'];
 

@@ -19,7 +19,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * "Redact" on a comment of a data extract request (ADR 052, section 6): only administrators see and use it, the
@@ -29,8 +28,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataRequestCommentRedactionTest extends WebTestCase
 {
-    use Factories;
-
     private const string PHONE = '0171 5550123';
 
     private KernelBrowser $client;

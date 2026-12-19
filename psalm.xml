@@ -24,23 +24,10 @@
         <pluginClass class="Zenstruck\Foundry\Psalm\FoundryPlugin"/>
     </plugins>
     <issueHandlers>
-        <ClassMustBeFinal>
-            <errorLevel type="suppress">
-                <directory name="src/*/Domain/Entity"/>
-                <directory name="plugins/ed-visit/src/Domain/Entity"/>
-                <directory name="src/Shared/Application/Export/"/>
-            </errorLevel>
-        </ClassMustBeFinal>
         <UnusedMethodCall>
             <errorLevel type="suppress">
                 <file name="src/Shared/Infrastructure/DependencyInjection/AppConfiguration.php" />
             </errorLevel>
         </UnusedMethodCall>
-        <UnusedProperty>
-            <errorLevel type="suppress">
-                <directory name="src/Import/Infrastructure/Adapter/" />
-                <directory name="src/Shared/Domain/Entity/" />
-            </errorLevel>
-        </UnusedProperty>
     </issueHandlers>
 </psalm>

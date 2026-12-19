@@ -21,13 +21,11 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AllocationRepositoryMonthAggregationTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private AllocationRepository $repository;
 

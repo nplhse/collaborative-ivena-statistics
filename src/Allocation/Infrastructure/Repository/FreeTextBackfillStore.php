@@ -10,8 +10,6 @@ use Doctrine\DBAL\Connection;
 /**
  * Plain SQL for the free-text backfill (ADR 054): it touches hundreds of thousands of allocations, so it never loads
  * them as entities.
- *
- * @psalm-suppress UnusedClass Wired via FreeTextBackfillStoreInterface autowiring.
  */
 final readonly class FreeTextBackfillStore implements FreeTextBackfillStoreInterface
 {

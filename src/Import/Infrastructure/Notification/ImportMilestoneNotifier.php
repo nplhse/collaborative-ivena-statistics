@@ -17,7 +17,6 @@ use App\Notification\Application\Publishing\NotificationRequest;
  */
 final readonly class ImportMilestoneNotifier
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NotificationPublisherInterface $publisher,
     ) {

@@ -17,7 +17,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Announcing a blog post (#1486): every enabled user gets one notification, on by default on every channel; a user
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class PostAnnouncementServiceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     #[\Override]
     protected function setUp(): void

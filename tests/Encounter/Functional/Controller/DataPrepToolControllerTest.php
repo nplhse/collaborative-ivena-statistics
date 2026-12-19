@@ -9,7 +9,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The update check, the download and the entry points of the offline data preparation tool (ADR 026).
@@ -24,7 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DataPrepToolControllerTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     public function testLatestVersionIsPublicWithoutCookies(): void
     {

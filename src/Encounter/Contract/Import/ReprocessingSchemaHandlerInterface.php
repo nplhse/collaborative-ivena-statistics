@@ -18,8 +18,6 @@ interface ReprocessingSchemaHandlerInterface extends EncounterSchemaHandlerInter
 {
     /**
      * @param list<EncounterRecordRow> $rows rows returned by mapRow() for this file
-     *
-     * @psalm-suppress PossiblyUnusedMethod Contract for encounter schema plugins (ADR 037); the core calls it.
      */
     public function reprocess(SchemaWriteContext $context, array $rows): SchemaWriteResult;
 }

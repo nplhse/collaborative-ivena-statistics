@@ -18,8 +18,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * Reads the audit log for the timeline: keyset pages newest first on (occurred_at, id), facts per request,
  * and all entries of one request. Payloads (changes, metadata) are not read; only the names of changed fields.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for AuditTimelineReader.
  */
 #[AsAlias(AuditTimelineReader::class)]
 final readonly class AuditTimelineQuery implements AuditTimelineReader
@@ -35,7 +33,6 @@ final readonly class AuditTimelineQuery implements AuditTimelineReader
 
     private const string FROM = 'audit_log a LEFT JOIN "user" u ON u.id = a.actor_id';
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
     ) {

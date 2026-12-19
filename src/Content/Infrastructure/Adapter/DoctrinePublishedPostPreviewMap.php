@@ -9,7 +9,6 @@ use App\Content\Infrastructure\Repository\PostRepository;
 use App\User\Application\Contract\PublishedPostPreviewMapInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for PublishedPostPreviewMapInterface. */
 #[AsAlias(PublishedPostPreviewMapInterface::class)]
 final readonly class DoctrinePublishedPostPreviewMap implements PublishedPostPreviewMapInterface
 {

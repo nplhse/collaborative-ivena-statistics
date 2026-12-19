@@ -17,7 +17,6 @@ use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The test-only schema `test_visit` (#2714) creates encounters through the real import, so core tests can cover the
@@ -28,7 +27,6 @@ final class TestVisitSchemaTest extends KernelTestCase
 {
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

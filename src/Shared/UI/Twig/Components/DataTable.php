@@ -28,7 +28,6 @@ final class DataTable
     /** @var list<int> */
     public const array PAGE_SIZES = [25, 50, 100];
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by DataTable.html.twig. */
     public ?string $title = null;
 
     /**
@@ -47,8 +46,6 @@ final class DataTable
     public bool $showPaginationFooter = true;
 
     /**
-     * @psalm-suppress PossiblyUnusedProperty Consumed by DataTable.html.twig.
-     *
      * @var list<array{path?: string, name?: string, active?: bool}>|null
      */
     public ?array $tabs = null;
@@ -99,7 +96,6 @@ final class DataTable
 
     public bool $persistSort = false;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by DataTable.html.twig. */
     public bool $loading = false;
 
     /**
@@ -108,20 +104,16 @@ final class DataTable
      */
     public bool $withheld = false;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by data_table/_table.html.twig. */
     public ?string $emptyTitle = null;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by data_table/_table.html.twig. */
     public ?string $emptyDescription = null;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by data_table/_table.html.twig. */
     public ?string $emptyIcon = null;
 
     public ?string $rowClassProperty = null;
 
     public ?string $rowClass = null;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by data_table/_table.html.twig. */
     public ?string $rowTestId = null;
 
     /**

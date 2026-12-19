@@ -20,7 +20,6 @@ use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
  */
 final class UserRepository extends ServiceEntityRepository implements PasswordUpgraderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod, UnusedParam */
     public function __construct(
         ManagerRegistry $registry,
         private readonly AuditContext $auditContext,
@@ -177,6 +176,22 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
             static fn (User $candidate): bool => $candidate->getId() !== $user->getId()
                 && \in_array(UserRole::ADMIN, $candidate->getRoles(), true),
         );
+    }
+
+    /**
+     * Usernames that are $prefix itself or $prefix followed by digits, such as demo, demo2, demo3.
+     *
+     * @return list<string>
+     */
+    public function findUsernamesMatching(string $prefix): array
+    {
+        /** @var list<string> $usernames */
+        $usernames = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT username FROM "user" WHERE username = :name OR username ~ :numbered',
+            ['name' => $prefix, 'numbered' => '^'.preg_quote($prefix).'[0-9]+$'],
+        );
+
+        return $usernames;
     }
 
     #[\Override]

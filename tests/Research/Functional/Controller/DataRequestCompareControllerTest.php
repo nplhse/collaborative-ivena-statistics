@@ -14,7 +14,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Comparing versions of a data extract request on its own page and the versions tab (#1635, ADR 045). Which pair a
@@ -23,8 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataRequestCompareControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testParticipantsCompareOnlyTheFieldsTheyCanSee(): void
     {
         $client = self::createClient();

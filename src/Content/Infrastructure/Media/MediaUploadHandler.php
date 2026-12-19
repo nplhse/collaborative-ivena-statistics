@@ -29,7 +29,6 @@ final readonly class MediaUploadHandler
         'application/pdf' => 'pdf',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private MediaStorage $storage,
         private MediaTypeResolver $mediaTypeResolver,

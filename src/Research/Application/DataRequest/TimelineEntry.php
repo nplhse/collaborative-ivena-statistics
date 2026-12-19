@@ -10,8 +10,6 @@ use App\Research\Domain\Entity\DataRequestEvent;
 /**
  * One entry of a data extract request's timeline: a group of events that belong together, or a top-level comment with
  * its replies. `event` is the first event of the group.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the template.
  */
 final readonly class TimelineEntry
 {

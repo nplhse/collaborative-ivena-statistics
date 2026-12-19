@@ -28,7 +28,6 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The blog pages. Which posts a list contains, in which order and how comments are counted is covered by the
@@ -38,8 +37,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class BlogControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testTheIndexListsPostsWithAuthorPreviewAndSidebar(): void
     {
         $client = self::createClient();

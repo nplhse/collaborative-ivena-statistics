@@ -8,8 +8,6 @@ use App\Content\Domain\Enum\ReactionType;
 
 /**
  * How often one reaction was given to a target, with the first names for the tooltip.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the reaction bar template.
  */
 final readonly class ReactionCount
 {
@@ -26,8 +24,6 @@ final readonly class ReactionCount
 
     /**
      * Users counted but not named in the tooltip.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by the reaction bar template.
      */
     public function unnamed(): int
     {

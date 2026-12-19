@@ -14,8 +14,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 /**
  * Lists the indication matching review in the Tools section (ADR 031). Lives next to the voter it
  * asks (Infrastructure), so the UI layer does not depend on Infrastructure.
- *
- * @psalm-suppress UnusedClass Tagged via ToolProviderInterface.
  */
 final readonly class IndicationReviewToolProvider implements ToolProviderInterface
 {

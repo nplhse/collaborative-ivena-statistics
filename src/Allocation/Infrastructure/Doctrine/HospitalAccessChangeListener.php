@@ -16,8 +16,6 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
  * Clears the hospital ids that {@see HospitalPermissionAccess} remembers for the request when a flush inserts,
  * changes or deletes a grant or a hospital (#1194), so a request that changes access sees the new state right away.
  * It clears again after the flush, in case another listener asked for the ids while the flush was running.
- *
- * @psalm-suppress UnusedClass Registered as a Doctrine listener.
  */
 #[AsDoctrineListener(event: Events::onFlush, connection: 'default')]
 #[AsDoctrineListener(event: Events::postFlush, connection: 'default')]

@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * How requests go on, for Board members (ADR 045): a veto stopped a request, or the applicant withdrew it. Parameter
  * `kind`: vetoed, withdrawn.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(type: self::TYPE, category: NotificationCategory::Research, defaultChannels: [NotificationChannel::InApp, NotificationChannel::Email], availableChannels: [NotificationChannel::InApp, NotificationChannel::Email, NotificationChannel::Toast], accessScope: NotificationAccessScope::Role, translationDomain: 'research', requiredRole: 'ROLE_BOARD_MEMBER', position: 3)]
 final class BoardStatusNotification extends AppNotification

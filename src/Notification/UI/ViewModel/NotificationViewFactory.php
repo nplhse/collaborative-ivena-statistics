@@ -26,7 +26,6 @@ final readonly class NotificationViewFactory
 
     public const string REDACTED_MESSAGE_KEY = 'notification.redacted.message';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NotificationVisibilityResolver $visibilityResolver,
         private UrlGeneratorInterface $urlGenerator,

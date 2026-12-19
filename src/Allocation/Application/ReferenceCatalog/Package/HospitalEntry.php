@@ -45,8 +45,6 @@ final readonly class HospitalEntry implements CatalogEntry
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function tiers(): array
@@ -55,8 +53,6 @@ final readonly class HospitalEntry implements CatalogEntry
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function sizes(): array
@@ -65,8 +61,6 @@ final readonly class HospitalEntry implements CatalogEntry
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function locations(): array

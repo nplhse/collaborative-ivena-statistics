@@ -21,7 +21,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Now is 2026-11-29 10:00:00; the widget was rendered ten seconds before (2026-11-29 09:59:50). The form token comes
@@ -35,7 +34,6 @@ final class FeedbackSubmitControllerTest extends WebTestCase
     use ClockSensitiveTrait;
     use CookieConsentTestHelper;
     use DeniesRateLimiter;
-    use Factories;
 
     private const string RENDERED_AT = '2026-11-29 09:59:50';
 

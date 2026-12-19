@@ -45,7 +45,7 @@ class EncounterPendingAssignment
     private ?int $id = null;
 
     /** @var list<array{encounter_id: int, reason: string}> */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB)]
     private array $candidates;
 
     #[ORM\Column(length: 16, enumType: PendingAssignmentStatus::class, options: ['default' => 'open'])]
@@ -56,7 +56,7 @@ class EncounterPendingAssignment
     private ?AssignmentKind $seenKind = null;
 
     /** @var list<array{encounter_id: int, reason: string}>|null candidates of the conflict the reviewer deferred */
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $seenCandidates = null;
 
     #[ORM\ManyToOne]

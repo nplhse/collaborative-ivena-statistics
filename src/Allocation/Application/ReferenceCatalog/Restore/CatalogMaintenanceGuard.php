@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\ReferenceCatalog\Restore;
 
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Exception\TableNotFoundException;
+use App\Allocation\Application\Contracts\CatalogBusyQueuesReaderInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\LockInterface;
 
@@ -19,11 +18,9 @@ final readonly class CatalogMaintenanceGuard
 {
     public const string LOCK = 'reference-catalog-maintenance';
 
-    private const string FAILED_QUEUE = 'failed';
-
     public function __construct(
         private LockFactory $lockFactory,
-        private Connection $connection,
+        private CatalogBusyQueuesReaderInterface $queues,
     ) {
     }
 
@@ -46,16 +43,6 @@ final readonly class CatalogMaintenanceGuard
      */
     public function busyQueues(): array
     {
-        try {
-            /** @var array<string, int|string> $rows */
-            $rows = $this->connection->fetchAllKeyValue(
-                'SELECT queue_name, COUNT(*) FROM messenger_messages WHERE queue_name <> :failed GROUP BY queue_name ORDER BY queue_name',
-                ['failed' => self::FAILED_QUEUE],
-            );
-        } catch (TableNotFoundException) {
-            return [];
-        }
-
-        return array_map(static fn (int|string $count): int => (int) $count, $rows);
+        return $this->queues->busyQueues();
     }
 }

@@ -13,7 +13,6 @@ final class Card
 
     private const array STATUSES = ['primary', 'success', 'info', 'warning', 'danger', 'secondary'];
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by Card.html.twig. */
     public ?string $title = null;
 
     public ?string $size = null;
@@ -32,7 +31,6 @@ final class Card
 
     public ?string $href = null;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by Card.html.twig. */
     public bool $body = true;
 
     public function getCssClass(): string

@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\DataFixtures\Generator\Application\Catalog;
 
-use App\Allocation\Domain\Entity\IndicationNormalized;
-use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Domain\ReferenceNameKey;
-use Doctrine\ORM\EntityManagerInterface;
+use App\DataFixtures\Generator\Infrastructure\Query\GeneratorCatalogQuery;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -38,7 +36,7 @@ final class GeneratorCatalog implements ResetInterface
     private array $rawByNormalized = [];
 
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
+        private readonly GeneratorCatalogQuery $query,
         #[Autowire(param: 'fixtures.catalog_mapping')]
         private readonly string $mappingPath = '',
         #[Autowire(param: 'kernel.project_dir')]
@@ -151,14 +149,12 @@ final class GeneratorCatalog implements ResetInterface
      */
     public function firstId(string $class): int
     {
-        $metadata = $this->entityManager->getClassMetadata($class);
-        $order = $metadata->hasField('publicId') ? 'name, public_id' : 'name';
-        $id = $this->entityManager->getConnection()->fetchOne(sprintf('SELECT id FROM %s ORDER BY %s LIMIT 1', $metadata->getTableName(), $order));
-        if (false === $id || null === $id) {
+        $id = $this->query->firstId($class);
+        if (null === $id) {
             throw new CatalogMismatchException(sprintf('The catalog has no rows of %s.', $class));
         }
 
-        return (int) $id;
+        return $id;
     }
 
     #[\Override]
@@ -261,23 +257,17 @@ final class GeneratorCatalog implements ResetInterface
             return $this->types[$type->value];
         }
 
-        $connection = $this->entityManager->getConnection();
-        $table = $this->entityManager->getClassMetadata($type->entityClass())->getTableName();
         $names = [];
         $keys = [];
-        /** @var list<array{id: int|string, name: string}> $rows */
-        $rows = $connection->fetchAllAssociative(sprintf('SELECT id, name FROM %s ORDER BY name, public_id', $table));
-        foreach ($rows as $row) {
-            $names[(int) $row['id']] = $row['name'];
-            $keys[ReferenceNameKey::normalize($row['name'])][(int) $row['id']] = $row['name'];
+        foreach ($this->query->names($type->entityClass()) as $row) {
+            $names[$row['id']] = $row['name'];
+            $keys[ReferenceNameKey::normalize($row['name'])][$row['id']] = $row['name'];
         }
 
         $alias = $type->alias();
         if (null !== $alias) {
-            /** @var list<array{normalized_name: string, owner_id: int|string}> $aliases */
-            $aliases = $connection->fetchAllAssociative(sprintf('SELECT normalized_name, %s AS owner_id FROM %s ORDER BY normalized_name', $alias['foreignKey'], $alias['table']));
-            foreach ($aliases as $alias) {
-                $owner = (int) $alias['owner_id'];
+            foreach ($this->query->aliases($alias['table'], $alias['foreignKey']) as $alias) {
+                $owner = $alias['owner_id'];
                 $keys[$alias['normalized_name']][$owner] = $names[$owner] ?? (string) $owner;
             }
         }
@@ -291,22 +281,14 @@ final class GeneratorCatalog implements ResetInterface
             return;
         }
 
-        $connection = $this->entityManager->getConnection();
-        $normalizedTable = $this->entityManager->getClassMetadata(IndicationNormalized::class)->getTableName();
-        $rawTable = $this->entityManager->getClassMetadata(IndicationRaw::class)->getTableName();
-
         $this->normalizedByCode = [];
-        /** @var list<array{id: int|string, code: int|string, name: string}> $rows */
-        $rows = $connection->fetchAllAssociative(sprintf('SELECT id, code, name FROM %s ORDER BY code, name, public_id', $normalizedTable));
-        foreach ($rows as $row) {
-            $this->normalizedByCode[str_pad((string) $row['code'], 3, '0', \STR_PAD_LEFT)][] = ['id' => (int) $row['id'], 'name' => $row['name']];
+        foreach ($this->query->normalizedIndications() as $row) {
+            $this->normalizedByCode[str_pad($row['code'], 3, '0', \STR_PAD_LEFT)][] = ['id' => $row['id'], 'name' => $row['name']];
         }
 
         $this->rawByNormalized = [];
-        /** @var list<array{id: int|string, normalized_id: int|string, name: string}> $raws */
-        $raws = $connection->fetchAllAssociative(sprintf('SELECT id, normalized_id, name FROM %s WHERE normalized_id IS NOT NULL ORDER BY name, public_id', $rawTable));
-        foreach ($raws as $raw) {
-            $this->rawByNormalized[(int) $raw['normalized_id']][] = ['id' => (int) $raw['id'], 'name' => $raw['name']];
+        foreach ($this->query->mappedRawIndications() as $raw) {
+            $this->rawByNormalized[$raw['normalized_id']][] = ['id' => $raw['id'], 'name' => $raw['name']];
         }
     }
 }

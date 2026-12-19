@@ -11,12 +11,8 @@ use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 
-/**
- * @psalm-suppress UnusedClass Wired as the only implementation of HospitalMembershipReaderInterface.
- */
 final readonly class HospitalMembershipQuery implements HospitalMembershipReaderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private EntityManagerInterface $entityManager,
     ) {
@@ -60,7 +56,7 @@ final readonly class HospitalMembershipQuery implements HospitalMembershipReader
         $grantees = $this->entityManager->createQueryBuilder()
             ->select('u')
             ->from(User::class, 'u')
-            ->innerJoin(HospitalAccessGrant::class, 'g', 'WITH', 'g.user = u')
+            ->innerJoin(HospitalAccessGrant::class, 'g', 'ON', 'g.user = u')
             ->andWhere('IDENTITY(g.hospital) = :hospitalId')
             ->setParameter('hospitalId', $hospitalId, Types::INTEGER)
             ->getQuery()

@@ -10,8 +10,6 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Notification part of the account removal (ADR 052): the account's inbox, its state and preferences are deleted, and other people's notifications lose the account's stored username.
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 final readonly class NotificationAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {

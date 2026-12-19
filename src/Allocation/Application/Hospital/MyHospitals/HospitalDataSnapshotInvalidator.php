@@ -13,8 +13,6 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * Drops the cached snapshots at once, so the next page view reads fresh data, and queues one warm message per
  * hospital. On the Doctrine transport the message is stored in the caller's transaction and only runs once the
  * change is committed; the warm handler overwrites whatever a page view cached in between.
- *
- * @psalm-suppress UnusedClass wired through HospitalDataSnapshotInvalidatorInterface
  */
 final readonly class HospitalDataSnapshotInvalidator implements HospitalDataSnapshotInvalidatorInterface
 {

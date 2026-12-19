@@ -20,7 +20,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Page wiring of the import list. Visibility, filters and sorting are covered by
@@ -30,7 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ListImportControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testEmptyListOffersImportWhenTheUserCanImport(): void
     {

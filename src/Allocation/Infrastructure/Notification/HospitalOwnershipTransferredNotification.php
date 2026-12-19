@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * An approved hospital assignment request transferred the ownership of a hospital away from this user (#975); says
  * whether they kept full access.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

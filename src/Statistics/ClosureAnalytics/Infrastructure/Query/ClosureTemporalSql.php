@@ -149,19 +149,10 @@ analysis_scoped AS (
            ai.starts_at AT TIME ZONE 'Europe/Berlin' AS starts_utc,
            ai.ends_at AT TIME ZONE 'Europe/Berlin' AS ends_utc,
            e.id::text AS event_key,
-           e.event_type,
-           src.source_recorded_at,
-           src.source_changed_at
+           e.event_type
     FROM closure_analysis_interval ai
     INNER JOIN closure_event e ON e.id = ai.event_id
     INNER JOIN closure_analysis_care_level cl ON cl.analysis_interval_id = ai.id
-    LEFT JOIN LATERAL (
-        SELECT MAX(source.source_recorded_at) AS source_recorded_at,
-               MAX(source.source_changed_at) AS source_changed_at
-        FROM closure_analysis_source link
-        INNER JOIN closure_interval source ON source.id = link.closure_interval_id
-        WHERE link.analysis_interval_id = ai.id
-    ) src ON TRUE
     WHERE {$analysisScopeWhere}
 ),
 canonical_intervals AS (

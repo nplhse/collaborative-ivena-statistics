@@ -14,8 +14,6 @@ use Doctrine\DBAL\Query\QueryBuilder;
 
 /**
  * Reads of the referring hospital review (ADR 054, section 7).
- *
- * @psalm-suppress UnusedClass Wired via ReferringReviewReaderInterface autowiring.
  */
 final readonly class ReferringReviewQuery implements ReferringReviewReaderInterface
 {

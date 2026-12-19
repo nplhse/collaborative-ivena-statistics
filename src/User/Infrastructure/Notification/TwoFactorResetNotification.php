@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * Two-factor authentication of the user's account was reset by an administrator or an operator (#1357, ADR 040).
  * The email is mandatory: someone who did not ask for the reset must learn about it.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: 'security.two_factor_reset',

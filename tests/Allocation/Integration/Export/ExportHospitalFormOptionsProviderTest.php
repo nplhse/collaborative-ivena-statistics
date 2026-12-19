@@ -10,13 +10,10 @@ use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ExportHospitalFormOptionsProviderTest extends KernelTestCase
 {
-    use Factories;
-
     private ExportHospitalFormOptionsProvider $provider;
 
     #[\Override]

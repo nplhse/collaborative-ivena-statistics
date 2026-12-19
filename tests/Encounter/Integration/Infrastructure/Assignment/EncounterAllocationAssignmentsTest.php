@@ -18,7 +18,6 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `encounter.allocation_id` is the effective assignment (#1300), written by the core service. The encounters are
@@ -30,7 +29,6 @@ final class EncounterAllocationAssignmentsTest extends KernelTestCase
 {
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

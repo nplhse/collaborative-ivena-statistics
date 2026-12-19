@@ -17,8 +17,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * without an export, marks exports whose seven days ended as expired and removes their archives, then archives no run
  * refers to and leftover working directories older than a day (ADR 045). Starting and downloading are refused on time
  * alone; this job records the states and frees the space.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class CleanUpDataExportsMessageHandler

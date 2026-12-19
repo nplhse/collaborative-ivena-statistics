@@ -35,7 +35,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class OwnHospitalAllocationsExportType extends AbstractType
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly IndicationNormalizedRepository $indicationNormalizedRepository,
         private readonly SecondaryTransportRepository $secondaryTransportRepository,

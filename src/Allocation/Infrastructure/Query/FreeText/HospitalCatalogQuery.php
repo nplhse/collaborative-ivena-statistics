@@ -10,8 +10,6 @@ use Doctrine\DBAL\Connection;
 
 /**
  * All catalog hospitals with name and address city, for the referring hospital strategies (ADR 054, section 7).
- *
- * @psalm-suppress UnusedClass Wired via HospitalCatalogReaderInterface autowiring.
  */
 final readonly class HospitalCatalogQuery implements HospitalCatalogReaderInterface
 {

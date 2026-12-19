@@ -14,8 +14,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * is dispatched after the run committed, so the retry sees the new encounters. Runs after the matcher's
  * listener; a record that names an allocation is retried again only after a later encounter import or by the
  * command, if the link is created by a matcher run that finishes later.
- *
- * @psalm-suppress UnusedClass Registered via #[AsEventListener].
  */
 final readonly class RetryAssignmentsAfterImportListener
 {

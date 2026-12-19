@@ -14,8 +14,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * Only archives that passed BackupVerifier reach this class, so every entry is a regular file or directory with a
  * relative path. Ownership is not restored; files belong to the user running the restore.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for ArchiveExtractorInterface.
  */
 #[AsAlias(ArchiveExtractorInterface::class)]
 final readonly class TarArchiveExtractor implements ArchiveExtractorInterface

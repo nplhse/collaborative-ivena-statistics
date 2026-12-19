@@ -19,7 +19,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Administrators write export queries on an approved request; everyone who may see the request reads the SQL
@@ -29,8 +28,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataRequestQueryControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string BLOCKED = 'SELECT h.name, array_agg(DISTINCT h.id) AS _hospital_ids FROM hospital h GROUP BY h.name';
     private const string SQL = 'SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.location';
 

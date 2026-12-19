@@ -14,8 +14,6 @@ use Symfony\Component\Clock\Clock;
  * One acceptance of the terms of use by one account (#1564, ADR 043): which version, when, in which language, and the
  * SHA-256 of the terms page content that was published then. An upload authority (#1565) also names the hospital.
  * Written once, never changed; deleted with the account or the hospital.
- *
- * @psalm-suppress ClassMustBeFinal
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'terms_acceptance')]

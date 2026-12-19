@@ -14,7 +14,6 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The hospital choices of the "my hospitals" scope list exactly the participating hospitals the user may use with
@@ -33,8 +32,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class StatisticsFilterFormHospitalChoicesPermissionTest extends KernelTestCase
 {
-    use Factories;
-
     public function testThePrimarySideListsTheParticipatingHospitalsWithTheStatisticsPermission(): void
     {
         [$user, $ids] = $this->seed();

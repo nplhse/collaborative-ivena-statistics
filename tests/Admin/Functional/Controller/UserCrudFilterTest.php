@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Review of recent registrations and accounts without participant permissions (#966).
@@ -24,8 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class UserCrudFilterTest extends WebTestCase
 {
-    use Factories;
-
     /** Registered in October 2026 without participant permissions, newest first. */
     private const string RECENT_NON_PARTICIPANTS_NEWEST_FIRST = '/admin/user?'
         .'filters[createdAt][comparison]=between'

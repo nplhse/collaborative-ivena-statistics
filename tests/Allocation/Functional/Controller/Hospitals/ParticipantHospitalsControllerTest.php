@@ -22,14 +22,12 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ParticipantHospitalsControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testHospitalsIndexRedirectsWhenNotAuthenticated(): void
     {

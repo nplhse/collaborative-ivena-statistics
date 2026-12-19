@@ -13,8 +13,6 @@ use Symfony\Component\Routing\RouteCollection;
 /**
  * Route type `plugins` (`config/routes/plugins.php`): imports `config/routes.php` of every enabled bundle that
  * implements PluginBundleInterface (ADR 057). Bundles without the file contribute no routes.
- *
- * @psalm-suppress UnusedClass Tagged as a routing loader.
  */
 #[AutoconfigureTag('routing.loader')]
 final class PluginRouteLoader extends Loader

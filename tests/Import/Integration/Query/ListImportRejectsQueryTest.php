@@ -15,12 +15,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\UX\Pagination\NumberedPaginationInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ListImportRejectsQueryTest extends KernelTestCase
 {
-    use Factories;
     use PaginatesQueries;
 
     private ListImportRejectsQuery $query;

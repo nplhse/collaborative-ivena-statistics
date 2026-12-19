@@ -11,7 +11,6 @@ use App\User\Domain\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Members of hospital H: its owner "carol" (who also holds a hospital grant) and the grantees "Bob" and "alice";
@@ -21,7 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class HospitalMembershipQueryTest extends KernelTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

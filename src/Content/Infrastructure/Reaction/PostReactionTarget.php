@@ -16,12 +16,9 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Blog posts: everyone sees published posts, as on the blog.
- *
- * @psalm-suppress UnusedClass Tagged via ReactionTargetProviderInterface.
  */
 final readonly class PostReactionTarget implements ReactionTargetProviderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,

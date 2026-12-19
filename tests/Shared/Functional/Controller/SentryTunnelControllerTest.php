@@ -19,7 +19,6 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The Sentry tunnel and CSP report endpoint (#974). Sentry is replaced by a mock HTTP client.
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SentryTunnelControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string DSN = 'https://public@o1.ingest.de.sentry.io/42';
 
     /** @var list<array{string, string, array<string, mixed>}> */

@@ -15,7 +15,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final readonly class NotificationDeliveryQueue
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private MessageBusInterface $bus,

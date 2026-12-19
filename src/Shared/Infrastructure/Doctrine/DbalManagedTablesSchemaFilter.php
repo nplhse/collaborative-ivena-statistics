@@ -17,8 +17,6 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  * `doctrine:schema:update` then no longer propose to drop them.
  *
  * Doctrine passes names or asset objects of tables and sequences, with or without the default schema `public`.
- *
- * @psalm-suppress UnusedClass Tagged as doctrine.dbal.schema_filter.
  */
 #[AutoconfigureTag('doctrine.dbal.schema_filter', ['connection' => 'default'])]
 final class DbalManagedTablesSchemaFilter

@@ -29,7 +29,6 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
  */
 final readonly class ImportFileStructureGuard
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI. */
     public function __construct(
         private ImportFileStructureCheck $check,
         private ImportRunLifecycle $runLifecycle,

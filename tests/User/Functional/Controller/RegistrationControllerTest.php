@@ -27,7 +27,6 @@ use Symfony\Component\Mime\Email;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The registration page over HTTP: the main flow, the controller's own branches (rate limit, suppressed domains,
@@ -44,7 +43,6 @@ final class RegistrationControllerTest extends WebTestCase
     use AssertsNoMissingTranslations;
     use CookieConsentTestHelper;
     use DeniesRateLimiter;
-    use Factories;
     use HasBrowser;
     use MailerAssertionsTrait;
 

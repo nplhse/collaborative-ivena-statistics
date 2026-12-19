@@ -15,8 +15,6 @@ use App\Shared\Application\Health\HealthCheckStatus;
  * Missing or damaged media files make the application degraded. Before the first check the state is `unchecked`
  * and healthy; a check that stops running is reported by the scheduled jobs check. Not public: `/health` shows it
  * only to the admin dashboard.
- *
- * @psalm-suppress UnusedClass Tagged via HealthCheckContributorInterface.
  */
 final readonly class MediaHealthCheck implements HealthCheckContributorInterface
 {

@@ -17,7 +17,6 @@ use Twig\Attribute\AsTwigFunction;
  */
 final readonly class UserDisplayNameExtension
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Security $security,
         private TranslatorInterface $translator,
@@ -30,9 +29,6 @@ final readonly class UserDisplayNameExtension
         return $this->security->isGranted('IS_AUTHENTICATED_REMEMBERED');
     }
 
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Called from Twig.
-     */
     #[AsTwigFunction('is_removed_user')]
     public function isRemovedUser(?string $username): bool
     {

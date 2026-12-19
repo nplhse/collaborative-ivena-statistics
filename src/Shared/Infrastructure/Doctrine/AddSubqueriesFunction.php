@@ -15,8 +15,6 @@ use Doctrine\ORM\Query\TokenType;
  *
  * DQL cannot combine subqueries with `+`. Two separate counts can each use an index-only
  * scan, while one count with `OR` has to read every matching row.
- *
- * @psalm-suppress UnusedClass Registered as DQL ADD_SUBQUERIES.
  */
 final class AddSubqueriesFunction extends FunctionNode
 {

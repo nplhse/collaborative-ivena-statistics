@@ -18,8 +18,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * Runs after the Live Component subscriber (kernel.controller, priority 10) has checked that the
  * component exists and the action is a LiveAction, so only registered names reach Sentry.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class SentryLiveComponentSubscriber
 {

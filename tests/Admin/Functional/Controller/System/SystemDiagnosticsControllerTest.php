@@ -8,13 +8,10 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class SystemDiagnosticsControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string URL = '/admin/operations/system-diagnostics';
 
     /** Set for these tests only, to prove that a configured integration shows no value. */

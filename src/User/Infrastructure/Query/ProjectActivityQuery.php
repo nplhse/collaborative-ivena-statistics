@@ -17,7 +17,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Psr\Clock\ClockInterface;
 
-/** @psalm-suppress UnusedClass Wired as ProjectActivityQueryInterface. */
 final readonly class ProjectActivityQuery implements ProjectActivityQueryInterface
 {
     public function __construct(

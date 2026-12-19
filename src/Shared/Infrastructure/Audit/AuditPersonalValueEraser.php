@@ -17,7 +17,6 @@ final readonly class AuditPersonalValueEraser
     /** Request metadata that identifies the client (`AuditContext::requestMetadata()`). */
     public const array CONNECTION_METADATA_KEYS = ['clientIp', 'userAgent'];
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
     ) {

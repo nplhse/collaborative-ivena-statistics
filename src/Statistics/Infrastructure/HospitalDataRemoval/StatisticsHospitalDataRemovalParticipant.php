@@ -18,8 +18,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  * materialized views are refreshed (or deferred) and the closure volume cache is cleared, so no number of the
  * hospital is served any more. Comparison groups recompute from what is left; a group that falls below the minimum
  * of three hospitals is hidden by the existing rules.
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: 0)]
 final readonly class StatisticsHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
@@ -33,7 +31,6 @@ final readonly class StatisticsHospitalDataRemovalParticipant implements Hospita
         'closure_volume_population_hours' => 'closure_volume_population_hour',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private OverviewMaterializedViewsInterface $materializedViews,

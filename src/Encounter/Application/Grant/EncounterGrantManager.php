@@ -19,7 +19,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class EncounterGrantManager
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EncounterAccessGrantRepositoryInterface $grantRepository,

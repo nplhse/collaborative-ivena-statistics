@@ -21,7 +21,6 @@ final readonly class ImportStatusPresenter
         'partial' => ['icon' => 'tabler:circle-half', 'tone' => 'yellow'],
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,

@@ -24,8 +24,6 @@ final readonly class DataPrepContributions
 
     /**
      * @param iterable<DataPrepContributionInterface> $contributions
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(DataPrepContributionInterface::TAG)]

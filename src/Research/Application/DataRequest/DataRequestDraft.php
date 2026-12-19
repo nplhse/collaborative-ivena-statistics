@@ -98,7 +98,6 @@ final class DataRequestDraft
         return $draft;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the validator through Assert\Callback. */
     #[Assert\Callback]
     public function validate(ExecutionContextInterface $context): void
     {

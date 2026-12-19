@@ -9,8 +9,6 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Filled `allocation.notes` in batches by id (ADR 054), so that the whole table is never held in memory.
- *
- * @psalm-suppress UnusedClass Wired via FreeTextNotesReaderInterface autowiring.
  */
 final readonly class FreeTextNotesQuery implements FreeTextNotesReaderInterface
 {

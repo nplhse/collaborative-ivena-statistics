@@ -15,7 +15,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-/** @psalm-suppress UnusedClass */
 final class UserProfileActivityController extends AbstractController
 {
     public function __construct(

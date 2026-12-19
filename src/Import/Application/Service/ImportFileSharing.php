@@ -21,7 +21,6 @@ final readonly class ImportFileSharing
 
     public const string DISCARDED_LOG_EVENT = 'import.upload.duplicate_discarded';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private ImportRepository $imports,
         private ImportFileStorage $fileStorage,

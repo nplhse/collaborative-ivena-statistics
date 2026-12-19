@@ -10,7 +10,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Admin URLs of entities that no longer exist lead back to the list instead of a 500 (#2439).
@@ -18,8 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class MissingAdminEntityTest extends WebTestCase
 {
-    use Factories;
-
     private const int MISSING_ID = 987654;
 
     /**

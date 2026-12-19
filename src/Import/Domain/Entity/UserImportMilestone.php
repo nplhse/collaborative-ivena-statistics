@@ -13,8 +13,6 @@ use Doctrine\ORM\Mapping as ORM;
  * A durable import milestone of a user (ADR 016, "First successful import"). Recorded once, in the
  * transaction of the run that reached it; later runs, re-imports or deleted imports never record it again.
  * Rows are inserted with DBAL (ON CONFLICT DO NOTHING); the entity is used for reading.
- *
- * @psalm-suppress ClassMustBeFinal
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'user_import_milestone')]

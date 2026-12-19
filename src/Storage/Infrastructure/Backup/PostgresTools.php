@@ -40,7 +40,6 @@ readonly class PostgresTools
     /** Where the restore writes its temporary list file; the system temp directory unless a test passes one. */
     private string $temporaryDirectory;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         #[Autowire(env: 'resolve:DATABASE_URL')]

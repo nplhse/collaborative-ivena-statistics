@@ -14,12 +14,9 @@ use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * @extends ServiceEntityRepository<EncounterAccessGrant>
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of EncounterAccessGrantRepositoryInterface.
  */
 final class EncounterAccessGrantRepository extends ServiceEntityRepository implements EncounterAccessGrantRepositoryInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, EncounterAccessGrant::class);

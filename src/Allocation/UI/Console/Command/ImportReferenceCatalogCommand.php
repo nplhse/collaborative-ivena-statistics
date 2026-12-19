@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\UI\Console\Command;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogDependencyInspectorInterface;
 use App\Allocation\Application\ReferenceCatalog\Import\ReferenceCatalogImportApplier;
 use App\Allocation\Application\ReferenceCatalog\Import\ReferenceCatalogImportPlanner;
 use App\Allocation\Application\ReferenceCatalog\Package\AliasedEntry;
@@ -13,7 +14,6 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageR
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogImportMode;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
 use App\Allocation\Application\ReferenceCatalog\Restore\CatalogMaintenanceGuard;
-use App\Allocation\Application\ReferenceCatalog\Restore\ReferenceCatalogDependencyInspector;
 use App\Allocation\Application\ReferenceCatalog\Restore\ReferenceCatalogRestoreBlockedException;
 use App\Allocation\Application\ReferenceCatalog\Restore\ReferenceCatalogRestorer;
 use App\Allocation\Application\ReferenceCatalog\Restore\RestoreBlocker;
@@ -39,7 +39,7 @@ final readonly class ImportReferenceCatalogCommand
         private ReferenceCatalogImportPlanner $planner,
         private ReferenceCatalogImportApplier $applier,
         private ReferenceCatalogRestorer $restorer,
-        private ReferenceCatalogDependencyInspector $inspector,
+        private ReferenceCatalogDependencyInspectorInterface $inspector,
         private CatalogMaintenanceGuard $guard,
         private UserRepository $userRepository,
         #[Autowire(param: 'kernel.project_dir')]

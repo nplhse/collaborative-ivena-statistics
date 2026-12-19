@@ -9,8 +9,6 @@ use App\Shared\Application\Database\DbalManagedTablesInterface;
 /**
  * Closure analysis tables of Statistics, written and read with DBAL by the closure projections
  * (ADR 015); no entity maps them (#1372).
- *
- * @psalm-suppress UnusedClass Tagged via DbalManagedTablesInterface.
  */
 final readonly class ClosureAnalysisDbalTables implements DbalManagedTablesInterface
 {

@@ -12,12 +12,9 @@ use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 /**
  * Ends a removal of a hospital's data as failed once Messenger gives up on its job (#2693). While a retry follows,
  * the run stays running with the failed step marked.
- *
- * @psalm-suppress UnusedClass Registered as an event listener.
  */
 final readonly class HospitalDataRemovalRetriesExhaustedListener
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private HospitalDataRemovalOutcome $outcome,
         private LoggerInterface $logger,

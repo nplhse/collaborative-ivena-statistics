@@ -20,8 +20,6 @@ use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundE
  * Symfony's SwitchUserListener throws AuthenticationCredentialsNotFoundException
  * when `_switch_user=_exit` is requested without an impersonation token. That
  * must not 500, and must not be captured by Sentry (priority 128).
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class SwitchUserExitExceptionSubscriber
 {

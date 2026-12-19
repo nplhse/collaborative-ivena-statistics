@@ -15,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The preference form posts here: CSRF and table key, the posted fields that reach the service, and the redirect
@@ -26,8 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataTablePreferenceControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string RETURN_URL = '/tables/test?scope=public&sortBy=actualMinutes&orderBy=asc&columns=hospital&limit=100';
 
     private KernelBrowser $client;

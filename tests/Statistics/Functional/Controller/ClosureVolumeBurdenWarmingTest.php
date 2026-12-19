@@ -29,7 +29,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * After a closure volume rebuild, the default overview of the volume burden is warmed in a message (#1012). Fixture:
@@ -43,7 +42,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ClosureVolumeBurdenWarmingTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use RebuildsClosureAnalysis;
 
     private const string NOW = '2026-06-15 10:00:00';

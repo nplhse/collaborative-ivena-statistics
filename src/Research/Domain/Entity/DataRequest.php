@@ -129,8 +129,6 @@ class DataRequest
 
     /**
      * Read by the `data_request` state machine.
-     *
-     * @psalm-suppress PossiblyUnusedMethod
      */
     public function getMarking(): string
     {
@@ -142,7 +140,7 @@ class DataRequest
      *
      * @param array<string, mixed> $context
      *
-     * @psalm-suppress PossiblyUnusedMethod, PossiblyUnusedParam
+     * @psalm-suppress PossiblyUnusedParam
      */
     public function setMarking(string $marking, array $context = []): void
     {

@@ -12,12 +12,9 @@ use Doctrine\DBAL\Connection;
 /**
  * Deletes the confirmations of the upload authority for a hospital (#1539, ADR 052 section 9): they were the proof
  * for the hospital's uploads, which are gone. Their audit entries lose `changes`.
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 final readonly class UserHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private AuditPersonalValueEraser $auditEraser,

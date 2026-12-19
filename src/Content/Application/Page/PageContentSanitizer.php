@@ -11,7 +11,6 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 final readonly class PageContentSanitizer
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         #[Autowire(service: 'html_sanitizer.sanitizer.page_richtext')]
         private HtmlSanitizerInterface $pageRichtextSanitizer,

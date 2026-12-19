@@ -64,8 +64,8 @@ final readonly class ProjectionTopIndicationGroupsQuery
     ): array {
         $qb = $this->entityManager->createQueryBuilder()
             ->from(AllocationStatsProjection::class, 'p')
-            ->innerJoin(IndicationNormalized::class, 'inorm', 'WITH', 'inorm.id = p.indicationNormalizedId')
-            ->innerJoin(IndicationGroup::class, 'g', 'WITH', 'g MEMBER OF inorm.groups')
+            ->innerJoin(IndicationNormalized::class, 'inorm', 'ON', 'inorm.id = p.indicationNormalizedId')
+            ->innerJoin(IndicationGroup::class, 'g', 'ON', 'g MEMBER OF inorm.groups')
             ->select('g.id AS groupId', 'g.name AS label', 'COUNT(p.id) AS cnt')
             ->groupBy('groupId', 'label')
             ->orderBy('cnt', \SortDirection::Descending)

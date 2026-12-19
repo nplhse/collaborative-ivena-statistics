@@ -14,7 +14,6 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class AnalyticsRequestRepository extends ServiceEntityRepository
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         ManagerRegistry $registry,
     ) {

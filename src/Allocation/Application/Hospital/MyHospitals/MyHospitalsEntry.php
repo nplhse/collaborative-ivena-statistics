@@ -11,8 +11,6 @@ use App\Allocation\Domain\HospitalPermissionMask;
 /**
  * One hospital on the My Hospitals page with the permissions the user holds for it
  * (bitmask, see {@see HospitalPermissionMask}).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the My Hospitals template.
  */
 final readonly class MyHospitalsEntry
 {

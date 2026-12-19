@@ -26,7 +26,6 @@ final readonly class BackupVerifier
 
     private const string CHECKSUM_LINE = '/^([0-9a-f]{64})  (.+)$/';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private DumpReaderInterface $dumpReader,
         private ArchiveReaderInterface $archiveReader,

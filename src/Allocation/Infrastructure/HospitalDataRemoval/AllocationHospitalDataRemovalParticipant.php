@@ -21,8 +21,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  * with their assessments, MCI cases and closures left after that (in imports of other hospitals, for example from
  * fixtures), the hospital access grants and the hospital assignment requests about it. The hospital row itself stays.
  * The audit entries of the deleted rows lose their `changes`.
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: 50)]
 final readonly class AllocationHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
@@ -48,7 +46,6 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
     /** Assessments deleted per statement. */
     private const int ASSESSMENT_CHUNK_SIZE = 1000;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private AuditPersonalValueEraser $auditEraser,

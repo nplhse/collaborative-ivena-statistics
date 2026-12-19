@@ -9,8 +9,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 /**
  * Priority 3: a word of the term is the place of the address of exactly one catalog hospital.
- *
- * @psalm-suppress UnusedClass Wired via the allocation.referring_strategy tag.
  */
 #[AsTaggedItem(priority: 200)]
 final readonly class CatalogPlaceStrategy implements ReferringStrategyInterface

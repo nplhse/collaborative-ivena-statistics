@@ -13,7 +13,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Browser\KernelBrowser;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\save;
@@ -29,7 +28,6 @@ use function Zenstruck\Foundry\Persistence\save;
 final class SettingsControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
     use HasBrowser;
 
     public function testSettingsOverviewShowsOneTilePerSection(): void

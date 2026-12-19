@@ -15,8 +15,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * Runs the regular retry of a hospital and the targeted retry of one record (#1307) and logs their counts
  * (no record contents) in the import channel.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 final readonly class RetryEncounterAssignmentsMessageHandler
 {

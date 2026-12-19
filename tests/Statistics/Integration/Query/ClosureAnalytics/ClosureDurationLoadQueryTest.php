@@ -28,12 +28,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureDurationLoadQueryTest extends KernelTestCase
 {
-    use Factories;
     use RebuildsClosureAnalysis;
 
     public function testClipsIntervalsToThePeriodAndDropsOtherHospitals(): void

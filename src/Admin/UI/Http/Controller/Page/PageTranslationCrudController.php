@@ -336,7 +336,6 @@ final class PageTranslationCrudController extends AbstractCrudController
     #[\Override]
     public function createNewFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
     {
-        /** @psalm-suppress ArgumentTypeCoercion */
         $builder = parent::createNewFormBuilder($entityDto, $formOptions, $context);
         $this->addPathSynchronizationListener($builder);
         $this->addBlockOrderListener($builder);
@@ -351,7 +350,6 @@ final class PageTranslationCrudController extends AbstractCrudController
     #[\Override]
     public function createEditFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
     {
-        /** @psalm-suppress ArgumentTypeCoercion */
         $builder = parent::createEditFormBuilder($entityDto, $formOptions, $context);
         $this->addPathSynchronizationListener($builder);
         $this->addBlockOrderListener($builder);

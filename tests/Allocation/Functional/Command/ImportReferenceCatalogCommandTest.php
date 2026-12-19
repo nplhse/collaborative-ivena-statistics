@@ -19,13 +19,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ImportReferenceCatalogCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private string $file;
 
     #[\Override]

@@ -479,9 +479,13 @@ them for the same criteria as the burden. A renamed hospital or department can t
 breakdowns until the next rebuild.
 
 `ClosureTemporalQuery` runs its queries over the base CTEs with `SET LOCAL jit = off` in a short read transaction
-(#2589). The planner overestimates the base by far (the lateral join over `closure_analysis_source`), so PostgreSQL
+(#2589). The planner overestimated the base by far (the lateral join over `closure_analysis_source`), so PostgreSQL
 compiled every query with JIT: on a copy of the production data about 0.65 s of compilation for a query that runs
 about 1 s, and twice the time for a scope of all hospitals.
+
+The base CTEs do not join `closure_analysis_source` (#2740). Only the interval detail shows the latest recorded and
+changed time of an interval's sources, so `ClosureIntervalDetailQuery` reads them for its one interval. On a copy of
+the production data this makes every query over the base about 45 % faster.
 
 ## Expected assignment volume
 
@@ -636,17 +640,22 @@ Department scope can return more `closure_volume_hour` rows per event than
 speciality scope (one grain per closed department). Overview burden aggregates
 across all filtered events. Before release, compare Symfony profiler timings for
 overview burden, event course, and interval detail against the previous
-speciality read path; `EXPLAIN (ANALYZE)` on `draftsForEvent` and `affectedRows`
+speciality read path; `EXPLAIN (ANALYZE)` on `draftsForEvent` and `burdenTotals`
 should use indexes on `(event_id, scope, …)`. The speciality reference on the
 department course view runs a second `draftsForEvent` (speciality) only to build
 the optional ratio reference line; `volumeSeries=speciality` replaces the primary
 series instead of overlaying it.
 
-Overview burden must not hold the filtered closure hours in memory: a single
-hospital already reaches more than 100,000 rows. `affectedRows` streams them
-ordered by population hour and reference cutoff, and the aggregator keeps only
-the current hour, so the earliest cutoff still wins per population hour. The
-hospital baseline loads hourly counts one hospital at a time, only for its
+Overview burden sums the filtered closure hours in one query
+(`ClosureVolumeProjectionQuery::burdenTotals`, #2740), because a single hospital
+already reaches more than 100,000 rows. Each population hour (hospital,
+speciality, department, metric, wall-clock bucket) counts once: among its rows
+that overlap the period, the one with the earliest reference cutoff. Its observed
+and expected area count with the share of the bucket inside the period, measured
+on the wall clock. A bucket inside the period counts in full, also the repeated
+hour of the fall-back night, whose one bucket holds both passes (#2772). On a
+copy of the production data this is two to three times faster than streaming the
+rows to PHP and summing them there, with the same results. The hospital baseline loads hourly counts one hospital at a time, only for its
 closure data ranges plus the reference weeks around their months, and walks
 those hours with `ClosureVolumeClock::buckets()` instead of a list. Rates are
 resolved once per calendar month and urgency.

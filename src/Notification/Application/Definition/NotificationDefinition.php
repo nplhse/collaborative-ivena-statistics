@@ -30,8 +30,6 @@ final readonly class NotificationDefinition
      *                                                     to the unread notifications
      * @param int                       $position          order within the category on the settings page; types with the
      *                                                     same position keep the registry order (by type name)
-     *
-     * @psalm-suppress PossiblyUnusedMethod Instantiated through reflection from the attribute.
      */
     public function __construct(
         public string $type,
@@ -61,7 +59,6 @@ final readonly class NotificationDefinition
         return $this->type.'.message';
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the settings template. */
     public function labelKey(): string
     {
         return $this->type.'.label';

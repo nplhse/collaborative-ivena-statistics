@@ -18,8 +18,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * Stores preference overrides in user_notification_preference with plain DBAL statements,
  * so that the publisher can read them inside its own transaction without the entity manager.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for NotificationPreferenceStoreInterface.
  */
 #[AsAlias(NotificationPreferenceStoreInterface::class)]
 final readonly class DbalNotificationPreferenceStore implements NotificationPreferenceStoreInterface

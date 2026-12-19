@@ -15,8 +15,6 @@ use Doctrine\DBAL\Connection;
  * Allocation part of the account removal (ADR 052): the account's hospital grants and its pending hospital assignment
  * requests are deleted, and the audit entries of the deleted requests lose their changes (hospital name, explanation,
  * comment). Decided requests stay with the account as their pseudonymous requester; the audit log keeps the grants.
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 final readonly class AllocationAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {

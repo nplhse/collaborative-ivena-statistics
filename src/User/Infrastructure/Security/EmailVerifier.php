@@ -17,7 +17,6 @@ final readonly class EmailVerifier
 {
     public const string EMAIL_CHANGE_ROUTE = 'app_verify_email_change';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private VerifyEmailHelperInterface $verifyEmailHelper,
         private TransactionalMailer $transactionalMailer,

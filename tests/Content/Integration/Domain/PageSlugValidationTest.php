@@ -13,13 +13,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PageSlugValidationTest extends KernelTestCase
 {
-    use Factories;
-
     private ValidatorInterface $validator;
 
     private PagePathResolver $pathResolver;

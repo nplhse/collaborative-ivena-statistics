@@ -26,12 +26,9 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
-use Zenstruck\Foundry\Test\Factories;
 
 final class SentryRequestContextSubscriberTest extends KernelTestCase
 {
-    use Factories;
-
     private string $subject = '';
 
     private SentryTraceUserPolicy $policy;

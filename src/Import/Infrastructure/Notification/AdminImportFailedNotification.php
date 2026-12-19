@@ -14,8 +14,6 @@ use App\Notification\Domain\Enum\NotificationPriority;
 /**
  * An import run ended as failed (ADR 016, "Admin notifications"). Goes to the administrators who receive
  * system notifications, at most once per run; the email is the generic one with the "admin.import_failed.email.*" texts.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

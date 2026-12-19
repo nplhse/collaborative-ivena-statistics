@@ -9,7 +9,6 @@ use App\Allocation\Domain\Enum\ReferringTermDecision;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The referring term registry on the real table (ADR 054, section 7).
@@ -17,8 +16,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReferringTermRegistryTest extends KernelTestCase
 {
-    use Factories;
-
     /**
      * 'musterstadt' is met twice in one run, then decided as a place 'Doppelstadt' and met again after a reset.
      * Expected: one row; the first run counts 1 created and returns the same open state twice; after the reset the

@@ -31,7 +31,6 @@ use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Encounter uploads with the generic import form (#1048, ADR 028): who is offered the type, what an upload
@@ -53,7 +52,6 @@ final class EncounterImportUploadTest extends WebTestCase
     use ClockSensitiveTrait;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private KernelBrowser $client;
 

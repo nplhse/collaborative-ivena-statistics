@@ -25,12 +25,10 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureAnalyticsQueryTest extends KernelTestCase
 {
-    use Factories;
     use RebuildsClosureAnalysis;
 
     public function testClipsDurationAndKeepsHospitalLocalGroupsSeparate(): void

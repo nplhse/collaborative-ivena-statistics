@@ -59,8 +59,6 @@ final readonly class BenchmarkingCacheWarmer
      *                              soon as the projection is at another version.
      *
      * @return int the number of reports built, including those already in the cache
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue Production callers ignore the result; tests assert it.
      */
     public function warm(int $limit = self::MAX_USERS, ?string $version = null): int
     {

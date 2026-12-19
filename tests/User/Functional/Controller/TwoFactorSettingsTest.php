@@ -15,9 +15,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use OTPHP\TOTP;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Two-factor authentication in the settings (#1357): setup with QR code and first code, backup codes shown once,
@@ -31,7 +31,6 @@ final class TwoFactorSettingsTest extends WebTestCase
 {
     use DeniesRateLimiter;
     use CookieConsentTestHelper;
-    use Factories;
 
     private const string SECRET = 'JBSWY3DPEHPK3PXP';
 
@@ -88,7 +87,7 @@ final class TwoFactorSettingsTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/settings/two-factor');
         $secret = $this->shownSecret();
 
-        $this->submit('Switch on', $this->otherCodeThan(TOTP::createFromSecret($secret)->now()));
+        $this->submit('Switch on', $this->otherCodeThan(TOTP::createFromSecret($secret, Clock::get())->now()));
 
         self::assertResponseRedirects('/settings/two-factor');
         $this->client->followRedirect();
@@ -103,7 +102,7 @@ final class TwoFactorSettingsTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/settings/two-factor');
         $secret = $this->shownSecret();
 
-        $this->submit('Switch on', TOTP::createFromSecret($secret)->now());
+        $this->submit('Switch on', TOTP::createFromSecret($secret, Clock::get())->now());
 
         self::assertResponseRedirects('/settings/two-factor/backup-codes');
         $this->client->followRedirect();
@@ -308,7 +307,7 @@ final class TwoFactorSettingsTest extends WebTestCase
 
     private function currentCode(): string
     {
-        return TOTP::createFromSecret(self::SECRET)->now();
+        return TOTP::createFromSecret(self::SECRET, Clock::get())->now();
     }
 
     private function otherCodeThan(string $code): string

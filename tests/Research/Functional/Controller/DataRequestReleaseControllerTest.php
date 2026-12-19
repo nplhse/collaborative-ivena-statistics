@@ -24,7 +24,6 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Release, export and download on the request page (#1635, ADR 045). Releasing, accepting the conditions, starting and
@@ -34,7 +33,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DataRequestReleaseControllerTest extends WebTestCase
 {
     use ExportFixtureTrait;
-    use Factories;
 
     private const string TOTAL = 'SELECT count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
     private const string BY_LOCATION = 'SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.location';

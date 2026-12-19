@@ -17,7 +17,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The formal check and the vote on the request page (#1635, ADR 045): the forms, who may use them and which votes a
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataRequestReviewControllerTest extends WebTestCase
 {
-    use Factories;
-
     /**
      * Who is refused when opening the round of a submitted request.
      *

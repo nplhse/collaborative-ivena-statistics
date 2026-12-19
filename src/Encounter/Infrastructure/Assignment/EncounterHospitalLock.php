@@ -11,14 +11,11 @@ use Doctrine\DBAL\Types\Types;
 /**
  * PostgreSQL transaction-level advisory lock per hospital. Its namespace differs from the matcher's own lock
  * (EncounterMatchRepository), which #1300 replaces by this one.
- *
- * @psalm-suppress UnusedClass Wired as EncounterHospitalLockInterface in config/services.yaml.
  */
 final readonly class EncounterHospitalLock implements EncounterHospitalLockInterface
 {
     private const int LOCK_NAMESPACE = 1307;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
     ) {

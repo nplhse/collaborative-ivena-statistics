@@ -21,7 +21,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[AdminRoute(path: '/audit', name: 'audit')]
 final class AuditTimelineController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly AuditTimelineService $timeline,
     ) {

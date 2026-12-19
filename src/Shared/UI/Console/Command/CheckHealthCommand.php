@@ -18,8 +18,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * Exit codes follow the overall status, so scripts can tell a warning from an outage: 0 healthy, 1 degraded,
  * 2 unhealthy.
- *
- * @psalm-suppress UnusedClass Registered through #[AsCommand].
  */
 #[AsCommand(
     name: 'app:check:health',
@@ -35,7 +33,6 @@ final readonly class CheckHealthCommand
 
     private const array FORMATS = ['table', 'json'];
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private HealthCheckService $healthCheckService,
     ) {

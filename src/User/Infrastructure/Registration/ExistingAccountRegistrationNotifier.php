@@ -21,7 +21,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class ExistingAccountRegistrationNotifier
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private TransactionalMailer $transactionalMailer,
         private UrlGeneratorInterface $urlGenerator,

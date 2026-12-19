@@ -15,7 +15,6 @@ use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * VIEW_CASES_IN_ANY_HOSPITAL (ADR 028): the beta role and a grant with VIEW_CASES (also set by REVIEW) for one
@@ -25,7 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterCasesAnywhereVoterTest extends KernelTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     private const array BETA = ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA'];
 

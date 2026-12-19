@@ -27,13 +27,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class OwnHospitalAllocationsExporterTest extends KernelTestCase
 {
-    use Factories;
-
     public function testWriteCsvIncludesHeaderAndScopedRows(): void
     {
         self::bootKernel();

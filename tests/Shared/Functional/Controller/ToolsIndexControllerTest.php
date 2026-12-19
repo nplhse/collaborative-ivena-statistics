@@ -9,7 +9,6 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Entry point, access and topic wiring of the Tools index.
@@ -22,7 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ToolsIndexControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
-    use Factories;
 
     public function testGuestIsSentToLogin(): void
     {

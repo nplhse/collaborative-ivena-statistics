@@ -13,7 +13,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Fixture (ids in insert order, times on 2026-11-13):
@@ -29,8 +28,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AuditTimelineQueryTest extends KernelTestCase
 {
-    use Factories;
-
     /** fixture number => time, as in the table above */
     private const array TIMES = [1 => '09:00:00', 2 => '09:00:00', 3 => '09:00:00', 4 => '10:00:00', 5 => '11:00:00'];
 

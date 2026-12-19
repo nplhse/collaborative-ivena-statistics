@@ -23,7 +23,6 @@ final readonly class HelpFeedbackService
     /** As the feedback widget: shorter comments carry no information. */
     public const int MIN_COMMENT_LENGTH = 3;
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private HelpFeedbackLookupInterface $feedbacks,

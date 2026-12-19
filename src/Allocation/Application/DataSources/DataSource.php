@@ -9,8 +9,6 @@ namespace App\Allocation\Application\DataSources;
  * operator configured.
  *
  * @psalm-immutable
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the data sources template.
  */
 final readonly class DataSource
 {

@@ -21,8 +21,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  * decided spellings and aliases are for administrators only.
  *
  * @extends Voter<string, Vehicle|null>
- *
- * @psalm-suppress UnusedClass Registered as a security voter; callers use VehicleReviewAttribute.
  */
 final class VehicleReviewVoter extends Voter
 {

@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * Synthetic data of a hospital is generated and all its projections are done (#791, ADR 023). Exists only where
  * the generator services are registered (dev, test, demo).
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: 'generation.completed',

@@ -26,7 +26,6 @@ final class HospitalVoter extends Voter
     /** Assigning IVENA short names to the hospital and releasing them (#2646): import permission. */
     public const string MANAGE_SHORT_NAMES = 'MANAGE_SHORT_NAMES';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly ImportListAccess $importListAccess,
         private readonly HospitalPermissionAccess $hospitalPermissionAccess,

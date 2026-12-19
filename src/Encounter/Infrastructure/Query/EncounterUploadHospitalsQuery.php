@@ -13,8 +13,6 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Hospitals a user may upload encounter files for (ADR 028), see EncounterUploadHospitalsInterface.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of EncounterUploadHospitalsInterface.
  */
 final readonly class EncounterUploadHospitalsQuery implements EncounterUploadHospitalsInterface
 {

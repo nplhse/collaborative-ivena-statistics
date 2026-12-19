@@ -15,8 +15,6 @@ use App\Storage\Application\Notification\StorageNotificationParameters;
 /**
  * The storage capacity level changed (ADR 017, "Notifications"). One type for rising and falling levels,
  * so administrators configure storage alerts once; the email is {@see StorageEmailCustomizer}.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

@@ -27,8 +27,6 @@ use Doctrine\ORM\QueryBuilder;
  * Besides the link column, every column of an encounter schema (extension point `encounter.list_column`, for example
  * the triage of the ED visit) becomes a picker column. Their cells hold a placeholder that is filled after the page has
  * rendered, one request for all of them (EncounterListCellsController).
- *
- * @psalm-suppress UnusedClass Tagged via AllocationListExtensionInterface.
  */
 final readonly class EncounterAllocationListExtension implements AllocationListExtensionInterface
 {

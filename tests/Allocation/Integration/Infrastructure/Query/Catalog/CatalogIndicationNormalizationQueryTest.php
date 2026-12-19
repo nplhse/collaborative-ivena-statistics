@@ -22,7 +22,6 @@ use App\Allocation\Infrastructure\Query\Catalog\CatalogIndicationNormalizationQu
 use App\Import\Infrastructure\Factory\ImportFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Fixture: raw terms mapped to "Herzinfarkt" and one mapped elsewhere.
@@ -37,8 +36,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class CatalogIndicationNormalizationQueryTest extends KernelTestCase
 {
-    use Factories;
-
     private IndicationNormalized $heartAttack;
 
     protected function setUp(): void

@@ -15,7 +15,6 @@ use Doctrine\DBAL\Connection;
  */
 final readonly class PersonalDataOverviewQuery
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private PersonalDataReferences $references,

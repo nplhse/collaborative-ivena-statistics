@@ -29,7 +29,6 @@ final readonly class MediaStorage
 
     private Filesystem $filesystem;
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         #[Autowire(param: 'app.media_storage_dir')]
         private string $root,

@@ -10,9 +10,6 @@ use App\Storage\Domain\Enum\CapacityLevel;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/**
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for StorageCapacityAlertStoreInterface.
- */
 #[AsAlias(StorageCapacityAlertStoreInterface::class)]
 final readonly class DoctrineStorageCapacityAlertStore implements StorageCapacityAlertStoreInterface
 {

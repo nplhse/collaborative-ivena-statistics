@@ -22,7 +22,6 @@ final readonly class DataPrepToolRenderer
 
     private const string APP = 'js/data-prep-app.js';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Environment $twig,
         private UrlGeneratorInterface $urlGenerator,

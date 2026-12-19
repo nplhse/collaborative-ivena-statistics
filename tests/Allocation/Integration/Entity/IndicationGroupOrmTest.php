@@ -10,13 +10,10 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Repository\IndicationGroupRepository;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationGroupOrmTest extends KernelTestCase
 {
-    use Factories;
-
     public function testPersistsManyToManyRelation(): void
     {
         self::bootKernel();

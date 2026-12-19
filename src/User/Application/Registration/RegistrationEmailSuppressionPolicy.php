@@ -10,8 +10,6 @@ final readonly class RegistrationEmailSuppressionPolicy
 {
     /**
      * @param list<string> $blockedEmailDomains
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI container.
      */
     public function __construct(
         #[Autowire(param: 'app.registration.blocked_email_domains')]

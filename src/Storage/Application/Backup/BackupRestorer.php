@@ -33,7 +33,6 @@ final readonly class BackupRestorer
 {
     private const string SUFFIX = 'Ymd\THis\Z';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private BackupVerifier $verifier,
         private DatabaseRestorerInterface $database,

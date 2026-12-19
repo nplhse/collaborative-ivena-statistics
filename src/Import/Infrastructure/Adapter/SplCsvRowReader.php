@@ -35,9 +35,6 @@ final class SplCsvRowReader implements RowReaderInterface
     /** @var array<int,string>|null */
     private ?array $headerRow = null;
 
-    /** @var array<int,string>|null */
-    private ?array $rawHeaderRow = null;
-
     private readonly \SplFileObject $file;
     private readonly string $delimiter;
     private readonly string $enclosure;
@@ -71,9 +68,9 @@ final class SplCsvRowReader implements RowReaderInterface
 
     public function __construct(
         \SplFileObject $file,
-        private readonly EncodingDetector $detector,
-        private readonly SplCsvStreamFactory $streamFactory,
-        private readonly string $encodingHint = 'auto',
+        EncodingDetector $detector,
+        SplCsvStreamFactory $streamFactory,
+        string $encodingHint = 'auto',
         string $delimiter = ';',
         string $enclosure = '"',
         string $escape = '',
@@ -85,22 +82,22 @@ final class SplCsvRowReader implements RowReaderInterface
             throw new \RuntimeException('Cannot resolve CSV path.');
         }
 
-        $sourceEncoding = $this->detector->detectFromPath($path, $this->encodingHint);
-        $this->crLineEndings = $this->streamFactory->usesCrLineEndings($path);
+        $sourceEncoding = $detector->detectFromPath($path, $encodingHint);
+        $this->crLineEndings = $streamFactory->usesCrLineEndings($path);
 
-        $this->file = $this->streamFactory->openUtf8($path, $sourceEncoding, $delimiter, $enclosure, $escape, readCsv: false);
+        $this->file = $streamFactory->openUtf8($path, $sourceEncoding, $delimiter, $enclosure, $escape, readCsv: false);
         $this->delimiter = $delimiter;
         $this->enclosure = $enclosure;
         $this->escape = $escape;
         $this->csvParser = $csvParser ?? new IvenaQuotedCsvParser();
         $this->observer?->fileOpened($sourceEncoding, "\xEF\xBB\xBF" === @file_get_contents($path, false, null, 0, 3));
 
-        $this->rawHeaderRow = $this->readUtf8Row();
-        if (null === $this->rawHeaderRow) {
+        $rawHeaderRow = $this->readUtf8Row();
+        if (null === $rawHeaderRow) {
             throw new \RuntimeException('CSV appears to be empty or header row could not be read.');
         }
 
-        $normalized = \array_map($this->normalizeHeader(...), $this->rawHeaderRow);
+        $normalized = \array_map($this->normalizeHeader(...), $rawHeaderRow);
         $this->headerRow = $this->makeUniqueHeaders($normalized);
         $this->expectedColumnCount = \count($this->headerRow);
     }
@@ -284,7 +281,6 @@ final class SplCsvRowReader implements RowReaderInterface
         }
 
         if (\class_exists(\Normalizer::class)) {
-            /** @psalm-suppress InternalMethod */
             $n = \Normalizer::normalize($value, \Normalizer::FORM_C);
 
             return false !== $n ? $n : $value;

@@ -30,7 +30,6 @@ final class PostCommentRedactionController extends AbstractController
 {
     public const string ROUTE = 'app_admin_dashboard_blog_comment_redaction_redact';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly PostCommentRedactor $redactor,

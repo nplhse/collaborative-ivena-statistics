@@ -25,12 +25,9 @@ use Psr\Clock\ClockInterface;
  *
  * AssignmentClassifier applies the rule to them. There is no time rule yet (open question in ADR 037), so the
  * request's time is only kept with pending records.
- *
- * @psalm-suppress UnusedClass Wired as EncounterAssignmentsInterface in config/services.yaml.
  */
 final readonly class EncounterAssignments implements EncounterAssignmentsInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,

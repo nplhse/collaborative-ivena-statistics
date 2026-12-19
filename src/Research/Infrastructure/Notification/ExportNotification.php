@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
  * Release and export for the recipient (ADR 045): released, release ends within 14 days without an export, export
  * provided, download period ends within 24 hours. Parameter `kind`: released, release_expiring, provided,
  * download_expiring.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

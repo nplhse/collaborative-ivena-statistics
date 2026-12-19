@@ -23,8 +23,6 @@ use Symfony\Component\Uid\Uuid;
  * - A login of a different user (or without a previous login) starts a new reference.
  * - A re-authentication of the same user (password on the login page, #2455) keeps it.
  * - Sessions that were authenticated before the reference existed get one on their next request.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class AuditSessionRefSubscriber
 {

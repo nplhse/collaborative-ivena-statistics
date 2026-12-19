@@ -14,7 +14,6 @@ use App\Content\Application\Page\PageContentBlockDataNormalizer;
  */
 final readonly class PageContentDraftBuilder
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private PageContentBlockDataNormalizer $normalizer,
     ) {

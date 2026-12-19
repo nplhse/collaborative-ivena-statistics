@@ -20,12 +20,9 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * that are not administrators.
  *
  * @extends Voter<string, null>
- *
- * @psalm-suppress UnusedClass Registered as a security voter; callers use EncounterAttribute.
  */
 final class EncounterCasesAnywhereVoter extends Voter
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly AccessDecisionManagerInterface $accessDecisionManager,
         private readonly EncounterAccessGrantRepositoryInterface $grantRepository,

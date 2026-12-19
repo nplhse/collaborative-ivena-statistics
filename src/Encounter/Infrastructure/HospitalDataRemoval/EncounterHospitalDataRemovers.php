@@ -15,8 +15,6 @@ final readonly class EncounterHospitalDataRemovers
 {
     /**
      * @param iterable<EncounterHospitalDataRemoverInterface> $removers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         #[AutowireIterator(EncounterHospitalDataRemoverInterface::TAG)]

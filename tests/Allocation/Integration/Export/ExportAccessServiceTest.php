@@ -12,13 +12,10 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ExportAccessServiceTest extends KernelTestCase
 {
-    use Factories;
-
     private ExportAccessService $service;
 
     #[\Override]

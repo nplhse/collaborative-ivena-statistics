@@ -10,7 +10,6 @@ use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Sync overview path excludes Self-Benchmark (lazy Turbo-Frame).
@@ -19,7 +18,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class OverviewDashboardQueryCountTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsFunctionalDataTrait;
 

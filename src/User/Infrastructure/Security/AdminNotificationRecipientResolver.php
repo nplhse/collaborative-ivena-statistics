@@ -10,7 +10,6 @@ use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\Repository\UserRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for AdminNotificationRecipientResolverInterface. */
 #[AsAlias(AdminNotificationRecipientResolverInterface::class)]
 final readonly class AdminNotificationRecipientResolver implements AdminNotificationRecipientResolverInterface
 {

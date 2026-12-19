@@ -20,7 +20,6 @@ use App\Tests\Support\Encounter\EncounterFileBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -42,7 +41,6 @@ final class EncounterAssignmentsTest extends KernelTestCase
 {
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
-    use Factories;
 
     private Hospital $hospital;
 

@@ -735,7 +735,7 @@
       </trans-unit>
       <trans-unit id="fed2a3b19f" resname="security.account_locked.message">
         <source>security.account_locked.message</source>
-        <target>Für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Die Anmeldung mit Passwort oder Login-Link ist für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt. Wenn Sie das nicht waren, setzen Sie Ihr Passwort zurück; das hebt die Sperre auch auf.</target>
+        <target>Für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Die Anmeldung mit Passwort ist für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt. Wenn Sie das nicht waren, {loginLink, select, yes {melden Sie sich mit einem Anmeldelink an oder setzen Sie Ihr Passwort zurück; beides hebt die Sperre auch auf.} other {setzen Sie Ihr Passwort zurück; das hebt die Sperre auch auf.}}</target>
       </trans-unit>
       <trans-unit id="NtfAccountLockedLabel" resname="security.account_locked.label">
         <source>security.account_locked.label</source>
@@ -955,11 +955,11 @@
       </trans-unit>
       <trans-unit id="84573a0ba5" resname="security.account_locked.email.message">
         <source>security.account_locked.email.message</source>
-        <target>für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Zum Schutz ist die Anmeldung mit Passwort oder Anmeldelink jetzt für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt.</target>
+        <target>für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Zum Schutz ist die Anmeldung mit Passwort jetzt für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt.</target>
       </trans-unit>
       <trans-unit id="ff99f4f2b5" resname="security.account_locked.email.note">
         <source>security.account_locked.email.note</source>
-        <target>Wenn Sie das nicht waren, setzen Sie Ihr Passwort zurück. Das hebt die Sperre sofort auf.</target>
+        <target>Wenn Sie das nicht waren, {loginLink, select, yes {melden Sie sich mit einem Anmeldelink an oder setzen Sie Ihr Passwort zurück. Beides hebt die Sperre sofort auf.} other {setzen Sie Ihr Passwort zurück. Das hebt die Sperre sofort auf.}}</target>
       </trans-unit>
       <trans-unit id="7221fb7c0d" resname="security.account_locked.email.action">
         <source>security.account_locked.email.action</source>

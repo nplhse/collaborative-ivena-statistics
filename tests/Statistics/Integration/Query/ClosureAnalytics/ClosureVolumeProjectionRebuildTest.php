@@ -51,13 +51,11 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\ErrorHandler\BufferingLogger;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use RebuildsClosureAnalysis;
 
     public function testBurdenCacheServesRepeatedRequestsUntilTheNextRebuild(): void

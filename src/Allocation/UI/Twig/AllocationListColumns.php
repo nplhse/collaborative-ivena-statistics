@@ -28,7 +28,6 @@ final readonly class AllocationListColumns implements DataTablePreferenceDefinit
      */
     public const array JOINED_COLUMNS = ['speciality', 'department', 'assignment', 'occasion'];
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private ?AllocationListExtensionRegistry $extensions = null,
     ) {

@@ -11,7 +11,6 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Entry point and access wiring of the HTML sitemap.
@@ -24,8 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SitemapControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testGuestCanViewPublicSitemapPageLinkedFromTheFooter(): void
     {
         $client = self::createClient();
