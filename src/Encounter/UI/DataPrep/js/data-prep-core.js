@@ -5,7 +5,7 @@
  * the Node tests load it as a side-effect module. Everything is published as
  * `globalThis.EncounterDataPrep`. No DOM access and no network access here.
  *
- * Rules: docs/04-features/encounter/exchange-format.md and data-preparation-tool.md.
+ * Rules: ADR 026 and docs/04-features/encounter/data-preparation-tool.md.
  */
 (function (root) {
     'use strict';

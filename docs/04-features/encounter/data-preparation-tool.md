@@ -9,7 +9,7 @@ shown on the landing page.
 
 Decisions: [ADR 026](../../02-architecture/decisions/026-encounter-data-context-and-exchange-format.md)
 (tool, CSP, profiles), [ADR 027](../../02-architecture/decisions/027-encounter-pseudonym-key.md) (key
-file, check value, prefixes). Output format: [exchange-format.md](exchange-format.md).
+file, check value, prefixes). Output format: [exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md).
 
 ## What it is
 
@@ -242,7 +242,7 @@ user-facing name of the local map (DE "Zuordnungen"). The last step happens in t
    the preview are folded below.
 5. Save: two rows, the changed mappings (only while they are not saved) and the exchange file, each with its
    own button, so that the browser asks for one file at a time. The exchange file name is `<schema>_<profile>_<first anchor date>_<last anchor date>.csv` (for ORBIS `ed_visit_orbis-mts_…`), UTF-8, LF, manifest line
-   first ([exchange-format.md](exchange-format.md#file)).
+   first ([exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md#file)).
 6. Upload: in the application; the tool uploads nothing. The step names the saved file, links the upload page
    (`app_import_new`, an absolute URL rendered into the file; a link the user opens, not a request, so the
    Content Security Policy is unchanged) and says where to keep the key file, the mappings, the exchange file
@@ -286,12 +286,12 @@ do not keep the guide at "assign".
 ## Transformation rules
 
 The allow-list is the profile: a column the profile does not map is dropped. Rules of the format
-(ranges, fingerprint, codes) are in [exchange-format.md](exchange-format.md); the tool implements:
+(ranges, fingerprint, codes) are in [exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md); the tool implements:
 
 | Topic | Rule |
 |---|---|
 | Rows | rows without case number or without both anchor timestamps are skipped and counted; so are rows without age (and without date of birth) or without a mappable sex, both required fields; a second row with the same fingerprint is skipped as duplicate |
-| Keys | `visit_fingerprint` and `case_key` exactly per [`ed-visit:v1`](exchange-format.md#visit-fingerprint-ed-visitv1), WebCrypto HMAC-SHA256 with the key file, built from the [key rules](#key-rules) the server renders |
+| Keys | `visit_fingerprint` and `case_key` exactly per [`ed-visit:v1`](../../../plugins/ed-visit/docs/exchange-format.md#visit-fingerprint-ed-visitv1), WebCrypto HMAC-SHA256 with the key file, built from the [key rules](#key-rules) the server renders |
 | Export boundary | only the fields of the active schema version reach the file (`exportFields()`); a schema module may read source values such as the case number or the date of birth, but never writes them |
 | Age | leading number of `Alter`; without it, age at the anchor date from `Geburtsdatum`; then limited to 0–130, which keeps 0 for infants and ages above 99 (#1981) |
 | Timestamps | `dd.mm.yyyy HH:MM[:SS]` with any whitespace between date and time; output `YYYY-MM-DDTHH:MM`, seconds cut; invalid values are emptied and counted |

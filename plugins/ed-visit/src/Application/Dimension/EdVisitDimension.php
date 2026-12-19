@@ -22,7 +22,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * Schema `ed_visit`: one row = one ED visit (docs/04-features/encounter/exchange-format.md).
+ * Schema `ed_visit`: one row = one ED visit (docs/exchange-format.md of the plugin).
  *
  * Field contract; the encounter import (#1048) validates files against it and maps rows onto Encounter.
  */

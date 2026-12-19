@@ -130,7 +130,7 @@ bundled copy as offline fallback.
   development environment first (ADR 033); carrying them to production needs an export/import like the
   reference catalog package of [ADR 020](020-portable-reference-catalog.md). Follow-up issue at the end of
   #1136. Implemented in #1198 as an add-only
-  [curation package](../../04-features/encounter/curation-package.md).
+  [curation package](../../../plugins/ed-visit/docs/curation-package.md).
 
 ## Consequences
 
@@ -177,5 +177,5 @@ bundled copy as offline fallback.
 - [029-encounter-import-lifecycle.md](029-encounter-import-lifecycle.md)
 - [020-portable-reference-catalog.md](020-portable-reference-catalog.md)
 - [033-learning-plausibility-table.md](033-learning-plausibility-table.md)
-- [../../04-features/encounter/README.md](../../04-features/encounter/README.md#mts-glossary)
+- [MTS glossary](../../../plugins/ed-visit/docs/mts-glossary.md) (ED visit plugin)
 - Issues #1056, #1082, #1136, #1157
