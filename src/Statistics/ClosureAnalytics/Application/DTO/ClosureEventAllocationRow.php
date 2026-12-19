@@ -15,7 +15,6 @@ final readonly class ClosureEventAllocationRow
         public string $departmentName,
         public AllocationUrgency $urgency,
         public bool $departmentWasClosed,
-        public bool $isEventMemberDepartment,
         public bool $closedAtAssignmentTime,
         public ClosureEventAssignmentRowContext $context,
     ) {

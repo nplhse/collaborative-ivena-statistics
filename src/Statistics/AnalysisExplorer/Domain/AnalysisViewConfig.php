@@ -35,11 +35,6 @@ final readonly class AnalysisViewConfig
     ) {
     }
 
-    public function primaryMetricKey(): AnalysisMetricKey
-    {
-        return $this->visualMetricKey;
-    }
-
     public function showsPercentOfTotal(): bool
     {
         return \in_array(AnalysisMetricKey::PercentOfTotal, $this->metricKeys, true);
@@ -134,11 +129,6 @@ final readonly class AnalysisViewConfig
         );
     }
 
-    public function withMetric(AnalysisMetricKey $metricKey): self
-    {
-        return $this->withMetrics([$metricKey], $metricKey);
-    }
-
     public function withPresentation(PresentationConfig $presentation): self
     {
         return new self(
@@ -167,23 +157,6 @@ final readonly class AnalysisViewConfig
             statisticsFilter: $this->statisticsFilter,
             presentation: $this->presentation,
             title: $title,
-            hospitalPopulationMode: $this->hospitalPopulationMode,
-            filters: $this->filters,
-            referenceHospitalIds: $this->referenceHospitalIds,
-        );
-    }
-
-    public function withDataSourceKey(AnalysisDataSourceKey $dataSourceKey): self
-    {
-        return new self(
-            dataSourceKey: $dataSourceKey,
-            metricKeys: $this->metricKeys,
-            visualMetricKey: $this->visualMetricKey,
-            rowAxis: $this->rowAxis,
-            columnAxis: $this->columnAxis,
-            statisticsFilter: $this->statisticsFilter,
-            presentation: $this->presentation,
-            title: $this->title,
             hospitalPopulationMode: $this->hospitalPopulationMode,
             filters: $this->filters,
             referenceHospitalIds: $this->referenceHospitalIds,

@@ -44,7 +44,6 @@ final readonly class ClosureAnalyticsService
             $breakdowns,
             [],
             $this->temporalQuery->fetchHeatmap($criteria),
-            0,
             1,
             1,
         );

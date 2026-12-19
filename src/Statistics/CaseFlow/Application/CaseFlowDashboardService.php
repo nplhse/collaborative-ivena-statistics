@@ -141,7 +141,7 @@ final readonly class CaseFlowDashboardService
             );
         }
 
-        $kpis = $this->buildKpis($criteria->mode, $metrics, $originRows, $originTotal);
+        $kpis = $this->buildKpis($criteria->mode, $metrics);
         $dispatchAreaFlow = $criteria->isDispatchAreaScope()
             ? $this->buildAssignmentFlow($metrics, showDestinationSplit: true)
             : null;
@@ -165,7 +165,6 @@ final readonly class CaseFlowDashboardService
             $destinationHospitals,
             $isochrone,
             $criteria->isSingleHospital(),
-            $criteria->filter->scope,
             $dispatchAreaFlow,
             $hospitalFlow,
             $criteria->isDispatchAreaScope() ? $scope->dispatchAreaId : null,
@@ -192,32 +191,10 @@ final readonly class CaseFlowDashboardService
         return $criteria->scope->hospitalIds;
     }
 
-    /**
-     * @param list<CaseFlowOriginRow> $originRows
-     */
-    private function buildKpis(
-        CaseFlowMode $mode,
-        CaseFlowRegionalMetricsRow $metrics,
-        array $originRows,
-        int $originTotal,
-    ): CaseFlowKpiSet {
+    private function buildKpis(CaseFlowMode $mode, CaseFlowRegionalMetricsRow $metrics): CaseFlowKpiSet
+    {
         $total = $metrics->totalCases;
         $regionalShare = $total > 0 ? round(((float) $metrics->regionalCases / (float) $total) * 100.0, 1) : null;
-        $centralization = $total > 0 ? round(((float) $metrics->fullTierCases / (float) $total) * 100.0, 1) : null;
-        $overregional = $total > 0 ? round(((float) ($total - $metrics->regionalCases) / (float) $total) * 100.0, 1) : null;
-        $emergencyShare = $total > 0 ? round(((float) $metrics->emergencyCases / (float) $total) * 100.0, 1) : null;
-
-        $dominantName = null;
-        $dominantShare = null;
-        $dominantDenominator = $originTotal > 0 ? $originTotal : $total;
-        if ([] !== $originRows && $dominantDenominator > 0) {
-            $top = $originRows[0];
-            if ($top->caseCount >= CaseFlowPrivacyPolicy::MIN_CASES_PER_ORIGIN_BAR) {
-                $dominantName = $top->originName;
-                $dominantShare = round(((float) $top->caseCount / (float) $dominantDenominator) * 100.0, 1);
-            }
-        }
-
         $inflowShare = $total > 0 ? round(((float) $metrics->inflowCases / (float) $total) * 100.0, 1) : null;
         $outflowShare = $total > 0 ? round(((float) $metrics->outflowCases / (float) $total) * 100.0, 1) : null;
 
@@ -225,24 +202,14 @@ final readonly class CaseFlowDashboardService
             return new CaseFlowKpiSet(
                 $total,
                 $regionalShare,
-                null,
                 $metrics->meanTransportMinutes,
-                $dominantName,
-                $dominantShare,
-                $overregional,
-                $emergencyShare,
             );
         }
 
         return new CaseFlowKpiSet(
             $total,
             $regionalShare,
-            $centralization,
             $metrics->meanTransportMinutes,
-            $dominantName,
-            $dominantShare,
-            null,
-            $emergencyShare,
             $inflowShare,
             $outflowShare,
         );
@@ -264,7 +231,6 @@ final readonly class CaseFlowDashboardService
             $outflow,
             $total,
             $percent($inflow),
-            $percent($local),
             $percent($outflow),
             $percent($inflow + $local),
             $percent($local + $outflow),

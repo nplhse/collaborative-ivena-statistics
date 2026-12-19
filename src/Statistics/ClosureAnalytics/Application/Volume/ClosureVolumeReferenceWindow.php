@@ -35,11 +35,6 @@ final readonly class ClosureVolumeReferenceWindow
         };
     }
 
-    public function totalWeeks(): int
-    {
-        return $this->weeksBefore + $this->weeksAfter;
-    }
-
     /**
      * Wall-clock ranges [from, to) that may hold reference hours.
      *

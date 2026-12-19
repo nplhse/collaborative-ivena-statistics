@@ -40,21 +40,6 @@ final class SavedExplorerViewRepository extends ServiceEntityRepository
         return $view instanceof SavedExplorerView ? $view : null;
     }
 
-    public function findByCreator(int $id, User $user): ?SavedExplorerView
-    {
-        $view = $this->createQueryBuilder('v')
-            ->andWhere('v.id = :id')
-            ->andWhere('v.isSystem = :isSystem')
-            ->andWhere('IDENTITY(v.createdBy) = :userId')
-            ->setParameter('id', $id)
-            ->setParameter('isSystem', false)
-            ->setParameter('userId', $user->getId(), Types::INTEGER)
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        return $view instanceof SavedExplorerView ? $view : null;
-    }
-
     /**
      * @return list<SavedExplorerView>
      */

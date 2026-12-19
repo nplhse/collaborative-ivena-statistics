@@ -14,7 +14,6 @@ final readonly class SubgroupSupportResult
      */
     public function __construct(
         public DataQualityLevel $level,
-        public int $totalCellsChecked,
         public int $relevantCellsCount,
         public int $supportedCellsCount,
         public float $supportedPopulationShare,

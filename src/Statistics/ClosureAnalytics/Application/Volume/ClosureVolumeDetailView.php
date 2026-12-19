@@ -19,7 +19,6 @@ final readonly class ClosureVolumeDetailView
         public ClosureVolumeStratum $stratum,
         public bool $built,
         public bool $applicable,
-        public bool $extendsBeyondPeriod,
         public bool $ongoing,
         public bool $wholeDepartment,
         public ?ClosureVolumeWindowResult $during,

@@ -6,7 +6,6 @@ namespace App\Statistics\Application\Overview;
 
 use App\Statistics\Application\Contract\ProjectionEarliestDateProviderInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
-use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use Symfony\Component\Clock\Clock;
@@ -29,11 +28,6 @@ final readonly class OverviewPeriodComparisonService
         }
 
         return round(100.0 * (((float) $current - (float) $previous) / (float) $previous), 1);
-    }
-
-    public static function relativeRatePointChange(float $currentRate, float $previousRate): float
-    {
-        return round($currentRate - $previousRate, 1);
     }
 
     public function periodDayCount(StatisticsFilter $filter): ?int
@@ -59,15 +53,5 @@ final readonly class OverviewPeriodComparisonService
         $end = $bounds->toExclusive ?? Clock::get()->now();
 
         return max(1, (int) $from->diff($end)->days);
-    }
-
-    public static function isPopComparablePeriod(StatisticsFilterPeriod $period): bool
-    {
-        return match ($period) {
-            StatisticsFilterPeriod::Month,
-            StatisticsFilterPeriod::Quarter,
-            StatisticsFilterPeriod::Year => true,
-            default => false,
-        };
     }
 }

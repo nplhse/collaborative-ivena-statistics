@@ -17,11 +17,6 @@ enum ClosureVolumeRelevance: string
     /** Not closed; calculated for comparison only. */
     case None = 'none';
 
-    public function isClosureEffect(): bool
-    {
-        return self::None !== $this;
-    }
-
     public static function forCount(int $closedDepartments, int $departments): self
     {
         if ($closedDepartments <= 0) {

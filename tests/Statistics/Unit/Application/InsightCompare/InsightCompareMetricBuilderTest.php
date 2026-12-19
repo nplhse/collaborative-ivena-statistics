@@ -17,8 +17,8 @@ final class InsightCompareMetricBuilderTest extends TestCase
     public function testBuildsKpiMetricsFromSideCounts(): void
     {
         $aggregation = new InsightCompareAggregationResult(
-            new InsightCompareSideCounts(100, 50, 10, 5, 0, 0, 0, 0, 0, 0, 40, 20, 10, 0, 0, 0, 60, 40, 0, 0, 0, 70.0, 30.0),
-            new InsightCompareSideCounts(50, 10, 2, 1, 0, 0, 0, 0, 0, 0, 10, 5, 5, 0, 0, 0, 20, 30, 0, 0, 0, 55.0, 20.0),
+            new InsightCompareSideCounts(100, 50, 10, 5, 0, 0, 0, 0, 0, 0, 40, 20, 10, 0, 0, 0, 60, 40, 0, 70.0, 30.0),
+            new InsightCompareSideCounts(50, 10, 2, 1, 0, 0, 0, 0, 0, 0, 10, 5, 5, 0, 0, 0, 20, 30, 0, 55.0, 20.0),
         );
 
         $benchmark = new InsightCompareBenchmarkAdapter()->toBenchmarkAggregation($aggregation);
@@ -50,15 +50,15 @@ final class InsightCompareMetricBuilderTest extends TestCase
     {
         $engine = new InsightCompareInsightEngine();
         $lowA = InsightCompareSideCounts::empty();
-        $enoughB = new InsightCompareSideCounts(50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null);
+        $enoughB = new InsightCompareSideCounts(50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null);
 
         self::assertSame([], $engine->build($lowA, $enoughB));
     }
 
     public function testBuildsUrgencyDistributionFromSideCounts(): void
     {
-        $sideA = new InsightCompareSideCounts(10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, null, null);
-        $sideB = new InsightCompareSideCounts(8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, null, null);
+        $sideA = new InsightCompareSideCounts(10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 3, 1, 0, 0, 0, 0, 0, 0, null, null);
+        $sideB = new InsightCompareSideCounts(8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0, 0, null, null);
 
         $distribution = new InsightCompareBenchmarkAdapter()->buildUrgencyDistribution($sideA, $sideB);
 

@@ -20,7 +20,6 @@ final readonly class CaseFlowDispatchAreaFlow
         public int $outflowCases,
         public int $totalCases,
         public ?float $inflowSharePercent,
-        public ?float $localSharePercent,
         public ?float $outflowSharePercent,
         public ?float $insideDestinationSharePercent,
         public ?float $localOriginSharePercent,

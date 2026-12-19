@@ -33,7 +33,6 @@ final readonly class AnalysisDimension
         public array $valueLabels = [],
         /** @var array<int|string, string> */
         public array $valueLabelTranslationKeys = [],
-        public bool $sortAscending = true,
         public array $nullBucketKeys = [],
         public ?string $requiresNonNullSourceColumn = null,
         public AnalysisDataSource $dataSource = AnalysisDataSource::Allocations,

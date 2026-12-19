@@ -16,7 +16,6 @@ final readonly class InsightComparePickerViewModel
         public InsightSubject $subjectA,
         public ?InsightSubject $subjectB,
         public string $searchUrl,
-        public string $compareBaseUrl,
         public BenchmarkSelectionSideFormData $comparisonFormData,
         public array $preservedQuery,
         public string $referenceLabelA,

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Statistics\CaseFlow\Application\DTO;
 
-use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\IsochroneOriginMap\Dto\IsochroneOriginHeatmapView;
 use App\Statistics\GeographicMap\Application\DTO\GeographicHospitalPin;
 
@@ -36,7 +35,6 @@ final readonly class CaseFlowDashboardResult
         public array $destinationHospitals = [],
         public ?IsochroneOriginHeatmapView $isochrone = null,
         public bool $singleHospital = false,
-        public StatisticsFilterScope $filterScope = StatisticsFilterScope::Public,
         public ?CaseFlowDispatchAreaFlow $dispatchAreaFlow = null,
         public ?CaseFlowDispatchAreaFlow $hospitalFlow = null,
         public ?int $selectedDispatchAreaId = null,

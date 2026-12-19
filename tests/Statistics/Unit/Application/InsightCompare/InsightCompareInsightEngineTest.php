@@ -283,8 +283,6 @@ final class InsightCompareInsightEngineTest extends TestCase
             0,
             0,
             0,
-            0,
-            0,
             $medianAge,
             $meanTransportMinutes,
         );

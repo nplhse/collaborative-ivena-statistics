@@ -433,7 +433,6 @@ SQL;
             (string) $row['department_name'],
             $urgency,
             true === $closed || 1 === $closed || '1' === $closed || 't' === $closed || 'true' === $closed,
-            $isMember,
             $closedAtAssignment,
             $context,
         );

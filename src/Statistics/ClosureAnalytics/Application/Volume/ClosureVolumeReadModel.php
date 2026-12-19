@@ -85,7 +85,6 @@ final readonly class ClosureVolumeReadModel
                 $built,
                 false,
                 false,
-                false,
                 $wholeDepartment,
                 null,
                 [],
@@ -135,7 +134,6 @@ final readonly class ClosureVolumeReadModel
             $stratum,
             true,
             $applicable,
-            $this->extendsBeyond($criteria, $contextStart, $contextEnd),
             $ongoing,
             $wholeDepartment,
             $during,
@@ -277,16 +275,6 @@ final readonly class ClosureVolumeReadModel
         }
 
         return array_values($unique);
-    }
-
-    private function extendsBeyond(ClosureAnalyticsCriteria $criteria, \DateTimeImmutable $start, \DateTimeImmutable $end): bool
-    {
-        if ($criteria->period->from instanceof \DateTimeImmutable && $start < ClosureVolumeClock::wall($criteria->period->from)) {
-            return true;
-        }
-
-        return $criteria->period->toExclusive instanceof \DateTimeImmutable
-            && $end > ClosureVolumeClock::wall($criteria->period->toExclusive);
     }
 
     /**

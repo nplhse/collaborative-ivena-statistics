@@ -47,14 +47,6 @@ enum AnalysisMetricKey: string
         };
     }
 
-    public function defaultForDataSource(AnalysisDataSourceKey $dataSourceKey): bool
-    {
-        return match ($dataSourceKey) {
-            AnalysisDataSourceKey::Allocations => self::AllocationCount === $this,
-            AnalysisDataSourceKey::Hospitals => self::HospitalCount === $this,
-        };
-    }
-
     public function metricCategory(): ExplorerMetricCategory
     {
         return match ($this) {
@@ -209,17 +201,6 @@ enum AnalysisMetricKey: string
         return match ($dataSourceKey) {
             AnalysisDataSourceKey::Allocations => self::AllocationCount,
             AnalysisDataSourceKey::Hospitals => self::HospitalCount,
-        };
-    }
-
-    public function isAllocationDerived(): bool
-    {
-        return match ($this) {
-            self::TotalAllocations,
-            self::AvgAllocationsPerHospital,
-            self::MinAllocations,
-            self::MaxAllocations => true,
-            default => false,
         };
     }
 
