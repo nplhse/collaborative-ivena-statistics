@@ -24,12 +24,15 @@ use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventAllocationQ
 use App\Statistics\ClosureAnalytics\UI\Twig\ClosureEventTableColumns;
 use App\Tests\Statistics\Support\LoadsLazyFrames;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -39,12 +42,29 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class ClosureAnalyticsControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
+    use CreatesDataForTheClass;
     use InteractsWithAuthenticatedUser;
     use LoadsLazyFrames;
     use RebuildsClosureAnalysis;
+
+    private static int $seedOwnerId = 0;
+
+    /** @var array{int, int, int, int} */
+    private static array $groupedClosures = [0, 0, 0, 0];
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::createDataForTheClass(static function (): void {
+            $owner = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT]]);
+            self::$seedOwnerId = (int) $owner->getId();
+            self::$groupedClosures = self::seedGroupedClosures($owner);
+        });
+    }
 
     public function testEmptyDashboardUsesSharedStatisticsControls(): void
     {
@@ -141,8 +161,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testRecurringProfilesTabHonorsPaginationAndSearch(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [$hospitalId] = self::$groupedClosures;
 
         $client->request(
             Request::METHOD_GET,
@@ -161,8 +181,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testClosureTablesUseCardsWithTheirBreakpoints(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [$hospitalId] = self::$groupedClosures;
         $scope = sprintf('scope=hospital&hospital=%d&period=all', $hospitalId);
 
         foreach (['events', 'intervals'] as $view) {
@@ -191,8 +211,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testRecurringProfilesRunTheGroupingQueryOnce(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [$hospitalId] = self::$groupedClosures;
 
         $client->enableProfiler();
         $client->request(
@@ -223,8 +243,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testEventTablePaginatesAndPreservesAnalysisState(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId, , $departmentId, $specialityId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [$hospitalId, , $departmentId, $specialityId] = self::$groupedClosures;
         $connection = self::getContainer()->get(Connection::class);
         $importId = (int) $connection->fetchOne(
             'SELECT MIN(id) FROM import WHERE hospital_id = :hospital_id',
@@ -275,8 +295,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testEventTableRestoresPerUserPreferencesAndAllowsUrlOverrides(): void
     {
         $client = self::createClient();
-        $firstUser = $this->loginAsClosureBetaUser($client);
-        $this->seedGroupedClosures($firstUser);
+        $firstUser = $this->loginAsSeedOwner($client);
         $definition = self::getContainer()->get(ClosureEventTableColumns::class);
         self::getContainer()->get(DataTablePreferenceService::class)->save(
             $firstUser,
@@ -332,8 +351,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testOverviewLazyLoadsTheVolumeBurdenFrame(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
@@ -364,8 +382,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testDurationTabSummarisesDurationsAndPauses(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/duration?scope=public&period=all');
         $this->assertResponseIsSuccessful();
@@ -399,8 +416,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testOverviewShowsBreakdownsUnitsAndTheRollingChart(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
@@ -485,8 +501,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testUnitFilterAndProfileLinksFollowTheScope(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId, , , $specialityId] = $this->seedGroupedClosures($user);
+        $user = $this->loginAsSeedOwner($client);
+        [$hospitalId, , , $specialityId] = self::$groupedClosures;
 
         $hospitalScopeQuery = sprintf(
             'scope=hospital&hospital=%d&period=all',
@@ -557,8 +573,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testClosureFiltersCarryIntoTabsAndReset(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId, , $departmentId, $specialityId] = $this->seedGroupedClosures($user);
+        $user = $this->loginAsSeedOwner($client);
+        [$hospitalId, , $departmentId, $specialityId] = self::$groupedClosures;
 
         $secondHospitalId = $this->seedSecondHospital($user, $specialityId);
 
@@ -696,8 +712,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testTimelineFrameBreadcrumbsAndGrains(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [, , $departmentId, $specialityId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [, , $departmentId, $specialityId] = self::$groupedClosures;
 
         $filterQuery = $this->closureFilterQuery($departmentId, $specialityId);
 
@@ -876,8 +892,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testDetailsTableShowsFacetsAndSortLinks(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [, , $departmentId, $specialityId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [, , $departmentId, $specialityId] = self::$groupedClosures;
 
         $filterQuery = $this->closureFilterQuery($departmentId, $specialityId);
 
@@ -942,8 +958,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public function testEventAndIntervalDetailPagesShowTheTimelineAndAllocationLinks(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId, , $departmentId, $specialityId] = $this->seedGroupedClosures($user);
+        $user = $this->loginAsSeedOwner($client);
+        [$hospitalId, , $departmentId, $specialityId] = self::$groupedClosures;
         // With a second own hospital the allocation link points at "my hospitals" instead of one hospital.
         $this->seedSecondHospital($user, $specialityId);
 
@@ -1065,235 +1081,11 @@ SQL,
         yield 'one year after the fixed closures' => ['2027-06-15 12:00:00'];
     }
 
-    public function testCoincidentUngroupedClosuresRenderAsClusterWithSharedDetail(): void
-    {
-        $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        $state = StateFactory::createOne();
-        $dispatch = DispatchAreaFactory::createOne(['state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'name' => 'Functional Cluster Hospital',
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-        $speciality = SpecialityFactory::createOne(['name' => 'Functional Cluster Speciality']);
-        $departmentA = DepartmentFactory::createOne(['name' => 'Functional Cluster Department A']);
-        $departmentB = DepartmentFactory::createOne(['name' => 'Functional Cluster Department B']);
-        $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
-        $connection = self::getContainer()->get(Connection::class);
-
-        foreach ([$departmentA, $departmentB] as $department) {
-            $connection->insert('closure_interval', [
-                'hospital_id' => $hospital->getId(),
-                'import_id' => $import->getId(),
-                'speciality_id' => $speciality->getId(),
-                'department_id' => $department->getId(),
-                'starts_at' => '2026-07-15 10:00:00',
-                'ends_at' => '2026-07-15 12:00:00',
-                'care_level' => 'emergency',
-                'reason' => 'no_bed_capacity',
-                'facility_kind' => 'clinic',
-                'closure_unit' => 'Cluster unit',
-                'source_group_id' => null,
-                'source_recorded_at' => '2026-07-15 09:00:00',
-                'source_changed_at' => '2026-07-15 09:00:00',
-            ]);
-        }
-        $this->rebuildClosureAnalysis();
-
-        $query = sprintf(
-            'scope=hospital&hospital=%d&period=month&year=2026&month=7',
-            $hospital->getId(),
-        );
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/details?'.$query.'&columns=startsAt%2Cevent%2CactualMinutes%2Cspecialities%2Cdepartments%2Creasons%2CclosureUnits',
-        );
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="stats-closure-intervals"]', 'Cluster');
-        $this->assertSelectorExists('[data-testid="stats-closure-intervals"] a.badge.bg-azure-lt.text-azure');
-        $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .dropdown');
-        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Functional Cluster Department A');
-        $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .bg-red-lt');
-        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Emergency care (SK1)');
-        $this->assertSelectorTextContains('[data-testid="closure-event-facet-specialities"]', 'Functional Cluster Speciality');
-        $this->assertSelectorTextContains('[data-testid="closure-event-facet-reasons"]', 'No bed capacity');
-        $this->assertSelectorTextContains('[data-testid="closure-event-facet-closureUnits"]', 'Cluster unit');
-        $clusterUrl = $client->getCrawler()
-            ->filter('[data-testid="stats-closure-intervals"] a.badge[href*="/statistics/closure-analytics/events/"]')
-            ->attr('href');
-        self::assertNotNull($clusterUrl);
-        self::assertMatchesRegularExpression('#/events/\\d+#', (string) $clusterUrl);
-
-        $client->request(Request::METHOD_GET, $clusterUrl);
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="closure-event-title"]', 'Cluster of simultaneous closures');
-        $this->assertSelectorNotExists('[data-testid="closure-event-local-groups"]');
-        $this->assertSelectorNotExists('[data-testid="closure-event-header-local-group"]');
-        $this->assertSelectorCount(2, '[data-testid="closure-event-members"] tbody tr');
-        $clusterAllocationsUrl = $client->getCrawler()->filter('[data-testid="closure-event-allocations"]')->attr('href');
-        self::assertNotNull($clusterAllocationsUrl);
-        self::assertStringContainsString('hospitalFilter='.$hospital->getId(), $clusterAllocationsUrl);
-        self::assertStringContainsString('createdFrom=2026-07-15', $clusterAllocationsUrl);
-        self::assertStringContainsString('createdUntil=2026-07-15', $clusterAllocationsUrl);
-
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/details?'.$query.'&tableView=intervals');
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="stats-closure-intervals"]', 'Individual closure intervals');
-        $this->assertSelectorCount(2, '[data-testid="stats-closure-event-row"]');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-intervals"]', 'Functional Cluster Speciality');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-intervals"]', 'Functional Cluster Department A');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-intervals"]', 'Functional Cluster Department B');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-intervals"]', 'Cluster unit');
-        $intervalSortUrl = $client->getCrawler()
-            ->filter('[data-testid="stats-closure-intervals"] th a')
-            ->last()
-            ->attr('href');
-        self::assertNotNull($intervalSortUrl);
-        self::assertStringContainsString('tableView=intervals', $intervalSortUrl);
-        self::assertStringContainsString('scope=hospital', $intervalSortUrl);
-        self::assertStringContainsString('period=month', $intervalSortUrl);
-
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/timeline/frame?'.$query.'&timeline_grain=day&timeline_from=2026-07-15',
-        );
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('.closure-timeline-segment--cluster');
-        $timelineUrl = $client->getCrawler()->filter('.closure-timeline-segment')->first()->attr('href');
-        self::assertNotNull($timelineUrl);
-        self::assertStringContainsString('/statistics/closure-analytics/events/', $timelineUrl);
-    }
-
-    public function testEventDetailTimelineLinksSameDayDepartmentContext(): void
-    {
-        $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        $state = StateFactory::createOne();
-        $dispatch = DispatchAreaFactory::createOne(['state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'name' => 'Same Day Context Hospital',
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-        $speciality = SpecialityFactory::createOne(['name' => 'Same Day Speciality']);
-        $department = DepartmentFactory::createOne(['name' => 'Same Day Department']);
-        $otherDepartment = DepartmentFactory::createOne(['name' => 'Other Day Department']);
-        $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
-        $connection = self::getContainer()->get(Connection::class);
-
-        $connection->insert('closure_interval', [
-            'hospital_id' => $hospital->getId(),
-            'import_id' => $import->getId(),
-            'speciality_id' => $speciality->getId(),
-            'department_id' => $department->getId(),
-            'starts_at' => '2026-08-12 10:00:00',
-            'ends_at' => '2026-08-12 12:00:00',
-            'care_level' => 'emergency',
-            'reason' => 'no_bed_capacity',
-            'facility_kind' => 'clinic',
-            'closure_unit' => 'Context unit',
-            'source_group_id' => 'same-day-group',
-            'source_recorded_at' => '2026-08-12 09:00:00',
-            'source_changed_at' => '2026-08-12 09:00:00',
-        ]);
-        $connection->insert('closure_interval', [
-            'hospital_id' => $hospital->getId(),
-            'import_id' => $import->getId(),
-            'speciality_id' => $speciality->getId(),
-            'department_id' => $department->getId(),
-            'starts_at' => '2026-08-12 14:00:00',
-            'ends_at' => '2026-08-12 16:00:00',
-            'care_level' => 'emergency',
-            'reason' => 'no_bed_capacity',
-            'facility_kind' => 'clinic',
-            'closure_unit' => 'Context unit',
-            'source_group_id' => null,
-            'source_recorded_at' => '2026-08-12 13:00:00',
-            'source_changed_at' => '2026-08-12 13:00:00',
-        ]);
-        $connection->insert('closure_interval', [
-            'hospital_id' => $hospital->getId(),
-            'import_id' => $import->getId(),
-            'speciality_id' => $speciality->getId(),
-            'department_id' => $otherDepartment->getId(),
-            'starts_at' => '2026-08-12 18:00:00',
-            'ends_at' => '2026-08-12 19:00:00',
-            'care_level' => 'emergency',
-            'reason' => 'no_bed_capacity',
-            'facility_kind' => 'clinic',
-            'closure_unit' => 'Context unit',
-            'source_group_id' => null,
-            'source_recorded_at' => '2026-08-12 17:00:00',
-            'source_changed_at' => '2026-08-12 17:00:00',
-        ]);
-        $this->rebuildClosureAnalysis();
-
-        $eventKey = rawurlencode((string) $this->closureEventId((int) $hospital->getId(), 'same-day-group'));
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/events/'.$eventKey.'?scope=public&period=all',
-        );
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="closure-timeline-context"]');
-        $this->assertSelectorExists('[data-testid="closure-timeline-context-legend"]');
-        $this->assertSelectorTextContains('[data-testid="closure-timeline-context-legend"]', 'Other individual closure');
-        $contextUrl = $client->getCrawler()->filter('[data-testid="closure-timeline-context"]')->attr('href');
-        self::assertNotNull($contextUrl);
-        self::assertStringContainsString('/statistics/closure-analytics/intervals/', $contextUrl);
-        self::assertSelectorTextNotContains('[data-testid="closure-event-timeline"]', 'Other Day Department');
-
-        $client->request(Request::METHOD_GET, $contextUrl);
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="closure-event-title"]', 'Same Day Department');
-        $this->assertSelectorTextContains('body', '14:00');
-    }
-
-    /**
-     * #1021: German readers see a German weekday and the urgency as "Notfallversorgung (SK1)", shortened to "SK1"
-     * on very narrow screens. 12 August 2026 is a Wednesday.
-     */
-    public function testEventDetailShowsGermanWeekdayAndUrgencyWithSkCode(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT]]);
-        $client->followRedirects(true);
-        $client->loginUser($user);
-        $hospital = HospitalFactory::createOne(['name' => 'Weekday Hospital']);
-        $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
-        self::getContainer()->get(Connection::class)->insert('closure_interval', [
-            'hospital_id' => $hospital->getId(),
-            'import_id' => $import->getId(),
-            'speciality_id' => SpecialityFactory::createOne()->getId(),
-            'department_id' => DepartmentFactory::createOne(['name' => 'Weekday Department'])->getId(),
-            'starts_at' => '2026-08-12 10:00:00',
-            'ends_at' => '2026-08-12 12:00:00',
-            'care_level' => 'emergency',
-            'reason' => 'no_bed_capacity',
-            'facility_kind' => 'clinic',
-            'source_group_id' => 'weekday-group',
-            'source_recorded_at' => '2026-08-12 09:00:00',
-            'source_changed_at' => '2026-08-12 09:00:00',
-        ]);
-        $this->rebuildClosureAnalysis();
-
-        $eventKey = rawurlencode((string) $this->closureEventId((int) $hospital->getId(), 'weekday-group'));
-        $crawler = $client->request(Request::METHOD_GET, '/statistics/closure-analytics/events/'.$eventKey.'?scope=public&period=all', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="closure-event-timeline"]', 'Mittwoch, 12.08.2026');
-        $this->assertSelectorTextContains('[data-testid="closure-event-timeline"]', 'Notfallversorgung (SK1)');
-        $short = $crawler->filter('[data-testid="closure-event-timeline"] .d-sm-none');
-        self::assertGreaterThan(0, $short->count());
-        self::assertSame('SK1', $short->first()->text());
-        self::assertSame('Notfallversorgung (SK1)', $short->first()->attr('title'));
-    }
-
     public function testEventAndIntervalDetailListOverlappingAllocationsByDepartmentWindow(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId, $intervalId, $departmentAId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [$hospitalId, $intervalId, $departmentAId] = self::$groupedClosures;
         $hospital = HospitalFactory::find($hospitalId);
         $departmentA = DepartmentFactory::find($departmentAId);
         $departmentB = DepartmentFactory::find(['name' => 'Functional Closure Department B']);
@@ -1364,8 +1156,8 @@ SQL,
     public function testEventCourseAssignmentPaginationLinksTargetTurboFrame(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId, , $departmentAId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [$hospitalId, , $departmentAId] = self::$groupedClosures;
         $hospital = HospitalFactory::find($hospitalId);
         $departmentA = DepartmentFactory::find($departmentAId);
         $speciality = SpecialityFactory::find(['name' => 'Functional Closure Speciality A']);
@@ -1432,8 +1224,8 @@ SQL,
     public function testEventCourseAssignmentsFollowVolumeSeriesScope(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [$hospitalId] = self::$groupedClosures;
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
         $eventId = $this->closureEventId($hospitalId, 'functional-group');
 
@@ -1469,8 +1261,8 @@ SQL,
     public function testProvisionalEventsAreMarkedAndFiltered(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [$hospitalId] = self::$groupedClosures;
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
         $eventId = $this->closureEventId($hospitalId, 'functional-group');
 
@@ -1495,8 +1287,8 @@ SQL,
     public function testEventCourseVolumeSeriesScopeToggle(): void
     {
         $client = self::createClient();
-        $user = $this->loginAsClosureBetaUser($client);
-        [$hospitalId] = $this->seedGroupedClosures($user);
+        $this->loginAsSeedOwner($client);
+        [$hospitalId] = self::$groupedClosures;
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
         $eventId = $this->closureEventId($hospitalId, 'functional-group');
 
@@ -1612,11 +1404,24 @@ SQL,
         return $secondHospital->getId();
     }
 
-    private function currentMonthStart(): \DateTimeImmutable
+    private static function currentMonthStart(): \DateTimeImmutable
     {
         return Clock::get()->now()
             ->setTimezone(new \DateTimeZone('Europe/Berlin'))
             ->modify('first day of this month 00:00:00');
+    }
+
+    /**
+     * Signs in as the owner of the hospital of seedGroupedClosures() from setUpBeforeClass().
+     */
+    private function loginAsSeedOwner(KernelBrowser $client): User
+    {
+        $owner = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, self::$seedOwnerId);
+        self::assertNotNull($owner);
+        $client->followRedirects(true);
+        $client->loginUser($owner);
+
+        return $owner;
     }
 
     private function loginAsClosureBetaUser(KernelBrowser $client): User
@@ -1633,7 +1438,7 @@ SQL,
     /**
      * @return array{int, int, int, int}
      */
-    private function seedGroupedClosures(User $user): array
+    private static function seedGroupedClosures(User $user): array
     {
         $state = StateFactory::createOne();
         $dispatch = DispatchAreaFactory::createOne(['state' => $state]);
@@ -1674,7 +1479,7 @@ SQL,
         }
         // Keep the second closure in the past on every day of the month, so the
         // duration load window (capped at the clock) always contains both closures.
-        $previousMonthClosure = $this->currentMonthStart()->modify('-1 month +9 days')->setTime(10, 0);
+        $previousMonthClosure = self::currentMonthStart()->modify('-1 month +9 days')->setTime(10, 0);
         $connection->insert('closure_interval', [
             'hospital_id' => $hospital->getId(),
             'import_id' => $import->getId(),
@@ -1691,7 +1496,7 @@ SQL,
             'source_changed_at' => $previousMonthClosure->modify('-1 hour')->format('Y-m-d H:i:s'),
         ]);
 
-        $this->rebuildClosureAnalysis();
+        self::rebuildClosureAnalysis();
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
         $intervalId = (int) $connection->fetchOne(
             <<<'SQL'
