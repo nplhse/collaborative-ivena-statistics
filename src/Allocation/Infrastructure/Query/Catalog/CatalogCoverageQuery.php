@@ -424,7 +424,7 @@ SQL;
             if ([] === $shown) {
                 break;
             }
-            $sums = array_map(static fn (array $counts): int => array_sum($counts), $shown);
+            $sums = array_map(array_sum(...), $shown);
             $smallest = array_keys($sums, min($sums), true)[0];
             $hidden[$smallest] = $countsByYear[$smallest];
         }
