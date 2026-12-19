@@ -128,14 +128,14 @@ serve other applications, the plugin deviates on purpose:
 
 ### Plugin API
 
-The plugin API is everything of the application a plugin may use. [extension-points.md](../extension-points.md)
-lists it in three categories. All three are part of the API, and each entry has a check in the core CI. No new
+The plugin API is everything of the application a plugin may use. [plugin-api.md](../plugin-api.md)
+lists it in three categories, with the API changelog; [extension-points.md](../extension-points.md) describes the hooks. All three are part of the API, and each entry has a check in the core CI. No new
 abstraction layer is added for it: the list names what exists.
 
 | Category | Content | Check |
 |---|---|---|
-| **Extension contracts** | `App\Plugin\Contract\…` (`PluginBundleInterface`), `App\Encounter\Contract\…`, the classes listed in ADR 037 (amendment #1300), the tagged interfaces and providers (`#[AutoconfigureTag]`), `EncounterPluginBundleInterface`, encounter schemas and handlers, admin navigation groups (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, `Menu::ADMIN_GROUP_DATA`), record counts, personal data columns, the fixture API (dev, test, demo); the module format of the data preparation tool (the JavaScript hooks a schema module registers: rule types, report lines, catalog summaries, local map editors, and the texts from `messages()`) | `PluginBoundaryTest`, Deptrac; the test bundle uses every hook, also with its data preparation module (`test-visit.js`) and the JavaScript tests |
-| **Integration surface** | the layouts, embeds, macros, Twig components and Twig functions on a list; the routes and container parameters of the application on a list; the route type `plugins`; the navigation tree; the texts of the application a plugin translates | template boundary check against the list; the test bundle renders the parts; the plugin's `TranslationKeysTest` (every literal key exists in EN and DE) |
+| **Extension contracts** | `App\Plugin\Contract\…` (`PluginBundleInterface`), `App\Encounter\Contract\…`, the classes listed in ADR 037 (amendment #1300), the tagged interfaces and providers (`#[AutoconfigureTag]`), `EncounterPluginBundleInterface`, encounter schemas and handlers, admin navigation groups (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, `Menu::ADMIN_GROUP_DATA`), record counts, personal data columns, the fixture API (dev, test, demo); the module format of the data preparation tool (the JavaScript hooks a schema module registers: rule types, report lines, catalog summaries, local map editors, and the texts from `messages()`) | `PluginBoundaryTest` (against the class list of plugin-api.md), Deptrac; the test bundle uses every hook, also with its data preparation module (`test-visit.js`) and the JavaScript tests |
+| **Integration surface** | the layouts, embeds, macros, Twig components and Twig functions on a list; the routes and container parameters of the application on a list; the route type `plugins`; the navigation tree; the texts of the application a plugin translates | `PluginIntegrationSurfaceTest` against the lists of plugin-api.md (all Twig components of the Shared context, the Shared templates by folder); the test bundle renders the parts; the plugin's `TranslationKeysTest` (every literal key exists in EN and DE) |
 | **Operations contract** | registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type `plugins`; Messenger transports and their routing by `#[AsMessage]`; Doctrine mapping and migrations through `prependExtension()`, migration class names that never change; AssetMapper paths, importmap entries on a list and Stimulus controllers; the PHP, Symfony and PostgreSQL versions of ADR 053 | plugin CI (`lint:container`, `asset-map:compile`, migrations on an empty and on a migrated database) |
 
 - Not part of the API: the texts of the application a plugin does not use, the test helpers in `tests/Support/` (a plugin
@@ -320,7 +320,7 @@ not done in the web interface.
   application pull request that raises the version in `composer.lock`.
 - Plugin tests run in the application kernel with the plugin's own `phpunit.dist.xml`. The plugin CI runs them,
   plus PHPStan, Psalm, PHP-CS-Fixer, Twig lint, ESLint and Prettier, `lint:container`, `asset-map:compile`,
-  `composer audit`, the `PluginBoundaryTest` and the template boundary check of the application.
+  `composer audit`, the `PluginBoundaryTest` and the `PluginIntegrationSurfaceTest` of the application.
 - The core CI tests the application with the required plugin version, but runs no plugin tests; the core tests run
   against the test bundle, and `make check-without-ed-visit` stays a required check for the application without
   the plugin. The plugin tests run in the plugin CI.

@@ -62,6 +62,9 @@ The maintainer decides; agents prepare and implement. These rules come first.
   [development-workflow.md](docs/03-development/development-workflow.md#dependencies-and-platform-versions).
 - Respect context boundaries and use the existing extension points
   ([extension-points.md](docs/02-architecture/extension-points.md)) instead of new mechanisms.
+- A change to a part of the plugin API ([plugin-api.md](docs/02-architecture/plugin-api.md)) raises
+  `Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` and adds an entry to the changelog on that page
+  (ADR 057). An incompatible change raises the major version, an addition the minor version.
 - Prefer attributes to configuration files: `#[Route]`, `#[IsGranted]`, `#[AsCommand]`,
   `#[AsEventListener]`, `#[AsMessageHandler]`, `#[Autowire]`, `#[Target]`. Services are autowired and
   autoconfigured, so a service definition in YAML is the last resort.
