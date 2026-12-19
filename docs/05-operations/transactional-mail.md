@@ -18,7 +18,7 @@ The **display name** in the From header comes from `app.title` in [`config/packa
 
 ## Configuring `DEFAULT_URI`
 
-In production, transactional mail is rendered by the **Messenger worker**, not during a browser request. Symfony cannot infer your public hostname automatically — set **`DEFAULT_URI`** to the same address users type in the browser. `DEFAULT_URI` sets `framework.router.default_uri` in every environment, so development and the demo use it as well. Until v0.4 the variable was called `APP_URL` ([upgrading](upgrading.md), #2685).
+In production, transactional mail is rendered by the **Messenger worker**, not during a browser request. Symfony cannot infer your public hostname automatically — set **`DEFAULT_URI`** to the same address users type in the browser. `DEFAULT_URI` sets `router.default_uri` in every environment, so development and the demo use it as well. Until v0.4 the variable was called `APP_URL` ([upgrading](upgrading.md), #2685).
 
 | Do | Don't |
 |----|--------|
