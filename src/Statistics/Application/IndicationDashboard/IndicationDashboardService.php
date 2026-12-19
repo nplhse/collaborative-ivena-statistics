@@ -7,6 +7,7 @@ namespace App\Statistics\Application\IndicationDashboard;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
@@ -111,6 +112,9 @@ final readonly class IndicationDashboardService
             $cells = $cells->with($hospitals['subject'])->with($slice->hospitalsByCell);
         }
 
+        // #2790: means and medians follow the subject's case count.
+        $totalHidden = $cells?->reason('total', $total) instanceof CellSuppressionReason;
+
         return new IndicationDashboardResult(
             new IndicationDashboardHeader(
                 $subject->id,
@@ -131,8 +135,9 @@ final readonly class IndicationDashboardService
             $this->assembler->buildTransportTimeDistribution($slice->transportTimeBucketCounts, $total, $cells),
             $this->assembler->buildClinicalFeatures($metrics, $cells),
             $this->assembler->buildAgeGroupDistribution($slice->ageGroupCounts, $cells),
-            $metrics->medianAgeIndication,
+            $totalHidden ? null : $metrics->medianAgeIndication,
             $metrics,
+            $totalHidden ? null : $metrics->meanTransportMinutesIndication,
         );
     }
 

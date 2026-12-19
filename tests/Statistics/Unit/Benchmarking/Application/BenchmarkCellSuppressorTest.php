@@ -16,6 +16,7 @@ use App\Statistics\Benchmarking\Application\BenchmarkReportService;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkCriteria;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkDistribution;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricFormat;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkReport;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationResult;
@@ -93,6 +94,49 @@ final class BenchmarkCellSuppressorTest extends TestCase
 
         self::assertNull($this->metric($report, BenchmarkMetricKey::Cathlab)->primarySuppressionLabel);
         self::assertSame(4, $this->metric($report, BenchmarkMetricKey::Cathlab)->primaryNumerator);
+    }
+
+    /**
+     * Primary side: 8 cases from foreign hospitals 1–3, so its total shows "< 10"; the comparison side has 1000 cases
+     * from hospitals 1–5 and is shown (#2790).
+     */
+    public function testMeansAndMediansFollowAHiddenTotal(): void
+    {
+        $suppressor = new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));
+        $metrics = $suppressor->metrics(
+            [
+                new BenchmarkMetric(BenchmarkMetricKey::Total, 8.0, 1000.0, -992.0, -99.2, 0.008, BenchmarkMetricFormat::Count, 8, 8, 1000, 1000),
+                new BenchmarkMetric(BenchmarkMetricKey::MedianAge, 71.0, 62.0, 9.0, 14.5, 1.15, BenchmarkMetricFormat::Years),
+                new BenchmarkMetric(BenchmarkMetricKey::MeanTransport, 18.5, 14.0, 4.5, 32.1, 1.32, BenchmarkMetricFormat::Minutes),
+            ],
+            new CellSuppressionContext([9], ['total' => [1, 2, 3]]),
+            new CellSuppressionContext([9], ['total' => [1, 2, 3, 4, 5]]),
+        );
+
+        foreach ([1 => 62.0, 2 => 14.0] as $index => $comparisonValue) {
+            $metric = $metrics[$index];
+            self::assertSame(
+                [null, $comparisonValue, null, null, 'stats.cell_suppression.cases', null],
+                [$metric->primaryValue, $metric->comparisonValue, $metric->absoluteDelta, $metric->ratio, $metric->primarySuppressionLabel, $metric->comparisonSuppressionLabel],
+            );
+        }
+    }
+
+    public function testInsightsOnMeansAndMediansAreLeftOutWithAHiddenTotal(): void
+    {
+        $suppressor = new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));
+        $aggregation = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(8, 4, 2, 0, 0, 0, 0, 0, 0, 2, 4, 4, 4, 2, 2, 2, 4, 4, 0, 71.0, 18.5, 19.0),
+            new BenchmarkSideCounts(1000, 500, 300, 200, 100, 100, 100, 0, 0, 100, 300, 300, 400, 250, 250, 250, 500, 500, 0, 62.0, 14.0, 15.0),
+            [],
+            ['total' => [1, 2, 3]],
+            ['total' => [1, 2, 3, 4, 5]],
+        );
+        [$primary, $comparison] = $suppressor->contexts($aggregation, [9]) ?? throw new \LogicException('restricted viewer');
+
+        foreach (['age_old', 'age_young', 'transport_time_long', 'transport_time_short'] as $insightId) {
+            self::assertFalse($suppressor->keepsInsight($insightId, $aggregation, $primary, $comparison), $insightId);
+        }
     }
 
     private function report(CellSuppressionContext $cells): BenchmarkReport

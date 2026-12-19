@@ -21,6 +21,10 @@
     {% set resusHiddenLabel = report.resusSuppressionLabel ?? null %}
     {% set resusValue = resusHiddenLabel ?? report.resusPercent %}
     {% set resusUnit = resusHiddenLabel ? null : '%' %}
+    {# #2790: the mean transport time follows the hidden allocation count. #}
+    {% set transportHiddenLabel = report.allocationCountSuppressionLabel ?? null %}
+    {% set transportValue = transportHiddenLabel ?? report.meanTransportMinutes %}
+    {% set transportUnit = transportHiddenLabel ? null : 'stats.reports.monthly.kpi.minutes'|trans({}, 'statistics') %}
     {% set closedHiddenLabel = report.closedDepartment.closedCountSuppressionLabel ?? null %}
     {% set closedValue = closedHiddenLabel ?? report.closedDepartment.closedCount|format_number({fraction_digit: 0}) %}
     {% set closedDepartmentValue = closedHiddenLabel ? null : report.closedDepartment.departmentCount %}
@@ -138,8 +142,8 @@
             <twig:KpiCard
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.mean_transport'|trans({}, 'statistics')"
-                :value="report.meanTransportMinutes"
-                :unit="'stats.reports.monthly.kpi.minutes'|trans({}, 'statistics')"
+                :value="transportValue"
+                :unit="transportUnit"
                 :delta="report.meanTransportMomMinutes"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
                 :colorizeTrend="true"

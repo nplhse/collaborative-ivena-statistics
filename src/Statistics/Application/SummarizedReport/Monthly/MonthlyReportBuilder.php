@@ -274,9 +274,12 @@ final readonly class MonthlyReportBuilder
                     : null;
             }
 
+            // #2790: the mean follows the month's case count, so a hidden count hides the mean and its change.
             if (
                 null !== $overviewMetrics->meanTransportMinutes
                 && null !== $previousOverviewMetrics->meanTransportMinutes
+                && !$totalHidden instanceof CellSuppressionReason
+                && !$previousTotalHidden instanceof CellSuppressionReason
             ) {
                 $meanTransportMomMinutes = round(
                     $overviewMetrics->meanTransportMinutes - $previousOverviewMetrics->meanTransportMinutes,
@@ -317,7 +320,7 @@ final readonly class MonthlyReportBuilder
             allocationCount: $allocationCount,
             withPhysicianPercent: $withPhysicianPercent,
             withPhysicianMomPercent: $withPhysicianMomPercent,
-            meanTransportMinutes: $hasData ? $overviewMetrics->meanTransportMinutes : null,
+            meanTransportMinutes: $hasData && !$totalHidden instanceof CellSuppressionReason ? $overviewMetrics->meanTransportMinutes : null,
             meanTransportMomMinutes: $meanTransportMomMinutes,
             resusPercent: $resusPercent,
             resusMomPercent: $resusMomPercent,

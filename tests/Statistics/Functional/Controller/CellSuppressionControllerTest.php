@@ -130,6 +130,24 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
     }
 
+    /**
+     * The CellFew indication has 3 cases from 3 hospitals: its case count shows "< 10", so its median age and mean
+     * transport time are hidden as well (#2790).
+     */
+    public function testInsightsDashboardHidesMeansWithAHiddenCaseCount(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/statistics/insights/indications/%d?scope=public&period=all', $this->fewIndicationId));
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('< 10', $crawler->filter('[data-testid="stats-indication-case-count"]')->text());
+        self::assertStringNotContainsString('Median age', $crawler->filter('[data-testid="stats-indication-age-groups"]')->text());
+        self::assertStringNotContainsString('Mean:', $crawler->filter('[data-testid="stats-indication-transport-time"]')->text());
+    }
+
     public function testBenchmarkingHidesTheCprCellOfOneHospitalOnBothSides(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
