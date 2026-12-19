@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\PasswordHasher\Exception\InvalidPasswordException;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -91,6 +92,19 @@ final class RejectedSignInTimingListenerTest extends TestCase
         $this->listener->onCheckPassport($this->event($this->user()->setIsEnabled(false), ''));
 
         self::assertSame(0, $this->hashes);
+    }
+
+    public function testAPasswordTheHasherRefusesStillLeadsToTheUsualRefusal(): void
+    {
+        $hasher = $this->createStub(PasswordHasherInterface::class);
+        $hasher->method('hash')->willThrowException(new InvalidPasswordException());
+        $factory = $this->createStub(PasswordHasherFactoryInterface::class);
+        $factory->method('getPasswordHasher')->willReturn($hasher);
+        $listener = new RejectedSignInTimingListener($factory, $this->accountLock);
+
+        $listener->onCheckPassport($this->event($this->user()->setIsEnabled(false), str_repeat('x', 5000)));
+
+        $this->addToAssertionCount(1);
     }
 
     public function testOtherAuthenticatorsAreLeftAlone(): void
