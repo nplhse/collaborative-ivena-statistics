@@ -70,7 +70,7 @@ final readonly class DataQualityReportService
             $criteria->period,
             $this->clock->now(),
             $this->hospitalRepository->findSubmissionRhythmsByIds(array_keys($lastDataDays)),
-        );
+        )->visibleTo($this->viewer->ownHospitalIds($criteria->user));
 
         $overallLevel = $this->scoreCalculator->calculateOverall(
             $coverage,

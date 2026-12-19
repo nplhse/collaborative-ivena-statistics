@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
  * #578: the drawer names the hospitals whose data stop before the end of a finished period.
  * ADR 051: in a period that reaches today, each hospital is checked against the period before last of its rhythm.
  * #1860: the volume figures that describe single hospitals (median, sufficient share, histogram) are for admins only.
+ * #2802: the names of stale hospitals are for admins; other viewers see their own by name and the rest as a count.
  */
 final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
 {
@@ -23,7 +24,7 @@ final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
     public function testTheDrawerListsHospitalsWithoutDataUpToThePeriodEnd(): void
     {
         self::mockTime('2026-11-29 12:00:00');
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $complete = HospitalFactory::createOne(['name' => 'Klinikum Complete', 'isParticipating' => true]);
         $stopped = HospitalFactory::createOne(['name' => 'Klinikum Stopped', 'isParticipating' => true]);
         $this->cases((int) $complete->getId(), ['2026-10-02', '2026-10-31']);
@@ -45,7 +46,7 @@ final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
     {
         // On 6 December 2026: monthly needs data up to 31 October, quarterly up to 30 June 2026.
         self::mockTime('2026-12-06 09:00:00');
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $quarterlyOk = HospitalFactory::createOne(['name' => 'Klinikum On Time', 'isParticipating' => true, 'submissionRhythm' => SubmissionRhythm::Quarterly]);
         $quarterlyLate = HospitalFactory::createOne(['name' => 'Klinikum Quarterly Late', 'isParticipating' => true, 'submissionRhythm' => SubmissionRhythm::Quarterly]);
         $notChosen = HospitalFactory::createOne(['name' => 'Klinikum Not Chosen', 'isParticipating' => true]);
@@ -66,6 +67,37 @@ final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
         self::assertSelectorTextContains($list, 'data up to 30.06.2026 · monthly');
         self::assertSelectorTextNotContains($list, 'Klinikum On Time');
         self::assertStringContainsString('monthly 31.10.2026, quarterly 30.06.2026, yearly 31.12.2024', (string) $client->getResponse()->getContent());
+    }
+
+    public function testOtherViewersSeeOnlyTheirOwnStaleHospitalsByName(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = self::createClient();
+        $participant = UserFactory::createOne(['roles' => ['ROLE_USER']]);
+        $own = HospitalFactory::createOne(['name' => 'Klinikum Own Late', 'isParticipating' => true, 'owner' => $participant]);
+        $foreign = HospitalFactory::createOne(['name' => 'Klinikum Foreign Late', 'isParticipating' => true, 'owner' => UserFactory::createOne()]);
+        $complete = HospitalFactory::createOne(['name' => 'Klinikum Complete', 'isParticipating' => true, 'owner' => UserFactory::createOne()]);
+        $this->cases((int) $own->getId(), ['2026-10-02', '2026-10-13']);
+        $this->cases((int) $foreign->getId(), ['2026-10-02', '2026-10-20']);
+        $this->cases((int) $complete->getId(), ['2026-10-02', '2026-10-31']);
+        $url = '/statistics/data-quality/drawer?scope=public&period=month&year=2026&month=10';
+        $list = '[data-testid="stats-data-quality-freshness-list"]';
+
+        $client->loginUser($participant);
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="stats-data-quality-freshness-summary"]', '2 of 3 hospitals');
+        self::assertSelectorTextContains($list, 'Klinikum Own Late');
+        self::assertSelectorTextNotContains($list, 'Klinikum Foreign Late');
+        self::assertSelectorTextNotContains($list, '20.10.2026');
+        self::assertSelectorTextSame('[data-testid="stats-data-quality-freshness-others"]', '1 more hospital');
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains($list, 'Klinikum Own Late');
+        self::assertSelectorTextContains($list, 'Klinikum Foreign Late');
+        self::assertSelectorNotExists('[data-testid="stats-data-quality-freshness-others"]');
     }
 
     public function testOnlyAdministratorsSeeTheVolumeFiguresOfSingleHospitals(): void

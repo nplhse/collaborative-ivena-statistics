@@ -3349,6 +3349,10 @@
         <source>stats.data_quality.freshness.data_until</source>
         <target>data up to {day}</target>
       </trans-unit>
+      <trans-unit id="statsDqFresh7" resname="stats.data_quality.freshness.other_hospitals">
+        <source>stats.data_quality.freshness.other_hospitals</source>
+        <target>{count, plural, one {# more hospital} other {# more hospitals}}</target>
+      </trans-unit>
       <trans-unit id="statsDqFreshR0En" resname="stats.data_quality.freshness.summary_rhythm_ok">
         <source>stats.data_quality.freshness.summary_rhythm_ok</source>
         <target>All {total, plural, one {# hospital} other {# hospitals}} with data in the period {total, plural, one {has} other {have}} data up to the end of the month, quarter or year before last of {total, plural, one {its} other {their}} import rhythm.</target>

@@ -148,6 +148,10 @@ quarterly or yearly hospitals, the summary speaks of the period before last of e
 names the reference day per rhythm, and each listed hospital shows its rhythm next to its last day
 (`DataFreshnessResult::followsRhythms()`).
 
+The panel names hospitals for administrators only. Other viewers see the summary line with the full count, their own
+stale hospitals (those they can access) by name, and one line "n more hospitals" for the others, without names, days or
+rhythms; this also holds when the drawer is called directly (#2802, `DataFreshnessResult::visibleTo()`).
+
 ## Overall level
 
 1. Map each dimension to a score: `LOW = 1`, `MEDIUM = 2`, `HIGH = 3`.
