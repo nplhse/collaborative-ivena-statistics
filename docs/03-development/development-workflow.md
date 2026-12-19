@@ -321,6 +321,12 @@ of working around it.
 - `make check-config-reference` (part of `make check` and the Linting workflow) compiles a debug container in a temporary cache directory, compares the generated file with the committed one and restores the committed file. A Dependabot pull request that changes a bundle's configuration tree therefore fails until that commit is added to it.
 - Never edit it by hand. PHPStan skips it (`excludePaths` in `phpstan.dist.neon`).
 
+### Configuration root keys
+
+Symfony 8.2 registers one bundle per component. A component with its own bundle is configured under its own root key, not below `framework:` (#648). Examples: `messenger:`, `scheduler:`, `mailer:`, `notifier:`, `rate_limiter:`, `cache:`, `router:`, `asset_mapper:`, `html_sanitizer:`, `property_info:`, `validation:` and `translation:` (formerly `framework.translator`). `php bin/console debug:config` lists all root keys.
+
+`framework:` keeps only what belongs to FrameworkBundle itself, because these settings have no bundle of their own: `secret`, `default_locale`, `enabled_locales`, `session`, `csrf_protection`, `form`, `test` and `profiler`. New configuration follows the same rule; the old `framework.*` keys still work as aliases, but are not used here.
+
 ### Migrations
 
 ```bash
