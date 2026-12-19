@@ -124,8 +124,8 @@
             data-testid="stats-indication-transport-time"
         >
             <twig:block name="actions">
-                {% if dashboard.metrics.meanTransportMinutesIndication is not null %}
-                    <span class="text-secondary small">{{ 'stats.indication.mean_transport'|trans(({minutes: dashboard.metrics.meanTransportMinutesIndication|format_number({fraction_digit: 1, rounding_mode: 'halfup'})}), 'statistics') }}</span>
+                {% if dashboard.meanTransportMinutes is not null %}
+                    <span class="text-secondary small">{{ 'stats.indication.mean_transport'|trans(({minutes: dashboard.meanTransportMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'})}), 'statistics') }}</span>
                 {% endif %}
             </twig:block>
             <div class="chart-sm"

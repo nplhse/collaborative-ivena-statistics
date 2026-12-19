@@ -207,6 +207,7 @@ Pages that apply it so far:
   partition: hidden cells are drawn empty, the tooltip shows the text, the colour scale ignores them) and the
   indication sidebar of the overview. Chart payloads carry `null` instead of the count and the text in a parallel
   `suppressedLabels` list. The page explains the texts once below its content (`stats_cells_suppressed()`).
+  The median age and the mean transport time follow the case count: a hidden count hides them as well (#2790).
 - Insights highlights compare a subject count with a baseline count (scope minus subject); a highlight is left out
   when either cell is hidden, because the shown rates would give the count away.
 - The overview age-group card always draws the page counts, which carry the rule; it no longer runs the

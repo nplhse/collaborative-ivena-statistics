@@ -30,6 +30,7 @@ final readonly class IndicationDashboardResult
         public array $ageGroupDistribution,
         public ?float $medianAge,
         public IndicationDashboardMetricsRow $metrics,
+        public ?float $meanTransportMinutes = null,
     ) {
     }
 }
