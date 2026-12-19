@@ -7,8 +7,6 @@ namespace Cois\Plugin\EdVisit\Application\Overview;
 /**
  * Descriptive overview of the encounter data of one hospital for one period (#1055). Each list
  * states its denominator; see docs/04-features/encounter/README.md#hospital-overview.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the overview templates.
  */
 final readonly class EncounterOverview
 {
@@ -44,7 +42,6 @@ final readonly class EncounterOverview
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the template. */
     public function isEmpty(): bool
     {
         return 0 === $this->coverage->visits;

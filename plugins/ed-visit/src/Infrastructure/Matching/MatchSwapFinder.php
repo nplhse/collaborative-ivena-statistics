@@ -22,7 +22,6 @@ use Cois\Plugin\EdVisit\Infrastructure\Query\MatchReviewQuery;
  */
 final readonly class MatchSwapFinder implements MatchSwapFinderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MatchInputQuery $input,
         private MatchReviewQuery $review,

@@ -17,7 +17,6 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  */
 final readonly class EncounterSchemaComponents implements PluginComponentProviderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EncounterDimensionRegistry $schemas,
         private Connection $connection,

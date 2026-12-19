@@ -36,7 +36,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class PlausibilityLearner
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private PlausibilityLearningReaderInterface $reader,

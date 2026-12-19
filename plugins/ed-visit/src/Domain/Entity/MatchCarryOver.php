@@ -19,7 +19,6 @@ use Doctrine\ORM\Mapping as ORM;
  * carry-over in the same row. Goes with its import (deletion keeps today's behaviour) and with its hospital.
  * Written and read with SQL (MatchCarryOverStore, MatchCarryOverReportQuery), so the class has no accessors.
  *
- * @psalm-suppress UnusedClass
  * @psalm-suppress UnusedProperty
  */
 #[ORM\Entity]

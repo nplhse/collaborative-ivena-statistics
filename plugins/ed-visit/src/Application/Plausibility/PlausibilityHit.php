@@ -9,8 +9,6 @@ use Cois\Plugin\EdVisit\Domain\Enum\PlausibilityCellSource;
 /**
  * Result of a lookup in the plausibility table (ADR 033): the bonus (0 … +3), the cell level and source it came from
  * and the snapshot that was read (null without an active snapshot).
- *
- * @psalm-suppress PossiblyUnusedProperty Level and snapshot are recorded per pair by matcher 1.2.0 (#1154).
  */
 final readonly class PlausibilityHit
 {

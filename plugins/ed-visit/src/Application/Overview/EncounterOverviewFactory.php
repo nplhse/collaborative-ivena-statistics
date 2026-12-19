@@ -24,7 +24,6 @@ final readonly class EncounterOverviewFactory
 
     public const string OTHER = 'other';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EncounterOverviewReaderInterface $reader,
     ) {

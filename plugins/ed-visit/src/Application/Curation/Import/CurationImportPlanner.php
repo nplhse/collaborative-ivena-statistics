@@ -38,7 +38,6 @@ use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogStatus;
  */
 final readonly class CurationImportPlanner
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private CurationStateReaderInterface $reader,
         private PlausibilityRepositoryInterface $plausibilityRepository,

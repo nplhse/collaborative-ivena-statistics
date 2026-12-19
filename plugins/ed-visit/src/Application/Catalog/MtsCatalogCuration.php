@@ -32,7 +32,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class MtsCatalogCuration
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MtsCatalogRepositoryInterface $repository,

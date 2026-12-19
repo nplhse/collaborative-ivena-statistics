@@ -14,7 +14,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class MtsCatalogFirstSeenBackfill
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MtsCatalogFirstSeenWriter $writer,

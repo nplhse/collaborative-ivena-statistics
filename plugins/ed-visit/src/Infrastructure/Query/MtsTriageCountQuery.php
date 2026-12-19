@@ -11,8 +11,6 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Counts of the initial MTS triage per code for the MTS glossary (#1056), see MtsTriageCountReaderInterface.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of MtsTriageCountReaderInterface.
  */
 final readonly class MtsTriageCountQuery implements MtsTriageCountReaderInterface
 {

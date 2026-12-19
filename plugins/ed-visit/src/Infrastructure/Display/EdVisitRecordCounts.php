@@ -11,12 +11,9 @@ use Doctrine\DBAL\Connection;
 
 /**
  * ED visits per encounter in the encounter list of the back office (#2698).
- *
- * @psalm-suppress UnusedClass Tagged via EncounterRecordCountProviderInterface.
  */
 final readonly class EdVisitRecordCounts implements EncounterRecordCountProviderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
     ) {

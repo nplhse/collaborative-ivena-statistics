@@ -9,8 +9,6 @@ use App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface;
 /**
  * The decisions of the match review and of the validation sample keep the account that made them (ADR 052): the
  * personal data overview counts them as encounter decisions (#2464).
- *
- * @psalm-suppress UnusedClass Tagged via PersonalDataReferenceProviderInterface.
  */
 final readonly class EdVisitPersonalDataReferences implements PersonalDataReferenceProviderInterface
 {

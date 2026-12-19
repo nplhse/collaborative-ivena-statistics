@@ -18,7 +18,6 @@ use Doctrine\ORM\Mapping as ORM;
  * restore, the decision is counted as dropped. Written and read with SQL (MatchCarryOverStore), so the class has
  * no accessors.
  *
- * @psalm-suppress UnusedClass
  * @psalm-suppress UnusedProperty
  */
 #[ORM\Entity]

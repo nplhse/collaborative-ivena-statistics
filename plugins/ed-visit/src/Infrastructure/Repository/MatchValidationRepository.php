@@ -16,12 +16,9 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Samples and items of the match validation (#1057).
- *
- * @psalm-suppress UnusedClass Autowired as MatchValidationReaderInterface.
  */
 final readonly class MatchValidationRepository implements MatchValidationReaderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
     ) {

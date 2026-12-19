@@ -36,8 +36,6 @@ use Psr\Clock\ClockInterface;
  * `decided_by` and `decided_at`. Manual decisions are sticky: no matcher run changes a `confirmed` or
  * `rejected` pair. After a link is made, open proposals touching either side are removed, as the matcher
  * does at the end of a run, which also resolves a conflict.
- *
- * @psalm-suppress UnusedClass Autowired as MatchDeciderInterface.
  */
 final readonly class MatchDecider implements MatchDeciderInterface
 {
@@ -45,7 +43,6 @@ final readonly class MatchDecider implements MatchDeciderInterface
 
     public const string INTENT_SWAPPED = 'encounter.match.swapped';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EncounterMatchRepository $matches,

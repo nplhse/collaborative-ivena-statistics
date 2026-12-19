@@ -30,7 +30,6 @@ use Cois\Plugin\EdVisit\Domain\Enum\PlausibilityCellSource;
  */
 final readonly class PlausibilityEstimator
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private PlausibilityLearningSettings $settings,
     ) {

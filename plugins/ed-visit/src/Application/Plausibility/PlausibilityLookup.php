@@ -24,7 +24,6 @@ final class PlausibilityLookup implements ResetInterface
 
     private bool $loaded = false;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly PlausibilityTableReaderInterface $reader,
         private readonly MtsCatalog $catalog,
@@ -33,7 +32,6 @@ final class PlausibilityLookup implements ResetInterface
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Covered by the plausibility tests; the matcher reads the table through active(). */
     public function bonus(?int $pzc, ?string $diagramCode): PlausibilityHit
     {
         return $this->active()->lookup($pzc, $diagramCode);

@@ -16,8 +16,6 @@ final readonly class MatchingSettings
     public PassWindow $pass2;
 
     /**
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
-     *
      * @param array{minutes_before: int, minutes_after: int, max_age_difference: int} $pass1
      * @param array{minutes_before: int, minutes_after: int, max_age_difference: int} $pass2
      */

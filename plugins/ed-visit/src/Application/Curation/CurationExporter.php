@@ -30,7 +30,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final readonly class CurationExporter
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private CurationStateReaderInterface $reader,
         private CurationPackageWriter $writer,

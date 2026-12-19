@@ -10,8 +10,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Links encounters with an ED visit to the visit page (assignment conflicts, #1300).
- *
- * @psalm-suppress UnusedClass Tagged via EncounterLinkProviderInterface.
  */
 final readonly class EdVisitEncounterLinkProvider implements EncounterLinkProviderInterface
 {

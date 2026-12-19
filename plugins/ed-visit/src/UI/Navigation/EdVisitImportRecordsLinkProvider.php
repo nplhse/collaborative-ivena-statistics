@@ -12,8 +12,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Links an ED visit import to the visit list of its hospital, filtered to the visits of that import (#1413).
- *
- * @psalm-suppress UnusedClass Tagged via ImportRecordsLinkProviderInterface.
  */
 final readonly class EdVisitImportRecordsLinkProvider implements ImportRecordsLinkProviderInterface
 {

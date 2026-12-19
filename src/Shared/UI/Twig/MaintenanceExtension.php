@@ -24,7 +24,6 @@ final readonly class MaintenanceExtension
         return $this->maintenanceMode->enabledSince();
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called from Twig. */
     #[AsTwigFunction('maintenance_read_only')]
     public function readOnly(): bool
     {

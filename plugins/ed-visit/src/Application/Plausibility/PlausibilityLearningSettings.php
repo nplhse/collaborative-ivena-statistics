@@ -22,7 +22,6 @@ final readonly class PlausibilityLearningSettings
 {
     public const string FOLD_ALTERNATING_DAYS = 'alternating_days';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         #[Autowire(param: 'ed_visit.plausibility.learning.smoothing')]
         public float $smoothing = 1.0,

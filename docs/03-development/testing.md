@@ -281,6 +281,7 @@ rules; Psalm adds the taint analysis and finds unused code. Since Psalm 7, `make
 - **Suppressions:** suppress one issue type at the place it occurs and give the reason in the same line
   (`@psalm-suppress PropertyNotSetInConstructor Hydrated by Twig Component attributes.`). Put the docblock before the
   attributes; Psalm ignores a docblock between an attribute and the property.
+  `psalm.xml` sets `findUnusedPsalmSuppress`, so Psalm reports a suppression that has no effect; remove it.
 - **Taint findings:** fix them at the cause. Validate or escape the value, or mark a function that really sanitises it
   with `@psalm-taint-escape <kind>`. Where the flow is intended (the SQL an administrator writes for a data request)
   or Psalm cannot see why it is safe, put `@psalm-suppress TaintedInput` with the reason on the statement with the

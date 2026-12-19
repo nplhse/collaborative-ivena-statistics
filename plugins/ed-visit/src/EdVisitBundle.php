@@ -18,8 +18,6 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
  * the bundle: services (`config/services.php`), Doctrine mapping (`src/Domain/Entity`), migrations (`migrations/`),
  * assets and Stimulus controllers (`assets/`), routes (`config/routes.php`), templates (`@EdVisit`) and its configuration
  * `ed_visit:` (matching, validation, plausibility). From the application it uses only `App\Encounter\Contract\…`.
- *
- * @psalm-suppress UnusedClass Enabled in config/bundles.php.
  */
 final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundleInterface
 {

@@ -18,7 +18,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[AdminRoute(path: '/operations/plugins', name: 'operations_plugins')]
 final class PluginsController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly PluginStatusReader $reader,
     ) {

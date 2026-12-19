@@ -18,7 +18,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  */
 final readonly class VisitListHospitals
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EncounterAccessGrantRepositoryInterface $grants,
         private VisitListReaderInterface $reader,

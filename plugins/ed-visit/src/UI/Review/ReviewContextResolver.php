@@ -19,7 +19,6 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class ReviewContextResolver
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MatchReviewReaderInterface $review,
         private ClockInterface $clock,

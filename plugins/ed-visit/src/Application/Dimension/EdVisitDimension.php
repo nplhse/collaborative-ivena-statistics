@@ -25,8 +25,6 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * Schema `ed_visit`: one row = one ED visit (docs/04-features/encounter/exchange-format.md).
  *
  * Field contract; the encounter import (#1048) validates files against it and maps rows onto Encounter.
- *
- * @psalm-suppress UnusedClass Tagged via EncounterDimensionInterface.
  */
 final readonly class EdVisitDimension implements EncounterDimensionInterface
 {

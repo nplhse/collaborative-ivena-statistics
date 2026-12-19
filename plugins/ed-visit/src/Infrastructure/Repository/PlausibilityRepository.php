@@ -14,8 +14,6 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Lookups over the curated problem areas and the snapshots of the plausibility table (ADR 033).
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of PlausibilityRepositoryInterface.
  */
 final readonly class PlausibilityRepository implements PlausibilityRepositoryInterface
 {

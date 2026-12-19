@@ -17,8 +17,6 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Lookups over the MTS catalog entities (diagram, indicator, alias, assignment; ADR 032).
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of MtsCatalogRepositoryInterface.
  */
 final readonly class MtsCatalogRepository implements MtsCatalogRepositoryInterface
 {

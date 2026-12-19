@@ -11,8 +11,6 @@ use Doctrine\DBAL\Types\Types;
 
 /**
  * Eligible pairs and manual decisions for the learning job of the plausibility table (ADR 033, #1155).
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of PlausibilityLearningReaderInterface.
  */
 final readonly class PlausibilityLearningQuery implements PlausibilityLearningReaderInterface
 {

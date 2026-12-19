@@ -23,7 +23,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 )]
 final readonly class PluginStatusCommand
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private PluginStatusReader $reader,
         private TranslatorInterface $translator,

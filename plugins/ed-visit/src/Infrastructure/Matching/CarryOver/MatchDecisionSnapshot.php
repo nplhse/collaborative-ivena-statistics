@@ -17,8 +17,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Runs in the transaction of the cleanup, before EncounterMatchDataRemover, which then queues no matcher run. The
  * same is done for the allocations the deduplication after a run deletes (E6).
  * Pending carry-overs older than the retention period end here with their decisions counted as dropped.
- *
- * @psalm-suppress UnusedClass Tagged via ImportRerunParticipantInterface.
  */
 final readonly class MatchDecisionSnapshot implements ImportRerunParticipantInterface
 {

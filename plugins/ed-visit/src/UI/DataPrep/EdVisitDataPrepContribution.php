@@ -25,8 +25,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  *
  * The files live in the plugin's `data-prep/` folder (step 4h of #1300); their paths are built from the bundle
  * directory, so they resolve wherever the package is installed.
- *
- * @psalm-suppress UnusedClass Tagged via DataPrepContributionInterface.
  */
 final readonly class EdVisitDataPrepContribution implements DataPrepContributionInterface
 {
@@ -35,7 +33,6 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
     /** Catalog id of the department names; the `departments` section of the local map refers to it (ed-visit.js). */
     public const string DEPARTMENT_NAMES = 'department-names';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MtsCatalog $mtsCatalog,
         private DepartmentCatalogInterface $departmentCatalog,

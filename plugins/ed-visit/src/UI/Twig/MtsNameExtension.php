@@ -12,8 +12,6 @@ use Cois\Plugin\EdVisit\UI\Glossary\MtsNames;
  * Display names of MTS diagram and indicator codes for pages outside the glossary, e.g. the encounter analytics
  * in Statistics (#1055): the English chart name in English, else the German catalog name; unknown
  * codes are shown as they are.
- *
- * @psalm-suppress UnusedClass Registered through the AsTwigFunction attribute.
  */
 final readonly class MtsNameExtension
 {
