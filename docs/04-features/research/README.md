@@ -4,7 +4,7 @@
 
 **Status:** available from v0.3-beta (#1635). Decisions:
 [ADR 045](../../02-architecture/decisions/045-data-extract-requests.md). Rules for extracts: #1540. Rollout:
-[upgrading.md](../../05-operations/upgrading.md#data-extract-requests). Follow-ups: #1636 (enforce the readable data
+[upgrading.md](../../05-operations/upgrading.md#v027-beta--v03-beta), step 8. Follow-ups: #1636 (enforce the readable data
 set technically), #1637 (MCI cases in extracts).
 
 Research projects ask the Board for an extract from the database. The request, the Board's vote, the admin-written
