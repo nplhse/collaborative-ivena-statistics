@@ -128,7 +128,7 @@ case_key          = hex(HMAC-SHA256(key, "case:v1|" + case_number))
 
 ## ORBIS MTS profile (public part)
 
-Implemented by the [data preparation tool](../../../docs/04-features/encounter/data-preparation-tool.md#orbis-mts-value-mapping-profile-v1), which also lists the value mapping.
+Implemented by the [data preparation tool](data-preparation.md#orbis-mts-value-mapping-profile-v1), which also lists the value mapping.
 
 Source: ORBIS MTS export, cp1252, `;`, quoted cells, timestamps `dd.mm.yyyy  HH:MM:SS` (two spaces),
 trailing empty column.

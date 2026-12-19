@@ -17,7 +17,10 @@ These pages describe what only the plugin does (ADR 057, "Docs").
 | [mts-glossary.md](mts-glossary.md) | MTS glossary in the help |
 | [curation-package.md](curation-package.md) | Curation package for the MTS catalog and the plausibility rules |
 | [governance.md](governance.md) | Material for the pilot hospital |
-| [development.md](development.md) | Synthetic data |
+| [data-preparation.md](data-preparation.md) | What the plugin contributes to the data preparation tool: MTS catalog endpoint, local map format, ORBIS MTS value mapping |
+| [personal-data.md](personal-data.md) | Tables of the plugin that refer to an account, and their treatment on account removal |
+| [development.md](development.md) | Synthetic data, its generator, fixture purge |
+| [decisions/](decisions/README.md) | Decisions that only concern the plugin |
 
 Decisions: the ADRs of the application ([030](../../../docs/02-architecture/decisions/030-encounter-allocation-matching.md),
 [032](../../../docs/02-architecture/decisions/032-mts-catalog-as-maintained-data.md),

@@ -25,9 +25,15 @@ kind; a row that refers to the account through several columns of one kind (crea
 `PersonalDataCatalogTest` compares the catalog with the database: **a new column of `user` or a new foreign key to
 `user` fails it** until it is listed in the catalog and in this inventory, and so does one that is gone. Plugins list
 the foreign keys in their own tables through `PersonalDataReferenceProviderInterface`; `PersonalDataReferences` adds
-them to those of the catalog (ADR 052, amendment of #2464). The rows of the ED visit plugin below (`encounter_match`,
-the carry-over and validation tables) come from the plugin. Copies outside
-foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
+them to those of the catalog (ADR 052, amendment of #2464).
+
+This inventory covers the application only. A plugin stores personal data in its own tables, and the application
+does not know which plugins are installed. Each plugin therefore keeps its own personal data section in its docs,
+with its tables and their treatment on account removal. Because the plugin reports its foreign keys through the
+interface above, users see its records in the overview of stored data once it is installed. Before installing a
+plugin, an operator has to read that section of the plugin to know what it stores.
+
+Copies outside foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 
 Checked on `develop` at 7c079c8f against the Doctrine mapping and the migrated schema (all foreign keys to `user`,
 including tables without an entity; all columns whose name or content can hold personal data) and the security,
@@ -117,7 +123,7 @@ These rows describe what the person did for a hospital, the project or the Board
 | `hospital_access_grant`, `encounter_access_grant` of other people | `created_by_id`, `updated_by_id` |
 | `hospital_assignment_request` | `decided_by_id`, `previous_owner_id`; own requests see below |
 | master data: `assignment`, `department`, `dispatch_area`, `district`, `indication_group`, `indication_normalized`, `indication_raw` (also `reviewed_by_id`, `first_matched_by_id`), `infection`, `occasion`, `secondary_transport`, `speciality`, `state` | `created_by_id`, `updated_by_id` |
-| encounters: `encounter` (`allocation_assigned_by_id`), `encounter_assignment_decision`, `encounter_pending_assignment`, `encounter_match`, `encounter_match_carry_over_item`, `encounter_match_carry_over_validation_item`, `encounter_validation_item` (`decided_by_id`), `encounter_validation_sample` (`created_by_id`), `encounter_import` (`confirmed_by_id`) | decisions stay traceable |
+| encounters: `encounter` (`allocation_assigned_by_id`), `encounter_assignment_decision`, `encounter_pending_assignment` (`decided_by_id`), `encounter_import` (`confirmed_by_id`) | decisions stay traceable |
 | content: `post`, `post_category`, `post_tag`, `media` (`created_by_id`, `updated_by_id`); `post_comment` (`author_id`, `created_by_id`, `updated_by_id`) | the text of posts and comments stays (D6) |
 | statistics: `saved_explorer_view` (`updated_by_id` of views of others) | views the person created are deleted, private and shared alike |
 | research (ADR 045): `data_request` (`requester_id`), `data_request_version` (`created_by_id`), `data_request_comment` (`author_id`), `data_request_event` (`actor_id`), `data_request_vote` (`voter_id`), `data_request_round` (`opened_by_id`), `data_request_query_version` (`created_by_id`), `data_request_release` (`recipient_id`, `created_by_id`), `data_request_exclusion` (`member_id`, `recorded_by_id`), `data_request_export_download` (`user_id`) | the Board's decisions stay traceable; active releases to the person end and the person's open requests are withdrawn |

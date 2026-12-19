@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and `Makefile`, still inside the application repository (#2464).
 - Texts are in the translation domain `EdVisit` (#2464).
 - Configuration tree `ed_visit:` with the parameters `ed_visit.*` (#2464).
+- The documentation of the plugin is in `docs/`, moved from the application docs (#2464).
 
 ### Removed
 

@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+Later decisions about this topic that concern only the ED visit plugin are recorded in its [decisions](../../../plugins/ed-visit/docs/decisions/README.md) ([ADR 057](057-plugins-as-separate-packages.md)).
+
 ## Context
 
 The Manchester Triage System (MTS) catalog is a JSON file in the code
