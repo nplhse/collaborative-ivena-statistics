@@ -18,6 +18,7 @@ These pages describe what only the plugin does (ADR 057, "Docs").
 | [curation-package.md](curation-package.md) | Curation package for the MTS catalog and the plausibility rules |
 | [governance.md](governance.md) | Material for the pilot hospital |
 | [data-preparation.md](data-preparation.md) | What the plugin contributes to the data preparation tool: MTS catalog endpoint, local map format, ORBIS MTS value mapping |
+| [personal-data.md](personal-data.md) | Tables of the plugin that refer to an account, and their treatment on account removal |
 | [development.md](development.md) | Synthetic data, its generator, fixture purge |
 | [decisions/](decisions/README.md) | Decisions that only concern the plugin |
 

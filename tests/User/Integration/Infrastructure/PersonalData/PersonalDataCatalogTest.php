@@ -13,7 +13,7 @@ use Doctrine\DBAL\Connection;
  * The personal data overview lists every place that stores data of an account (#1576, ADR 052). A new column of
  * `user` or a new foreign key to `user` fails here until it is added to PersonalDataCatalog and to
  * docs/04-features/user/personal-data-inventory.md, or for a table of a plugin to the plugin's
- * PersonalDataReferenceProviderInterface (#2464); a removed one fails until it leaves the list.
+ * PersonalDataReferenceProviderInterface and the plugin's docs (#2464); a removed one fails until it leaves the list.
  */
 final class PersonalDataCatalogTest extends DatabaseKernelTestCase
 {
