@@ -44,6 +44,14 @@ final class KpiCardComponentTest extends KernelTestCase
         self::assertSame('1,240', $this->text($crawler, '.h1'));
     }
 
+    public function testAValueHalfwayBetweenTwoDigitsIsRoundedUp(): void
+    {
+        // ICU rounds half to even by default and would show 12.2; Statistics rounds half up (#1228).
+        $crawler = $this->render(['label' => 'Share', 'value' => 12.25, 'unit' => '%', 'fractionDigits' => 1], 'en');
+
+        self::assertSame('12.3 %', $this->text($crawler, '.h1'));
+    }
+
     public function testMissingValueShowsPlaceholderAndHiddenText(): void
     {
         $crawler = $this->render(['label' => 'Allocations', 'value' => null], 'en');
