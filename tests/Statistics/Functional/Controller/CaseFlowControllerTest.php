@@ -86,7 +86,7 @@ final class CaseFlowControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '15');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '100%');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '100 %');
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '17.3');
 
         $payloadJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');

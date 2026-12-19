@@ -2849,10 +2849,6 @@
         <source>stats.closed_department.kpi.minutes</source>
         <target>min</target>
       </trans-unit>
-      <trans-unit id="CdaDe12" resname="stats.closed_department.explore.cases">
-        <source>stats.closed_department.explore.cases</source>
-        <target>Diese Zuweisungen anzeigen</target>
-      </trans-unit>
       <trans-unit id="CdaDe12b" resname="stats.closed_department.rankings.loading">
         <source>stats.closed_department.rankings.loading</source>
         <target>Ranglisten werden geladen…</target>
