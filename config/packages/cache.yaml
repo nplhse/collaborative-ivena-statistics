@@ -1,56 +1,54 @@
 # yaml-language-server: $schema=../schema.json
-framework:
-    cache:
-        # Unique name of your app: used to compute stable namespaces for cache keys.
-        #prefix_seed: your_vendor_name/app_name
+cache:
+    # Unique name of your app: used to compute stable namespaces for cache keys.
+    #prefix_seed: your_vendor_name/app_name
 
-        # The "app" cache stores to the filesystem by default.
-        # The data in this cache should persist between deploys.
-        # Other options include:
+    # The "app" cache stores to the filesystem by default.
+    # The data in this cache should persist between deploys.
+    # Other options include:
 
-        # Redis
-        #app: cache.adapter.redis
-        #default_redis_provider: redis://localhost
+    # Redis
+    #app: cache.adapter.redis
+    #default_redis_provider: redis://localhost
 
-        # APCu (not recommended with heavy random-write workloads as memory fragmentation can cause perf issues)
-        #app: cache.adapter.apcu
+    # APCu (not recommended with heavy random-write workloads as memory fragmentation can cause perf issues)
+    #app: cache.adapter.apcu
 
-        pools:
-            cache.allocation.reference_data:
-                adapter: cache.app
-            cache.statistics.closure_volume:
-                adapter: cache.app
-            # Aggregates over allocation_stats_projection (#1196); keys contain the projection's write version.
-            cache.statistics.projection_results:
-                adapter: cache.app
-            cache.allocation.catalog_coverage:
-                adapter: cache.app
-            cache.allocation.hospital_data_status:
-                adapter: cache.app
-            # Explore allocation list result counts (#1432); keys include a data version, TTL set per item.
-            cache.allocation.list_result_count:
-                adapter: cache.app
-            # Dispatch-area map shapes (#1406); keys contain a fingerprint of the source rows.
-            cache.geo.dispatch_area_shapes:
-                adapter: cache.app
+    pools:
+        cache.allocation.reference_data:
+            adapter: cache.app
+        cache.statistics.closure_volume:
+            adapter: cache.app
+        # Aggregates over allocation_stats_projection (#1196); keys contain the projection's write version.
+        cache.statistics.projection_results:
+            adapter: cache.app
+        cache.allocation.catalog_coverage:
+            adapter: cache.app
+        cache.allocation.hospital_data_status:
+            adapter: cache.app
+        # Explore allocation list result counts (#1432); keys include a data version, TTL set per item.
+        cache.allocation.list_result_count:
+            adapter: cache.app
+        # Dispatch-area map shapes (#1406); keys contain a fingerprint of the source rows.
+        cache.geo.dispatch_area_shapes:
+            adapter: cache.app
 
 when@test:
-    framework:
-        cache:
-            # "TEST_TOKEN" is typically set by ParaTest
-            directory: '%kernel.cache_dir%/pools/%env(default::TEST_TOKEN)%'
-            pools:
-                cache.allocation.reference_data:
-                    adapter: cache.adapter.array
-                cache.statistics.closure_volume:
-                    adapter: cache.adapter.array
-                cache.statistics.projection_results:
-                    adapter: cache.adapter.array
-                cache.allocation.catalog_coverage:
-                    adapter: cache.adapter.array
-                cache.allocation.hospital_data_status:
-                    adapter: cache.adapter.array
-                cache.allocation.list_result_count:
-                    adapter: cache.adapter.array
-                cache.geo.dispatch_area_shapes:
-                    adapter: cache.adapter.array
+    cache:
+        # "TEST_TOKEN" is typically set by ParaTest
+        directory: '%kernel.cache_dir%/pools/%env(default::TEST_TOKEN)%'
+        pools:
+            cache.allocation.reference_data:
+                adapter: cache.adapter.array
+            cache.statistics.closure_volume:
+                adapter: cache.adapter.array
+            cache.statistics.projection_results:
+                adapter: cache.adapter.array
+            cache.allocation.catalog_coverage:
+                adapter: cache.adapter.array
+            cache.allocation.hospital_data_status:
+                adapter: cache.adapter.array
+            cache.allocation.list_result_count:
+                adapter: cache.adapter.array
+            cache.geo.dispatch_area_shapes:
+                adapter: cache.adapter.array

@@ -23,7 +23,7 @@ or logs.
 | `APP_HASH_KEY` | Key of the stored case-ID hashes and analytics user keys | yes | yes | at least 32 characters; on upgrade the current `APP_SECRET` value, then never changed. Empty falls back to `APP_SECRET`. ADR 048 |
 | `DATABASE_URL` | Primary database (PostgreSQL) | yes | yes (password) | `postgresql://user:password@host:5432/db?serverVersion=18&charset=utf8` |
 | `MAILER_DSN` | Mail transport | yes | yes (credentials) | Symfony Mailer DSN; `.env` has `null://null`, locally Mailpit `smtp://127.0.0.1:1025` |
-| `DEFAULT_URI` | Public base URL for links built without a request (mail from the worker, exports, console commands) | yes | no | HTTPS, no trailing slash; default empty. Sets `framework.router.default_uri` in every environment, as the Symfony routing recipe does. Renamed from `APP_URL` in v0.5 (#2685). Also closes the prepared feedback replies ([feedback](../04-features/feedback/README.md#replies)); empty leaves the URL out |
+| `DEFAULT_URI` | Public base URL for links built without a request (mail from the worker, exports, console commands) | yes | no | HTTPS, no trailing slash; default empty. Sets `router.default_uri` in every environment, as the Symfony routing recipe does. Renamed from `APP_URL` in v0.5 (#2685). Also closes the prepared feedback replies ([feedback](../04-features/feedback/README.md#replies)); empty leaves the URL out |
 | `MAILER_FROM` | Sender address of transactional mail | yes | no | default `no-reply@localhost` |
 
 ## Optional variables

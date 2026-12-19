@@ -1,14 +1,12 @@
 # yaml-language-server: $schema=../schema.json
-framework:
-    asset_mapper:
-        # The paths to make available to the asset mapper.
-        paths:
-            - assets/
-        missing_import_mode: strict
-        # Withhold package versions younger than 7 days from importmap:outdated and importmap:update (#648).
-        minimum_release_age: 604800
+asset_mapper:
+    # The paths to make available to the asset mapper.
+    paths:
+        - assets/
+    missing_import_mode: strict
+    # Withhold package versions younger than 7 days from importmap:outdated and importmap:update (#648).
+    minimum_release_age: 604800
 
 when@prod:
-    framework:
-        asset_mapper:
-            missing_import_mode: warn
+    asset_mapper:
+        missing_import_mode: warn
