@@ -52,6 +52,7 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 - **Expected values can be followed by hand**: small fixtures with explicit numbers, not snapshots of the current output (see [AGENTS.md](../../AGENTS.md#changes-to-statistics) for statistics).
 - **Standards first**: PHPUnit and Symfony test tooling as documented (`TestCase`, `KernelTestCase`, `WebTestCase`, PHPUnit attributes), `zenstruck/foundry` factories for entities and `zenstruck/browser` for HTTP flows where it makes the test clearer. No project-specific test frameworks beyond thin base classes such as `DatabaseKernelTestCase`.
 - **Current PHPUnit API.** Rector's PHPUnit set for the installed version (`withComposerBased(phpunit: true)` in `rector.php`) replaces deprecated calls, so `make rector-check` flags them in new tests too. Examples on PHPUnit 13: `expectExceptionMessageIsOrContains()` instead of `expectExceptionMessage()`, and a test that only proves that nothing is thrown carries `#[DoesNotPerformAssertions]` instead of calling `expectNotToPerformAssertions()` or `addToAssertionCount()` (#2465).
+- **No deprecations.** A test run fails on every deprecation that our code causes: `failOnDeprecation` is on, `DOCTRINE_DEPRECATIONS=trigger` makes Doctrine report its deprecations, and deprecations that a library triggers because our code calls it are not hidden (#1746). Fix the cause in the same change. A deprecation that only a library causes, for example after an update, is fixed with that update or gets an issue with a link to the upstream report. A `<deprecationFilter>` in `phpunit.dist.xml` is no way out: ParaTest 7.31, which `bin/run-tests` uses, does not apply PHPUnit's deprecation filters.
 - **The regular test kernel.** A test that needs another kernel (another environment, bundles left out) makes CI compile an extra container. Avoid it; where it is needed, register the kernel in `bin/warmup-test-kernels` (see [CI reference](#ci-reference)).
 - **Encounter tests use the test bundle, not the ED visit plugin** (#2714, #2731). The core tests under `tests/` run
   against the schemas of the test bundle `InpatientStayTestBundle` (`tests/Fixtures/Plugin/InpatientStay/`):
@@ -315,7 +316,6 @@ Reviewed for the upgrade to PHPUnit 13 and Psalm 7 (#2465), with Foundry 2.17 an
 
 **Left to their own issues**
 
-- The deprecation filters of `phpunit.dist.xml` (`<deprecationFilters>`) belong to the work towards a deprecation-free code base (#1746).
 - Foundry's `memoize()` and the `auto` reset mode belong to the shared data setup (#2201).
 
 **Rejected**
