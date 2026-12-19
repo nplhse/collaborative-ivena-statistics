@@ -26,7 +26,8 @@ final readonly class MtsCatalogFirstSeenQuery implements MtsCatalogFirstSeenRead
             ? ['mts_diagram', 'retriage_diagram']
             : ['mts_indicator', 'retriage_indicator'];
 
-        /** @var array<string, string> $rows */
+        // PHP turns a numeric code into an integer key, hence the cast below.
+        /** @var array<array-key, string> $rows */
         $rows = $this->connection->fetchAllKeyValue(\sprintf(
             'SELECT code, MIN(created_at) FROM (SELECT %1$s AS code, created_at FROM ed_visit WHERE %1$s IS NOT NULL UNION ALL SELECT %2$s, created_at FROM ed_visit WHERE %2$s IS NOT NULL) AS codes GROUP BY code ORDER BY code',
             $initialColumn,
