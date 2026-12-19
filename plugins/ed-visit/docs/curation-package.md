@@ -3,8 +3,8 @@
 **Audience:** Administrators and operators who move the curated MTS catalog and the plausibility problem areas
 between instances (#1198).
 
-The MTS catalog ([ADR 032](../../02-architecture/decisions/032-mts-catalog-as-maintained-data.md)) and the
-problem areas of the plausibility table ([ADR 033](../../02-architecture/decisions/033-learning-plausibility-table.md))
+The MTS catalog ([ADR 032](../../../docs/02-architecture/decisions/032-mts-catalog-as-maintained-data.md)) and the
+problem areas of the plausibility table ([ADR 033](../../../docs/02-architecture/decisions/033-learning-plausibility-table.md))
 are curated in the app, and the clinical review usually happens on a development or staging instance. A **curation
 package** carries that reviewed state to another instance as one JSON file:
 
@@ -16,7 +16,7 @@ as a conflict. It never changes, moves or deletes anything on the target. Change
 the curation in the back office and on the plausibility page.
 
 The pattern follows the reference catalog package
-([ADR 020](../../02-architecture/decisions/020-portable-reference-catalog.md)): a versioned file with a checksum,
+([ADR 020](../../../docs/02-architecture/decisions/020-portable-reference-catalog.md)): a versioned file with a checksum,
 full validation before any write, and a dry run.
 
 ## Commands
@@ -190,9 +190,9 @@ one in the curation and run the import again.
 
 ## Related
 
-- [MTS glossary](README.md#mts-glossary) and [plausibility table](README.md#plausibility-table)
-- [ADR 032](../../02-architecture/decisions/032-mts-catalog-as-maintained-data.md),
-  [ADR 033](../../02-architecture/decisions/033-learning-plausibility-table.md),
-  [ADR 020](../../02-architecture/decisions/020-portable-reference-catalog.md)
-- [Backup and restore](../../05-operations/backup-restore.md): a package is not a backup
-- [Console commands](../../06-reference/console-commands.md#encounter-curation)
+- [MTS glossary](mts-glossary.md) and [plausibility table](plausibility.md)
+- [ADR 032](../../../docs/02-architecture/decisions/032-mts-catalog-as-maintained-data.md),
+  [ADR 033](../../../docs/02-architecture/decisions/033-learning-plausibility-table.md),
+  [ADR 020](../../../docs/02-architecture/decisions/020-portable-reference-catalog.md)
+- [Backup and restore](../../../docs/05-operations/backup-restore.md): a package is not a backup
+- [Console commands](../../../docs/06-reference/console-commands.md#encounter-curation)

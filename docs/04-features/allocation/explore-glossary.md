@@ -13,7 +13,7 @@ definitions. The MTS page adds counts for users with encounter access. The relea
 | Page | Route | Owner | Source |
 |---|---|---|---|
 | Urgency, transport type, hospital classifications, clinical indicators | `app_help_glossary_show` (`/help/glossary/{slug}`) | Allocation | `CatalogGlossaryFactory`, `CatalogGlossarySlug` |
-| Manchester Triage System (MTS): categories, presentation diagrams, indicators | `app_help_glossary_mts`, `app_help_glossary_mts_diagram` | Encounter | `MtsCatalog`, `MtsCategory` ([encounter README](../encounter/README.md#mts-glossary)) |
+| Manchester Triage System (MTS): categories, presentation diagrams, indicators | `app_help_glossary_mts`, `app_help_glossary_mts_diagram` | Encounter | `MtsCatalog`, `MtsCategory` ([encounter README](../../../plugins/ed-visit/docs/mts-glossary.md)) |
 
 ## Links to the data catalog
 

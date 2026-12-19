@@ -4,7 +4,7 @@
 
 **Status:** agreed design for the pilot (#1043); implemented in #1048 (import) and #1051 (tool).
 
-Context: [ADR 026](../../02-architecture/decisions/026-encounter-data-context-and-exchange-format.md).
+Context: [ADR 026](../../../docs/02-architecture/decisions/026-encounter-data-context-and-exchange-format.md).
 
 ## File
 
@@ -20,7 +20,7 @@ Context: [ADR 026](../../02-architecture/decisions/026-encounter-data-context-an
 | `schema`, `schema_version` | contract of the file; unknown values reject the file |
 | `profile`, `profile_version` | source profile that produced the file |
 | `tool` | tool version; below the server's minimum version rejects the file |
-| `key_check` | check value of the key file ([ADR 027](../../02-architecture/decisions/027-encounter-pseudonym-key.md)) |
+| `key_check` | check value of the key file ([ADR 027](../../../docs/02-architecture/decisions/027-encounter-pseudonym-key.md)) |
 | `fingerprint` | rule used for `visit_fingerprint`; unknown rules reject the file |
 | `rows` | number of data rows; a mismatch rejects the file |
 
@@ -32,11 +32,11 @@ Timestamps: `YYYY-MM-DDTHH:MM`, Europe/Berlin local time, minute precision.
 
 | Group | Field | Type / values | Required |
 |---|---|---|---|
-| keys | `visit_fingerprint` | hex HMAC of the fingerprint rule input, prefix `ed-visit:v1` ([ADR 029](../../02-architecture/decisions/029-encounter-import-lifecycle.md), rule [below](#visit-fingerprint-ed-visitv1)) | yes |
+| keys | `visit_fingerprint` | hex HMAC of the fingerprint rule input, prefix `ed-visit:v1` ([ADR 029](../../../docs/02-architecture/decisions/029-encounter-import-lifecycle.md), rule [below](#visit-fingerprint-ed-visitv1)) | yes |
 | | `case_key` | hex HMAC pseudonym of the administrative case number, prefix `case:v1`; used only for the suspected-duplicate check, not for grouping or as a key | yes |
 | demographics | `age` | integer 0–130 in years, as the source documents it (0 for infants, ages above 99 kept; #1981) | yes |
 | | `sex` | `M`, `F`, `X` | yes |
-| arrival | `arrival_mode` | `self`, `ambulance`, `patient_transport`, `physician_vehicle`, `other`; the server derives the arrival route from it ([mapping](README.md#population)) | no |
+| arrival | `arrival_mode` | `self`, `ambulance`, `patient_transport`, `physician_vehicle`, `other`; the server derives the arrival route from it ([mapping](../../../docs/04-features/encounter/README.md#population)) | no |
 | | `referral_source` | `self`, `ems`, `emergency_physician`, `hospital_transfer`, `physician`, `kv_practice`, `other` | no |
 | | `admission_type` | `emergency`, `elective` | no |
 | | `case_status` | `outpatient`, `inpatient`, `pre_inpatient`, `post_inpatient` | no |
@@ -94,16 +94,16 @@ Rules:
   The tool writes the code of the source label, also when the catalog knows it as an alias. The
   server accepts any value matching `^[a-z0-9_]{1,64}$`, stores it unchanged (also when it is an alias code)
   and rejects the row otherwise. Codes of stored visits that resolve to nothing become provisional catalog
-  entries ([README, MTS glossary](README.md#mts-glossary), #1157). The file carries codes, not labels.
+  entries ([MTS glossary](mts-glossary.md), #1157). The file carries codes, not labels.
 - `admitting_department` is the name of a department of the reference catalog (case-insensitive); an
   unknown or ambiguous name rejects the row.
 - Unknown manifest keys are ignored; required are the eight keys of the example line.
 - What the server rejects as a whole file and what it deletes at once:
-  [README, Import](README.md#import).
+  [README, Import](../../../docs/04-features/encounter/README.md#import).
 
 ## Visit fingerprint `ed-visit:v1`
 
-Decided in #1045, see [ADR 029](../../02-architecture/decisions/029-encounter-import-lifecycle.md).
+Decided in #1045, see [ADR 029](../../../docs/02-architecture/decisions/029-encounter-import-lifecycle.md).
 
 ```
 anchor_source = "assessment" if first assessment contact is set, else "admission"
@@ -115,7 +115,7 @@ case_key          = hex(HMAC-SHA256(key, "case:v1|" + case_number))
 ```
 
 - The rule lives in `EdVisitDimension::keyRules(1)` (#1301); the data preparation tool and the synthetic
-  data take it from there ([key rules](data-preparation-tool.md#key-rules)). The case key `case:v1` is
+  data take it from there ([key rules](../../../docs/04-features/encounter/data-preparation-tool.md#key-rules)). The case key `case:v1` is
   shared by all schemas, so records of one case of different schemas find the same encounter.
 - Rows without case number or without both timestamps are skipped and counted in the tool's report.
 - If the source has no seconds, `:00` is used.
@@ -128,7 +128,7 @@ case_key          = hex(HMAC-SHA256(key, "case:v1|" + case_number))
 
 ## ORBIS MTS profile (public part)
 
-Implemented by the [data preparation tool](data-preparation-tool.md#orbis-mts-value-mapping-profile-v1), which also lists the value mapping.
+Implemented by the [data preparation tool](../../../docs/04-features/encounter/data-preparation-tool.md#orbis-mts-value-mapping-profile-v1), which also lists the value mapping.
 
 Source: ORBIS MTS export, cp1252, `;`, quoted cells, timestamps `dd.mm.yyyy  HH:MM:SS` (two spaces),
 trailing empty column.
@@ -169,4 +169,4 @@ file for the tool:
 
 Unmapped values become `unknown` / empty and are listed in the tool's preview.
 
-File format: [data-preparation-tool.md](data-preparation-tool.md#local-map-private-per-hospital).
+File format: [data-preparation-tool.md](../../../docs/04-features/encounter/data-preparation-tool.md#local-map-private-per-hospital).

@@ -35,6 +35,7 @@ Symfony bundle layout (ADR 037), not the context layout of the application:
 | `migrations/` | migrations of the plugin's own tables, namespace `Cois\Plugin\EdVisit\Migrations`, ordered by timestamp with the application's |
 | `assets/`, `assets/controllers/` | AssetMapper path and Stimulus controllers, registered by the bundle |
 | `tests/` | `Cois\Plugin\EdVisit\Tests\…`, run in the application kernel with the plugin's own `phpunit.dist.xml` |
+| `docs/` | documentation of the plugin: [docs/README.md](docs/README.md) |
 
 From the application the plugin uses only the [plugin API](../../docs/02-architecture/plugin-api.md).
 `PluginBoundaryTest`, `PluginIntegrationSurfaceTest` and the plugin's `TranslationKeysTest` check it.

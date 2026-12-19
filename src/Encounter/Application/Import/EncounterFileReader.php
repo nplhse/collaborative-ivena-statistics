@@ -8,7 +8,7 @@ use App\Encounter\Domain\Enum\EncounterFileRejection;
 
 /**
  * Splits a canonical exchange file into manifest, header and rows: UTF-8, delimiter `;`, LF or CRLF
- * (docs/04-features/encounter/exchange-format.md).
+ * (ADR 026; each schema describes its fields in its own docs).
  *
  * A file whose first line is not an encounter manifest was not written by the data preparation tool;
  * it is treated as a raw HIS export (ADR 026) and rejected before any cell is looked at.

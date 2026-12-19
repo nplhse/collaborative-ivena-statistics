@@ -147,7 +147,7 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 
 | Command | Purpose |
 |---|---|
-| `app:encounter:curation:export` | Write the curated MTS catalog (curated entries, aliases to them, assignments) and the plausibility problem areas (PZC codes, rules) into one JSON package (`--output=`, default `var/encounter/curation-<Ymd-His>.json`; `--notes=`). No provisional entries, snapshots, counts or hospital data. Validated before it is written. See [../04-features/encounter/curation-package.md](../04-features/encounter/curation-package.md). |
+| `app:encounter:curation:export` | Write the curated MTS catalog (curated entries, aliases to them, assignments) and the plausibility problem areas (PZC codes, rules) into one JSON package (`--output=`, default `var/encounter/curation-<Ymd-His>.json`; `--notes=`). No provisional entries, snapshots, counts or hospital data. Validated before it is written. See [curation-package.md](../../plugins/ed-visit/docs/curation-package.md) of the ED visit plugin. |
 | `app:encounter:curation:import` | Add a curation package to this instance (`--source=`, required): adds missing rows, skips identical ones, reports every difference as a conflict; one conflict stops it before any write. Never changes, moves or deletes. Rebuilds the seed draft when areas changed; activation stays manual. Without `--apply` it only prints the plan; `--user=<user id>` (default: the user `admin`) is the audit actor. |
 
 ### Encounter
