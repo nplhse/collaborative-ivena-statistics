@@ -1,18 +1,15 @@
 # yaml-language-server: $schema=../schema.json
-framework:
-    validation:
-        # Enables validator auto-mapping support.
-        # For instance, basic validation constraints will be inferred from Doctrine's metadata.
-        #auto_mapping:
-        #    App\Entity\: []
+validation:
+    # Enables validator auto-mapping support.
+    # For instance, basic validation constraints will be inferred from Doctrine's metadata.
+    #auto_mapping:
+    #    App\Entity\: []
 
 when@test:
-    framework:
-        validation:
-            not_compromised_password: false
+    validation:
+        not_compromised_password: false
 
 # The demo runs offline (ADR 023): no breached-password lookup when the wizard creates a participant.
 when@demo:
-    framework:
-        validation:
-            not_compromised_password: false
+    validation:
+        not_compromised_password: false
