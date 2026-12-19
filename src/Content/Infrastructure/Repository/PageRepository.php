@@ -122,20 +122,4 @@ final class PageRepository extends ServiceEntityRepository
 
         return $pages;
     }
-
-    /**
-     * @return list<Page>
-     */
-    public function findAllOrderedById(): array
-    {
-        /** @var list<Page> $pages */
-        $pages = $this->createQueryBuilder('p')
-            ->addSelect('t')
-            ->leftJoin('p.translations', 't')
-            ->orderBy('p.id', \SortDirection::Ascending)
-            ->getQuery()
-            ->getResult();
-
-        return $pages;
-    }
 }

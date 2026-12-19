@@ -340,8 +340,6 @@ deptrac:
       - App\Import\Application\DTO\ImportSummary
     App\Import\Domain\Validation\Constraints\ImportSourceFileValidator:
       - App\Import\Application\Service\ImportUploadGuard
-    App\Import\Infrastructure\Query\ListImportRejectsQuery:
-      - App\Import\UI\Http\DTO\ImportRejectQueryParametersDTO
     App\Import\Infrastructure\Query\ListImportsQuery:
       - App\Import\UI\Http\DTO\ListImportQueryParametersDTO
     App\Import\UI\Console\Command\AnalyzeImportRejectsCommand:

@@ -40,52 +40,6 @@ final class AllocationRepository extends ServiceEntityRepository
             ->execute();
     }
 
-    public function findOneForShow(int $id): ?Allocation
-    {
-        /** @var Allocation|null $allocation */
-        $allocation = $this->createQueryBuilder('a')
-            ->addSelect(
-                'dispatchArea',
-                'state',
-                'department',
-                'speciality',
-                'indicationRaw',
-                'indicationNormalized',
-                'secondaryIndicationRaw',
-                'secondaryIndicationNormalized',
-                'assignment',
-                'occasion',
-                'secondaryTransport',
-                'infection',
-                'assessment',
-                'hospital',
-                'hospitalDispatchArea',
-                'hospitalState',
-            )
-            ->join('a.dispatchArea', 'dispatchArea')
-            ->join('a.state', 'state')
-            ->join('a.department', 'department')
-            ->join('a.speciality', 'speciality')
-            ->join('a.indicationRaw', 'indicationRaw')
-            ->leftJoin('a.indicationNormalized', 'indicationNormalized')
-            ->leftJoin('a.secondaryIndicationRaw', 'secondaryIndicationRaw')
-            ->leftJoin('a.secondaryIndicationNormalized', 'secondaryIndicationNormalized')
-            ->join('a.assignment', 'assignment')
-            ->leftJoin('a.occasion', 'occasion')
-            ->leftJoin('a.secondaryTransport', 'secondaryTransport')
-            ->leftJoin('a.infection', 'infection')
-            ->leftJoin('a.assessment', 'assessment')
-            ->join('a.hospital', 'hospital')
-            ->leftJoin('hospital.dispatchArea', 'hospitalDispatchArea')
-            ->leftJoin('hospital.state', 'hospitalState')
-            ->where('a.id = :id')
-            ->setParameter('id', $id, Types::INTEGER)
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        return $allocation;
-    }
-
     public function findOneForShowByPublicId(Uuid|string $publicId): ?Allocation
     {
         $resolved = $publicId instanceof Uuid ? $publicId : Uuid::fromString($publicId);
@@ -275,14 +229,6 @@ SQL;
     /**
      * @param list<int> $hospitalIds
      */
-    public function countCreatedSinceForHospitals(\DateTimeInterface $from, array $hospitalIds): int
-    {
-        return $this->countCreatedInPeriodForHospitals($from, null, $hospitalIds);
-    }
-
-    /**
-     * @param list<int> $hospitalIds
-     */
     public function countCreatedInPeriodForHospitals(
         \DateTimeInterface $from,
         ?\DateTimeInterface $toExclusive,
@@ -301,16 +247,6 @@ SQL;
         $this->applyCreatedAtBefore($qb, $toExclusive);
 
         return (int) $qb->getQuery()->getSingleScalarResult();
-    }
-
-    /**
-     * @param list<int> $hospitalIds
-     *
-     * @return array<string, int> Keys M, F, X
-     */
-    public function countGroupedByGenderSinceForHospitals(\DateTimeInterface $from, array $hospitalIds): array
-    {
-        return $this->countGroupedByGenderInPeriodForHospitals($from, null, $hospitalIds);
     }
 
     /**
@@ -351,16 +287,6 @@ SQL;
     /**
      * @param list<int> $hospitalIds
      *
-     * @return array<int, int> Keys 1, 2, 3 (AllocationUrgency)
-     */
-    public function countGroupedByUrgencySinceForHospitals(\DateTimeInterface $from, array $hospitalIds): array
-    {
-        return $this->countGroupedByUrgencyInPeriodForHospitals($from, null, $hospitalIds);
-    }
-
-    /**
-     * @param list<int> $hospitalIds
-     *
      * @return array<int, int>
      */
     public function countGroupedByUrgencyInPeriodForHospitals(
@@ -394,14 +320,6 @@ SQL;
     }
 
     /**
-     * @return array<string, int> Keys M, F, X
-     */
-    public function countGroupedByGenderSince(\DateTimeInterface $from): array
-    {
-        return $this->countGroupedByGenderInPeriod($from, null);
-    }
-
-    /**
      * @return array<string, int>
      */
     public function countGroupedByGenderInPeriod(\DateTimeInterface $from, ?\DateTimeInterface $toExclusive): array
@@ -423,14 +341,6 @@ SQL;
         }
 
         return $out;
-    }
-
-    /**
-     * @return array<int, int> Keys 1, 2, 3 (AllocationUrgency)
-     */
-    public function countGroupedByUrgencySince(\DateTimeInterface $from): array
-    {
-        return $this->countGroupedByUrgencyInPeriod($from, null);
     }
 
     /**
