@@ -214,8 +214,9 @@ Pages that apply it so far:
 
 - Benchmarking, Insights compare and the self-benchmark frame of the overview (`BenchmarkCellSuppressor`, applied to
   the finished report, side by side): the case count of each side, the KPI tiles (total and cases per day, the rates
-  of physician, resuscitation bay, cath lab, 80+, night and weekend as single cells; medians and means have no
-  count), distributions and heatmaps as partitions of each side (shares, not counts, are shown, but a share and the
+  of physician, resuscitation bay, cath lab, 80+, night and weekend as single cells; the median age and the mean and
+  median transport time follow the case count of their side, and so do the insights built from them, #2790),
+  distributions and heatmaps as partitions of each side (shares, not counts, are shown, but a share and the
   shown total give the count away), the indication mix (single cells, the list is cut by thresholds), resources and
   clinical features (single cells). Differences, ratios and the heatmap delta of a hidden cell are left out, and so
   are insights that compare it. The hospitals of each side are read only for restricted viewers
@@ -224,7 +225,8 @@ Pages that apply it so far:
 - The indication group member list: the members add up to the group total, so they are one partition; the compare
   presets "largest" and "smallest member" skip hidden members, which would otherwise be ranked.
 - The monthly report: allocation count, gender and urgency (partitions), the physician and resuscitation-bay rates
-  (single cells), the top 5 lists (a partition when they list every value), the daily chart (a partition, hidden
+  (single cells), the mean transport time and its change (they follow the allocation count of their month, #2790),
+  the top 5 lists (a partition when they list every value), the daily chart (a partition, hidden
   days are gaps), the closed-department section (a hidden count hides its share, its change and the number of
   departments; its urgency segments are a partition) and the insights. A change against the previous month or the
   same month a year ago (relative change, percentage points) is left out when either month's cell is hidden. The

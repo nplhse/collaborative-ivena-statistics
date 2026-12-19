@@ -15,6 +15,7 @@ use App\Statistics\Benchmarking\Application\DTO\BenchmarkHeader;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkHeatmapData;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkInsight;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkReport;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationResult;
 
@@ -41,6 +42,9 @@ final readonly class BenchmarkCellSuppressor
         'weekend' => 'weekend',
     ];
 
+    /** Means and medians over a side's cases: they follow the side's total (#2790). */
+    private const array TOTAL_METRICS = ['median_age', 'median_transport', 'mean_transport'];
+
     /** Partition distributions => row dimension of the aggregation. */
     private const array PARTITIONS = [
         'gender' => 'gender',
@@ -66,6 +70,10 @@ final readonly class BenchmarkCellSuppressor
         'shock' => ['shock'],
         'infectious' => ['infectious'],
         'gender_balance' => ['male', 'female'],
+        'age_old' => ['total'],
+        'age_young' => ['total'],
+        'transport_time_long' => ['total'],
+        'transport_time_short' => ['total'],
     ];
 
     public function __construct(
@@ -139,7 +147,15 @@ final readonly class BenchmarkCellSuppressor
      */
     public function metrics(array $metrics, CellSuppressionContext $primary, CellSuppressionContext $comparison): array
     {
-        return array_map(fn (BenchmarkMetric $metric): BenchmarkMetric => $this->metric($metric, $primary, $comparison), $metrics);
+        // Means and medians follow the case count of their side, so read it before the total itself is hidden.
+        [$primaryTotal, $comparisonTotal] = [0, 0];
+        foreach ($metrics as $metric) {
+            if (BenchmarkMetricKey::Total === $metric->key) {
+                [$primaryTotal, $comparisonTotal] = [$metric->primaryNumerator, $metric->comparisonNumerator];
+            }
+        }
+
+        return array_map(fn (BenchmarkMetric $metric): BenchmarkMetric => $this->metric($metric, $primary, $comparison, $primaryTotal, $comparisonTotal), $metrics);
     }
 
     public function dayTimeHeatmap(BenchmarkHeatmapData $heatmap, BenchmarkAggregationResult $aggregation, CellSuppressionContext $primary, CellSuppressionContext $comparison): BenchmarkHeatmapData
@@ -183,8 +199,12 @@ final readonly class BenchmarkCellSuppressor
         );
     }
 
-    private function metric(BenchmarkMetric $metric, CellSuppressionContext $primary, CellSuppressionContext $comparison): BenchmarkMetric
+    private function metric(BenchmarkMetric $metric, CellSuppressionContext $primary, CellSuppressionContext $comparison, int $primaryTotal, int $comparisonTotal): BenchmarkMetric
     {
+        if (\in_array($metric->key->value, self::TOTAL_METRICS, true)) {
+            return $this->totalMetric($metric, $primary, $comparison, $primaryTotal, $comparisonTotal);
+        }
+
         $cell = self::METRIC_CELLS[$metric->key->value] ?? null;
         if (null === $cell) {
             return $metric;
@@ -210,6 +230,30 @@ final readonly class BenchmarkCellSuppressor
             null === $comparisonLabel ? $metric->comparisonDenominator : 0,
             $primaryLabel,
             $comparisonLabel,
+        );
+    }
+
+    /**
+     * A mean or median of a side whose case count is hidden is hidden as well, with the total's text (#2790).
+     */
+    private function totalMetric(BenchmarkMetric $metric, CellSuppressionContext $primary, CellSuppressionContext $comparison, int $primaryTotal, int $comparisonTotal): BenchmarkMetric
+    {
+        $primaryLabel = $this->label($primary->reason('total', $primaryTotal));
+        $comparisonLabel = $this->label($comparison->reason('total', $comparisonTotal));
+        if (null === $primaryLabel && null === $comparisonLabel) {
+            return $metric;
+        }
+
+        return new BenchmarkMetric(
+            $metric->key,
+            null === $primaryLabel ? $metric->primaryValue : null,
+            null === $comparisonLabel ? $metric->comparisonValue : null,
+            null,
+            null,
+            null,
+            $metric->format,
+            primarySuppressionLabel: $primaryLabel,
+            comparisonSuppressionLabel: $comparisonLabel,
         );
     }
 
