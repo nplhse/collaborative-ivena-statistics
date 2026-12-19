@@ -1,8 +1,10 @@
 # ED visits (`nplhse/cois-ed-visit`)
 
-Encounter schema plugin `ed_visit` for Collaborative IVENA Statistics: emergency department visits with the
+Plugin for Collaborative IVENA Statistics with the encounter schema `ed_visit`: emergency department visits with the
 Manchester Triage System (MTS), their matching with IVENA allocations, and the analyses built on them
-([ADR 037](../../docs/02-architecture/decisions/037-encounter-case-hub-and-schema-plugins.md), #1300).
+([ADR 037](../../docs/02-architecture/decisions/037-encounter-case-hub-and-schema-plugins.md), #1300). It is a
+Composer package that requires the plugin API of the application (`nplhse/cois-plugin-api`) and ships the Symfony
+bundle `EdVisitBundle` ([ADR 057](../../docs/02-architecture/decisions/057-plugins-as-separate-packages.md)).
 
 Source systems such as ORBIS are import profiles of the exchange format `ed_visit`, not plugins of their own.
 
@@ -13,8 +15,8 @@ matching with review, swap and validation, visit pages, the course in the case f
 catalog, the encounter analytics page under Statistics (Statistics page API) and the Stimulus controllers
 `encounter-match-review` and `encounter-overview-chart`, its part of the data preparation tool
 (`UI/DataPrep/EdVisitDataPrepContribution`, #1301, with its files in `data-prep/`), and the synthetic ED data (`src/DataFixtures`, fixture
-group `encounters`, `app:generate:encounter-files`). Translations
-still use the core domains `encounter` and `statistics`.
+group `encounters`, `app:generate:encounter-files`). Its texts are in its own translation domain `EdVisit`; general
+labels and labels of core data come from the domains of the application.
 
 ## Layout
 
@@ -28,15 +30,14 @@ Symfony bundle layout (ADR 037), not the context layout of the application:
 | `templates/` | Twig namespace `@EdVisit` |
 | `data-prep/` | the `ed_visit` part of the data preparation tool: schema file, ORBIS MTS profile, schema module `js/ed-visit.js`, local map template and example (read through `EdVisitDataPrepContribution`; not served by AssetMapper) |
 | `src/DataFixtures/`, `config/services_fixtures.php` | synthetic ED data, loaded only in dev, test and demo |
-| `legacy-class-aliases.php` | old class names of queued messages (`MatchEncountersMessage`), autoloaded |
+| `translations/` | translation domain `EdVisit` (EN and DE) |
 | `config/services.php` | services, autowired and autoconfigured |
 | `migrations/` | migrations of the plugin's own tables, namespace `Cois\Plugin\EdVisit\Migrations`, ordered by timestamp with the application's |
 | `assets/`, `assets/controllers/` | AssetMapper path and Stimulus controllers, registered by the bundle |
-| `tests/` | `Cois\Plugin\EdVisit\Tests\…`, run with the application's PHPUnit configuration |
+| `tests/` | `Cois\Plugin\EdVisit\Tests\…`, run in the application kernel with the plugin's own `phpunit.dist.xml` |
 
-From the application the plugin uses the Encounter contract and the names `PluginBoundaryTest::ALLOWED` lists
-([extension points](../../docs/02-architecture/extension-points.md#encounter-schema-bundles)); Deptrac (layer
-`Encounter_Plugin`) reports it, the test fails CI.
+From the application the plugin uses only the [plugin API](../../docs/02-architecture/plugin-api.md).
+`PluginBoundaryTest`, `PluginIntegrationSurfaceTest` and the plugin's `TranslationKeysTest` check it.
 
 ## Installation
 
@@ -77,25 +78,36 @@ The services read them as the parameters `ed_visit.matching.*`, `ed_visit.valida
 `ed_visit.plausibility.*`. The upload file retention and the version of the data preparation tool stay in the
 application configuration `app.encounter`.
 
-## Tests
+## Tests and checks
+
+The tests run in the kernel of the application. From the plugin folder, with the application in `../..` (the
+current layout) or in the folder that `APP` names:
 
 ```bash
-make test PATH_ARG=plugins/ed-visit/tests
+make test
+make phpstan
+make cs
 ```
+
+The application also runs the plugin tests (`make test PATH_ARG=plugins/ed-visit/tests`) and checks the plugin with
+its own tool configuration until the plugin has its own repository (#2758).
+
+## Compatibility
+
+| Plugin version | Plugin API | Tested application versions |
+|---|---|---|
+| unreleased (in the application repository) | ^1.0 | 0.5 |
 
 ## Moving to its own repository
 
-The plugin is laid out so that it can leave this repository later (ADR 037). What it still takes from the
-application, and what a move would have to replace:
+The plugin moves to the repository `nplhse/cois-ed-visit` in #2758 (ADR 057). What still ties it to the application
+repository:
 
-| Dependency | Where | For a separate repository |
-|---|---|---|
-| Application classes | the Encounter contract and the names in `PluginBoundaryTest::ALLOWED` | the application is not a Composer package, so the plugin only fits the application version it was written for; release both together or publish the contract as a package |
-| Tables | `ed_visit`, `encounter_match`, `encounter_mts_*`, `encounter_plausibility_*`, `encounter_validation_*`, `encounter_suspected_duplicate` are created by core migrations from before the split; `migrations/` is empty. The application no longer queries them (#1375, guarded by `PluginBoundaryTest`); it gets their figures through `encounter.key_change_figures` and `encounter.course`; suspected duplicates reach it only as a count (`SchemaWriteResult`, #1622) | keep the core migrations; new tables of the plugin go into `migrations/` |
-| Translations | core domains `encounter`, `statistics`, `shared`, `allocation` | own domain `ed_visit` with its files in `translations/` (open follow-up) |
-| Assets | `assets/controllers/*` import `app/lib/load-apexcharts` from the application's importmap | ship the chart loader or keep the importmap entry as part of the contract |
-| Tests | `App\Tests\Support\Encounter` (fixture traits), `App\Tests\Support\Translation` and one helper of `tests/Encounter/Unit` | a test kit of the application, or copies in `tests/` |
-| Tool configuration | `phpunit.dist.xml` suites, `psalm.xml`, `package.json` lint and format paths, the `lint-templates` path in the `Makefile`; Rector, PHPStan, PHP-CS-Fixer and Deptrac scan `plugins/` | own configuration in the plugin repository |
-| Queued messages | `legacy-class-aliases.php` maps the old `MatchEncountersMessage` class | remove once no transport holds the old class name |
+| Dependency | For a separate repository |
+|---|---|
+| Tables created by core migrations from before the split (`ed_visit`, `encounter_match`, `encounter_mts_*`, `encounter_plausibility_*`, `encounter_validation_*`, `encounter_suspected_duplicate`); new tables of the plugin are in `migrations/` (three migrations) | keep the core migrations; the plugin's own migrations move with it |
+| Test helpers of the application (`App\Tests\Support\…`) | not part of the plugin API; the plugin CI runs inside a checkout of the application |
+| Tool configuration: the application's `psalm.xml`, Rector, twig-cs-fixer, ESLint and Prettier still cover the plugin | own configuration in the plugin repository |
+| `.github/` of the plugin | runs only in its own repository |
 
 `make check-without-ed-visit` shows that the application side already works without the package.

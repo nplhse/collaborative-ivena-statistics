@@ -1,0 +1,117 @@
+# Plugin CI (ADR 057, "Versions, CI and release order"). Runs only in the plugin's own repository (#2758): GitHub
+# reads workflows from the root .github folder, not from plugins/ed-visit in the application repository.
+# The plugin is tested inside a checkout of the application: the checkout replaces plugins/ed-visit with this
+# repository. The required job uses the latest supported application release; the job against develop is an early
+# warning and may fail.
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    workflow_dispatch:
+        inputs:
+            application-ref:
+                description: 'Branch, tag or commit of the application to test against'
+                required: false
+                type: string
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    tests:
+        name: Plugin against ${{ matrix.application }}
+        runs-on: ubuntu-latest
+        continue-on-error: ${{ matrix.early-warning }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - application: ${{ inputs.application-ref || 'v0.5.0' }}
+                      early-warning: false
+                    - application: develop
+                      early-warning: true
+        env:
+            APP_SECRET: ci-test-placeholder-not-for-production
+            APP_DEBUG: 0
+        services:
+            postgres:
+                image: postgres:18
+                ports:
+                    - 5432:5432
+                env:
+                    POSTGRES_DB: app
+                    POSTGRES_USER: app
+                    POSTGRES_PASSWORD: password
+                options: >-
+                    --health-cmd pg_isready
+                    --health-interval 10s
+                    --health-timeout 5s
+                    --health-retries 5
+        steps:
+            - name: Checkout the application
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  repository: nplhse/collaborative-ivena-statistics
+                  ref: ${{ matrix.application }}
+                  persist-credentials: false
+
+            - name: Remove the plugin folder of the application
+              run: rm -rf plugins/ed-visit
+
+            - name: Checkout the plugin
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  path: plugins/ed-visit
+                  persist-credentials: false
+
+            - name: Install PHP with extensions
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              with:
+                  extensions: "intl, mbstring, pdo_pgsql, pgsql, zip"
+                  php-version: '8.5'
+                  tools: composer:v2
+
+            - name: Install dependencies
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+              with:
+                  composer-options: --no-scripts
+
+            - name: Check the Composer metadata of the plugin
+              run: composer validate --strict --working-dir=plugins/ed-visit
+
+            - name: Audit the dependencies
+              run: composer audit
+
+            - name: Lint the container
+              run: php bin/console lint:container
+
+            - name: Compile assets
+              run: |
+                  php bin/console importmap:install
+                  php bin/console asset-map:compile
+
+            - name: Lint the Twig templates
+              run: php bin/console lint:twig plugins/ed-visit/templates --env=prod
+
+            - name: PHPStan and PHP-CS-Fixer
+              run: make -C plugins/ed-visit check
+
+            - name: Warm the test cache
+              run: php bin/console cache:warmup --env=test
+
+            - name: Plugin tests
+              run: make -C plugins/ed-visit test
+              env:
+                  DATABASE_URL: postgres://app:password@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/app
+
+            - name: Plugin API checks of the application
+              run: >-
+                  php -d memory_limit=-1 vendor/bin/phpunit
+                  tests/Encounter/Unit/Architecture/PluginBoundaryTest.php
+                  tests/Plugin/Integration/Architecture/PluginIntegrationSurfaceTest.php
