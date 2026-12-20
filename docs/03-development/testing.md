@@ -44,6 +44,26 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 - If something is hard to test, take it as a design signal and simplify the code rather than building
   test scaffolding around it.
 
+### What a test must not do
+
+The audit in #2817 found the same patterns in many slow tests. Before you add a functional or database test, name
+what it protects, and leave it out when the answer is only "the code runs".
+
+- **No loops over every key, page, route, view or role over HTTP** when they run through one code path. Test one
+  representative case over HTTP and the rest where the rule lives, for example in the query or the policy. Access
+  rules are the exception: each entry point keeps its own access test.
+- **No tests of the framework.** EasyAdmin's standard filters, paging, sort links and hidden columns, Symfony's
+  method and CSRF handling, "the bundle is enabled", "the service is registered" and "every name in a list exists"
+  are tested upstream or fail on their own.
+- **No rules in controllers or queries that only HTTP or the database can reach.** Move the rule into a small class
+  or service, test it as a unit, and keep one functional test for the wiring.
+- **No second test of the same behaviour on a higher level.** If a docblock says "tested in FooTest", the class does
+  not assert it again.
+- **No tests for the coverage number.** Reflection on private methods, tests that pass whatever the code does and
+  tests for one-line getters are not written. A red `codecov/patch` check alone is no reason to add a test.
+- **No fixture per test or per data-provider case** when several tests read the same data: load it once per class
+  (see [Fast database tests](#fast-database-tests)).
+
 ### Structure
 
 - **Unit test paths mirror `src`**: `src/Statistics/ClosureAnalytics/Application/Volume/ClosureVolumeClock.php` is tested in `tests/Statistics/Unit/ClosureAnalytics/Application/Volume/ClosureVolumeClockTest.php`, with the namespace to match. A test named after a behaviour rather than a class (`ClosureVolumeWindowEdgesTest`) sits next to the main class it exercises.

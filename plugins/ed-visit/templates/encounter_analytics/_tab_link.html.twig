@@ -10,9 +10,9 @@
             stacked: true,
             horizontal: true,
             series: [
-                {name: link_labels.automatic, color: '#206bc4', data: route_rows|map(r => r.automatic.shownValue)},
-                {name: link_labels.confirmed, color: '#2fb344', data: route_rows|map(r => r.confirmed.shownValue)},
-                {name: link_labels.not_linked, color: '#adb5bd', data: route_rows|map(r => r.notLinked.shownValue)},
+                {name: link_labels.automatic, color: '#206bc4', data: route_rows|map(r => r.automatic.count)},
+                {name: link_labels.confirmed, color: '#2fb344', data: route_rows|map(r => r.confirmed.count)},
+                {name: link_labels.not_linked, color: '#adb5bd', data: route_rows|map(r => r.notLinked.count)},
             ],
         }|json_encode|e('html_attr') }}"></div>
     </div>

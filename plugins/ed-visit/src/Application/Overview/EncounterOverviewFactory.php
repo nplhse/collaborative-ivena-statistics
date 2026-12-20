@@ -12,8 +12,8 @@ use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 
 /**
- * Builds the descriptive overview of one hospital (#1055) from the raw counts of the reader and
- * applies small-cell suppression (ADR 012). Access is checked by the caller (VIEW_AGGREGATES).
+ * Builds the descriptive overview of one hospital (#1055) from the counts of the reader. Access is checked by the
+ * caller (VIEW_AGGREGATES).
  */
 final readonly class EncounterOverviewFactory
 {

@@ -6,6 +6,7 @@ namespace App;
 
 use App\Notification\Infrastructure\DependencyInjection\NotificationDefinitionPass;
 use App\Plugin\Infrastructure\PluginApiCheck;
+use App\Plugin\Infrastructure\PluginKeyCheck;
 use App\Shared\Infrastructure\DependencyInjection\AppExtension;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -49,6 +50,7 @@ class Kernel extends BaseKernel
     protected function build(ContainerBuilder $container): void
     {
         PluginApiCheck::assertCompatible($this->getProjectDir().'/vendor/composer/installed.json', self::PLUGIN_API_VERSION);
+        PluginKeyCheck::assertValid($this->getBundles());
         NotificationDefinitionPass::register($container);
     }
 

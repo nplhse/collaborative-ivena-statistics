@@ -734,7 +734,8 @@ action `VIEW_CASES` or `REVIEW` somewhere, or `ROLE_ADMIN`); the target page che
 A plugin is a Composer package that requires `nplhse/cois-plugin-api` ([Plugin API version](#plugin-api-version))
 and ships a bundle with this marker (ADR 057, "Plugins in general"). What it adds follows from the extension points
 it implements; there is no plugin type. A plugin without an encounter schema implements `PluginBundleInterface`
-directly.
+directly. The marker's only method, the static `pluginKey()`, returns the permanent plugin key
+([Plugin key](plugin-api.md#plugin-key)); `PluginKeyCheck` validates the keys in `Kernel::build()`.
 
 ## Plugin components
 

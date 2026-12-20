@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Overview;
 
-use Cois\Plugin\EdVisit\Application\Glossary\MtsCount;
-
 /**
- * One box of the process time box plot: an MTS category of one interval. Shown only from
- * MtsCount::THRESHOLD valid durations on (ADR 012); otherwise every value is null.
+ * One box of the process time box plot: an MTS category of one interval, drawn from one valid duration on (#2876).
+ * Without valid durations every value is null.
  */
 final readonly class ProcessTimeBox
 {
-    public MtsCount $valid;
-
-    public bool $suppressed;
+    public int $valid;
 
     /** @var list<float>|null P10, Q1, median, Q3, P90 */
     public ?array $values;
@@ -23,9 +19,8 @@ final readonly class ProcessTimeBox
         public string $category,
         ProcessTimeDistribution $distribution,
     ) {
-        $this->valid = new MtsCount($distribution->valid);
-        $this->suppressed = $distribution->valid < MtsCount::THRESHOLD;
+        $this->valid = $distribution->valid;
         $values = [$distribution->p10, $distribution->q1, $distribution->median, $distribution->q3, $distribution->p90];
-        $this->values = $this->suppressed || \in_array(null, $values, true) ? null : array_map(floatval(...), $values);
+        $this->values = $distribution->valid <= 0 || \in_array(null, $values, true) ? null : array_map(floatval(...), $values);
     }
 }

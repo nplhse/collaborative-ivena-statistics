@@ -57,16 +57,28 @@ final readonly class GenericAllocationAnalysisSqlBuilder
     }
 
     /**
+     * Cases per hospital with the same population as {@see self::buildCasesPerHospital()}, each allocation counted
+     * once (#2905): with a clinical indicator axis an allocation falls into several buckets, so the per-bucket counts
+     * do not add up to allocations. Feeds the comparison rule; selects hospital_id and cases.
+     *
+     * @return SqlBuildResult
+     */
+    public function buildCasesByHospital(AnalysisQuery $query): array
+    {
+        return $this->compose($query, true, hospitalOnly: true);
+    }
+
+    /**
      * Cases per hospital in the query's scope and in all assignments, with the same population otherwise (ADR 058,
-     * #2836): both counts of {@see self::buildCasesPerHospital()} in one statement, so that they rest on the same data
+     * #2836): both counts of {@see self::buildCasesByHospital()} in one statement, so that they rest on the same data
      * state. Selects hospital_id, in_scope and in_all.
      *
      * @return SqlBuildResult
      */
     public function buildCasesPerHospitalWithAllAssignments(AnalysisQuery $query): array
     {
-        [$scopeSql, $scopeParams, $scopeTypes] = $this->compose($query, true);
-        [$allSql, $allParams, $allTypes] = $this->compose($this->withAllAssignments($query), true);
+        [$scopeSql, $scopeParams, $scopeTypes] = $this->buildCasesByHospital($query);
+        [$allSql, $allParams, $allTypes] = $this->buildCasesByHospital($this->withAllAssignments($query));
 
         $sql = sprintf(
             "WITH in_scope AS (\n%s\n), in_all AS (\n%s\n)\n"
@@ -85,7 +97,7 @@ final readonly class GenericAllocationAnalysisSqlBuilder
     /**
      * @return SqlBuildResult
      */
-    private function compose(AnalysisQuery $query, bool $perHospital): array
+    private function compose(AnalysisQuery $query, bool $perHospital, bool $hospitalOnly = false): array
     {
         $primary = $this->dimensionRegistry->get($query->primaryDimensionKey);
         $series = null !== $query->seriesDimensionKey
@@ -119,12 +131,23 @@ final readonly class GenericAllocationAnalysisSqlBuilder
             $groupParts[] = 'series';
         }
 
+        if ($hospitalOnly) {
+            $selectParts = [];
+            $groupParts = [];
+        }
+
         if ($perHospital) {
             $selectParts[] = sprintf('%s AS hospital_id', $usesAllocationAlias ? self::ALLOCATION_ALIAS.'.hospital_id' : 'hospital_id');
             $groupParts[] = 'hospital_id';
-            $selectParts[] = $usesAllocationAlias
-                ? str_replace(' AS count', ' AS cases', $this->unpivotCountExpression($primaryIsUnpivot, $seriesIsUnpivot))
-                : 'COUNT(*)::INT AS cases';
+            $selectParts[] = match (true) {
+                !$usesAllocationAlias => 'COUNT(*)::INT AS cases',
+                $hospitalOnly => sprintf(
+                    'COUNT(DISTINCT %s.id) FILTER (WHERE %s)::INT AS cases',
+                    self::ALLOCATION_ALIAS,
+                    $this->unpivotFilterCondition($primaryIsUnpivot, $seriesIsUnpivot),
+                ),
+                default => str_replace(' AS count', ' AS cases', $this->unpivotCountExpression($primaryIsUnpivot, $seriesIsUnpivot)),
+            };
         }
 
         foreach ($perHospital ? [] : $this->sqlAggregateMetricKeys($query) as $metricKey) {

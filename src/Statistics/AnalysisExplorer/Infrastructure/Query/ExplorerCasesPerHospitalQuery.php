@@ -23,6 +23,9 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
     /** @var array<string, list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>> */
     private array $memo = [];
 
+    /** @var array<string, array<int, int>> */
+    private array $byHospitalMemo = [];
+
     /** @var array<string, array<int, array{scope: int, all: int}>> */
     private array $withAllMemo = [];
 
@@ -36,6 +39,13 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
     #[\Override]
     public function casesByHospital(AnalysisQuery $query): array
     {
+        if (AnalysisDataSourceKey::Allocations === $query->dataSourceKey) {
+            // #2905: an allocation in several buckets (clinical indicator axes) counts once.
+            $gaQuery = $this->countQuery($query);
+
+            return $this->byHospitalMemo[serialize($gaQuery)] ??= $this->allocationQuery->casesByHospital($gaQuery);
+        }
+
         $cases = [];
         foreach ($this->cells($query) as $cell) {
             $cases[$cell['hospitalId']] = ($cases[$cell['hospitalId']] ?? 0) + $cell['cases'];

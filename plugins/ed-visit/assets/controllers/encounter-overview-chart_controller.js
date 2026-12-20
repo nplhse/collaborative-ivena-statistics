@@ -2,10 +2,9 @@ import { Controller } from '@hotwired/stimulus';
 import { applyChartNonce, loadApexCharts } from 'app/lib/load-apexcharts';
 
 /**
- * Bar chart of the encounter overview (#1055). Suppressed counts (ADR 012) arrive as null and are
- * drawn as gaps, never as their true value.
+ * Bar chart of the encounter overview (#1055).
  *
- * @param {{categories: string[], series: {name: string, data: (number|null)[], color?: string}[], stacked?: boolean, horizontal?: boolean, colors?: string[]}} chart
+ * @param {{categories: string[], series: {name: string, data: number[], color?: string}[], stacked?: boolean, horizontal?: boolean, colors?: string[]}} chart
  * @returns {Record<string, unknown>}
  */
 export function buildEncounterChartOptions(chart) {

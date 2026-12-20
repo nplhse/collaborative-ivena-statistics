@@ -28,7 +28,7 @@ The plugin API has its own version, independent of the application version and o
    `"nplhse/cois-plugin-api": "^1.0"`. Every package with this requirement counts as a plugin.
 2. It ships a Symfony bundle that implements `App\Plugin\Contract\PluginBundleInterface`, or
    `App\Encounter\Contract\Plugin\EncounterPluginBundleInterface` for an encounter schema
-   ([Plugin bundles](extension-points.md#plugin-bundles)).
+   ([Plugin bundles](extension-points.md#plugin-bundles)). The bundle declares its [plugin key](#plugin-key).
 3. The bundle is registered in `config/bundles.php`. Its `config/routes.php` is imported through the route type
    `plugins`.
 4. It implements the extension points it needs. What a plugin adds follows from these hooks; there is no plugin type.
@@ -36,6 +36,23 @@ The plugin API has its own version, independent of the application version and o
    version. The page "Plugins" and `app:plugin:status` show the result.
 
 The ED visit plugin in `plugins/ed-visit` and the test bundle in `tests/Fixtures/Plugin/InpatientStay` are examples.
+
+## Plugin key
+
+Every plugin bundle declares a permanent key with the static method `PluginBundleInterface::pluginKey()`
+(ADR 059, "Plugin keys are permanent and unique", added to the repository with #2889). The ED visit
+plugin uses `ed_visit`, the test bundle `inpatient_stay`. Permissions per plugin, the plugin's statistics keys (prefix
+`<key>.`) and saved analyses depend on the key.
+
+- The key matches `^[a-z][a-z0-9_]{1,31}$`. `app`, `core` and `all` are reserved.
+- No two registered bundles have the same key.
+- A key never changes and is never used by another plugin.
+
+The first two rules are checked when the container is built (`PluginKeyCheck`); a violation stops the build. For the
+third, `app:plugin:status` records each key with the Composer package of its bundle when it sees the key for the first
+time (table `plugin_key`). The record stays when the plugin is removed. A bundle whose key is recorded for another
+package is a problem: `app:plugin:status --strict` fails, and the page "Plugins" marks the key. A bundle outside every
+installed package, such as the test bundle, belongs to the application package.
 
 ## Extension contracts
 
@@ -202,6 +219,13 @@ When a change touches a part on this page:
 Until application 0.5.0 is released, the API is still being built and stays at 1.0.0.
 
 ## Changelog
+
+### Unreleased
+
+Changes on `develop` that belong to 1.0.0 until the release.
+
+- `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
+  with its package by `app:plugin:status` (#2899).
 
 ### 1.0.0
 

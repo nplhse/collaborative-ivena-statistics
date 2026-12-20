@@ -13,10 +13,16 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
  * Test-only encounter schema plugin `inpatient_stay` (ADR 037, #1274), enabled in `config/bundles.php` for the
  * `test` environment only. It contributes everything a schema bundle can, through the bundle alone: services,
  * Doctrine mapping, migrations path, routes (`config/routes.php`), templates (`@InpatientStayTest`) and
- * translations (domain `inpatient_stay_test`). It uses only `App\Encounter\Contract\…`.
+ * translations (domain `inpatient_stay_test`). It uses the plugin API in `docs/02-architecture/plugin-api.md`.
  */
 final class InpatientStayTestBundle extends AbstractBundle implements EncounterPluginBundleInterface
 {
+    #[\Override]
+    public static function pluginKey(): string
+    {
+        return 'inpatient_stay';
+    }
+
     #[\Override]
     public function getPath(): string
     {

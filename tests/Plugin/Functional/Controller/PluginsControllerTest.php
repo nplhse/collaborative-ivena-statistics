@@ -27,7 +27,7 @@ final class PluginsControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-kpi-card="plugins_installed"] [data-kpi-value]', '1');
         self::assertSelectorTextSame('[data-kpi-card="plugins_api_version"] [data-kpi-value]', '1.0.0');
         self::assertSelectorNotExists('[data-kpi-card="plugins_without_plugin"]');
-        self::assertSelectorTextContains('[data-plugin="nplhse/cois-ed-visit"]', 'ed_visit');
+        self::assertSelectorTextSame('[data-plugin="nplhse/cois-ed-visit"] [data-testid="plugin-key"]', 'ed_visit');
         self::assertSelectorTextContains('[data-plugin="nplhse/cois-ed-visit"]', 'compatible');
         self::assertSelectorTextContains('[data-testid="plugins-without-plugin"]', 'There is no data of a plugin that is not installed.');
         self::assertSelectorTextContains('#main-menu', 'Plugins');

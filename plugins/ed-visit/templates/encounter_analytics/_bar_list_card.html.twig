@@ -2,7 +2,7 @@
 <div class="card" data-testid="{{ testid }}">
     {{ include('@EdVisit/encounter_analytics/_card_header.html.twig') }}
     <div class="card-body">
-        {% set shown = rows|filter(r => r.count.suppressed or r.count.value > 0) %}
+        {% set shown = rows|filter(r => r.count > 0) %}
         {% for row in shown %}
             <div class="{{ loop.last ? '' : 'mb-2' }}" data-testid="{{ testid }}-row" data-key="{{ row.key }}">
                 <div class="d-flex justify-content-between align-items-center mb-1 gap-2">

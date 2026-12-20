@@ -1,8 +1,6 @@
-{# One MtsCount cell value: suppressed counts show "< threshold", zero shows a dash. #}
-{%- if count.suppressed -%}
-    <span class="text-secondary" title="{{ 'encounter.mts.counts.suppressed_hint'|trans({threshold: constant('Cois\\Plugin\\EdVisit\\Application\\Glossary\\MtsCount::THRESHOLD')}, 'EdVisit') }}" data-testid="mts-count-suppressed">{{ 'encounter.mts.counts.suppressed'|trans({threshold: constant('Cois\\Plugin\\EdVisit\\Application\\Glossary\\MtsCount::THRESHOLD')}, 'EdVisit') }}</span>
-{%- elseif count.value == 0 -%}
+{# One count cell value: zero shows a dash. #}
+{%- if count == 0 -%}
     <span class="text-secondary">–</span>
 {%- else -%}
-    {{ count.value|format_number }}
+    {{ count|format_number }}
 {%- endif -%}

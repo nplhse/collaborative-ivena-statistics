@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Unit\Application;
 
 use App\Plugin\Application\InstalledPlugin;
 use App\Plugin\Application\MigrationCounts;
+use App\Plugin\Application\PluginKey;
 use App\Plugin\Application\PluginStatus;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -21,14 +22,14 @@ final class PluginStatusTest extends TestCase
 
     public function testAMigratedCompatiblePluginIsNoProblem(): void
     {
-        $status = new PluginStatus('1.0.0', [$this->plugin(compatible: true, migrations: new MigrationCounts(3, 0, 0))], []);
+        $status = new PluginStatus('1.0.0', [$this->plugin(compatible: true, migrations: new MigrationCounts(3, 0, 0))], [], []);
 
         self::assertSame([], $status->problems());
     }
 
     public function testStrictRefusesIncompatibleApiNewMigrationsAndMissingMigrationClasses(): void
     {
-        $status = new PluginStatus('2.0.0', [$this->plugin(compatible: false, migrations: new MigrationCounts(1, 2, 1))], []);
+        $status = new PluginStatus('2.0.0', [$this->plugin(compatible: false, migrations: new MigrationCounts(1, 2, 1))], [], []);
 
         self::assertSame([
             'acme/cois-plugin requires the plugin API ^1.0, but the application provides 2.0.0.',
@@ -42,14 +43,33 @@ final class PluginStatusTest extends TestCase
         $status = new PluginStatus('1.0.0', [], [
             ['label' => new TranslatableMessage('schemas'), 'entries' => ['ed_visit' => new TranslatableMessage('3 imports'), 'other' => new TranslatableMessage('1 import')]],
             ['label' => new TranslatableMessage('migrations'), 'entries' => ['Acme\Migrations' => new TranslatableMessage('2 migrations')]],
-        ]);
+        ], []);
 
         self::assertSame(3, $status->withoutPluginCount());
         self::assertSame([], $status->problems());
     }
 
+    public function testAKeyRecordedForAnotherPackageIsAProblem(): void
+    {
+        $status = new PluginStatus('1.0.0', [], [], [
+            new PluginKey('acme', 'acme/cois-plugin', 'acme/cois-plugin'),
+            new PluginKey('old', 'evil/cois-plugin', 'old/cois-plugin'),
+        ]);
+
+        self::assertSame(['The plugin key "old" of evil/cois-plugin belongs to old/cois-plugin.'], $status->problems());
+    }
+
+    public function testOnlyKeysWithoutRecordedPackageAreUnrecorded(): void
+    {
+        $new = new PluginKey('new', 'acme/new-plugin', null);
+        $status = new PluginStatus('1.0.0', [], [], [new PluginKey('acme', 'acme/cois-plugin', 'acme/cois-plugin'), $new]);
+
+        self::assertSame([$new], $status->unrecordedKeys());
+        self::assertSame([], $status->problems());
+    }
+
     private function plugin(bool $compatible, MigrationCounts $migrations): InstalledPlugin
     {
-        return new InstalledPlugin('acme/cois-plugin', '1.2.0', '^1.0', $compatible, $migrations, []);
+        return new InstalledPlugin('acme/cois-plugin', '1.2.0', '^1.0', $compatible, $migrations, [], null);
     }
 }

@@ -867,23 +867,15 @@
       </trans-unit>
       <trans-unit id="EdVDD87C41F" resname="encounter.mts.counts.scope">
         <source>encounter.mts.counts.scope</source>
-        <target>Anzahlen: Behandlungsfälle {hospitals, plural, one {des Krankenhauses} other {der # Krankenhäuser}}, deren Behandlungsdaten Sie sehen dürfen (Ersteinschätzung). Werte unter {threshold} werden nicht angezeigt.</target>
+        <target>Anzahlen: Behandlungsfälle {hospitals, plural, one {des Krankenhauses} other {der # Krankenhäuser}}, deren Behandlungsdaten Sie sehen dürfen (Ersteinschätzung).</target>
       </trans-unit>
       <trans-unit id="EdV629391ED" resname="encounter.mts.counts.scope_all">
         <source>encounter.mts.counts.scope_all</source>
-        <target>Anzahlen: Behandlungsfälle aller Krankenhäuser, da Administrator:innen alle Behandlungsdaten sehen dürfen (Ersteinschätzung). Werte unter {threshold} werden nicht angezeigt.</target>
+        <target>Anzahlen: Behandlungsfälle aller Krankenhäuser, da Administrator:innen alle Behandlungsdaten sehen dürfen (Ersteinschätzung).</target>
       </trans-unit>
       <trans-unit id="EdV26995604" resname="encounter.mts.counts.none">
         <source>encounter.mts.counts.none</source>
         <target>Anzahlen sehen nur Personen mit Zugriff auf die Behandlungsdaten eines Krankenhauses, und nur für diese Krankenhäuser.</target>
-      </trans-unit>
-      <trans-unit id="EdV53AE5781" resname="encounter.mts.counts.suppressed">
-        <source>encounter.mts.counts.suppressed</source>
-        <target>&lt; {threshold}</target>
-      </trans-unit>
-      <trans-unit id="EdV1C7F400E" resname="encounter.mts.counts.suppressed_hint">
-        <source>encounter.mts.counts.suppressed_hint</source>
-        <target>Weniger als {threshold} Behandlungsfälle; die genaue Zahl wird nicht angezeigt.</target>
       </trans-unit>
       <trans-unit id="EdVE7FBFA0C" resname="encounter.mts.not_in_catalog">
         <source>encounter.mts.not_in_catalog</source>
@@ -3333,9 +3325,13 @@
         <source>stats.encounter.process.implausible</source>
         <target>Über {hours, number} h</target>
       </trans-unit>
-      <trans-unit id="EdV47E96E8C" resname="stats.encounter.process.suppressed">
-        <source>stats.encounter.process.suppressed</source>
-        <target>weniger als {threshold, number} Besuche</target>
+      <trans-unit id="EdVD6EEB252" resname="stats.encounter.process.no_data">
+        <source>stats.encounter.process.no_data</source>
+        <target>keine gültigen Dauern</target>
+      </trans-unit>
+      <trans-unit id="EdV915C1F43" resname="stats.encounter.kpi.n">
+        <source>stats.encounter.kpi.n</source>
+        <target>n = {n, number}</target>
       </trans-unit>
       <trans-unit id="EdVD48BEFC1" resname="stats.encounter.disposition.title">
         <source>stats.encounter.disposition.title</source>
