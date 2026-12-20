@@ -72,6 +72,41 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         self::assertSame([], array_filter($this->reader()->casesByHospital($query)));
     }
 
+    public function testIndicatorAxesCountEveryAllocationOncePerHospital(): void
+    {
+        // #2905: A has two allocations with two resources each, B one allocation with one resource. The cells count
+        // indicator hits (A 4, B 1); the comparison rule counts allocations (A 2, B 1).
+        $resusAndCathlab = ['requires_resus' => true, 'requires_cathlab' => true];
+        $this->insert(['A' => [1, 1]], extra: $resusAndCathlab);
+        $this->insert(['B' => [1]], extra: ['requires_resus' => true]);
+        $query = $this->indicatorQuery(StatisticsScopeCriteria::public());
+
+        $hits = [];
+        foreach ($this->reader()->cells($query) as $cell) {
+            $hits[$cell['hospitalId']] = ($hits[$cell['hospitalId']] ?? 0) + $cell['cases'];
+        }
+
+        self::assertSame([$this->hospitals['A'] => 4, $this->hospitals['B'] => 1], $this->sorted(array_filter($hits)));
+        self::assertSame([$this->hospitals['A'] => 2, $this->hospitals['B'] => 1], $this->sorted(array_filter($this->reader()->casesByHospital($query))));
+    }
+
+    public function testTheRemainderReadCountsEveryAllocationOncePerHospitalWithIndicatorAxes(): void
+    {
+        // #2905: dispatch area 2 adds one allocation of A with two resources outside the scope.
+        $resusAndCathlab = ['requires_resus' => true, 'requires_cathlab' => true];
+        $this->insert(['A' => [1, 1]], extra: $resusAndCathlab);
+        $this->insert(['B' => [1]], extra: ['requires_resus' => true]);
+        $this->insert(['A' => [1]], dispatchAreaId: 2, extra: $resusAndCathlab);
+
+        $cases = $this->reader()->casesByHospitalWithAllAssignments($this->indicatorQuery(new StatisticsScopeCriteria(hospitalIds: null, dispatchAreaId: 1)));
+        ksort($cases);
+
+        self::assertSame([
+            $this->hospitals['A'] => ['scope' => 2, 'all' => 3],
+            $this->hospitals['B'] => ['scope' => 1, 'all' => 1],
+        ], array_filter($cases, static fn (array $counts): bool => 0 !== $counts['all']));
+    }
+
     public function testTheHospitalsDataSourceCountsEveryHospitalOnce(): void
     {
         $cases = $this->reader()->casesByHospital($this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::MaxBeds));
@@ -169,6 +204,19 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         $this->reader()->casesByHospitalWithAllAssignments($this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::HospitalCount));
     }
 
+    private function indicatorQuery(StatisticsScopeCriteria $scope): AnalysisQuery
+    {
+        return new AnalysisQuery(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            columnAxis: null,
+            scopeCriteria: $scope,
+            periodBounds: new StatisticsPeriodBounds(new \DateTimeImmutable('2024-03-01'), new \DateTimeImmutable('2024-04-01')),
+        );
+    }
+
     private function reader(): ExplorerCasesPerHospitalReaderInterface
     {
         return self::getContainer()->get(ExplorerCasesPerHospitalReaderInterface::class);
@@ -208,8 +256,9 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
 
     /**
      * @param array<string, list<int>> $urgenciesByHospital one case per entry, by hospital letter
+     * @param array<string, bool>      $extra               further columns of every inserted case
      */
-    private function insert(array $urgenciesByHospital, int $dispatchAreaId = 1): void
+    private function insert(array $urgenciesByHospital, int $dispatchAreaId = 1, array $extra = []): void
     {
         $connection = self::getContainer()->get(Connection::class);
         $id = (int) $connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM allocation_stats_projection');
@@ -240,7 +289,7 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
                     'shift_bucket_code' => 1,
                     'transport_time_minutes' => 20,
                     'urgency_code' => $urgency,
-                ]);
+                ] + $extra, array_map(static fn (): string => 'boolean', $extra));
             }
         }
     }
