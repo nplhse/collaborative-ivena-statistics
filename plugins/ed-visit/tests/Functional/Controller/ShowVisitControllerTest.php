@@ -9,7 +9,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
 use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\Entity\InpatientStay;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
@@ -88,7 +88,7 @@ final class ShowVisitControllerTest extends WebTestCase
             visitFingerprint: hash('sha256', 'detail|linked'),
             caseKey: hash('sha256', 'detail|linked'),
             age: 70,
-            sex: Sex::Female,
+            gender: Gender::Female,
             times: new EncounterTimes(
                 edAdmissionAt: new \DateTimeImmutable('2026-10-12 10:07'),
                 firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 10:12'),
@@ -102,7 +102,7 @@ final class ShowVisitControllerTest extends WebTestCase
             isolation: [IsolationCode::Mrsa],
         ));
         $pendingId = $this->visitAt($this->hospital, $visits, '14:20');
-        $minimalId = $this->visitAt($this->hospital, $visits, null, '13:31', Sex::Male, 47);
+        $minimalId = $this->visitAt($this->hospital, $visits, null, '13:31', Gender::Male, 47);
 
         $this->pair($this->linkedAllocation, $linkedId, MatchStatus::AutoAccepted, 0.9697);
         $this->pair($this->firstProposal, $pendingId, MatchStatus::Proposed, 0.71);

@@ -24,7 +24,7 @@ never leave the computer.
 | Part | Location |
 |---|---|
 | Core (parse, generic rule types, keys, export boundary, content check, local map storage, the guide's step logic `guide()`; no DOM, no network) | `src/Encounter/UI/DataPrep/js/data-prep-core.js` |
-| `ed_visit` schema module (age and sex, vitals, dispositions and care levels, departments, MTS catalog format) | `plugins/ed-visit/data-prep/js/ed-visit.js` |
+| `ed_visit` schema module (age and gender, vitals, dispositions and care levels, departments, MTS catalog format) | `plugins/ed-visit/data-prep/js/ed-visit.js` |
 | Page logic | `src/Encounter/UI/DataPrep/js/data-prep-app.js` |
 | Contributions | `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), registry `DataPrepContributions`; `EdVisitDataPrepContribution` (`plugins/ed-visit/src/UI/DataPrep/`), in tests `InpatientStayDataPrepContribution` |
 | Public profiles (declarative JSON) | `plugins/ed-visit/data-prep/profiles/` (`ed_visit`) |
@@ -233,7 +233,7 @@ The allow-list is the profile: a column the profile does not map is dropped. Rul
 
 | Topic | Rule |
 |---|---|
-| Rows | rows without case number or without both anchor timestamps are skipped and counted; so are rows without age (and without date of birth) or without a mappable sex, both required fields; a second row with the same fingerprint is skipped as duplicate |
+| Rows | rows without case number or without both anchor timestamps are skipped and counted; so are rows without age (and without date of birth) or without a mappable gender, both required fields; a second row with the same fingerprint is skipped as duplicate |
 | Keys | `visit_fingerprint` and `case_key` exactly per [`ed-visit:v1`](../../../plugins/ed-visit/docs/exchange-format.md#visit-fingerprint-ed-visitv1), WebCrypto HMAC-SHA256 with the key file, built from the [key rules](#key-rules) the server renders |
 | Export boundary | only the fields of the active schema version reach the file (`exportFields()`); a schema module may read source values such as the case number or the date of birth, but never writes them |
 | Age | leading number of `Alter`; without it, age at the anchor date from `Geburtsdatum`; then limited to 0–130, which keeps 0 for infants and ages above 99 (#1981) |
@@ -322,7 +322,7 @@ Profiles are data only: a new rule type needs a change to the core and a new too
 The core tests of the tool run without the ED visit plugin (#2731). They use the contribution of the test schema
 `test_visit` in the test bundle (`tests/Fixtures/Plugin/InpatientStay/`, `TestVisitDataPrepContribution`): a schema
 file, the profile `test-visit-poc`, a small schema module (`data-prep/js/test-visit.js`: skip reasons, a report
-field and its report line, a catalog summary, the rule type `localCode`, the local map section `sexCodes` and the catalog format `test-visit-codes`) and two
+field and its report line, a catalog summary, the rule type `localCode`, the local map section `genderCodes` and the catalog format `test-visit-codes`) and two
 catalogs without a public route. `inpatient_stay` is the schema without a module. `PluginBoundaryTest` fails when a
 file of the core tests names a path, a class or a table of the ED visit plugin.
 

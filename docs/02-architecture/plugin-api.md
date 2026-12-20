@@ -83,7 +83,7 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Encounter\Domain\Enum\CaseStatus`
 - `App\Encounter\Domain\Enum\EncounterGrantAction`
 - `App\Encounter\Domain\Enum\EncounterInsertOutcome`
-- `App\Encounter\Domain\Enum\Sex`
+- `App\Encounter\Domain\Enum\Gender`
 - `App\Encounter\Application\Contract\DepartmentCatalogInterface`
 - `App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface`
 - `App\Encounter\Application\Event\EncountersImported`
@@ -240,6 +240,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   plugin. A check with the `Hospital` alone passes with a grant for any plugin of the hospital.
 - The application package `nplhse/collaborative-ivena-statistics` declares its version in `composer.json`; a plugin
   requires a range of it next to the plugin API range (#2884).
+- Encounters name the patient's gender like allocations (#2934): `App\Encounter\Domain\Enum\Sex` is renamed to
+  `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
+  files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
 
 ### 1.0.0
 

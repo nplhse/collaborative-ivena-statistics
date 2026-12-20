@@ -34,7 +34,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Read-only list of the encounters in the back office (#2698): how each one is linked to an IVENA allocation and to
- * the records of the schemas. All hospitals, administrators only. Case key, age and sex are not shown.
+ * the records of the schemas. All hospitals, administrators only. Case key, age and gender are not shown.
  *
  * @extends AbstractCrudController<Encounter>
  */

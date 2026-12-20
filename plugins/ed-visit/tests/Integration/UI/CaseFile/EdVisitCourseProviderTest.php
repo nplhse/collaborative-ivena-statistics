@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Integration\UI\CaseFile;
 
 use App\Encounter\Contract\Display\EncounterCourse;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
@@ -31,10 +31,10 @@ final class EdVisitCourseProviderTest extends KernelTestCase
         $ed = $this->encounterImport($hospital, 'ED');
         $this->allocationAt($hospital, $ivena, '10:00');
         $linked = $this->visitAt($hospital, $ed, '10:05');
-        $unlinked = $this->visitAt($hospital, $ed, '20:00', sex: Sex::Male, age: 20);
+        $unlinked = $this->visitAt($hospital, $ed, '20:00', gender: Gender::Male, age: 20);
         $this->matchDay($hospital);
         $withoutVisit = (int) $this->encounterEntityManager()->getConnection()->fetchOne(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00') RETURNING id",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00') RETURNING id",
             [$hospital->getId(), hash('sha256', 'no visit')],
         );
 

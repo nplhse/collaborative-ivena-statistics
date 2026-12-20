@@ -79,7 +79,7 @@ final class EncounterRepository extends ServiceEntityRepository
 
     /**
      * Gives a known visit of a reprocessed import the values of the file (#1300): the ED fields and the base data
-     * of its encounter (case key, anchor, age, sex). Identity, uid, IVENA assignment and ED matching history stay.
+     * of its encounter (case key, anchor, age, gender). Identity, uid, IVENA assignment and ED matching history stay.
      */
     public function updateKnown(EdVisit $visit, int $encounterId): void
     {
@@ -90,8 +90,8 @@ final class EncounterRepository extends ServiceEntityRepository
 
         $encounter = $visit->getEncounter();
         $connection->executeStatement(
-            'UPDATE encounter SET case_key = ?, anchor_at = ?, age = ?, sex = ? WHERE id = ?',
-            [$encounter->getCaseKey(), $encounter->getAnchorAt(), $encounter->getAge(), $encounter->getSex()->value, $encounterId],
+            'UPDATE encounter SET case_key = ?, anchor_at = ?, age = ?, gender = ? WHERE id = ?',
+            [$encounter->getCaseKey(), $encounter->getAnchorAt(), $encounter->getAge(), $encounter->getGender()->value, $encounterId],
             [Types::STRING, Types::DATETIME_IMMUTABLE, Types::SMALLINT, Types::STRING, Types::INTEGER],
         );
     }

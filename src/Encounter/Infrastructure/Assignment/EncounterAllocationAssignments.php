@@ -8,7 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface;
 use App\Encounter\Contract\Assignment\EncounterBaseData;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
@@ -102,14 +102,14 @@ final readonly class EncounterAllocationAssignments implements EncounterAllocati
             $base->caseKey,
             $base->anchorAt,
             $base->age,
-            Sex::from($base->sex),
+            Gender::from($base->gender),
         );
         $now = $this->clock->now();
         $id = $this->connection->fetchOne(
-            'INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at, allocation_id, allocation_assigned_at)
+            'INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at, allocation_id, allocation_assigned_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT (allocation_id) DO NOTHING RETURNING id',
-            [$base->hospitalId, $encounter->getKeyGeneration(), $encounter->getCaseKey(), $encounter->getAnchorAt(), $encounter->getAge(), $encounter->getSex()->value, $encounter->getCreatedAt(), $allocationId, $now],
+            [$base->hospitalId, $encounter->getKeyGeneration(), $encounter->getCaseKey(), $encounter->getAnchorAt(), $encounter->getAge(), $encounter->getGender()->value, $encounter->getCreatedAt(), $allocationId, $now],
             [Types::INTEGER, Types::INTEGER, Types::STRING, Types::DATETIME_IMMUTABLE, Types::SMALLINT, Types::STRING, Types::DATETIME_IMMUTABLE, Types::INTEGER, Types::DATETIME_IMMUTABLE],
         );
 

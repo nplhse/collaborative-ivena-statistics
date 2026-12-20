@@ -362,7 +362,7 @@ final class EdVisitBundleDisabledTest extends WebTestCase
     private function encounter(string $case, string $anchor, ?int $allocationId = null): int
     {
         return (int) $this->connection()->fetchOne(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at, allocation_id) VALUES (?, 1, ?, ?, 70, 'F', '2026-10-12 20:00:00', ?) RETURNING id",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at, allocation_id) VALUES (?, 1, ?, ?, 70, 'F', '2026-10-12 20:00:00', ?) RETURNING id",
             [$this->hospital->getId(), EncounterFileBuilder::caseKey($case), '2026-10-12 '.$anchor.':00', $allocationId],
         );
     }

@@ -133,7 +133,7 @@ final readonly class ValidationItemFactory
                 'encounter_id' => $visit->id,
                 'anchor_at' => $visit->anchorAt,
                 'substitute' => AnchorSource::Assessment === $visit->anchorSource,
-                'sex' => $visit->sex->value,
+                'gender' => $visit->gender->value,
                 'age' => $visit->age,
                 'arrival_route' => $visit->arrivalRoute->value,
                 'arrival_mode' => $visit->arrivalMode?->value,

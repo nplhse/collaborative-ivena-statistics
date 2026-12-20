@@ -12,7 +12,7 @@ use App\Encounter\Contract\Import\RowMappingResult;
 use App\Encounter\Contract\Import\SchemaWriteContext;
 use App\Encounter\Contract\Import\SchemaWriteResult;
 use App\Encounter\Contract\Schema\EncounterField;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 
@@ -79,17 +79,17 @@ final readonly class TestVisitHandler implements ReprocessingSchemaHandlerInterf
             $errors[] = new RowError('age', EncounterRowError::OutOfRange);
         }
 
-        $sex = Sex::tryFrom($values['sex']);
-        if (!$sex instanceof Sex) {
-            $errors[] = new RowError('sex', '' === $values['sex'] ? EncounterRowError::Required : EncounterRowError::InvalidCode);
+        $gender = Gender::tryFrom($values['gender']);
+        if (!$gender instanceof Gender) {
+            $errors[] = new RowError('gender', '' === $values['gender'] ? EncounterRowError::Required : EncounterRowError::InvalidCode);
         }
 
-        if ([] !== $errors || false === $arrivedAt || false === $age || !$sex instanceof Sex) {
+        if ([] !== $errors || false === $arrivedAt || false === $age || !$gender instanceof Gender) {
             /* @var non-empty-list<RowError> $errors */
             return RowMappingResult::rejected($errors);
         }
 
-        return RowMappingResult::valid(new TestVisitRow($values['visit_fingerprint'], $values['case_key'], $arrivedAt, $age, $sex));
+        return RowMappingResult::valid(new TestVisitRow($values['visit_fingerprint'], $values['case_key'], $arrivedAt, $age, $gender));
     }
 
     #[\Override]
@@ -148,8 +148,8 @@ final readonly class TestVisitHandler implements ReprocessingSchemaHandlerInterf
             if (isset($kept[$row->fingerprint])) {
                 $this->connection->executeStatement('UPDATE test_visit SET arrived_at = ? WHERE encounter_id = ?', [$row->arrivedAt->format('Y-m-d H:i:s'), $kept[$row->fingerprint]]);
                 $this->connection->executeStatement(
-                    'UPDATE encounter SET anchor_at = ?, age = ?, sex = ? WHERE id = ?',
-                    [$row->arrivedAt->format('Y-m-d H:i:s'), $row->age, $row->sex->value, $kept[$row->fingerprint]],
+                    'UPDATE encounter SET anchor_at = ?, age = ?, gender = ? WHERE id = ?',
+                    [$row->arrivedAt->format('Y-m-d H:i:s'), $row->age, $row->gender->value, $kept[$row->fingerprint]],
                 );
             } elseif (!$this->insertIfNew($context, $row)) {
                 continue;
@@ -181,8 +181,8 @@ final readonly class TestVisitHandler implements ReprocessingSchemaHandlerInterf
 
         $arrivedAt = $row->arrivedAt->format('Y-m-d H:i:s');
         $encounterId = (int) $this->connection->fetchOne(
-            'INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
-            [$context->hospitalId, $context->keyGeneration, $row->caseKey, $arrivedAt, $row->age, $row->sex->value, $this->clock->now()->format('Y-m-d H:i:s')],
+            'INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+            [$context->hospitalId, $context->keyGeneration, $row->caseKey, $arrivedAt, $row->age, $row->gender->value, $this->clock->now()->format('Y-m-d H:i:s')],
         );
         $this->connection->executeStatement(
             'INSERT INTO test_visit (hospital_id, key_generation, import_id, encounter_id, visit_fingerprint, arrived_at) VALUES (?, ?, ?, ?, ?, ?)',

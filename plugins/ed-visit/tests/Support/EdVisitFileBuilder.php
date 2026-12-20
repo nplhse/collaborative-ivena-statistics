@@ -59,7 +59,7 @@ final readonly class EdVisitFileBuilder
             'visit_fingerprint' => self::fingerprint($visit),
             'case_key' => self::caseKey($case ?? $visit),
             'age' => '54',
-            'sex' => 'F',
+            'gender' => 'F',
             'arrival_mode' => 'ambulance',
             'first_assessment_contact_at' => $anchor,
             'mts_category' => 'yellow',

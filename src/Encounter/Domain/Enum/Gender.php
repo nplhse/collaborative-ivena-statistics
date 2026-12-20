@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Encounter\Domain\Enum;
 
 /**
- * `sex` of the `ed_visit` exchange format (#1047).
+ * `gender` of the `ed_visit` exchange format (#1047).
  */
-enum Sex: string
+enum Gender: string
 {
     case Male = 'M';
     case Female = 'F';

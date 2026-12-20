@@ -8,7 +8,7 @@ use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
 use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use Cois\Plugin\EdVisit\Application\Matching\MatchRunResult;
@@ -34,17 +34,17 @@ trait MatchingDataFixtures
     /**
      * Visit with ED admission at $admission (or only a first assessment contact at $assessment).
      */
-    private function visitAt(Hospital $hospital, Import $import, ?string $admission, ?string $assessment = null, Sex $sex = Sex::Female, int $age = 70, ArrivalMode $mode = ArrivalMode::Ambulance, ?string $diagram = null): int
+    private function visitAt(Hospital $hospital, Import $import, ?string $admission, ?string $assessment = null, Gender $gender = Gender::Female, int $age = 70, ArrivalMode $mode = ArrivalMode::Ambulance, ?string $diagram = null): int
     {
         $at = static fn (?string $time): ?\DateTimeImmutable => null === $time ? null : new \DateTimeImmutable('2026-10-12 '.$time);
         $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
             hospital: $hospital,
             import: $import,
             keyGeneration: 1,
-            visitFingerprint: hash('sha256', 'visit|'.$admission.'|'.$assessment.'|'.$sex->value.$age.'|'.$mode->value),
-            caseKey: hash('sha256', 'case|'.$admission.'|'.$assessment.'|'.$sex->value.$age),
+            visitFingerprint: hash('sha256', 'visit|'.$admission.'|'.$assessment.'|'.$gender->value.$age.'|'.$mode->value),
+            caseKey: hash('sha256', 'case|'.$admission.'|'.$assessment.'|'.$gender->value.$age),
             age: $age,
-            sex: $sex,
+            gender: $gender,
             times: new EncounterTimes(edAdmissionAt: $at($admission), firstAssessmentContactAt: $at($assessment)),
             arrivalMode: $mode,
             triage: new Triage(diagram: $diagram),
@@ -97,7 +97,7 @@ trait MatchingDataFixtures
         $allocation = $em->find(Allocation::class, $allocationId);
         self::assertInstanceOf(Allocation::class, $allocation);
 
-        $em->persist(new EncounterMatch($allocation, $encounter, MatchStatus::AutoAccepted, AnchorSource::Assessment, 7, new \DateTimeImmutable('2026-10-12 09:00'), 0.9697, 9, ['time' => 4, 'sex' => 2, 'age' => 2, 'arrival_route' => 1], 1, '1.0.0'));
+        $em->persist(new EncounterMatch($allocation, $encounter, MatchStatus::AutoAccepted, AnchorSource::Assessment, 7, new \DateTimeImmutable('2026-10-12 09:00'), 0.9697, 9, ['time' => 4, 'gender' => 2, 'age' => 2, 'arrival_route' => 1], 1, '1.0.0'));
         $em->flush();
         EffectiveAssignments::syncFromMatches($em->getConnection());
     }

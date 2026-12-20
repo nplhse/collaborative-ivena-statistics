@@ -113,7 +113,7 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
     {
         $connection = $this->connection();
         $orphan = (int) $connection->fetchOne(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00') RETURNING id",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00') RETURNING id",
             [$this->hospital->getId(), hash('sha256', 'orphan')],
         );
 
@@ -141,7 +141,7 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
     private function splitVisits(): array
     {
         return $this->byId($this->connection()->fetchAllAssociative(
-            'SELECT e.id, e.case_key, e.anchor_at, e.age, e.sex, '.$this->prefixed('v').' FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id ORDER BY e.id',
+            'SELECT e.id, e.case_key, e.anchor_at, e.age, e.gender, '.$this->prefixed('v').' FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id ORDER BY e.id',
         ));
     }
 
@@ -151,7 +151,7 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
     private function joinedVisitsBeforeTheSplit(): array
     {
         return $this->byId($this->connection()->fetchAllAssociative(
-            'SELECT e.id, e.case_key, e.anchor_at, e.age, e.sex, '.$this->prefixed('e').' FROM encounter e ORDER BY e.id',
+            'SELECT e.id, e.case_key, e.anchor_at, e.age, e.gender, '.$this->prefixed('e').' FROM encounter e ORDER BY e.id',
         ));
     }
 
@@ -161,7 +161,7 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
     private function encounters(): array
     {
         return $this->byId($this->connection()->fetchAllAssociative(
-            'SELECT id, hospital_id, key_generation, case_key, anchor_at, age, sex, created_at, allocation_id, allocation_assigned_at FROM encounter ORDER BY id',
+            'SELECT id, hospital_id, key_generation, case_key, anchor_at, age, gender, created_at, allocation_id, allocation_assigned_at FROM encounter ORDER BY id',
         ));
     }
 

@@ -156,7 +156,7 @@ describe('transformation of the synthetic sample', () => {
             visit_fingerprint: vectors.vectors[0].visitFingerprint,
             case_key: vectors.vectors[0].caseKey,
             age: '76',
-            sex: 'F',
+            gender: 'F',
             arrival_mode: 'ambulance',
             referral_source: 'ems',
             admission_type: 'emergency',
@@ -283,7 +283,7 @@ describe('transformation of the synthetic sample', () => {
             noCaseNumber: 1,
             noAnchor: 1,
             noAge: 0,
-            noSex: 0,
+            noGender: 0,
             duplicate: 0,
         });
         assert.deepEqual(report.anchorSources, { assessment: 5, admission: 1 });
@@ -843,7 +843,7 @@ describe('export boundary (#1301)', () => {
         assert.equal(first.age, '76');
         assert.match(first.visit_fingerprint, /^[0-9a-f]{64}$/);
         assert.match(first.case_key, /^[0-9a-f]{64}$/);
-        assert.equal(first.sex, 'F');
+        assert.equal(first.gender, 'F');
     });
 });
 

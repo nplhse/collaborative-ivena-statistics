@@ -9,7 +9,7 @@ use App\Encounter\Contract\Assignment\AssignmentRequest;
 use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
 use App\Encounter\Contract\Import\SchemaWriteContext;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
@@ -160,12 +160,12 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         self::assertSame([(string) $this->encounters['B'], (string) $this->encounters['C']], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-encounter')));
         self::assertStringNotContainsString('d-none', (string) $panels->eq(0)->attr('class'));
         self::assertStringContainsString('d-none', (string) $panels->eq(1)->attr('class'));
-        // Stay admitted 17:20, B assessed 08:15: 9 hours apart; same case key; the stay has no allocation, age or sex.
+        // Stay admitted 17:20, B assessed 08:15: 9 hours apart; same case key; the stay has no allocation, age or gender.
         $verdicts = [];
         $panels->eq(0)->filter('[data-test^="conflict-row-"]')->each(static function (Crawler $row) use (&$verdicts): void {
             $verdicts[substr((string) $row->attr('data-test'), \strlen('conflict-row-'))] = (string) $row->attr('data-verdict');
         });
-        self::assertSame(['time' => 'info', 'case_key' => 'same', 'allocation' => 'missing', 'age' => 'missing', 'sex' => 'missing'], $verdicts);
+        self::assertSame(['time' => 'info', 'case_key' => 'same', 'allocation' => 'missing', 'age' => 'missing', 'gender' => 'missing'], $verdicts);
         self::assertSame('9 hours apart', trim($panels->eq(0)->filter('[data-test="conflict-distance"]')->text()));
         self::assertStringContainsString('54', $panels->eq(0)->filter('[data-test="conflict-row-age"]')->text());
         // C is linked to an allocation, with a link to its case file.

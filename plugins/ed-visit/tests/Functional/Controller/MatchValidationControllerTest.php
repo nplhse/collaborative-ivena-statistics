@@ -6,7 +6,7 @@ namespace Cois\Plugin\EdVisit\Tests\Functional\Controller;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
@@ -254,7 +254,7 @@ final class MatchValidationControllerTest extends WebTestCase
         $this->allocationAt($this->hospital, $this->ivena, '10:00');
         $this->allocationAt($this->hospital, $this->ivena, '14:00', pzc: 711);
         $this->visitAt($this->hospital, $this->ed, '10:05');
-        $this->visitAt($this->hospital, $this->ed, '14:07', sex: Sex::Male, diagram: 'urologisches_problem');
+        $this->visitAt($this->hospital, $this->ed, '14:07', gender: Gender::Male, diagram: 'urologisches_problem');
         $this->matchDay($this->hospital);
 
         $sample = $this->drawEmpty($this->hospital);
@@ -289,7 +289,7 @@ final class MatchValidationControllerTest extends WebTestCase
     }
 
     /**
-     * Allocation A 10:00 (female, 70). Visit W 10:05: time core 4 + sex 2 + age 2 + EMS 1 = 9 points. Visit V
+     * Allocation A 10:00 (female, 70). Visit W 10:05: time core 4 + gender 2 + age 2 + EMS 1 = 9 points. Visit V
      * 11:00, 60 minutes late: time outside −2 + 2 + 2 + 1 = 3 points, outside pass 1 (up to 45 minutes late).
      * Pass 1 links A–W automatically with 512 / (16 + 512) = 0.9697 (band 0.90–0.99); V stays without link
      * and is A's only alternative in the review window.
@@ -314,7 +314,7 @@ final class MatchValidationControllerTest extends WebTestCase
         $choice = $crawler->filter(sprintf('[data-test="encounter-validation-choice"][data-key="o%d"]', $other));
         self::assertSame('3', $choice->filter('[data-test="option-score"]')->attr('data-points'));
         self::assertStringEndsWith('· +3 points', trim($choice->filter('[data-test="option-score"]')->text()));
-        self::assertCount(0, $choice->filter('[data-test="mark-time"]'), 'Marks: sex, age and route only; time is the difference.');
+        self::assertCount(0, $choice->filter('[data-test="mark-time"]'), 'Marks: gender, age and route only; time is the difference.');
         self::assertSame(['for', 'for', 'for'], $choice->filter('[data-test^="mark-"]')->each(static fn (Crawler $mark): string => (string) $mark->attr('data-direction')));
         self::assertSame('1', $choice->filter('input')->attr('data-can-link'));
         // Its panel on the left holds the full comparison.

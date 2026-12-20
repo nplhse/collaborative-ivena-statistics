@@ -9,7 +9,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
 use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Encounter\UI\Http\Controller\Assignment\UnassignEncounterController;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
@@ -81,7 +81,7 @@ final class HospitalCourseCardTest extends WebTestCase
             visitFingerprint: hash('sha256', 'card|linked'),
             caseKey: hash('sha256', 'card|linked'),
             age: 70,
-            sex: Sex::Female,
+            gender: Gender::Female,
             times: new EncounterTimes(
                 edAdmissionAt: new \DateTimeImmutable('2026-10-12 10:07'),
                 firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 10:12'),

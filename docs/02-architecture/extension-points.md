@@ -607,7 +607,7 @@ the card offers no "Remove assignment", and `UnassignEncounterController` refuse
 Lets an attaching schema show a pending record on the detail page of an assignment conflict (#1402). The record
 lives in the schema's own table and `encounter_pending_assignment` keeps only its id, so only the schema can read
 it back. `supports($schema)` picks the provider; `detailsFor($schema, $recordId)` returns the values compared
-row by row with the candidate encounters (`at`, `age`, `sex` as `M`, `F` or `X`; null when the schema does not
+row by row with the candidate encounters (`at`, `age`, `gender` as `M`, `F` or `X`; null when the schema does not
 have them) and further `PendingRecordField`s (label of a translation domain, formatted value), or null when the
 record is gone. The page asks after it checked `REVIEW` on the hospital, with one query per call. Without a
 provider the page compares only what the import asked for (case key, allocation, time) and says that there are no
@@ -787,7 +787,7 @@ the migrations is all a deployment needs:
   (`EncounterAccessInterface`: `canViewCases()`, `hospitalsWithViewCases()`), record sections, the course and
   Explore tiles (`Display`), the key rules of its dimension (`EncounterKeyRules`) and its part of the data
   preparation tool (`DataPrep`, [contributions](#encounter-data-preparation-contributions)). Besides that (ADR 037 amendment, #1300): the `Encounter` entity, `EncounterAttribute`,
-  the enums `AnchorSource`, `CaseStatus`, `EncounterGrantAction`, `EncounterInsertOutcome` and `Sex`,
+  the enums `AnchorSource`, `CaseStatus`, `EncounterGrantAction`, `EncounterInsertOutcome` and `Gender`,
   `EncounterAccessGrantRepositoryInterface`, `DepartmentCatalogInterface`, `EncountersImported`; the entities and
   enums of Allocation, Import and User, `UserRole`, `ImportCompleted`, `ImportDataRemoverInterface`,
   `ImportRerunParticipantInterface`, `ImportDetailSectionProviderInterface` with `ImportDetailSection`,

@@ -31,7 +31,7 @@
                 </span>
                 <span class="d-flex flex-wrap align-items-center gap-2 text-secondary small">
                     <span>{{ entry.at|date('H:i') }} · {{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'EdVisit') }}</span>
-                    <span class="text-nowrap">{{ _self.mark(candidate, 'sex') }} {{ _self.mark(candidate, 'age') }} {{ _self.mark(candidate, 'arrival_route') }}</span>
+                    <span class="text-nowrap">{{ _self.mark(candidate, 'gender') }} {{ _self.mark(candidate, 'age') }} {{ _self.mark(candidate, 'arrival_route') }}</span>
                 </span>
                 {% if entry.badges|trim is not empty %}<span class="d-flex flex-wrap gap-1 mt-1">{{ entry.badges|raw }}</span>{% endif %}
             </span>
@@ -177,8 +177,8 @@
                                 <dl class="row mb-0">
                                     <dt class="col-5 col-md-3">{{ 'encounter.review.column.anchor'|trans({}, 'EdVisit') }}</dt>
                                     <dd class="col-7 col-md-9">{{ visit.anchor_at|date('d.m.Y H:i') }}{% if visit.substitute %} <twig:Badge variant="purple">{{ 'encounter.review.substitute'|trans({}, 'EdVisit') }}</twig:Badge>{% endif %}</dd>
-                                    <dt class="col-5 col-md-3">{{ 'encounter.review.feature.sex'|trans({}, 'EdVisit') }}</dt>
-                                    <dd class="col-7 col-md-9">{{ ('encounter.review.value.sex_' ~ visit.sex)|trans({}, 'encounter') }}</dd>
+                                    <dt class="col-5 col-md-3">{{ 'encounter.review.feature.gender'|trans({}, 'EdVisit') }}</dt>
+                                    <dd class="col-7 col-md-9">{{ ('encounter.review.value.gender_' ~ visit.gender)|trans({}, 'encounter') }}</dd>
                                     <dt class="col-5 col-md-3">{{ 'encounter.review.feature.age'|trans({}, 'EdVisit') }}</dt>
                                     <dd class="col-7 col-md-9">{{ visit.age }}</dd>
                                     <dt class="col-5 col-md-3">{{ 'encounter.review.feature.arrival_route'|trans({}, 'EdVisit') }}</dt>

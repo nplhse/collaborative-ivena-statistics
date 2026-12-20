@@ -113,7 +113,7 @@ final class EncounterImportRunTest extends KernelTestCase
             ->visit('ok-1', '2026-10-01T08:00')
             ->visit('age out of range', '2026-10-01T08:10', overrides: ['age' => '377'])
             ->visit('no arrival', '')
-            ->visit('bad code', '2026-10-01T08:30', overrides: ['sex' => 'Q', 'age' => '12.5'])
+            ->visit('bad code', '2026-10-01T08:30', overrides: ['gender' => 'Q', 'age' => '12.5'])
             ->visit('ok-2', '2026-10-01T08:40')
             ->visit('ok-3', '2026-10-01T08:50')
             ->visit('ok-4', '2026-10-01T09:00')
@@ -128,7 +128,7 @@ final class EncounterImportRunTest extends KernelTestCase
         $rejects = $this->connection()->fetchAllAssociative('SELECT line_number, messages, "row" AS context FROM import_reject WHERE import_id = ? ORDER BY line_number', [$importId]);
         self::assertSame([
             ['line_number' => 4, 'messages' => ['age: out_of_range'], 'context' => ['profile' => 'synthetic', 'profile_version' => '1']],
-            ['line_number' => 6, 'messages' => ['age: invalid_format', 'sex: invalid_code'], 'context' => ['profile' => 'synthetic', 'profile_version' => '1']],
+            ['line_number' => 6, 'messages' => ['age: invalid_format', 'gender: invalid_code'], 'context' => ['profile' => 'synthetic', 'profile_version' => '1']],
         ], array_map(static fn (array $row): array => [
             'line_number' => $row['line_number'],
             'messages' => json_decode((string) $row['messages'], true),

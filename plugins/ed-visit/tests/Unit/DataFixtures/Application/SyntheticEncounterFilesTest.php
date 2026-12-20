@@ -201,7 +201,7 @@ final class SyntheticEncounterFilesTest extends TestCase
 
         return new SyntheticVisit($caseNumber, SyntheticVisitKind::SelfPresenter, [
             'age' => '40',
-            'sex' => 'F',
+            'gender' => 'F',
             'arrival_mode' => 'self',
             'ed_admission_at' => $at->format(SyntheticVisit::TIMESTAMP_FORMAT),
             'first_assessment_contact_at' => $at->modify('+7 minutes')->format(SyntheticVisit::TIMESTAMP_FORMAT),

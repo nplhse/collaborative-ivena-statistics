@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Matching\FeatureScorer;
 use Cois\Plugin\EdVisit\Application\Matching\MatchWeights;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
@@ -22,7 +22,7 @@ final class FeatureScorerTest extends TestCase
     {
         $points = new FeatureScorer()->score(self::allocation(1), self::visit(1), 5);
 
-        self::assertSame(['time' => 4, 'sex' => 2, 'age' => 2, 'arrival_route' => 1, 'physician' => 0, 'work_accident' => 0], $points);
+        self::assertSame(['time' => 4, 'gender' => 2, 'age' => 2, 'arrival_route' => 1, 'physician' => 0, 'work_accident' => 0], $points);
         self::assertSame(9, array_sum($points));
     }
 
@@ -60,23 +60,23 @@ final class FeatureScorerTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, Sex, int}>
+     * @return iterable<string, array{string, Gender, int}>
      */
-    public static function sexes(): iterable
+    public static function genders(): iterable
     {
-        yield 'female both' => ['F', Sex::Female, 2];
-        yield 'male both' => ['M', Sex::Male, 2];
-        yield 'diverse both' => ['X', Sex::Diverse, 2];
-        yield 'male vs female' => ['M', Sex::Female, -2];
-        yield 'female vs male' => ['F', Sex::Male, -2];
-        yield 'IVENA diverse' => ['X', Sex::Male, 0];
-        yield 'visit diverse' => ['F', Sex::Diverse, 0];
+        yield 'female both' => ['F', Gender::Female, 2];
+        yield 'male both' => ['M', Gender::Male, 2];
+        yield 'diverse both' => ['X', Gender::Diverse, 2];
+        yield 'male vs female' => ['M', Gender::Female, -2];
+        yield 'female vs male' => ['F', Gender::Male, -2];
+        yield 'IVENA diverse' => ['X', Gender::Male, 0];
+        yield 'visit diverse' => ['F', Gender::Diverse, 0];
     }
 
-    #[DataProvider('sexes')]
-    public function testSexPoints(string $allocationSex, Sex $visitSex, int $expected): void
+    #[DataProvider('genders')]
+    public function testGenderPoints(string $allocationGender, Gender $visitGender, int $expected): void
     {
-        self::assertSame($expected, new FeatureScorer()->score(self::allocation(1, sex: $allocationSex), self::visit(1, sex: $visitSex), 0)['sex']);
+        self::assertSame($expected, new FeatureScorer()->score(self::allocation(1, gender: $allocationGender), self::visit(1, gender: $visitGender), 0)['gender']);
     }
 
     /**

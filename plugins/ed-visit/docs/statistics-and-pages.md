@@ -175,7 +175,7 @@ list of unlinked visits; the breadcrumb and "Back to list" open the visit list o
   one `proposed` pair; only with `REVIEW`, listing each proposal with a link to its review page) or
   **not linked** (everything else, including visits with only rejected pairs and, without `REVIEW`, visits
   with open proposals). Nothing is decided on this page.
-- Sections (#1401): overview (ED admission, age, sex, arrival route and mode, referral, case status, work
+- Sections (#1401): overview (ED admission, age, gender, arrival route and mode, referral, case status, work
   accident, isolation), triage, process times with the timeline, vitals, disposition, further clinical data
   of other schemas ([record sections](../../../docs/02-architecture/extension-points.md)) and the IVENA allocation.
   Badges in the page header jump to the sections; each card names its source (ED data or IVENA).
@@ -206,7 +206,7 @@ the [Explore overview extension point](../../../docs/02-architecture/extension-p
 - **Rows:** exactly one per visit (`VisitListQuery`): the effective link is joined (at most one per visit), open
   proposals are only tested with `EXISTS`. The hospital is part of the query.
 - **Columns** (DataTable with column choice, order and page size stored per user under `explore.ed_visits`):
-  ED admission (the link to the detail page; marked when the first assessment stands in), age and sex, arrival
+  ED admission (the link to the detail page; marked when the first assessment stands in), age and gender, arrival
   route with mode, MTS category and diagram, disposition, IVENA link; optional referral, case status and
   admitting department. No action column. Sorting by time or age, newest first.
 - **IVENA link** (`VisitLinkState`): *linked* (with a link to the allocation's case file), *proposal pending*

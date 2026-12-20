@@ -47,7 +47,7 @@ use Doctrine\ORM\Mapping as ORM;
 class EncounterMatch
 {
     /** Keys of the matcher features, see MatchFeature. */
-    private const array FEATURE_ORDER = ['time', 'sex', 'age', 'arrival_route', 'physician', 'work_accident', 'plausibility'];
+    private const array FEATURE_ORDER = ['time', 'gender', 'age', 'arrival_route', 'physician', 'work_accident', 'plausibility'];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

@@ -6,7 +6,7 @@ namespace Cois\Plugin\EdVisit\Tests\Support;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterInsertOutcome;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
@@ -30,7 +30,7 @@ trait EdVisitDataFixtures
             visitFingerprint: self::fingerprintFor($day),
             caseKey: hash('sha256', 'case|'.$day),
             age: 54,
-            sex: Sex::Female,
+            gender: Gender::Female,
             times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable($day.' 08:15')),
         );
     }

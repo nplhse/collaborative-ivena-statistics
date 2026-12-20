@@ -9,7 +9,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
 use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\CaseStatus;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use Cois\Plugin\EdVisit\Domain\Enum\AdmissionType;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
@@ -24,7 +24,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Exactly one ED visit of a hospital (ADR 026, ADR 029): the clinical record of schema `ed_visit` (ADR 037,
  * #1300). Its encounter holds the base data of the case (hospital, key generation, case pseudonym, anchor
- * time, age, sex) and the effective IVENA assignment; the visit is identified by that encounter's id.
+ * time, age, gender) and the effective IVENA assignment; the visit is identified by that encounter's id.
  *
  * Identity: the internal `visitUid`; duplicates are detected by the keyed visit fingerprint, unique per
  * hospital and key generation (database constraint). The case key (pseudonym of the administrative
@@ -131,7 +131,7 @@ class EdVisit
         string $visitFingerprint,
         string $caseKey,
         int $age,
-        Sex $sex,
+        Gender $gender,
         EncounterTimes $times,
         ?ArrivalMode $arrivalMode = null,
         ?ReferralSource $referralSource = null,
@@ -160,7 +160,7 @@ class EdVisit
             throw new \InvalidArgumentException('An encounter needs an ED admission or a first assessment contact as time anchor.');
         }
 
-        $this->encounter = new Encounter($hospital, $keyGeneration, $caseKey, $anchorAt, $age, $sex);
+        $this->encounter = new Encounter($hospital, $keyGeneration, $caseKey, $anchorAt, $age, $gender);
         $this->visitUid = Uuid::v7();
         $this->hospital = $hospital;
         $this->import = $import;
@@ -244,9 +244,9 @@ class EdVisit
         return $this->encounter->getAge();
     }
 
-    public function getSex(): Sex
+    public function getGender(): Gender
     {
-        return $this->encounter->getSex();
+        return $this->encounter->getGender();
     }
 
     public function getArrivalMode(): ?ArrivalMode

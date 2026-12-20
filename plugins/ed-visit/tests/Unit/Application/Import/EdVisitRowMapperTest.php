@@ -8,7 +8,7 @@ use App\Allocation\Domain\Entity\Department;
 use App\Encounter\Application\Contract\DepartmentCatalogInterface;
 use App\Encounter\Contract\Import\RowError;
 use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Cois\Plugin\EdVisit\Application\Import\EdVisitRow;
 use Cois\Plugin\EdVisit\Application\Import\EdVisitRowMapper;
@@ -52,7 +52,7 @@ final class EdVisitRowMapperTest extends TestCase
         self::assertSame(12, $row->line);
         self::assertSame(EdVisitFileBuilder::fingerprint('a'), $row->visitFingerprint);
         self::assertSame(54, $row->age);
-        self::assertSame(Sex::Female, $row->sex);
+        self::assertSame(Gender::Female, $row->gender);
         self::assertSame(ArrivalMode::PhysicianVehicle, $row->arrivalMode);
         self::assertSame(AnchorSource::Assessment, $row->times->anchorSource());
         self::assertSame('2026-10-01 08:15', $row->times->anchorAt()?->format('Y-m-d H:i'));
@@ -97,7 +97,7 @@ final class EdVisitRowMapperTest extends TestCase
         yield 'age above 130' => [['age' => '131'], ['age: out_of_range']];
         yield 'age missing' => [['age' => ''], ['age: required']];
         yield 'age with decimals' => [['age' => '54.5'], ['age: invalid_format']];
-        yield 'unknown sex' => [['sex' => 'W'], ['sex: invalid_code']];
+        yield 'unknown gender' => [['gender' => 'W'], ['gender: invalid_code']];
         yield 'uppercase fingerprint' => [['visit_fingerprint' => strtoupper(EdVisitFileBuilder::fingerprint('a'))], ['visit_fingerprint: invalid_format']];
         yield 'case key missing' => [['case_key' => ''], ['case_key: required']];
         yield 'unknown arrival mode' => [['arrival_mode' => 'RTW'], ['arrival_mode: invalid_code']];
@@ -169,7 +169,7 @@ final class EdVisitRowMapperTest extends TestCase
             'visit_fingerprint' => EdVisitFileBuilder::fingerprint('a'),
             'case_key' => EdVisitFileBuilder::caseKey('a'),
             'age' => '54',
-            'sex' => 'F',
+            'gender' => 'F',
             'first_assessment_contact_at' => '2026-10-01T08:15',
             'vitals_reference' => 'documented_initial',
             'disposition' => 'admitted',

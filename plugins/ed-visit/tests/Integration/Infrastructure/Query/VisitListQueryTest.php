@@ -8,7 +8,7 @@ use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
 use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
@@ -180,7 +180,7 @@ final class VisitListQueryTest extends KernelTestCase
             visitFingerprint: hash('sha256', 'list|'.$key),
             caseKey: hash('sha256', 'list-case|'.$key),
             age: 60,
-            sex: Sex::Male,
+            gender: Gender::Male,
             times: new EncounterTimes(edAdmissionAt: new \DateTimeImmutable($admission)),
             arrivalMode: ArrivalMode::Ambulance,
             triage: new Triage($category),

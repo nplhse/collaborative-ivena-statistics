@@ -20,7 +20,7 @@ Agreed in the discussion of #1273 and recorded in ADR 037:
 - The plugin unit is a **schema of `ImportType::ENCOUNTER`**. Allocation and closure imports stay fixed
   IVENA formats of the core.
 - An `Encounter` becomes the **hub of one case** with base data only (hospital, key generation, case
-  pseudonym, anchor, age, sex, at most one allocation link). Schemas store **records** in their own
+  pseudonym, anchor, age, gender, at most one allocation link). Schemas store **records** in their own
   tables and attach them to the encounter.
 - The **IVENA allocation is the primary anchor**, with its expected arrival (`arrivalAt`) as time
   reference; clinical admission times stay in the records. A case pseudonym can belong to several
@@ -97,7 +97,7 @@ Line numbers refer to `develop` at the time of the review.
 
 - `Encounter.php`: unique `(hospital, keyGeneration, visitFingerprint)` (`:37`) and `visitUid` (`:38`).
 - Base fields (hub candidates): hospital `:56`, keyGeneration `:59`, caseKey `:65`, anchorAt `:77`,
-  age `:80`, sex `:83`, createdAt `:133`. Record fields of `ed_visit`: visitFingerprint `:62`, import
+  age `:80`, gender `:83`, createdAt `:133`. Record fields of `ed_visit`: visitFingerprint `:62`, import
   `:70`, anchorSource `:73`, arrival, referral, admission type and case status `:86-99`, the embeddables
   `EncounterTimes`, `Triage` (`mts_*`), `Retriage`, `EncounterDisposition`, the admitting department,
   `InitialVitals` and the flags (`:102-130`).

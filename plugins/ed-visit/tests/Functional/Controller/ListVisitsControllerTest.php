@@ -9,7 +9,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
 use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
@@ -55,7 +55,7 @@ final class ListVisitsControllerTest extends WebTestCase
         $allocations = $this->encounterImport($this->hospital, 'List allocations', ImportType::ALLOCATION);
 
         $linked = $this->visitAt($this->hospital, $visits, '10:07');
-        $this->visitAt($this->hospital, $visits, null, '13:31', Sex::Male, 47, ArrivalMode::Self);
+        $this->visitAt($this->hospital, $visits, null, '13:31', Gender::Male, 47, ArrivalMode::Self);
         $pending = $this->visitAt($this->hospital, $visits, '14:20');
 
         $this->pair($this->allocationAt($this->hospital, $allocations, '10:00'), $linked, MatchStatus::AutoAccepted);
