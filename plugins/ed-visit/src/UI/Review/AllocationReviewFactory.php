@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\UI\Review;
 
 use App\Allocation\Domain\Enum\AllocationUrgency;
-use App\Encounter\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalogEntry;
 use Cois\Plugin\EdVisit\Application\Contract\MatchCandidateReaderInterface;
@@ -18,6 +17,7 @@ use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Matching\MatchPlanner;
 use Cois\Plugin\EdVisit\Application\Matching\MatchWeights;
 use Cois\Plugin\EdVisit\Application\Plausibility\PlausibilityLookup;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\UI\Glossary\MtsNames;

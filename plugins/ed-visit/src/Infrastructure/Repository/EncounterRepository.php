@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Infrastructure\Repository;
 
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\EncounterInsertOutcome;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
+use Cois\Plugin\EdVisit\Domain\Enum\EncounterInsertOutcome;
 use Cois\Plugin\EdVisit\Infrastructure\Persistence\EncounterInsertStatement;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;

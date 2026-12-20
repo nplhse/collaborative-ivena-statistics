@@ -7,7 +7,6 @@ namespace Cois\Plugin\EdVisit\Application\Import;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Contract\Import\EncounterRecordRow;
-use App\Encounter\Domain\Enum\CaseStatus;
 use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
@@ -18,6 +17,7 @@ use Cois\Plugin\EdVisit\Domain\Entity\Retriage;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
 use Cois\Plugin\EdVisit\Domain\Enum\AdmissionType;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
+use Cois\Plugin\EdVisit\Domain\Enum\CaseStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\IsolationCode;
 use Cois\Plugin\EdVisit\Domain\Enum\ReferralSource;
 

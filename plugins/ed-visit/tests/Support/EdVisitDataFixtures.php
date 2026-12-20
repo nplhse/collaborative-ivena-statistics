@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Support;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\EncounterInsertOutcome;
 use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
+use Cois\Plugin\EdVisit\Domain\Enum\EncounterInsertOutcome;
 use Cois\Plugin\EdVisit\Infrastructure\Repository\EncounterRepository;
 
 /**
