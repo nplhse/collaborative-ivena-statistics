@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\UI\Validation;
 
-use App\Encounter\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Application\Contract\MatchCandidateReaderInterface;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingEncounter;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Validation\ValidationLinkPlanner;
 use Cois\Plugin\EdVisit\Domain\Entity\MatchValidationItem;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ValidationStratum;
 use Cois\Plugin\EdVisit\UI\Review\AllocationReviewFactory;
 

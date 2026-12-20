@@ -79,10 +79,7 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Encounter\Domain\Entity\EncounterImport`
 - `App\Encounter\Application\Security\EncounterAttribute` – voter attributes
 - `App\Encounter\Application\Security\EncounterGrantSubject` – voter subject for the data of one plugin (#2900)
-- `App\Encounter\Domain\Enum\AnchorSource`
-- `App\Encounter\Domain\Enum\CaseStatus`
 - `App\Encounter\Domain\Enum\EncounterGrantAction`
-- `App\Encounter\Domain\Enum\EncounterInsertOutcome`
 - `App\Encounter\Domain\Enum\Gender`
 - `App\Encounter\Application\Contract\DepartmentCatalogInterface`
 - `App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface`
@@ -243,6 +240,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Encounters name the patient's gender like allocations (#2934): `App\Encounter\Domain\Enum\Sex` is renamed to
   `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
   files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
+- Removed from the list before 1.0.0: the enums `AnchorSource`, `CaseStatus` and `EncounterInsertOutcome`, which only the
+  ED visit plugin uses. They moved into the plugin (`Cois\Plugin\EdVisit\Domain\Enum\`, #2886).
 
 ### 1.0.0
 

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Matching\MatchPlanner;
 use Cois\Plugin\EdVisit\Application\Matching\PlannedMatch;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use PHPUnit\Framework\TestCase;

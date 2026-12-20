@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Encounter\Domain\Enum;
+namespace Cois\Plugin\EdVisit\Domain\Enum;
 
 /**
  * Result of inserting one visit (ADR 029): a new visit is inserted and belongs to the inserting import;

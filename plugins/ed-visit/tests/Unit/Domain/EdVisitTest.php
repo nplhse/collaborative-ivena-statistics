@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Unit\Domain;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
@@ -13,6 +12,7 @@ use Cois\Plugin\EdVisit\Domain\Entity\EncounterDisposition;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\InitialVitals;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalRoute;
 use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;

@@ -175,7 +175,7 @@ Line numbers refer to `develop` at the time of the review.
 4. The comment at `deptrac.yaml:661-662` says no context may use Encounter, while `Statistics_UI` may.
 5. The import detail section does not show the schema.
 6. `AnchorSource` and `encounter_match.time_anchor` carry ED semantics; they belong to `ed_visit`, not to
-   the hub.
+   the hub. Done in #2886: the enum moved into the ED visit plugin.
 
 Findings 2–5 are side findings for separate issues; finding 1 is solved by the schema handler below.
 
