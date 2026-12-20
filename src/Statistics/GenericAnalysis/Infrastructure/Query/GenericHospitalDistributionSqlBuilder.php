@@ -35,8 +35,6 @@ final readonly class GenericHospitalDistributionSqlBuilder
             ? $this->dimensionRegistry->get($query->seriesDimensionKey)
             : null;
 
-        $isCompare = HospitalPopulationMode::Compare === $query->hospitalPopulationMode;
-
         $bucketExpr = $primary->selectExpression();
         $seriesExpr = $series?->selectExpression();
         $valueExpr = match ($valueSource) {
@@ -65,14 +63,6 @@ final readonly class GenericHospitalDistributionSqlBuilder
             $conditions[] = 'h.is_participating = true';
         }
 
-        if ($isCompare) {
-            $conditions[] = sprintf(
-                "((g.population_group = '%s' AND h.is_participating = true) OR (g.population_group = '%s' AND h.is_participating = false))",
-                HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
-                HospitalAnalysisConstants::POPULATION_GROUP_NON_PARTICIPATING,
-            );
-        }
-
         if (!$query->includeNullBuckets) {
             $this->appendExcludeNullConditions($conditions, $params, $types, $primary);
             if ($series instanceof AnalysisDimension) {
@@ -85,14 +75,6 @@ final readonly class GenericHospitalDistributionSqlBuilder
             'INNER JOIN state s ON s.id = h.state_id',
             'INNER JOIN dispatch_area da ON da.id = h.dispatch_area_id',
         ];
-
-        if ($isCompare) {
-            $fromParts[] = sprintf(
-                "CROSS JOIN (VALUES ('%s'), ('%s')) AS g(population_group)",
-                HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
-                HospitalAnalysisConstants::POPULATION_GROUP_NON_PARTICIPATING,
-            );
-        }
 
         if (\in_array($valueSource, [
             ExplorerDistributionValueSource::AllocationsPerHospital,

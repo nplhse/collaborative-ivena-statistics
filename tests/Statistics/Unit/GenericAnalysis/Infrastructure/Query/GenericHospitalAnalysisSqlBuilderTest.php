@@ -76,21 +76,22 @@ final class GenericHospitalAnalysisSqlBuilderTest extends TestCase
         self::assertStringContainsString('h.is_participating = true', $sql);
     }
 
-    public function testCompareModeUsesPopulationGroupSeries(): void
+    public function testCompareModeGroupsEveryMetricByTheParticipationOfTheHospital(): void
     {
         [$sql] = $this->builder->build(new AnalysisQuery(
             primaryDimensionKey: 'hospital_tier',
             scopeCriteria: StatisticsScopeCriteria::public(),
             periodBounds: new StatisticsPeriodBounds(null),
             seriesDimensionKey: 'hospital_population_group',
+            metricKeys: ['hospital_count', 'total_allocations'],
             dataSource: AnalysisDataSource::Hospitals,
             hospitalPopulationMode: HospitalPopulationMode::Compare,
         ));
 
-        self::assertStringContainsString("CROSS JOIN (VALUES ('participating'), ('non_participating')) AS g(population_group)", $sql);
-        self::assertStringContainsString('g.population_group AS series', $sql);
-        self::assertStringContainsString("WHEN g.population_group = 'participating' AND h.is_participating THEN h.id", $sql);
-        self::assertStringContainsString("WHEN g.population_group = 'non_participating' AND NOT h.is_participating THEN h.id", $sql);
+        self::assertStringContainsString("CASE WHEN h.is_participating THEN 'participating' ELSE 'non_participating' END AS series", $sql);
+        self::assertStringContainsString('COUNT(DISTINCT h.id)::INT AS hospital_count', $sql);
+        self::assertStringContainsString('GROUP BY bucket, series', $sql);
+        self::assertStringNotContainsString('CROSS JOIN', $sql);
     }
 
     public function testPeriodFilterAppliesOnlyToAllocationSubquery(): void
