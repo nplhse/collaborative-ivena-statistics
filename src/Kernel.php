@@ -19,7 +19,7 @@ use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 class Kernel extends BaseKernel
 {
     use MicroKernelTrait;
-    public const string APP_VERSION = 'v0.4.4-beta';
+    public const string APP_VERSION = 'v0.4.5-beta';
 
     /** Version of the plugin API (ADR 057); `provide` in composer.json names the same version. */
     public const string PLUGIN_API_VERSION = '1.0.0';

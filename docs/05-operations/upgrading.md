@@ -194,6 +194,48 @@ English text ("256.0 MB"). Administrators lose the older storage alerts and dail
 daily report and the next alert arrive as usual and show sizes in the reader's language ("256,0 MB" in German). The
 migration cannot be reverted.
 
+## v0.4.4-beta → v0.4.5-beta
+
+Patch release: the content security policy is enforced. No migrations, no configuration changes and no one-time
+commands.
+
+The compare mode of the Analysis Explorer's hospitals data source shows corrected figures per participation group
+(#2820): totals, averages, minimum and maximum change, the hospital counts stay the same. Explorer results are not
+cached, so the corrected figures appear right after the deploy.
+
+### Before the deploy
+
+**Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### After the deploy: the content security policy is enforced (#580)
+
+Production now sends `Content-Security-Policy` instead of `Content-Security-Policy-Report-Only`, with the same
+directives plus `frame-ancestors 'none'`. Browsers block what the policy does not allow; reports still reach Sentry
+through `/monitoring/csp-report` while `SENTRY_DSN` is set. No configuration changes.
+
+Check after the deploy:
+
+```bash
+curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy
+```
+
+The output shows `content-security-policy:` with `frame-ancestors 'none'` and no `content-security-policy-report-only:`.
+Then open a statistics page with a map, the admin dashboard and an admin edit form with the browser console open: no
+`Refused to …` message should appear. Watch the CSP issues in Sentry (`event.type:csp`) for the next days
+([triage](content-security-policy.md#triage-checklist-beta)).
+
+If a page breaks because of the policy, switch back to report-only until it is fixed: in
+`config/packages/nelmio_security.yaml` rename `enforce:` under `when@prod` → `csp` to `report:`, deploy, and record the
+blocked source in an issue.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.4.5-beta`.
+
 ## v0.4.3-beta → v0.4.4-beta
 
 Security hotfix: `scheb/2fa-bundle` (two-factor authentication) is updated to 8.10.0, which fixes the published

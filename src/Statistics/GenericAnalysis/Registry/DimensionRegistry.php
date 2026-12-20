@@ -317,7 +317,11 @@ final class DimensionRegistry
             column: 'population_group',
             label: 'Participation group',
             type: AnalysisDimensionType::Categorical,
-            sqlExpression: 'g.population_group',
+            sqlExpression: sprintf(
+                "CASE WHEN h.is_participating THEN '%s' ELSE '%s' END",
+                HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
+                HospitalAnalysisConstants::POPULATION_GROUP_NON_PARTICIPATING,
+            ),
             fixedBuckets: [
                 HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
                 HospitalAnalysisConstants::POPULATION_GROUP_NON_PARTICIPATING,

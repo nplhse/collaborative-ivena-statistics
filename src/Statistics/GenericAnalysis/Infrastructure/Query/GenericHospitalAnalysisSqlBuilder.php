@@ -55,8 +55,6 @@ final readonly class GenericHospitalAnalysisSqlBuilder
             ? $this->dimensionRegistry->get($query->seriesDimensionKey)
             : null;
 
-        $isCompare = HospitalPopulationMode::Compare === $query->hospitalPopulationMode;
-
         $bucketExpr = $primary->selectExpression();
         $seriesExpr = $series?->selectExpression();
 
@@ -83,9 +81,7 @@ final readonly class GenericHospitalAnalysisSqlBuilder
                 continue;
             }
 
-            $selectParts[] = $isCompare && 'hospital_count' === $metricKey
-                ? $this->compareHospitalCountExpression()
-                : $metric->sqlSelectExpression;
+            $selectParts[] = $metric->sqlSelectExpression;
         }
 
         [$conditions, $params] = $this->hospitalScopeSqlFilter->applyHospitalScope($query->scopeCriteria);
@@ -93,14 +89,6 @@ final readonly class GenericHospitalAnalysisSqlBuilder
 
         if (HospitalPopulationMode::Participating === $query->hospitalPopulationMode) {
             $conditions[] = 'h.is_participating = true';
-        }
-
-        // Every hospital belongs to one population group; the aggregate result counts it there by its CASE.
-        if ($perHospital && $isCompare) {
-            $conditions[] = sprintf(
-                "(g.population_group = '%s') = h.is_participating",
-                HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
-            );
         }
 
         if (!$query->includeNullBuckets) {
@@ -115,14 +103,6 @@ final readonly class GenericHospitalAnalysisSqlBuilder
             'INNER JOIN state s ON s.id = h.state_id',
             'INNER JOIN dispatch_area da ON da.id = h.dispatch_area_id',
         ];
-
-        if ($isCompare) {
-            $fromParts[] = sprintf(
-                "CROSS JOIN (VALUES ('%s'), ('%s')) AS g(population_group)",
-                HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
-                HospitalAnalysisConstants::POPULATION_GROUP_NON_PARTICIPATING,
-            );
-        }
 
         [$allocSql, $allocParams, $allocTypes] = $this->buildAllocationSubquery($query);
         $fromParts[] = sprintf('LEFT JOIN (%s) alloc ON alloc.hospital_id = h.id', $allocSql);
@@ -175,20 +155,6 @@ final readonly class GenericHospitalAnalysisSqlBuilder
         }
 
         return $keys;
-    }
-
-    private function compareHospitalCountExpression(): string
-    {
-        return sprintf(
-            <<<'SQL'
-                COUNT(DISTINCT CASE
-                    WHEN g.population_group = '%1$s' AND h.is_participating THEN h.id
-                    WHEN g.population_group = '%2$s' AND NOT h.is_participating THEN h.id
-                END)::INT AS hospital_count
-                SQL,
-            HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
-            HospitalAnalysisConstants::POPULATION_GROUP_NON_PARTICIPATING,
-        );
     }
 
     /**
