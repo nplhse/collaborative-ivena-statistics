@@ -107,6 +107,13 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         ], array_filter($cases, static fn (array $counts): bool => 0 !== $counts['all']));
     }
 
+    public function testAnEmptyHospitalScopeHasNoCases(): void
+    {
+        $query = $this->query(AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount, scope: new StatisticsScopeCriteria(hospitalIds: []));
+
+        self::assertSame([], $this->reader()->casesByHospital($query));
+    }
+
     public function testTheHospitalsDataSourceCountsEveryHospitalOnce(): void
     {
         $cases = $this->reader()->casesByHospital($this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::MaxBeds));
