@@ -23,9 +23,11 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Query\Catalog\CatalogCoverageQuery;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -45,29 +47,32 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  * give 2023 away, and 2023 alone fails the rule, so 2025 is hidden as well (#2796): both together are the shown total.
  * Surgery has 4, below the minimum of 5.
  */
-#[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class CatalogCoverageQueryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
+    use CreatesDataForTheClass;
 
-    private Hospital $north;
-    private Hospital $south;
-    private Hospital $west;
-    private Department $cardiology;
-    private Department $surgery;
-    private IndicationNormalized $stemi;
-    private IndicationNormalized $nstemi;
+    /** @var array<string, int> */
+    private static array $ids = [];
 
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::createDataForTheClass(static function (): void {
+            self::seed();
+        });
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
-        self::bootKernel();
         self::mockTime('2025-07-01 12:00:00');
-        $this->seed();
     }
 
     public function testADimensionCountsItsAllocationsHospitalsAndYears(): void
     {
-        $coverage = $this->query()->forDimension(CatalogDimensionKey::Department, (int) $this->cardiology->getId());
+        $coverage = $this->query()->forDimension(CatalogDimensionKey::Department, self::$ids['cardiology']);
 
         self::assertFalse($coverage->suppressed);
         self::assertSame(8, $coverage->allocationCount);
@@ -82,7 +87,7 @@ final class CatalogCoverageQueryTest extends KernelTestCase
 
     public function testADimensionBelowTheMinimumKeepsOnlyItsCount(): void
     {
-        $coverage = $this->query()->forDimension(CatalogDimensionKey::Department, (int) $this->surgery->getId());
+        $coverage = $this->query()->forDimension(CatalogDimensionKey::Department, self::$ids['surgery']);
 
         self::assertTrue($coverage->suppressed);
         self::assertSame(4, $coverage->allocationCount);
@@ -96,17 +101,19 @@ final class CatalogCoverageQueryTest extends KernelTestCase
     {
         // #1860: Neurology at North and South only (6 allocations, 2 hospitals); Orthopedics with North 20 of 22
         // (91 % > 85 %) although three hospitals contribute.
-        $state = $this->north->getState();
-        $area = $this->north->getDispatchArea();
+        $north = self::entity(Hospital::class, self::$ids['north']);
+        $stemi = self::entity(IndicationNormalized::class, self::$ids['stemi']);
+        $state = $north->getState();
+        $area = $north->getDispatchArea();
         self::assertNotNull($state);
         self::assertNotNull($area);
         $neurology = DepartmentFactory::createOne(['name' => 'Neurology']);
         $orthopedics = DepartmentFactory::createOne(['name' => 'Orthopedics']);
-        $this->allocations($this->north, $neurology, $this->stemi, '2025-02-10 08:00:00', 3, $state, $area);
-        $this->allocations($this->south, $neurology, $this->stemi, '2025-02-11 08:00:00', 3, $state, $area);
-        $this->allocations($this->north, $orthopedics, $this->stemi, '2025-02-12 08:00:00', 20, $state, $area);
-        $this->allocations($this->south, $orthopedics, $this->stemi, '2025-02-13 08:00:00', 1, $state, $area);
-        $this->allocations($this->west, $orthopedics, $this->stemi, '2025-02-14 08:00:00', 1, $state, $area);
+        self::allocations($north, $neurology, $stemi, '2025-02-10 08:00:00', 3, $state, $area);
+        self::allocations(self::entity(Hospital::class, self::$ids['south']), $neurology, $stemi, '2025-02-11 08:00:00', 3, $state, $area);
+        self::allocations($north, $orthopedics, $stemi, '2025-02-12 08:00:00', 20, $state, $area);
+        self::allocations(self::entity(Hospital::class, self::$ids['south']), $orthopedics, $stemi, '2025-02-13 08:00:00', 1, $state, $area);
+        self::allocations(self::entity(Hospital::class, self::$ids['west']), $orthopedics, $stemi, '2025-02-14 08:00:00', 1, $state, $area);
 
         self::assertTrue($this->query()->forDimension(CatalogDimensionKey::Department, (int) $neurology->getId())->suppressed);
         self::assertTrue($this->query()->forDimension(CatalogDimensionKey::Department, (int) $orthopedics->getId())->suppressed);
@@ -123,7 +130,7 @@ final class CatalogCoverageQueryTest extends KernelTestCase
 
     public function testIndicationsAreCountedTogether(): void
     {
-        $coverage = $this->query()->forIndicationIds([(int) $this->stemi->getId(), (int) $this->nstemi->getId()]);
+        $coverage = $this->query()->forIndicationIds([self::$ids['stemi'], self::$ids['nstemi']]);
 
         self::assertSame(8, $coverage->allocationCount);
         self::assertSame(66.67, $coverage->sharePercent());
@@ -140,7 +147,7 @@ final class CatalogCoverageQueryTest extends KernelTestCase
 
     public function testAHospitalWithViewPermissionShowsItsVolume(): void
     {
-        $coverage = $this->query()->forHospital((int) $this->north->getId(), true);
+        $coverage = $this->query()->forHospital(self::$ids['north'], true);
 
         self::assertTrue($coverage->revealSensitiveMetrics);
         self::assertSame(4, $coverage->allocationCount);
@@ -151,7 +158,7 @@ final class CatalogCoverageQueryTest extends KernelTestCase
 
     public function testAHospitalWithoutViewPermissionShowsOnlyItsYearsAndPeriod(): void
     {
-        $coverage = $this->query()->forHospital((int) $this->north->getId(), false);
+        $coverage = $this->query()->forHospital(self::$ids['north'], false);
 
         self::assertFalse($coverage->revealSensitiveMetrics);
         self::assertSame([0, 0, 0], [$coverage->allocationCount, $coverage->totalAllocationCount, $coverage->hospitalCount]);
@@ -171,30 +178,48 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         self::assertEquals(CatalogCoverage::empty(), $coverage);
     }
 
-    private function seed(): void
+    private static function seed(): void
     {
         $state = StateFactory::createOne(['name' => 'Hessen']);
         $area = DispatchAreaFactory::createOne(['name' => 'Frankfurt', 'state' => $state]);
         AssignmentFactory::createOne(['name' => 'Rettungsdienst']);
         SpecialityFactory::createOne(['name' => 'Innere Medizin']);
         IndicationRawFactory::createOne(['name' => 'Brustschmerz']);
-        $this->north = HospitalFactory::createOne(['name' => 'North', 'owner' => null, 'state' => $state, 'dispatchArea' => $area]);
-        $this->south = HospitalFactory::createOne(['name' => 'South', 'owner' => null, 'state' => $state, 'dispatchArea' => $area]);
-        $this->west = HospitalFactory::createOne(['name' => 'West', 'owner' => null, 'state' => $state, 'dispatchArea' => $area]);
-        $this->cardiology = DepartmentFactory::createOne(['name' => 'Cardiology']);
-        $this->surgery = DepartmentFactory::createOne(['name' => 'Surgery']);
-        $this->stemi = IndicationNormalizedFactory::createOne(['name' => 'STEMI']);
-        $this->nstemi = IndicationNormalizedFactory::createOne(['name' => 'NSTEMI']);
+        $north = HospitalFactory::createOne(['name' => 'North', 'owner' => null, 'state' => $state, 'dispatchArea' => $area]);
+        $south = HospitalFactory::createOne(['name' => 'South', 'owner' => null, 'state' => $state, 'dispatchArea' => $area]);
+        $west = HospitalFactory::createOne(['name' => 'West', 'owner' => null, 'state' => $state, 'dispatchArea' => $area]);
+        $cardiology = DepartmentFactory::createOne(['name' => 'Cardiology']);
+        $surgery = DepartmentFactory::createOne(['name' => 'Surgery']);
+        $stemi = IndicationNormalizedFactory::createOne(['name' => 'STEMI']);
+        $nstemi = IndicationNormalizedFactory::createOne(['name' => 'NSTEMI']);
         $trauma = IndicationNormalizedFactory::createOne(['name' => 'Trauma']);
+        foreach (['north' => $north, 'south' => $south, 'west' => $west, 'cardiology' => $cardiology, 'surgery' => $surgery, 'stemi' => $stemi, 'nstemi' => $nstemi] as $name => $entity) {
+            self::$ids[$name] = (int) $entity->getId();
+        }
 
-        $this->allocations($this->north, $this->cardiology, $this->stemi, '2023-03-10 08:00:00', 2, $state, $area);
-        $this->allocations($this->north, $this->cardiology, $this->stemi, '2025-03-10 08:00:00', 2, $state, $area);
-        $this->allocations($this->south, $this->cardiology, $this->nstemi, '2025-04-10 08:00:00', 2, $state, $area);
-        $this->allocations($this->west, $this->cardiology, $this->stemi, '2025-05-10 08:00:00', 2, $state, $area);
-        $this->allocations($this->south, $this->surgery, $trauma, '2024-05-10 08:00:00', 4, $state, $area);
+        self::allocations($north, $cardiology, $stemi, '2023-03-10 08:00:00', 2, $state, $area);
+        self::allocations($north, $cardiology, $stemi, '2025-03-10 08:00:00', 2, $state, $area);
+        self::allocations($south, $cardiology, $nstemi, '2025-04-10 08:00:00', 2, $state, $area);
+        self::allocations($west, $cardiology, $stemi, '2025-05-10 08:00:00', 2, $state, $area);
+        self::allocations($south, $surgery, $trauma, '2024-05-10 08:00:00', 4, $state, $area);
     }
 
-    private function allocations(Hospital $hospital, Department $department, IndicationNormalized $indication, string $createdAt, int $count, State $state, DispatchArea $area): void
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private static function entity(string $class, int $id): object
+    {
+        $entity = self::getContainer()->get(EntityManagerInterface::class)->find($class, $id);
+        self::assertInstanceOf($class, $entity);
+
+        return $entity;
+    }
+
+    private static function allocations(Hospital $hospital, Department $department, IndicationNormalized $indication, string $createdAt, int $count, State $state, DispatchArea $area): void
     {
         $import = ImportFactory::createOne(['hospital' => $hospital, 'name' => $hospital->getName().' '.$createdAt]);
         flush_after(static function () use ($hospital, $department, $indication, $createdAt, $count, $state, $area, $import): void {

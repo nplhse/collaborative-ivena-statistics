@@ -16,11 +16,13 @@ use App\Allocation\Infrastructure\Query\ListAllocationsQuery;
 use App\Allocation\UI\Http\DTO\AllocationQueryParametersDTO;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Shared\Infrastructure\Pagination\CursorCodec;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * Keyset paging of the allocation list, two rows per page (#1348).
@@ -38,21 +40,24 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * Newest first, equal arrival times by id: C, B, A, D, E. Age ascending, equal ages by id: A, B, C, D, E.
  * A cursor points at the row a page starts after (forward) or ends before (backward).
  */
-#[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class ListAllocationsQueryPaginationTest extends KernelTestCase
 {
+    use CreatesDataForTheClass;
+
     private const string TEN = '2026-03-01 10:00:00';
 
-    private User $administrator;
+    private static int $administratorId = 0;
 
     /** @var array<string, int> label => allocation id */
-    private array $ids = [];
+    private static array $ids = [];
 
     #[\Override]
-    protected function setUp(): void
+    public static function setUpBeforeClass(): void
     {
-        self::bootKernel();
-        $this->seed();
+        self::createDataForTheClass(static function (): void {
+            self::seed();
+        });
     }
 
     /**
@@ -62,9 +67,11 @@ final class ListAllocationsQueryPaginationTest extends KernelTestCase
     #[DataProvider('pageProvider')]
     public function testACursorSelectsThePage(string $sortBy, string $orderBy, ?\Closure $cursor, array $expected, bool $hasNext, bool $hasPrevious): void
     {
+        $administrator = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, self::$administratorId);
+        self::assertInstanceOf(User::class, $administrator);
         $paginator = self::getContainer()->get(ListAllocationsQuery::class)->getPaginator(
-            new AllocationQueryParametersDTO(limit: 2, cursor: $cursor?->__invoke(new CursorCodec(), $this->ids), orderBy: $orderBy, sortBy: $sortBy),
-            $this->administrator,
+            new AllocationQueryParametersDTO(limit: 2, cursor: $cursor?->__invoke(new CursorCodec(), self::$ids), orderBy: $orderBy, sortBy: $sortBy),
+            $administrator,
         );
 
         self::assertSame(
@@ -146,20 +153,21 @@ final class ListAllocationsQueryPaginationTest extends KernelTestCase
      */
     private function labels(array $rows): array
     {
-        $labels = array_flip($this->ids);
+        $labels = array_flip(self::$ids);
 
         return array_map(static fn (array $row): string => $labels[(int) $row['id']], $rows);
     }
 
-    private function seed(): void
+    private static function seed(): void
     {
-        $this->administrator = UserFactory::createOne(['username' => 'list-paging-admin', 'roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
+        $administrator = UserFactory::createOne(['username' => 'list-paging-admin', 'roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
+        self::$administratorId = (int) $administrator->getId();
         $state = StateFactory::createOne(['name' => 'Hessen']);
         $area = DispatchAreaFactory::createOne(['name' => 'Frankfurt', 'state' => $state]);
         $hospital = HospitalFactory::createOne(['name' => 'North', 'owner' => null, 'state' => $state, 'dispatchArea' => $area]);
         $base = [
             'hospital' => $hospital,
-            'import' => ImportFactory::createOne(['name' => 'North import', 'hospital' => $hospital, 'createdBy' => $this->administrator]),
+            'import' => ImportFactory::createOne(['name' => 'North import', 'hospital' => $hospital, 'createdBy' => $administrator]),
             'state' => $state,
             'dispatchArea' => $area,
             'department' => DepartmentFactory::createOne(['name' => 'Cardiology']),
@@ -169,10 +177,10 @@ final class ListAllocationsQueryPaginationTest extends KernelTestCase
             'createdAt' => new \DateTimeImmutable('2026-03-01 07:00:00'),
         ];
 
-        $this->ids['A'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable(self::TEN), 'age' => 30])->getId();
-        $this->ids['B'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable(self::TEN), 'age' => 30])->getId();
-        $this->ids['C'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable(self::TEN), 'age' => 41])->getId();
-        $this->ids['D'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable('2026-03-01 09:00:00'), 'age' => 52])->getId();
-        $this->ids['E'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable('2026-03-01 08:00:00'), 'age' => 52])->getId();
+        self::$ids['A'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable(self::TEN), 'age' => 30])->getId();
+        self::$ids['B'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable(self::TEN), 'age' => 30])->getId();
+        self::$ids['C'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable(self::TEN), 'age' => 41])->getId();
+        self::$ids['D'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable('2026-03-01 09:00:00'), 'age' => 52])->getId();
+        self::$ids['E'] = (int) AllocationFactory::createOne([...$base, 'arrivalAt' => new \DateTimeImmutable('2026-03-01 08:00:00'), 'age' => 52])->getId();
     }
 }
