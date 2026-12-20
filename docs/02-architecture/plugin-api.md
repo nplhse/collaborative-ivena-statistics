@@ -118,7 +118,7 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory`
 - `App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory`
 - `App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver`
-- `App\DataFixtures\Allocation\FixtureHospitals` – fixture API for a plugin's synthetic data (dev, test and demo only, #1300)
+- `App\DataFixtures\Allocation\FixtureHospitals` – fixture API for a plugin's synthetic data (dev, test and demo only, #1300). The fixture API is experimental: it is listed so that a plugin may use it, without a compatibility promise.
 - `App\DataFixtures\Allocation\PatternAllocationFixture`
 - `App\DataFixtures\FixtureVolumeResolver`
 - `App\DataFixtures\Generator\Application\ImportBatchPlanner`
@@ -210,10 +210,44 @@ migrations on an empty and on a migrated database).
 - Classes, templates, Twig components of other contexts, functions, routes and parameters that are not on a list.
 - Texts of the application a plugin does not use.
 - The test helpers in `tests/Support/`. A plugin may use them in its tests, without a promise that they stay.
-- The database schema of the core.
+- The database schema of the core, except as the application promise of
+  [ADR 057](decisions/057-plugins-as-separate-packages.md) describes it. A plugin reads core tables with SQL only in its
+  query classes (`Infrastructure/Query/`, ADR 009) and writes them only through services of the application.
 - CSS classes of Tabler and of the application. Plugin templates may use them, but an update of Tabler or of the
   application styles can change how they look. The application checks the plugin pages in the browser after such an
   update, as it does with its own pages.
+
+## Compatibility rules
+
+How to tell whether a change of a part on this page is compatible (minor version) or incompatible (major version).
+Only the plugin API follows these rules; the rest of the application follows the application promise of
+[ADR 057](decisions/057-plugins-as-separate-packages.md).
+
+- **Implement or use.** A plugin implements some interfaces (the hooks) and only uses others. A new required method
+  in an interface that plugins implement is incompatible. A new method in an interface or class that only the
+  application implements is compatible.
+- **New capabilities** come as a new optional interface or as a new optional property with a default, so that
+  existing plugins keep working without a change.
+- **Method signatures.** Removing or renaming a method or adding a required parameter is incompatible. Adding an
+  optional parameter at the end is compatible in a method that only the application implements. Changing a parameter
+  type or a return type is incompatible, except in a method that only the application implements: there a wider
+  parameter type or a narrower return type is compatible.
+- **Parameter names** of public methods and constructors are part of the API, because plugins may use named
+  arguments. Renaming one is incompatible.
+- **Enums.** A new case is compatible. A plugin therefore never matches an enum of the application exhaustively
+  without a default branch. Removing or renaming a case, or changing its value, is incompatible.
+- **Twig components.** A new optional property is compatible. Removing or renaming a property, making it required or
+  changing its meaning is incompatible.
+- **Templates.** A new block or variable is compatible. Removing or renaming a block or a variable a template passes
+  to the blocks it offers is incompatible.
+- **Tags and priorities.** The tag names of the hooks and the meaning of their priorities (which order a higher
+  priority gives) are part of the API. A plugin relies on the order only through the priority it sets, not on the
+  priorities of the application's own entries.
+- **Routes.** Removing or renaming a listed route, or a required route parameter, is incompatible. A new optional
+  query parameter is compatible.
+- **Deprecation.** A part that will be removed gets `@deprecated` with the replacement and a call of
+  `trigger_deprecation()` (`symfony/deprecation-contracts`), and an entry in the [changelog](#changelog). It is
+  removed only in the next major version.
 
 ## Change the API
 
@@ -248,6 +282,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   ED visit plugin uses. They moved into the plugin (`Cois\Plugin\EdVisit\Domain\Enum\`, #2886).
 - Operations contract: the application keeps its migrations path first, and a plugin no longer adds it (#2895). The
   contract also names the test transports.
+- Compatibility rules for the plugin API (#2882): implement or use, signatures, parameter names, enums, Twig components,
+  templates, tags, routes and deprecation. The fixture API is marked experimental, and the rule for core tables is
+  stated.
 
 ### 1.0.0
 
