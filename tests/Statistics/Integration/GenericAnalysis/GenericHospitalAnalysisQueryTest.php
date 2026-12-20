@@ -18,6 +18,7 @@ use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResultRow;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDataSource;
 use App\Statistics\GenericAnalysis\Domain\Enum\HospitalPopulationMode;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericHospitalAnalysisQuery;
+use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 
@@ -26,16 +27,24 @@ use App\User\Domain\Factory\UserFactory;
  * - A: Full, urban, 400 beds, participating,
  * - B: Full, rural, 200 beds, participating,
  * - C: Basic, urban, 100 beds, not participating,
- * - D: Basic, rural, 50 beds, participating, outside the scope of every test.
+ * - D: Basic, rural, 50 beds, participating, outside the scope of every test,
+ * - E: Full, urban, 300 beds, not participating,
+ * - F: Full, rural, 150 beds, not participating.
  *
- * Expected by hand per tier for A–C: Basic 1 hospital with 100 beds; Full 2 hospitals with 600 beds,
- * average 300, minimum 200, maximum 400. Grand total 3 hospitals.
+ * Unless a test sets the scope, it holds A–C. Expected by hand per tier for A–C: Basic 1 hospital with
+ * 100 beds; Full 2 hospitals with 600 beds, average 300, minimum 200, maximum 400. Grand total 3 hospitals.
+ *
+ * Population group tests use A, B, C, E and F with allocations A 5, B 3, C none, E 2, F 4.
  */
 final class GenericHospitalAnalysisQueryTest extends DatabaseKernelTestCase
 {
+    use InsertsProjectionRowsTrait;
+
     private const array METRICS = ['hospital_count', 'sum_beds', 'avg_beds', 'min_beds', 'max_beds'];
 
-    /** @var array{A: int, B: int, C: int, D: int} */
+    private const array GROUP_METRICS = ['hospital_count', 'sum_beds', 'total_allocations', 'avg_allocations_per_hospital', 'min_allocations', 'max_allocations'];
+
+    /** @var array{A: int, B: int, C: int, D: int, E: int, F: int} */
     private array $hospitals;
 
     public function testStructuralMetricsArePerBucket(): void
@@ -69,20 +78,50 @@ final class GenericHospitalAnalysisQueryTest extends DatabaseKernelTestCase
         self::assertSame([['Full', null, ['hospital_count' => 2]]], $this->rows($result->rows));
     }
 
-    public function testTheComparePopulationCountsEveryHospitalInItsOwnGroup(): void
+    /**
+     * Full participating: A and B, 600 beds, 5 + 3 = 8 allocations, average 4, minimum 3, maximum 5.
+     * Full not participating: E and F, 450 beds, 2 + 4 = 6 allocations, average 3, minimum 2, maximum 4.
+     * Basic not participating: C, 100 beds, no allocations. No participating Basic hospital is in scope.
+     */
+    public function testTheComparePopulationComputesEveryMetricOnlyOverTheHospitalsOfItsGroup(): void
     {
+        $this->insertGroupAllocations();
+
         $result = $this->query()->execute($this->analysis(
             'hospital_tier',
             series: 'hospital_population_group',
+            metricKeys: self::GROUP_METRICS,
             mode: HospitalPopulationMode::Compare,
+            hospitalIds: $this->groupScope(),
         ));
 
-        self::assertSame(3, $result->grandTotal);
+        self::assertSame(5, $result->grandTotal);
         self::assertSame([
-            ['Basic', 'non_participating', ['hospital_count' => 1]],
-            ['Basic', 'participating', ['hospital_count' => 0]],
-            ['Full', 'non_participating', ['hospital_count' => 0]],
-            ['Full', 'participating', ['hospital_count' => 2]],
+            ['Basic', 'non_participating', ['hospital_count' => 1, 'sum_beds' => 100, 'total_allocations' => 0, 'avg_allocations_per_hospital' => 0.0, 'min_allocations' => 0, 'max_allocations' => 0]],
+            ['Full', 'non_participating', ['hospital_count' => 2, 'sum_beds' => 450, 'total_allocations' => 6, 'avg_allocations_per_hospital' => 3.0, 'min_allocations' => 2, 'max_allocations' => 4]],
+            ['Full', 'participating', ['hospital_count' => 2, 'sum_beds' => 600, 'total_allocations' => 8, 'avg_allocations_per_hospital' => 4.0, 'min_allocations' => 3, 'max_allocations' => 5]],
+        ], $this->rows($result->rows));
+    }
+
+    /**
+     * Participating: A and B, 600 beds, 8 allocations, average 4, minimum 3, maximum 5.
+     * Not participating: C, E and F, 550 beds, 0 + 2 + 4 = 6 allocations, average 2, maximum 4. The minimum is 2,
+     * not 0: the minimum leaves out hospitals without allocations, the average counts them with 0.
+     */
+    public function testThePopulationGroupDimensionWorksWithoutTheCompareMode(): void
+    {
+        $this->insertGroupAllocations();
+
+        $result = $this->query()->execute($this->analysis(
+            'hospital_population_group',
+            metricKeys: self::GROUP_METRICS,
+            hospitalIds: $this->groupScope(),
+        ));
+
+        self::assertSame(5, $result->grandTotal);
+        self::assertSame([
+            ['non_participating', null, ['hospital_count' => 3, 'sum_beds' => 550, 'total_allocations' => 6, 'avg_allocations_per_hospital' => 2.0, 'min_allocations' => 2, 'max_allocations' => 4]],
+            ['participating', null, ['hospital_count' => 2, 'sum_beds' => 600, 'total_allocations' => 8, 'avg_allocations_per_hospital' => 4.0, 'min_allocations' => 3, 'max_allocations' => 5]],
         ], $this->rows($result->rows));
     }
 
@@ -139,7 +178,26 @@ final class GenericHospitalAnalysisQueryTest extends DatabaseKernelTestCase
             'B' => $this->hospital('B', HospitalTier::FULL, HospitalLocation::RURAL, 200, true, $state, $area, $user),
             'C' => $this->hospital('C', HospitalTier::BASIC, HospitalLocation::URBAN, 100, false, $state, $area, $user),
             'D' => $this->hospital('D', HospitalTier::BASIC, HospitalLocation::RURAL, 50, true, $state, $area, $user),
+            'E' => $this->hospital('E', HospitalTier::FULL, HospitalLocation::URBAN, 300, false, $state, $area, $user),
+            'F' => $this->hospital('F', HospitalTier::FULL, HospitalLocation::RURAL, 150, false, $state, $area, $user),
         ];
+    }
+
+    private function insertGroupAllocations(): void
+    {
+        foreach (['A' => 5, 'B' => 3, 'E' => 2, 'F' => 4] as $hospital => $count) {
+            for ($i = 0; $i < $count; ++$i) {
+                $this->insertProjectionRow('2026-03-02 10:00:00', ['hospital_id' => $this->hospitals[$hospital]]);
+            }
+        }
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function groupScope(): array
+    {
+        return [$this->hospitals['A'], $this->hospitals['B'], $this->hospitals['C'], $this->hospitals['E'], $this->hospitals['F']];
     }
 
     private function query(): GenericHospitalAnalysisQuery

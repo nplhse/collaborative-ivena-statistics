@@ -16,7 +16,7 @@ use Twig\Attribute\AsTwigFunction;
 /**
  * `sentry_browser_config()`: the settings of the Sentry browser SDK (#974), or null when it must not run. It runs
  * only for signed-in users whose consent covers the browser (performance option under the v3 texts) while Sentry is
- * used. assets/js/monitoring/sentry-browser.js reads them from a meta tag and loads the SDK only then.
+ * used. assets/lib/sentry-browser.js reads them from a meta tag and loads the SDK only then.
  *
  * Nothing in it identifies a request beyond the numeric user id that the consent covers; the route name replaces the
  * URL as the name of the page load.
