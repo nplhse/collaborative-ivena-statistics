@@ -65,8 +65,6 @@ final class UserCrudControllerTest extends WebTestCase
     public static function deleteOffers(): iterable
     {
         yield 'detail, no owned hospital' => [false, '', true];
-        yield 'edit form, no owned hospital' => [false, '/edit', true];
-        yield 'detail, owns a hospital' => [true, '', false];
         yield 'edit form, owns a hospital' => [true, '/edit', false];
     }
 

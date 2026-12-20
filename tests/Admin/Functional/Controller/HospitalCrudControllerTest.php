@@ -256,13 +256,10 @@ final class HospitalCrudControllerTest extends WebTestCase
 
     /**
      * Same hospitals as the upload cycle test, filtered by the computed status; "none" keeps participating
-     * hospitals without an assessment only, never the ones that do not take part.
-     *
-     * @param list<string> $values
-     * @param list<string> $expected
+     * hospitals without an assessment only, never the ones that do not take part. The hospitals are built once for
+     * all cases.
      */
-    #[DataProvider('importCycleStatusFilterProvider')]
-    public function testHospitalIndexFiltersByImportCycleStatus(string $comparison, array $values, array $expected): void
+    public function testHospitalIndexFiltersByImportCycleStatus(): void
     {
         self::mockTime('2026-11-29 12:00:00');
         $client = $this->createAdminClient();
@@ -272,18 +269,20 @@ final class HospitalCrudControllerTest extends WebTestCase
         $this->hospitalWithUploads('Klinikum Few Uploads', ['2026-11-01']);
         $this->hospitalWithUploads('Klinikum Not Participating', ['2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'], false);
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital', [
-            'filters' => ['uploadCycle' => ['comparison' => $comparison, 'value' => $values]],
-        ]);
+        foreach ($this->importCycleStatusFilterProvider() as $case => [$comparison, $values, $expected]) {
+            $crawler = $client->request(Request::METHOD_GET, '/admin/hospital', [
+                'filters' => ['uploadCycle' => ['comparison' => $comparison, 'value' => $values]],
+            ]);
 
-        self::assertResponseIsSuccessful();
-        self::assertSame($expected, array_keys($this->columnByHospital($crawler, 'Import cycle')));
+            self::assertResponseIsSuccessful();
+            self::assertSame($expected, array_keys($this->columnByHospital($crawler, 'Import cycle')), $case);
+        }
     }
 
     /**
      * @return array<string, array{string, list<string>, list<string>}>
      */
-    public static function importCycleStatusFilterProvider(): array
+    private function importCycleStatusFilterProvider(): array
     {
         return [
             'late' => ['=', ['late'], ['Klinikum Late']],
