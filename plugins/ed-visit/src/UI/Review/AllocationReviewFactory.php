@@ -207,7 +207,7 @@ final readonly class AllocationReviewFactory
         // Plain values (times, ages) as they are; codes as translation keys under `encounter.review.value.`.
         $values = [
             MatchFeature::Time->value => [$allocation->arrivalAt->format('H:i'), $encounter->anchorAt->format('H:i')],
-            MatchFeature::Sex->value => ['key:sex_'.$allocation->sex, 'key:sex_'.$encounter->sex->value],
+            MatchFeature::Gender->value => ['key:gender_'.$allocation->gender, 'key:gender_'.$encounter->gender->value],
             MatchFeature::Age->value => [(string) $allocation->age, (string) $encounter->age],
             MatchFeature::ArrivalRoute->value => ['key:ems', 'key:route_'.$encounter->arrivalRoute->value],
             MatchFeature::Physician->value => [$allocation->withPhysician ? 'key:with_physician' : 'key:without_physician', 'key:mode_'.($encounter->arrivalMode instanceof ArrivalMode ? $encounter->arrivalMode->value : 'none')],

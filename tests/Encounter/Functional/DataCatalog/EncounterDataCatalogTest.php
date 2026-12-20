@@ -62,7 +62,7 @@ final class EncounterDataCatalogTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/help/data-catalog/encounter');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#encounter-sex [data-testid="data-catalog-codes"]');
+        self::assertSelectorExists('#encounter-gender [data-testid="data-catalog-codes"]');
         self::assertSelectorExists('#encounter-age [data-testid="data-catalog-range"]');
         self::assertSelectorExists('#encounter-allocation a[href="/help/data-catalog/allocation"]');
         self::assertSelectorTextNotContains('body', 'data_catalog.');

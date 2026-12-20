@@ -67,8 +67,8 @@ final class DataPrepToolRendererTest extends KernelTestCase
     public function testProfileFieldContractAndCatalogsWithoutRouteAreBundled(): void
     {
         self::assertStringContainsString('"id":"test-visit-poc"', $this->html, 'public profile is bundled');
-        self::assertSame(['visit_fingerprint', 'case_key', 'arrived_at', 'age', 'sex'], array_column($this->config()['schemas']['test_visit']['fields'], 'name'), 'field contract is bundled');
-        self::assertSame(['F', 'M'], $this->config()['catalogs']['test-visit-sex-names']['names'], 'a catalog without route is bundled (#1638)');
+        self::assertSame(['visit_fingerprint', 'case_key', 'arrived_at', 'age', 'gender'], array_column($this->config()['schemas']['test_visit']['fields'], 'name'), 'field contract is bundled');
+        self::assertSame(['F', 'M'], $this->config()['catalogs']['test-visit-gender-names']['names'], 'a catalog without route is bundled (#1638)');
         self::assertSame('test-visit-codes', $this->config()['catalogs']['test-visit-codes']['format']);
         self::assertArrayNotHasKey('test-visit-codes', $this->config()['catalogUrls'], 'a catalog without route gets no URL');
     }
@@ -78,10 +78,10 @@ final class DataPrepToolRendererTest extends KernelTestCase
         self::assertSame('Skipped: no time in {columns}', $this->config()['messages']['skipped_noAnchor'], 'placeholders are filled in by the tool');
         self::assertSame([
             'skipped_noAge' => 'Skipped: no age',
-            'skipped_noSex' => 'Skipped: no sex',
-            'reportSexFromLocalMap' => 'Sex from the local map',
+            'skipped_noGender' => 'Skipped: no gender',
+            'reportGenderFromLocalMap' => 'Gender from the local map',
             'catalogCodes' => 'test codes: {complaints} complaints',
-            'mapSection_sexCodes' => 'sex codes',
+            'mapSection_genderCodes' => 'gender codes',
         ], $this->config()['schemaMessages']['test_visit'], 'the texts of a schema module come from its contribution, translated in its domain (#2743)');
         self::assertSame([], $this->config()['schemaMessages']['inpatient_stay']);
         self::assertStringContainsString('id="map-save"', $this->html, 'the local map editor can save the map (#1130)');

@@ -166,7 +166,7 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
                     link: $links[$id] ?? null,
                     anchorAt: $encounter['anchor_at'],
                     age: $encounter['age'],
-                    sex: $encounter['sex'],
+                    gender: $encounter['gender'],
                     caseKey: $encounter['case_key'],
                     allocation: null === $allocationId ? null : ($allocations[$allocationId] ?? null),
                 );
@@ -293,7 +293,7 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
      *
      * @param list<int> $encounterIds
      *
-     * @return array<int, array{anchor_at: \DateTimeImmutable, age: int, sex: string, case_key: string, allocation_id: ?int}>
+     * @return array<int, array{anchor_at: \DateTimeImmutable, age: int, gender: string, case_key: string, allocation_id: ?int}>
      */
     private function encounters(array $encounterIds): array
     {
@@ -301,9 +301,9 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
             return [];
         }
 
-        /** @var list<array{id: int|string, anchor_at: string, age: int|string, sex: string, case_key: string, allocation_id: int|string|null}> $rows */
+        /** @var list<array{id: int|string, anchor_at: string, age: int|string, gender: string, case_key: string, allocation_id: int|string|null}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, anchor_at, age, sex, case_key, allocation_id FROM encounter WHERE id IN (?)',
+            'SELECT id, anchor_at, age, gender, case_key, allocation_id FROM encounter WHERE id IN (?)',
             [$encounterIds],
             [ArrayParameterType::INTEGER],
         );
@@ -313,7 +313,7 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
             $encounters[(int) $row['id']] = [
                 'anchor_at' => new \DateTimeImmutable($row['anchor_at']),
                 'age' => (int) $row['age'],
-                'sex' => $row['sex'],
+                'gender' => $row['gender'],
                 'case_key' => $row['case_key'],
                 'allocation_id' => null === $row['allocation_id'] ? null : (int) $row['allocation_id'],
             ];

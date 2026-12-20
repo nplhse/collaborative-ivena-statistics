@@ -35,7 +35,7 @@ Timestamps: `YYYY-MM-DDTHH:MM`, Europe/Berlin local time, minute precision.
 | keys | `visit_fingerprint` | hex HMAC of the fingerprint rule input, prefix `ed-visit:v1` ([ADR 029](../../../docs/02-architecture/decisions/029-encounter-import-lifecycle.md), rule [below](#visit-fingerprint-ed-visitv1)) | yes |
 | | `case_key` | hex HMAC pseudonym of the administrative case number, prefix `case:v1`; used only for the suspected-duplicate check, not for grouping or as a key | yes |
 | demographics | `age` | integer 0–130 in years, as the source documents it (0 for infants, ages above 99 kept; #1981) | yes |
-| | `sex` | `M`, `F`, `X` | yes |
+| | `gender` | `M`, `F`, `X` | yes |
 | arrival | `arrival_mode` | `self`, `ambulance`, `patient_transport`, `physician_vehicle`, `other`; the server derives the arrival route from it ([mapping](../../../docs/04-features/encounter/README.md#population)) | no |
 | | `referral_source` | `self`, `ems`, `emergency_physician`, `hospital_transfer`, `physician`, `kv_practice`, `other` | no |
 | | `admission_type` | `emergency`, `elective` | no |
@@ -144,7 +144,7 @@ trailing empty column.
 | `Entlassende Fachrichtung`, `PrimaereFachrichtungCode`, `Ambulanzkürzel Schein`, `Stat_Station` | dropped (hospital-internal units); `Stat_Station` only feeds `care_level` via the local map |
 | `GeriatrischesAssessment`, `BegruendungHerabtriagierung`, `weitere Stammdaten`, `Konsile`, `SchmerzBeiEntlassung`, `LeftWithoutBeingSeen`, `Schwanger` | dropped in v1 |
 | `Alter` | `age` |
-| `Geschlecht` (`M`, `W`) | `sex` (`M`, `F`) |
+| `Geschlecht` (`M`, `W`) | `gender` (`M`, `F`) |
 | `Transport` (`Ohne`, `RTW`, `KTW`, `NAW/NEF/ITW`, `Anderes`) | `arrival_mode` (`self`, `ambulance`, `patient_transport`, `physician_vehicle`, `other`) |
 | `Einweisung` | `referral_source` |
 | `Notfallpatient - Elektivpatient` | `admission_type` |

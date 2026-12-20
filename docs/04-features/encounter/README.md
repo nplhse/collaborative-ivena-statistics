@@ -60,7 +60,7 @@ local map, and the local map editor in the tool (1.1.0). #1157 added the public 
 ## Model
 
 - One `Encounter` = one treatment case of a hospital (#1300, ADR 037): base data (hospital, key
-  generation, case pseudonym, anchor, age, sex) and the **effective assignment** to an IVENA allocation,
+  generation, case pseudonym, anchor, age, gender) and the **effective assignment** to an IVENA allocation,
   `encounter.allocation_id` (unique, `ON DELETE SET NULL`). It is the authoritative source; the case file,
   the assignment service and the matcher's check whether an allocation is taken read it there.
 - Clinical records reference their encounter through `encounter_id`; one of them is the **ED visit**
@@ -264,10 +264,10 @@ conflict there. The detail page has the layout of the other decision pages:
 
 - left: the record (kind of data, import, what the import asked for) compared with the candidate chosen on the
   right: time (the distance, without a threshold), case key, IVENA allocation (with a link to its case file), age
-  and sex ("same", "different" or "not comparable" when one side lacks the value; on phones each row stacks like the
+  and gender ("same", "different" or "not comparable" when one side lacks the value; on phones each row stacks like the
   match comparison, #2426), below that the case's list
   column values and record sections, and the record's further fields;
-- right: the candidates with time, age, sex, reason and a linked allocation; a candidate that is gone cannot be
+- right: the candidates with time, age, gender, reason and a linked allocation; a candidate that is gone cannot be
   chosen;
 - the decision bar: "Skip" (the next open conflict, nothing saved), "Leave unassigned for now" and "Assign to this
   case". After a decision the next open conflict opens (the list when none is left); when the state changed, the
@@ -473,7 +473,7 @@ Overviews cross both attributes, for example "EMS arrival, not linked".
 | Delete an encounter import | beta role + `UPLOAD`, or `ROLE_ADMIN` |
 | Manage encounter grants of a hospital | hospital owner or `ROLE_ADMIN` |
 | Import status, counts, reject codes, match diagnostics without case details or file content | `ROLE_ADMIN` |
-| Encounter list in the back office: links to allocations and records, without case key, age and sex (#2698) | `ROLE_ADMIN` |
+| Encounter list in the back office: links to allocations and records, without case key, age and gender (#2698) | `ROLE_ADMIN` |
 | Plausibility table: edit problem areas, review, activate, retire and delete snapshots (points only, no case access) | beta role + `ROLE_ENCOUNTER_CATALOG_REVIEWER` (inherited by `ROLE_ADMIN`) |
 
 Hospital ownership and hospital grants do not imply an encounter grant. `ROLE_ADMIN` holds every
@@ -513,7 +513,7 @@ opening the clinical records. It shows nothing that is not already stored.
   the cleanup (foreign keys to `encounter`, [Model](#model)).
 - Detail page: the same fields and a link to the records page of the first schema that has one
   (`EncounterLinkProviderInterface`).
-- Not shown: case key (pseudonym), age and sex.
+- Not shown: case key (pseudonym), age and gender.
 
 Schemas add their badges with `EncounterRecordCountProviderInterface` and their back office pages to the submenu
 Data → "Encounter data" through the navigation tree (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, #2719); see

@@ -48,6 +48,17 @@ final class EncounterFileValidatorTest extends TestCase
         self::assertSame(1, $manifest->rows);
     }
 
+    public function testTheOldColumnNameSexIsReadAsGender(): void
+    {
+        $content = TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build();
+        $lines = explode("\n", $content);
+        $lines[1] = str_replace('gender', 'sex', $lines[1]);
+
+        [$manifest] = $this->validate(implode("\n", $lines));
+
+        self::assertSame(1, $manifest->rows);
+    }
+
     public function testNewerToolVersionIsAccepted(): void
     {
         $content = TestVisitFileBuilder::create()->manifest('tool', '1.10.0')->visit('a', '2026-10-01T08:15')->build();
@@ -69,10 +80,10 @@ final class EncounterFileValidatorTest extends TestCase
         yield 'canonical header without manifest line' => [implode(';', $header)."\n", EncounterFileRejection::RawExport];
         yield 'identifying source column behind a manifest' => [$valid()->header([...$header, 'Patientenname'])->build(), EncounterFileRejection::RawExport];
         yield 'date in a non-date field' => [$valid()->visit('b', '2026-10-01T09:00', overrides: ['age' => '01.02.1970'])->build(), EncounterFileRejection::IdentifyingContent];
-        yield 'name in a code field' => [$valid()->visit('b', '2026-10-01T09:00', overrides: ['sex' => 'Muster, Erika'])->build(), EncounterFileRejection::IdentifyingContent];
-        yield 'title and name in a code field' => [$valid()->visit('b', '2026-10-01T09:00', overrides: ['sex' => 'Dr. Muster'])->build(), EncounterFileRejection::IdentifyingContent];
-        yield 'long free text' => [$valid()->visit('b', '2026-10-01T09:00', overrides: ['sex' => str_repeat('Schmerzen ', 7)])->build(), EncounterFileRejection::IdentifyingContent];
-        yield 'not UTF-8' => [$valid()->visit('b', '2026-10-01T09:00', overrides: ['sex' => "Bauch\xFC"])->build(), EncounterFileRejection::EncodingInvalid];
+        yield 'name in a code field' => [$valid()->visit('b', '2026-10-01T09:00', overrides: ['gender' => 'Muster, Erika'])->build(), EncounterFileRejection::IdentifyingContent];
+        yield 'title and name in a code field' => [$valid()->visit('b', '2026-10-01T09:00', overrides: ['gender' => 'Dr. Muster'])->build(), EncounterFileRejection::IdentifyingContent];
+        yield 'long free text' => [$valid()->visit('b', '2026-10-01T09:00', overrides: ['gender' => str_repeat('Schmerzen ', 7)])->build(), EncounterFileRejection::IdentifyingContent];
+        yield 'not UTF-8' => [$valid()->visit('b', '2026-10-01T09:00', overrides: ['gender' => "Bauch\xFC"])->build(), EncounterFileRejection::EncodingInvalid];
         yield 'manifest without key check' => [$valid()->manifest('key_check', null)->build(), EncounterFileRejection::ManifestInvalid];
         yield 'manifest with malformed key check' => [$valid()->manifest('key_check', 'xyz')->build(), EncounterFileRejection::ManifestInvalid];
         yield 'manifest key twice' => [str_replace(';rows=', ';schema=test_visit;rows=', $valid()->build()), EncounterFileRejection::ManifestInvalid];

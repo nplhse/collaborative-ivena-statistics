@@ -69,21 +69,21 @@
         <source>inpatient_stay_test.test_visit.data_prep.skipped_no_age</source>
         <target>Skipped: no age</target>
       </trans-unit>
-      <trans-unit id="Ist32B933DD5" resname="inpatient_stay_test.test_visit.data_prep.skipped_no_sex">
-        <source>inpatient_stay_test.test_visit.data_prep.skipped_no_sex</source>
-        <target>Skipped: no sex</target>
+      <trans-unit id="Ist32B933DD5" resname="inpatient_stay_test.test_visit.data_prep.skipped_no_gender">
+        <source>inpatient_stay_test.test_visit.data_prep.skipped_no_gender</source>
+        <target>Skipped: no gender</target>
       </trans-unit>
-      <trans-unit id="IstF358828F1" resname="inpatient_stay_test.test_visit.data_prep.report_sex_from_local_map">
-        <source>inpatient_stay_test.test_visit.data_prep.report_sex_from_local_map</source>
-        <target>Sex from the local map</target>
+      <trans-unit id="IstF358828F1" resname="inpatient_stay_test.test_visit.data_prep.report_gender_from_local_map">
+        <source>inpatient_stay_test.test_visit.data_prep.report_gender_from_local_map</source>
+        <target>Gender from the local map</target>
       </trans-unit>
       <trans-unit id="Ist9E1C2FCAA" resname="inpatient_stay_test.test_visit.data_prep.catalog_codes">
         <source>inpatient_stay_test.test_visit.data_prep.catalog_codes</source>
         <target>test codes: {complaints} complaints</target>
       </trans-unit>
-      <trans-unit id="Ist330D8A7D4" resname="inpatient_stay_test.test_visit.data_prep.map_sex_codes">
-        <source>inpatient_stay_test.test_visit.data_prep.map_sex_codes</source>
-        <target>sex codes</target>
+      <trans-unit id="Ist330D8A7D4" resname="inpatient_stay_test.test_visit.data_prep.map_gender_codes">
+        <source>inpatient_stay_test.test_visit.data_prep.map_gender_codes</source>
+        <target>gender codes</target>
       </trans-unit>
       <trans-unit id="IstE4D84A3F3" resname="inpatient_stay_test.review">
         <source>inpatient_stay_test.review</source>

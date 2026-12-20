@@ -101,8 +101,8 @@ describe('exchange file for the import contract test', () => {
 
         assert.equal(
             createHash('sha256').update(withoutVersion, 'utf8').digest('hex'),
-            // Output of tool 1.5.0 (#1981) and of the guided tool (#2467).
-            'a90964f1da05a72316f379362e781a36411df691d87c3e7426927610f4ffaaaa',
+            // Output of tool 1.5.0 (#1981) and of the guided tool (#2467), column `gender` instead of `sex` (#2934).
+            'cc91e449a440fd29e8d2d47933019451d615d286ad5ae846aebf46ac1797567e',
         );
     });
 });

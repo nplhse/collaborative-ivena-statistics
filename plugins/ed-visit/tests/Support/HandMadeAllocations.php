@@ -8,7 +8,7 @@ use Cois\Plugin\EdVisit\DataFixtures\Application\AllocationSnapshot;
 
 /**
  * 100 hand-made allocations for the encounter generator (#1052): one every 7 hours from 1 October 2026
- * 08:00 (the last on 29 October 13:00), ids 1–100, ages 20–89, alternating sex and department
+ * 08:00 (the last on 29 October 13:00), ids 1–100, ages 20–89, alternating gender and department
  * (`Innere Medizin`, `Unfallchirurgie`), urgency 1, 2, 3 in turn, every tenth with an emergency
  * physician and every 25th a work accident.
  */

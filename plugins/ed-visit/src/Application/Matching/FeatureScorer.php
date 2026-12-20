@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Matching;
 
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalRoute;
 
@@ -21,7 +21,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\ArrivalRoute;
  * | Feature | Points (v1.2; earlier versions where different) |
  * |---|---|
  * | time (matching anchor − IVENA arrival) | −5 … +15 min: +4; −20 … −6 or +16 … +30: +3 (v1: +2); +31 … +45: 0; otherwise −2 |
- * | sex | equal: +2; male vs female: −2 (v1: −4); one side diverse: 0 |
+ * | gender | equal: +2; male vs female: −2 (v1: −4); one side diverse: 0 |
  * | age difference | 0: +2; 1: +1; 2: 0; more: −2 |
  * | arrival route | EMS: +1; unknown: 0; self-presenter: −2 |
  * | physician vehicle ↔ IVENA "with physician" | physician vehicle with physician: +2; ambulance with physician (rendezvous): +1 (v1, v1.1: −1); physician vehicle without, or patient transport with physician: −1; otherwise 0 |
@@ -41,7 +41,7 @@ final readonly class FeatureScorer
     {
         return [
             MatchFeature::Time->value => $this->time($timeDifferenceMinutes),
-            MatchFeature::Sex->value => $this->sex($allocation->sex, $encounter->sex),
+            MatchFeature::Gender->value => $this->gender($allocation->gender, $encounter->gender),
             MatchFeature::Age->value => $this->age(abs($allocation->age - $encounter->ivenaComparableAge())),
             MatchFeature::ArrivalRoute->value => $this->arrivalRoute($encounter->arrivalRoute),
             MatchFeature::Physician->value => $this->physician($allocation->withPhysician, $encounter->arrivalMode),
@@ -78,14 +78,14 @@ final readonly class FeatureScorer
         });
     }
 
-    private function sex(string $allocationSex, Sex $encounterSex): int
+    private function gender(string $allocationGender, Gender $encounterGender): int
     {
-        $allocation = Sex::tryFrom($allocationSex);
+        $allocation = Gender::tryFrom($allocationGender);
 
         return $this->weights->point(match (true) {
-            $allocation === $encounterSex => 'sex.equal',
-            null === $allocation, Sex::Diverse === $allocation, Sex::Diverse === $encounterSex => 'sex.unknown',
-            default => 'sex.different',
+            $allocation === $encounterGender => 'gender.equal',
+            null === $allocation, Gender::Diverse === $allocation, Gender::Diverse === $encounterGender => 'gender.unknown',
+            default => 'gender.different',
         });
     }
 

@@ -8,7 +8,7 @@ use App\Encounter\Contract\Schema\EncounterDimensionInterface;
 use App\Encounter\Contract\Schema\EncounterField;
 use App\Encounter\Contract\Schema\EncounterFieldType;
 use App\Encounter\Contract\Schema\EncounterKeyRules;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
@@ -50,7 +50,7 @@ final readonly class TestVisitDimension implements EncounterDimensionInterface
             new EncounterField('case_key', EncounterFieldType::Hmac, required: true),
             new EncounterField('arrived_at', EncounterFieldType::Timestamp, required: true),
             new EncounterField('age', EncounterFieldType::Integer, true, [], 0, 130),
-            EncounterField::code('sex', Sex::class, true),
+            EncounterField::code('gender', Gender::class, true),
         ];
     }
 

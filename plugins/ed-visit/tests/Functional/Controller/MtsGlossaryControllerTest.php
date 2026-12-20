@@ -7,7 +7,7 @@ namespace Cois\Plugin\EdVisit\Tests\Functional\Controller;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Translation\AssertsNoMissingTranslations;
@@ -422,7 +422,7 @@ final class MtsGlossaryControllerTest extends WebTestCase
                 visitFingerprint: hash('sha256', 'visit|'.$this->visit),
                 caseKey: hash('sha256', 'case|'.$this->visit),
                 age: 54,
-                sex: Sex::Female,
+                gender: Gender::Female,
                 times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-01 08:15')->modify('+'.$this->visit.' hours')),
                 triage: new Triage($category, $diagram, $indicator),
             ));

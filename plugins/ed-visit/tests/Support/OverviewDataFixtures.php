@@ -7,7 +7,7 @@ namespace Cois\Plugin\EdVisit\Tests\Support;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
@@ -118,7 +118,7 @@ trait OverviewDataFixtures
             visitFingerprint: hash('sha256', 'overview|'.$this->overviewVisit),
             caseKey: hash('sha256', 'overview-case|'.$this->overviewVisit),
             age: 70,
-            sex: Sex::Female,
+            gender: Gender::Female,
             times: new EncounterTimes(
                 edAdmissionAt: $at($admission),
                 firstAssessmentContactAt: $at($assessment),
@@ -150,7 +150,7 @@ trait OverviewDataFixtures
         self::assertInstanceOf(Allocation::class, $allocation);
 
         $initial = MatchStatus::AutoAccepted === $status ? MatchStatus::AutoAccepted : MatchStatus::Proposed;
-        $match = new EncounterMatch($allocation, $encounter, $initial, AnchorSource::Admission, 7, new \DateTimeImmutable('2026-10-12 09:00'), 0.9697, 9, ['time' => 4, 'sex' => 2, 'age' => 2, 'arrival_route' => 1], 1, '1.0.0');
+        $match = new EncounterMatch($allocation, $encounter, $initial, AnchorSource::Admission, 7, new \DateTimeImmutable('2026-10-12 09:00'), 0.9697, 9, ['time' => 4, 'gender' => 2, 'age' => 2, 'arrival_route' => 1], 1, '1.0.0');
         if ($status->isManual()) {
             $match->decide($status, $em->getReference(User::class, (int) $decider->getId()), new \DateTimeImmutable('2026-10-12 10:00'));
         }

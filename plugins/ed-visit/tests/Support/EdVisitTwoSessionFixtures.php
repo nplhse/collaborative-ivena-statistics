@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Support;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
@@ -40,7 +40,7 @@ trait EdVisitTwoSessionFixtures
             visitFingerprint: hash('sha256', 'visit|race'),
             caseKey: hash('sha256', 'case|race'),
             age: 70,
-            sex: Sex::Male,
+            gender: Gender::Male,
             times: new EncounterTimes(edAdmissionAt: new \DateTimeImmutable('2026-10-12 23:58')),
         );
     }

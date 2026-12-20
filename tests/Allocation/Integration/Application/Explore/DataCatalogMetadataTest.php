@@ -142,7 +142,7 @@ final class DataCatalogMetadataTest extends KernelTestCase
             'indication_normalized.code' => ['indication_normalized', 'code', DataCatalogType::INTEGER, false],
             'indication_group.category' => ['indication_group', 'category', DataCatalogType::TEXT, true],
             'encounter.id' => ['encounter', 'id', DataCatalogType::INTEGER, false],
-            'encounter.sex' => ['encounter', 'sex', DataCatalogType::CODE, false],
+            'encounter.gender' => ['encounter', 'gender', DataCatalogType::CODE, false],
             'encounter.created_at' => ['encounter', 'created_at', DataCatalogType::DATETIME, false],
         ];
 
@@ -230,10 +230,10 @@ final class DataCatalogMetadataTest extends KernelTestCase
                 'codes' => array_map(static fn (HospitalSize $case): string => $case->value, HospitalSize::cases()),
                 'firstLabel' => ['hospital.size.Small', 'allocation'],
             ],
-            'encounter sex' => [
-                'path' => 'encounter.sex',
+            'encounter gender' => [
+                'path' => 'encounter.gender',
                 'codes' => ['M', 'F', 'X'],
-                'firstLabel' => ['encounter.review.value.sex_M', 'encounter'],
+                'firstLabel' => ['encounter.review.value.gender_M', 'encounter'],
             ],
         ];
     }
@@ -271,7 +271,7 @@ final class DataCatalogMetadataTest extends KernelTestCase
             'hospital.latitude' => 'double precision',
             'hospital.postal_code' => 'varchar(255)', // default length of the schema tool
             'indication_group.category' => 'varchar(120)',
-            'encounter.sex' => 'varchar(1)',
+            'encounter.gender' => 'varchar(1)',
         ];
 
         $actual = array_map(fn (string $path): ?string => $this->variableAt($path)->storageType, array_combine(array_keys($expected), array_keys($expected)));

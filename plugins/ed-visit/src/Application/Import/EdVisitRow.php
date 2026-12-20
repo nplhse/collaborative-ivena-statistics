@@ -7,7 +7,7 @@ namespace Cois\Plugin\EdVisit\Application\Import;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Contract\Import\EncounterRecordRow;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterDisposition;
@@ -34,7 +34,7 @@ final readonly class EdVisitRow implements EncounterRecordRow
         public string $visitFingerprint,
         public string $caseKey,
         public int $age,
-        public Sex $sex,
+        public Gender $gender,
         public EncounterTimes $times,
         public ?ArrivalMode $arrivalMode,
         public ?ReferralSource $referralSource,
@@ -69,7 +69,7 @@ final readonly class EdVisitRow implements EncounterRecordRow
             visitFingerprint: $this->visitFingerprint,
             caseKey: $this->caseKey,
             age: $this->age,
-            sex: $this->sex,
+            gender: $this->gender,
             times: $this->times,
             arrivalMode: $this->arrivalMode,
             referralSource: $this->referralSource,

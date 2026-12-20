@@ -12,7 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * A pending stay on the conflict detail page (#1402): admission as the time to compare, diagnosis and discharge
- * below. The stay has no age or sex.
+ * below. The stay has no age or gender.
  */
 final readonly class InpatientStayPendingDetails implements PendingRecordDetailsProviderInterface
 {

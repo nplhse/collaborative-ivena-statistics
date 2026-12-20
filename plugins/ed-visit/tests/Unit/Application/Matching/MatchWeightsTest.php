@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Matching\FeatureScorer;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingAllocation;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingEncounter;
@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Versioned points of the matcher (#1057, #1154): v1 keeps the points of ADR 030, v1.1 changes `time.near` and
- * `sex.different`, v1.2 adds the rendezvous rule and the plausibility bonus and is the production matcher; a replay
+ * `gender.different`, v1.2 adds the rendezvous rule and the plausibility bonus and is the production matcher; a replay
  * may change single points and the "no match" weight under its own label.
  */
 final class MatchWeightsTest extends TestCase
@@ -32,18 +32,18 @@ final class MatchWeightsTest extends TestCase
         self::assertSame(4, $weights->noMatchPoints);
         self::assertSame(4, $weights->point('time.core'));
         self::assertSame(2, $weights->point('time.near'));
-        self::assertSame(-4, $weights->point('sex.different'));
+        self::assertSame(-4, $weights->point('gender.different'));
         // 9 points alone: 512 / (512 + 16) = 0.9697.
         self::assertSame(0.9697, $weights->agreementAlone(9));
     }
 
-    public function testVersionOnePointOneChangesOnlyTimeNearAndSexDifferent(): void
+    public function testVersionOnePointOneChangesOnlyTimeNearAndGenderDifferent(): void
     {
         $weights = MatchWeights::v1_1();
 
         self::assertSame('1.1.0', $weights->version);
         self::assertSame(4, $weights->noMatchPoints);
-        self::assertSame(['time.near' => 3, 'sex.different' => -2], array_diff_assoc($weights->points, MatchWeights::v1()->points));
+        self::assertSame(['time.near' => 3, 'gender.different' => -2], array_diff_assoc($weights->points, MatchWeights::v1()->points));
         self::assertSame(array_keys(MatchWeights::POINTS_1), array_keys($weights->points));
         self::assertSame(0, $weights->plausibilityCap, 'no plausibility bonus before 1.2.0');
         self::assertSame(0, MatchWeights::v1()->plausibilityCap);
@@ -116,7 +116,7 @@ final class MatchWeightsTest extends TestCase
     {
         // Arrival 10:00, admission 10:20: time "near". v1: 2 + 2 + 2 + 1 = 7 points; v1.1: 3 + 2 + 2 + 1 = 8.
         $allocation = new MatchingAllocation(1, new \DateTimeImmutable('2026-10-12 10:00'), 'F', 70, false, false);
-        $visit = new MatchingEncounter(10, new \DateTimeImmutable('2026-10-12 10:20'), AnchorSource::Admission, Sex::Female, 70, ArrivalMode::Ambulance, ArrivalRoute::Ems, null);
+        $visit = new MatchingEncounter(10, new \DateTimeImmutable('2026-10-12 10:20'), AnchorSource::Admission, Gender::Female, 70, ArrivalMode::Ambulance, ArrivalRoute::Ems, null);
 
         self::assertSame(2, new FeatureScorer(MatchWeights::v1())->score($allocation, $visit, 20)['time']);
         self::assertSame(3, new FeatureScorer()->score($allocation, $visit, 20)['time']);
@@ -129,12 +129,12 @@ final class MatchWeightsTest extends TestCase
         self::assertSame([MatchStatus::AutoAccepted, 0.9412], [$production[0]->status, $production[0]->score]);
     }
 
-    public function testVersionOneStillDropsADifferentSexThatVersionOnePointOneProposes(): void
+    public function testVersionOneStillDropsADifferentGenderThatVersionOnePointOneProposes(): void
     {
         // Same time (+4), age (+2), EMS (+1), male vs female: v1 −4 → 3 points, 0.3333, nothing;
         // v1.1 and v1.2 (no snapshot) −2 → 5 points, 0.6667, a proposal.
         $allocation = new MatchingAllocation(1, new \DateTimeImmutable('2026-10-12 10:00'), 'F', 70, false, false);
-        $visit = new MatchingEncounter(10, new \DateTimeImmutable('2026-10-12 10:05'), AnchorSource::Admission, Sex::Male, 70, ArrivalMode::Ambulance, ArrivalRoute::Ems, null);
+        $visit = new MatchingEncounter(10, new \DateTimeImmutable('2026-10-12 10:05'), AnchorSource::Admission, Gender::Male, 70, ArrivalMode::Ambulance, ArrivalRoute::Ems, null);
 
         self::assertSame([], new MatchPlanner(new MatchingSettings(), MatchWeights::v1())->plan([$allocation], [$visit]));
 

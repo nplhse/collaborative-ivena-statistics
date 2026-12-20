@@ -164,7 +164,7 @@ their hospital, items with their sample, allocation or visit (`ON DELETE CASCADE
 
 **Verdicts** (item page: one item, one question, one decision; laid out like the review's allocation page,
 #1402): the case and the comparison on the left, the candidates on the right as a choice (agreement and points,
-time and difference, sex/age/route marks, badges for a swap, a refusal or a link elsewhere), the verdicts in the
+time and difference, gender/age/route marks, badges for a swap, a refusal or a link elsewhere), the verdicts in the
 decision bar below with their notes. Choosing a candidate shows its comparison on the left and turns the bar's link
 button to it; it sends `verdict=link` with the candidate as `partner`, and any other verdict ignores a chosen
 candidate.

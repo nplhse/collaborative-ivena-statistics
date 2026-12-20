@@ -11,7 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
  * One synthetic visit of the schema `test_visit` (#2714), the record behind an encounter it created. TestVisitHandler
  * writes visits with SQL. References hospital, import (cascade), its encounter (RESTRICT, ADR 037) and the deciding
  * account (TestVisitPersonalDataReferences, #2464) by id only; constraints are in the bundle's migration. Case key,
- * age and sex live on the encounter.
+ * age and gender live on the encounter.
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'test_visit')]

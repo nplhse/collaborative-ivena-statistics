@@ -18,7 +18,7 @@ final readonly class AssignmentCandidateDetail
         public ?string $link,
         public ?\DateTimeImmutable $anchorAt,
         public ?int $age,
-        public ?string $sex,
+        public ?string $gender,
         public ?string $caseKey,
         public ?ConflictAllocation $allocation,
     ) {

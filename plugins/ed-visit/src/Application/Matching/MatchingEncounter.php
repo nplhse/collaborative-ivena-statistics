@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Matching;
 
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalRoute;
@@ -21,7 +21,7 @@ final readonly class MatchingEncounter
         /** ED admission, otherwise the first assessment contact (see $anchorSource). */
         public \DateTimeImmutable $anchorAt,
         public AnchorSource $anchorSource,
-        public Sex $sex,
+        public Gender $gender,
         public int $age,
         public ?ArrivalMode $arrivalMode,
         public ArrivalRoute $arrivalRoute,

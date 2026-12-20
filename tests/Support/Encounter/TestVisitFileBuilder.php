@@ -49,7 +49,7 @@ final readonly class TestVisitFileBuilder
             'case_key' => self::caseKey($case ?? $visit),
             'arrived_at' => $arrivedAt,
             'age' => '54',
-            'sex' => 'F',
+            'gender' => 'F',
         ], $overrides));
 
         return $this;

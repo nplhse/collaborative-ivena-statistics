@@ -11,7 +11,7 @@ use App\Encounter\Contract\Import\RowError;
 use App\Encounter\Contract\Import\RowMappingResult;
 use App\Encounter\Contract\Schema\EncounterField;
 use App\Encounter\Contract\Schema\EncounterFieldType;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterDisposition;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\InitialVitals;
@@ -230,7 +230,7 @@ final class EdVisitRowMapper
             visitFingerprint: (string) $string('visit_fingerprint'),
             caseKey: (string) $string('case_key'),
             age: (int) $int('age'),
-            sex: Sex::from((string) $string('sex')),
+            gender: Gender::from((string) $string('gender')),
             times: new EncounterTimes(
                 edAdmissionAt: $time('ed_admission_at'),
                 firstAssessmentContactAt: $time('first_assessment_contact_at'),

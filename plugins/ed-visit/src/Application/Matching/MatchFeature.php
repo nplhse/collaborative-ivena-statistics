@@ -11,7 +11,7 @@ namespace Cois\Plugin\EdVisit\Application\Matching;
 enum MatchFeature: string
 {
     case Time = 'time';
-    case Sex = 'sex';
+    case Gender = 'gender';
     case Age = 'age';
     case ArrivalRoute = 'arrival_route';
     case Physician = 'physician';
