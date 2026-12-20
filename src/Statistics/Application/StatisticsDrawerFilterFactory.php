@@ -96,11 +96,8 @@ final class StatisticsDrawerFilterFactory
         }
 
         $value = $query->get($key);
-        if (null === $value || '' === $value) {
-            return null;
-        }
 
-        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        return \is_string($value) ? StatisticsQueryValue::optionalFlag($value) : null;
     }
 
     /**

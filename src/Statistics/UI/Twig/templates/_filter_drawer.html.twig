@@ -117,16 +117,12 @@
                                 {% endif %}
                                 {% if 'departmentWasClosed' not in drawerHiddenKeys %}
                                 <div class="col-12">
-                                    <label class="form-check form-switch">
-                                        <input class="form-check-input"
-                                               type="checkbox"
-                                               name="departmentWasClosed"
-                                               value="1"
-                                               id="statistics-filter-department-was-closed"
-                                               data-testid="statistics-filter-department-was-closed"
-                                               {{ drawerValues.departmentWasClosed ? 'checked' }}>
-                                        <span class="form-check-label">{{ 'field.departmentWasClosed'|trans({}, 'messages') }}</span>
-                                    </label>
+                                    {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                        name: 'departmentWasClosed',
+                                        label: 'field.departmentWasClosed'|trans({}, 'messages'),
+                                        value: drawerValues.departmentWasClosed|default(null),
+                                        testId: 'statistics-filter-department-was-closed',
+                                    }) }}
                                 </div>
                                 {% endif %}
                             </div>

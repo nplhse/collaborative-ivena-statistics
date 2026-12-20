@@ -61,6 +61,27 @@ final class ListAllocationsFiltersTest extends ListAllocationsControllerTestCase
         self::assertSelectorExists('select[name="secondaryTransport"] option[value="any"][selected]');
     }
 
+    public function testCharacteristicsOfferAllYesAndNo(): void
+    {
+        // #2822: "no" stays selected; values other than 1 and 0 are invalid like any other invalid filter value.
+        $client = $this->createClientAsAdministrator();
+        $this->seedDependencies();
+        AllocationFactory::createOne();
+
+        $client->request(Request::METHOD_GET, '/explore/allocation?requiresResus=0&isShock=1&departmentWasClosed=0&limit=50');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="allocation-filter-requires-resus"] option[value="0"][selected]');
+        self::assertSelectorExists('[data-testid="allocation-filter-is-shock"] option[value="1"][selected]');
+        self::assertSelectorExists('[data-testid="allocation-filter-department-was-closed"] option[value="0"][selected]');
+        self::assertSelectorExists('[data-testid="allocation-filter-requires-cathlab"] option[value=""]');
+        self::assertSelectorNotExists('[data-testid="allocation-filter-requires-cathlab"] option[selected]');
+
+        $client->request(Request::METHOD_GET, '/explore/allocation?requiresResus=2');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testActiveFiltersAreShownAsTranslatedBadges(): void
     {
         $client = $this->createClientAsAdministrator();

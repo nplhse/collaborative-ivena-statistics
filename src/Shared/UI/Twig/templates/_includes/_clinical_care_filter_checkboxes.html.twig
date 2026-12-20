@@ -3,72 +3,65 @@
 
 <div class="allocation-filter-checkboxes">
     <div class="allocation-filter-checkbox-group">
-        <label class="form-check form-switch">
-            <input class="form-check-input"
-                   type="checkbox"
-                   name="requiresResus"
-                   value="1"
-                   {% if testIdPrefix is not empty %}data-testid="{{ testIdPrefix }}-requires-resus"{% endif %}
-                   {{ values.requiresResus ? 'checked' }}>
-            <span class="form-check-label">{{ 'label.requires_resus'|trans({}, 'messages') }}</span>
-        </label>
-        <label class="form-check form-switch">
-            <input class="form-check-input"
-                   type="checkbox"
-                   name="requiresCathlab"
-                   value="1"
-                   {% if testIdPrefix is not empty %}data-testid="{{ testIdPrefix }}-requires-cathlab"{% endif %}
-                   {{ values.requiresCathlab ? 'checked' }}>
-            <span class="form-check-label">{{ 'label.requires_cathlab'|trans({}, 'messages') }}</span>
-        </label>
+        <div class="mb-2">
+            {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                name: 'requiresResus',
+                label: 'label.requires_resus'|trans({}, 'messages'),
+                value: values.requiresResus|default(null),
+                testId: testIdPrefix is not empty ? testIdPrefix ~ '-requires-resus' : null,
+            }) }}
+        </div>
+        <div class="mb-2">
+            {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                name: 'requiresCathlab',
+                label: 'label.requires_cathlab'|trans({}, 'messages'),
+                value: values.requiresCathlab|default(null),
+                testId: testIdPrefix is not empty ? testIdPrefix ~ '-requires-cathlab' : null,
+            }) }}
+        </div>
     </div>
 
     <div class="allocation-filter-checkbox-group">
-        <label class="form-check form-switch">
-            <input class="form-check-input"
-                   type="checkbox"
-                   name="isVentilated"
-                   value="1"
-                   {% if testIdPrefix is not empty %}data-testid="{{ testIdPrefix }}-is-ventilated"{% endif %}
-                   {{ values.isVentilated ? 'checked' }}>
-            <span class="form-check-label">{{ 'label.is_ventilated'|trans({}, 'messages') }}</span>
-        </label>
-        <label class="form-check form-switch">
-            <input class="form-check-input"
-                   type="checkbox"
-                   name="isShock"
-                   value="1"
-                   {% if testIdPrefix is not empty %}data-testid="{{ testIdPrefix }}-is-shock"{% endif %}
-                   {{ values.isShock ? 'checked' }}>
-            <span class="form-check-label">{{ 'label.is_shock'|trans({}, 'messages') }}</span>
-        </label>
-        <label class="form-check form-switch">
-            <input class="form-check-input"
-                   type="checkbox"
-                   name="isCPR"
-                   value="1"
-                   {% if testIdPrefix is not empty %}data-testid="{{ testIdPrefix }}-is-cpr"{% endif %}
-                   {{ values.isCPR ? 'checked' }}>
-            <span class="form-check-label">{{ 'label.is_cpr'|trans({}, 'messages') }}</span>
-        </label>
-        <label class="form-check form-switch">
-            <input class="form-check-input"
-                   type="checkbox"
-                   name="isPregnant"
-                   value="1"
-                   {% if testIdPrefix is not empty %}data-testid="{{ testIdPrefix }}-is-pregnant"{% endif %}
-                   {{ values.isPregnant ? 'checked' }}>
-            <span class="form-check-label">{{ 'label.is_pregnant'|trans({}, 'messages') }}</span>
-        </label>
-        <label class="form-check form-switch">
-            <input class="form-check-input"
-                   type="checkbox"
-                   name="isWorkAccident"
-                   value="1"
-                   {% if testIdPrefix is not empty %}data-testid="{{ testIdPrefix }}-is-work-accident"{% endif %}
-                   {{ values.isWorkAccident ? 'checked' }}>
-            <span class="form-check-label">{{ 'label.is_work_accident'|trans({}, 'messages') }}</span>
-        </label>
+        <div class="mb-2">
+            {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                name: 'isVentilated',
+                label: 'label.is_ventilated'|trans({}, 'messages'),
+                value: values.isVentilated|default(null),
+                testId: testIdPrefix is not empty ? testIdPrefix ~ '-is-ventilated' : null,
+            }) }}
+        </div>
+        <div class="mb-2">
+            {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                name: 'isShock',
+                label: 'label.is_shock'|trans({}, 'messages'),
+                value: values.isShock|default(null),
+                testId: testIdPrefix is not empty ? testIdPrefix ~ '-is-shock' : null,
+            }) }}
+        </div>
+        <div class="mb-2">
+            {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                name: 'isCPR',
+                label: 'label.is_cpr'|trans({}, 'messages'),
+                value: values.isCPR|default(null),
+                testId: testIdPrefix is not empty ? testIdPrefix ~ '-is-cpr' : null,
+            }) }}
+        </div>
+        <div class="mb-2">
+            {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                name: 'isPregnant',
+                label: 'label.is_pregnant'|trans({}, 'messages'),
+                value: values.isPregnant|default(null),
+                testId: testIdPrefix is not empty ? testIdPrefix ~ '-is-pregnant' : null,
+            }) }}
+        </div>
+        <div class="mb-2">
+            {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                name: 'isWorkAccident',
+                label: 'label.is_work_accident'|trans({}, 'messages'),
+                value: values.isWorkAccident|default(null),
+                testId: testIdPrefix is not empty ? testIdPrefix ~ '-is-work-accident' : null,
+            }) }}
+        </div>
     </div>
 
     {# hideInfection: the page does not offer the infection field, e.g. Insights about one infection (#1041). #}

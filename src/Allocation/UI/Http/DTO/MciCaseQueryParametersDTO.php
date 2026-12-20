@@ -57,20 +57,28 @@ final readonly class MciCaseQueryParametersDTO
         #[Assert\GreaterThan(0)]
         public ?int $speciality = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $departmentWasClosed = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $requiresResus = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $requiresCathlab = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isVentilated = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isShock = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isCPR = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isPregnant = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isWithPhysician = null,
 
         public ?int $indication = null,

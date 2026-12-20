@@ -56,6 +56,13 @@ Legacy URLs `?isInfectious=1` / `?isInfectious=0` still work (any / none). Speci
 
 Labels: `label.all_allocations` (empty infection option), `label.all_secondary_indications`, `label.no_secondary_indication`, `label.no_secondary_transport`, `label.any_secondary_transport`, `label.no_occasion`, `label.no_infection`, `label.any_infection`. The infection and secondary-indication selects separate those special options from the catalog list with a disabled divider.
 
+## Clinical characteristics
+
+The clinical flags (`requiresResus`, `requiresCathlab`, `isVentilated`, `isShock`, `isCPR`, `isPregnant`,
+`isWorkAccident`) and `departmentWasClosed` are selects with three states (#2822): empty is all allocations, `1` only
+allocations with the characteristic, `0` only allocations without it. Other values are invalid like every other invalid
+filter value of the list. Badges show "Yes" or "No".
+
 ## Closed according to closure data
 
 `closureAtAssignment` (`closed`, `open`, `unknown`) filters by the imported closure intervals, not by the IVENA flag `departmentWasClosed`; both filters can be combined. The rule is described in [closure-architecture.md](../statistics/closure-architecture.md#closed-at-assignment). Empty select = no filter, and the three values add up to all allocations. The allocation detail page shows the same value under the department. The help text says that only hospitals and periods with imported closure data can be `closed` or `open`.

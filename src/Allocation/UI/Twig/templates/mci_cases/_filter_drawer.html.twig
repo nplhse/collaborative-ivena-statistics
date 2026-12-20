@@ -180,14 +180,12 @@
                             </select>
                         </div>
                         <div class="col-12">
-                            <label class="form-check form-switch mb-0">
-                                <input class="form-check-input"
-                                       type="checkbox"
-                                       name="departmentWasClosed"
-                                       value="1"
-                                       {{ filters.departmentWasClosed ? 'checked' }}>
-                                <span class="form-check-label">{{ 'field.departmentWasClosed'|trans({}, 'messages') }}</span>
-                            </label>
+                            {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                name: 'departmentWasClosed',
+                                label: 'field.departmentWasClosed'|trans({}, 'messages'),
+                                value: filters.departmentWasClosed,
+                                testId: 'mci-case-filter-department-was-closed',
+                            }) }}
                         </div>
                     </div>
                 </div>
@@ -233,36 +231,64 @@
                     </div>
                     <div class="allocation-filter-checkboxes">
                         <div class="allocation-filter-checkbox-group">
-                            <label class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="requiresResus" value="1" {{ filters.requiresResus ? 'checked' }}>
-                                <span class="form-check-label">{{ 'label.requires_resus'|trans({}, 'messages') }}</span>
-                            </label>
-                            <label class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="requiresCathlab" value="1" {{ filters.requiresCathlab ? 'checked' }}>
-                                <span class="form-check-label">{{ 'label.requires_cathlab'|trans({}, 'messages') }}</span>
-                            </label>
+                            <div class="mb-2">
+                                {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                    name: 'requiresResus',
+                                    label: 'label.requires_resus'|trans({}, 'messages'),
+                                    value: filters.requiresResus,
+                                    testId: 'mci-case-filter-requires-resus',
+                                }) }}
+                            </div>
+                            <div class="mb-2">
+                                {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                    name: 'requiresCathlab',
+                                    label: 'label.requires_cathlab'|trans({}, 'messages'),
+                                    value: filters.requiresCathlab,
+                                    testId: 'mci-case-filter-requires-cathlab',
+                                }) }}
+                            </div>
                         </div>
                         <div class="allocation-filter-checkbox-group">
-                            <label class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="isVentilated" value="1" {{ filters.isVentilated ? 'checked' }}>
-                                <span class="form-check-label">{{ 'label.is_ventilated'|trans({}, 'messages') }}</span>
-                            </label>
-                            <label class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="isShock" value="1" {{ filters.isShock ? 'checked' }}>
-                                <span class="form-check-label">{{ 'label.is_shock'|trans({}, 'messages') }}</span>
-                            </label>
-                            <label class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="isCPR" value="1" {{ filters.isCPR ? 'checked' }}>
-                                <span class="form-check-label">{{ 'label.is_cpr'|trans({}, 'messages') }}</span>
-                            </label>
-                            <label class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="isPregnant" value="1" {{ filters.isPregnant ? 'checked' }}>
-                                <span class="form-check-label">{{ 'label.is_pregnant'|trans({}, 'messages') }}</span>
-                            </label>
-                            <label class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="isWithPhysician" value="1" {{ filters.isWithPhysician ? 'checked' }}>
-                                <span class="form-check-label">{{ 'field.isWithPhysician'|trans({}, 'messages') }}</span>
-                            </label>
+                            <div class="mb-2">
+                                {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                    name: 'isVentilated',
+                                    label: 'label.is_ventilated'|trans({}, 'messages'),
+                                    value: filters.isVentilated,
+                                    testId: 'mci-case-filter-is-ventilated',
+                                }) }}
+                            </div>
+                            <div class="mb-2">
+                                {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                    name: 'isShock',
+                                    label: 'label.is_shock'|trans({}, 'messages'),
+                                    value: filters.isShock,
+                                    testId: 'mci-case-filter-is-shock',
+                                }) }}
+                            </div>
+                            <div class="mb-2">
+                                {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                    name: 'isCPR',
+                                    label: 'label.is_cpr'|trans({}, 'messages'),
+                                    value: filters.isCPR,
+                                    testId: 'mci-case-filter-is-cpr',
+                                }) }}
+                            </div>
+                            <div class="mb-2">
+                                {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                    name: 'isPregnant',
+                                    label: 'label.is_pregnant'|trans({}, 'messages'),
+                                    value: filters.isPregnant,
+                                    testId: 'mci-case-filter-is-pregnant',
+                                }) }}
+                            </div>
+                            <div class="mb-2">
+                                {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                    name: 'isWithPhysician',
+                                    label: 'field.isWithPhysician'|trans({}, 'messages'),
+                                    value: filters.isWithPhysician,
+                                    testId: 'mci-case-filter-is-with-physician',
+                                }) }}
+                            </div>
                         </div>
                         <div class="allocation-filter-checkbox-group">
                             <label class="form-label" for="mci-case-filter-infection">{{ 'label.infection'|trans({}, 'messages') }}</label>

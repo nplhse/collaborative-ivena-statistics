@@ -43,4 +43,16 @@ final class StatisticsQueryValue
 
         return filter_var($value, \FILTER_VALIDATE_BOOLEAN, \FILTER_NULL_ON_FAILURE) ?? false;
     }
+
+    /**
+     * A drawer flag with three states (#2822): `1`/`true` is yes, `0`/`false` is no, anything else is no filter.
+     */
+    public static function optionalFlag(string $value): ?bool
+    {
+        return match (strtolower(trim($value))) {
+            '1', 'true' => true,
+            '0', 'false' => false,
+            default => null,
+        };
+    }
 }

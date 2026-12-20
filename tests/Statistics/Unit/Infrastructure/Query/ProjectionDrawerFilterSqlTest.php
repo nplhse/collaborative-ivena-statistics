@@ -52,18 +52,17 @@ final class ProjectionDrawerFilterSqlTest extends TestCase
         self::assertContains('p.age IS NOT NULL AND p.age < 18', $conditions);
         self::assertContains('p.department_id = :drawer_department_id', $conditions);
         self::assertContains('p.speciality_id = :drawer_speciality_id', $conditions);
-        self::assertContains('p.requires_resus = :drawer_requires_resus', $conditions);
-        self::assertContains('p.requires_cathlab = :drawer_requires_cathlab', $conditions);
-        self::assertContains('p.is_ventilated = :drawer_is_ventilated', $conditions);
-        self::assertContains('p.is_shock = :drawer_is_shock', $conditions);
-        self::assertContains('p.is_cpr = :drawer_is_cpr', $conditions);
-        self::assertContains('p.is_pregnant = :drawer_is_pregnant', $conditions);
-        self::assertContains('p.is_work_accident = :drawer_is_work_accident', $conditions);
+        self::assertContains('p.requires_resus = TRUE', $conditions);
+        self::assertContains('p.requires_cathlab = FALSE', $conditions);
+        self::assertContains('p.is_ventilated = TRUE', $conditions);
+        self::assertContains('p.is_shock = FALSE', $conditions);
+        self::assertContains('p.is_cpr = TRUE', $conditions);
+        self::assertContains('p.is_pregnant = FALSE', $conditions);
+        self::assertContains('p.is_work_accident = TRUE', $conditions);
         self::assertContains('p.infection_id = :drawer_infection_id', $conditions);
         self::assertSame(4, $params['drawer_department_id']);
         self::assertSame(8, $params['drawer_speciality_id']);
-        self::assertTrue($params['drawer_requires_resus']);
-        self::assertFalse($params['drawer_requires_cathlab']);
+        self::assertArrayNotHasKey('drawer_requires_cathlab', $params, 'flags are literals, an untyped false would bind as an empty string');
         self::assertSame(12, $params['drawer_infection_id']);
     }
 

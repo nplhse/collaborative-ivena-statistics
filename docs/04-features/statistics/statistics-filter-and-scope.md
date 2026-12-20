@@ -95,6 +95,13 @@ that tells a caller which values exist.
   derives the presence from `infection` when it is set, `StatisticsDrawerFilter::toQueryParams()` drops the flag, and
   `ProjectionDrawerFilterApplier` / `ProjectionDrawerFilterSql` ignore `isInfectious` next to an `infection`, so the
   cases with that infection are counted instead of none (#2043).
+- Drawer characteristics (`requiresResus`, `requiresCathlab`, `isVentilated`, `isShock`, `isCPR`, `isPregnant`,
+  `isWorkAccident`, `isInfectious`, `departmentWasClosed`, list `StatisticsQueryKeys::DRAWER_FLAGS`) have three
+  states (#2822): no value is all cases, `1` or `true` is only cases with the characteristic, `0` or `false` only
+  cases without it (`StatisticsQueryValue::optionalFlag()`). Any other value sets no filter. The statistics drawer
+  shows each characteristic as a select (all cases, yes, no), as do the allocation list and the MCI case list.
+  The "no" view has the same population as every filtered result (scope, period, drawer) and passes the comparison
+  rule and the small-cell rule like any other.
 - Numbers and yes/no flags are read with `StatisticsQueryValue` (`page`, `limit`, `comparison_year|month|quarter`,
   `closedCount`, `assignmentLimit`, `usePageScope`); an invalid number counts as missing, never as "400 Bad Request".
 - A value Symfony cannot read as text, such as `?period[]=x`, would end in "400 Bad Request". On statistics pages

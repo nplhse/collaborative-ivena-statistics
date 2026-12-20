@@ -47,8 +47,10 @@ final readonly class AllocationQueryParametersDTO
 
         public ?int $state = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $requiresResus = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $requiresCathlab = null,
 
         public ?int $indication = null,
@@ -59,14 +61,19 @@ final readonly class AllocationQueryParametersDTO
         #[Assert\Regex(pattern: '/^(?:none|any|\d+)?$/')]
         public ?string $secondaryTransport = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isVentilated = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isShock = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isCPR = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isPregnant = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isWorkAccident = null,
 
         #[Assert\Regex(pattern: '/^(?:0|1)?$/')]
@@ -84,6 +91,7 @@ final readonly class AllocationQueryParametersDTO
         #[Assert\Regex(pattern: '/^(?:none|\d+)?$/')]
         public ?string $occasion = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $departmentWasClosed = null,
 
         // The filter form submits '' for "all"; Choice only skips null, so '' must be listed.
