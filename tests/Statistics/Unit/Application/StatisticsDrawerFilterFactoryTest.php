@@ -66,6 +66,20 @@ final class StatisticsDrawerFilterFactoryTest extends TestCase
         self::assertTrue($filter->isInfectious);
     }
 
+    public function testUnknownFlagValuesSetNoFilter(): void
+    {
+        // #2822: only 1/0 and true/false are flags; "on" or text used to count as "no".
+        $filter = $this->factory->fromQuery($this->queryBag([
+            'requiresResus' => 'on',
+            'isShock' => 'abc',
+            'departmentWasClosed' => 'false',
+        ]));
+
+        self::assertNull($filter->requiresResus);
+        self::assertNull($filter->isShock);
+        self::assertFalse($filter->departmentWasClosed);
+    }
+
     public function testParsesDepartmentWasClosedFilter(): void
     {
         $filter = $this->factory->fromQuery($this->queryBag([

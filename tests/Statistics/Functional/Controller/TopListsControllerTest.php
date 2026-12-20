@@ -697,6 +697,21 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="statistics-filters-reset"].btn-outline-secondary');
     }
 
+    public function testReportsFilterDrawerKeepsTheNoStateOfACharacteristic(): void
+    {
+        // #2822: a characteristic offers all cases, yes and no; "no" stays selected and shows as a badge.
+        $client = $this->createClientAsAdministrator();
+        $client->request(
+            Request::METHOD_GET,
+            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&requiresResus=0',
+        );
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="statistics-filter-requires-resus"] option[value="0"][selected]');
+        $this->assertSelectorNotExists('[data-testid="statistics-filter-requires-resus"] option[value="1"][selected]');
+        $this->assertSelectorTextContains('[data-testid="statistics-filters-active"]', 'No');
+    }
+
     public function testReportsFilterDrawerShowsResetWithoutActiveFilters(): void
     {
         // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.

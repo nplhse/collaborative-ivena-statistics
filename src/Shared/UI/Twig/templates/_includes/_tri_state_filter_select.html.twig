@@ -1,0 +1,11 @@
+{# A yes/no characteristic as a filter with three states: all cases, yes (1), no (0) (#2822). #}
+{% set selectId = id|default(testId|default(null) ?: 'filter-' ~ name) %}
+<label class="form-label" for="{{ selectId }}">{{ label }}</label>
+<select id="{{ selectId }}"
+        name="{{ name }}"
+        class="form-select"
+        {% if testId|default(null) %}data-testid="{{ testId }}"{% endif %}>
+    <option value="">{{ 'label.all_allocations'|trans({}, 'messages') }}</option>
+    <option value="1" {{ value is not null and value ~ '' == '1' ? 'selected' }}>{{ 'label.yes'|trans({}, 'messages') }}</option>
+    <option value="0" {{ value is not null and value ~ '' == '0' ? 'selected' }}>{{ 'label.no'|trans({}, 'messages') }}</option>
+</select>
