@@ -267,7 +267,7 @@
       </trans-unit>
       <trans-unit id="Ntf2FBEF284" resname="notification.preferences.intro">
         <source>notification.preferences.intro</source>
-        <target>Choose how you are told about events. A tick in a category row applies to all its notifications you have not changed individually.</target>
+        <target>A tick in a category row applies to all its notifications you have not changed individually.</target>
       </trans-unit>
       <trans-unit id="NtfAA7B724A" resname="notification.preferences.category_row">
         <source>notification.preferences.category_row</source>
@@ -1160,6 +1160,10 @@
       <trans-unit id="NtfHospitalDataRemovalFinished08" resname="hospital_data_removal.finished.email.action">
         <source>hospital_data_removal.finished.email.action</source>
         <target>Show the removal</target>
+      </trans-unit>
+      <trans-unit id="descca2cf42a98" resname="notification.preferences.description">
+        <source>notification.preferences.description</source>
+        <target>What you are notified about and how.</target>
       </trans-unit>
     </body>
   </file>

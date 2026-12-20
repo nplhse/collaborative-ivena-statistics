@@ -160,9 +160,24 @@ Three groups:
 
 ## PageHeader
 
-Canonical page title row: title, optional pretitle, optional context, and primary actions. Markup follows Tabler’s `.page-header` inside `container-xl`. Breadcrumbs and a trailing meta slot (for example the data-quality indicator) sit above the title row. The site navbar is a different header and stays outside this component.
+Canonical page title row: title, optional pretitle, optional description, optional context, and primary actions. Markup follows Tabler’s `.page-header` inside `container-xl`. Breadcrumbs and a trailing meta slot (for example the data-quality indicator) sit above the title row. The site navbar is a different header and stays outside this component.
 
 Use for analysis pages and Explore/Import DataTable lists instead of copying `.page-header` chrome. Put the list result count in `context` (`#page-result-count`) and search, filters, or other toolbar controls in `actions`.
+
+### Description
+
+`description` is one short line below the title that says what the page shows (#1765). The page passes only the text;
+the component renders it in one style (`.page-header__description`, test id `page-header-description`). The `context`
+slot is for content that changes with the page: the result count, the period, badges.
+
+- **Overview and entry pages** get a description, also when the title is short and clear (settings, sitemap, tools,
+  the statistics entry pages). It rounds off the header.
+- **Other pages** get one only when it adds context the title and pretitle do not give. A text that only repeats the
+  title is left out. Lists, detail pages, edit forms and work lists usually have none.
+- **Admin pages** get none (#1494).
+- **Style:** one sentence of at most about 90 characters, so it takes at most two lines on a phone. Formal "Sie" in
+  German, no repetition of the title, no "Hier können Sie …", no semicolons, no colon lists. Instructions for using the
+  page (how to fill in a form, what a checkbox does) belong next to the controls, not into the description.
 
 The `actions` slot contains only the buttons. The component wraps them in `col-auto ms-auto d-print-none` and `btn-list`. Set `actionsClass` when the toolbar needs a different layout, as the Analysis Explorer does.
 
@@ -212,6 +227,7 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 |----------|---------|--------|
 | `title` | `null` | Rendered as `h2.page-title` |
 | `pretitle` | `null` | Optional `page-pretitle` |
+| `description` | `null` | One short line below the title, see [Description](#description) |
 | `titleTestId` | `null` | `data-testid` on the title |
 | `pretitleTestId` | `null` | `data-testid` on the pretitle |
 | `class` | `null` | Extra classes on `.page-header` |

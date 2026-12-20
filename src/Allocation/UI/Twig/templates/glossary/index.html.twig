@@ -3,18 +3,13 @@
 {% block title %}{{ 'title.glossary.index'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'title.glossary.index'|trans({}, 'allocation')">
+    <twig:PageHeader :title="'title.glossary.index'|trans({}, 'allocation')" :description="'catalog.glossary.index.subtitle'|trans({}, 'allocation')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="help_breadcrumbs()|merge([
                         { label: t('title.glossary.index', {}, 'allocation') }
                     ])"
             />
-        </twig:block>
-        <twig:block name="context">
-            <div class="text-body-secondary mt-1">
-                {{ 'catalog.glossary.index.subtitle'|trans({}, 'allocation') }}
-            </div>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}

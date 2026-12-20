@@ -5,6 +5,7 @@
 {% block page_header %}
     <twig:PageHeader
         :title="'data_request.title.list'|trans({}, 'research')"
+        :description="'data_request.intro'|trans({}, 'research')"
     >
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
@@ -13,9 +14,6 @@
                     { label: t('data_request.title.list', {}, 'research') }
                 ]"
             />
-        </twig:block>
-        <twig:block name="context">
-            <div class="text-body-secondary mt-1">{{ 'data_request.intro'|trans({}, 'research') }}</div>
         </twig:block>
         <twig:block name="primaryActions">
             <a class="btn btn-primary" href="{{ path('app_data_requests_new') }}" data-testid="data-request-new">

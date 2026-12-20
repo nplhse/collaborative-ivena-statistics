@@ -3,7 +3,7 @@
 {% block title %}{{ 'title.export.allocations'|trans({}, 'messages') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'title.export.allocations'|trans({}, 'messages')">
+    <twig:PageHeader :title="'title.export.allocations'|trans({}, 'messages')" :description="'help.export.allocations'|trans({}, 'allocation')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[
@@ -11,11 +11,6 @@
                     { label: t('title.export.allocations', {}, 'messages') }
                 ]"
             />
-        </twig:block>
-        <twig:block name="context">
-            <div class="text-body-secondary mt-1">
-                {{ 'help.export.allocations'|trans({}, 'allocation') }}
-            </div>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}

@@ -1207,7 +1207,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData03" resname="personal_data.intro">
         <source>personal_data.intro</source>
-        <target>What the platform stores about your account, why, and what happens to it when you delete your account.</target>
+        <target>What is stored about your account and what happens to it when you delete it.</target>
       </trans-unit>
       <trans-unit id="userPersonalData04" resname="personal_data.download">
         <source>personal_data.download</source>
@@ -1708,6 +1708,14 @@
       <trans-unit id="emailChange271216" resname="email.footer.reason.email_change_notice">
         <source>email.footer.reason.email_change_notice</source>
         <target>This is an automatic message from {app} because a new email address was entered for your account.</target>
+      </trans-unit>
+      <trans-unit id="desc4151921c71" resname="text.settings.description">
+        <source>text.settings.description</source>
+        <target>Your account, your sign-in and your notifications in one place.</target>
+      </trans-unit>
+      <trans-unit id="descf5981284b3" resname="text.settings.security_description">
+        <source>text.settings.security_description</source>
+        <target>Password, two-factor protection and sign-in by link for your account.</target>
       </trans-unit>
     </body>
   </file>

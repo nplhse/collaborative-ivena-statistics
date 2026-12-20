@@ -13,6 +13,9 @@ final class PageHeader
 
     public ?string $pretitle = null;
 
+    /** One short sentence below the title that says what the page shows (#1765). */
+    public ?string $description = null;
+
     public ?string $titleTestId = null;
 
     public ?string $pretitleTestId = null;

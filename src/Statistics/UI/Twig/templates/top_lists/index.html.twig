@@ -14,6 +14,7 @@
     <twig:PageHeader
         :pretitle="'stats.top_lists.index.pretitle'|trans({}, 'statistics')"
         :title="'stats.top_lists.page_title'|trans({}, 'statistics')"
+        :description="'stats.top_lists.index.description'|trans({}, 'statistics')"
         pretitleTestId="stats-heading-subtitle"
         titleTestId="stats-heading-title"
     >
@@ -43,10 +44,6 @@
 
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
-
-    <p class="text-secondary mb-4" data-testid="stats-top-lists-index-intro">
-        {{ 'stats.top_lists.index.intro'|trans({}, 'statistics') }}
-    </p>
 
     <div class="row row-cards" data-testid="stats-top-lists-index">
         {% for card in indexPage.cards %}

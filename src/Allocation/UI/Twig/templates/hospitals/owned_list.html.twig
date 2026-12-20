@@ -3,7 +3,7 @@
 {% block title %}{{ 'title.hospitals.my'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'title.hospitals.my'|trans({}, 'allocation')">
+    <twig:PageHeader :title="'title.hospitals.my'|trans({}, 'allocation')" :description="'my_hospitals.header.description'|trans({}, 'allocation')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[

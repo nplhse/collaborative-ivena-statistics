@@ -3,7 +3,7 @@
 {% block title %}{{ 'title.settings.account'|trans({}, 'user') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'title.settings.account'|trans({}, 'user')">
+    <twig:PageHeader :title="'title.settings.account'|trans({}, 'user')" :description="'text.settings.account_intro'|trans({}, 'messages')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[
@@ -11,9 +11,6 @@
                     { label: t('label.settings.my_account', {}, 'user') },
                 ]"
             />
-        </twig:block>
-        <twig:block name="context">
-            <div class="text-secondary mt-1">{{ 'text.settings.account_intro'|trans({}, 'messages') }}</div>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
