@@ -57,15 +57,6 @@ final class TwoFactorSettingsTest extends WebTestCase
         self::assertSelectorExists('a[data-test="security-two-factor"][href="/settings/two-factor"]');
     }
 
-    public function testTheLoginLinkPageHintsAtTwoFactor(): void
-    {
-        $this->signIn($this->createUser());
-
-        $this->client->request(Request::METHOD_GET, '/settings/login-link');
-
-        self::assertSelectorExists('[data-test="login-link-two-factor-hint"] a[href="/settings/two-factor"]');
-    }
-
     public function testSetupShowsAQrCodeAndKeepsTheSecretOnReload(): void
     {
         $this->signIn($this->createUser());

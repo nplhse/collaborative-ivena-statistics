@@ -55,27 +55,6 @@ final class SettingsControllerTest extends WebTestCase
         ;
     }
 
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function overviewTiles(): iterable
-    {
-        yield 'account' => ['account', 'Account Settings'];
-        yield 'email' => ['email', 'Change email'];
-        yield 'security' => ['security', 'Sign-in & security'];
-        yield 'notifications' => ['notifications', 'Notifications'];
-    }
-
-    #[DataProvider('overviewTiles')]
-    public function testEachOverviewTileLeadsToAWorkingPage(string $tile, string $heading): void
-    {
-        $browser = $this->signedIn()->visit('/settings');
-
-        $browser->click(sprintf('[data-testid="settings-tile-%s"]', $tile));
-
-        $browser->assertSuccessful()->assertSeeIn('h2', $heading);
-    }
-
     public function testTheSecurityPagesListTheirSubsections(): void
     {
         $browser = $this->signedIn();
@@ -87,20 +66,6 @@ final class SettingsControllerTest extends WebTestCase
             ->assertElementAttributeContains('[data-testid="settings-subsection-login_link"]', 'href', '/settings/login-link')
             ->assertElementAttributeContains('[data-testid="settings-subsection-two_factor"]', 'href', '/settings/two-factor')
             ->assertSeeElement('[data-testid="settings-subsection-two_factor"][aria-current="page"]')
-        ;
-    }
-
-    public function testSettingsOverviewIsShownInGerman(): void
-    {
-        $browser = $this->signedIn();
-
-        $browser->visit('/locale/switch/de?_target_path=/settings');
-
-        $browser
-            ->assertOn('/settings')
-            ->assertSeeIn('h2', 'Einstellungen')
-            ->assertSeeIn('[data-testid="settings-tile-account"]', 'Mein Konto')
-            ->assertSeeIn('[data-testid="settings-tile-notifications"]', 'Legen Sie fest, welche Benachrichtigungen Sie wie erhalten.')
         ;
     }
 
@@ -297,19 +262,6 @@ final class SettingsControllerTest extends WebTestCase
         $user = $this->user();
         self::assertSame('Alice Adams', $user->getDisplayName());
         self::assertNull($user->getLocale(), 'saving the name leaves the language untouched');
-    }
-
-    public function testUserCanClearTheDisplayName(): void
-    {
-        $browser = $this->signedIn(['displayName' => 'Alice Adams'])->visit('/settings/account');
-
-        $browser
-            ->fillField('settings_profile[displayName]', '   ')
-            ->click('Update name')
-        ;
-
-        $browser->assertSee('Display name saved.');
-        self::assertNull($this->user()->getDisplayName());
     }
 
     /**

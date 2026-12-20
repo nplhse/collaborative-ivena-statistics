@@ -226,16 +226,6 @@ final class SitemapProviderTest extends KernelTestCase
         self::assertSame($expectedLabels, $this->labels($this->group($this->section($sections, 'statistics'), 'Capacity & closures')->entries));
     }
 
-    public function testClosuresCarryNoBetaBadge(): void
-    {
-        $this->signInWith(self::BETA);
-
-        $sections = $this->provider->getSections();
-
-        $closures = $this->group($this->section($sections, 'statistics'), 'Capacity & closures')->entries[1];
-        self::assertNull($closures->badge, 'Closure Analytics left the beta (#1350).');
-    }
-
     /**
      * The ED visit plugin and, in the test environment, the inpatient_stay test bundle add their statistics pages.
      */

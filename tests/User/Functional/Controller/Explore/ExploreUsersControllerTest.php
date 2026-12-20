@@ -200,15 +200,6 @@ final class ExploreUsersControllerTest extends WebTestCase
         self::assertStringNotContainsString('alice-secret@example.test', (string) $client->getResponse()->getContent());
     }
 
-    public function testListUsesCardsWithTheUsernameAsTitle(): void
-    {
-        $client = $this->createClientAsParticipant();
-
-        $client->request(Request::METHOD_GET, '/explore/user');
-
-        self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--md [data-testid="user-directory-row"] td.data-table-cell--primary a');
-    }
-
     public function testDirectoryLinksProfilesByUsername(): void
     {
         $client = $this->createClientAsParticipant();

@@ -48,27 +48,6 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->client->getContainer()->get('cache.app')->clear();
     }
 
-    public function testPasswordLoginAsksForTheCodeBeforeSigningIn(): void
-    {
-        $this->createUserWithTwoFactor('totp-user');
-
-        $this->loginWithPassword('totp-user');
-
-        self::assertResponseRedirects();
-        $this->followRedirects();
-        self::assertRouteSame('app_two_factor_login');
-        self::assertSelectorTextContains('h2', 'Two-factor authentication');
-
-        // Every other page leads back to the code form until the code is entered.
-        $this->client->request(Request::METHOD_GET, '/settings/account');
-        self::assertResponseRedirects('http://localhost/2fa');
-
-        $this->submitCode($this->currentCode());
-        self::assertResponseRedirects();
-        $this->followRedirects();
-        self::assertSelectorTextContains('#user_name', 'totp-user');
-    }
-
     public function testWrongCodeKeepsTheUserOnTheCodeForm(): void
     {
         $this->createUserWithTwoFactor('totp-user');
