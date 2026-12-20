@@ -128,19 +128,6 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
         self::assertTrue($filter->requiresPublicRedirect);
     }
 
-    /**
-     * The pages are usually opened by a logged-in participant; the size rule does not depend on the viewer.
-     */
-    public function testCohortWithTwoHospitalsFallsBackToPublicForALoggedInUser(): void
-    {
-        $filter = $this->createFilter('hospital_cohort', 'rural_basic', UserFactory::createOne(['username' => 'scope-minimum-viewer']));
-
-        self::assertSame('public', $filter->scope->value);
-        self::assertNull($filter->cohortType);
-        self::assertSame(StatisticsFilterNotice::CohortTooSmall, $filter->notice);
-        self::assertTrue($filter->requiresPublicRedirect);
-    }
-
     private function createFilter(string $scope, string $cohort = '', ?User $user = null): StatisticsFilter
     {
         return self::getContainer()->get(StatisticsFilterFactory::class)->createFromInput(

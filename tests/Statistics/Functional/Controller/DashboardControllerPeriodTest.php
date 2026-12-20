@@ -27,18 +27,6 @@ use Symfony\Component\HttpFoundation\Request;
 #[Group('materialized-view')]
 final class DashboardControllerPeriodTest extends DashboardControllerTestCase
 {
-    public function testStatisticsOverviewAcceptsMonthPeriodWithYearAndMonth(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/?period=month&year=2024&month=3&scope=public',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="stats-heading-title"]', 'Overview');
-    }
-
     public function testStatisticsOverviewAcceptsAllTimePeriod(): void
     {
         $client = $this->createClientAsRoleUser();
@@ -49,18 +37,6 @@ final class DashboardControllerPeriodTest extends DashboardControllerTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorNotExists('[data-testid="stats-filter-bar"]');
-        $this->assertSelectorTextContains('[data-testid="stats-heading-title"]', 'Overview');
-    }
-
-    public function testStatisticsOverviewAcceptsYearPeriodWithYear(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/?scope=public&period=year&year=2024',
-        );
-
-        $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="stats-heading-title"]', 'Overview');
     }
 

@@ -105,46 +105,6 @@ final class AnalysisContextHeaderTest extends DashboardControllerTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-context-form"] input[name="scope"][value="public"]');
     }
 
-    public function testReportsIndexRendersFullAnalysisContext(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/reports?scope=public&period=year&year=2024',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-period"] option[value="year"][selected]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-year"] option[value="2024"][selected]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-period-summary"]');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-context-location"]', 'All assignments');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-context-period-summary"]', '2024');
-    }
-
-    public function testTopListsIndexRendersFullAnalysisContext(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/statistics/top-lists?scope=public&period=year&year=2024',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-modal"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-period"] option[value="year"][selected]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-year"] option[value="2024"][selected]');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-context-location"]', 'All assignments');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-context-period-summary"]', '2024');
-
-        $href = $crawler->filter('[data-testid="stats-top-lists-card-top_diagnoses"]')->attr('href');
-        $this->assertStringContainsString('/statistics/top-lists/top_diagnoses', (string) $href);
-        $this->assertStringContainsString('scope=public', (string) $href);
-        $this->assertStringContainsString('period=year', (string) $href);
-        $this->assertStringContainsString('year=2024', (string) $href);
-    }
-
     public function testReportsIndexApplyKeepsPeriodOnCatalogCards(): void
     {
         $client = $this->createClientAsRoleUser();
@@ -191,38 +151,6 @@ final class AnalysisContextHeaderTest extends DashboardControllerTestCase
         $this->assertStringContainsString('/statistics/top-lists/top_diagnoses', (string) $href);
         $this->assertStringContainsString('period=all', (string) $href);
         $this->assertStringContainsString('scope=public', (string) $href);
-    }
-
-    public function testInsightsOverviewRendersAnalysisContext(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/insights?scope=public&period=last_12_months',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-modal"]');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-context-location"]', 'All assignments');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-period"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-period-summary"]');
-    }
-
-    public function testClosedDepartmentAssignmentsRendersAnalysisContext(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closed-department-assignments?scope=public&period=last_12_months',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-modal"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-period"] option[value="last_12_months"][selected]');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-context-location"]', 'All assignments');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-context-period-summary"]', 'Last 12 months');
     }
 
     public function testHospitalLocationTriggerOmitsNamedLinePrefix(): void

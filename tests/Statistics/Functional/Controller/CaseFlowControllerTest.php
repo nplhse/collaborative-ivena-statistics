@@ -163,21 +163,13 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-case-flow-segment-profile"]');
         $this->assertSelectorNotExists('[data-testid="stats-geo-map-segment-dock"]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-transport"]');
+        $this->assertSelectorNotExists('[data-testid="stats-case-flow-stacked-bar"]');
         $this->assertSelectorExists('[data-testid="stats-geo-map-expand"]');
         $this->assertSelectorExists('[data-testid="stats-geo-map-share-legend"]');
         $this->assertSelectorNotExists('[data-testid="stats-geo-map-layer-origin"]');
         $this->assertSelectorNotExists('[data-testid="stats-geo-map-layer-isochrones"]');
         $this->assertSelectorExists('details summary');
         $this->assertSelectorExists('[data-testid="statistics-filter-department"]');
-    }
-
-    public function testStackedBarIsHiddenForPublicScope(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $client->request(Request::METHOD_GET, '/statistics/case-flow?scope=public&period=last_12_months');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('[data-testid="stats-case-flow-stacked-bar"]');
     }
 
     public function testStackedBarIsHiddenForHospitalCohortScope(): void
