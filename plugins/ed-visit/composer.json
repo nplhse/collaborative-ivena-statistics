@@ -5,7 +5,7 @@
     "keywords": ["collaborative-ivena-statistics", "plugin", "symfony-bundle", "emergency-department", "manchester-triage-system"],
     "license": "MIT",
     "require": {
-        "php": ">=8.5.13",
+        "php": ">=8.5.14",
         "ext-ctype": "*",
         "ext-intl": "*",
         "ext-mbstring": "*",

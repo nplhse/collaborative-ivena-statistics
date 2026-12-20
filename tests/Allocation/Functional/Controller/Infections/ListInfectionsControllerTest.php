@@ -105,13 +105,14 @@ final class ListInfectionsControllerTest extends WebTestCase
         ];
     }
 
-    public function testInvalidPageIsRejected(): void
+    public function testInvalidPageFallsBackToTheFirstPage(): void
     {
+        // #2874: invalid list parameters are dropped silently.
         $client = $this->createClientAsAreaUser();
 
         $client->request(Request::METHOD_GET, '/explore/infection?page=0');
 
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseIsSuccessful();
     }
 
     public function testNumberedListRunsOneCountAndOneDataQuery(): void

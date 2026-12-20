@@ -45,8 +45,8 @@ page on their own routes and templates, so Allocation does not depend on them. R
   `help_breadcrumbs()`, followed by Glossary → page.
 - Definitions are for every registered user (#1541). Do not link to pages that need another role without checking
   it (see "Links to the data catalog"). Counts from data are optional, follow the access rules of the
-  owning context and use small-cell suppression with `CatalogPrivacyPolicy` (#1860): a coverage, and each year of
-  its heatmap, needs `MIN_ALLOCATIONS` (5) cases from `MIN_HOSPITALS` (3) hospitals, and no hospital may hold more
+  owning context and use small-cell suppression with `CatalogPrivacyPolicy` (#1860, #2877): a coverage, and each year of
+  its heatmap, needs `MIN_ALLOCATIONS` (10, the cell minimum of the statistics) cases from `MIN_HOSPITALS` (3) hospitals, and no hospital may hold more
   than `MAX_HOSPITAL_SHARE_PERCENT` (85 %) of them. A suppressed coverage shows the notice instead of its metrics; a
   suppressed year keeps its presence but not its count, and does not set the heatmap scale. The years add up to the
   shown count, so the hidden years are checked together as one cell (hospitals united); while they fail the rule, the
