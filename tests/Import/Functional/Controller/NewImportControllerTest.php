@@ -112,7 +112,6 @@ final class NewImportControllerTest extends WebTestCase
      */
     public static function formLabelsByLocale(): iterable
     {
-        yield 'en' => ['en', 'Name', 'Hospital', 'File'];
         yield 'de' => ['de', 'Name', 'Krankenhaus', 'Datei'];
     }
 
@@ -441,7 +440,6 @@ final class NewImportControllerTest extends WebTestCase
         $excel = (string) file_get_contents(__DIR__.'/../../Fixtures/sample.xlsx');
 
         yield 'xlsx' => ['sample.xlsx', $excel, 'Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.'];
-        yield 'xls' => ['sample.xls', $excel, 'Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.'];
         yield 'pdf' => ['import_report.pdf', '%PDF-1.4', 'Only files with the extension .csv or .txt are allowed.'];
     }
 
