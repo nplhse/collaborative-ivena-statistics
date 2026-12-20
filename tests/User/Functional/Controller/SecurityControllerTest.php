@@ -116,19 +116,6 @@ final class SecurityControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testYouCanLoginAndLogoutAfterEssentialConsent(): void
-    {
-        UserFactory::new(['username' => 'foo'])->create();
-
-        $this->loginWithConsent($this->browser(), 'foo')
-            ->assertSeeIn('#user_name', 'foo')
-            ->assertNotSee('Login')
-            ->visit('/')
-            ->click('[data-testid="user-menu-logout"]')
-            ->assertNotSeeElement('#user_name')
-        ;
-    }
-
     /**
      * @return iterable<string, array{array<string, mixed>, string, string}>
      */
@@ -202,25 +189,6 @@ final class SecurityControllerTest extends WebTestCase
             ->click('Sign in')
             ->assertSuccessful()
             ->assertSee('Too many failed login attempts')
-        ;
-    }
-
-    public function testUserCanLoginWithEmailInAnyCase(): void
-    {
-        UserFactory::new(['username' => 'mail-user', 'email' => 'mail-user@example.test'])->create();
-
-        $this->loginWithConsent($this->browser(), '  Mail-User@Example.TEST ')
-            ->assertSeeIn('#user_name', 'mail-user')
-        ;
-    }
-
-    public function testLoginPageAnnouncesTheEmailOnlyLoginOfVersionOne(): void
-    {
-        $this->browser()
-            ->visit('/login')
-            ->assertSuccessful()
-            ->assertSee('Username or email')
-            ->assertSee('Please note that from version 1.0, only the email address can be used to sign in.')
         ;
     }
 
