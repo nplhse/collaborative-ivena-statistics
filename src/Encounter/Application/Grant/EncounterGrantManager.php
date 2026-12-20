@@ -38,7 +38,7 @@ final readonly class EncounterGrantManager
             throw new EncounterGrantException(EncounterGrantException::NOT_A_MEMBER);
         }
 
-        if ($this->grantRepository->findForUserAndHospital($user, $hospital) instanceof EncounterAccessGrant) {
+        if (array_any($this->grantRepository->findForUserAndHospital($user, $hospital), static fn (EncounterAccessGrant $grant): bool => $grant->coversAllPlugins())) {
             throw new EncounterGrantException(EncounterGrantException::DUPLICATE);
         }
 

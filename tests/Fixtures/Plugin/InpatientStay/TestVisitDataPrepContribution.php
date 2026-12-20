@@ -51,10 +51,10 @@ final readonly class TestVisitDataPrepContribution implements DataPrepContributi
                 'id' => 'test-visit-codes',
                 'complaints' => [['code' => 'chest_pain', 'name' => 'Brustschmerz'], ['code' => 'fall', 'name' => 'Sturz']],
             ]),
-            new DataPrepCatalog('test-visit-sex-names', [
+            new DataPrepCatalog('test-visit-gender-names', [
                 'format' => 'encounter-name-list',
                 'version' => 1,
-                'id' => 'test-visit-sex-names',
+                'id' => 'test-visit-gender-names',
                 'names' => ['F', 'M'],
             ]),
         ];
@@ -77,10 +77,10 @@ final readonly class TestVisitDataPrepContribution implements DataPrepContributi
     {
         return array_map(static fn (string $key): TranslatableMessage => new TranslatableMessage('inpatient_stay_test.test_visit.data_prep.'.$key, [], 'inpatient_stay_test'), [
             'skipped_noAge' => 'skipped_no_age',
-            'skipped_noSex' => 'skipped_no_sex',
-            'reportSexFromLocalMap' => 'report_sex_from_local_map',
+            'skipped_noGender' => 'skipped_no_gender',
+            'reportGenderFromLocalMap' => 'report_gender_from_local_map',
             'catalogCodes' => 'catalog_codes',
-            'mapSection_sexCodes' => 'map_sex_codes',
+            'mapSection_genderCodes' => 'map_gender_codes',
         ]);
     }
 }

@@ -21,8 +21,8 @@
         <source>encounter.data_prep.js.skipped_no_age</source>
         <target>Übersprungen: kein Alter</target>
       </trans-unit>
-      <trans-unit id="EdVF9DD7F03" resname="encounter.data_prep.js.skipped_no_sex">
-        <source>encounter.data_prep.js.skipped_no_sex</source>
+      <trans-unit id="EdVF9DD7F03" resname="encounter.data_prep.js.skipped_no_gender">
+        <source>encounter.data_prep.js.skipped_no_gender</source>
         <target>Übersprungen: kein Geschlecht</target>
       </trans-unit>
       <trans-unit id="EdV14504944" resname="encounter.data_prep.js.report_age_from_birth_date">
@@ -485,8 +485,8 @@
         <source>encounter.review.feature.time</source>
         <target>Zeit</target>
       </trans-unit>
-      <trans-unit id="EdV503DF91D" resname="encounter.review.feature.sex">
-        <source>encounter.review.feature.sex</source>
+      <trans-unit id="EdV503DF91D" resname="encounter.review.feature.gender">
+        <source>encounter.review.feature.gender</source>
         <target>Geschlecht</target>
       </trans-unit>
       <trans-unit id="EdV5DCFE557" resname="encounter.review.feature.age">
@@ -2509,8 +2509,8 @@
         <source>encounter.visit.field.age</source>
         <target>Alter</target>
       </trans-unit>
-      <trans-unit id="EdVAD6C4F6A" resname="encounter.visit.field.sex">
-        <source>encounter.visit.field.sex</source>
+      <trans-unit id="EdVAD6C4F6A" resname="encounter.visit.field.gender">
+        <source>encounter.visit.field.gender</source>
         <target>Geschlecht</target>
       </trans-unit>
       <trans-unit id="EdVA49148F6" resname="encounter.visit.field.referral">

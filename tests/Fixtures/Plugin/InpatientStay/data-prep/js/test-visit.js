@@ -1,7 +1,7 @@
 /*
  * Schema module `test_visit` of the test bundle (#2731): uses the module hooks of the data preparation tool core
- * (data-prep-core.js), so the core is tested without the ED visit plugin. Age and sex are required (skip reasons),
- * sex can come from the hospital's local map (section `sexCodes`, rule type `localCode`), and the catalog format
+ * (data-prep-core.js), so the core is tested without the ED visit plugin. Age and gender are required (skip reasons),
+ * gender can come from the hospital's local map (section `genderCodes`, rule type `localCode`), and the catalog format
  * `test-visit-codes` is checked by this module. Loaded after the core, before the app.
  */
 (function (root) {
@@ -11,7 +11,7 @@
     const { lookupKey, mapCode, count } = prep.helpers;
 
     const CATALOG_FORMAT = 'test-visit-codes';
-    const SEX_CODES = ['M', 'F', 'X'];
+    const GENDER_CODES = ['M', 'F', 'X'];
 
     /** A code list as the test bundle bundles it: `id`, `complaints` (a list of `{code, name}`) and `aliases`. */
     function parseCatalog(payload) {
@@ -39,27 +39,27 @@
         catalogFormat: CATALOG_FORMAT,
         parseCatalog,
 
-        skipReasons: ['noAge', 'noSex'],
+        skipReasons: ['noAge', 'noGender'],
         report() {
-            return { sexFromLocalMap: 0 };
+            return { genderFromLocalMap: 0 };
         },
-        reportLines: (report) => [['reportSexFromLocalMap', report.sexFromLocalMap]],
+        reportLines: (report) => [['reportGenderFromLocalMap', report.genderFromLocalMap]],
         catalogSummary: (catalog) => ['catalogCodes', { complaints: catalog.complaints.length }],
 
         beforeKeys({ row, cell, profile }) {
             if (cell(row, profile.fields.age.column) === '') {
                 return 'noAge';
             }
-            return cell(row, profile.fields.sex.column) === '' ? 'noSex' : null;
+            return cell(row, profile.fields.gender.column) === '' ? 'noGender' : null;
         },
 
         ruleTypes: {
             /** A code from the hospital's local map first, else from the profile. */
             localCode(name, rule, raw, { out, report, localMap }) {
-                const local = localMap.sexCodes.get(lookupKey(raw));
+                const local = localMap.genderCodes.get(lookupKey(raw));
                 if (local !== undefined) {
                     out[name] = local;
-                    report.sexFromLocalMap++;
+                    report.genderFromLocalMap++;
                     return;
                 }
                 const code = mapCode(rule, raw);
@@ -71,17 +71,17 @@
             },
         },
 
-        localMapFields: ['sex'],
+        localMapFields: ['gender'],
         localMap: {
             sections: [
                 {
-                    name: 'sexCodes',
-                    valid: (target) => SEX_CODES.includes(target),
-                    catalog: 'test-visit-sex-names',
+                    name: 'genderCodes',
+                    valid: (target) => GENDER_CODES.includes(target),
+                    catalog: 'test-visit-gender-names',
                 },
             ],
             reportSections() {
-                return { sex: 'sexCodes' };
+                return { gender: 'genderCodes' };
             },
         },
     });

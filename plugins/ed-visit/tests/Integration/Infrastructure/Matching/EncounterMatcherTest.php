@@ -9,8 +9,7 @@ use App\Allocation\Domain\Enum\AllocationGender;
 use App\Encounter\Application\Contract\EncounterKeyChangeSummaryReaderInterface;
 use App\Encounter\Application\Event\EncountersImported;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Application\Event\ImportCompleted;
 use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Domain\Entity\Import;
@@ -19,6 +18,7 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\User\Domain\Factory\UserFactory;
 use Cois\Plugin\EdVisit\Application\Matching\MatchPlanner;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Tests\Support\EffectiveAssignments;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
@@ -62,7 +62,7 @@ final class EncounterMatcherTest extends KernelTestCase
         self::assertSame(MatchStatus::AutoAccepted, $match->getStatus());
         self::assertSame(0.9697, $match->getScore());
         self::assertSame(9, $match->getPoints());
-        self::assertSame(['time' => 4, 'sex' => 2, 'age' => 2, 'arrival_route' => 1, 'physician' => 0, 'work_accident' => 0], $match->getContributions());
+        self::assertSame(['time' => 4, 'gender' => 2, 'age' => 2, 'arrival_route' => 1, 'physician' => 0, 'work_accident' => 0], $match->getContributions());
         self::assertSame(1, $match->getPass());
         self::assertSame(MatchPlanner::VERSION, $match->getMatcherVersion());
         self::assertSame('1.2.0', $match->getMatcherVersion());
@@ -91,7 +91,7 @@ final class EncounterMatcherTest extends KernelTestCase
         $ivena = $this->encounterImport($hospital, 'IVENA', ImportType::ALLOCATION);
         $ed = $this->encounterImport($hospital, 'ED');
         $allocation = $this->allocationAt($hospital, $ivena, '10:00');
-        // 10:20 at age 71: time +3, sex +2, age +1, route +1 = 7 points alone: 128 / 144 = 0.8889, a proposal.
+        // 10:20 at age 71: time +3, gender +2, age +1, route +1 = 7 points alone: 128 / 144 = 0.8889, a proposal.
         $first = $this->visitAt($hospital, $ed, '10:20', age: 71);
         $this->matchDay($hospital);
         self::assertSame([sprintf('%d-%d proposed 0.8889', $allocation->getId(), $first)], $this->matchRows($hospital));
@@ -104,7 +104,7 @@ final class EncounterMatcherTest extends KernelTestCase
 
         // Once linked, a new visit that would fit better changes nothing.
         $this->matchRowsAfterConfirming($allocation, $second);
-        $third = $this->visitAt($hospital, $ed, '10:00', sex: Sex::Female);
+        $third = $this->visitAt($hospital, $ed, '10:00', gender: Gender::Female);
         $result = $this->matchDay($hospital);
 
         self::assertSame([0, 0], [$result->autoAccepted, $result->proposed]);
@@ -177,7 +177,7 @@ final class EncounterMatcherTest extends KernelTestCase
         $ed = $this->encounterImport($hospital, 'ED');
         $first = $this->allocationAt($hospital, $this->encounterImport($hospital, 'IVENA 1', ImportType::ALLOCATION), '10:00');
         $linked = $this->visitAt($hospital, $ed, '10:05');
-        $free = $this->visitAt($hospital, $ed, '18:05', sex: Sex::Male, age: 40);
+        $free = $this->visitAt($hospital, $ed, '18:05', gender: Gender::Male, age: 40);
         $this->matchDay($hospital);
 
         $second = $this->allocationAt($hospital, $this->encounterImport($hospital, 'IVENA 2', ImportType::ALLOCATION), '18:00', AllocationGender::MALE, 40);

@@ -6,9 +6,11 @@ namespace Cois\Plugin\EdVisit\Application\Overview;
 
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Cois\Plugin\EdVisit\Application\Contract\EncounterOverviewReaderInterface;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -43,7 +45,7 @@ final readonly class AggregateHospitalScope
         foreach ($this->grantRepository->findForUser($user) as $grant) {
             $hospital = $grant->getHospital();
             $hospitalId = $hospital->getId();
-            if (null !== $hospitalId && $this->security->isGranted(EncounterAttribute::VIEW_AGGREGATES, $hospital)) {
+            if (null !== $hospitalId && $this->security->isGranted(EncounterAttribute::VIEW_AGGREGATES, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()))) {
                 $hospitals[$hospitalId] = (string) $hospital->getName();
             }
         }

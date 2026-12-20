@@ -79,7 +79,7 @@
                 {% endfor %}
             </tbody>
             {% if p.footerRow is defined %}
-                <tfoot class="table-light">
+                <tfoot class="table-group-divider">
                     {% if p.footerRow.counts is defined %}
                         <tr>
                             <th>{{ p.footerRow.labelTranslationKey|trans({}, 'statistics') }}</th>

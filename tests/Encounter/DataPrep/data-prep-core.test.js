@@ -34,10 +34,10 @@ const codeList = (aliases = {}) =>
         ],
         aliases: { complaints: aliases },
     });
-const sexNames = prep.parseCatalog({
+const genderNames = prep.parseCatalog({
     format: 'encounter-name-list',
     version: 1,
-    id: 'test-visit-sex-names',
+    id: 'test-visit-gender-names',
     names: ['F', 'M'],
 });
 
@@ -188,7 +188,7 @@ describe('transformation of the sample', () => {
             'case_key',
             'arrived_at',
             'age',
-            'sex',
+            'gender',
         ]);
     });
 
@@ -199,7 +199,7 @@ describe('transformation of the sample', () => {
             case_key: vectors.vectors[0].caseKey,
             arrived_at: '2026-10-05T08:17',
             age: '76',
-            sex: 'F',
+            gender: 'F',
         });
     });
 
@@ -210,7 +210,7 @@ describe('transformation of the sample', () => {
             noCaseNumber: 1,
             noAnchor: 1,
             noAge: 1,
-            noSex: 1,
+            noGender: 1,
             duplicate: 0,
         });
         assert.deepEqual(result.report.anchorSources, { arrival: 4 });
@@ -218,28 +218,28 @@ describe('transformation of the sample', () => {
             [result.report.firstAnchor, result.report.lastAnchor],
             ['2026-10-05T08:17', '2027-01-01T00:00'],
         );
-        assert.equal(result.report.sexFromLocalMap, 0, 'the report fields of the module');
+        assert.equal(result.report.genderFromLocalMap, 0, 'the report fields of the module');
     });
 
     it('reports unmapped and invalid values and leaves them empty', async () => {
         const result = await run({ edit: (table) => setCell(table, 'Alter', 2, '150') });
-        assert.deepEqual(result.report.unmapped, { sex: { w: 1 } });
+        assert.deepEqual(result.report.unmapped, { gender: { w: 1 } });
         assert.deepEqual(result.report.invalidValues, { age: { outOfRange: 1 } });
-        assert.equal(byField(result, 1).sex, '');
+        assert.equal(byField(result, 1).gender, '');
         assert.equal(byField(result, 2).age, '');
     });
 
     it('uses the rule type of the schema module with the local map', async () => {
         const result = await run({ localMap: prep.loadLocalMap(localMapJson, profile) });
-        assert.equal(byField(result, 1).sex, 'F');
-        assert.equal(result.report.sexFromLocalMap, 1);
+        assert.equal(byField(result, 1).gender, 'F');
+        assert.equal(result.report.genderFromLocalMap, 1);
         assert.deepEqual(result.report.unmapped, {});
     });
 
     it('names the report lines of the module by message id (#2743)', async () => {
         const result = await run({ localMap: prep.loadLocalMap(localMapJson, profile) });
         const module = prep.schemaModule('test_visit');
-        assert.deepEqual(module.reportLines(result.report), [['reportSexFromLocalMap', 1]]);
+        assert.deepEqual(module.reportLines(result.report), [['reportGenderFromLocalMap', 1]]);
         assert.deepEqual(module.reportEmptied(result.report), [], 'the generic default');
         assert.deepEqual(prep.schemaModule('inpatient_stay').reportLines(result.report), []);
     });
@@ -393,10 +393,10 @@ describe('local map', () => {
     it('loads the sections of the schema module and counts their entries', () => {
         const loaded = prep.loadLocalMap(localMapJson, profile);
         assert.equal(loaded.label, 'Testklinik');
-        assert.equal(loaded.sexCodes.get('w'), 'F');
-        assert.deepEqual(loaded.counts, { sexCodes: 2 });
+        assert.equal(loaded.genderCodes.get('w'), 'F');
+        assert.deepEqual(loaded.counts, { genderCodes: 2 });
         assert.deepEqual(loaded.warnings, []);
-        assert.deepEqual(prep.localMapSections(profile), { sex: 'sexCodes' });
+        assert.deepEqual(prep.localMapSections(profile), { gender: 'genderCodes' });
     });
 
     it('rejects other files, other profiles and invalid targets', () => {
@@ -410,35 +410,35 @@ describe('local map', () => {
             /profile-mismatch/,
         );
         assert.throws(
-            () => prep.loadLocalMap(map({ sexCodes: { w: 'weiblich', m: 'M' } }), profile),
+            () => prep.loadLocalMap(map({ genderCodes: { w: 'weiblich', m: 'M' } }), profile),
             (error) =>
-                error.message === 'invalid-local-map' && error.entries.join() === 'sexCodes.w',
+                error.message === 'invalid-local-map' && error.entries.join() === 'genderCodes.w',
         );
     });
 
     it('warns about targets the name list of a section does not contain (#1638)', () => {
         const loaded = prep.loadLocalMap(
-            { format: 'encounter-local-map', version: 1, sexCodes: { d: 'X', w: 'F' } },
+            { format: 'encounter-local-map', version: 1, genderCodes: { d: 'X', w: 'F' } },
             profile,
-            { 'test-visit-sex-names': sexNames },
+            { 'test-visit-gender-names': genderNames },
         );
-        assert.deepEqual(loaded.warnings, ['sexCodes.d']);
+        assert.deepEqual(loaded.warnings, ['genderCodes.d']);
         assert.deepEqual(
-            prep.localMapNames(profile, 'sexCodes', { 'test-visit-sex-names': sexNames }),
+            prep.localMapNames(profile, 'genderCodes', { 'test-visit-gender-names': genderNames }),
             ['F', 'M'],
         );
-        assert.equal(prep.localMapNames(profile, 'sexCodes', {}), null);
+        assert.equal(prep.localMapNames(profile, 'genderCodes', {}), null);
     });
 });
 
 describe('local map editor', () => {
     it('turns unmapped values into a saved map that validates on reload', async () => {
         const before = await run();
-        assert.equal(before.report.unmapped.sex.w, 1);
+        assert.equal(before.report.unmapped.gender.w, 1);
 
         // What the editor does with the filled-in report rows.
         let data = prep.newLocalMapData(profile, 'Synthetic test hospital');
-        data = prep.setLocalMapEntry(data, 'sexCodes', 'w', 'F');
+        data = prep.setLocalMapEntry(data, 'genderCodes', 'w', 'F');
         const saved = prep.serializeLocalMap(data);
         assert.ok(saved.endsWith('}\n'));
         assert.deepEqual(JSON.parse(saved), {
@@ -446,25 +446,32 @@ describe('local map editor', () => {
             version: 1,
             profile: 'test-visit-poc',
             hospital: 'Synthetic test hospital',
-            sexCodes: { w: 'F' },
+            genderCodes: { w: 'F' },
         });
 
         const reloaded = prep.loadLocalMap(saved, profile);
         assert.deepEqual(reloaded.data, JSON.parse(saved));
         const after = await run({ localMap: reloaded });
-        assert.equal(after.report.unmapped.sex, undefined);
-        assert.equal(byField(after, 1).sex, 'F');
+        assert.equal(after.report.unmapped.gender, undefined);
+        assert.equal(byField(after, 1).gender, 'F');
     });
 
     it('adds to a loaded map, replacing entries with the same lookup key', () => {
         const loaded = prep.loadLocalMap(localMapJson, profile);
-        let data = prep.setLocalMapEntry(loaded.data, 'sexCodes', ' W ', 'X');
-        data = prep.setLocalMapEntry(data, 'sexCodes', 'm', null);
-        assert.deepEqual(data.sexCodes, { W: 'X' });
-        assert.deepEqual(loaded.data.sexCodes, { w: 'F', m: 'M' }, 'the loaded map is not changed');
+        let data = prep.setLocalMapEntry(loaded.data, 'genderCodes', ' W ', 'X');
+        data = prep.setLocalMapEntry(data, 'genderCodes', 'm', null);
+        assert.deepEqual(data.genderCodes, { W: 'X' });
+        assert.deepEqual(
+            loaded.data.genderCodes,
+            { w: 'F', m: 'M' },
+            'the loaded map is not changed',
+        );
         assert.throws(
             () =>
-                prep.loadLocalMap(prep.setLocalMapEntry(data, 'sexCodes', 'x', 'unknown'), profile),
+                prep.loadLocalMap(
+                    prep.setLocalMapEntry(data, 'genderCodes', 'x', 'unknown'),
+                    profile,
+                ),
             /invalid-local-map/,
         );
         assert.throws(() => prep.setLocalMapEntry(data, 'other', 'X', 'Y'), /Unknown local map/);
@@ -612,7 +619,7 @@ describe('exchange file', () => {
             lines[0],
             `#encounter-exchange;schema=test_visit;schema_version=1;profile=test-visit-poc;profile_version=1;tool=1.0.0;key_check=${vectors.keyCheck};fingerprint=test-visit:v1;rows=4`,
         );
-        assert.equal(lines[1], 'visit_fingerprint;case_key;arrived_at;age;sex');
+        assert.equal(lines[1], 'visit_fingerprint;case_key;arrived_at;age;gender');
         assert.equal(lines.length, 2 + 4 + 1, 'manifest, header, four rows, final newline');
         assert.equal(
             prep.exchangeFileName(result, profile),

@@ -6,12 +6,12 @@ namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure\Import;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterSuspectedDuplicate;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitFileBuilder;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;

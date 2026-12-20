@@ -99,7 +99,7 @@ final class MatchCarryOverTest extends KernelTestCase
 
         self::assertSame(['restored' => 1, 'dropped' => 1, 'ambiguous' => 0], $this->counts($ivena));
         [$a1, $a2] = $this->allocationIds($ivena);
-        // A1' with age 71: time +4, sex +2, age +1, route +1 = 8 points alone, 256 / 272 = 0.9412, linked again
+        // A1' with age 71: time +4, gender +2, age +1, route +1 = 8 points alone, 256 / 272 = 0.9412, linked again
         // automatically, but no longer as a confirmed decision.
         $rows = $this->matchRows($this->hospitalOf($ivena));
         self::assertContains(sprintf('%d-%d auto_accepted 0.9412', $a1, $v1), $rows);

@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- PHP `>=8.5.13` with these extensions, which `composer install` checks:
+- PHP `>=8.5.14` with these extensions, which `composer install` checks:
   `ctype`, `dom`, `filter`, `iconv`, `intl`, `libxml`, `mbstring`, `pdo_pgsql`.
   `mbstring` may also come from `symfony/polyfill-mbstring`, which is installed. `intl` has no complete polyfill:
   dates and numbers are formatted for the German locale, which the Symfony polyfill does not support.

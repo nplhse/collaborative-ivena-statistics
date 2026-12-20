@@ -166,7 +166,7 @@ final class EncounterAllocationListTest extends WebTestCase
     {
         $connection = self::getContainer()->get(Connection::class);
         $connection->executeStatement(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at, allocation_id) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00', ?)",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at, allocation_id) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00', ?)",
             [$hospital->getId(), hash('sha256', 'case-'.$allocation->getId()), $allocation->getId()],
         );
     }

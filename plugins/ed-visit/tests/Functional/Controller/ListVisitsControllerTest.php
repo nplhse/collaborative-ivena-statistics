@@ -7,15 +7,15 @@ namespace Cois\Plugin\EdVisit\Tests\Functional\Controller;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
@@ -55,7 +55,7 @@ final class ListVisitsControllerTest extends WebTestCase
         $allocations = $this->encounterImport($this->hospital, 'List allocations', ImportType::ALLOCATION);
 
         $linked = $this->visitAt($this->hospital, $visits, '10:07');
-        $this->visitAt($this->hospital, $visits, null, '13:31', Sex::Male, 47, ArrivalMode::Self);
+        $this->visitAt($this->hospital, $visits, null, '13:31', Gender::Male, 47, ArrivalMode::Self);
         $pending = $this->visitAt($this->hospital, $visits, '14:20');
 
         $this->pair($this->allocationAt($this->hospital, $allocations, '10:00'), $linked, MatchStatus::AutoAccepted);
@@ -166,6 +166,13 @@ final class ListVisitsControllerTest extends WebTestCase
         $this->client->loginUser($otherHospitalViewer);
         $this->request();
         self::assertResponseStatusCodeSame(403, 'VIEW_CASES on another hospital.');
+
+        $otherPluginViewer = $this->user();
+        $this->hospitalGrant($this->hospital, $otherPluginViewer);
+        $this->encounterGrant($this->hospital, $otherPluginViewer, [EncounterGrantAction::ViewCases], 'inpatient_stay');
+        $this->client->loginUser($otherPluginViewer);
+        $this->request();
+        self::assertResponseStatusCodeSame(403, 'VIEW_CASES for another plugin (#2900).');
 
         $withoutBeta = $this->user(['ROLE_USER', 'ROLE_PARTICIPANT']);
         $this->encounterGrant($this->hospital, $withoutBeta, [EncounterGrantAction::ViewCases]);

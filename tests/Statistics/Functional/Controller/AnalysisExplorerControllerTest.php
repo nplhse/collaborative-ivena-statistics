@@ -94,6 +94,8 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-chart-card"]');
         $this->assertSelectorExists('[data-generic-analysis-chart-default-type-value="box_plot"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-table"]');
+        // A box plot has no total, so the table has no footer row (#2903).
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-table-footer"]');
     }
 
     public function testTransportTimeDistributionSavedViewRendersBoxPlotTable(): void

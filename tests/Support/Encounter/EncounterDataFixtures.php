@@ -62,7 +62,7 @@ trait EncounterDataFixtures
     {
         $connection = $this->encounterEntityManager()->getConnection();
         $encounterId = (int) $connection->fetchOne(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, ?, ?, ?, 54, 'F', ?) RETURNING id",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, ?, ?, ?, 54, 'F', ?) RETURNING id",
             [$hospital->getId(), $keyGeneration, TestVisitFileBuilder::caseKey($case), $arrivedAt, $arrivedAt],
         );
         $connection->executeStatement(

@@ -7,9 +7,9 @@ namespace Cois\Plugin\EdVisit\Domain\Entity;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
 use App\User\Domain\Entity\User;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -47,7 +47,7 @@ use Doctrine\ORM\Mapping as ORM;
 class EncounterMatch
 {
     /** Keys of the matcher features, see MatchFeature. */
-    private const array FEATURE_ORDER = ['time', 'sex', 'age', 'arrival_route', 'physician', 'work_accident', 'plausibility'];
+    private const array FEATURE_ORDER = ['time', 'gender', 'age', 'arrival_route', 'physician', 'work_accident', 'plausibility'];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

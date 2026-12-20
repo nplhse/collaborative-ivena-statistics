@@ -67,10 +67,10 @@ final class SyntheticEncounterGeneratorTest extends TestCase
         }
     }
 
-    public function testALinkedVisitCarriesTheSexAndWorkAccidentOfItsAllocation(): void
+    public function testALinkedVisitCarriesTheGenderAndWorkAccidentOfItsAllocation(): void
     {
         foreach ($this->linkedVisits() as [$visit, $allocation]) {
-            self::assertSame($allocation->gender, $visit->cells['sex']);
+            self::assertSame($allocation->gender, $visit->cells['gender']);
             self::assertSame($allocation->isWorkAccident ? '1' : '', $visit->cells['work_accident']);
         }
     }

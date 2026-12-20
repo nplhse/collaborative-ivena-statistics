@@ -9,7 +9,7 @@ use App\Encounter\Contract\Assignment\AssignmentRequest;
 use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
 use App\Encounter\Contract\Import\SchemaWriteContext;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
@@ -32,7 +32,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * The decision forms on the detail page of a conflict (#1307, #1402): access, CSRF, redirect, flash and the persisted
  * decision.
  * Visits B and C (test schema `test_visit`) share one case; the stay of the test bundle with that case is an ambiguous conflict. Reviewer R
- * (upload, review), case viewer V, beta user N without grant; all three have access to the hospital.
+ * (upload, review), case viewer V, beta user N without grant; all three have access to the hospital. Reviewers with a
+ * grant for one plugin show which plugin's REVIEW a decision needs (#2900).
  *
  * Moved/covered:
  * - a decision re-checks the conflict, for assign and defer, and stores the fresh state →
@@ -160,12 +161,12 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         self::assertSame([(string) $this->encounters['B'], (string) $this->encounters['C']], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-encounter')));
         self::assertStringNotContainsString('d-none', (string) $panels->eq(0)->attr('class'));
         self::assertStringContainsString('d-none', (string) $panels->eq(1)->attr('class'));
-        // Stay admitted 17:20, B assessed 08:15: 9 hours apart; same case key; the stay has no allocation, age or sex.
+        // Stay admitted 17:20, B assessed 08:15: 9 hours apart; same case key; the stay has no allocation, age or gender.
         $verdicts = [];
         $panels->eq(0)->filter('[data-test^="conflict-row-"]')->each(static function (Crawler $row) use (&$verdicts): void {
             $verdicts[substr((string) $row->attr('data-test'), \strlen('conflict-row-'))] = (string) $row->attr('data-verdict');
         });
-        self::assertSame(['time' => 'info', 'case_key' => 'same', 'allocation' => 'missing', 'age' => 'missing', 'sex' => 'missing'], $verdicts);
+        self::assertSame(['time' => 'info', 'case_key' => 'same', 'allocation' => 'missing', 'age' => 'missing', 'gender' => 'missing'], $verdicts);
         self::assertSame('9 hours apart', trim($panels->eq(0)->filter('[data-test="conflict-distance"]')->text()));
         self::assertStringContainsString('54', $panels->eq(0)->filter('[data-test="conflict-row-age"]')->text());
         // C is linked to an allocation, with a link to its case file.
@@ -265,6 +266,36 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         $form = $this->assignForm($this->conflictPage(), 'B');
         $this->client->loginUser($this->users[$user]);
 
+        $this->client->request(Request::METHOD_POST, $form->getUri(), $form->getValues());
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        self::assertSame(0, $this->decisionCount());
+        self::assertNull($this->stayEncounter());
+    }
+
+    public function testAReviewerOfTheProposingPluginDecidesForTheWholeEncounter(): void
+    {
+        // The stay of the test bundle (plugin `inpatient_stay`) proposed the assignment; REVIEW for that plugin is
+        // enough, the decision applies to the encounter and is kept with its reviewer (#2900).
+        $pluginReviewer = $this->pluginReviewer('inpatient_stay');
+        $form = $this->assignForm($this->conflictPage(), 'B');
+        $this->client->loginUser($pluginReviewer);
+
+        $this->client->request(Request::METHOD_POST, $form->getUri(), $form->getValues());
+
+        self::assertResponseRedirects('/tools/encounter-assignments/'.$this->hospital->getId());
+        self::assertSame($this->encounters['B'], $this->stayEncounter());
+        self::assertSame($pluginReviewer->getId(), (int) $this->connection()->fetchOne('SELECT decided_by_id FROM encounter_assignment_decision'));
+    }
+
+    public function testAReviewerOfAnotherPluginNeitherSeesNorDecidesTheConflict(): void
+    {
+        $form = $this->assignForm($this->conflictPage(), 'B');
+        $this->client->loginUser($this->pluginReviewer('ed_visit'));
+
+        $list = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId());
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $list->filter('[data-testid="encounter-assignment-conflict"]'));
         $this->client->request(Request::METHOD_POST, $form->getUri(), $form->getValues());
 
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
@@ -394,6 +425,16 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
     private function deferForm(Crawler $crawler): Form
     {
         return $crawler->filter('[data-test="encounter-assignment-defer"]')->form();
+    }
+
+    /** A reviewer with an encounter grant for one plugin only. */
+    private function pluginReviewer(string $pluginKey): User
+    {
+        $user = $this->user();
+        $this->hospitalGrant($this->hospital, $user);
+        $this->encounterGrant($this->hospital, $user, [EncounterGrantAction::Review], $pluginKey);
+
+        return $user;
     }
 
     private function pendingId(): int

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Domain\Entity;
 
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Import\Domain\Entity\Import;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 

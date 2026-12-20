@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure;
 
-use App\Encounter\Domain\Enum\EncounterInsertOutcome;
 use App\Tests\Support\Encounter\TwoSessionEncounterFixtures;
+use Cois\Plugin\EdVisit\Domain\Enum\EncounterInsertOutcome;
 use Cois\Plugin\EdVisit\Infrastructure\Persistence\EncounterInsertStatement;
 use Cois\Plugin\EdVisit\Infrastructure\Repository\EncounterRepository;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitTwoSessionFixtures;

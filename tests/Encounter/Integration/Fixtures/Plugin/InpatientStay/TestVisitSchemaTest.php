@@ -52,14 +52,14 @@ final class TestVisitSchemaTest extends KernelTestCase
     {
         $importId = $this->upload(TestVisitFileBuilder::create()
             ->visit('a', '2026-10-12T08:15')
-            ->visit('b', '2026-10-12T09:40', overrides: ['age' => '71', 'sex' => 'M']));
+            ->visit('b', '2026-10-12T09:40', overrides: ['age' => '71', 'gender' => 'M']));
 
         $encounters = $this->encounters($importId);
 
         self::assertSame(['a', 'b'], array_keys($encounters));
         self::assertSame(
-            ['case_key' => TestVisitFileBuilder::caseKey('b'), 'anchor_at' => '2026-10-12 09:40:00', 'age' => 71, 'sex' => 'M'],
-            $this->connection()->fetchAssociative('SELECT case_key, anchor_at, age, sex FROM encounter WHERE id = ?', [$encounters['b']]),
+            ['case_key' => TestVisitFileBuilder::caseKey('b'), 'anchor_at' => '2026-10-12 09:40:00', 'age' => 71, 'gender' => 'M'],
+            $this->connection()->fetchAssociative('SELECT case_key, anchor_at, age, gender FROM encounter WHERE id = ?', [$encounters['b']]),
         );
         self::assertSame(2, $this->encounterImportOf($importId)->getInserted());
     }

@@ -701,9 +701,9 @@
         <source>encounter.assignment.detail.row.age</source>
         <target>Age</target>
       </trans-unit>
-      <trans-unit id="Enc69EC080B" resname="encounter.assignment.detail.row.sex">
-        <source>encounter.assignment.detail.row.sex</source>
-        <target>Sex</target>
+      <trans-unit id="Enc69EC080B" resname="encounter.assignment.detail.row.gender">
+        <source>encounter.assignment.detail.row.gender</source>
+        <target>Gender</target>
       </trans-unit>
       <trans-unit id="Enc6625CDCC" resname="encounter.assignment.detail.case_values">
         <source>encounter.assignment.detail.case_values</source>
@@ -1049,16 +1049,16 @@
         <source>encounter.assignment.pool.deferred</source>
         <target>Left unassigned for now</target>
       </trans-unit>
-      <trans-unit id="Enc0E10E8B9" resname="encounter.review.value.sex_M">
-        <source>encounter.review.value.sex_M</source>
+      <trans-unit id="Enc0E10E8B9" resname="encounter.review.value.gender_M">
+        <source>encounter.review.value.gender_M</source>
         <target>male</target>
       </trans-unit>
-      <trans-unit id="EncC0F3F437" resname="encounter.review.value.sex_F">
-        <source>encounter.review.value.sex_F</source>
+      <trans-unit id="EncC0F3F437" resname="encounter.review.value.gender_F">
+        <source>encounter.review.value.gender_F</source>
         <target>female</target>
       </trans-unit>
-      <trans-unit id="Enc2A0AF057" resname="encounter.review.value.sex_X">
-        <source>encounter.review.value.sex_X</source>
+      <trans-unit id="Enc2A0AF057" resname="encounter.review.value.gender_X">
+        <source>encounter.review.value.gender_X</source>
         <target>diverse</target>
       </trans-unit>
       <trans-unit id="Enc29E965B0" resname="encounter.course.title">
@@ -1485,13 +1485,13 @@
         <source>data_catalog.variable.encounter.age.description</source>
         <target>Age of the patient in years.</target>
       </trans-unit>
-      <trans-unit id="dcEncEn011" resname="data_catalog.variable.encounter.sex.label">
-        <source>data_catalog.variable.encounter.sex.label</source>
-        <target>Sex</target>
+      <trans-unit id="dcEncEn011" resname="data_catalog.variable.encounter.gender.label">
+        <source>data_catalog.variable.encounter.gender.label</source>
+        <target>Gender</target>
       </trans-unit>
-      <trans-unit id="dcEncEn012" resname="data_catalog.variable.encounter.sex.description">
-        <source>data_catalog.variable.encounter.sex.description</source>
-        <target>Sex of the patient as delivered by the hospital.</target>
+      <trans-unit id="dcEncEn012" resname="data_catalog.variable.encounter.gender.description">
+        <source>data_catalog.variable.encounter.gender.description</source>
+        <target>Gender of the patient as delivered by the hospital.</target>
       </trans-unit>
       <trans-unit id="dcEncEn013" resname="data_catalog.variable.encounter.hospital.label">
         <source>data_catalog.variable.encounter.hospital.label</source>

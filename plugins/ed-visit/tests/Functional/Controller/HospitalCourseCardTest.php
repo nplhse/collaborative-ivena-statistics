@@ -7,9 +7,8 @@ namespace Cois\Plugin\EdVisit\Tests\Functional\Controller;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Encounter\UI\Http\Controller\Assignment\UnassignEncounterController;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
@@ -22,6 +21,7 @@ use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\InitialVitals;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
 use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
@@ -81,7 +81,7 @@ final class HospitalCourseCardTest extends WebTestCase
             visitFingerprint: hash('sha256', 'card|linked'),
             caseKey: hash('sha256', 'card|linked'),
             age: 70,
-            sex: Sex::Female,
+            gender: Gender::Female,
             times: new EncounterTimes(
                 edAdmissionAt: new \DateTimeImmutable('2026-10-12 10:07'),
                 firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 10:12'),

@@ -8,7 +8,7 @@
     {% endif %}
 {% elseif column.key == 'age' %}
     {{ row.age }}
-    <span class="text-secondary">· {{ ('encounter.review.value.sex_' ~ row.sex)|trans({}, 'encounter') }}</span>
+    <span class="text-secondary">· {{ ('encounter.review.value.gender_' ~ row.gender)|trans({}, 'encounter') }}</span>
 {% elseif column.key == 'route' %}
     {{ ('encounter.arrival_route.' ~ row.arrival_route)|trans({}, d) }}{% if row.arrival_mode and row.arrival_mode != 'self' %} <span class="text-secondary">({{ ('encounter.review.value.mode_' ~ row.arrival_mode)|trans({}, d) }})</span>{% endif %}
 {% elseif column.key == 'triage' %}

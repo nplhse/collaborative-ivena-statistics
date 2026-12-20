@@ -29,6 +29,9 @@ final class RouteMethodCatalogTest extends TestCase
         $this->dir = sys_get_temp_dir().'/route_method_catalog_test_'.bin2hex(random_bytes(4));
         new Filesystem()->mkdir($this->dir);
         file_put_contents($this->dir.'/routes.php', 'v1');
+        // Older than the cache it feeds: with the same mtime second the debug cache only counts as fresh if
+        // FileResource stored a content hash, which it skips when loading the routes takes over a second (#2921).
+        touch($this->dir.'/routes.php', time() - 10);
     }
 
     #[\Override]

@@ -109,7 +109,7 @@ final readonly class EdVisitDataPrepContribution implements DataPrepContribution
 
         $messages = array_map(static fn (string $key): TranslatableMessage => $message($js.$key), [
             'skipped_noAge' => 'skipped_no_age',
-            'skipped_noSex' => 'skipped_no_sex',
+            'skipped_noGender' => 'skipped_no_gender',
             'reportAgeFromBirthDate' => 'report_age_from_birth_date',
             'reportAgeClamped' => 'report_age_clamped',
             'reportCareLevelUnknown' => 'report_care_level_unknown',

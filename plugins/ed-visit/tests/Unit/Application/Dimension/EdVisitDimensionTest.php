@@ -34,7 +34,7 @@ final class EdVisitDimensionTest extends TestCase
         // Order and names as in docs/exchange-format.md of the plugin.
         self::assertSame([
             'visit_fingerprint', 'case_key',
-            'age', 'sex',
+            'age', 'gender',
             'arrival_mode', 'referral_source', 'admission_type', 'case_status',
             'ed_admission_at', 'first_assessment_contact_at', 'assessment_start_at', 'assessment_end_at',
             'physician_target_at', 'first_physician_at', 'treatment_end_at', 'ed_discharge_at',
@@ -48,13 +48,13 @@ final class EdVisitDimensionTest extends TestCase
         ], $names);
     }
 
-    public function testOnlyKeysAgeAndSexAreRequired(): void
+    public function testOnlyKeysAgeAndGenderAreRequired(): void
     {
         $fields = $this->fieldsByName();
 
         $required = array_keys(array_filter($fields, static fn (EncounterField $field): bool => $field->required));
 
-        self::assertSame(['visit_fingerprint', 'case_key', 'age', 'sex'], $required);
+        self::assertSame(['visit_fingerprint', 'case_key', 'age', 'gender'], $required);
     }
 
     /**
@@ -75,7 +75,7 @@ final class EdVisitDimensionTest extends TestCase
      */
     public static function codeLists(): iterable
     {
-        yield 'sex' => ['sex', ['M', 'F', 'X']];
+        yield 'gender' => ['gender', ['M', 'F', 'X']];
         yield 'care level' => ['care_level', ['ward', 'monitoring', 'icu', 'or', 'unknown']];
     }
 

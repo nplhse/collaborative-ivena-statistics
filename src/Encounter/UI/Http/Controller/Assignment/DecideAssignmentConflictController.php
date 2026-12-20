@@ -7,6 +7,7 @@ namespace App\Encounter\UI\Http\Controller\Assignment;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Assignment\AssignmentConflictDetail;
 use App\Encounter\Application\Assignment\AssignmentDecisionOutcome;
+use App\Encounter\Application\Assignment\AssignmentReviewScope;
 use App\Encounter\Application\Assignment\AssignmentState;
 use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Application\Contract\AssignmentDeciderInterface;
@@ -34,6 +35,7 @@ final class DecideAssignmentConflictController extends AbstractController
         private readonly AssignmentDeciderInterface $decider,
         private readonly MessageBusInterface $bus,
         private readonly AssignmentConflictReaderInterface $conflicts,
+        private readonly AssignmentReviewScope $reviewScope,
     ) {
     }
 
@@ -42,11 +44,19 @@ final class DecideAssignmentConflictController extends AbstractController
     {
         $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
         $hospitalId = (int) $hospital->getId();
+        // REVIEW for the plugin of the conflict's schema (#2900); the decision applies to the whole encounter.
+        $schemas = $this->reviewScope->schemasFor($hospital);
+        if (null !== $schemas
+            && !$this->conflicts->conflict($hospitalId, $pendingId, $schemas) instanceof AssignmentConflictDetail
+            && $this->conflicts->conflict($hospitalId, $pendingId) instanceof AssignmentConflictDetail) {
+            throw $this->createAccessDeniedException();
+        }
+
         $back = $this->redirectToRoute('app_tools_encounter_assignments_hospital', ['id' => $hospitalId]);
         // From the detail page (#1402): after a decision the next open conflict, otherwise the same one again, which
         // shows its current state (or returns to the list when it is no longer open).
         $fromDetail = 'detail' === $request->request->getString('from');
-        $next = $fromDetail ? $this->conflicts->nextOpenAfter($hospitalId, $pendingId) : null;
+        $next = $fromDetail ? $this->conflicts->nextOpenAfter($hospitalId, $pendingId, $schemas) : null;
         if ($fromDetail) {
             $back = $this->redirectToRoute('app_tools_encounter_assignments_conflict', ['id' => $hospitalId, 'pendingId' => $pendingId]);
         }
@@ -84,7 +94,7 @@ final class DecideAssignmentConflictController extends AbstractController
             }, domain: 'encounter'),
         );
 
-        if ($fromDetail && (AssignmentDecisionOutcome::Decided === $outcome || !$this->conflicts->conflict($hospitalId, $pendingId) instanceof AssignmentConflictDetail)) {
+        if ($fromDetail && (AssignmentDecisionOutcome::Decided === $outcome || !$this->conflicts->conflict($hospitalId, $pendingId, $schemas) instanceof AssignmentConflictDetail)) {
             // Decided, or no longer open after all: on to the next open conflict, or the list when none is left.
             return null === $next
                 ? $this->redirectToRoute('app_tools_encounter_assignments_hospital', ['id' => $hospitalId])

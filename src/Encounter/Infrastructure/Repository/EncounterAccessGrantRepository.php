@@ -23,23 +23,24 @@ final class EncounterAccessGrantRepository extends ServiceEntityRepository imple
     }
 
     #[\Override]
-    public function findForUserAndHospital(User $user, Hospital $hospital): ?EncounterAccessGrant
+    public function findForUserAndHospital(User $user, Hospital $hospital): array
     {
         $userId = $user->getId();
         $hospitalId = $hospital->getId();
         if (null === $userId || null === $hospitalId) {
-            return null;
+            return [];
         }
 
-        $grant = $this->createQueryBuilder('g')
+        /** @var list<EncounterAccessGrant> $grants */
+        $grants = $this->createQueryBuilder('g')
             ->andWhere('IDENTITY(g.user) = :userId')
             ->andWhere('IDENTITY(g.hospital) = :hospitalId')
             ->setParameter('userId', $userId, Types::INTEGER)
             ->setParameter('hospitalId', $hospitalId, Types::INTEGER)
             ->getQuery()
-            ->getOneOrNullResult();
+            ->getResult();
 
-        return $grant instanceof EncounterAccessGrant ? $grant : null;
+        return $grants;
     }
 
     #[\Override]

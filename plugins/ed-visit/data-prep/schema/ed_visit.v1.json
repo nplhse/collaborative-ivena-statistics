@@ -20,7 +20,7 @@
             "max": 130
         },
         {
-            "name": "sex",
+            "name": "gender",
             "type": "code",
             "required": true,
             "values": ["M", "F", "X"]

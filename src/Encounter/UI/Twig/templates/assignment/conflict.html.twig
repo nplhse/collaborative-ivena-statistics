@@ -125,10 +125,10 @@
                                                 record ? record.age : null,
                                                 candidate.age,
                                                 page.compare(record ? record.age : null, candidate.age)|trim) }}
-                                            {{ page.row('sex', 'encounter.assignment.detail.row.sex'|trans({}, d),
-                                                record and record.sex ? ('encounter.review.value.sex_' ~ record.sex)|trans({}, d) : null,
-                                                candidate.sex ? ('encounter.review.value.sex_' ~ candidate.sex)|trans({}, d) : null,
-                                                page.compare(record ? record.sex : null, candidate.sex)|trim) }}
+                                            {{ page.row('gender', 'encounter.assignment.detail.row.gender'|trans({}, d),
+                                                record and record.gender ? ('encounter.review.value.gender_' ~ record.gender)|trans({}, d) : null,
+                                                candidate.gender ? ('encounter.review.value.gender_' ~ candidate.gender)|trans({}, d) : null,
+                                                page.compare(record ? record.gender : null, candidate.gender)|trim) }}
                                         </tbody>
                                     </table>
                                 </div>
@@ -194,7 +194,7 @@
                                             {% if candidate.exists %}
                                                 <span class="d-block text-secondary small">
                                                     {{ candidate.anchorAt|date('d.m.Y H:i') }}
-                                                    · {{ candidate.age }} · {{ ('encounter.review.value.sex_' ~ candidate.sex)|trans({}, d) }}
+                                                    · {{ candidate.age }} · {{ ('encounter.review.value.gender_' ~ candidate.gender)|trans({}, d) }}
                                                 </span>
                                             {% else %}
                                                 <span class="d-block text-secondary small">{{ 'encounter.assignment.candidate_gone'|trans({}, d) }}</span>
