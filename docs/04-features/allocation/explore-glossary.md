@@ -51,4 +51,5 @@ page on their own routes and templates, so Allocation does not depend on them. R
   suppressed year keeps its presence but not its count, and does not set the heatmap scale. The years add up to the
   shown count, so the hidden years are checked together as one cell (hospitals united); while they fail the rule, the
   smallest shown year is hidden as well (#2796). The rule runs after the cache, on every request. The hospital page is
-  exempt: it describes one hospital on purpose, behind the View permission.
+  exempt: it describes one hospital on purpose, behind the View permission. Without View it shows only the years
+  with data, without counts, share or the exact first and last date (#2823).
