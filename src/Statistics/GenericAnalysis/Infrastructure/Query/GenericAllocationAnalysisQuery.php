@@ -134,6 +134,26 @@ final readonly class GenericAllocationAnalysisQuery
         return $metrics;
     }
 
+    /**
+     * Cases per hospital in the scope and in all assignments, read in one statement (ADR 058, #2836).
+     *
+     * @return array<int, array{scope: int, all: int}> hospital id => cases, only hospitals with cases in all assignments
+     */
+    public function casesPerHospitalWithAllAssignments(AnalysisQuery $query): array
+    {
+        if ($this->hasEmptyHospitalScope($query)) {
+            return [];
+        }
+
+        [$sql, $params, $types] = $this->sqlBuilder->buildCasesPerHospitalWithAllAssignments($query);
+        $cases = [];
+        foreach ($this->connection->executeQuery($sql, $params, $types)->fetchAllAssociative() as $row) {
+            $cases[(int) $row['hospital_id']] = ['scope' => (int) $row['in_scope'], 'all' => (int) $row['in_all']];
+        }
+
+        return $cases;
+    }
+
     private function hasEmptyHospitalScope(AnalysisQuery $query): bool
     {
         $hospitalIds = $query->scopeCriteria->hospitalIds;

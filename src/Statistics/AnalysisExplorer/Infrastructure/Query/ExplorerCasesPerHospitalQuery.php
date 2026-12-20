@@ -21,6 +21,9 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
     /** @var array<string, list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>> */
     private array $memo = [];
 
+    /** @var array<string, array<int, array{scope: int, all: int}>> */
+    private array $withAllMemo = [];
+
     public function __construct(
         private readonly ExplorerQueryMapperRegistry $queryMapperRegistry,
         private readonly GenericAllocationAnalysisQuery $allocationQuery,
@@ -37,6 +40,19 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
         }
 
         return $cases;
+    }
+
+    #[\Override]
+    public function casesByHospitalWithAllAssignments(AnalysisQuery $query): array
+    {
+        if (AnalysisDataSourceKey::Allocations !== $query->dataSourceKey) {
+            throw new \LogicException('The remainder check only reads the allocations data source.');
+        }
+
+        $countQuery = $this->countQuery($query);
+
+        return $this->withAllMemo[serialize($countQuery)] ??= $this->allocationQuery
+            ->casesPerHospitalWithAllAssignments($this->queryMapperRegistry->map($countQuery));
     }
 
     #[\Override]

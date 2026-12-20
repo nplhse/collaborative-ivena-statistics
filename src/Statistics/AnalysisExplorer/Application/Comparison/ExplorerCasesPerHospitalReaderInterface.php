@@ -21,6 +21,14 @@ interface ExplorerCasesPerHospitalReaderInterface
     public function casesByHospital(AnalysisQuery $query): array;
 
     /**
+     * The result's cases per hospital in its scope and in all assignments, with the same population otherwise, read in
+     * one statement (ADR 058, #2836). Only for the allocations data source.
+     *
+     * @return array<int, array{scope: int, all: int}> hospital id => cases, only hospitals with cases in all assignments
+     */
+    public function casesByHospitalWithAllAssignments(AnalysisQuery $query): array;
+
+    /**
      * The same population per result cell (#1859): one entry per bucket, series and hospital, with the keys the
      * result rows use (series null without a column axis).
      *

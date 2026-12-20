@@ -113,8 +113,9 @@ Simplicity and testability of the checks are part of the protection.
 Case Flow has its own populations and its own check (`CaseFlowComparisonCheck`) and is not changed until it has been
 assessed; the privacy audit did not examine it in a targeted way.
 
-The Analysis Explorer also has its own gate (`ExplorerComparisonGate`). #2815 does not change it; whether it gets the
-same check is decided in #2836.
+The Analysis Explorer has its own gate (`ExplorerComparisonGate`). It applies the same remainder check for the
+allocations data source, with the same rule in PHP and both counts in one statement (#2836). The hospitals data source
+counts hospitals by master data and is not checked against the remainder; the small cells are not checked either.
 
 ### Organisational measures (#2816)
 
