@@ -37,10 +37,12 @@ use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfi
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowCasesPerHospitalQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
 use App\Statistics\CaseFlow\Infrastructure\Query\GeographicSegmentDistributionQuery;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * #2516: the small-cell rule on the cells of the Case Flow segment profile.
@@ -55,24 +57,32 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  *
  * Total 43: emergency 25 (3 hospitals), inpatient 6 (H3 only), outpatient 12 (3 hospitals); male 25, female 18
  * (both 3 hospitals); resus and CPR 10 (H1 only). Inpatients are 12 years old (age group 0–17, H3 only), all
- * others 40 (40–49, 3 hospitals).
+ * others 40 (40–49, 3 hospitals). The fixture is created once for the class (#2817).
  */
-#[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
 {
-    private User $creator;
+    use CreatesDataForTheClass;
 
-    private State $state;
+    private static int $creatorId = 0;
 
-    private DispatchArea $origin;
+    private static int $stateId = 0;
 
-    /** @var array<string, Hospital> */
-    private array $hospitals = [];
+    private static int $originId = 0;
+
+    /** @var array<string, int> */
+    private static array $hospitalIds = [];
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::createDataForTheClass(static function (): void {
+            self::seed();
+        });
+    }
 
     public function testPartitionHidesTheSmallCellAndTheSmallestShownCell(): void
     {
-        $this->seed();
-
         $profile = $this->build(null, GeographicSegmentProfileDimension::Overview, new CellSuppressionContext([]));
 
         self::assertFalse($profile->suppressed);
@@ -92,8 +102,6 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
 
     public function testAdministratorsSeeEveryCell(): void
     {
-        $this->seed();
-
         $profile = $this->build(null, GeographicSegmentProfileDimension::Overview, CellSuppressionContext::none());
 
         self::assertSame([
@@ -105,8 +113,6 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
 
     public function testResourcesAreSingleCellsAndOwnHospitalsAreShown(): void
     {
-        $this->seed();
-
         $foreign = $this->build(null, GeographicSegmentProfileDimension::Resources, new CellSuppressionContext([]));
         // Resus: 10 cases of H1 only. Cath lab: no case, always shown; no secondary suppression for single cells.
         self::assertSame([
@@ -124,10 +130,9 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
 
     public function testSegmentOfOneHospitalIsSuppressedAndReferenceCellsAreChecked(): void
     {
-        $this->seed();
         // 12 emergency cases from origin P, all to H1: the segment "origin P" has one hospital.
-        $originP = DispatchAreaFactory::createOne(['name' => 'GeoCellP', 'state' => $this->state]);
-        $this->allocate('H1', 12, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false, $originP);
+        $originP = DispatchAreaFactory::createOne(['name' => 'GeoCellP', 'state' => self::entity(State::class, self::$stateId)]);
+        self::allocate('H1', 12, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false, $originP);
 
         $segmentP = $this->build(GeographicSegment::originArea((int) $originP->getId()), GeographicSegmentProfileDimension::Overview, new CellSuppressionContext([]));
         self::assertTrue($segmentP->suppressed);
@@ -136,7 +141,7 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
 
         // Segment O is the table above; the reference (O and P, 55 cases) has emergency 37, inpatient 6 (H3 only),
         // outpatient 12: inpatient and outpatient are hidden on the reference side too.
-        $segmentO = $this->build(GeographicSegment::originArea((int) $this->origin->getId()), GeographicSegmentProfileDimension::Overview, new CellSuppressionContext([]));
+        $segmentO = $this->build(GeographicSegment::originArea(self::$originId), GeographicSegmentProfileDimension::Overview, new CellSuppressionContext([]));
         self::assertFalse($segmentO->suppressed);
         self::assertSame(
             [
@@ -159,7 +164,6 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
 
     public function testAgeAndFeatureCellsCarryTheirHospitals(): void
     {
-        $this->seed();
         $query = self::getContainer()->get(GeographicSegmentDistributionQuery::class);
         $all = [$this->id('H1'), $this->id('H2'), $this->id('H3')];
         sort($all);
@@ -212,37 +216,53 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
         );
     }
 
-    private function seed(): void
+    private static function seed(): void
     {
-        self::bootKernel();
-
-        $this->creator = UserFactory::createOne(['username' => 'geo-cell-'.bin2hex(random_bytes(4))]);
-        $this->state = StateFactory::createOne(['name' => 'GeoCellState']);
-        $this->origin = DispatchAreaFactory::createOne(['name' => 'GeoCellO', 'state' => $this->state]);
+        $creator = UserFactory::createOne(['username' => 'geo-cell-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'GeoCellState']);
+        $origin = DispatchAreaFactory::createOne(['name' => 'GeoCellO', 'state' => $state]);
         SpecialityFactory::createOne(['name' => 'GeoCellSpec']);
         DepartmentFactory::createOne(['name' => 'GeoCellDept']);
         AssignmentFactory::createOne(['name' => 'GeoCellAssign']);
         IndicationRawFactory::createOne(['name' => 'GeoCellRaw', 'code' => 925_162]);
+        self::$creatorId = (int) $creator->getId();
+        self::$stateId = (int) $state->getId();
+        self::$originId = (int) $origin->getId();
 
         foreach (['H1', 'H2', 'H3'] as $name) {
-            $this->hospitals[$name] = HospitalFactory::createOne([
+            self::$hospitalIds[$name] = (int) HospitalFactory::createOne([
                 'name' => 'GeoCell'.$name,
-                'state' => $this->state,
-                'dispatchArea' => $this->origin,
-                'owner' => $this->creator,
-            ]);
+                'state' => $state,
+                'dispatchArea' => $origin,
+                'owner' => $creator,
+            ])->getId();
         }
 
-        $this->allocate('H1', 10, AllocationUrgency::EMERGENCY, AllocationGender::MALE, true);
-        $this->allocate('H2', 10, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false);
-        $this->allocate('H3', 5, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false);
-        $this->allocate('H3', 6, AllocationUrgency::INPATIENT, AllocationGender::FEMALE, false);
+        self::allocate('H1', 10, AllocationUrgency::EMERGENCY, AllocationGender::MALE, true);
+        self::allocate('H2', 10, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false);
+        self::allocate('H3', 5, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false);
+        self::allocate('H3', 6, AllocationUrgency::INPATIENT, AllocationGender::FEMALE, false);
         foreach (['H1', 'H2', 'H3'] as $name) {
-            $this->allocate($name, 4, AllocationUrgency::OUTPATIENT, AllocationGender::FEMALE, false);
+            self::allocate($name, 4, AllocationUrgency::OUTPATIENT, AllocationGender::FEMALE, false);
         }
     }
 
-    private function allocate(
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private static function entity(string $class, int $id): object
+    {
+        $entity = self::getContainer()->get(EntityManagerInterface::class)->find($class, $id);
+        self::assertInstanceOf($class, $entity);
+
+        return $entity;
+    }
+
+    private static function allocate(
         string $hospital,
         int $count,
         AllocationUrgency $urgency,
@@ -250,16 +270,17 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
         bool $resus,
         ?DispatchArea $origin = null,
     ): void {
+        $hospitalEntity = self::entity(Hospital::class, self::$hospitalIds[$hospital]);
         $import = ImportFactory::createOne([
             'name' => 'GeoCellImport'.bin2hex(random_bytes(3)),
-            'hospital' => $this->hospitals[$hospital],
-            'createdBy' => $this->creator,
+            'hospital' => $hospitalEntity,
+            'createdBy' => self::entity(User::class, self::$creatorId),
         ]);
         AllocationFactory::createMany($count, [
             'import' => $import,
-            'hospital' => $this->hospitals[$hospital],
-            'state' => $this->state,
-            'dispatchArea' => $origin ?? $this->origin,
+            'hospital' => $hospitalEntity,
+            'state' => self::entity(State::class, self::$stateId),
+            'dispatchArea' => $origin ?? self::entity(DispatchArea::class, self::$originId),
             'urgency' => $urgency,
             'gender' => $gender,
             // Inpatients are 12 years old, everybody else 40.
@@ -275,7 +296,7 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
 
     private function id(string $name): int
     {
-        return (int) $this->hospitals[$name]->getId();
+        return self::$hospitalIds[$name];
     }
 
     /**

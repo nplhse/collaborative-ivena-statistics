@@ -29,13 +29,15 @@ use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * Fixture: six allocations of one hospital and one indication with ages 17, 18, 64, 65, 80 and none (#181).
@@ -48,11 +50,23 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * The Explorer age buckets put 18-year-olds with adults (#1040): 0–17 = 1, 18–29 = 1, 60–69 = 2, 80–89 = 1.
  * Unknown keys set no age restriction on every surface (#1724): all 6 cases. Unknown are the age buckets, which
  * are an Explorer dimension and no filter value (#1799), the pre-#1040 keys 0_18 and 19_29, and the Explorer's
- * `unknown` bucket.
+ * `unknown` bucket. The fixture is created once for the class (#2817).
  */
-#[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class AgeGroupFilterCountsTest extends KernelTestCase
 {
+    use CreatesDataForTheClass;
+
+    private static int $userId = 0;
+
+    private static int $hospitalId = 0;
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        [self::$userId, self::$hospitalId] = self::createDataForTheClass(static fn (): array => self::createFixture());
+    }
+
     /**
      * @return iterable<string, array{?string, int}>
      */
@@ -68,7 +82,7 @@ final class AgeGroupFilterCountsTest extends KernelTestCase
     #[DataProvider('ageGroupProvider')]
     public function testTopListCountsAndShareDenominatorFollowAgeGroup(?string $ageGroup, int $expectedCount): void
     {
-        [$user, $hospitalId] = $this->createFixture();
+        [$user, $hospitalId] = $this->fixture();
 
         $report = self::getContainer()->get(TopDiagnosesReport::class);
         $context = new StatisticsContext(
@@ -89,7 +103,7 @@ final class AgeGroupFilterCountsTest extends KernelTestCase
     #[DataProvider('ageGroupProvider')]
     public function testExplorerGrandTotalFollowsAgeGroup(?string $ageGroup, int $expectedCount): void
     {
-        [, $hospitalId] = $this->createFixture();
+        [, $hospitalId] = $this->fixture();
 
         $result = self::getContainer()->get(GenericAllocationAnalysisQuery::class)->execute(new AnalysisQuery(
             primaryDimensionKey: 'month',
@@ -116,7 +130,7 @@ final class AgeGroupFilterCountsTest extends KernelTestCase
     #[DataProvider('unknownKeyProvider')]
     public function testUnknownKeysSetNoRestrictionInTheDrawerFilter(string $ageGroup): void
     {
-        [$user, $hospitalId] = $this->createFixture();
+        [$user, $hospitalId] = $this->fixture();
 
         $report = self::getContainer()->get(TopDiagnosesReport::class);
         $context = new StatisticsContext(
@@ -135,7 +149,7 @@ final class AgeGroupFilterCountsTest extends KernelTestCase
     #[DataProvider('unknownKeyProvider')]
     public function testUnknownKeysSetNoRestrictionInTheExplorer(string $ageGroup): void
     {
-        [, $hospitalId] = $this->createFixture();
+        [, $hospitalId] = $this->fixture();
 
         $result = self::getContainer()->get(GenericAllocationAnalysisQuery::class)->execute(new AnalysisQuery(
             primaryDimensionKey: 'month',
@@ -149,7 +163,7 @@ final class AgeGroupFilterCountsTest extends KernelTestCase
 
     public function testExplorerAgeGroupBucketsCountEighteenYearOldsAsAdults(): void
     {
-        [, $hospitalId] = $this->createFixture();
+        [, $hospitalId] = $this->fixture();
 
         $result = self::getContainer()->get(GenericAllocationAnalysisQuery::class)->execute(new AnalysisQuery(
             primaryDimensionKey: 'age_group',
@@ -170,10 +184,19 @@ final class AgeGroupFilterCountsTest extends KernelTestCase
     /**
      * @return array{User, int}
      */
-    private function createFixture(): array
+    private function fixture(): array
     {
-        self::bootKernel();
+        $user = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, self::$userId);
+        self::assertInstanceOf(User::class, $user);
 
+        return [$user, self::$hospitalId];
+    }
+
+    /**
+     * @return array{int, int} ids of the user and the hospital
+     */
+    private static function createFixture(): array
+    {
         $user = UserFactory::createOne(['username' => 'age-group-filter-'.bin2hex(random_bytes(4))]);
         $state = StateFactory::createOne(['name' => 'AgeGroupFilterState']);
         $dispatchArea = DispatchAreaFactory::createOne(['name' => 'AgeGroupFilterDispatch', 'state' => $state]);
@@ -209,6 +232,6 @@ final class AgeGroupFilterCountsTest extends KernelTestCase
             ['importId' => $import->getId()],
         );
 
-        return [$user, $hospital->getId()];
+        return [(int) $user->getId(), (int) $hospital->getId()];
     }
 }

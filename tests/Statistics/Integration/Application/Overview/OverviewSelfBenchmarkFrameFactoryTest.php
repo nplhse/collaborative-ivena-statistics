@@ -25,12 +25,16 @@ use App\Statistics\Application\Overview\Dto\OverviewSelfBenchmarkFrameViewModel;
 use App\Statistics\Application\Overview\OverviewSelfBenchmarkFrameFactory;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\flush_after;
 
 /**
  * #1071: the overview compares with the previous period of the same length.
@@ -46,11 +50,23 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * - cases per day over 12 days on both sides: 125 / 12 = 10.4 and 100 / 12 = 8.3.
  * For the complete month October (140) the comparison is September (0 allocations): below the minimum of 100
  * cases on either side, so no insights. For all time there is no comparison and no insight.
+ * The fixture is created once for the class (#2817).
  */
-#[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
+    use CreatesDataForTheClass;
+
+    private static int $userId = 0;
+
+    private static int $hospitalId = 0;
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        [self::$userId, self::$hospitalId] = self::createDataForTheClass(static fn (): array => self::createFixture());
+    }
 
     protected function setUp(): void
     {
@@ -59,7 +75,7 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
 
     public function testRunningMonthIsComparedWithTheSameDaysOfThePreviousMonth(): void
     {
-        [$user, $hospitalId] = $this->createFixture();
+        [$user, $hospitalId] = $this->fixture();
 
         $frame = $this->frame($user, $hospitalId, StatisticsFilterPeriod::Month, 11);
 
@@ -78,7 +94,7 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
 
     public function testCompleteMonthIsComparedWithTheWholePreviousMonth(): void
     {
-        [$user, $hospitalId] = $this->createFixture();
+        [$user, $hospitalId] = $this->fixture();
 
         $frame = $this->frame($user, $hospitalId, StatisticsFilterPeriod::Month, 10);
 
@@ -90,7 +106,7 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
 
     public function testAllTimeHasNoComparisonAndNoInsights(): void
     {
-        [$user, $hospitalId] = $this->createFixture();
+        [$user, $hospitalId] = $this->fixture();
 
         $frame = $this->frame($user, $hospitalId, StatisticsFilterPeriod::AllTime, null);
 
@@ -131,10 +147,19 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
     /**
      * @return array{User, int}
      */
-    private function createFixture(): array
+    private function fixture(): array
     {
-        self::bootKernel();
+        $user = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, self::$userId);
+        self::assertInstanceOf(User::class, $user);
 
+        return [$user, self::$hospitalId];
+    }
+
+    /**
+     * @return array{int, int} ids of the user and the hospital
+     */
+    private static function createFixture(): array
+    {
         $user = UserFactory::new()->asAdmin()->create(['username' => 'overview-cmp-'.bin2hex(random_bytes(4))]);
         $state = StateFactory::createOne(['name' => 'OverviewCmpState']);
         $dispatchArea = DispatchAreaFactory::createOne(['name' => 'OverviewCmpDispatch', 'state' => $state]);
@@ -161,22 +186,24 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
 
         $import = ImportFactory::createOne(['name' => 'OverviewCmpImport', 'hospital' => $hospital, 'createdBy' => $user]);
 
-        foreach (['2026-10-05 10:00:00' => 100, '2026-10-20 10:00:00' => 40, '2026-11-05 10:00:00' => 125] as $createdAt => $count) {
-            $at = new \DateTimeImmutable($createdAt);
-            AllocationFactory::createMany($count, [
-                ...$related,
-                'import' => $import,
-                'hospital' => $hospital,
-                'state' => $state,
-                'dispatchArea' => $dispatchArea,
-                'indicationNormalized' => $indication,
-                'createdAt' => $at,
-                'arrivalAt' => $at->modify('+20 minutes'),
-            ]);
-        }
+        flush_after(static function () use ($related, $import, $hospital, $state, $dispatchArea, $indication): void {
+            foreach (['2026-10-05 10:00:00' => 100, '2026-10-20 10:00:00' => 40, '2026-11-05 10:00:00' => 125] as $createdAt => $count) {
+                $at = new \DateTimeImmutable($createdAt);
+                AllocationFactory::createMany($count, [
+                    ...$related,
+                    'import' => $import,
+                    'hospital' => $hospital,
+                    'state' => $state,
+                    'dispatchArea' => $dispatchArea,
+                    'indicationNormalized' => $indication,
+                    'createdAt' => $at,
+                    'arrivalAt' => $at->modify('+20 minutes'),
+                ]);
+            }
+        });
 
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
 
-        return [$user, $hospital->getId()];
+        return [(int) $user->getId(), (int) $hospital->getId()];
     }
 }

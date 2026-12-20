@@ -26,10 +26,12 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterInput;
 use App\Statistics\Application\DTO\StatisticsFilterNotice;
 use App\Statistics\Application\StatisticsFilterFactory;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -38,37 +40,44 @@ use PHPUnit\Framework\Attributes\Group;
  * Fixture: one allocation per hospital.
  * - State "Three" with dispatch area "Three": 3 urban full-care hospitals → scopes are used.
  * - State "Two" with dispatch area "Two": 2 rural basic-care hospitals → scopes fall back to public.
+ * The fixture is created once for the class (#2817).
  */
 #[Group('materialized-view')]
+#[ShareSetUpBeforeClassChanges]
 final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCase
 {
+    use CreatesDataForTheClass;
     use RefreshesStatisticsMaterializedViewsTrait;
 
-    private int $stateThreeId;
+    private static int $stateThreeId = 0;
 
-    private int $stateTwoId;
+    private static int $stateTwoId = 0;
 
-    private int $dispatchAreaThreeId;
+    private static int $dispatchAreaThreeId = 0;
 
-    private int $dispatchAreaTwoId;
+    private static int $dispatchAreaTwoId = 0;
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::createDataForTheClass(static function (): void {
+            self::createFixture();
+        });
+    }
 
     public function testStateScopeWithThreeHospitalsIsUsed(): void
     {
-        $this->createFixture();
-
-        $filter = $this->createFilter('state:'.$this->stateThreeId);
+        $filter = $this->createFilter('state:'.self::$stateThreeId);
 
         self::assertSame('state', $filter->scope->value);
-        self::assertSame($this->stateThreeId, $filter->stateId);
+        self::assertSame(self::$stateThreeId, $filter->stateId);
         self::assertNull($filter->notice);
         self::assertFalse($filter->requiresPublicRedirect);
     }
 
     public function testStateScopeWithTwoHospitalsFallsBackToPublic(): void
     {
-        $this->createFixture();
-
-        $filter = $this->createFilter('state:'.$this->stateTwoId);
+        $filter = $this->createFilter('state:'.self::$stateTwoId);
 
         self::assertSame('public', $filter->scope->value);
         self::assertNull($filter->stateId);
@@ -79,21 +88,17 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
 
     public function testDispatchAreaScopeWithThreeHospitalsIsUsed(): void
     {
-        $this->createFixture();
-
-        $filter = $this->createFilter('dispatch_area:'.$this->dispatchAreaThreeId);
+        $filter = $this->createFilter('dispatch_area:'.self::$dispatchAreaThreeId);
 
         self::assertSame('dispatch_area', $filter->scope->value);
-        self::assertSame($this->dispatchAreaThreeId, $filter->dispatchAreaId);
+        self::assertSame(self::$dispatchAreaThreeId, $filter->dispatchAreaId);
         self::assertNull($filter->notice);
         self::assertFalse($filter->requiresPublicRedirect);
     }
 
     public function testDispatchAreaScopeWithTwoHospitalsFallsBackToPublic(): void
     {
-        $this->createFixture();
-
-        $filter = $this->createFilter('dispatch_area:'.$this->dispatchAreaTwoId);
+        $filter = $this->createFilter('dispatch_area:'.self::$dispatchAreaTwoId);
 
         self::assertSame('public', $filter->scope->value);
         self::assertNull($filter->dispatchAreaId);
@@ -104,8 +109,6 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
 
     public function testCohortWithThreeHospitalsIsUsed(): void
     {
-        $this->createFixture();
-
         $filter = $this->createFilter('hospital_cohort', 'urban_full');
 
         self::assertSame('hospital_cohort', $filter->scope->value);
@@ -116,8 +119,6 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
 
     public function testCohortWithTwoHospitalsFallsBackToPublic(): void
     {
-        $this->createFixture();
-
         $filter = $this->createFilter('hospital_cohort', 'rural_basic');
 
         self::assertSame('public', $filter->scope->value);
@@ -132,8 +133,6 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
      */
     public function testCohortWithTwoHospitalsFallsBackToPublicForALoggedInUser(): void
     {
-        $this->createFixture();
-
         $filter = $this->createFilter('hospital_cohort', 'rural_basic', UserFactory::createOne(['username' => 'scope-minimum-viewer']));
 
         self::assertSame('public', $filter->scope->value);
@@ -150,10 +149,8 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
         );
     }
 
-    private function createFixture(): void
+    private static function createFixture(): void
     {
-        self::bootKernel();
-
         // Reference data the hospital and allocation factories pick from.
         UserFactory::createOne(['username' => 'scope-minimum-owner']);
         SpecialityFactory::createOne(['name' => 'ScopeMinimumSpec']);
@@ -172,25 +169,25 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
 
         $importIds = [];
         for ($i = 1; $i <= 3; ++$i) {
-            $importIds[] = $this->createHospitalWithAllocation('ScopeMinimumThree'.$i, $stateThree, $dispatchAreaThree, HospitalLocation::URBAN, HospitalTier::FULL);
+            $importIds[] = self::createHospitalWithAllocation('ScopeMinimumThree'.$i, $stateThree, $dispatchAreaThree, HospitalLocation::URBAN, HospitalTier::FULL);
         }
         for ($i = 1; $i <= 2; ++$i) {
-            $importIds[] = $this->createHospitalWithAllocation('ScopeMinimumTwo'.$i, $stateTwo, $dispatchAreaTwo, HospitalLocation::RURAL, HospitalTier::BASIC);
+            $importIds[] = self::createHospitalWithAllocation('ScopeMinimumTwo'.$i, $stateTwo, $dispatchAreaTwo, HospitalLocation::RURAL, HospitalTier::BASIC);
         }
 
         $rebuilder = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
         foreach ($importIds as $importId) {
             $rebuilder->rebuildForImport($importId);
         }
-        $this->refreshStatisticsMaterializedViews();
+        self::refreshStatisticsMaterializedViews();
 
-        $this->stateThreeId = (int) $stateThree->getId();
-        $this->stateTwoId = (int) $stateTwo->getId();
-        $this->dispatchAreaThreeId = (int) $dispatchAreaThree->getId();
-        $this->dispatchAreaTwoId = (int) $dispatchAreaTwo->getId();
+        self::$stateThreeId = (int) $stateThree->getId();
+        self::$stateTwoId = (int) $stateTwo->getId();
+        self::$dispatchAreaThreeId = (int) $dispatchAreaThree->getId();
+        self::$dispatchAreaTwoId = (int) $dispatchAreaTwo->getId();
     }
 
-    private function createHospitalWithAllocation(
+    private static function createHospitalWithAllocation(
         string $name,
         State $state,
         DispatchArea $dispatchArea,
