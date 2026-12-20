@@ -33,7 +33,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 /**
  * MTS glossary in the help (#1056): definitions for every registered user (#1541), counts of the initial triage
  * only for users with encounter access (VIEW_CASES or VIEW_AGGREGATES, ADR 028) and only for their
- * hospitals, with small-cell suppression below 5 (ADR 012).
+ * hospitals, shown exactly (#2876).
  *
  * Hospital A: 5 × orange/thoraxschmerz/heiss, 2 × yellow/thoraxschmerz/erbrechen,
  * 1 × yellow/thoraxschmerz without indicator, 1 × green/wunden/an uncatalogued indicator.
@@ -156,20 +156,20 @@ final class MtsGlossaryControllerTest extends WebTestCase
         $crawler = $this->overview();
         self::assertSelectorTextContains('[data-testid="mts-counts-scope"]', 'the hospital');
         self::assertSame('5', $this->shownCount($crawler, 'mts-category', 'orange'));
-        self::assertSame('< 5', $this->shownCount($crawler, 'mts-category', 'yellow'), '3 yellow visits are suppressed.');
-        self::assertSame('< 5', $this->shownCount($crawler, 'mts-category', 'green'));
+        self::assertSame('3', $this->shownCount($crawler, 'mts-category', 'yellow'), '2 with erbrechen, 1 without indicator.');
+        self::assertSame('1', $this->shownCount($crawler, 'mts-category', 'green'));
         self::assertSame('–', $this->shownCount($crawler, 'mts-category', 'red'), 'The 7 red visits of hospital B are not counted.');
         self::assertSame('8', $this->shownCount($crawler, 'mts-diagram', 'thoraxschmerz'));
-        self::assertSame('< 5', $this->shownCount($crawler, 'mts-diagram', 'wunden'));
+        self::assertSame('1', $this->shownCount($crawler, 'mts-diagram', 'wunden'));
         self::assertSame('5', $this->shownCount($crawler, 'mts-indicator', 'heiss'));
         self::assertSame('–', $this->shownCount($crawler, 'mts-indicator', 'grobe_fehlstellung'));
 
         $diagram = $this->diagram('thoraxschmerz');
         self::assertSame('8', trim($diagram->filter('[data-testid="mts-diagram-total"]')->text()));
         self::assertSame(['erbrechen', 'heiss', ''], $this->indicatorCodes($diagram));
-        self::assertSame('< 5', $this->shownCount($diagram, 'mts-indicator', 'erbrechen'));
+        self::assertSame('2', $this->shownCount($diagram, 'mts-indicator', 'erbrechen'));
         self::assertSame('5', $this->shownCount($diagram, 'mts-indicator', 'heiss'));
-        self::assertSame('< 5', $this->shownCount($diagram, 'mts-indicator', ''), 'One visit without indicator.');
+        self::assertSame('1', $this->shownCount($diagram, 'mts-indicator', ''), 'One visit without indicator.');
     }
 
     public function testDiagramPageFiltersIndicatorsByNameOrCode(): void
@@ -271,7 +271,7 @@ final class MtsGlossaryControllerTest extends WebTestCase
         self::assertSame(['erbrechen', 'grobe_fehlstellung', 'heiss', ''], $this->indicatorCodes($counted));
         self::assertSame('5', $this->shownCount($counted, 'mts-indicator', 'heiss'));
         self::assertSame('–', $this->shownCount($counted, 'mts-indicator', 'grobe_fehlstellung'), 'the 7 visits of hospital B are not counted');
-        self::assertSame('< 5', $this->shownCount($counted, 'mts-indicator', 'erbrechen'));
+        self::assertSame('2', $this->shownCount($counted, 'mts-indicator', 'erbrechen'));
         self::assertCount(1, $counted->filter('[data-testid="mts-indicator-not-assigned"]'));
         self::assertSelectorExists('[data-testid="mts-indicator"][data-code="erbrechen"] [data-testid="mts-indicator-not-assigned"]');
 

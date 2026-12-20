@@ -2,9 +2,9 @@
 {% if has_counts %}
     <twig:Alert type="info" class="mb-3" data-testid="mts-counts-scope">
         {% if scope.allHospitals %}
-            {{ 'encounter.mts.counts.scope_all'|trans({threshold: constant('Cois\\Plugin\\EdVisit\\Application\\Glossary\\MtsCount::THRESHOLD')}, 'EdVisit') }}
+            {{ 'encounter.mts.counts.scope_all'|trans({}, 'EdVisit') }}
         {% else %}
-            {{ 'encounter.mts.counts.scope'|trans({hospitals: scope.hospitalIds|length, threshold: constant('Cois\\Plugin\\EdVisit\\Application\\Glossary\\MtsCount::THRESHOLD')}, 'EdVisit') }}
+            {{ 'encounter.mts.counts.scope'|trans({hospitals: scope.hospitalIds|length}, 'EdVisit') }}
         {% endif %}
     </twig:Alert>
 {% else %}

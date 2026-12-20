@@ -67,19 +67,20 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
         $crawler = $this->page($this->hospitalA, self::OCTOBER);
         self::assertSame('11', $this->text($crawler, '[data-kpi="visits"] [data-testid="encounter-kpi-value"]'));
         self::assertSame('7', $this->text($crawler, '[data-testid="encounter-routes-segment"][data-key="ems"] [data-testid="encounter-count"]'));
-        self::assertSame('< 5', $this->text($crawler, '[data-testid="encounter-routes-segment"][data-key="self"] [data-testid="encounter-count"]'));
+        self::assertSame('2', $this->text($crawler, '[data-testid="encounter-routes-segment"][data-key="self"] [data-testid="encounter-count"]'), 'V5, V6.');
         self::assertSame('45 min', $this->text($crawler, '[data-kpi="physician"] [data-testid="encounter-kpi-value"]'));
+        self::assertStringContainsString('n = 5', $this->text($crawler, '[data-kpi="physician"]'));
         self::assertSame('180 min', $this->text($crawler, '[data-kpi="length_of_stay"] [data-testid="encounter-kpi-value"]'));
-        self::assertSame('< 5', $this->text($crawler, '[data-kpi="admitted"] [data-testid="encounter-kpi-value"]'), 'V1, V2, V4 admitted: suppressed.');
+        self::assertSame('27.3 %', $this->text($crawler, '[data-kpi="admitted"] [data-testid="encounter-kpi-value"]'), 'V1, V2, V4 admitted: 3 × 100 / 11.');
         self::assertCount(4, $crawler->filter('[data-testid="encounter-kpi"]'));
-        self::assertSame('< 5', $this->text($crawler, '[data-testid="encounter-categories-bar-segment"][data-key="red"] [data-testid="encounter-count"]'));
+        self::assertSame('3', $this->text($crawler, '[data-testid="encounter-categories-bar-segment"][data-key="red"] [data-testid="encounter-count"]'), 'V1, B1, B4.');
         self::assertSame('Visits per day', $this->text($crawler, '[data-testid="encounter-time-series"] .card-title'), 'A month period is drawn per day, as in the statistics overview.');
         self::assertCount(3, $crawler->filter('[data-testid="encounter-top-diagrams-row"]'));
         self::assertStringContainsString($this->hospitalName($this->hospitalA), $this->text($crawler, '[data-testid="stats-analysis-context-location"]'));
 
         $crawler = $this->page($this->hospitalA, self::OCTOBER + ['tab' => 'link']);
         $total = '[data-testid="encounter-route-link-row"][data-route="total"]';
-        self::assertSame('< 5', $this->text($crawler, $total.' [data-testid="encounter-count"][data-key="automatic"]'));
+        self::assertSame('3', $this->text($crawler, $total.' [data-testid="encounter-count"][data-key="automatic"]'), 'V1, V4, B3.');
         self::assertSame('7', $this->text($crawler, $total.' [data-testid="encounter-count"][data-key="not_linked"]'));
         // No automatic link was decided by the plausibility bonus (#1156): the column shows 0 as a dash.
         self::assertCount(1, $crawler->filter($total.' [data-testid="encounter-count"][data-key="bonus_decided"]'));
@@ -92,10 +93,10 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
         self::assertSame('6', $this->text($crawler, $assessment.' [data-testid="encounter-process-valid"]'));
         self::assertSame('5', $this->text($crawler, $assessment.' [data-testid="encounter-process-missing"]'), 'V6, B1–B4 without ED admission.');
         self::assertCount(3, $crawler->filter('[data-testid="encounter-process-box"]'));
-        self::assertSelectorNotExists('[data-testid="encounter-process-box"] [data-controller="encounter-overview-chart"]', 'Every MTS category has fewer than 5 durations.');
+        self::assertCount(3, $crawler->filter('[data-testid="encounter-process-box"] [data-controller="encounter-overview-chart"]'), 'Every interval has valid durations, so every card draws its boxes.');
 
         $crawler = $this->page($this->hospitalA, self::OCTOBER + ['tab' => 'distributions']);
-        self::assertSame('< 5', $this->text($crawler, '[data-testid="encounter-categories-row"][data-key="red"] [data-testid="encounter-count"]'), 'V1, B1, B4.');
+        self::assertSame('3', $this->text($crawler, '[data-testid="encounter-categories-row"][data-key="red"] [data-testid="encounter-count"]'), 'V1, B1, B4.');
         self::assertCount(5, $crawler->filter('[data-testid="encounter-diagrams-row"]'), 'Three diagrams, other, not documented.');
 
         $crawler = $this->page($this->hospitalA, self::OCTOBER);
