@@ -56,7 +56,7 @@ final class ExplorerCellSuppressorTest extends TestCase
         // r1: s1 5, s2 20 (row 25); r2: s1 15, s2 25 (row 40); columns 20 and 45; total 65.
         // r1s1 < 10 → row 1 hides r1s2, column s1 hides r2s1 → row 2 now has one hidden cell and hides r2s2.
         $cells = ['r1|s1' => 5, 'r1|s2' => 20, 'r2|s1' => 15, 'r2|s2' => 25];
-        $result = $this->suppress($this->matrix($cells), $this->cellsOf($cells), columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender));
+        $result = $this->suppress($this->matrix($cells), $this->cellsOf($cells), columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value));
 
         self::assertSame(self::CASES, $result->suppressedLabel('r1', 's1'));
         self::assertSame(self::HIDDEN, $result->suppressedLabel('r1', 's2'));
@@ -70,7 +70,7 @@ final class ExplorerCellSuppressorTest extends TestCase
     public function testOverlappingBucketsOnlyHideSmallCells(): void
     {
         // One case can carry several clinical resources: the buckets do not add up, so nothing is hidden as complement.
-        $result = $this->suppress($this->flat(['icu' => 20, 'cath' => 5]), $this->cellsOf(['icu' => 20, 'cath' => 5]), rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources));
+        $result = $this->suppress($this->flat(['icu' => 20, 'cath' => 5]), $this->cellsOf(['icu' => 20, 'cath' => 5]), rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value));
 
         self::assertNull($result->suppressedLabel('icu', null));
         self::assertSame(self::CASES, $result->suppressedLabel('cath', null));
@@ -125,7 +125,7 @@ final class ExplorerCellSuppressorTest extends TestCase
         foreach (['basic' => 2, 'max' => 3, 'regional' => 4] as $bucket => $count) {
             $rows[] = new AnalysisResultRow($bucket, $bucket, null, null, ['hospital_count' => $count, 'max_beds' => 900]);
         }
-        $result = new AnalysisRunResult('Tiers', [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::MaxBeds], AnalysisMetricKey::HospitalCount, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier), null, $rows, new AnalysisTotals(['hospital_count' => 9, 'max_beds' => 900]));
+        $result = new AnalysisRunResult('Tiers', [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::MaxBeds], AnalysisMetricKey::HospitalCount, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value), null, $rows, new AnalysisTotals(['hospital_count' => 9, 'max_beds' => 900]));
 
         $suppressed = $this->suppress($result, $cells, source: AnalysisDataSourceKey::Hospitals);
 
@@ -145,7 +145,7 @@ final class ExplorerCellSuppressorTest extends TestCase
     {
         $box = new BoxPlotStats($hospitals, 1.0, 2.0, 3.0, 4.0, 9.0);
         $metric = AnalysisMetricKey::AllocationsPerHospitalDistribution;
-        $result = new AnalysisRunResult('Allocations', [$metric], $metric, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier), null, [
+        $result = new AnalysisRunResult('Allocations', [$metric], $metric, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value), null, [
             new AnalysisResultRow('max', 'max', null, null, [$metric->value => 3.0], $box),
         ], new AnalysisTotals([]));
         $cells = [];
@@ -184,7 +184,7 @@ final class ExplorerCellSuppressorTest extends TestCase
         // #2862: the box holds 12 values, all from foreign hospital 1 (the reader counts valid values only).
         $box = new BoxPlotStats(12, 5.0, 10.0, 15.0, 20.0, 30.0);
         $metric = AnalysisMetricKey::TransportTimeDistribution;
-        $result = new AnalysisRunResult('Transport time', [$metric], $metric, AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency), null, [
+        $result = new AnalysisRunResult('Transport time', [$metric], $metric, AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value), null, [
             new AnalysisResultRow('1', '1', null, null, [$metric->value => 15.0], $box),
         ], new AnalysisTotals([]));
 
@@ -197,7 +197,7 @@ final class ExplorerCellSuppressorTest extends TestCase
     public function testPerHospitalBoxPlotsEndAtTheQuartiles(): void
     {
         $box = new BoxPlotStats(4, 100.0, 200.0, 300.0, 400.0, 900.0);
-        $result = new AnalysisRunResult('Beds', [AnalysisMetricKey::BedsDistribution], AnalysisMetricKey::BedsDistribution, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier), null, [
+        $result = new AnalysisRunResult('Beds', [AnalysisMetricKey::BedsDistribution], AnalysisMetricKey::BedsDistribution, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value), null, [
             new AnalysisResultRow('max', 'max', null, null, ['beds_distribution' => 300.0], $box),
         ], new AnalysisTotals([]));
         $cells = [];
@@ -258,7 +258,7 @@ final class ExplorerCellSuppressorTest extends TestCase
         }
         $metrics = [AnalysisMetricKey::AllocationCount, ...array_map(AnalysisMetricKey::from(...), array_keys($extra))];
 
-        return new AnalysisRunResult('Flat', $metrics, AnalysisMetricKey::AllocationCount, AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency), null, $rows, new AnalysisTotals(['allocation_count' => array_sum($counts)]));
+        return new AnalysisRunResult('Flat', $metrics, AnalysisMetricKey::AllocationCount, AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value), null, $rows, new AnalysisTotals(['allocation_count' => array_sum($counts)]));
     }
 
     /**
@@ -276,7 +276,7 @@ final class ExplorerCellSuppressorTest extends TestCase
             $byColumn[$series]['allocation_count'] = ($byColumn[$series]['allocation_count'] ?? 0) + $count;
         }
 
-        return new AnalysisRunResult('Matrix', [AnalysisMetricKey::AllocationCount], AnalysisMetricKey::AllocationCount, AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency), AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender), $rows, new AnalysisTotals(['allocation_count' => array_sum($counts)], $byRow, $byColumn));
+        return new AnalysisRunResult('Matrix', [AnalysisMetricKey::AllocationCount], AnalysisMetricKey::AllocationCount, AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value), AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value), $rows, new AnalysisTotals(['allocation_count' => array_sum($counts)], $byRow, $byColumn));
     }
 
     /**

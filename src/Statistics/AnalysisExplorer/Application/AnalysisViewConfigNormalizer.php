@@ -126,8 +126,8 @@ final readonly class AnalysisViewConfigNormalizer
             $warnings[] = 'rows';
         }
 
-        $originalColumn = $original->columnAxis?->dimensionKey->value;
-        $normalizedColumn = $normalized->columnAxis?->dimensionKey->value;
+        $originalColumn = $original->columnAxis?->dimensionKey;
+        $normalizedColumn = $normalized->columnAxis?->dimensionKey;
         if ($originalColumn !== $normalizedColumn) {
             $warnings[] = 'columns';
         }

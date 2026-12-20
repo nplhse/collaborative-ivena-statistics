@@ -10,7 +10,6 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisShape;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerChartRowLimit;
@@ -528,10 +527,10 @@ final readonly class ExplorerAnalysisSummaryFactory
         );
     }
 
-    private function dimensionLabel(AnalysisDimensionKey $dimensionKey, ?string $locale): string
+    private function dimensionLabel(string $dimensionKey, ?string $locale): string
     {
         return $this->translator->trans(
-            'stats.analysis_explorer.dimension.'.$dimensionKey->value,
+            'stats.analysis_explorer.dimension.'.$dimensionKey,
             [],
             'statistics',
             $locale,
@@ -540,7 +539,7 @@ final readonly class ExplorerAnalysisSummaryFactory
 
     private function axisNarrativeLabel(AnalysisAxisRef $axis, ?string $locale): string
     {
-        if ($axis->dimensionKey->isTemporalPrimary()) {
+        if ($axis->isTemporalPrimary()) {
             return $this->grainNoun($axis->resolvedGrain(), $locale);
         }
 

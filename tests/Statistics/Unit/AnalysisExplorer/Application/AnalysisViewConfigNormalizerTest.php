@@ -49,7 +49,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,
@@ -62,8 +62,8 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalized = $normalizer->normalize($config);
 
-        self::assertSame(AnalysisDimensionKey::Time, $normalized->rowAxis->dimensionKey);
-        self::assertSame(AnalysisDimensionKey::Gender, $normalized->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $normalized->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Gender->value, $normalized->columnAxis?->dimensionKey);
         self::assertSame(ChartPresentationType::GroupedBar, $normalized->presentation->chartType);
     }
 
@@ -86,7 +86,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: new AnalysisAxisRef(AnalysisDimensionKey::Gender, AnalysisDimensionGrain::Month),
+            rowAxis: new AnalysisAxisRef(AnalysisDimensionKey::Gender->value, AnalysisDimensionGrain::Month),
             columnAxis: null,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
@@ -122,8 +122,8 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::BedsDistribution, AnalysisMetricKey::AvgBeds],
             visualMetricKey: AnalysisMetricKey::BedsDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,
@@ -138,7 +138,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         self::assertSame(ChartPresentationType::BoxPlot, $normalized->presentation->chartType);
         self::assertSame([AnalysisMetricKey::BedsDistribution], $normalized->metricKeys);
-        self::assertSame(AnalysisDimensionKey::HospitalLocation, $normalized->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::HospitalLocation->value, $normalized->columnAxis?->dimensionKey);
         self::assertSame(TableLayout::Flat, $normalized->presentation->tableLayout);
     }
 
@@ -161,8 +161,8 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,
@@ -179,7 +179,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
         $normalized = $normalizer->normalize($config);
 
         self::assertSame(TableLayout::Flat, $normalized->presentation->tableLayout);
-        self::assertSame(AnalysisDimensionKey::Urgency, $normalized->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Urgency->value, $normalized->columnAxis?->dimensionKey);
     }
 
     public function testMetricsAsRowsFallsBackToMatrixForASingleMetric(): void
@@ -201,8 +201,8 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,

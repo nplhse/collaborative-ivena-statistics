@@ -19,7 +19,7 @@ final readonly class AnalysisAxisResolver
         DataSourceCapabilities $capabilities,
         ?StatisticsFilterPeriod $period = null,
     ): AnalysisAxisRef {
-        $grain = $axis->dimensionKey->isTemporalPrimary()
+        $grain = $axis->isTemporalPrimary()
             ? $this->resolveTemporalGrain($axis->grain, $capabilities, $period)
             : $this->resolveBreakdownGrain();
 
@@ -33,12 +33,9 @@ final readonly class AnalysisAxisResolver
         ?StatisticsFilterPeriod $period = null,
     ): AnalysisAxisRef {
         if ('' === $dimension) {
-            $dimensionKey = AnalysisDimensionKey::Time;
-        } else {
-            $dimensionKey = AnalysisDimensionKey::tryFrom($dimension);
-            if (!$dimensionKey instanceof AnalysisDimensionKey) {
-                throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.unsupported_dimension', ['rows' => $dimension]);
-            }
+            $dimension = AnalysisDimensionKey::Time->value;
+        } elseif (!AnalysisDimensionKey::tryFrom($dimension) instanceof AnalysisDimensionKey) {
+            throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.unsupported_dimension', ['rows' => $dimension]);
         }
 
         $grain = null;
@@ -49,7 +46,7 @@ final readonly class AnalysisAxisResolver
             }
         }
 
-        return $this->resolve(new AnalysisAxisRef($dimensionKey, $grain), $capabilities, $period);
+        return $this->resolve(new AnalysisAxisRef($dimension, $grain), $capabilities, $period);
     }
 
     private function resolveTemporalGrain(

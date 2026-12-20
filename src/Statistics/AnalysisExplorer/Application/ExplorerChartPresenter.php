@@ -205,7 +205,7 @@ final readonly class ExplorerChartPresenter
 
         $labels = array_map(static fn (array $point): string => $point['x'], $points);
         $cap = $presentation->chartRowLimit->cap();
-        if (null !== $cap && \count($labels) > $cap && !$result->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if (null !== $cap && \count($labels) > $cap && !$result->rowAxis->isTemporalPrimary()) {
             [$limitedLabels] = $this->primaryBucketLimiter->limit(
                 $labels,
                 array_map(static fn (array $point): float => $point['y'][2] ?? 0.0, $points),
@@ -253,7 +253,7 @@ final readonly class ExplorerChartPresenter
         $orderedRowKeys = $matrix->orderedRowKeys;
         $rowLabels = $matrix->chartLabels();
         $cap = $presentation->chartRowLimit->cap();
-        if (null !== $cap && \count($rowLabels) > $cap && !$result->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if (null !== $cap && \count($rowLabels) > $cap && !$result->rowAxis->isTemporalPrimary()) {
             $rowWeights = [];
             foreach ($orderedRowKeys as $rowKey) {
                 $weight = 0.0;
@@ -414,7 +414,7 @@ final readonly class ExplorerChartPresenter
         PresentationConfig $presentation,
         AnalysisAxisRef $rowAxis,
     ): array {
-        if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis->isTemporalPrimary()) {
             return [$rowLabels, $matrix];
         }
 
@@ -461,7 +461,7 @@ final readonly class ExplorerChartPresenter
         PresentationConfig $presentation,
         AnalysisAxisRef $rowAxis,
     ): array {
-        if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis->isTemporalPrimary()) {
             return [$labels, $values, $series];
         }
 
@@ -475,11 +475,11 @@ final readonly class ExplorerChartPresenter
 
     private function axisLabel(AnalysisAxisRef $axis): string
     {
-        if ($axis->dimensionKey->isTemporalPrimary()) {
+        if ($axis->isTemporalPrimary()) {
             return $this->temporalDimensionLabel($axis->resolvedGrain());
         }
 
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey->value, [], 'statistics');
+        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey, [], 'statistics');
     }
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string

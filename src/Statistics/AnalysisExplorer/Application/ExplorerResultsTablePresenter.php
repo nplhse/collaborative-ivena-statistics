@@ -545,11 +545,11 @@ final readonly class ExplorerResultsTablePresenter
 
     private function axisLabel(AnalysisAxisRef $axis): string
     {
-        if ($axis->dimensionKey->isTemporalPrimary()) {
+        if ($axis->isTemporalPrimary()) {
             return $this->temporalDimensionLabel($axis->resolvedGrain());
         }
 
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey->value, [], 'statistics');
+        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey, [], 'statistics');
     }
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string

@@ -75,7 +75,7 @@ final class ExplorerAllocationResultMapperTest extends TestCase
                     new \DateTimeImmutable('2024-04-01 00:00:00'),
                     new \DateTimeImmutable('2024-07-01 00:00:00'),
                 ),
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             ),
         );
 
@@ -143,7 +143,7 @@ final class ExplorerAllocationResultMapperTest extends TestCase
             ]),
             $this->enriched([[1, 3]]),
             $this->query(
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 new StatisticsPeriodBounds(
                     new \DateTimeImmutable('2024-04-01 00:00:00'),
                     new \DateTimeImmutable('2024-05-01 00:00:00'),

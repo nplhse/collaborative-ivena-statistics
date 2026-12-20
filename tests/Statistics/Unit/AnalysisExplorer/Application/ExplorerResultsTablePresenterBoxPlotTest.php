@@ -31,7 +31,7 @@ final class ExplorerResultsTablePresenterBoxPlotTest extends ExplorerResultsTabl
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::BedsDistribution],
             visualMetricKey: AnalysisMetricKey::BedsDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::BoxPlot),
@@ -44,7 +44,7 @@ final class ExplorerResultsTablePresenterBoxPlotTest extends ExplorerResultsTabl
                 title: 'Beds distribution by tier',
                 metricKeys: [AnalysisMetricKey::BedsDistribution],
                 visualMetricKey: AnalysisMetricKey::BedsDistribution,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow(
@@ -77,12 +77,12 @@ final class ExplorerResultsTablePresenterBoxPlotTest extends ExplorerResultsTabl
         ]);
 
         $presenter = $this->createExplorerResultsTablePresenter($translator);
-        $columnAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender);
+        $columnAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value);
         $viewConfig = new AnalysisViewConfig(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             columnAxis: $columnAxis,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::BoxPlot),
@@ -95,7 +95,7 @@ final class ExplorerResultsTablePresenterBoxPlotTest extends ExplorerResultsTabl
                 title: 'Transport time by urgency and gender',
                 metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
                 visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
                 columnAxis: $columnAxis,
                 rows: [
                     new AnalysisResultRow(
@@ -144,7 +144,7 @@ final class ExplorerResultsTablePresenterBoxPlotTest extends ExplorerResultsTabl
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::BoxPlot),
@@ -157,7 +157,7 @@ final class ExplorerResultsTablePresenterBoxPlotTest extends ExplorerResultsTabl
                 title: 'Transport time distribution by urgency',
                 metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
                 visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow(

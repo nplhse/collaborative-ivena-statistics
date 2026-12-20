@@ -288,7 +288,7 @@ final class ExplorerEditFormType extends AbstractType
             $capabilities,
             $filter->period,
         );
-        if (!$rowAxis->dimensionKey->isTemporalPrimary()
+        if (!$rowAxis->isTemporalPrimary()
             && AnalysisDimensionGrain::Total->value !== $formData->rowGrain
         ) {
             $formData = $this->rebuildFormData($formData, [
@@ -333,16 +333,16 @@ final class ExplorerEditFormType extends AbstractType
             'help' => 'stats.analysis_explorer.edit.row_dimension_help',
             'choices' => $this->editChoicePresenter->groupedDimensionChoices(
                 $capabilities->dimensions,
-                $dataSourceKey,
+                $capabilities,
                 $locale,
             ),
         ]);
 
         $form->add('rowGrain', PreTranslatedChoiceType::class, [
-            'label' => $rowAxis->dimensionKey->isTemporalPrimary()
+            'label' => $rowAxis->isTemporalPrimary()
                 ? 'stats.analysis_explorer.edit.time_grain'
                 : 'stats.analysis_explorer.edit.group_by',
-            'help' => $rowAxis->dimensionKey->isTemporalPrimary()
+            'help' => $rowAxis->isTemporalPrimary()
                 ? 'stats.analysis_explorer.edit.row_grain_time_help'
                 : 'stats.analysis_explorer.edit.row_grain_breakdown_help',
             'choices' => $this->grainChoices($rowAxis->dimensionKey, $capabilities, true),
@@ -474,7 +474,7 @@ final class ExplorerEditFormType extends AbstractType
         $form->add('chartRowLimit', PreTranslatedChoiceType::class, [
             'label' => 'stats.generic_analysis.table.row_limit_label',
             'choices' => $this->chartRowLimitChoices(),
-            'disabled' => $rowAxis->dimensionKey->isTemporalPrimary(),
+            'disabled' => $rowAxis->isTemporalPrimary(),
         ]);
 
         $form->add('hospitalPopulation', PreTranslatedChoiceType::class, [
@@ -653,8 +653,8 @@ final class ExplorerEditFormType extends AbstractType
             return false;
         }
 
-        return AnalysisDimensionKey::HospitalPopulationGroup !== $rowAxis->dimensionKey
-            && AnalysisDimensionKey::HospitalPopulationGroup !== $columnAxis->dimensionKey;
+        return AnalysisDimensionKey::HospitalPopulationGroup->value !== $rowAxis->dimensionKey
+            && AnalysisDimensionKey::HospitalPopulationGroup->value !== $columnAxis->dimensionKey;
     }
 
     /**
@@ -679,8 +679,8 @@ final class ExplorerEditFormType extends AbstractType
             return $formData;
         }
 
-        $columnDimension = AnalysisDimensionKey::tryFrom($formData->columnDimension);
-        if (!$columnDimension instanceof AnalysisDimensionKey) {
+        $columnDimension = $formData->columnDimension;
+        if (!\in_array($columnDimension, $capabilities->dimensions, true)) {
             return $formData;
         }
 
@@ -740,7 +740,7 @@ final class ExplorerEditFormType extends AbstractType
             ],
             $this->editChoicePresenter->groupedDimensionChoices(
                 $capabilities->columnDimensionsFor($rowAxis),
-                $dataSourceKey,
+                $capabilities,
                 $locale,
             ),
         );
@@ -782,7 +782,7 @@ final class ExplorerEditFormType extends AbstractType
      * @return array<string, string>
      */
     private function grainChoices(
-        AnalysisDimensionKey $dimension,
+        string $dimension,
         \App\Statistics\AnalysisExplorer\Domain\DataSourceCapabilities $capabilities,
         bool $includeAllAllocations = false,
     ): array {
@@ -799,7 +799,7 @@ final class ExplorerEditFormType extends AbstractType
             $choices[$this->translator->trans($labelKey, [], 'statistics')] = $grain->value;
         }
 
-        if ($includeAllAllocations && $dimension->isTemporalPrimary()) {
+        if ($includeAllAllocations && AnalysisDimensionKey::Time->value === $dimension) {
             $choices[$this->translator->trans('stats.analysis_explorer.grain.all_allocations', [], 'statistics')] = AnalysisDimensionGrain::Total->value;
         }
 

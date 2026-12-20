@@ -37,7 +37,7 @@ final class ExplorerAssistantConfigResolverTest extends TestCase
         $config = $this->resolver()->resolve($this->query(ExplorerAssistantGoal::Distribution, AnalysisDimensionKey::Weekday), $this->filter());
 
         self::assertNotNull($config);
-        self::assertSame(AnalysisDimensionKey::Weekday, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Weekday->value, $config->rowAxis->dimensionKey);
         self::assertSame(AnalysisMetricKey::AllocationCount, $config->visualMetricKey);
     }
 

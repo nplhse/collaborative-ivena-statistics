@@ -65,7 +65,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,
@@ -91,7 +91,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
                 metricKeys: [AnalysisMetricKey::AllocationCount],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 statisticsFilter: new StatisticsFilter(
                     scope: StatisticsFilterScope::Public,
                     hospitalId: null,
@@ -154,7 +154,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
                     AnalysisMetricKey::PercentOfTotal,
                 ],
                 visualMetricKey: AnalysisMetricKey::ResusRate,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 columnAxis: null,
                 statisticsFilter: new StatisticsFilter(
                     scope: StatisticsFilterScope::Public,
@@ -184,7 +184,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
                 dataSourceKey: AnalysisDataSourceKey::Hospitals,
                 metricKeys: [AnalysisMetricKey::HospitalCount],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 statisticsFilter: new StatisticsFilter(
                     scope: StatisticsFilterScope::Public,

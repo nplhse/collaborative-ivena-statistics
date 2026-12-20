@@ -1194,7 +1194,7 @@ final class AnalysisExplorerShell
 
     private function shouldShowChartRowLimitControl(AnalysisViewConfig $config): bool
     {
-        if ($config->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($config->rowAxis->isTemporalPrimary()) {
             return false;
         }
 

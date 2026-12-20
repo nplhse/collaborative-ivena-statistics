@@ -21,15 +21,16 @@ final class ExplorerConfigPreviewFactoryTest extends TestCase
     {
         $capabilities = new DataSourceCapabilities(
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
-            dimensions: AnalysisDimensionKey::hospitalsCatalog(),
+            dimensions: array_keys(AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Hospitals)),
             primaryMetrics: AnalysisMetricKey::primaryHospitalMetricChoices(),
             metrics: AnalysisMetricKey::enabledHospitalsCatalog(),
             timeGrains: [],
             chartTypes: [ChartPresentationType::Bar],
-            defaultDimension: AnalysisDimensionKey::HospitalTier,
+            defaultDimension: AnalysisDimensionKey::HospitalTier->value,
             defaultMetric: AnalysisMetricKey::HospitalCount,
             defaultTimeGrain: AnalysisDimensionGrain::Total,
             defaultChartType: ChartPresentationType::Bar,
+            dimensionCategories: AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Hospitals),
         );
 
         $formData = new ExplorerEditFormData(
@@ -42,7 +43,7 @@ final class ExplorerConfigPreviewFactoryTest extends TestCase
 
         $config = new ExplorerConfigPreviewFactory()->fromFormData(
             $capabilities,
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             null,
             AnalysisMetricKey::HospitalCount,
             $formData,
@@ -58,15 +59,16 @@ final class ExplorerConfigPreviewFactoryTest extends TestCase
     {
         $capabilities = new DataSourceCapabilities(
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
-            dimensions: AnalysisDimensionKey::hospitalsCatalog(),
+            dimensions: array_keys(AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Hospitals)),
             primaryMetrics: AnalysisMetricKey::primaryHospitalMetricChoices(),
             metrics: AnalysisMetricKey::enabledHospitalsCatalog(),
             timeGrains: [],
             chartTypes: [ChartPresentationType::BoxPlot],
-            defaultDimension: AnalysisDimensionKey::HospitalTier,
+            defaultDimension: AnalysisDimensionKey::HospitalTier->value,
             defaultMetric: AnalysisMetricKey::BedsDistribution,
             defaultTimeGrain: AnalysisDimensionGrain::Total,
             defaultChartType: ChartPresentationType::BoxPlot,
+            dimensionCategories: AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Hospitals),
         );
 
         $formData = new ExplorerEditFormData(
@@ -79,7 +81,7 @@ final class ExplorerConfigPreviewFactoryTest extends TestCase
 
         $config = new ExplorerConfigPreviewFactory()->fromFormData(
             $capabilities,
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             null,
             AnalysisMetricKey::BedsDistribution,
             $formData,

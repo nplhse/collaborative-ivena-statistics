@@ -50,9 +50,9 @@ final readonly class ExplorerConfigMapper
         $formData = new ExplorerEditFormData(
             scopePeriod: $this->sideFromFilter($config->statisticsFilter),
             dataSource: $config->dataSourceKey->value,
-            rowDimension: $config->rowAxis->dimensionKey->value,
+            rowDimension: $config->rowAxis->dimensionKey,
             rowGrain: $config->rowAxis->resolvedGrain()->value,
-            columnDimension: $config->columnAxis?->dimensionKey->value,
+            columnDimension: $config->columnAxis?->dimensionKey,
             columnGrain: $config->columnAxis?->resolvedGrain()->value,
             metric: $config->visualMetricKey->value,
             showPercentOfTotal: $config->showsPercentOfTotal() || $config->showsPercentOfSeries(),
@@ -105,7 +105,7 @@ final readonly class ExplorerConfigMapper
         }
 
         $chartRowLimit = ExplorerChartRowLimit::fromValue($formData->chartRowLimit);
-        if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis->isTemporalPrimary()) {
             $chartRowLimit = ExplorerChartRowLimit::All;
         }
 
@@ -197,9 +197,9 @@ final readonly class ExplorerConfigMapper
         $formData = new ExplorerEditFormData(
             scopePeriod: $scopePeriod,
             dataSource: $dataSourceKey->value,
-            rowDimension: $rowAxis->dimensionKey->value,
+            rowDimension: $rowAxis->dimensionKey,
             rowGrain: $rowAxis->resolvedGrain()->value,
-            columnDimension: $columnAxis?->dimensionKey->value,
+            columnDimension: $columnAxis?->dimensionKey,
             columnGrain: $columnAxis?->resolvedGrain()->value,
             metric: $visualMetricKey->value,
             showPercentOfTotal: \in_array(AnalysisMetricKey::PercentOfTotal, $metricKeys, true)

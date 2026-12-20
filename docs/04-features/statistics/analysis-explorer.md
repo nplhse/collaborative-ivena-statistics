@@ -388,8 +388,10 @@ Six original views (`allocations-over-time`, `gender-over-time`, …) plus eight
 ## How to add another allocations dimension
 
 1. Register the dimension in `DimensionRegistry` (if not already present) with projection column and label metadata.
-2. Add `AnalysisDimensionKey` enum case to `allocationsCatalog()`.
+2. Add an `AnalysisDimensionKey` enum case to `allocationsCatalog()` and its group to `explorerCategory()`.
 3. Capabilities are derived automatically; scope-gated dims need `GenericAnalysisDimensionPolicy` rules.
+
+The enum is the catalog of core dimension keys. Axes, capabilities and saved configurations carry the key as a string (`AnalysisAxisRef::$dimensionKey`, `DataSourceCapabilities::$dimensions`), and the capabilities give the group of each dimension in the choice lists (`DataSourceCapabilities::categoryOf()`), so keys that are not enum cases can be added later (ADR 059, #2845). Only keys that are enum cases are accepted today.
 4. Add i18n key `stats.analysis_explorer.dimension.{key}` (EN + DE).
 5. Optionally add a system demo view in `ExplorerSystemViewSeeder`.
 6. Add unit tests (capabilities, query mapper, label resolver) and integration coverage.

@@ -83,13 +83,13 @@ final readonly class AnalysisExecution
         $filter = $config->statisticsFilter;
         $data = [
             'analysis.data_source' => $config->dataSourceKey->value,
-            'analysis.row_dimension' => $config->rowAxis->dimensionKey->value,
+            'analysis.row_dimension' => $config->rowAxis->dimensionKey,
             'analysis.metric' => $config->visualMetricKey->value,
             'scope.type' => $filter->scope->value,
             'period.type' => $filter->period->value,
         ];
         if ($config->columnAxis instanceof AnalysisAxisRef) {
-            $data['analysis.column_dimension'] = $config->columnAxis->dimensionKey->value;
+            $data['analysis.column_dimension'] = $config->columnAxis->dimensionKey;
         }
         if (StatisticsFilterScope::Hospital === $filter->scope && \is_int($filter->hospitalId)) {
             $data['hospital_id'] = $filter->hospitalId;
@@ -135,8 +135,8 @@ final readonly class AnalysisExecution
             $this->logger->error('Analysis explorer query failed.', [
                 'exception' => $exception,
                 'dataSource' => $normalized->dataSourceKey->value,
-                'rowDimension' => $normalized->rowAxis->dimensionKey->value,
-                'columnDimension' => $normalized->columnAxis?->dimensionKey->value,
+                'rowDimension' => $normalized->rowAxis->dimensionKey,
+                'columnDimension' => $normalized->columnAxis?->dimensionKey,
                 'metric' => $normalized->visualMetricKey->value,
             ]);
 

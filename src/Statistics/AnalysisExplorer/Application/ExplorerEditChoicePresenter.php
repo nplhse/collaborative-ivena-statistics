@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Application;
 
+use App\Statistics\AnalysisExplorer\Domain\DataSourceCapabilities;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -21,27 +21,25 @@ final readonly class ExplorerEditChoicePresenter
     }
 
     /**
-     * @param list<AnalysisDimensionKey> $dimensions
+     * @param list<string> $dimensions keys of the given capabilities
      *
      * @return array<string, array<string, string>>
      */
     public function groupedDimensionChoices(
         array $dimensions,
-        AnalysisDataSourceKey $dataSourceKey,
+        DataSourceCapabilities $capabilities,
         string $locale = 'en',
     ): array {
         return $this->choiceGrouper->groupChoices(
             $dimensions,
-            $this->dimensionCatalog->categoryGroupOrderFor($dataSourceKey),
-            fn (AnalysisDimensionKey $dimension): string => $dimension
-                ->explorerCategory($dataSourceKey)
-                ->labelTranslationKey(),
-            fn (AnalysisDimensionKey $dimension): string => $this->translator->trans(
-                'stats.analysis_explorer.dimension.'.$dimension->value,
+            $this->dimensionCatalog->categoryGroupOrderFor($capabilities->dataSourceKey),
+            static fn (string $dimension): string => $capabilities->categoryOf($dimension)->labelTranslationKey(),
+            fn (string $dimension): string => $this->translator->trans(
+                'stats.analysis_explorer.dimension.'.$dimension,
                 [],
                 'statistics',
             ),
-            static fn (AnalysisDimensionKey $dimension): string => $dimension->value,
+            static fn (string $dimension): string => $dimension,
             $locale,
         );
     }

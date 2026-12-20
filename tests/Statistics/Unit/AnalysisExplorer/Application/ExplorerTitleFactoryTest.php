@@ -30,7 +30,7 @@ final class ExplorerTitleFactoryTest extends TestCase
 
         self::assertSame(
             'Allocations by gender',
-            $factory->titleForAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender), null),
+            $factory->titleForAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value), null),
         );
     }
 
@@ -45,7 +45,7 @@ final class ExplorerTitleFactoryTest extends TestCase
             'Allocations by gender over time',
             $factory->titleForAxes(
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             ),
         );
     }
@@ -61,7 +61,7 @@ final class ExplorerTitleFactoryTest extends TestCase
         self::assertSame(
             'age group by month',
             $factory->titleForAxes(
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
             ),
         );
@@ -82,12 +82,12 @@ final class ExplorerTitleFactoryTest extends TestCase
             null,
         )));
         self::assertSame('by gender', $factory->titleForConfig($this->config(
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             null,
         )));
         self::assertSame('gender x urgency', $factory->titleForConfig($this->config(
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
         )));
     }
 
@@ -102,8 +102,8 @@ final class ExplorerTitleFactoryTest extends TestCase
         self::assertSame(
             'Hospitals: location × care tier',
             $factory->titleForAxes(
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation),
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 AnalysisDataSourceKey::Hospitals,
             ),
         );

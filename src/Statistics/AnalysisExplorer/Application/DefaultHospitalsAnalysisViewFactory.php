@@ -23,7 +23,7 @@ final readonly class DefaultHospitalsAnalysisViewFactory
 
     public function createDefault(StatisticsFilter $statisticsFilter): AnalysisViewConfig
     {
-        $rowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort);
+        $rowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort->value);
 
         return new AnalysisViewConfig(
             dataSourceKey: AnalysisDataSourceKey::Hospitals,

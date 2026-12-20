@@ -37,7 +37,7 @@ final class DefaultHospitalsAnalysisViewFactoryTest extends TestCase
         self::assertSame(AnalysisDataSourceKey::Hospitals, $config->dataSourceKey);
         self::assertSame(AnalysisMetricKey::HospitalCount, $config->visualMetricKey);
         self::assertSame([AnalysisMetricKey::HospitalCount], $config->metricKeys);
-        self::assertSame(AnalysisDimensionKey::HospitalMasterCohort, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::HospitalMasterCohort->value, $config->rowAxis->dimensionKey);
         self::assertNull($config->columnAxis);
         self::assertSame(ExplorerHospitalPopulationMode::Participating, $config->hospitalPopulationMode);
         self::assertSame(ChartPresentationType::Bar, $config->presentation->chartType);
