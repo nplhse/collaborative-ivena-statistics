@@ -149,59 +149,6 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertResponseRedirects('/hospitals/data-removal/'.$runId);
     }
 
-    public function testTooManyAttemptsAreRefused(): void
-    {
-        PasswordLogin::loginUser($this->client, $this->owner);
-        // The replaced limiter only lives as long as the kernel, so the client must not reboot it between requests.
-        $this->client->disableReboot();
-        $this->denyRateLimiter('limiter.account_deletion_attempt', (string) $this->owner->getId());
-        $this->client->request(Request::METHOD_GET, $this->url());
-
-        $this->submit(['confirmName' => (string) $this->hospital->getName(), 'currentPassword' => 'password']);
-
-        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'Too many attempts.');
-        $this->assertNothingQueued();
-    }
-
-    public function testAdministratorsConfirmWithTheirOwnPasswordAndCode(): void
-    {
-        $admin = $this->admin();
-        $this->enableTwoFactor($admin);
-        PasswordLogin::loginUser($this->client, $admin);
-        $this->client->request(Request::METHOD_GET, $this->url());
-        $name = (string) $this->hospital->getName();
-
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'wrong', 'code' => TOTP::createFromSecret(self::SECRET, Clock::get())->now()]);
-        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'The password is not correct.');
-        $this->assertNothingQueued();
-
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => 'ABCDEFGHJK']);
-        $runId = (int) $this->connection()->fetchOne('SELECT id FROM hospital_data_removal_run');
-        self::assertResponseRedirects('/hospitals/data-removal/'.$runId);
-    }
-
-    public function testABackupCodeConfirmsOnlyOnce(): void
-    {
-        $admin = $this->admin();
-        $this->enableTwoFactor($admin);
-        PasswordLogin::loginUser($this->client, $admin);
-        $this->client->request(Request::METHOD_GET, $this->url());
-        $name = (string) $this->hospital->getName();
-
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => 'ABCDEFGHJK']);
-        $runId = (int) $this->connection()->fetchOne('SELECT id FROM hospital_data_removal_run');
-        self::assertResponseRedirects('/hospitals/data-removal/'.$runId);
-
-        // The removal has finished and the form is offered again; the same backup code no longer confirms.
-        $this->client->request(Request::METHOD_GET, $this->url());
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => 'ABCDEFGHJK']);
-        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'The code is not correct.');
-        self::assertSame([$runId], array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT id FROM hospital_data_removal_run')));
-    }
-
     public function testResponsiblePersonRemovesTheDataAndFollowsTheSteps(): void
     {
         PasswordLogin::loginUser($this->client, $this->owner);

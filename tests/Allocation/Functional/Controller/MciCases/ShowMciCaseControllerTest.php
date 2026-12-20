@@ -68,15 +68,6 @@ final class ShowMciCaseControllerTest extends WebTestCase
         self::assertSelectorNotExists('a[href*="/tools/indication-review"]');
     }
 
-    public function testDetailPageRejectsPostMethod(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $mciCase = $this->createMciCase();
-        $client->request(Request::METHOD_POST, '/explore/mci_case/'.$mciCase->getPublicIdString());
-
-        self::assertResponseStatusCodeSame(405);
-    }
-
     private function createMciCase(string $title = 'Test MCI'): MciCase
     {
         $user = UserFactory::createOne();

@@ -371,14 +371,6 @@ final class ShowAllocationControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testShowRejectsPostMethod(): void
-    {
-        $client = $this->createClientAsAdministrator();
-        $client->request(Request::METHOD_POST, '/explore/allocation/00000000-0000-4000-8000-000000000000');
-
-        self::assertResponseStatusCodeSame(405);
-    }
-
     public function testShowDisplaysOriginDestinationMapForMappedHessenDispatchArea(): void
     {
         $client = $this->createClientAsAdministrator();

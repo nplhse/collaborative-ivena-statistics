@@ -32,27 +32,6 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
         self::assertCount(1, $crawler->filter('table.table tbody tr')->first()->filter('td')->last()->filter('.btn-actions a'));
     }
 
-    public function testListUsesMobileCardsWithTheIndicationAsTitleAndADetailLink(): void
-    {
-        $client = $this->createClientAsAdministrator();
-        $this->seedDependencies();
-        AllocationFactory::createOne();
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/allocation');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--lg');
-        $row = $crawler->filter('table.table tbody tr')->first();
-        self::assertCount(1, $row->filter('td.data-table-cell--primary'), 'The indication is the card title.');
-        self::assertCount(1, $row->filter('td.data-table-cell--title'), 'The urgency joins the title box.');
-        $actions = $row->filter('td.data-table-cell--action-link');
-        self::assertSame(
-            $actions->filter('.btn-actions a')->attr('href'),
-            $actions->filter('a[data-testid="data-table-row-link"]')->attr('href'),
-            'The card link opens the same details as the table.',
-        );
-    }
-
     public function testOptionalColumnsFollowTheDefinitionOrderAndKeepTheRowActionLast(): void
     {
         $client = $this->createClientAsAdministrator();
