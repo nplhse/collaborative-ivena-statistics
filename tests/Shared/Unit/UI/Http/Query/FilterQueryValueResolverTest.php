@@ -53,6 +53,38 @@ final class FilterQueryValueResolverTest extends TestCase
         self::assertSame(1, $dto->flag);
     }
 
+    public function testAViolationOfTheWholeObjectFallsBackToAllDefaults(): void
+    {
+        $resolver = $this->resolver();
+
+        $values = [...$resolver->resolve(
+            new Request(['from' => '5', 'until' => '2']),
+            new ArgumentMetadata('query', FilterQueryRangeTestDto::class, false, false, null),
+        )];
+
+        self::assertCount(1, $values);
+        self::assertInstanceOf(FilterQueryRangeTestDto::class, $values[0]);
+        self::assertSame(1, $values[0]->from);
+        self::assertSame(10, $values[0]->until);
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function argumentsWithoutAClass(): iterable
+    {
+        yield 'no type' => [null];
+        yield 'a scalar type' => ['int'];
+    }
+
+    #[DataProvider('argumentsWithoutAClass')]
+    public function testAnArgumentWithoutAClassTypeIsNotResolved(?string $type): void
+    {
+        $values = [...$this->resolver()->resolve(new Request(['page' => '2']), new ArgumentMetadata('query', $type, false, false, null))];
+
+        self::assertSame([], $values);
+    }
+
     /**
      * @param array<string, string> $query
      */
@@ -63,16 +95,19 @@ final class FilterQueryValueResolverTest extends TestCase
 
     private function resolveRequest(Request $request): FilterQueryTestDto
     {
-        $resolver = new FilterQueryValueResolver(
-            new Serializer([new ObjectNormalizer(propertyTypeExtractor: new ReflectionExtractor())]),
-            Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
-        );
-
-        $values = [...$resolver->resolve($request, new ArgumentMetadata('query', FilterQueryTestDto::class, false, false, null))];
+        $values = [...$this->resolver()->resolve($request, new ArgumentMetadata('query', FilterQueryTestDto::class, false, false, null))];
         self::assertCount(1, $values);
         self::assertInstanceOf(FilterQueryTestDto::class, $values[0]);
 
         return $values[0];
+    }
+
+    private function resolver(): FilterQueryValueResolver
+    {
+        return new FilterQueryValueResolver(
+            new Serializer([new ObjectNormalizer(propertyTypeExtractor: new ReflectionExtractor())]),
+            Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
+        );
     }
 }
 
@@ -85,6 +120,16 @@ final readonly class FilterQueryTestDto
         public ?int $flag = null,
         #[Assert\Choice(choices: ['date', 'name'])]
         public string $sort = 'date',
+    ) {
+    }
+}
+
+#[Assert\Expression('this.from <= this.until')]
+final readonly class FilterQueryRangeTestDto
+{
+    public function __construct(
+        public int $from = 1,
+        public int $until = 10,
     ) {
     }
 }
