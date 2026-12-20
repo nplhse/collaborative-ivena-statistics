@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\UI\Glossary;
 
-use Cois\Plugin\EdVisit\Application\Glossary\MtsCount;
-
 /**
  * One diagram or indicator row of the MTS glossary. `germanName` is set when `name` is an English
  * name; `inCatalog` is false for indicator codes seen in data but not listed in the MTS catalog; `assigned` is true
@@ -17,7 +15,7 @@ final readonly class MtsGlossaryRow
         public string $code,
         public string $name,
         public ?string $germanName,
-        public ?MtsCount $count = null,
+        public ?int $count = null,
         public bool $inCatalog = true,
         public bool $assigned = false,
     ) {

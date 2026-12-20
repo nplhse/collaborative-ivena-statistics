@@ -114,6 +114,17 @@ that tells a caller which values exist.
   generic text, because a download cannot show a default; saved views whose stored configuration is broken or belongs
   to another data source keep their notice, because it concerns the viewer's stored data, not a request value.
 
+### Own figures and other hospitals (#2876)
+
+Inside the application, figures of the viewer's own hospitals are shown exactly. Small-cell and comparison rules
+protect other hospitals. Patient-level small-cell rules apply only to output that leaves the access model (exports,
+publications, external evaluations).
+
+Own hospitals are hospitals for which the viewer has the Statistics permission, which implies View
+([permission-model.md](../../02-architecture/permission-model.md)), or, for encounter data, an encounter grant (ADR
+028). The rules below and the catalog rule (ADR 012) therefore apply to results with foreign hospitals. Pages that
+describe only own hospitals, such as the ED visit page and the MTS glossary of the ED visit plugin, show every count.
+
 ### Comparison rule after all filters (#1857)
 
 The scope minimum above is counted over all time without filters. Each cross-hospital result is checked again

@@ -3,8 +3,9 @@
 {% set admitted = overview.dispositions|filter(r => r.key == 'admitted')|first %}
 {% set physician = overview.processTimes[1] %}
 {% set discharge = overview.processTimes[2] %}
-{% set suppressed_label = 'encounter.mts.counts.suppressed'|trans({threshold: threshold}, d) %}
 {% import _self as fmt %}
+{# Detail of a process time KPI: IQR from two valid durations on, and always n. #}
+{% macro spread(row) %}{{ row.valid == 0 ? 'stats.encounter.process.no_data'|trans({}, 'EdVisit') : (row.q1 is not null ? 'stats.encounter.kpi.iqr'|trans({q1: row.q1|round(1), q3: row.q3|round(1)}, 'EdVisit') ~ ' · ' : '') ~ 'stats.encounter.kpi.n'|trans({n: row.valid}, 'EdVisit') }}{% endmacro %}
 {% macro minutes(value) %}{{ value is null ? '–' : 'encounter.unit.minutes_decimal'|trans({minutes: value|round(1)}, 'EdVisit') }}{% endmacro %}
 
 <div class="row row-deck row-cards mb-3" data-testid="encounter-overview-kpis">
@@ -19,8 +20,8 @@
         {{ include('@EdVisit/encounter_analytics/_kpi.html.twig', {
             key: 'admitted',
             title: 'stats.encounter.kpi.admitted'|trans({}, 'EdVisit'),
-            value: admitted.share is not null ? admitted.share|format_number({fraction_digit: 1}) ~ ' %' : (admitted.count.suppressed ? suppressed_label : '–'),
-            detail: admitted.count.value is not null ? 'stats.encounter.kpi.admitted_detail'|trans({admitted: admitted.count.value, visits: coverage.visits}, 'EdVisit') : null,
+            value: admitted.share is not null ? admitted.share|format_number({fraction_digit: 1}) ~ ' %' : '–',
+            detail: 'stats.encounter.kpi.admitted_detail'|trans({admitted: admitted.count, visits: coverage.visits}, 'EdVisit'),
         }) }}
     </div>
     <div class="col-12 col-md-6 col-lg-3">
@@ -28,7 +29,7 @@
             key: 'physician',
             title: 'stats.encounter.kpi.physician'|trans({}, 'EdVisit'),
             value: fmt.minutes(physician.median),
-            detail: physician.suppressed ? 'stats.encounter.process.suppressed'|trans({threshold: threshold}, 'EdVisit') : 'stats.encounter.kpi.iqr'|trans({q1: physician.q1|round(1), q3: physician.q3|round(1)}, 'EdVisit'),
+            detail: fmt.spread(physician),
         }) }}
     </div>
     <div class="col-12 col-md-6 col-lg-3">
@@ -36,7 +37,7 @@
             key: 'length_of_stay',
             title: 'stats.encounter.kpi.length_of_stay'|trans({}, 'EdVisit'),
             value: fmt.minutes(discharge.median),
-            detail: discharge.suppressed ? 'stats.encounter.process.suppressed'|trans({threshold: threshold}, 'EdVisit') : 'stats.encounter.kpi.iqr'|trans({q1: discharge.q1|round(1), q3: discharge.q3|round(1)}, 'EdVisit'),
+            detail: fmt.spread(discharge),
         }) }}
     </div>
 </div>
@@ -60,7 +61,7 @@
                             series: ['ems', 'self', 'unknown']|map(route => {
                                 name: route_labels[route],
                                 color: {ems: '#206bc4', self: '#0ca678', unknown: '#adb5bd'}[route],
-                                data: overview.timeSeries|map(b => b.routes[route].shownValue),
+                                data: overview.timeSeries|map(b => b.routes[route].count),
                             }),
                         }|json_encode|e('html_attr') }}"></div>
                     {% endif %}

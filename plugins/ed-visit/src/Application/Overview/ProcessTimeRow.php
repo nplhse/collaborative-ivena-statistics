@@ -4,25 +4,21 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Overview;
 
-use Cois\Plugin\EdVisit\Application\Glossary\MtsCount;
-
 /**
- * One process interval of the overview. Median and quartiles are shown only from MtsCount::THRESHOLD
- * valid durations on (ADR 012); below that they would describe single visits.
+ * One process interval of the overview. Median and quartiles come from the valid durations: none without valid
+ * durations, and from a single valid duration the median is that duration (#2876).
  */
 final readonly class ProcessTimeRow
 {
-    public MtsCount $valid;
-
-    public MtsCount $missing;
-
-    public MtsCount $negative;
-
-    public MtsCount $implausible;
-
-    public bool $suppressed;
-
     public ProcessInterval $interval;
+
+    public int $valid;
+
+    public int $missing;
+
+    public int $negative;
+
+    public int $implausible;
 
     public ?float $q1;
 
@@ -33,13 +29,13 @@ final readonly class ProcessTimeRow
     public function __construct(ProcessTimeStatistics $statistics)
     {
         $this->interval = $statistics->interval;
-        $this->valid = new MtsCount($statistics->valid);
-        $this->missing = new MtsCount($statistics->missing);
-        $this->negative = new MtsCount($statistics->negative);
-        $this->implausible = new MtsCount($statistics->implausible);
-        $this->suppressed = $statistics->valid < MtsCount::THRESHOLD;
-        $this->q1 = $this->suppressed ? null : $statistics->q1;
-        $this->median = $this->suppressed ? null : $statistics->median;
-        $this->q3 = $this->suppressed ? null : $statistics->q3;
+        $this->valid = $statistics->valid;
+        $this->missing = $statistics->missing;
+        $this->negative = $statistics->negative;
+        $this->implausible = $statistics->implausible;
+        $this->median = $statistics->valid > 0 ? $statistics->median : null;
+        // Quartiles of a single value say nothing about a spread.
+        $this->q1 = $statistics->valid > 1 ? $statistics->q1 : null;
+        $this->q3 = $statistics->valid > 1 ? $statistics->q3 : null;
     }
 }

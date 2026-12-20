@@ -9,7 +9,6 @@ use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalogEntry;
 use Cois\Plugin\EdVisit\Application\Contract\MtsTriageCountReaderInterface;
 use Cois\Plugin\EdVisit\Application\Glossary\EncounterCountScopeResolver;
 use Cois\Plugin\EdVisit\Application\Glossary\EncounterHospitalScope;
-use Cois\Plugin\EdVisit\Application\Glossary\MtsCount;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 
@@ -35,7 +34,7 @@ final readonly class MtsGlossaryFactory
      * @return array{
      *     scope: EncounterHospitalScope,
      *     has_counts: bool,
-     *     categories: list<array{category: MtsCategory, count: ?MtsCount}>,
+     *     categories: list<array{category: MtsCategory, count: ?int}>,
      *     diagrams: list<MtsGlossaryRow>,
      *     indicators: list<MtsGlossaryRow>,
      * }
@@ -52,7 +51,7 @@ final readonly class MtsGlossaryFactory
         foreach (MtsCategory::cases() as $category) {
             $categories[] = [
                 'category' => $category,
-                'count' => $hasCounts ? new MtsCount($categoryCounts[$category->value] ?? 0) : null,
+                'count' => $hasCounts ? ($categoryCounts[$category->value] ?? 0) : null,
             ];
         }
 
@@ -92,7 +91,7 @@ final readonly class MtsGlossaryFactory
      *     indicators: list<MtsGlossaryRow>,
      *     seen_indicators: int,
      *     assigned_indicators: int,
-     *     without_indicator: ?MtsCount,
+     *     without_indicator: ?int,
      *     filter: string,
      * }|null
      */
@@ -135,7 +134,7 @@ final readonly class MtsGlossaryFactory
 
         $indicators = [];
         foreach ($resolved as ['row' => $row, 'count' => $count, 'assigned' => $isAssigned]) {
-            $indicators[] = new MtsGlossaryRow($row->code, $row->name, $row->germanName, $hasCounts ? new MtsCount($count) : null, $row->inCatalog, $isAssigned);
+            $indicators[] = new MtsGlossaryRow($row->code, $row->name, $row->germanName, $hasCounts ? $count : null, $row->inCatalog, $isAssigned);
         }
 
         $filter = trim($filter);
@@ -158,7 +157,7 @@ final readonly class MtsGlossaryFactory
             'indicators' => $indicators,
             'seen_indicators' => $seen,
             'assigned_indicators' => $assigned,
-            'without_indicator' => $hasCounts && $withoutIndicator > 0 ? new MtsCount($withoutIndicator) : null,
+            'without_indicator' => $hasCounts && $withoutIndicator > 0 ? $withoutIndicator : null,
             'filter' => $filter,
         ];
     }
@@ -174,6 +173,6 @@ final readonly class MtsGlossaryFactory
 
     private function withCount(MtsGlossaryRow $row, ?int $count): MtsGlossaryRow
     {
-        return new MtsGlossaryRow($row->code, $row->name, $row->germanName, null === $count ? null : new MtsCount($count), $row->inCatalog, $row->assigned);
+        return new MtsGlossaryRow($row->code, $row->name, $row->germanName, $count, $row->inCatalog, $row->assigned);
     }
 }

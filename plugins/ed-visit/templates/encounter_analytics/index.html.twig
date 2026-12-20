@@ -2,7 +2,6 @@
 
 {# Encounter data overview (#1055): one hospital, statistics period; figures from the Encounter context. #}
 {% set d = 'EdVisit' %}
-{% set threshold = constant('Cois\\Plugin\\EdVisit\\Application\\Glossary\\MtsCount::THRESHOLD') %}
 {% set max_hours = constant('Cois\\Plugin\\EdVisit\\Application\\Overview\\ProcessInterval::MAX_PLAUSIBLE_MINUTES') / 60 %}
 
 {% block title %}{{ 'stats.encounter.heading'|trans({}, 'EdVisit') }} – {{ parent() }}{% endblock %}
