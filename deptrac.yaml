@@ -420,7 +420,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_Application
             collectors:
@@ -433,7 +433,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_Infrastructure
             collectors:
@@ -446,7 +446,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_UI
             collectors:
@@ -459,7 +459,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         # Plugin context (ADR 057): the contract for plugin bundles, and what the application does with plugins.
         -
             name: Plugin_Contract
@@ -504,7 +504,7 @@ deptrac:
             collectors:
                 -
                     type: classNameRegex
-                    value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                    value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_Plugin
             collectors:
