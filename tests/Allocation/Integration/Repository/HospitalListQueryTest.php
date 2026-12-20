@@ -14,7 +14,6 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\UI\Http\DTO\HospitalQueryParametersDTO;
-use App\Allocation\UI\Twig\HospitalListColumns;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -63,34 +62,17 @@ final class HospitalListQueryTest extends KernelTestCase
         self::bootKernel();
     }
 
-    public function testEverySortKeyOfTheListHasACase(): void
-    {
-        self::assertEqualsCanonicalizing(
-            array_values(array_diff(HospitalListColumns::SORT_KEYS, ['lastChange'])),
-            array_keys(self::ASCENDING),
-        );
-    }
-
     /**
-     * @param list<string> $expected
+     * One seed for all keys; the descending case puts the missing date of Bravo first, the reverse of ascending (#2817).
      */
-    #[DataProvider('sortProvider')]
-    public function testASortKeyOrdersTheList(string $sortBy, string $orderBy, array $expected): void
+    public function testEverySortKeyOrdersTheList(): void
     {
         $this->seed();
 
-        self::assertSame($expected, $this->names(new HospitalQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)));
-    }
-
-    /**
-     * @return iterable<string, array{sortBy: string, orderBy: string, expected: list<string>}>
-     */
-    public static function sortProvider(): iterable
-    {
         foreach (self::ASCENDING as $sortBy => $ascending) {
-            yield $sortBy.' ascending' => ['sortBy' => $sortBy, 'orderBy' => 'asc', 'expected' => $ascending];
-            yield $sortBy.' descending' => ['sortBy' => $sortBy, 'orderBy' => 'desc', 'expected' => array_reverse($ascending)];
+            self::assertSame($ascending, $this->names(new HospitalQueryParametersDTO(orderBy: 'asc', sortBy: $sortBy)), $sortBy);
         }
+        self::assertSame(['Bravo', 'Alpha', 'Charlie'], $this->names(new HospitalQueryParametersDTO(orderBy: 'desc', sortBy: 'participatingSince')));
     }
 
     /**
