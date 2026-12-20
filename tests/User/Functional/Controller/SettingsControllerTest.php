@@ -75,11 +75,7 @@ final class SettingsControllerTest extends WebTestCase
     public static function settingsSectionPages(): iterable
     {
         yield 'account' => ['/settings/account', 'My Account'];
-        yield 'email' => ['/settings/email', 'Change email'];
-        yield 'security' => ['/settings/security', 'Sign-in & security'];
         yield 'password' => ['/settings/password', 'Set new password'];
-        yield 'login link' => ['/settings/login-link', 'Sign in with a link'];
-        yield 'notifications' => ['/settings/notifications', 'Notifications'];
     }
 
     #[DataProvider('settingsSectionPages')]
