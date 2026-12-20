@@ -15,11 +15,14 @@ final readonly class PluginStatus
     /**
      * @param list<InstalledPlugin>                                                                    $plugins
      * @param list<array{label: TranslatableInterface, entries: array<string, TranslatableInterface>}> $withoutPlugin data of plugins that are not installed, by kind
+     * @param list<PluginKey>                                                                          $keys          the keys of all registered plugin bundles, also those outside
+     *                                                                                                                an installed package (the test bundle)
      */
     public function __construct(
         public string $apiVersion,
         public array $plugins,
         public array $withoutPlugin,
+        public array $keys,
     ) {
     }
 
@@ -30,8 +33,8 @@ final readonly class PluginStatus
 
     /**
      * What `app:plugin:status --strict` refuses: an incompatible plugin, migrations of a plugin that have not run,
-     * and executed migrations of an installed plugin whose class is gone. Data without an installed plugin is an
-     * expected state after a removal, so it is not a problem.
+     * executed migrations of an installed plugin whose class is gone, and a plugin key recorded for another package
+     * (ADR 059). Data without an installed plugin is an expected state after a removal, so it is not a problem.
      *
      * @return list<string>
      */
@@ -50,6 +53,22 @@ final readonly class PluginStatus
             }
         }
 
+        foreach ($this->keys as $key) {
+            if ($key->isTakenByAnotherPackage()) {
+                $problems[] = \sprintf('The plugin key "%s" of %s belongs to %s.', $key->key, $key->package, $key->recordedPackage);
+            }
+        }
+
         return $problems;
+    }
+
+    /**
+     * Keys of registered plugin bundles that are not recorded yet.
+     *
+     * @return list<PluginKey>
+     */
+    public function unrecordedKeys(): array
+    {
+        return array_values(array_filter($this->keys, static fn (PluginKey $key): bool => null === $key->recordedPackage));
     }
 }

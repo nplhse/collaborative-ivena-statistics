@@ -6,10 +6,13 @@ namespace App\Tests\Plugin\Unit\UI\Console\Command;
 
 use App\Plugin\Application\InstalledPlugin;
 use App\Plugin\Application\MigrationCounts;
+use App\Plugin\Application\PluginKey;
 use App\Plugin\Application\PluginStatus;
 use App\Plugin\Infrastructure\PluginStatusReader;
+use App\Plugin\Infrastructure\Repository\RegisteredPluginKeyRepository;
 use App\Plugin\UI\Console\Command\PluginStatusCommand;
 use Doctrine\Migrations\DependencyFactory;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -33,7 +36,7 @@ final class PluginStatusCommandTest extends TestCase
 
     public function testNoPluginAndNoDataWithoutPlugin(): void
     {
-        $exit = $this->render(new PluginStatus('1.0.0', [], [['label' => new TranslatableMessage('Encounter schemas'), 'entries' => []]]), strict: true);
+        $exit = $this->render(new PluginStatus('1.0.0', [], [['label' => new TranslatableMessage('Encounter schemas'), 'entries' => []]], []), strict: true);
 
         self::assertSame(Command::SUCCESS, $exit);
         self::assertStringContainsString('No plugin is installed.', $this->output->fetch());
@@ -43,26 +46,27 @@ final class PluginStatusCommandTest extends TestCase
     {
         $status = new PluginStatus('1.0.0', [$this->plugin(new MigrationCounts(3, 0, 0), ['acme_visit'])], [
             ['label' => new TranslatableMessage('Encounter schemas'), 'entries' => ['old_visit' => new TranslatableMessage('2 imports')]],
-        ]);
+        ], []);
 
         $exit = $this->render($status, strict: true);
 
         $display = $this->output->fetch();
         self::assertSame(Command::SUCCESS, $exit, 'data without plugin is no problem');
+        self::assertMatchesRegularExpression('/Plugin key\s+acme/', $display);
         self::assertMatchesRegularExpression('/Encounter schemas\s+acme_visit/', $display);
         self::assertStringContainsString('* old_visit: 2 imports', $display);
     }
 
     public function testAPluginWithoutComponentsShowsADash(): void
     {
-        $this->render(new PluginStatus('1.0.0', [$this->plugin(new MigrationCounts(1, 0, 0), [])], []), strict: false);
+        $this->render(new PluginStatus('1.0.0', [$this->plugin(new MigrationCounts(1, 0, 0), [])], [], []), strict: false);
 
         self::assertMatchesRegularExpression('/Encounter schemas\s+-/', $this->output->fetch());
     }
 
     public function testProblemsAreAWarningWithoutStrictAndAFailureWithStrict(): void
     {
-        $status = new PluginStatus('1.0.0', [$this->plugin(new MigrationCounts(1, 2, 0), [])], []);
+        $status = new PluginStatus('1.0.0', [$this->plugin(new MigrationCounts(1, 2, 0), [])], [], []);
 
         self::assertSame(Command::SUCCESS, $this->render($status, strict: false));
         self::assertStringContainsString('[WARNING] acme/plugin has 2 new migration(s).', $this->output->fetch());
@@ -73,8 +77,10 @@ final class PluginStatusCommandTest extends TestCase
 
     private function render(PluginStatus $status, bool $strict): int
     {
+        $keys = new RegisteredPluginKeyRepository($this->createStub(ManagerRegistry::class));
         $command = new PluginStatusCommand(
-            new PluginStatusReader($this->createStub(DependencyFactory::class), [], '/unused'),
+            new PluginStatusReader($this->createStub(DependencyFactory::class), [], '/unused', [], [], $keys),
+            $keys,
             new IdentityTranslator(),
         );
 
@@ -88,6 +94,6 @@ final class PluginStatusCommandTest extends TestCase
     {
         return new InstalledPlugin('acme/plugin', '1.2.0', '^1.0', true, $migrations, [
             'encounter' => ['label' => new TranslatableMessage('Encounter schemas'), 'identifiers' => $schemas],
-        ]);
+        ], new PluginKey('acme', 'acme/plugin', 'acme/plugin'));
     }
 }

@@ -25,6 +25,12 @@ final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundl
     private const array FIXTURE_ENVIRONMENTS = ['dev', 'test', 'demo'];
 
     #[\Override]
+    public static function pluginKey(): string
+    {
+        return 'ed_visit';
+    }
+
+    #[\Override]
     public function getPath(): string
     {
         return \dirname(__DIR__);

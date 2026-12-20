@@ -35,6 +35,7 @@
                     <thead>
                         <tr>
                             <th><span>{{ 'plugins.column.package'|trans({}, 'plugin') }}</span></th>
+                            <th><span>{{ 'plugins.column.key'|trans({}, 'plugin') }}</span></th>
                             <th><span>{{ 'plugins.column.version'|trans({}, 'plugin') }}</span></th>
                             <th><span>{{ 'plugins.column.api'|trans({}, 'plugin') }}</span></th>
                             <th><span>{{ 'plugins.column.compatibility'|trans({}, 'plugin') }}</span></th>
@@ -47,6 +48,16 @@
                     {% for plugin in status.plugins %}
                         <tr data-plugin="{{ plugin.name }}">
                             <td class="text-nowrap"><code>{{ plugin.name }}</code></td>
+                            <td class="text-nowrap" data-testid="plugin-key">
+                                {% if plugin.key %}
+                                    <code>{{ plugin.key.key }}</code>
+                                    {% if plugin.key.takenByAnotherPackage %}
+                                        <twig:ea:Badge color="danger">{{ 'plugins.key.taken'|trans({package: plugin.key.recordedPackage}, 'plugin') }}</twig:ea:Badge>
+                                    {% endif %}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
                             <td class="text-nowrap">{{ plugin.version }}</td>
                             <td class="text-nowrap"><code>{{ plugin.apiRange }}</code></td>
                             <td class="text-nowrap" data-testid="plugin-compatibility">
@@ -73,7 +84,7 @@
                         </tr>
                     {% else %}
                         <tr>
-                            <td class="no-results" colspan="6">{{ 'plugins.installed.none'|trans({}, 'plugin') }}</td>
+                            <td class="no-results" colspan="7">{{ 'plugins.installed.none'|trans({}, 'plugin') }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
