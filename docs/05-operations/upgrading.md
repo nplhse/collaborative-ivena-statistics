@@ -17,6 +17,10 @@ Commands that write data preview by default. Run them without `--apply` first, r
 Patch release: the content security policy is enforced. No migrations, no configuration changes and no one-time
 commands.
 
+The compare mode of the Analysis Explorer's hospitals data source shows corrected figures per participation group
+(#2820): totals, averages, minimum and maximum change, the hospital counts stay the same. Explorer results are not
+cached, so the corrected figures appear right after the deploy.
+
 ### Before the deploy
 
 **Back up** the database and files ([backup-restore.md](backup-restore.md)).
