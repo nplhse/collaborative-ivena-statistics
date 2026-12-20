@@ -95,6 +95,6 @@ final class ExplorerMetricProfileRegistry
             return true;
         }
 
-        return !$config->rowAxis->dimensionKey->isTemporalPrimary();
+        return !$config->rowAxis->isTemporalPrimary();
     }
 }

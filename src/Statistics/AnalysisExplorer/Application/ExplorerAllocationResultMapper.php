@@ -217,7 +217,7 @@ final readonly class ExplorerAllocationResultMapper
      */
     private function fillTemporalGaps(array $rows, AnalysisQuery $query, AnalysisDimension $primary): array
     {
-        if ([] === $rows || !$query->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ([] === $rows || !$query->rowAxis->isTemporalPrimary()) {
             return $rows;
         }
 

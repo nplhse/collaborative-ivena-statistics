@@ -8,7 +8,6 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -42,13 +41,13 @@ final readonly class ExplorerDescriptionFactory
             ], 'statistics');
         }
 
-        if (!$columnAxis instanceof AnalysisAxisRef && $rowAxis->dimensionKey->isTemporalPrimary()) {
+        if (!$columnAxis instanceof AnalysisAxisRef && $rowAxis->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.description.temporal_primary', [
                 'grain' => $this->grainLabel($rowAxis->resolvedGrain()),
             ], 'statistics');
         }
 
-        if ($columnAxis instanceof AnalysisAxisRef && $rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($columnAxis instanceof AnalysisAxisRef && $rowAxis->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.description.breakdown_over_time', [
                 'dimension' => $this->dimensionLabel($columnAxis->dimensionKey),
                 'grain' => $this->grainLabel($rowAxis->resolvedGrain()),
@@ -56,7 +55,7 @@ final readonly class ExplorerDescriptionFactory
             ], 'statistics');
         }
 
-        if ($columnAxis instanceof AnalysisAxisRef && $columnAxis->dimensionKey->isTemporalPrimary()) {
+        if ($columnAxis instanceof AnalysisAxisRef && $columnAxis->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.description.breakdown_by_temporal', [
                 'dimension' => $this->dimensionLabel($rowAxis->dimensionKey),
                 'temporal' => $this->grainLabel($columnAxis->resolvedGrain()),
@@ -68,9 +67,9 @@ final readonly class ExplorerDescriptionFactory
         ], 'statistics');
     }
 
-    private function dimensionLabel(AnalysisDimensionKey $dimensionKey): string
+    private function dimensionLabel(string $dimensionKey): string
     {
-        return $this->translator->trans('stats.analysis_explorer.dimension_inline.'.$dimensionKey->value, [], 'statistics');
+        return $this->translator->trans('stats.analysis_explorer.dimension_inline.'.$dimensionKey, [], 'statistics');
     }
 
     private function grainLabel(AnalysisDimensionGrain $grain): string

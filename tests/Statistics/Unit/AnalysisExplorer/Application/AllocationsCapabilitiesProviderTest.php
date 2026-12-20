@@ -25,10 +25,10 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
         $capabilities = $this->createAllocationsCapabilitiesProvider()->capabilities();
 
         self::assertCount(\count(AnalysisDimensionKey::allocationsCatalog()), $capabilities->dimensions);
-        self::assertContains(AnalysisDimensionKey::Time, $capabilities->dimensions);
-        self::assertContains(AnalysisDimensionKey::Gender, $capabilities->dimensions);
-        self::assertContains(AnalysisDimensionKey::Urgency, $capabilities->dimensions);
-        self::assertContains(AnalysisDimensionKey::AgeGroup, $capabilities->dimensions);
+        self::assertContains(AnalysisDimensionKey::Time->value, $capabilities->dimensions);
+        self::assertContains(AnalysisDimensionKey::Gender->value, $capabilities->dimensions);
+        self::assertContains(AnalysisDimensionKey::Urgency->value, $capabilities->dimensions);
+        self::assertContains(AnalysisDimensionKey::AgeGroup->value, $capabilities->dimensions);
         self::assertSame(
             [
                 AnalysisDimensionGrain::Day,
@@ -37,11 +37,11 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
                 AnalysisDimensionGrain::Quarter,
                 AnalysisDimensionGrain::Week,
             ],
-            $capabilities->timeGrainsFor(AnalysisDimensionKey::Time),
+            $capabilities->timeGrainsFor(AnalysisDimensionKey::Time->value),
         );
         self::assertSame(
             [AnalysisDimensionGrain::Total],
-            $capabilities->timeGrainsFor(AnalysisDimensionKey::Gender),
+            $capabilities->timeGrainsFor(AnalysisDimensionKey::Gender->value),
         );
     }
 
@@ -80,7 +80,7 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
         $config = $this->createConfig($capabilities, AnalysisDimensionKey::Time, AnalysisDimensionGrain::Month)
             ->withAxes(
                 \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             );
 
         self::assertSame(
@@ -128,7 +128,7 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::PrevalenceRate],
             visualMetricKey: AnalysisMetricKey::PrevalenceRate,
-            rowAxis: \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            rowAxis: \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
             columnAxis: null,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
@@ -142,8 +142,8 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
             title: 'Clinical resources overview',
         );
         $groupedConfig = $singleSeriesConfig->withAxes(
-            \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
-            \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
+            \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
         )->withPresentation(new \App\Statistics\AnalysisExplorer\Domain\PresentationConfig(
             chartType: ChartPresentationType::GroupedBar,
         ));
@@ -161,8 +161,8 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
             ],
             $capabilities->chartTypesFor($groupedConfig),
         );
-        self::assertContains(AnalysisDimensionKey::ClinicalResources, $capabilities->dimensions);
-        self::assertContains(AnalysisDimensionKey::ClinicalFeatures, $capabilities->dimensions);
+        self::assertContains(AnalysisDimensionKey::ClinicalResources->value, $capabilities->dimensions);
+        self::assertContains(AnalysisDimensionKey::ClinicalFeatures->value, $capabilities->dimensions);
     }
 
     public function testScopedCapabilitiesExcludeHospitalOnPublicScope(): void
@@ -176,10 +176,10 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
             period: StatisticsFilterPeriod::Last12Months,
         ));
 
-        self::assertContains(AnalysisDimensionKey::Hospital, $unscoped->dimensions);
-        self::assertNotContains(AnalysisDimensionKey::Hospital, $scoped->dimensions);
-        self::assertNotContains(AnalysisDimensionKey::State, $scoped->dimensions);
-        self::assertNotContains(AnalysisDimensionKey::DispatchArea, $scoped->dimensions);
-        self::assertContains(AnalysisDimensionKey::Gender, $scoped->dimensions);
+        self::assertContains(AnalysisDimensionKey::Hospital->value, $unscoped->dimensions);
+        self::assertNotContains(AnalysisDimensionKey::Hospital->value, $scoped->dimensions);
+        self::assertNotContains(AnalysisDimensionKey::State->value, $scoped->dimensions);
+        self::assertNotContains(AnalysisDimensionKey::DispatchArea->value, $scoped->dimensions);
+        self::assertContains(AnalysisDimensionKey::Gender->value, $scoped->dimensions);
     }
 }

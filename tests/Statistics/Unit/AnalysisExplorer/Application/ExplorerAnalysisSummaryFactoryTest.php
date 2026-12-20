@@ -81,7 +81,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
     public function testBreakdownWithoutTopN(): void
     {
         $config = $this->baseConfig(
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication->value),
         );
 
         $summary = $this->factory()->create($config);
@@ -95,7 +95,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
     public function testToplistUsesTopNWording(): void
     {
         $config = $this->baseConfig(
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication->value),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::Bar,
                 chartRowLimit: ExplorerChartRowLimit::Top10,
@@ -114,7 +114,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
     public function testOverTimeBreakdown(): void
     {
         $config = $this->baseConfig(
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
         );
 
         $summary = $this->factory()->create($config);
@@ -128,8 +128,8 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
     public function testMatrixCrossTab(): void
     {
         $config = $this->baseConfig(
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
         );
 
         $summary = $this->factory()->create($config);
@@ -143,7 +143,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
     public function testMatrixWithDayColumnUsesDayNoun(): void
     {
         $config = $this->baseConfig(
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             columnAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Day),
         );
 
@@ -222,7 +222,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
     {
         $config = $this->baseConfig(
             metric: AnalysisMetricKey::TransportTimeDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Hospital),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Hospital->value),
         );
 
         $summary = $this->factory()->create($config);
@@ -239,7 +239,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::HospitalCount],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort->value),
             columnAxis: null,
             statisticsFilter: $this->defaultFilter(),
             presentation: new PresentationConfig(ChartPresentationType::Bar),
@@ -261,7 +261,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::HospitalCount],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: $this->defaultFilter(),
             presentation: new PresentationConfig(ChartPresentationType::Bar),
@@ -303,7 +303,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
     public function testMatrixWithTemporalColumnUsesGrainNoun(): void
     {
         $summary = $this->factory()->create($this->baseConfig(
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             columnAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
         ));
 
@@ -316,8 +316,8 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
     public function testMatrixWithTemporalGrainOnBreakdownAxis(): void
     {
         $summary = $this->factory()->create($this->baseConfig(
-            rowAxis: new AnalysisAxisRef(AnalysisDimensionKey::Gender, AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: new AnalysisAxisRef(AnalysisDimensionKey::Gender->value, AnalysisDimensionGrain::Month),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
         ));
 
         self::assertSame(
@@ -332,7 +332,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::HospitalCount],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::State,
@@ -355,8 +355,8 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::HospitalCount],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value),
             statisticsFilter: $this->defaultFilter(),
             presentation: new PresentationConfig(ChartPresentationType::Bar),
             title: 'Hospitals',
@@ -385,7 +385,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::HospitalCount],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Hospital,

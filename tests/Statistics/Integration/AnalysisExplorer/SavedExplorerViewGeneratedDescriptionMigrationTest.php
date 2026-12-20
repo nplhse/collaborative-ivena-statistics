@@ -84,7 +84,7 @@ final class SavedExplorerViewGeneratedDescriptionMigrationTest extends KernelTes
         self::assertInstanceOf(LocaleAwareInterface::class, $translator);
         $translator->setLocale($locale);
         $generated = self::getContainer()->get(ExplorerDescriptionFactory::class)->descriptionForAxes(
-            AnalysisAxisRef::breakdown($row),
+            AnalysisAxisRef::breakdown($row->value),
             $columnGrain instanceof AnalysisDimensionGrain ? AnalysisAxisRef::time($columnGrain) : null,
             ChartPresentationType::Bar,
             AnalysisDataSourceKey::from($dataSource),

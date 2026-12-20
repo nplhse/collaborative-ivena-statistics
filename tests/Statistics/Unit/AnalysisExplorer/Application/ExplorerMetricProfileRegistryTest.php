@@ -70,7 +70,7 @@ final class ExplorerMetricProfileRegistryTest extends TestCase
             metricKeys: $baseConfig->metricKeys,
             visualMetricKey: $baseConfig->visualMetricKey,
             rowAxis: $baseConfig->rowAxis,
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value),
             statisticsFilter: $baseConfig->statisticsFilter,
             presentation: $baseConfig->presentation,
             title: $baseConfig->title,
@@ -98,7 +98,7 @@ final class ExplorerMetricProfileRegistryTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::BedsDistribution],
             visualMetricKey: AnalysisMetricKey::BedsDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,

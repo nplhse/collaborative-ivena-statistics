@@ -9,9 +9,13 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerDimensionCatalog;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditChoicePresenter;
 use App\Statistics\AnalysisExplorer\Application\ExplorerMetricCatalog;
 use App\Statistics\AnalysisExplorer\Application\ExplorerMetricProfileRegistry;
+use App\Statistics\AnalysisExplorer\Domain\DataSourceCapabilities;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
+use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerDimensionCategory;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,12 +28,12 @@ final class ExplorerEditChoicePresenterTest extends TestCase
 
         $grouped = $presenter->groupedDimensionChoices(
             [
-                AnalysisDimensionKey::Hospital,
-                AnalysisDimensionKey::Hour,
-                AnalysisDimensionKey::Resus,
-                AnalysisDimensionKey::Indication,
+                AnalysisDimensionKey::Hospital->value,
+                AnalysisDimensionKey::Hour->value,
+                AnalysisDimensionKey::Resus->value,
+                AnalysisDimensionKey::Indication->value,
             ],
-            AnalysisDataSourceKey::Allocations,
+            $this->allocationsCapabilities(AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Allocations)),
             'en',
         );
 
@@ -41,6 +45,21 @@ final class ExplorerEditChoicePresenterTest extends TestCase
         self::assertSame('indication', $grouped['Mission and allocation']['Indication']);
         self::assertSame('resus', $grouped['Clinical care']['Resuscitation room required']);
         self::assertSame('hospital', $grouped['Hospital and geography']['Hospital']);
+    }
+
+    public function testTheCategoryOfADimensionComesFromTheCapabilities(): void
+    {
+        $grouped = $this->presenter()->groupedDimensionChoices(
+            [AnalysisDimensionKey::Hour->value, 'test.score'],
+            $this->allocationsCapabilities([
+                AnalysisDimensionKey::Hour->value => ExplorerDimensionCategory::ClinicalCare,
+                'test.score' => ExplorerDimensionCategory::ClinicalCare,
+            ]),
+            'en',
+        );
+
+        self::assertSame(['Clinical care'], array_keys($grouped));
+        self::assertSame(['Hour' => 'hour', 'stats.analysis_explorer.dimension.test.score' => 'test.score'], $grouped['Clinical care']);
     }
 
     public function testGroupedMetricChoicesSeparateClinicalRatesFromCounts(): void
@@ -79,6 +98,26 @@ final class ExplorerEditChoicePresenterTest extends TestCase
         self::assertSame(
             ['Counts', 'Beds', 'Allocations', 'Transport times'],
             array_keys($grouped),
+        );
+    }
+
+    /**
+     * @param array<string, ExplorerDimensionCategory> $categories
+     */
+    private function allocationsCapabilities(array $categories): DataSourceCapabilities
+    {
+        return new DataSourceCapabilities(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            dimensions: array_keys($categories),
+            primaryMetrics: [AnalysisMetricKey::AllocationCount],
+            metrics: [AnalysisMetricKey::AllocationCount],
+            timeGrains: [AnalysisDimensionGrain::Month],
+            chartTypes: [ChartPresentationType::Bar],
+            defaultDimension: AnalysisDimensionKey::Time->value,
+            defaultMetric: AnalysisMetricKey::AllocationCount,
+            defaultTimeGrain: AnalysisDimensionGrain::Month,
+            defaultChartType: ChartPresentationType::Bar,
+            dimensionCategories: $categories,
         );
     }
 

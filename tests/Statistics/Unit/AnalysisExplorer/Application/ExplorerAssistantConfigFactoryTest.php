@@ -35,7 +35,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
 
         self::assertNotNull($config);
         self::assertSame(AnalysisDataSourceKey::Allocations, $config->dataSourceKey);
-        self::assertSame(AnalysisDimensionKey::Time, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $config->rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Month, $config->rowAxis->resolvedGrain());
         self::assertNull($config->columnAxis);
         self::assertSame([AnalysisMetricKey::AllocationCount], $config->metricKeys);
@@ -53,7 +53,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
         ), $this->filter());
 
         self::assertNotNull($config);
-        self::assertSame(AnalysisDimensionKey::Urgency, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Urgency->value, $config->rowAxis->dimensionKey);
         self::assertNull($config->columnAxis);
         self::assertSame(ChartPresentationType::Bar, $config->presentation->chartType);
         self::assertSame(ExplorerChartRowLimit::All, $config->presentation->chartRowLimit);
@@ -67,7 +67,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
         ), $this->filter());
 
         self::assertNotNull($config);
-        self::assertSame(AnalysisDimensionKey::Indication, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Indication->value, $config->rowAxis->dimensionKey);
         self::assertSame(ChartPresentationType::Bar, $config->presentation->chartType);
         self::assertSame(ExplorerChartRowLimit::Top10, $config->presentation->chartRowLimit);
         self::assertSame(TableLayout::Flat, $config->presentation->tableLayout);
@@ -82,8 +82,8 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
         ), $this->filter());
 
         self::assertNotNull($config);
-        self::assertSame(AnalysisDimensionKey::Weekday, $config->rowAxis->dimensionKey);
-        self::assertSame(AnalysisDimensionKey::Hour, $config->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Weekday->value, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Hour->value, $config->columnAxis?->dimensionKey);
         self::assertSame(ChartPresentationType::Heatmap, $config->presentation->chartType);
         self::assertSame(TableLayout::Matrix, $config->presentation->tableLayout);
     }
@@ -112,7 +112,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
         ), $this->filter());
 
         self::assertNotNull($config);
-        self::assertSame(AnalysisDimensionKey::Gender, $config->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Gender->value, $config->columnAxis?->dimensionKey);
         self::assertSame(ChartPresentationType::Heatmap, $config->presentation->chartType);
         self::assertSame(ExplorerChartRowLimit::All, $config->presentation->chartRowLimit);
         self::assertSame(TableLayout::Matrix, $config->presentation->tableLayout);
@@ -139,7 +139,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
         ), $this->filter());
 
         self::assertNotNull($config);
-        self::assertSame(AnalysisDimensionKey::Urgency, $config->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Urgency->value, $config->columnAxis?->dimensionKey);
         self::assertSame(ChartPresentationType::Line, $config->presentation->chartType);
         self::assertSame(TableLayout::Matrix, $config->presentation->tableLayout);
     }
@@ -251,7 +251,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
 
         self::assertNotNull($config);
         self::assertSame(ChartPresentationType::Bar, $config->presentation->chartType);
-        self::assertSame(AnalysisDimensionKey::HospitalSize, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::HospitalSize->value, $config->rowAxis->dimensionKey);
     }
 
     public function testDistributionWithoutCharacteristicStaysIncomplete(): void
@@ -326,7 +326,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
 
         self::assertNotNull($config);
         self::assertNotNull($config->columnAxis);
-        self::assertSame(AnalysisDimensionKey::Time, $config->columnAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $config->columnAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Quarter, $config->columnAxis->resolvedGrain());
         self::assertSame(ChartPresentationType::Heatmap, $config->presentation->chartType);
     }
@@ -342,7 +342,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
 
         self::assertSame(ExplorerAssistantReadiness::Ready, $this->factory()->status($query));
         self::assertNotNull($config);
-        self::assertSame(AnalysisDimensionKey::Hour, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Hour->value, $config->rowAxis->dimensionKey);
         self::assertSame(ChartPresentationType::Bar, $config->presentation->chartType);
     }
 

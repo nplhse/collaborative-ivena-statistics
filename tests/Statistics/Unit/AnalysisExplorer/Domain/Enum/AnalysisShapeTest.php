@@ -31,7 +31,7 @@ final class AnalysisShapeTest extends TestCase
     {
         $config = $this->config(
             AnalysisDimensionKey::Time,
-            new AnalysisAxisRef(AnalysisDimensionKey::Gender, AnalysisDimensionGrain::Total),
+            new AnalysisAxisRef(AnalysisDimensionKey::Gender->value, AnalysisDimensionGrain::Total),
             AnalysisMetricKey::AllocationCount,
             AnalysisDimensionGrain::Month,
         );
@@ -43,7 +43,7 @@ final class AnalysisShapeTest extends TestCase
     {
         $config = $this->config(
             AnalysisDimensionKey::Gender,
-            new AnalysisAxisRef(AnalysisDimensionKey::AgeGroup, AnalysisDimensionGrain::Total),
+            new AnalysisAxisRef(AnalysisDimensionKey::AgeGroup->value, AnalysisDimensionGrain::Total),
             AnalysisMetricKey::AllocationCount,
         );
 
@@ -72,7 +72,7 @@ final class AnalysisShapeTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [$metric],
             visualMetricKey: $metric,
-            rowAxis: new AnalysisAxisRef($row, $grain),
+            rowAxis: new AnalysisAxisRef($row->value, $grain),
             columnAxis: $column,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,

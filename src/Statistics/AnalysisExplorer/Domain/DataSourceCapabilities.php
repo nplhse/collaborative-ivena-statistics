@@ -11,16 +11,18 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisShape;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
+use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerDimensionCategory;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerHospitalPopulationMode;
 
 final readonly class DataSourceCapabilities
 {
     /**
-     * @param list<AnalysisDimensionKey>   $dimensions
-     * @param list<AnalysisMetricKey>      $primaryMetrics
-     * @param list<AnalysisMetricKey>      $metrics
-     * @param list<AnalysisDimensionGrain> $timeGrains
-     * @param list<ChartPresentationType>  $chartTypes
+     * @param list<string>                             $dimensions          dimension keys, in the order of the catalog
+     * @param array<string, ExplorerDimensionCategory> $dimensionCategories the group of each dimension in the choice lists
+     * @param list<AnalysisMetricKey>                  $primaryMetrics
+     * @param list<AnalysisMetricKey>                  $metrics
+     * @param list<AnalysisDimensionGrain>             $timeGrains
+     * @param list<ChartPresentationType>              $chartTypes
      */
     public function __construct(
         public AnalysisDataSourceKey $dataSourceKey,
@@ -29,19 +31,26 @@ final readonly class DataSourceCapabilities
         public array $metrics,
         public array $timeGrains,
         public array $chartTypes,
-        public AnalysisDimensionKey $defaultDimension,
+        public string $defaultDimension,
         public AnalysisMetricKey $defaultMetric,
         public AnalysisDimensionGrain $defaultTimeGrain,
         public ChartPresentationType $defaultChartType,
+        public array $dimensionCategories,
     ) {
+    }
+
+    public function categoryOf(string $dimension): ExplorerDimensionCategory
+    {
+        return $this->dimensionCategories[$dimension]
+            ?? throw new \LogicException(sprintf('Dimension "%s" has no category in the %s capabilities.', $dimension, $this->dataSourceKey->value));
     }
 
     /**
      * @return list<AnalysisDimensionGrain>
      */
-    public function timeGrainsFor(AnalysisDimensionKey $dimension): array
+    public function timeGrainsFor(string $dimension): array
     {
-        if ($dimension->isTemporalPrimary()) {
+        if (AnalysisDimensionKey::Time->value === $dimension) {
             return $this->timeGrains;
         }
 
@@ -132,7 +141,7 @@ final readonly class DataSourceCapabilities
 
         $grain = $axis->resolvedGrain();
 
-        if (AnalysisDimensionKey::Time === $axis->dimensionKey && AnalysisDimensionGrain::Total === $grain) {
+        if ($axis->isTemporalPrimary() && AnalysisDimensionGrain::Total === $grain) {
             return true;
         }
 
@@ -149,7 +158,7 @@ final readonly class DataSourceCapabilities
     }
 
     /**
-     * @return list<AnalysisDimensionKey>
+     * @return list<string>
      */
     public function columnDimensionsFor(AnalysisAxisRef $rowAxis): array
     {
@@ -161,7 +170,7 @@ final readonly class DataSourceCapabilities
 
             $candidate = new AnalysisAxisRef(
                 $dimension,
-                $dimension->isTemporalPrimary() ? $this->defaultTimeGrain : AnalysisDimensionGrain::Total,
+                AnalysisDimensionKey::Time->value === $dimension ? $this->defaultTimeGrain : AnalysisDimensionGrain::Total,
             );
 
             if ($this->supportsColumnAxis($rowAxis, $candidate)) {

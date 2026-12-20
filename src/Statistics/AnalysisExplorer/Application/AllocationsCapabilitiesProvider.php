@@ -36,7 +36,7 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
     public function capabilities(): DataSourceCapabilities
     {
         return $this->defaultCapabilities ??= $this->buildCapabilities(
-            AnalysisDimensionKey::allocationsCatalog(),
+            array_map(static fn (AnalysisDimensionKey $dimension): string => $dimension->value, AnalysisDimensionKey::allocationsCatalog()),
         );
     }
 
@@ -46,12 +46,12 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
         $dimensions = [];
         foreach (AnalysisDimensionKey::allocationsCatalog() as $dimension) {
             if ($dimension->isTemporalPrimary()) {
-                $dimensions[] = $dimension;
+                $dimensions[] = $dimension->value;
                 continue;
             }
 
             if ($this->dimensionPolicy->isAllowed($dimension->registryKey(), $filter, $user)) {
-                $dimensions[] = $dimension;
+                $dimensions[] = $dimension->value;
             }
         }
 
@@ -67,7 +67,7 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
     }
 
     /**
-     * @param list<AnalysisDimensionKey> $dimensions
+     * @param list<string> $dimensions
      */
     private function buildCapabilities(array $dimensions): DataSourceCapabilities
     {
@@ -92,10 +92,11 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
                 ChartPresentationType::StackedBar,
                 ChartPresentationType::Heatmap,
             ],
-            defaultDimension: AnalysisDimensionKey::Time,
+            defaultDimension: AnalysisDimensionKey::Time->value,
             defaultMetric: AnalysisMetricKey::AllocationCount,
             defaultTimeGrain: AnalysisDimensionGrain::Month,
             defaultChartType: ChartPresentationType::Bar,
+            dimensionCategories: AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Allocations),
         );
     }
 }

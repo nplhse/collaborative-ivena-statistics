@@ -11,21 +11,21 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 
 final readonly class ExplorerColumnGrainResolver
 {
-    public function affectsQuery(AnalysisDimensionKey $columnDimension): bool
+    public function affectsQuery(string $columnDimension): bool
     {
-        return $columnDimension->isTemporalPrimary();
+        return AnalysisDimensionKey::Time->value === $columnDimension;
     }
 
     public function defaultFor(
         AnalysisAxisRef $rowAxis,
-        AnalysisDimensionKey $columnDimension,
+        string $columnDimension,
         DataSourceCapabilities $capabilities,
     ): AnalysisDimensionGrain {
         if (!$this->affectsQuery($columnDimension)) {
             return AnalysisDimensionGrain::Total;
         }
 
-        if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis->isTemporalPrimary()) {
             return $rowAxis->resolvedGrain();
         }
 
@@ -34,7 +34,7 @@ final readonly class ExplorerColumnGrainResolver
 
     public function resolve(
         AnalysisAxisRef $rowAxis,
-        AnalysisDimensionKey $columnDimension,
+        string $columnDimension,
         ?AnalysisDimensionGrain $submittedGrain,
         DataSourceCapabilities $capabilities,
     ): AnalysisDimensionGrain {
@@ -46,7 +46,7 @@ final readonly class ExplorerColumnGrainResolver
             return AnalysisDimensionGrain::Total;
         }
 
-        if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis->isTemporalPrimary()) {
             return $rowAxis->resolvedGrain();
         }
 

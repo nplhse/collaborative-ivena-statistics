@@ -142,9 +142,8 @@ final readonly class ExplorerEditAxisSwapper
         AnalysisAxisRef $rowAxis,
         DataSourceCapabilities $capabilities,
     ): ?AnalysisAxisRef {
-        $columnDimensionKey = (string) $formData->columnDimension;
-        $columnDimension = AnalysisDimensionKey::tryFrom($columnDimensionKey);
-        if (!$columnDimension instanceof AnalysisDimensionKey) {
+        $columnDimension = (string) $formData->columnDimension;
+        if (!\in_array($columnDimension, $capabilities->dimensions, true)) {
             return null;
         }
 
@@ -158,7 +157,7 @@ final readonly class ExplorerEditAxisSwapper
             $capabilities,
         );
         $candidate = $this->axisResolver->resolveFromStrings(
-            $columnDimensionKey,
+            $columnDimension,
             $columnGrain->value,
             $capabilities,
             $this->periodFor($formData),
@@ -192,7 +191,7 @@ final readonly class ExplorerEditAxisSwapper
             $capabilities,
             $period,
         );
-        $swappedRowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalPopulationGroup);
+        $swappedRowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalPopulationGroup->value);
         $swappedColumnAxis = $this->axisResolver->resolve($rowAxis, $capabilities, $period);
 
         return $capabilities->supportsColumnAxis($swappedRowAxis, $swappedColumnAxis);

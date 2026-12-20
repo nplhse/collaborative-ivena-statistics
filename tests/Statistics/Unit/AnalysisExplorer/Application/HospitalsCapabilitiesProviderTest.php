@@ -36,7 +36,7 @@ final class HospitalsCapabilitiesProviderTest extends TestCase
             dataSourceKey: $capabilities->dataSourceKey,
             metricKeys: [AnalysisMetricKey::HospitalCount],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
@@ -60,7 +60,7 @@ final class HospitalsCapabilitiesProviderTest extends TestCase
             $capabilities->chartTypesFor($config),
         );
         self::assertTrue($capabilities->supports($config));
-        self::assertNotContains(AnalysisDimensionKey::HospitalEntity, $capabilities->dimensions);
+        self::assertNotContains(AnalysisDimensionKey::HospitalEntity->value, $capabilities->dimensions);
     }
 
     public function testColumnAxisOffersOnlyMultiSeriesChartTypes(): void
@@ -68,7 +68,7 @@ final class HospitalsCapabilitiesProviderTest extends TestCase
         $capabilities = $this->hospitalCapabilities();
         $config = $this->hospitalConfig(
             chartType: ChartPresentationType::GroupedBar,
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value),
         );
 
         self::assertSame(
@@ -124,7 +124,7 @@ final class HospitalsCapabilitiesProviderTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [$metric],
             visualMetricKey: $metric,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: $columnAxis,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,

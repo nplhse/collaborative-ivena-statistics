@@ -163,7 +163,7 @@ final readonly class ExplorerAssistantConfigFactory
             return AnalysisAxisRef::time($query->effectiveGrain());
         }
 
-        return AnalysisAxisRef::breakdown($row);
+        return AnalysisAxisRef::breakdown($row->value);
     }
 
     private function columnAxis(ExplorerAssistantQuery $query): ?AnalysisAxisRef
@@ -176,7 +176,7 @@ final readonly class ExplorerAssistantConfigFactory
             return AnalysisAxisRef::time($query->columnGrain ?? $query->effectiveGrain());
         }
 
-        return AnalysisAxisRef::breakdown($query->column);
+        return AnalysisAxisRef::breakdown($query->column->value);
     }
 
     private function chartType(ExplorerAssistantGoal $goal, ExplorerAssistantQuery $query, bool $hasColumn): ChartPresentationType

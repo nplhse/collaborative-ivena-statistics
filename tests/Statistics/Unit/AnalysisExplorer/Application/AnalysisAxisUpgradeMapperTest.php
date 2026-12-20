@@ -25,7 +25,7 @@ final class AnalysisAxisUpgradeMapperTest extends TestCase
             AnalysisDimensionGrain::Month,
         );
 
-        self::assertSame(AnalysisDimensionKey::Time, $rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Month, $rowAxis->resolvedGrain());
         self::assertNull($columnAxis);
     }
@@ -37,9 +37,9 @@ final class AnalysisAxisUpgradeMapperTest extends TestCase
             AnalysisDimensionGrain::Month,
         );
 
-        self::assertSame(AnalysisDimensionKey::Time, $rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Month, $rowAxis->resolvedGrain());
-        self::assertSame(AnalysisDimensionKey::Gender, $columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Gender->value, $columnAxis?->dimensionKey);
     }
 
     public function testBreakdownWithTotalGrainMapsToRowAxisOnly(): void
@@ -49,7 +49,7 @@ final class AnalysisAxisUpgradeMapperTest extends TestCase
             AnalysisDimensionGrain::Total,
         );
 
-        self::assertSame(AnalysisDimensionKey::Gender, $rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Gender->value, $rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Total, $rowAxis->resolvedGrain());
         self::assertNull($columnAxis);
     }
