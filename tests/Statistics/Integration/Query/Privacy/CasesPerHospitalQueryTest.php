@@ -60,6 +60,38 @@ final class CasesPerHospitalQueryTest extends KernelTestCase
         self::assertSame($expected, $actual);
     }
 
+    /** @return iterable<string, array{StatisticsScopeCriteria, StatisticsPeriodBounds, ?StatisticsDrawerFilter, array<int, array{scope: int, all: int}>}> */
+    public static function resultsWithAllAssignments(): iterable
+    {
+        $allTime = new StatisticsPeriodBounds(null);
+        $year2024 = new StatisticsPeriodBounds(new \DateTimeImmutable('2024-01-01'), new \DateTimeImmutable('2025-01-01'));
+
+        yield 'dispatch area' => [new StatisticsScopeCriteria(null, dispatchAreaId: 3), $allTime, null, [10 => ['scope' => 4, 'all' => 4], 20 => ['scope' => 2, 'all' => 2], 30 => ['scope' => 0, 'all' => 1]]];
+        yield 'dispatch area with drawer' => [new StatisticsScopeCriteria(null, dispatchAreaId: 3), $allTime, new StatisticsDrawerFilter(urgency: 1), [10 => ['scope' => 3, 'all' => 3], 30 => ['scope' => 0, 'all' => 1]]];
+        yield 'cohort location in 2024' => [new StatisticsScopeCriteria(null, locationCodes: [2]), $year2024, null, [10 => ['scope' => 0, 'all' => 3], 20 => ['scope' => 0, 'all' => 2], 30 => ['scope' => 1, 'all' => 1]]];
+        yield 'hospital ids' => [new StatisticsScopeCriteria([20, 30]), $allTime, null, [10 => ['scope' => 0, 'all' => 4], 20 => ['scope' => 2, 'all' => 2], 30 => ['scope' => 1, 'all' => 1]]];
+    }
+
+    /** @param array<int, array{scope: int, all: int}> $expected */
+    #[DataProvider('resultsWithAllAssignments')]
+    public function testCountsTheScopeAndAllAssignmentsInOneRead(
+        StatisticsScopeCriteria $scope,
+        StatisticsPeriodBounds $period,
+        ?StatisticsDrawerFilter $drawer,
+        array $expected,
+    ): void {
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $connection);
+        $this->insertFixture($connection);
+        $query = self::getContainer()->get(CasesPerHospitalQuery::class);
+        self::assertInstanceOf(CasesPerHospitalQuery::class, $query);
+
+        $actual = $query->fetchWithAllAssignments($scope, $period, $drawer);
+        ksort($actual);
+
+        self::assertSame($expected, $actual);
+    }
+
     public function testRequiredColumnOnlyCountsCasesWhereItIsSet(): void
     {
         $connection = self::getContainer()->get(Connection::class);

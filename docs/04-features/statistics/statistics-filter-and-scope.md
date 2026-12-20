@@ -123,6 +123,16 @@ Otherwise the page renders the placeholder state (`comparisonWithheld`, [twig-co
 layout and titles stay, figures, chart payloads and lazy frames are not rendered. The rule does not change
 populations, numerators or denominators, only whether a result is shown. Administrators are exempt.
 
+**Remainder check (ADR 058, #2815).** For a result in a narrower scope than all assignments (a state, a dispatch area,
+a cohort, a single hospital or a set of hospitals), `ComparisonPrivacyGate` also checks the remainder "all assignments
+minus the scope" with the same rule, so that subtracting two shown results cannot disclose a population the rule would
+not show. `CasesPerHospitalQuery::fetchWithAllAssignments()` reads the cases per hospital in the scope and in all
+assignments in one statement, with the same period, drawer, population and required column; the rule is applied in
+PHP. An empty remainder passes. A hospital with more cases in the scope than in all assignments withholds the result
+and logs a warning. A result to which only own hospitals contribute is shown as before. A result withheld by the
+remainder check looks the same as one withheld by the rule. On today's data the check withholds no additional result.
+The Analysis Explorer and Case Flow use their own gates and do not apply it (#2836).
+
 Pages that apply it:
 
 - Overview (and its self-benchmark and top-reports frames), Insights dashboards, the monthly report and the transport

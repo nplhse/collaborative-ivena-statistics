@@ -44,10 +44,76 @@ final readonly class CasesPerHospitalQuery implements CasesPerHospitalReaderInte
         );
     }
 
+    #[\Override]
+    public function fetchWithAllAssignments(
+        StatisticsScopeCriteria $scope,
+        StatisticsPeriodBounds $period,
+        ?StatisticsDrawerFilter $drawer = null,
+        ?InsightPopulationFilter $population = null,
+        ?string $requiredColumn = null,
+    ): array {
+        return $this->cache->get(
+            'cases_per_hospital_with_all',
+            [$this->cache->periodKey($period->from, $period->toExclusive), $scope, $drawer, $population, $requiredColumn],
+            fn (): array => $this->computeWithAllAssignments($scope, $period, $drawer, $population, $requiredColumn),
+        );
+    }
+
     /**
      * @return array<int, int>
      */
     private function compute(
+        StatisticsScopeCriteria $scope,
+        StatisticsPeriodBounds $period,
+        ?StatisticsDrawerFilter $drawer,
+        ?InsightPopulationFilter $population,
+        ?string $requiredColumn,
+    ): array {
+        [$where, $params, $types] = $this->conditions($scope, $period, $drawer, $population, $requiredColumn);
+        $rows = $this->connection->fetchAllKeyValue(
+            sprintf('SELECT hospital_id, COUNT(*) FROM allocation_stats_projection WHERE %s GROUP BY hospital_id', $where),
+            $params,
+            $types,
+        );
+
+        $cases = [];
+        foreach ($rows as $hospitalId => $count) {
+            $cases[(int) $hospitalId] = (int) $count;
+        }
+
+        return $cases;
+    }
+
+    /**
+     * @return array<int, array{scope: int, all: int}>
+     */
+    private function computeWithAllAssignments(
+        StatisticsScopeCriteria $scope,
+        StatisticsPeriodBounds $period,
+        ?StatisticsDrawerFilter $drawer,
+        ?InsightPopulationFilter $population,
+        ?string $requiredColumn,
+    ): array {
+        [$where, $params, $types] = $this->conditions(StatisticsScopeCriteria::public(), $period, $drawer, $population, $requiredColumn);
+        [$scopeWhere, $scopeParams, $scopeTypes] = IndicationDashboardSqlFilter::buildScopePeriodWhere(null, null, $scope);
+        $rows = $this->connection->fetchAllAssociative(
+            sprintf('SELECT hospital_id, COUNT(*) FILTER (WHERE %s) AS in_scope, COUNT(*) AS in_all FROM allocation_stats_projection WHERE %s GROUP BY hospital_id', $scopeWhere, $where),
+            [...$params, ...$scopeParams],
+            [...$types, ...$scopeTypes],
+        );
+
+        $cases = [];
+        foreach ($rows as $row) {
+            $cases[(int) $row['hospital_id']] = ['scope' => (int) $row['in_scope'], 'all' => (int) $row['in_all']];
+        }
+
+        return $cases;
+    }
+
+    /**
+     * @return array{string, array<string, mixed>, array<string, ArrayParameterType>}
+     */
+    private function conditions(
         StatisticsScopeCriteria $scope,
         StatisticsPeriodBounds $period,
         ?StatisticsDrawerFilter $drawer,
@@ -76,17 +142,6 @@ final readonly class CasesPerHospitalQuery implements CasesPerHospitalReaderInte
             $conditions[] = $requiredColumn.' IS NOT NULL';
         }
 
-        $rows = $this->connection->fetchAllKeyValue(
-            sprintf('SELECT hospital_id, COUNT(*) FROM allocation_stats_projection WHERE %s GROUP BY hospital_id', implode(' AND ', $conditions)),
-            $params,
-            $types,
-        );
-
-        $cases = [];
-        foreach ($rows as $hospitalId => $count) {
-            $cases[(int) $hospitalId] = (int) $count;
-        }
-
-        return $cases;
+        return [implode(' AND ', $conditions), $params, $types];
     }
 }
