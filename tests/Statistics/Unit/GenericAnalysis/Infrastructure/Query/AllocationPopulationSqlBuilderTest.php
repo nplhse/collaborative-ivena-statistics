@@ -9,6 +9,7 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
+use App\Statistics\GenericAnalysis\Domain\Exception\UnknownAnalysisDimensionException;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\AllocationPopulationSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
@@ -44,6 +45,37 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
         self::assertSame('a.gender_code', $population->bucketExpression());
         self::assertSame('i.indicator_key', $population->seriesExpression());
         self::assertStringContainsString('a.requires_resus IS TRUE', $population->indicatorMatchCondition());
+    }
+
+    public function testTwoIndicatorAxesUnpivotTwiceAndMatchBoth(): void
+    {
+        $population = $this->builder->build($this->query('clinical_resources', series: 'clinical_features'));
+
+        self::assertStringContainsString('AS i(indicator_key)', $population->from);
+        self::assertStringContainsString('AS j(indicator_key)', $population->from);
+        self::assertSame('i.indicator_key', $population->bucketExpression());
+        self::assertSame('j.indicator_key', $population->seriesExpression());
+        self::assertStringStartsWith('(CASE i.indicator_key', $population->indicatorMatchCondition());
+        self::assertStringContainsString(') AND (CASE j.indicator_key', $population->indicatorMatchCondition());
+    }
+
+    public function testAnUnknownAgeGroupFilterSetsNoRestriction(): void
+    {
+        $population = $this->builder->build($this->query('urgency', filters: [
+            new AnalysisFilter('age_group', AnalysisFilterOperator::Equals, 'not_an_age_group'),
+        ]));
+
+        self::assertContains('TRUE', $population->conditions);
+        self::assertArrayNotHasKey('filter_age_group', $population->params);
+    }
+
+    public function testAFilterOnAnUnknownDimensionIsRejected(): void
+    {
+        $this->expectException(UnknownAnalysisDimensionException::class);
+
+        $this->builder->build($this->query('urgency', filters: [
+            new AnalysisFilter('no_such_dimension', AnalysisFilterOperator::Equals, 1),
+        ]));
     }
 
     public function testInFilterBindsIntegerCodesAsIntegers(): void
