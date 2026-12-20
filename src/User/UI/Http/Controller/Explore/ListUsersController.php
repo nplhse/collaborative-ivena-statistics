@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http\Controller\Explore;
 
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Application\Explore\UserQueryParameters;
 use App\User\Infrastructure\Explore\UserDirectoryFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/explore/user', name: 'app_explore_user_list', methods: ['GET'])]
@@ -20,7 +20,7 @@ final class ListUsersController extends AbstractController
     }
 
     public function __invoke(
-        #[MapQueryString] UserQueryParameters $query,
+        #[MapFilterQuery] UserQueryParameters $query,
     ): Response {
         $page = $this->userDirectoryFactory->create($query);
 

@@ -13,11 +13,11 @@ use App\Allocation\UI\Twig\IndicationNormalizedListColumns;
 use App\Allocation\UI\Twig\IndicationRawListColumns;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -42,7 +42,7 @@ final class ListIndicationController extends AbstractController
     public function __invoke(
         Request $request,
         #[CurrentUser] ?User $user,
-        #[MapQueryString] IndicationQueryParametersDTO $query,
+        #[MapFilterQuery] IndicationQueryParametersDTO $query,
     ): Response {
         $normalized = 'normalized' === $query->type;
         $schema = $normalized ? $this->normalizedColumns->preferenceSchema() : $this->rawColumns->preferenceSchema();
@@ -64,7 +64,7 @@ final class ListIndicationController extends AbstractController
         $paginator = $this->paginator
             ->query($source)
             ->perPage(max(1, $perPage))
-            ->paginate();
+            ->paginate($query->page);
 
         $cellContext = $this->cellContext(
             $normalized,
