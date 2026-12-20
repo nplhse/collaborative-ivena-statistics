@@ -8,6 +8,7 @@ use App\Shared\UI\Http\Routing\OpensById;
 use Symfony\Component\Config\ConfigCacheFactoryInterface;
 use Symfony\Component\Config\ConfigCacheInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpKernel\CacheWarmer\CacheWarmerInterface;
 use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -17,9 +18,10 @@ use Symfony\Component\Routing\RouterInterface;
  *
  * Loading the route collection reads every route resource and reflects the controllers, which is far too slow for each
  * request (#1601). The type map is therefore written once to a config cache file next to the compiled router and only
- * rebuilt when a route resource changes, as the router does for its matcher.
+ * rebuilt when a route resource changes, as the router does for its matcher. cache:warmup writes it, so no request
+ * and no test scans the routes (#2212).
  */
-final readonly class OpensByIdTargets
+final readonly class OpensByIdTargets implements CacheWarmerInterface
 {
     private const string PATH = '#^/explore/([a-z_]+)/\{\w+\}$#';
 
@@ -46,15 +48,32 @@ final readonly class OpensByIdTargets
      */
     private function targets(): array
     {
-        $cache = $this->configCacheFactory->cache($this->cacheDir.self::CACHE_FILE, function (ConfigCacheInterface $cache): void {
+        /** @var array<string, array{route: string, entity: class-string, parameter: string}> $targets */
+        $targets = require $this->cache($this->cacheDir)->getPath();
+
+        return $targets;
+    }
+
+    #[\Override]
+    public function warmUp(string $cacheDir, ?string $buildDir = null): array
+    {
+        $this->cache($cacheDir);
+
+        return [];
+    }
+
+    #[\Override]
+    public function isOptional(): bool
+    {
+        return true;
+    }
+
+    private function cache(string $cacheDir): ConfigCacheInterface
+    {
+        return $this->configCacheFactory->cache($cacheDir.self::CACHE_FILE, function (ConfigCacheInterface $cache): void {
             $routes = $this->router->getRouteCollection();
             $cache->write('<?php return '.var_export($this->scan($routes), true).';'.\PHP_EOL, $routes->getResources());
         });
-
-        /** @var array<string, array{route: string, entity: class-string, parameter: string}> $targets */
-        $targets = require $cache->getPath();
-
-        return $targets;
     }
 
     /**

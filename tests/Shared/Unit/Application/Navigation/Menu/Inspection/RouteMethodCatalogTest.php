@@ -75,6 +75,15 @@ final class RouteMethodCatalogTest extends TestCase
         self::assertSame(1, $this->routerReads);
     }
 
+    public function testTheCacheWarmupWritesTheList(): void
+    {
+        $this->catalog(debug: false)->warmUp($this->dir.'/cache');
+
+        $this->catalog(debug: false)->all();
+
+        self::assertSame(1, $this->routerReads);
+    }
+
     private function catalog(bool $debug): RouteMethodCatalog
     {
         $router = new Router(new ClosureLoader(), function (): RouteCollection {
