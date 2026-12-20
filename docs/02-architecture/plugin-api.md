@@ -71,6 +71,7 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Encounter\Domain\Entity\EncounterAccessGrant`
 - `App\Encounter\Domain\Entity\EncounterImport`
 - `App\Encounter\Application\Security\EncounterAttribute` – voter attributes
+- `App\Encounter\Application\Security\EncounterGrantSubject` – voter subject for the data of one plugin (#2900)
 - `App\Encounter\Domain\Enum\AnchorSource`
 - `App\Encounter\Domain\Enum\CaseStatus`
 - `App\Encounter\Domain\Enum\EncounterGrantAction`
@@ -226,6 +227,10 @@ Changes on `develop` that belong to 1.0.0 until the release.
 
 - `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
   with its package by `app:plugin:status` (#2899).
+- Encounter grants per plugin (#2900): `EncounterAccessGrant` has an optional plugin key (`getPluginKey()`,
+  `coversAllPlugins()`, `appliesTo()`; null means all plugins), `EncounterAccessGrantRepositoryInterface::
+  findForUserAndHospital()` returns a list, and the new voter subject `EncounterGrantSubject` limits a check to one
+  plugin. A check with the `Hospital` alone passes with a grant for any plugin of the hospital.
 
 ### 1.0.0
 

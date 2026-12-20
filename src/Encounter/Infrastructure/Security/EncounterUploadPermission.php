@@ -36,8 +36,9 @@ final readonly class EncounterUploadPermission
             return true;
         }
 
-        $grant = $this->grantRepository->findForUserAndHospital($user, $hospital);
-
-        return $grant instanceof EncounterAccessGrant && $grant->allows(EncounterGrantAction::Upload);
+        return array_any(
+            $this->grantRepository->findForUserAndHospital($user, $hospital),
+            static fn (EncounterAccessGrant $grant): bool => $grant->allows(EncounterGrantAction::Upload),
+        );
     }
 }
