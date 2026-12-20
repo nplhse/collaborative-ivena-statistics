@@ -176,8 +176,10 @@ final class ClosureProfileControllerTest extends WebTestCase
         self::assertCount($downloads->count(), $downloads->filter('[data-testid="chart-card-download"]'));
         $this->assertSelectorExists('[data-controller~="chart-download"] [data-testid="closure-profile-heatmap"]');
         $courseNode = $client->getCrawler()->filter('[data-closure-analytics-charts-target="profileCourseChart"]')->first();
-        self::assertStringContainsString('"observed"', $courseNode->attr('data-course') ?? '');
-        $course = json_decode($courseNode->attr('data-course') ?? '', true, flags: \JSON_THROW_ON_ERROR);
+        $courseJson = $courseNode->attr('data-course');
+        self::assertNotNull($courseJson);
+        self::assertStringContainsString('"observed"', $courseJson);
+        $course = json_decode($courseJson, true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($course);
         self::assertSame('Start', $course['anchorLabel']);
         self::assertSame('Hours relative to the start', $course['offsetAxisLabel']);
