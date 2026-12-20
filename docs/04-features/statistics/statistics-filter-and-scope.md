@@ -131,7 +131,8 @@ assignments in one statement, with the same period, drawer, population and requi
 PHP. An empty remainder passes. A hospital with more cases in the scope than in all assignments withholds the result
 and logs a warning. A result to which only own hospitals contribute is shown as before. A result withheld by the
 remainder check looks the same as one withheld by the rule. On today's data the check withholds no additional result.
-The Analysis Explorer and Case Flow use their own gates and do not apply it (#2836).
+The Analysis Explorer applies the same check for the allocations data source in its own gate (#2836, see
+[analysis-explorer.md](analysis-explorer.md#comparison-rule-1859)). Case Flow uses its own check and does not apply it.
 
 Pages that apply it:
 

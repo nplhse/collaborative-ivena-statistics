@@ -74,24 +74,8 @@ final class ComparisonPrivacyGate
         array $ownHospitalIds,
     ): bool {
         $cases = $this->casesPerHospitalQuery->fetchWithAllAssignments($scope, $period, $drawer, $population, $requiredColumn);
-        $inScope = array_map(static fn (array $counts): int => $counts['scope'], $cases);
-
-        if (!ComparisonPrivacyRule::isShown($inScope, $ownHospitalIds)) {
-            return true;
-        }
-
-        // Only own hospitals contribute: the remainder holds the same foreign hospitals as all assignments, which is
-        // checked as a result of its own, so the check would add nothing but could withhold the viewer's own data.
-        if ([] === array_diff_key(array_filter($inScope), array_flip($ownHospitalIds))) {
-            return false;
-        }
-
-        $remainder = [];
-        foreach ($cases as $hospitalId => $counts) {
-            $remainder[$hospitalId] = $counts['all'] - $counts['scope'];
-        }
-
-        if ([] !== array_filter($remainder, static fn (int $count): bool => $count < 0)) {
+        $shown = ComparisonPrivacyRule::isShownWithRemainder($cases, $ownHospitalIds);
+        if (null === $shown) {
             $this->logger->warning('Comparison remainder check found a hospital with more cases in the scope than in all assignments; the result is withheld.', [
                 'from' => $period->from?->format(\DATE_ATOM),
                 'to_exclusive' => $period->toExclusive?->format(\DATE_ATOM),
@@ -100,7 +84,7 @@ final class ComparisonPrivacyGate
             return true;
         }
 
-        return !ComparisonPrivacyRule::isShown($remainder, $ownHospitalIds);
+        return !$shown;
     }
 
     private function isAllAssignments(StatisticsScopeCriteria $scope): bool

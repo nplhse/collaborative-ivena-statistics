@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\GenericAnalysis\Infrastructure\Query;
 
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\ClinicalIndicatorDefinitions;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
@@ -52,6 +53,32 @@ final readonly class GenericAllocationAnalysisSqlBuilder
     public function buildCasesPerHospital(AnalysisQuery $query): array
     {
         return $this->compose($query, true);
+    }
+
+    /**
+     * Cases per hospital in the query's scope and in all assignments, with the same population otherwise (ADR 058,
+     * #2836): both counts of {@see self::buildCasesPerHospital()} in one statement, so that they rest on the same data
+     * state. Selects hospital_id, in_scope and in_all.
+     *
+     * @return SqlBuildResult
+     */
+    public function buildCasesPerHospitalWithAllAssignments(AnalysisQuery $query): array
+    {
+        [$scopeSql, $scopeParams, $scopeTypes] = $this->compose($query, true);
+        [$allSql, $allParams, $allTypes] = $this->compose($this->withAllAssignments($query), true);
+
+        $sql = sprintf(
+            "WITH in_scope AS (\n%s\n), in_all AS (\n%s\n)\n"
+            ."SELECT hospital_id, SUM(in_scope)::INT AS in_scope, SUM(in_all)::INT AS in_all\n"
+            ."FROM (\n    SELECT hospital_id, cases AS in_scope, 0 AS in_all FROM in_scope\n"
+            ."    UNION ALL\n    SELECT hospital_id, 0, cases FROM in_all\n) AS counts\n"
+            ."GROUP BY hospital_id\nORDER BY hospital_id",
+            $scopeSql,
+            $allSql,
+        );
+
+        // Both parts use the same parameter names for the same values; the scope adds its own.
+        return [$sql, $scopeParams + $allParams, $scopeTypes + $allTypes];
     }
 
     /**
@@ -160,6 +187,24 @@ final readonly class GenericAllocationAnalysisSqlBuilder
         );
 
         return [$sql, $params, $types];
+    }
+
+    private function withAllAssignments(AnalysisQuery $query): AnalysisQuery
+    {
+        return new AnalysisQuery(
+            primaryDimensionKey: $query->primaryDimensionKey,
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: $query->periodBounds,
+            seriesDimensionKey: $query->seriesDimensionKey,
+            metricKeys: $query->metricKeys,
+            visualMetricKey: $query->visualMetricKey,
+            filters: $query->filters,
+            includeNullBuckets: $query->includeNullBuckets,
+            dataSource: $query->dataSource,
+            hospitalPopulationMode: $query->hospitalPopulationMode,
+            referenceHospitalIds: $query->referenceHospitalIds,
+            excludedHospitalIds: $query->excludedHospitalIds,
+        );
     }
 
     /**

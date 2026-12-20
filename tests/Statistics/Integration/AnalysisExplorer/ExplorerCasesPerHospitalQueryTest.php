@@ -102,6 +102,51 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         }
     }
 
+    public function testCountsTheScopeAndAllAssignmentsInOneRead(): void
+    {
+        // ADR 058, #2836: dispatch area 2 adds one case of A and two of D outside the scope.
+        $this->insert(['A' => [1], 'D' => [1, 2]], dispatchAreaId: 2);
+        $query = $this->query(AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount, scope: new StatisticsScopeCriteria(hospitalIds: null, dispatchAreaId: 1));
+
+        $cases = $this->reader()->casesByHospitalWithAllAssignments($query);
+        ksort($cases);
+
+        self::assertSame([
+            $this->hospitals['A'] => ['scope' => 3, 'all' => 4],
+            $this->hospitals['B'] => ['scope' => 2, 'all' => 2],
+            $this->hospitals['C'] => ['scope' => 1, 'all' => 1],
+            $this->hospitals['D'] => ['scope' => 0, 'all' => 2],
+        ], $cases);
+    }
+
+    public function testTheRemainderReadAppliesExcludedHospitalsAndTheClinicalIndicatorUnpivot(): void
+    {
+        $this->insert(['D' => [1]], dispatchAreaId: 2);
+        $query = new AnalysisQuery(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            columnAxis: null,
+            scopeCriteria: new StatisticsScopeCriteria(hospitalIds: null, dispatchAreaId: 1),
+            periodBounds: new StatisticsPeriodBounds(new \DateTimeImmutable('2024-03-01'), new \DateTimeImmutable('2024-04-01')),
+            excludedHospitalIds: [$this->hospitals['B']],
+        );
+
+        $cases = $this->reader()->casesByHospitalWithAllAssignments($query);
+
+        // No case carries a clinical resource: every hospital counts zero, and B is left out.
+        self::assertArrayNotHasKey($this->hospitals['B'], $cases);
+        self::assertSame([], array_filter($cases, static fn (array $counts): bool => 0 !== $counts['scope'] || 0 !== $counts['all']));
+    }
+
+    public function testTheRemainderReadIsOnlyForAllocations(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        $this->reader()->casesByHospitalWithAllAssignments($this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::HospitalCount));
+    }
+
     private function reader(): ExplorerCasesPerHospitalReaderInterface
     {
         return self::getContainer()->get(ExplorerCasesPerHospitalReaderInterface::class);
@@ -110,7 +155,7 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
     /**
      * @param list<int> $excluded
      */
-    private function query(AnalysisDataSourceKey $source, AnalysisMetricKey $metric, array $excluded = []): AnalysisQuery
+    private function query(AnalysisDataSourceKey $source, AnalysisMetricKey $metric, array $excluded = [], ?StatisticsScopeCriteria $scope = null): AnalysisQuery
     {
         $allocations = AnalysisDataSourceKey::Allocations === $source;
 
@@ -120,7 +165,7 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
             visualMetricKey: $metric,
             rowAxis: $allocations ? AnalysisAxisRef::time(AnalysisDimensionGrain::Month) : AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
             columnAxis: $allocations ? AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency) : null,
-            scopeCriteria: StatisticsScopeCriteria::public(),
+            scopeCriteria: $scope ?? StatisticsScopeCriteria::public(),
             periodBounds: new StatisticsPeriodBounds(new \DateTimeImmutable('2024-03-01'), new \DateTimeImmutable('2024-04-01')),
             hospitalPopulationMode: ExplorerHospitalPopulationMode::All,
             excludedHospitalIds: $excluded,
@@ -142,7 +187,7 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
     /**
      * @param array<string, list<int>> $urgenciesByHospital one case per entry, by hospital letter
      */
-    private function insert(array $urgenciesByHospital): void
+    private function insert(array $urgenciesByHospital, int $dispatchAreaId = 1): void
     {
         $connection = self::getContainer()->get(Connection::class);
         $id = (int) $connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM allocation_stats_projection');
@@ -155,7 +200,7 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
                     'import_id' => 1,
                     'hospital_id' => $this->hospitals[$letter],
                     'state_id' => 1,
-                    'dispatch_area_id' => 1,
+                    'dispatch_area_id' => $dispatchAreaId,
                     'speciality_id' => 1,
                     'department_id' => 1,
                     'assignment_id' => 1,
