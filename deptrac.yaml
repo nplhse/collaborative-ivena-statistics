@@ -114,6 +114,13 @@ deptrac:
                 -
                     type: classNameRegex
                     value: '#^App\\Statistics\\UI\\Http\\Controller\\(AnalysisContextScopeMode|AnalysisContextViewModelFactory|OverviewPeriodViewModelFactory|StatisticsFilterValueResolver)$#'
+        # Statistics contract (ADR 059): definitions plugins supply to statistics; depends on nothing of the application.
+        -
+            name: Statistics_Contract
+            collectors:
+                -
+                    type: directory
+                    value: src/Statistics/Contract/.*
         -
             name: User_Domain
             collectors:
@@ -831,6 +838,7 @@ deptrac:
             - Plugin_Contract
         # The plugin contract depends on nothing of the application (ADR 057).
         Plugin_Contract: []
+        Statistics_Contract: []
         Plugin_Domain: []
         Plugin_Application:
             - Plugin_Contract
@@ -861,6 +869,7 @@ deptrac:
             - User_Application
             - User_Domain
         Encounter_Plugin:
+            - Statistics_Contract
             - Encounter_Contract
             - Plugin_Contract
             - Encounter_PluginApi
@@ -1348,6 +1357,7 @@ deptrac:
             - User_Infrastructure
             - User_UI
         Statistics_Application:
+            - Statistics_Contract
             - Allocation_Application
             - Allocation_Domain
             - Allocation_Infrastructure
@@ -1382,6 +1392,9 @@ deptrac:
             - User_Infrastructure
             - User_UI
         Statistics_Infrastructure:
+            - Plugin_Application
+            - Plugin_Contract
+            - Statistics_Contract
             - Allocation_Application
             - Allocation_Domain
             - Allocation_Infrastructure
@@ -1443,6 +1456,7 @@ deptrac:
             - User_Infrastructure
             - User_UI
         Statistics_UI:
+            - Statistics_Contract
             - Allocation_Application
             - Allocation_Domain
             - Allocation_Infrastructure

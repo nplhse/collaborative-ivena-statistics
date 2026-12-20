@@ -118,6 +118,7 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory`
 - `App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory`
 - `App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver`
+- `App\Statistics\Contract\` – encounter fact sources for the Analysis Explorer and the statistics policy (ADR 059)
 - `App\DataFixtures\Allocation\FixtureHospitals` – fixture API for a plugin's synthetic data (dev, test and demo only, #1300)
 - `App\DataFixtures\Allocation\PatternAllocationFixture`
 - `App\DataFixtures\FixtureVolumeResolver`
@@ -252,6 +253,10 @@ Changes on `develop` that belong to 1.0.0 until the release.
   ED visit plugin uses. They moved into the plugin (`Cois\Plugin\EdVisit\Domain\Enum\`, #2886).
 - Operations contract: the application keeps its migrations path first, and a plugin no longer adds it (#2895). The
   contract also names the test transports.
+- `App\Statistics\Contract\`: encounter fact sources (`EncounterFactSourceProviderInterface`, `EncounterFactSource`,
+  `FactDimension`, `FactBucket`, `FactMeasure`) and `StatisticsPolicy` (ADR 059, #2845). The Analysis Explorer does not
+  read them yet A fact source returns one row per encounter; a plugin with several
+  records per encounter picks or combines them in its fact source.
 
 ### 1.0.0
 
