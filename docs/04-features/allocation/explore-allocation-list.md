@@ -60,8 +60,22 @@ Labels: `label.all_allocations` (empty infection option), `label.all_secondary_i
 
 The clinical flags (`requiresResus`, `requiresCathlab`, `isVentilated`, `isShock`, `isCPR`, `isPregnant`,
 `isWorkAccident`) and `departmentWasClosed` are selects with three states (#2822): empty is all allocations, `1` only
-allocations with the characteristic, `0` only allocations without it. Other values are invalid like every other invalid
-filter value of the list. Badges show "Yes" or "No".
+allocations with the characteristic, `0` only allocations without it. Other values are invalid and are dropped (see
+[Invalid query values](#invalid-query-values)). Badges show "Yes" or "No".
+
+## Invalid query values
+
+An invalid or unknown value in the query string is dropped silently, as on the statistics pages (#1796, #2874): the
+filter, sort or page parameter falls back to its default, valid values next to it stay, and the page renders normally.
+There is no error, no 404 and nothing in the response that tells which values exist. Examples: `requiresResus=2`,
+`isShock=abc`, `page=0`, `limit=500`, an unknown `sortBy`.
+
+This applies to every list page that maps its query with `#[MapFilterQuery]`
+(`src/Shared/UI/Http/Query/`): the Explore lists, the user list, the import list and the review worklists of the
+tools. `FilterQueryValueResolver` maps the query like `#[MapQueryString]`, removes each top-level key with a type error
+or a constraint violation of the DTO, and maps the rest again. The controllers hand the cleaned page number to
+`paginate()`, because UX Pagination would otherwise read `page` from the request and answer 400 for `page=0`. An invalid
+`cursor` of the allocation list already starts at the first page.
 
 ## Closed according to closure data
 
@@ -128,4 +142,5 @@ An active encounter filter keeps only allocations of hospitals with `VIEW_CASES`
 | Vehicle from the free text | `src/Allocation/Application/Filter/VehicleFilterRule.php` |
 | Keyset query | `src/Allocation/Infrastructure/Query/ListAllocationsQuery.php`, `src/Shared/Infrastructure/Pagination/` |
 | Columns | `src/Allocation/UI/Twig/AllocationListColumns.php` |
+| Query mapping | `src/Shared/UI/Http/Query/MapFilterQuery.php`, `src/Shared/UI/Http/Query/FilterQueryValueResolver.php` |
 | UI | Shared `FilterDrawer` / `FilterDrawerTrigger` Twig components (`src/Shared/UI/Twig/Components/`); allocation-specific fields in `src/Allocation/UI/Twig/templates/allocations/_allocation_filter_drawer.html.twig` |

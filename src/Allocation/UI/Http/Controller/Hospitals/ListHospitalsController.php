@@ -13,11 +13,11 @@ use App\Allocation\UI\Http\DTO\HospitalQueryParametersDTO;
 use App\Allocation\UI\Twig\HospitalListColumns;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\UX\Pagination\PaginatorInterface;
@@ -37,7 +37,7 @@ final class ListHospitalsController extends AbstractController
     public function __invoke(
         Request $request,
         #[CurrentUser] ?User $user,
-        #[MapQueryString] HospitalQueryParametersDTO $queryParametersDTO,
+        #[MapFilterQuery] HospitalQueryParametersDTO $queryParametersDTO,
     ): Response {
         $schema = $this->columns->preferenceSchema();
         $queryPreferences = DataTablePreferenceQueryState::fromRequest($request);
@@ -54,7 +54,7 @@ final class ListHospitalsController extends AbstractController
         $paginator = $this->paginator
             ->query($this->hospitalRepository->hospitalListQuery($queryParametersDTO))
             ->perPage(max(1, $perPage))
-            ->paginate();
+            ->paginate($queryParametersDTO->page);
 
         return $this->render('@Allocation/hospitals/list.html.twig', [
             'paginator' => $paginator,

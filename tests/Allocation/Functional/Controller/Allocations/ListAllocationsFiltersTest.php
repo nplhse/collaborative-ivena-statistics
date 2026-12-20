@@ -63,7 +63,7 @@ final class ListAllocationsFiltersTest extends ListAllocationsControllerTestCase
 
     public function testCharacteristicsOfferAllYesAndNo(): void
     {
-        // #2822: "no" stays selected; values other than 1 and 0 are invalid like any other invalid filter value.
+        // #2822: "no" stays selected.
         $client = $this->createClientAsAdministrator();
         $this->seedDependencies();
         AllocationFactory::createOne();
@@ -76,10 +76,21 @@ final class ListAllocationsFiltersTest extends ListAllocationsControllerTestCase
         self::assertSelectorExists('[data-testid="allocation-filter-department-was-closed"] option[value="0"][selected]');
         self::assertSelectorExists('[data-testid="allocation-filter-requires-cathlab"] option[value=""]');
         self::assertSelectorNotExists('[data-testid="allocation-filter-requires-cathlab"] option[selected]');
+    }
 
-        $client->request(Request::METHOD_GET, '/explore/allocation?requiresResus=2');
+    public function testInvalidFilterValuesAreDroppedSilently(): void
+    {
+        // #2874: an invalid value sets no filter; valid values next to it stay.
+        $client = $this->createClientAsAdministrator();
+        $this->seedDependencies();
+        AllocationFactory::createOne();
 
-        self::assertResponseStatusCodeSame(404);
+        $client->request(Request::METHOD_GET, '/explore/allocation?requiresResus=2&isShock=abc&page=0&limit=500&sortBy=unknown&isPregnant=1');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="allocation-filter-requires-resus"] option[selected]');
+        self::assertSelectorNotExists('[data-testid="allocation-filter-is-shock"] option[selected]');
+        self::assertSelectorExists('[data-testid="allocation-filter-is-pregnant"] option[value="1"][selected]');
     }
 
     public function testActiveFiltersAreShownAsTranslatedBadges(): void

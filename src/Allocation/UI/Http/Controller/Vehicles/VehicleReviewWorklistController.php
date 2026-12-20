@@ -9,10 +9,10 @@ use App\Allocation\Application\Security\VehicleReviewAttribute;
 use App\Allocation\Domain\Enum\VehicleReviewSegment;
 use App\Allocation\Domain\Enum\VehicleStatus;
 use App\Allocation\UI\Http\DTO\VehicleReviewWorklistQueryDTO;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -33,7 +33,7 @@ final class VehicleReviewWorklistController extends AbstractController
     #[Route('/tools/vehicle-review', name: 'app_tools_vehicle_review', methods: ['GET'])]
     public function __invoke(
         #[CurrentUser] User $user,
-        #[MapQueryString] VehicleReviewWorklistQueryDTO $query = new VehicleReviewWorklistQueryDTO(),
+        #[MapFilterQuery] VehicleReviewWorklistQueryDTO $query = new VehicleReviewWorklistQueryDTO(),
     ): Response {
         $hospitalIds = $this->scope->hospitalIds($user);
         $paginator = $this->paginator

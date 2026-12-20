@@ -8,10 +8,10 @@ use App\Allocation\Application\Contracts\ReferringReviewReaderInterface;
 use App\Allocation\Application\Security\ReferringReviewAttribute;
 use App\Allocation\Domain\Enum\ReferringReviewSegment;
 use App\Allocation\UI\Http\DTO\ReferringReviewWorklistQueryDTO;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -35,7 +35,7 @@ final class ReferringReviewWorklistController extends AbstractController
     #[Route('/tools/referring-review', name: 'app_tools_referring_review', methods: ['GET'])]
     public function __invoke(
         #[CurrentUser] User $user,
-        #[MapQueryString] ReferringReviewWorklistQueryDTO $query = new ReferringReviewWorklistQueryDTO(),
+        #[MapFilterQuery] ReferringReviewWorklistQueryDTO $query = new ReferringReviewWorklistQueryDTO(),
     ): Response {
         $hospitalIds = $this->scope->hospitalIds($user);
         // Rejected terms have no allocations any more; only administrators see that tab.

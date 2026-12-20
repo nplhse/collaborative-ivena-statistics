@@ -6,9 +6,9 @@ namespace App\Allocation\UI\Http\Controller\SecondaryTransports;
 
 use App\Allocation\Infrastructure\Repository\SecondaryTransportRepository;
 use App\Allocation\UI\Http\DTO\SecondaryTransportQueryParametersDTO;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\UX\Pagination\PaginatorInterface;
 
@@ -22,12 +22,12 @@ final class ListSecondaryTransportsController extends AbstractController
     }
 
     public function __invoke(
-        #[MapQueryString] SecondaryTransportQueryParametersDTO $query,
+        #[MapFilterQuery] SecondaryTransportQueryParametersDTO $query,
     ): Response {
         $paginator = $this->paginator
             ->query($this->secondaryTransportRepository->listQuery($query))
             ->perPage($query->limit > 0 ? $query->limit : 1)
-            ->paginate();
+            ->paginate($query->page);
 
         return $this->render('@Allocation/secondary_transports/list.html.twig', [
             'paginator' => $paginator,
