@@ -156,4 +156,91 @@ final class ReminderPeriodSeries
 
         return ['start' => $start, 'keys' => $keys, 'unit' => $unit];
     }
+
+    /**
+     * The first day of a period key (`Y-m`, `Y-Qn` or `Y`).
+     */
+    public static function startOfKey(string $unit, string $key): \DateTimeImmutable
+    {
+        $year = (int) substr($key, 0, 4);
+        $month = match ($unit) {
+            'quarter' => 3 * ((int) substr($key, 6, 1) - 1) + 1,
+            'year' => 1,
+            default => (int) substr($key, 5, 2),
+        };
+
+        return new \DateTimeImmutable(\sprintf('%04d-%02d-01', $year, $month));
+    }
+
+    /**
+     * Longest run of periods without a successful import, from two periods on (#2138: it ends with its last missing
+     * period, not with the success that closes it).
+     *
+     * @param array<string, string> $statuses period key => success|failed|missing
+     * @param list<string>          $keys     period keys, in order
+     *
+     * @return array{length: int, from: string, to: string}|null
+     */
+    public static function longestGap(array $statuses, array $keys): ?array
+    {
+        $longest = 0;
+        $gapStart = null;
+        $gapEnd = null;
+        $current = 0;
+        $currentStart = null;
+        $previousKey = null;
+
+        foreach ($keys as $key) {
+            if ('success' === ($statuses[$key] ?? 'missing')) {
+                if ($current > $longest) {
+                    $longest = $current;
+                    $gapStart = $currentStart;
+                    $gapEnd = $previousKey;
+                }
+                $current = 0;
+                $currentStart = null;
+                $previousKey = $key;
+
+                continue;
+            }
+            if (0 === $current) {
+                $currentStart = $key;
+            }
+            ++$current;
+            $previousKey = $key;
+        }
+
+        if ($current > $longest) {
+            $longest = $current;
+            $gapStart = $currentStart;
+            $gapEnd = $previousKey;
+        }
+
+        if ($longest < 2 || null === $gapStart || null === $gapEnd) {
+            return null;
+        }
+
+        return ['length' => $longest, 'from' => $gapStart, 'to' => $gapEnd];
+    }
+
+    /**
+     * Average change per period over the last six values, in percent of the first of them; 0 without a base.
+     *
+     * @param list<int> $values
+     */
+    public static function averageChangePercent(array $values): float
+    {
+        $recent = \array_slice($values, -6);
+        if (\count($recent) < 2) {
+            return 0.0;
+        }
+
+        $first = (float) $recent[0];
+        $last = (float) $recent[\count($recent) - 1];
+        if ($first <= 0.0) {
+            return 0.0;
+        }
+
+        return (($last - $first) / $first * 100.0) / (float) max(1, \count($recent) - 1);
+    }
 }

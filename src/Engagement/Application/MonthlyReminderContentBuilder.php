@@ -245,7 +245,7 @@ final readonly class MonthlyReminderContentBuilder
             meanTransportMinutes: $transportMetric?->primaryValue,
             meanTransportBaselineDeltaMinutes: $transportMetric?->absoluteDelta,
             trendSummary: '' !== $trendKey ? $this->trans($trendKey, [
-                'percent' => LocaleNumberFormat::decimal(abs($this->averageMonthlyChange($allocationSeries)), 1, $locale),
+                'percent' => LocaleNumberFormat::decimal(abs(ReminderPeriodSeries::averageChangePercent($allocationSeries)), 1, $locale),
                 'unit' => $chart['unit'],
             ], $locale) : '',
             chartBars: $chartBars,
@@ -359,7 +359,7 @@ final readonly class MonthlyReminderContentBuilder
 
     private function formatChartLabel(string $unit, string $key, string $locale): string
     {
-        $start = $this->startOfKey($unit, $key);
+        $start = ReminderPeriodSeries::startOfKey($unit, $key);
         $formatted = \IntlDateFormatter::formatObject($start, 'quarter' === $unit ? 'QQQ yy' : 'MMM', $locale);
 
         return false !== $formatted ? $formatted : $key;
@@ -375,18 +375,6 @@ final readonly class MonthlyReminderContentBuilder
             'year' => $key,
             default => substr($key, 5, 2),
         };
-    }
-
-    private function startOfKey(string $unit, string $key): \DateTimeImmutable
-    {
-        $year = (int) substr($key, 0, 4);
-        $month = match ($unit) {
-            'quarter' => 3 * ((int) substr($key, 6, 1) - 1) + 1,
-            'year' => 1,
-            default => (int) substr($key, 5, 2),
-        };
-
-        return new \DateTimeImmutable(\sprintf('%04d-%02d-01', $year, $month));
     }
 
     /**
@@ -457,56 +445,23 @@ final readonly class MonthlyReminderContentBuilder
     }
 
     /**
-     * Longest run of periods without a successful import, from two periods on.
+     * The longest submission gap (ReminderPeriodSeries::longestGap()) as text.
      *
      * @param array<string, string> $statuses period key => success|failed|missing
      * @param list<string>          $keys
      */
     private function longestGapLabel(array $statuses, array $keys, string $unit, string $locale): ?string
     {
-        $longest = 0;
-        $gapStart = null;
-        $gapEnd = null;
-        $current = 0;
-        $currentStart = null;
-        $previousKey = null;
-
-        foreach ($keys as $key) {
-            if ('success' === ($statuses[$key] ?? 'missing')) {
-                if ($current > $longest) {
-                    // The gap ends with the last missing period, the one before this success.
-                    $longest = $current;
-                    $gapStart = $currentStart;
-                    $gapEnd = $previousKey;
-                }
-                $current = 0;
-                $currentStart = null;
-                $previousKey = $key;
-
-                continue;
-            }
-            if (0 === $current) {
-                $currentStart = $key;
-            }
-            ++$current;
-            $previousKey = $key;
-        }
-
-        if ($current > $longest) {
-            $longest = $current;
-            $gapStart = $currentStart;
-            $gapEnd = $previousKey;
-        }
-
-        if ($longest < 2 || null === $gapStart || null === $gapEnd) {
+        $gap = ReminderPeriodSeries::longestGap($statuses, $keys);
+        if (null === $gap) {
             return null;
         }
 
         return $this->trans('monthly_reminder.submission.gap', [
-            'months' => $longest,
+            'months' => $gap['length'],
             'unit' => $unit,
-            'from' => $this->formatPeriod($unit, $this->startOfKey($unit, $gapStart), $locale),
-            'to' => $this->formatPeriod($unit, $this->startOfKey($unit, $gapEnd), $locale),
+            'from' => $this->formatPeriod($unit, ReminderPeriodSeries::startOfKey($unit, $gap['from']), $locale),
+            'to' => $this->formatPeriod($unit, ReminderPeriodSeries::startOfKey($unit, $gap['to']), $locale),
         ], $locale);
     }
 
@@ -552,24 +507,5 @@ final readonly class MonthlyReminderContentBuilder
             'activeHospitals' => $this->activeHospitalCounter->count(),
             'imports' => $importBuckets[$reportingKey] ?? 0,
         ];
-    }
-
-    /**
-     * @param list<int> $values
-     */
-    private function averageMonthlyChange(array $values): float
-    {
-        $recent = \array_slice($values, -6);
-        if (\count($recent) < 2) {
-            return 0.0;
-        }
-
-        $first = (float) $recent[0];
-        $last = (float) $recent[\count($recent) - 1];
-        if ($first <= 0.0) {
-            return 0.0;
-        }
-
-        return (($last - $first) / $first * 100.0) / (float) max(1, \count($recent) - 1);
     }
 }

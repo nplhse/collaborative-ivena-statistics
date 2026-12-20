@@ -7,6 +7,7 @@ namespace App\Tests\Engagement\Unit\Application;
 use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Engagement\Application\ReminderPeriodResolver;
 use App\Engagement\Application\ReminderPeriodSeries;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -103,6 +104,63 @@ final class ReminderPeriodSeriesTest extends TestCase
     private function period(SubmissionRhythm $rhythm, string $date): \App\Engagement\Application\Dto\ReminderPeriod
     {
         return new ReminderPeriodResolver(new MockClock())->forRhythm($rhythm, new \DateTimeImmutable($date.' 08:00', new \DateTimeZone('Europe/Berlin')));
+    }
+
+    /**
+     * @param list<string>                                      $missing  period keys without a successful import
+     * @param array{length: int, from: string, to: string}|null $expected
+     */
+    #[DataProvider('gaps')]
+    public function testTheLongestGapEndsWithItsLastMissingPeriod(array $missing, ?array $expected): void
+    {
+        $keys = ['2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'];
+        $statuses = array_fill_keys($keys, 'success');
+        foreach ($missing as $key) {
+            $statuses[$key] = 'missing';
+        }
+
+        self::assertSame($expected, ReminderPeriodSeries::longestGap($statuses, $keys));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, array{length: int, from: string, to: string}|null}>
+     */
+    public static function gaps(): iterable
+    {
+        yield 'no gap' => [[], null];
+        yield 'one missing month is no gap' => [['2026-02'], null];
+        yield 'gap in the middle (#2138)' => [['2026-01', '2026-02', '2026-03'], ['length' => 3, 'from' => '2026-01', 'to' => '2026-03']];
+        yield 'gap at the start' => [['2025-07', '2025-08', '2025-09', '2025-10'], ['length' => 4, 'from' => '2025-07', 'to' => '2025-10']];
+        yield 'gap at the end' => [['2026-05', '2026-06'], ['length' => 2, 'from' => '2026-05', 'to' => '2026-06']];
+        yield 'the longer of two gaps' => [['2025-08', '2025-09', '2026-02', '2026-03', '2026-04'], ['length' => 3, 'from' => '2026-02', 'to' => '2026-04']];
+    }
+
+    public function testAFailedImportCountsAsGap(): void
+    {
+        self::assertSame(
+            ['length' => 2, 'from' => '2026-Q1', 'to' => '2026-Q2'],
+            ReminderPeriodSeries::longestGap(['2025-Q4' => 'success', '2026-Q1' => 'failed', '2026-Q2' => 'missing'], ['2025-Q4', '2026-Q1', '2026-Q2']),
+        );
+    }
+
+    public function testThePeriodStartOfEachUnit(): void
+    {
+        self::assertSame(
+            ['2026-05-01', '2026-07-01', '2026-01-01'],
+            [
+                ReminderPeriodSeries::startOfKey('month', '2026-05')->format('Y-m-d'),
+                ReminderPeriodSeries::startOfKey('quarter', '2026-Q3')->format('Y-m-d'),
+                ReminderPeriodSeries::startOfKey('year', '2026')->format('Y-m-d'),
+            ],
+        );
+    }
+
+    public function testTheAverageChangeUsesTheLastSixValues(): void
+    {
+        // 10 → 20 over the last six values: +100 % in five steps.
+        self::assertSame(20.0, ReminderPeriodSeries::averageChangePercent([99, 99, 10, 12, 14, 16, 18, 20]));
+        self::assertSame(0.0, ReminderPeriodSeries::averageChangePercent([0, 5, 10]));
+        self::assertSame(0.0, ReminderPeriodSeries::averageChangePercent([10]));
     }
 
     /**
