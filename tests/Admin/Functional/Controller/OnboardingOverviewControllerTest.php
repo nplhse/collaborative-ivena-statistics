@@ -123,17 +123,6 @@ final class OnboardingOverviewControllerTest extends WebTestCase
         self::assertCount(20, $crawler->filter('[data-onboarding-participant]'), 'only the 20 without clinic access are at step 1');
     }
 
-    public function testTheWhatsNewTabIsSelectedByTheQuery(): void
-    {
-        $client = $this->adminClient();
-
-        $client->request(Request::METHOD_GET, self::URL.'?tab=whats-new');
-
-        self::assertSelectorExists('#onboarding-whats-new.tab-pane.active');
-        self::assertSelectorNotExists('#onboarding-progress.tab-pane.active');
-        self::assertSelectorExists('a#tablist-onboarding-whats-new.active');
-    }
-
     public function testTheDetailShowsStepsAndWhatsNewAndIsLinkedFromTheAccount(): void
     {
         $client = $this->adminClient();

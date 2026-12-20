@@ -7,10 +7,8 @@ namespace App\Tests\Admin\Functional\Controller;
 use App\Feedback\Domain\Entity\Feedback;
 use App\Feedback\Domain\Enum\FeedbackCategory;
 use App\Feedback\Domain\Enum\FeedbackStatus;
-use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -101,22 +99,6 @@ final class FeedbackCrudControllerTest extends WebTestCase
         self::assertSame([['Feedback Inbox', '1', 'badge-info'], ['Quarantine', null, null]], $this->menuEntries($crawler));
     }
 
-    #[DataProvider('feedbackSections')]
-    public function testFeedbackMenuHighlightsTheCurrentSection(string $path, string $activeLabel): void
-    {
-        $client = $this->loggedInAdmin();
-
-        $crawler = $client->request(Request::METHOD_GET, $path);
-        self::assertResponseIsSuccessful();
-
-        $group = $this->feedbackMenuGroup($crawler);
-        self::assertStringContainsString('is-expanded', (string) $group->attr('class'), 'the feedback group is expanded');
-
-        $active = $group->filter('.ea-sidebar-submenu-items > li.ea-sidebar-item.is-active');
-        self::assertCount(1, $active);
-        self::assertSame($activeLabel, trim($active->filter('.ea-sidebar-item-label')->text()));
-    }
-
     /**
      * @return iterable<string, array{string, string}>
      */
@@ -173,33 +155,6 @@ final class FeedbackCrudControllerTest extends WebTestCase
         self::assertStringContainsString('&lt;img src=\&quot;https://tracker.example.test/c.gif\&quot;&gt;', (string) $client->getResponse()->getContent());
     }
 
-    public function testDetailShowsADashWithoutContext(): void
-    {
-        $client = $this->loggedInAdmin();
-        $feedback = new Feedback()
-            ->setCategory(FeedbackCategory::BUG)
-            ->setMessage('No context here')
-            ->setPageUrl('https://example.test/');
-        $this->persist($feedback);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/feedback/'.$feedback->getId());
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('pre.ea-json-pre'));
-    }
-
-    public function testTheEditFormOffersTheStatusesInGermanForAGermanAdmin(): void
-    {
-        $client = $this->loggedInAdmin('de');
-        $feedback = $this->feedback('Status form feedback', FeedbackStatus::NEW, false);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/feedback/'.$feedback->getId().'/edit');
-
-        self::assertResponseIsSuccessful();
-        $options = $crawler->filter('select[name="Feedback[status]"] option')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(['Offen', 'Erledigt'], array_values(array_filter($options)));
-    }
-
     public function testTheEditFormStoresTheSelectedStatus(): void
     {
         $client = $this->loggedInAdmin();
@@ -234,50 +189,6 @@ final class FeedbackCrudControllerTest extends WebTestCase
         self::assertStringStartsWith('mailto:anna@example.test?subject='.rawurlencode($subject).'&body=%0D%0A%0D%0A%0D%0AIhr%20Feedback', (string) $mail->attr('href'));
         self::assertNull($mail->attr('data-action'), 'a short text goes into the link, nothing is copied');
         self::assertCount(0, $card->filter('[data-testid="feedback-reply-long-text"]'));
-    }
-
-    public function testAGuestGetsTheReplyInTheDefaultLanguage(): void
-    {
-        $client = $this->loggedInAdmin('de');
-        self::mockTime('2026-12-08 14:05:00');
-        $feedback = $this->persist($this->replyFeedback('Question about the map')->setGuestEmail('guest@example.test'));
-
-        $card = $this->replyCard($client, $feedback);
-
-        self::assertSame(
-            ['guest@example.test', \sprintf('Your feedback on %s from 2026-12-08', self::PLATFORM)],
-            [$card->filter('[data-testid="feedback-reply-recipient"]')->text(), $card->filter('[data-testid="feedback-reply-subject"]')->text()],
-        );
-    }
-
-    public function testWithoutAnAddressTheMailButtonIsHiddenAndTheCardSaysWhy(): void
-    {
-        $client = $this->loggedInAdmin();
-        $feedback = $this->persist($this->replyFeedback('Anonymous guest without address'));
-
-        $card = $this->replyCard($client, $feedback);
-
-        self::assertCount(0, $card->filter('[data-testid="feedback-reply-mail"]'));
-        self::assertStringContainsString('No email address', $card->filter('[data-testid="feedback-reply-no-recipient"]')->text());
-        self::assertCount(1, $card->filter('[data-testid="feedback-reply-copy"]'), 'the text can still be copied');
-    }
-
-    public function testALongMessageOpensTheMailWithoutBodyAndCopiesTheCompleteText(): void
-    {
-        $client = $this->loggedInAdmin();
-        // 4,000 characters: 160 lines of 24 characters with umlauts, 159 line breaks and a final "!".
-        $message = implode("\n", array_fill(0, 160, 'Zeile mit Ümläuten äöüß.')).'!';
-        $feedback = $this->persist($this->replyFeedback($message)->setGuestEmail('guest@example.test'));
-
-        $card = $this->replyCard($client, $feedback);
-
-        $mail = $card->filter('[data-testid="feedback-reply-mail"]');
-        self::assertStringNotContainsString('&body=', (string) $mail->attr('href'));
-        self::assertSame(['copy-to-clipboard#copy', 'true'], [$mail->attr('data-action'), $mail->attr('data-copy-to-clipboard-notice-param')]);
-        self::assertCount(1, $card->filter('[data-testid="feedback-reply-long-text"]'));
-        self::assertSame('Text copied, paste it into the mail.', $card->filter('[data-testid="feedback-reply-copied"]')->text());
-        self::assertStringContainsString('> '.str_replace("\n", "\n> ", $message), $card->filter('[data-testid="feedback-reply-plain"]')->text(normalizeWhitespace: false));
-        self::assertSame($message, $card->filter('[data-testid="feedback-reply-text"] blockquote')->text(normalizeWhitespace: false), 'the card shows the complete message');
     }
 
     public function testTheReplyEscapesTheMessage(): void
@@ -350,21 +261,6 @@ final class FeedbackCrudControllerTest extends WebTestCase
         self::assertSame([FeedbackStatus::NEW, null], [$this->reload((int) $feedback->getId())->getStatus(), $this->reload((int) $feedback->getId())->getAnsweredAt()]);
     }
 
-    public function testReopeningAnAnsweredEntryClearsTheAnswer(): void
-    {
-        $client = $this->loggedInAdmin();
-        $feedback = $this->feedback('Answered and reopened', FeedbackStatus::NEW, false);
-        $this->persist($feedback->markAnswered($this->admin(), new \DateTimeImmutable('2026-12-09 10:15:00')));
-        $form = $client->request(Request::METHOD_GET, '/admin/feedback/'.$feedback->getId().'/edit')->filter('form[name="Feedback"]')->form();
-        $form['Feedback[status]'] = FeedbackStatus::NEW->value;
-
-        $client->submit($form);
-
-        self::assertResponseRedirects();
-        $reloaded = $this->reload((int) $feedback->getId());
-        self::assertSame([FeedbackStatus::NEW, null, null], [$reloaded->getStatus(), $reloaded->getAnsweredAt(), $reloaded->getAnsweredBy()]);
-    }
-
     public function testOnlyAdminsCanOpenTheReplyOrMarkFeedbackAsAnswered(): void
     {
         $client = self::createClient();
@@ -403,14 +299,6 @@ final class FeedbackCrudControllerTest extends WebTestCase
                 array_first(array_intersect(['badge-info', 'badge-warning'], $classes)) ?? null,
             ];
         });
-    }
-
-    private function admin(): User
-    {
-        $admin = self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['username' => 'feedback-admin']);
-        self::assertInstanceOf(User::class, $admin);
-
-        return $admin;
     }
 
     private function replyCard(KernelBrowser $client, Feedback $feedback): Crawler

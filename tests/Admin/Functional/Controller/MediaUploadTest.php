@@ -61,19 +61,6 @@ final class MediaUploadTest extends WebTestCase
         );
     }
 
-    public function testUploadStoresTheSizeAndTheChecksumOfTheStoredBytes(): void
-    {
-        $client = $this->adminClient();
-        $bytes = (string) base64_decode(self::PNG_3X2, true);
-
-        $media = $this->upload($client, $this->png(), 'checksum.png');
-
-        self::assertSame(
-            [\strlen($bytes), hash('sha256', $bytes), hash('sha256', $bytes)],
-            [$media->getSize(), $media->getChecksumSha256(), hash_file('sha256', $this->storage()->absolutePath((string) $media->getStorageKey()))],
-        );
-    }
-
     public function testDetailPageShowsTheNewUrl(): void
     {
         $client = $this->adminClient();

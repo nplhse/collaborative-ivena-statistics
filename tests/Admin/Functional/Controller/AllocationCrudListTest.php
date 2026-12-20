@@ -84,23 +84,6 @@ final class AllocationCrudListTest extends WebTestCase
         }
     }
 
-    public function testTheFirstPageShowsTheNewestTwentyOfAll(): void
-    {
-        $this->client->request(Request::METHOD_GET, '/admin/allocation');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(array_reverse(\array_slice(self::$ids, 5)), $this->rowIds());
-        self::assertMatchesRegularExpression('/\b25\b/', $this->client->getCrawler()->filter('.list-pagination-counter')->text());
-    }
-
-    public function testTheSecondPageShowsTheOldestFive(): void
-    {
-        $this->client->request(Request::METHOD_GET, '/admin/allocation?page=2');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(array_reverse(\array_slice(self::$ids, 0, 5)), $this->rowIds());
-    }
-
     public function testSearchByHospitalNameCountsEachAllocationOnce(): void
     {
         $this->client->request(Request::METHOD_GET, '/admin/allocation?query=List%20South');

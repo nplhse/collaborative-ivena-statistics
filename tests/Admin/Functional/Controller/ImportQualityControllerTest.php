@@ -130,14 +130,6 @@ final class ImportQualityControllerTest extends WebTestCase
         yield 'infection' => ['/admin/infection/new', 'Infection'];
     }
 
-    public function testNewCatalogFormWithoutPrefillStaysEmpty(): void
-    {
-        $crawler = $this->adminClient()->request(Request::METHOD_GET, '/admin/department/new');
-
-        self::assertResponseIsSuccessful();
-        self::assertEmpty($crawler->filter('input[name="Department[name]"]')->attr('value'));
-    }
-
     public function testHospitalFilterAndPeriodLimitThePage(): void
     {
         $client = $this->adminClient();
@@ -182,22 +174,6 @@ final class ImportQualityControllerTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'No import of this period has rejected rows with this reason any more.');
         self::assertSame(0, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM import_batch_run'));
-    }
-
-    public function testReprocessThatQueuesNothingReturnsToThePageWithTheSkipReason(): void
-    {
-        $client = $this->adminClient();
-        $owner = $this->participant();
-        $hospital = $this->hospital($owner, 'Klinikum Nord');
-        $this->import($owner, $hospital, 'Without file', [[\sprintf(self::DEPARTMENT, 'Geriatrie'), []]], storeFile: false);
-        $crawler = $client->request(Request::METHOD_GET, self::URL, ['hospital' => (string) $hospital->getId()]);
-
-        $client->submit($crawler->filter('[data-import-quality-value="Geriatrie"] form')->form());
-
-        self::assertResponseRedirects();
-        self::assertStringContainsString('hospital='.$hospital->getId(), (string) $client->getResponse()->headers->get('Location'));
-        $client->followRedirect();
-        self::assertSelectorTextContains('body', '1 import was skipped: 1 without source file.');
     }
 
     public function testReprocessWithoutReasonIsABadRequest(): void

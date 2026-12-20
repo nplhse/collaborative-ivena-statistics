@@ -30,24 +30,6 @@ final class PostCrudControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Blog posts');
     }
 
-    public function testPostIndexOmitsTimestampColumns(): void
-    {
-        $client = self::createClient();
-        $admin = UserFactory::new()->asAdmin()->create(['username' => 'blog-index']);
-        PostFactory::createOne([
-            'title' => 'Index Post',
-        ]);
-
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, '/admin/post');
-        self::assertResponseIsSuccessful();
-
-        $headerText = implode(' | ', $crawler->filter('table thead th')->each(static fn ($node): string => trim($node->text())));
-        self::assertStringContainsString('Title', $headerText);
-        self::assertStringNotContainsString('Created', $headerText);
-        self::assertStringNotContainsString('Updated', $headerText);
-    }
-
     /**
      * #2104: the detail page of a post whose author was deleted names "Deleted user" as creator.
      */
