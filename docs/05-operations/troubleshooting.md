@@ -111,4 +111,4 @@ When numbers look wrong or outdated, go through these steps in order and stop on
 - Deployment / ops: [deployment.md](deployment.md)
 - Import flow: [../04-features/import/import-pipeline.md](../04-features/import/import-pipeline.md)
 - Sentry / observability: [observability-sentry.md](observability-sentry.md)
-- CSP report-only / Sentry triage: [content-security-policy.md](content-security-policy.md)
+- CSP / Sentry triage: [content-security-policy.md](content-security-policy.md)

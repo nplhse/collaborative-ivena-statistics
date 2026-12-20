@@ -27,7 +27,8 @@ when@prod:
             hsts_subdomains: true
             hsts_preload: false
         csp:
-            report:
+            # Enforced since v0.4.5-beta (#580); violations are still reported (docs/05-operations/content-security-policy.md).
+            enforce:
                 default-src: ["'self'"]
                 base-uri: ["'self'"]
                 object-src: ["'none'"]
@@ -37,6 +38,7 @@ when@prod:
                 font-src: ["'self'", "data:"]
                 connect-src: ["'self'", "https://*.tile.openstreetmap.org"]
                 form-action: ["'self'"]
+                frame-ancestors: ["'none'"]
                 # The application's report endpoint while Sentry is used (SENTRY_DSN set), which forwards the reports
                 # to Sentry (#974); read at runtime, nelmio drops the directive when the value is empty.
                 report-uri: ['%env(csp_report_uri:SENTRY_DSN)%']
