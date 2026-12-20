@@ -178,6 +178,8 @@ final class BlogControllerTest extends WebTestCase
      */
     public static function missingPages(): iterable
     {
+        yield 'unknown category' => ['/blog/category/does-not-exist'];
+        yield 'unknown tag' => ['/blog/tag/does-not-exist'];
         yield 'unknown post' => ['/blog/does-not-exist'];
         yield 'page zero' => ['/blog?page=0'];
     }
