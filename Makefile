@@ -279,7 +279,8 @@ check-phpunit-suite-dirs: ## Fail if tests/{Context}/{Unit|Integration|Functiona
 	@./bin/check-phpunit-suite-dirs
 
 composer-validate: ## Validate composer.json and composer.lock
-	@$(COMPOSER) validate --strict
+	@# The version field is intended: plugins require the application version (#2884); it goes with #2757.
+	@$(COMPOSER) validate --strict --no-check-version
 
 check-conflicts: ## Fail on leftover git merge conflict markers
 	@$(SWISS_KNIFE) check-conflicts . --exclude vendor --exclude var --exclude node_modules
