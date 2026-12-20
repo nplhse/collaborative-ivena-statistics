@@ -1,7 +1,7 @@
 # ADR 058: Differencing between published results
 
-**Status:** accepted (#2520; implementation in #2815 after a privacy audit, terms of use and research extract
-checklist in #2816)
+**Status:** accepted (#2520; privacy audit done on 2026-12-20, implementation in #2815 as described, terms of use and
+research extract checklist in #2816)
 
 ## Context
 
@@ -110,8 +110,8 @@ Simplicity and testability of the checks are part of the protection.
 6. The widen link stays as it is: it runs the full check, including the remainder check, for every candidate.
 7. Administrators stay exempt.
 
-Case Flow has its own populations and its own check (`CaseFlowComparisonCheck`) and is not changed until the privacy
-audit has assessed it.
+Case Flow has its own populations and its own check (`CaseFlowComparisonCheck`) and is not changed until it has been
+assessed; the privacy audit did not examine it in a targeted way.
 
 ### Organisational measures (#2816)
 
@@ -125,10 +125,10 @@ audit has assessed it.
 
 ### Privacy audit
 
-Before #2815 is implemented, a separate privacy audit examines how far figures of foreign hospitals can be
-reconstructed with the actual scope structure, filters and periods, using a local copy of the database. It rates the
-gain of the remainder check over the current behaviour and answers the open questions below. Its results can lead to a
-revision or extension of this ADR.
+Before #2815, a separate privacy audit examined on 2026-12-20 how far figures of foreign hospitals can be reconstructed
+with the actual scope structure, filters and periods, using a local copy of the database. Its answers are in
+[Results of the privacy audit](#results-of-the-privacy-audit). They do not change the decision. Findings outside the
+scope of this ADR are tracked separately.
 
 ## Residual risks
 
@@ -136,39 +136,54 @@ These risks are accepted for now and documented on purpose:
 
 - **Periods and case filters.** A difference between two periods or two case filters keeps the hospitals of the whole
   result as members, but what counts is their contribution to the difference. Such a difference can be a population to
-  which only one or a few hospitals contribute cases, for example a single month in which only one hospital had cases
-  with a rare characteristic. A complete technical check of all combinations is not proportionate: the number of
-  combinations of periods and filters is large, and each check needs further reads. The risk is accepted for that
-  reason, not because reconstruction were impossible.
+  which only one hospital contributes cases. The privacy audit measured this for a viewer without own hospitals, with
+  12 drawer and explorer filters, each on its own, over all years. Differences "without filter minus with filter"
+  (mainly yes/no characteristics; in the explorer "no" is a regular choice) and "quarter or year minus its months"
+  made about 2,800 withheld results exactly computable to which only one hospital contributes. Differences between
+  scopes did so not once. The computed values are narrow slices (characteristic × dispatch area × month). The total of
+  a hospital could never be determined this way, and without further knowledge a value cannot be attributed to a
+  hospital, because the withheld notice names no reason. A remainder check also for filters and nested periods reduced
+  these hits by 90 to 97 %, but withheld 7 to 20 % more results depending on the filter, and it does not cover
+  combinations of several filters. The risk is accepted for these reasons, not because reconstruction were impossible.
+  The drawer choice "only cases without the characteristic" (#2822) belongs to the same class and does not change this.
+  The risk is assessed again when more hospitals take part or results become finer.
 - **Sums of several results.** The remainder check covers one result against each enclosing scope. Sums over several
   allowed results, for example all offered cohorts or dispatch areas subtracted from all assignments, are not checked.
 - **Information from the release decision.** Shown or withheld stays an observable answer. A uniform response keeps
   the reason for withholding hidden, but it does not limit the information to one bit. The widen link names the first
   candidate of the ladder that passes, and so also discloses that every earlier candidate is withheld. Repeated
-  requests add further answers. The widen link stays as it is until the privacy audit has assessed it.
+  requests add further answers. The widen link stays as it is until it has been assessed.
 - **Empty remainder.** A remainder of zero discloses that the enclosing scope has no cases outside the scope for the
   chosen period and filters. This limited disclosure is accepted within the protection goal.
 - **Projection state between check and display.** The check reads its counts in one statement, but the published
   figures come from other queries and may rest on a slightly newer or older projection state. Because imports are
   batched and rare, this is accepted.
 - **Different data states.** Results published at different times rest on different projection or import states. A
-  comparison of a result before and after a late import of one hospital can isolate the imported data. Neither the
-  comparison rule nor the remainder check covers this.
+  comparison of a result before and after a late import of one hospital can isolate the imported data. The privacy
+  audit confirmed that this is feasible. Neither the comparison rule nor the remainder check covers it. #2823 makes the
+  import day harder to see: the hospital page shows the data period to viewers without the view permission only by
+  month and year. The rest of the risk is accepted.
 
-## Open questions for the privacy audit
+## Results of the privacy audit
 
-- How large is the gain of the remainder check over the current behaviour on the real scope structure?
-- Should dispatch area and state be checked against each other, and with which definition of the state scope?
-- How do the Case Flow populations (origin state, related assignments, catchment) combine with the general statistics?
-- Can sums over the cohorts or the dispatch areas, or overlaps such as state and cohort, isolate a hospital in practice,
-  also through hospitals without a cohort?
-- How large is the risk from different data states, for example after a late import?
-- What does the widen link disclose about a population through the choice of the first passing candidate, also
-  because release decisions are not monotone? Should it change?
+State of 2026-12-20, on a local copy of the production data:
+
+- **Gain of the remainder check:** none on today's data. In no run (all period levels, with and without filters, viewers
+  with 0, 1 or 3 own hospitals) did it withhold an additional result. All hospitals with data lie in one state, and
+  scopes that fail are already not offered. The check stays as a protection for future structures and costs nothing
+  today.
+- **Dispatch area against state:** not checked, as decided. The audit confirmed that the subset relation holds only by
+  the data: 1 of 22 dispatch areas does not lie completely inside its state.
+- **Sums over cohorts or dispatch areas, overlaps of state and cohort, hospitals without a cohort:** a system of
+  equations over all released scope totals and cohort cells per period isolated no hospital without filters. Only 8
+  cells that were withheld as complements could be computed, and these cells pass the rule themselves.
+- **Different data states:** feasible. Since 2025, 69 of 298 imports stood alone for at least 24 hours, and the result
+  cache follows the write version of the projection. The risk stays a residual risk, reduced by #2823.
+- **Widen link and Case Flow:** not examined in a targeted way; both stay open.
 
 ## Consequences
 
-- No published number changes. Some results that are shown today are withheld.
+- No published number changes. Some results that are shown today may be withheld; on today's data none are.
 - The read for a checked result in a state, dispatch area or cohort covers all assignments of the period instead of
   the scope only. On a local copy of the production data, a read over all assignments took about 20 to 35 ms (warm)
   for the usual periods and up to about 160 ms for all time with filters. The result is cached until the projection
