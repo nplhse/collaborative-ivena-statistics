@@ -9,12 +9,14 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerQueryMapperRegistry;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery as GenericAnalysisQuery;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericHospitalAnalysisQuery;
 
 /**
  * Maps a count-only copy of the explorer query and reads it grouped by hospital (#1859): profiles and derived metrics
- * do not change who contributes, and every metric maps cleanly. One read per query and request.
+ * do not change who contributes, and every metric maps cleanly. One read per query and request. Transport-time box
+ * plots only count allocations with a valid transport time, the values they are drawn from (#2862).
  */
 final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalReaderInterface
 {
@@ -49,27 +51,25 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
             throw new \LogicException('The remainder check only reads the allocations data source.');
         }
 
-        $countQuery = $this->countQuery($query);
+        $gaQuery = $this->countQuery($query);
 
-        return $this->withAllMemo[serialize($countQuery)] ??= $this->allocationQuery
-            ->casesPerHospitalWithAllAssignments($this->queryMapperRegistry->map($countQuery));
+        return $this->withAllMemo[serialize($gaQuery)] ??= $this->allocationQuery->casesPerHospitalWithAllAssignments($gaQuery);
     }
 
     #[\Override]
     public function cells(AnalysisQuery $query): array
     {
-        $countQuery = $this->countQuery($query);
+        $gaQuery = $this->countQuery($query);
 
-        return $this->memo[serialize($countQuery)] ??= $this->fetch($countQuery);
+        return $this->memo[serialize([$query->dataSourceKey, $gaQuery])] ??= $this->fetch($query->dataSourceKey, $gaQuery);
     }
 
     /**
      * @return list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>
      */
-    private function fetch(AnalysisQuery $query): array
+    private function fetch(AnalysisDataSourceKey $dataSourceKey, GenericAnalysisQuery $gaQuery): array
     {
-        $gaQuery = $this->queryMapperRegistry->map($query);
-        $rows = AnalysisDataSourceKey::Hospitals === $query->dataSourceKey
+        $rows = AnalysisDataSourceKey::Hospitals === $dataSourceKey
             ? $this->hospitalQuery->casesPerHospital($gaQuery)
             : $this->allocationQuery->casesPerHospital($gaQuery);
 
@@ -92,7 +92,7 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
         return array_any([$query->visualMetricKey, ...$query->metricKeys], fn ($metricKey) => $metricKey->isHospitalAllocationFigure());
     }
 
-    private function countQuery(AnalysisQuery $query): AnalysisQuery
+    private function countQuery(AnalysisQuery $query): GenericAnalysisQuery
     {
         $metric = match (true) {
             AnalysisDataSourceKey::Hospitals !== $query->dataSourceKey => AnalysisMetricKey::AllocationCount,
@@ -101,7 +101,7 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
             default => AnalysisMetricKey::HospitalCount,
         };
 
-        return new AnalysisQuery(
+        $gaQuery = $this->queryMapperRegistry->map(new AnalysisQuery(
             dataSourceKey: $query->dataSourceKey,
             metricKeys: [$metric],
             visualMetricKey: $metric,
@@ -113,6 +113,10 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
             filters: $query->filters,
             referenceHospitalIds: $query->referenceHospitalIds,
             excludedHospitalIds: $query->excludedHospitalIds,
-        );
+        ));
+
+        return AnalysisMetricKey::TransportTimeDistribution === $query->visualMetricKey
+            ? $gaQuery->withValidTransportTimeOnly()
+            : $gaQuery;
     }
 }

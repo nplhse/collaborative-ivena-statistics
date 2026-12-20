@@ -179,6 +179,21 @@ final class ExplorerCellSuppressorTest extends TestCase
         yield '9 hospitals, administrator' => [9, true, true];
     }
 
+    public function testATransportTimeBoxPlotOfOneForeignHospitalIsHidden(): void
+    {
+        // #2862: the box holds 12 values, all from foreign hospital 1 (the reader counts valid values only).
+        $box = new BoxPlotStats(12, 5.0, 10.0, 15.0, 20.0, 30.0);
+        $metric = AnalysisMetricKey::TransportTimeDistribution;
+        $result = new AnalysisRunResult('Transport time', [$metric], $metric, AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency), null, [
+            new AnalysisResultRow('1', '1', null, null, [$metric->value => 15.0], $box),
+        ], new AnalysisTotals([]));
+
+        $suppressed = $this->suppress($result, [['bucket' => '1', 'series' => null, 'hospitalId' => 1, 'cases' => 12]]);
+
+        self::assertNull($suppressed->rows[0]->boxPlot);
+        self::assertSame(self::HOSPITALS, $suppressed->suppressedLabel('1', null, $metric));
+    }
+
     public function testPerHospitalBoxPlotsEndAtTheQuartiles(): void
     {
         $box = new BoxPlotStats(4, 100.0, 200.0, 300.0, 400.0, 900.0);

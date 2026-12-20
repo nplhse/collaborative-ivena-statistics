@@ -7,6 +7,7 @@ namespace App\Statistics\GenericAnalysis\Infrastructure\Query;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\ClinicalIndicatorDefinitions;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
+use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
@@ -161,6 +162,10 @@ final readonly class GenericAllocationAnalysisSqlBuilder
             $types['excluded_hospital_ids'] = ArrayParameterType::INTEGER;
         }
 
+        if ($query->validTransportTimeOnly) {
+            $conditions[] = StatisticsTransportTimeSql::validCondition($usesAllocationAlias ? self::ALLOCATION_ALIAS : null);
+        }
+
         if (!$query->includeNullBuckets) {
             $this->appendExcludeNullConditions($conditions, $params, $types, $primary, $usesAllocationAlias);
             if ($series instanceof AnalysisDimension) {
@@ -204,6 +209,7 @@ final readonly class GenericAllocationAnalysisSqlBuilder
             hospitalPopulationMode: $query->hospitalPopulationMode,
             referenceHospitalIds: $query->referenceHospitalIds,
             excludedHospitalIds: $query->excludedHospitalIds,
+            validTransportTimeOnly: $query->validTransportTimeOnly,
         );
     }
 
