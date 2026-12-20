@@ -51,7 +51,7 @@
       </trans-unit>
       <trans-unit id="Enc0791E24F" resname="encounter.grant.field.plugin_help">
         <source>encounter.grant.field.plugin_help</source>
-        <target>Ein Grant für alle Plugins gilt auch für später installierte Plugins. Das Plugin eines Grants lässt sich später nicht ändern.</target>
+        <target>Ein Zugriff für alle Plugins gilt auch für später installierte Plugins. Das Plugin lässt sich später nicht ändern.</target>
       </trans-unit>
       <trans-unit id="Enc5DEAA568" resname="encounter.grant.plugin.all">
         <source>encounter.grant.plugin.all</source>
