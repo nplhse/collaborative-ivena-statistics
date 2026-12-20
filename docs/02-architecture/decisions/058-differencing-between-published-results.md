@@ -128,7 +128,9 @@ assessed; the privacy audit did not examine it in a targeted way.
 Before #2815, a separate privacy audit examined on 2026-12-20 how far figures of foreign hospitals can be reconstructed
 with the actual scope structure, filters and periods, using a local copy of the database. Its answers are in
 [Results of the privacy audit](#results-of-the-privacy-audit). They do not change the decision. Findings outside the
-scope of this ADR are tracked separately.
+scope of this ADR are tracked separately. The results do not by themselves require further technical measures.
+Further measures are considered only when new findings show a considerably higher practical relevance or a
+considerably easier exploitation; scientific usability, maintainability and proportionality are weighed as well.
 
 ## Residual risks
 
@@ -159,10 +161,19 @@ These risks are accepted for now and documented on purpose:
   figures come from other queries and may rest on a slightly newer or older projection state. Because imports are
   batched and rare, this is accepted.
 - **Different data states.** Results published at different times rest on different projection or import states. A
-  comparison of a result before and after a late import of one hospital can isolate the imported data. The privacy
-  audit confirmed that this is feasible. Neither the comparison rule nor the remainder check covers it. #2823 makes the
-  import day harder to see: the hospital page shows the data period to viewers without the view permission only by
-  month and year. The rest of the risk is accepted.
+  comparison of a result before and after a late import of one hospital can isolate the imported data. Three steps
+  are distinct: computing the change between two data states, recognising that the change comes from the import of a
+  single hospital, and identifying that hospital. The privacy audit confirmed that the first two steps are feasible
+  and that the third was practically certain before #2823. Neither the comparison rule nor the remainder check covers
+  this. Since #2823, viewers without the view permission no longer see a first or last date on the hospital page, only
+  the yearly heatmap (data present or not, without numbers). This makes the third step harder but does not prevent
+  it: attributing an import needs further hints, such as a new year in the heatmap or breakdowns by hospital
+  characteristics. A rough estimate over the 23 hospitals with data since 2025 assumed that an attacker knows the
+  cohort of the importing hospital, or its cohort and size class, and guesses among the hospitals that match: the
+  guess is correct in about 30 % or 43 % of cases. The share depends on the auxiliary information an attacker has and
+  is not a reliable measure. Earlier data states cannot be retrieved, so nothing is possible retroactively. The
+  remaining risk is consciously accepted. Deliberate reconstruction is prohibited by the terms of use and may result in
+  exclusion from the platform.
 
 ## Results of the privacy audit
 
@@ -170,15 +181,20 @@ State of 2026-12-20, on a local copy of the production data:
 
 - **Gain of the remainder check:** none on today's data. In no run (all period levels, with and without filters, viewers
   with 0, 1 or 3 own hospitals) did it withhold an additional result. All hospitals with data lie in one state, and
-  scopes that fail are already not offered. The check stays as a protection for future structures and costs nothing
-  today.
+  scopes that fail are already not offered. The check remains a preventive safeguard for future data structures. It
+  causes no additional suppressions on today's data, and its expected implementation and runtime costs are
+  considered acceptable. If the implementation turns out to need considerable additional architectural complexity,
+  the effort is weighed again against this preventive gain.
 - **Dispatch area against state:** not checked, as decided. The audit confirmed that the subset relation holds only by
   the data: 1 of 22 dispatch areas does not lie completely inside its state.
 - **Sums over cohorts or dispatch areas, overlaps of state and cohort, hospitals without a cohort:** a system of
   equations over all released scope totals and cohort cells per period isolated no hospital without filters. Only 8
   cells that were withheld as complements could be computed, and these cells pass the rule themselves.
-- **Different data states:** feasible. Since 2025, 69 of 298 imports stood alone for at least 24 hours, and the result
-  cache follows the write version of the projection. The risk stays a residual risk, reduced by #2823.
+- **Different data states:** feasible and larger than first assumed. For uploads since 2025 and a viewer without own
+  hospitals, only one hospital imported on about 30 of 47 import days. The total for a month was released before and
+  after almost always (9 % of the months were withheld), and imports almost always add new months, so the difference
+  was mostly the complete monthly case count of that hospital. The attribution to a hospital is reduced by #2823; the
+  rest stays a residual risk.
 - **Widen link and Case Flow:** not examined in a targeted way; both stay open.
 
 ## Consequences
