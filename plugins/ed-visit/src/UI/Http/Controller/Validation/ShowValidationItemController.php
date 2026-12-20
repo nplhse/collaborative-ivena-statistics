@@ -6,6 +6,7 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Validation;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchValidationReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MatchValidatorInterface;
@@ -15,6 +16,7 @@ use Cois\Plugin\EdVisit\Application\Validation\ValidationRecordResult;
 use Cois\Plugin\EdVisit\Domain\Entity\MatchValidationItem;
 use Cois\Plugin\EdVisit\Domain\Entity\MatchValidationSample;
 use Cois\Plugin\EdVisit\Domain\Enum\ValidationVerdict;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\UI\Validation\ValidationItemFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -50,7 +52,7 @@ final class ShowValidationItemController extends AbstractController
     #[Route('/tools/encounter-review/{id}/validation/{sampleId}/items/{itemId}', name: 'app_tools_encounter_validation_item', requirements: ['id' => '\d+', 'sampleId' => '\d+', 'itemId' => '\d+'], methods: ['GET', 'POST'])]
     public function __invoke(Request $request, Hospital $hospital, int $sampleId, int $itemId, #[CurrentUser] User $user): Response
     {
-        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
+        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()));
         $hospitalId = (int) $hospital->getId();
 
         $sample = $this->validation->sample($hospitalId, $sampleId) ?? throw $this->createNotFoundException('Sample not found in this hospital.');

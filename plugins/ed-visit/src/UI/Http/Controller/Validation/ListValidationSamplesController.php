@@ -6,6 +6,7 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Validation;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Shared\Application\Navigation\Tool\ToolRegistry;
 use App\Shared\Application\Navigation\Tool\ToolTopic;
 use Cois\Plugin\EdVisit\Application\Contract\MatchValidationReaderInterface;
@@ -13,6 +14,7 @@ use Cois\Plugin\EdVisit\Application\Contract\ValidationPoolReaderInterface;
 use Cois\Plugin\EdVisit\Application\Validation\PlausibilityValidationReport;
 use Cois\Plugin\EdVisit\Application\Validation\ScoreBands;
 use Cois\Plugin\EdVisit\Application\Validation\ValidationReport;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\UI\Navigation\EncounterToolProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -43,7 +45,7 @@ final class ListValidationSamplesController extends AbstractController
     #[Route('/tools/encounter-review/{id}/validation', name: 'app_tools_encounter_validation', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function __invoke(Request $request, Hospital $hospital): Response
     {
-        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
+        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()));
         $hospitalId = (int) $hospital->getId();
 
         $reports = [];

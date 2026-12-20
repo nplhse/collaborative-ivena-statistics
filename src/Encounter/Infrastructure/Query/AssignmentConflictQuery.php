@@ -27,6 +27,11 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
 {
     private const array CONFLICT_KINDS = ['ambiguous', 'contradictory'];
 
+    /** Only the schemas the viewer may review (#2900); every schema with `every_schema`. */
+    private const string SCHEMA_FILTER = '(:every_schema OR exchange_schema IN (:schemas))';
+
+    private const array SCHEMA_TYPES = ['every_schema' => ParameterType::BOOLEAN, 'schemas' => ArrayParameterType::STRING];
+
     public function __construct(
         private Connection $connection,
         private EncounterLinkRegistry $links,
@@ -47,17 +52,18 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
     }
 
     #[\Override]
-    public function countOf(int $hospitalId): int
+    public function countOf(int $hospitalId, ?array $schemas = null): int
     {
         return (int) $this->connection->fetchOne(
-            "SELECT COUNT(*) FROM encounter_pending_assignment WHERE hospital_id = ? AND status = 'open' AND kind IN (?)",
-            [$hospitalId, self::CONFLICT_KINDS],
-            [1 => ArrayParameterType::STRING],
+            "SELECT COUNT(*) FROM encounter_pending_assignment
+              WHERE hospital_id = :hospital AND status = 'open' AND kind IN (:kinds) AND ".self::SCHEMA_FILTER,
+            ['hospital' => $hospitalId, 'kinds' => self::CONFLICT_KINDS] + self::schemaParameters($schemas),
+            ['kinds' => ArrayParameterType::STRING] + self::SCHEMA_TYPES,
         );
     }
 
     #[\Override]
-    public function poolOf(array $hospitalIds): array
+    public function poolOf(array $hospitalIds, ?array $schemas = null): array
     {
         if ([] === $hospitalIds) {
             return [];
@@ -71,9 +77,10 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
                     MAX(created_at) FILTER (WHERE status = 'open' AND kind IN (:kinds)) AS newest_open
              FROM encounter_pending_assignment
              WHERE hospital_id IN (:hospitals) AND (status = 'deferred' OR (status = 'open' AND kind IN (:kinds)))
-             GROUP BY hospital_id",
-            ['hospitals' => $hospitalIds, 'kinds' => self::CONFLICT_KINDS],
-            ['hospitals' => ArrayParameterType::INTEGER, 'kinds' => ArrayParameterType::STRING],
+               AND ".self::SCHEMA_FILTER.'
+             GROUP BY hospital_id',
+            ['hospitals' => $hospitalIds, 'kinds' => self::CONFLICT_KINDS] + self::schemaParameters($schemas),
+            ['hospitals' => ArrayParameterType::INTEGER, 'kinds' => ArrayParameterType::STRING] + self::SCHEMA_TYPES,
         );
 
         $pool = [];
@@ -89,17 +96,17 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
     }
 
     #[\Override]
-    public function conflictsOf(int $hospitalId, int $limit): array
+    public function conflictsOf(int $hospitalId, int $limit, ?array $schemas = null): array
     {
         /** @var list<array{id: int|string, exchange_schema: string, record_id: string, kind: string, import_id: int|string, import_name: string, created_at: string, candidates: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             'SELECT p.id, p.exchange_schema, p.record_id, p.kind, p.import_id, i.name AS import_name, p.created_at, p.candidates
              FROM encounter_pending_assignment p INNER JOIN import i ON i.id = p.import_id
-             WHERE p.hospital_id = ? AND p.status = \'open\' AND p.kind IN (?)
+             WHERE p.hospital_id = :hospital AND p.status = \'open\' AND p.kind IN (:kinds) AND '.self::SCHEMA_FILTER.'
              ORDER BY p.created_at DESC, p.id DESC
-             LIMIT ?',
-            [$hospitalId, self::CONFLICT_KINDS, $limit],
-            [1 => ArrayParameterType::STRING, 2 => ParameterType::INTEGER],
+             LIMIT :limit',
+            ['hospital' => $hospitalId, 'kinds' => self::CONFLICT_KINDS, 'limit' => $limit] + self::schemaParameters($schemas),
+            ['kinds' => ArrayParameterType::STRING, 'limit' => ParameterType::INTEGER] + self::SCHEMA_TYPES,
         );
 
         $candidates = $this->candidates(array_column($rows, 'candidates', 'id'));
@@ -117,15 +124,15 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
     }
 
     #[\Override]
-    public function conflict(int $hospitalId, int $pendingId): ?AssignmentConflictDetail
+    public function conflict(int $hospitalId, int $pendingId, ?array $schemas = null): ?AssignmentConflictDetail
     {
         /** @var array{id: int|string, exchange_schema: string, record_id: string, kind: string, import_id: int|string, import_name: string, created_at: string, candidates: string, case_key: ?string, requested_at: ?string, allocation_id: int|string|null}|false $row */
         $row = $this->connection->fetchAssociative(
             'SELECT p.id, p.exchange_schema, p.record_id, p.kind, p.import_id, i.name AS import_name, p.created_at, p.candidates, p.case_key, p.requested_at, p.allocation_id
              FROM encounter_pending_assignment p INNER JOIN import i ON i.id = p.import_id
-             WHERE p.id = ? AND p.hospital_id = ? AND p.status = \'open\' AND p.kind IN (?)',
-            [$pendingId, $hospitalId, self::CONFLICT_KINDS],
-            [2 => ArrayParameterType::STRING],
+             WHERE p.id = :pending AND p.hospital_id = :hospital AND p.status = \'open\' AND p.kind IN (:kinds) AND '.self::SCHEMA_FILTER,
+            ['pending' => $pendingId, 'hospital' => $hospitalId, 'kinds' => self::CONFLICT_KINDS] + self::schemaParameters($schemas),
+            ['kinds' => ArrayParameterType::STRING] + self::SCHEMA_TYPES,
         );
         if (false === $row) {
             return null;
@@ -175,15 +182,15 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
     }
 
     #[\Override]
-    public function nextOpenAfter(int $hospitalId, int $pendingId): ?int
+    public function nextOpenAfter(int $hospitalId, int $pendingId, ?array $schemas = null): ?int
     {
         /** @var list<int|string> $ids */
         $ids = $this->connection->fetchFirstColumn(
             'SELECT id FROM encounter_pending_assignment
-             WHERE hospital_id = ? AND status = \'open\' AND kind IN (?)
+             WHERE hospital_id = :hospital AND status = \'open\' AND kind IN (:kinds) AND '.self::SCHEMA_FILTER.'
              ORDER BY created_at DESC, id DESC',
-            [$hospitalId, self::CONFLICT_KINDS],
-            [1 => ArrayParameterType::STRING],
+            ['hospital' => $hospitalId, 'kinds' => self::CONFLICT_KINDS] + self::schemaParameters($schemas),
+            ['kinds' => ArrayParameterType::STRING] + self::SCHEMA_TYPES,
         );
         $ids = array_map(intval(...), $ids);
         $others = array_values(array_filter($ids, static fn (int $id): bool => $id !== $pendingId));
@@ -201,33 +208,35 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
     }
 
     #[\Override]
-    public function progressOf(int $hospitalId): array
+    public function progressOf(int $hospitalId, ?array $schemas = null): array
     {
         $decided = (int) $this->connection->fetchOne(
-            "SELECT COUNT(DISTINCT (d.exchange_schema, d.record_id))
+            'SELECT COUNT(DISTINCT (d.exchange_schema, d.record_id))
                FROM encounter_assignment_decision d
-              WHERE d.hospital_id = ?
+              WHERE d.hospital_id = :hospital AND '.str_replace('exchange_schema', 'd.exchange_schema', self::SCHEMA_FILTER)."
                 AND NOT EXISTS (
                     SELECT 1 FROM encounter_pending_assignment p
                      WHERE p.exchange_schema = d.exchange_schema AND p.record_id = d.record_id AND p.status = 'open'
                 )",
-            [$hospitalId],
+            ['hospital' => $hospitalId] + self::schemaParameters($schemas),
+            self::SCHEMA_TYPES,
         );
 
-        return ['conflicts' => $this->countOf($hospitalId) + $decided, 'decided' => $decided];
+        return ['conflicts' => $this->countOf($hospitalId, $schemas) + $decided, 'decided' => $decided];
     }
 
     #[\Override]
-    public function countDeferredOf(int $hospitalId): int
+    public function countDeferredOf(int $hospitalId, ?array $schemas = null): int
     {
         return (int) $this->connection->fetchOne(
-            "SELECT COUNT(*) FROM encounter_pending_assignment WHERE hospital_id = ? AND status = 'deferred'",
-            [$hospitalId],
+            "SELECT COUNT(*) FROM encounter_pending_assignment WHERE hospital_id = :hospital AND status = 'deferred' AND ".self::SCHEMA_FILTER,
+            ['hospital' => $hospitalId] + self::schemaParameters($schemas),
+            self::SCHEMA_TYPES,
         );
     }
 
     #[\Override]
-    public function deferredOf(int $hospitalId, int $limit): array
+    public function deferredOf(int $hospitalId, int $limit, ?array $schemas = null): array
     {
         /** @var list<array{id: int|string, exchange_schema: string, record_id: string, seen_kind: string, import_id: int|string, import_name: string, seen_candidates: string, decided_by: ?string, decided_at: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
@@ -235,11 +244,11 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
              FROM encounter_pending_assignment p
              INNER JOIN import i ON i.id = p.import_id
              LEFT JOIN "user" u ON u.id = p.decided_by_id
-             WHERE p.hospital_id = ? AND p.status = \'deferred\'
+             WHERE p.hospital_id = :hospital AND p.status = \'deferred\' AND '.self::SCHEMA_FILTER.'
              ORDER BY p.decided_at DESC, p.id DESC
-             LIMIT ?',
-            [$hospitalId, $limit],
-            [1 => ParameterType::INTEGER],
+             LIMIT :limit',
+            ['hospital' => $hospitalId, 'limit' => $limit] + self::schemaParameters($schemas),
+            ['limit' => ParameterType::INTEGER] + self::SCHEMA_TYPES,
         );
 
         $candidates = $this->candidates(array_column($rows, 'seen_candidates', 'id'));
@@ -255,6 +264,16 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
             decidedBy: $row['decided_by'],
             decidedAt: new \DateTimeImmutable($row['decided_at']),
         ), $rows);
+    }
+
+    /**
+     * @param list<string>|null $schemas
+     *
+     * @return array{every_schema: bool, schemas: list<string>}
+     */
+    private static function schemaParameters(?array $schemas): array
+    {
+        return ['every_schema' => null === $schemas, 'schemas' => $schemas ?? []];
     }
 
     /**

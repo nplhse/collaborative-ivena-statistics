@@ -6,10 +6,12 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Review;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchDeciderInterface;
 use Cois\Plugin\EdVisit\Application\Review\MatchDecisionException;
 use Cois\Plugin\EdVisit\Application\Review\MatchReviewNavigator;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\UI\Review\ReviewContextResolver;
 use Cois\Plugin\EdVisit\UI\Review\ReviewNextUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,7 +40,7 @@ final class ApplySwapController extends AbstractController
     #[Route('/tools/encounter-review/{id}/allocations/{allocationId}/swap', name: 'app_tools_encounter_review_swap', requirements: ['id' => '\d+', 'allocationId' => '\d+'], methods: ['POST'])]
     public function __invoke(Request $request, Hospital $hospital, int $allocationId, #[CurrentUser] User $user): RedirectResponse
     {
-        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
+        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()));
         if (!$this->isCsrfTokenValid('encounter_review_swap', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }

@@ -239,6 +239,10 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `coversAllPlugins()`, `appliesTo()`; null means all plugins), `EncounterAccessGrantRepositoryInterface::
   findForUserAndHospital()` returns a list, and the new voter subject `EncounterGrantSubject` limits a check to one
   plugin. A check with the `Hospital` alone passes with a grant for any plugin of the hospital.
+- Plugins check their own key (#2900): `EncounterAccessInterface::canViewCases()` and `hospitalsWithViewCases()` take
+  the plugin key as a required argument; `VIEW_CASES_IN_ANY_HOSPITAL` takes a plugin key as optional subject; the new
+  `App\Encounter\Contract\Display\RecordSectionReaderInterface` returns the record sections of one encounter that
+  the viewer may see. A plugin page passes `EncounterGrantSubject` with its key to every encounter permission check.
 - The application package `nplhse/collaborative-ivena-statistics` declares its version in `composer.json`; a plugin
   requires a range of it next to the plugin API range (#2884).
 - Encounters name the patient's gender like allocations (#2934): `App\Encounter\Domain\Enum\Sex` is renamed to

@@ -13,6 +13,7 @@ use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchReviewReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\ValidationPoolReaderInterface;
 use Cois\Plugin\EdVisit\Application\Review\ReviewPool;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\UI\Navigation\EncounterToolProvider;
 use Cois\Plugin\EdVisit\UI\Review\ReviewPoolColumns;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -57,7 +58,7 @@ final class ListReviewHospitalsController extends AbstractController
 
         $hospitals = [];
         foreach ($this->grantRepository->findForUser($user) as $grant) {
-            if ($grant->allows(EncounterGrantAction::Review)) {
+            if ($grant->appliesTo(EdVisitBundle::pluginKey()) && $grant->allows(EncounterGrantAction::Review)) {
                 $hospitals[(int) $grant->getHospital()->getId()] = (string) $grant->getHospital()->getName();
             }
         }

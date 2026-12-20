@@ -13,7 +13,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 /**
  * The current user's hospitals for the pages of the data preparation tool (#1130): those with an
  * encounter grant and those the user owns (an owner may hold no grant yet), with the user's own grant
- * actions, ordered by name.
+ * actions for any plugin of the hospital (#2900), ordered by name.
  */
 final readonly class DataPrepHospitals
 {
@@ -36,7 +36,12 @@ final readonly class DataPrepHospitals
         $rows = [];
         foreach ($this->grantRepository->findForUser($user) as $grant) {
             $hospital = $grant->getHospital();
-            $rows[(int) $hospital->getId()] = ['hospital' => $hospital, 'actions' => $grant->getActions()];
+            // The grant for all plugins and grants for single plugins of one hospital add up.
+            $actions = [...$rows[(int) $hospital->getId()]['actions'] ?? [], ...$grant->getActions()];
+            $rows[(int) $hospital->getId()] = [
+                'hospital' => $hospital,
+                'actions' => array_values(array_filter(EncounterGrantAction::cases(), static fn (EncounterGrantAction $action): bool => \in_array($action, $actions, true))),
+            ];
         }
         foreach ($user->getHospitals() as $hospital) {
             $rows[(int) $hospital->getId()] ??= ['hospital' => $hospital, 'actions' => []];

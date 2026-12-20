@@ -921,6 +921,10 @@
         <source>validation.encounter.import.schema_required</source>
         <target>Wählen Sie das Schema der Behandlungsdaten-Datei.</target>
       </trans-unit>
+      <trans-unit id="EncVal26053D9F" resname="validation.encounter.import.schema_not_permitted">
+        <source>validation.encounter.import.schema_not_permitted</source>
+        <target>Sie dürfen für dieses Krankenhaus keine Dateien dieses Schemas hochladen.</target>
+      </trans-unit>
       <trans-unit id="valHarReasonRequiredDe" resname="hospital_assignment_request.reason.required">
         <source>hospital_assignment_request.reason.required</source>
         <target>Wählen Sie Ihren Bezug zum Krankenhaus.</target>

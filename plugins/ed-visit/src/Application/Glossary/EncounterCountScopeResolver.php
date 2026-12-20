@@ -6,8 +6,10 @@ namespace Cois\Plugin\EdVisit\Application\Glossary;
 
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -42,8 +44,8 @@ final readonly class EncounterCountScopeResolver
                 continue;
             }
 
-            if ($this->security->isGranted(EncounterAttribute::VIEW_CASES, $hospital)
-                || $this->security->isGranted(EncounterAttribute::VIEW_AGGREGATES, $hospital)) {
+            if ($this->security->isGranted(EncounterAttribute::VIEW_CASES, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()))
+                || $this->security->isGranted(EncounterAttribute::VIEW_AGGREGATES, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()))) {
                 $hospitalIds[] = $hospitalId;
             }
         }

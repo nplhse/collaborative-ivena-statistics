@@ -40,10 +40,11 @@ final readonly class EncounterUploadHospitalsQuery implements EncounterUploadHos
         $hospitals = [];
         foreach ($this->grantRepository->findForUser($user) as $grant) {
             if ($grant->allows(EncounterGrantAction::Upload)) {
-                $hospitals[] = $grant->getHospital();
+                // A user may hold a grant for all plugins and grants for single plugins of the same hospital.
+                $hospitals[(int) $grant->getHospital()->getId()] = $grant->getHospital();
             }
         }
 
-        return $hospitals;
+        return array_values($hospitals);
     }
 }

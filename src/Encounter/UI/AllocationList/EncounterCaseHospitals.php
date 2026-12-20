@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Encounter\UI\AllocationList;
 
-use App\Encounter\Contract\Access\EncounterAccessInterface;
 use App\Encounter\Domain\Entity\Encounter;
+use App\Encounter\UI\Access\EncounterAccess;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -13,8 +13,9 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Ids of the hospitals whose case-level encounter data the current user may see (ADR 028), read once per request
- * for the many rows of the Explore allocation list. The rule is EncounterAccessInterface::hospitalsWithViewCases():
- * the beta role is required; grants with VIEW_CASES (also set by REVIEW) count; ROLE_ADMIN gets every hospital with
+ * for the many rows of the Explore allocation list. The rule is EncounterAccess::hospitalsWithViewCasesOfAnyPlugin()
+ * (base data of the encounter, #2900): the beta role is required; grants with VIEW_CASES (also set by REVIEW) for
+ * any plugin count; ROLE_ADMIN gets every hospital with
  * encounter data. Hospital ownership and hospital grants never imply it.
  */
 final class EncounterCaseHospitals implements ResetInterface
@@ -23,7 +24,7 @@ final class EncounterCaseHospitals implements ResetInterface
     private array $byUser = [];
 
     public function __construct(
-        private readonly EncounterAccessInterface $access,
+        private readonly EncounterAccess $access,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -37,7 +38,7 @@ final class EncounterCaseHospitals implements ResetInterface
         if (!\array_key_exists($userId, $this->byUser)) {
             $this->byUser[$userId] = array_map(
                 static fn (array $hospital): int => $hospital['id'],
-                $this->access->hospitalsWithViewCases(),
+                $this->access->hospitalsWithViewCasesOfAnyPlugin(),
             );
         }
 

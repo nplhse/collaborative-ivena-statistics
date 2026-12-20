@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Encounter\UI\Http\Controller\Assignment;
 
+use App\Encounter\Application\Assignment\AssignmentReviewScope;
 use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
@@ -23,8 +24,8 @@ use Symfony\UX\Pagination\PaginatorInterface;
 
 /**
  * Entry of the assignment conflicts (ADR 037): the data pool as a table, one row per hospital the user may
- * review (grant action REVIEW, or every hospital with open conflicts for administrators, who hold REVIEW
- * implicitly, ADR 028), with its open conflicts, deferred records and newest open conflict (#1402), next to the
+ * review (grant action REVIEW for any plugin, or every hospital with open conflicts for administrators, who hold
+ * REVIEW implicitly, ADR 028), with its open conflicts of the plugins the user may review (#2900), deferred records and newest open conflict (#1402), next to the
  * overall status and the related encounter tools. The table also shows a single hospital; its name opens the
  * hospital's conflict list.
  */
@@ -37,6 +38,7 @@ final class ListAssignmentConflictHospitalsController extends AbstractController
     public function __construct(
         private readonly EncounterAccessGrantRepositoryInterface $grantRepository,
         private readonly AssignmentConflictReaderInterface $conflicts,
+        private readonly AssignmentReviewScope $reviewScope,
         private readonly PaginatorInterface $paginator,
         private readonly ToolRegistry $tools,
     ) {
@@ -46,19 +48,23 @@ final class ListAssignmentConflictHospitalsController extends AbstractController
     public function __invoke(#[CurrentUser] User $user, Request $request): Response
     {
         $hospitals = [];
+        $scopes = [];
         foreach ($this->grantRepository->findForUser($user) as $grant) {
+            $hospital = $grant->getHospital();
             if ($grant->allows(EncounterGrantAction::Review)) {
-                $hospitals[(int) $grant->getHospital()->getId()] = (string) $grant->getHospital()->getName();
+                $hospitals[(int) $hospital->getId()] = (string) $hospital->getName();
+                $scopes[(int) $hospital->getId()] ??= $this->reviewScope->schemasFor($hospital);
             }
         }
 
         if ($this->isGranted('ROLE_ADMIN')) {
             foreach ($this->conflicts->hospitalsWithConflicts() as $hospital) {
                 $hospitals[$hospital['id']] = $hospital['name'];
+                $scopes[$hospital['id']] = null;
             }
         }
 
-        $pool = $this->conflicts->poolOf(array_keys($hospitals));
+        $pool = $this->pool($scopes);
         $rows = [];
         foreach ($hospitals as $id => $name) {
             $rows[] = [
@@ -88,5 +94,29 @@ final class ListAssignmentConflictHospitalsController extends AbstractController
             ],
             'relatedTools' => $this->tools->relatedTools(AssignmentConflictToolProvider::ASSIGNMENTS, ToolTopic::Encounters),
         ]);
+    }
+
+    /**
+     * The pool of each hospital, counting only the schemas the user may review there (#2900).
+     *
+     * @param array<int, list<string>|null> $scopes schemas by hospital id, null for every schema
+     *
+     * @return array<int, array{open: int, deferred: int, newest_open: ?\DateTimeImmutable}>
+     */
+    private function pool(array $scopes): array
+    {
+        $byScope = [];
+        foreach ($scopes as $hospitalId => $schemas) {
+            $key = json_encode($schemas, \JSON_THROW_ON_ERROR);
+            $byScope[$key] ??= ['schemas' => $schemas, 'hospitals' => []];
+            $byScope[$key]['hospitals'][] = $hospitalId;
+        }
+
+        $pool = [];
+        foreach ($byScope as ['schemas' => $schemas, 'hospitals' => $ids]) {
+            $pool += $this->conflicts->poolOf($ids, $schemas);
+        }
+
+        return $pool;
     }
 }

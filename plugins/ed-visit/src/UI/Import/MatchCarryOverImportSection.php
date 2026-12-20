@@ -6,10 +6,12 @@ namespace Cois\Plugin\EdVisit\UI\Import;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Import\Application\Contracts\ImportDetailSectionProviderInterface;
 use App\Import\Application\DTO\ImportDetailSection;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\Infrastructure\Query\MatchCarryOverReportQuery;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
@@ -33,7 +35,7 @@ final readonly class MatchCarryOverImportSection implements ImportDetailSectionP
         $hospital = $import->getHospital();
         $importId = $import->getId();
         if (!\in_array($import->getType(), [ImportType::ALLOCATION, ImportType::ENCOUNTER], true) || !$hospital instanceof Hospital || null === $importId
-            || !$this->authorization->isGranted(EncounterAttribute::REVIEW, $hospital)) {
+            || !$this->authorization->isGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()))) {
             return null;
         }
 
