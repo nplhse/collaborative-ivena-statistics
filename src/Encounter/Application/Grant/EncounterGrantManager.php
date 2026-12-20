@@ -29,20 +29,23 @@ final readonly class EncounterGrantManager
 
     /**
      * @param list<EncounterGrantAction> $actions
+     * @param string|null                $pluginKey null for a grant for all plugins (#2900)
      *
-     * @throws EncounterGrantException when the user has no access to the hospital or already holds a grant
+     * @throws EncounterGrantException when the user has no access to the hospital or already holds a grant for the
+     *                                 same plugins
      */
-    public function grant(Hospital $hospital, User $user, array $actions, ?User $actor): void
+    public function grant(Hospital $hospital, User $user, array $actions, ?User $actor, ?string $pluginKey = null): void
     {
         if (!$this->membershipReader->hasHospitalAccess($user, $hospital)) {
             throw new EncounterGrantException(EncounterGrantException::NOT_A_MEMBER);
         }
 
-        if (array_any($this->grantRepository->findForUserAndHospital($user, $hospital), static fn (EncounterAccessGrant $grant): bool => $grant->coversAllPlugins())) {
+        // A grant for one plugin may stand next to the grant for all plugins; their actions add up.
+        if (array_any($this->grantRepository->findForUserAndHospital($user, $hospital), static fn (EncounterAccessGrant $grant): bool => $grant->getPluginKey() === $pluginKey)) {
             throw new EncounterGrantException(EncounterGrantException::DUPLICATE);
         }
 
-        $grant = new EncounterAccessGrant($hospital, $user, $actions, $actor);
+        $grant = new EncounterAccessGrant($hospital, $user, $actions, $actor, $pluginKey);
         $this->entityManager->persist($grant);
         $this->flush('encounter.access_grant.created', $grant);
     }
@@ -68,6 +71,7 @@ final readonly class EncounterGrantManager
             'hospital_id' => $grant->getHospital()->getId(),
             'user_id' => $grant->getUser()->getId(),
             'grant_id' => $grant->getId(),
+            'plugin_key' => $grant->getPluginKey(),
             'actions' => array_map(static fn (EncounterGrantAction $a): string => $a->value, $grant->getActions()),
         ]);
         try {

@@ -121,6 +121,22 @@ Encounter data (hospital ED visits) is not covered by the hospital bitmask:
 - `ROLE_ADMIN` counts as holding every grant action on every hospital without a stored grant. This
   includes the key change. An administrator impersonating a user has that user's rights
   only.
+- A grant applies to all plugins of the hospital, including plugins installed later, or to one plugin, named by
+  its plugin key (ADR 059, #2900). A user may hold the grant for all plugins and grants for single plugins of the
+  same hospital; their actions add up. Grants of a removed plugin stay and apply again after a reinstallation.
+  Grants that existed before application 0.5.0 are grants for all plugins.
+- Which grant a check needs (ADR 028, amendment):
+  - Data of one plugin (its imports, record sections in the case file, Explore tiles, pages and statistics): a grant
+    for all plugins or for this plugin. Data without a known plugin (a schema outside every plugin bundle, an import
+    of a removed plugin) needs a grant for all plugins.
+  - Base data of an encounter (age, sex, assignment to the allocation) and the hospital lists of the encounter tools:
+    a grant for any plugin.
+  - Assignment conflicts: `REVIEW` for the plugin whose schema proposed the assignment. Removing an assignment by
+    hand in the case file: `REVIEW` for a plugin with records at the encounter (an encounter does not store which
+    schema proposed its assignment); for an encounter without records of any plugin, `REVIEW` for all plugins. The
+    change applies to the whole encounter, also to records of other plugins, whose clinical content stays hidden.
+  - `CHANGE_KEY` and `MANAGE_GRANTS` stay hospital-wide.
+  - The data catalog stays visible with `VIEW_CASES` for any plugin: it describes variables and holds no case data.
 - Owners and administrators manage encounter grants; only users with access to the hospital can
   receive one. Changes are audited.
 - Case-level requests check the grant on the hospital of the requested visit or allocation.
@@ -136,10 +152,15 @@ Encounter data (hospital ED visits) is not covered by the hospital bitmask:
 Implementation:
 
 - `EncounterAccessGrant` (`src/Encounter/Domain/Entity/`, table `encounter_access_grant`): one row per
-  user and hospital with the flags `can_upload`, `can_review`, `can_view_cases`. Check constraints keep
+  user, hospital and plugin key (`plugin_key`, null for all plugins; two partial unique indexes) with the flags
+  `can_upload`, `can_review`, `can_view_cases`. Check constraints keep
   at least one action and `REVIEW` ⇒ `VIEW_CASES`. Deleting the hospital or the user deletes the grant.
 - `EncounterVoter` votes on the attributes in `App\Encounter\Application\Security\EncounterAttribute`
-  with the `Hospital` as subject. Every attribute needs `ROLE_ENCOUNTER_BETA` first. "Grant action"
+  with the `Hospital` (a grant for any plugin counts) or an `EncounterGrantSubject` (hospital and plugin key: the
+  grant for all plugins and the grant for this plugin count; without key only the grant for all plugins) as subject.
+  `EncounterPluginResolver` names the plugin of a schema or contribution: the registered encounter plugin bundle
+  whose folder holds its class. `AssignmentReviewScope` gives the schemas a reviewer may review at a hospital.
+  Every attribute needs `ROLE_ENCOUNTER_BETA` first. "Grant action"
   includes the implicit actions of `ROLE_ADMIN`:
 
   | Attribute | Granted when |
@@ -153,11 +174,14 @@ Implementation:
 
 - Grant management: `/hospitals/{id}/edit/encounter-access` (list, add, edit, remove), linked in the
   sidebar of the hospital edit pages. Only the owner and users with a hospital access grant appear as
-  candidates; the server rejects anyone else. Administrators need no stored grant. Changes run under the audit intents
+  candidates; the server rejects anyone else. The plugin is chosen when the grant is added ("All plugins" or one
+  installed encounter plugin, named by the labels of its schemas) and cannot be changed later; a second grant for
+  the same user, hospital and plugin is refused. The list shows the plugin of each grant, a removed plugin by its key
+  as "not installed". The audit context records the plugin key. Administrators need no stored grant. Changes run under the audit intents
   `encounter.access_grant.created`, `.updated` and `.deleted`.
 - Losing hospital access removes the encounter grant: a Doctrine `onFlush` listener in `Encounter`
   (`RevokeEncounterGrantsOnHospitalAccessLoss`) reacts when a hospital access grant is deleted or moved
-  and when a hospital gets another owner, and removes the encounter grant in the same flush unless the
+  and when a hospital gets another owner, and removes the encounter grants in the same flush unless the
   user is still owner or still holds a hospital access grant. The deletion is audited under the intent of
   the change that caused it (for example `hospital.access_grant.deleted`). Allocation does not know the
   listener.

@@ -22,6 +22,14 @@
                 {% if form.user is defined %}
                     {{ form_row(form.user) }}
                 {% endif %}
+                {% if form.pluginKey is defined %}
+                    {{ form_row(form.pluginKey) }}
+                {% elseif grant is defined %}
+                    <div class="mb-3" data-test="encounter-grant-plugin">
+                        <div class="form-label">{{ 'encounter.grant.field.plugin'|trans({}, 'encounter') }}</div>
+                        {{ include('@Encounter/grants/_plugin.html.twig', {grant: grant}) }}
+                    </div>
+                {% endif %}
                 {{ form_row(form.actions) }}
                 <p class="form-hint">{{ 'encounter.grant.key_change_hint'|trans({}, 'encounter') }}</p>
             </div>

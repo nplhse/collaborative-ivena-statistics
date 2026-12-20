@@ -26,6 +26,7 @@
                         <thead>
                             <tr>
                                 <th>{{ 'encounter.grant.column.user'|trans({}, 'encounter') }}</th>
+                                <th>{{ 'encounter.grant.column.plugin'|trans({}, 'encounter') }}</th>
                                 <th>{{ 'encounter.grant.column.actions'|trans({}, 'encounter') }}</th>
                                 <th>{{ 'encounter.grant.column.created_at'|trans({}, 'encounter') }}</th>
                                 <th class="w-1"></th>
@@ -35,6 +36,7 @@
                             {% for grant in grants %}
                                 <tr>
                                     <td>{{ users.link(grant.user, {avatar: 'xs'}) }}</td>
+                                    <td>{{ include('@Encounter/grants/_plugin.html.twig', {grant: grant}) }}</td>
                                     <td>{{ include('@Encounter/grants/_actions.html.twig', {grant: grant}) }}</td>
                                     <td>{{ grant.createdAt|date('d.m.Y H:i') }}</td>
                                     <td class="text-nowrap">
