@@ -27,7 +27,7 @@ Each ADR includes:
 | [009](009-ports-repositories-query-objects-and-naming.md) | Ports, repositories, query objects, and naming | accepted |
 | [010](010-architecture-guardrails-and-beta-scope.md) | Architecture guardrails and beta complexity scope | accepted |
 | [011](011-collaborative-explore-allocation-visibility.md) | Collaborative Explore allocation visibility (corrected: free text, #1548) | superseded by 044 |
-| [012](012-explore-data-catalog.md) | Explore data catalog | accepted |
+| [012](012-explore-data-catalog.md) | Explore data catalog (amended: ADR 059) | accepted |
 | [013](013-page-multilingual-content.md) | Multilingual CMS page content via PageTranslation | accepted |
 | [014](014-persisted-user-activity-projection.md) | Persisted user activity projection | accepted |
 | [015](015-closure-volume-metrics-and-reference-window.md) | Closure volume metrics, symmetric reference window, and incremental rebuild | accepted |
@@ -43,7 +43,7 @@ Each ADR includes:
 | [025](025-audit-log-correlation-and-timeline-grouping.md) | Audit log correlation and timeline grouping | accepted |
 | [026](026-encounter-data-context-and-exchange-format.md) | Encounter data context, source profiles and canonical exchange format (amended: ADR 037) | accepted |
 | [027](027-encounter-pseudonym-key.md) | Hospital-held pseudonym key with key generations | accepted |
-| [028](028-encounter-access-grants.md) | Encounter access grants independent of hospital permissions | accepted |
+| [028](028-encounter-access-grants.md) | Encounter access grants independent of hospital permissions (amended: ADR 059) | accepted |
 | [029](029-encounter-import-lifecycle.md) | Encounter import lifecycle: one visit, one owning import (amended: ADR 037, ADR 050) | accepted |
 | [030](030-encounter-allocation-matching.md) | Matching ED visits with IVENA allocations (amended: matcher 1.2.0, ADR 037, ADR 050) | accepted |
 | [031](031-tools-section-and-tool-registry.md) | Tools section and tool registry (amended: topics #1201, data export #1633) | accepted |
@@ -52,7 +52,7 @@ Each ADR includes:
 | [034](034-performance-monitoring-in-sentry.md) | Performance monitoring in Sentry, usage analytics without APM | accepted |
 | [035](035-navigation-tree-and-contextual-sidebar.md) | One navigation tree and a contextual sidebar for Statistics and Explore | accepted |
 | [036](036-page-editor-draft-copy.md) | Draft copy for autosave in the page block editor | accepted |
-| [037](037-encounter-case-hub-and-schema-plugins.md) | Encounter as treatment case, schemas as Symfony bundles (amended: ADR 057) | accepted |
+| [037](037-encounter-case-hub-and-schema-plugins.md) | Encounter as treatment case, schemas as Symfony bundles (amended: ADR 057, plugin API list #2889) | accepted |
 | [038](038-verified-backup-format.md) | Verified backups as one directory with a manifest | accepted |
 | [039](039-managed-media-storage.md) | Managed media storage outside the web root with checksums and integrity checks | accepted |
 | [040](040-two-factor-authentication.md) | Two-factor authentication with an authenticator app (TOTP) | accepted |
@@ -72,8 +72,9 @@ Each ADR includes:
 | [054](054-free-text-extraction.md) | Extraction of vehicle call signs and pathogens from the IVENA free text | accepted |
 | [055](055-one-hospital-per-import-and-ivena-short-names.md) | One hospital per import, matched by IVENA short names | accepted |
 | [056](056-health-status-in-sentry.md) | Health status in Sentry | accepted |
-| [057](057-plugins-as-separate-packages.md) | Plugins as separate Composer packages | accepted |
+| [057](057-plugins-as-separate-packages.md) | Plugins as separate Composer packages (amended: ADR 059) | accepted |
 | [058](058-differencing-between-published-results.md) | Differencing between published results | accepted |
+| [059](059-plugin-contributions-to-statistics.md) | Plugin contributions to statistics | accepted |
 
 ## Template
 

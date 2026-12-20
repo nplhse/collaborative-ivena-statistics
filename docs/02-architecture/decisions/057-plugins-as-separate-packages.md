@@ -405,6 +405,80 @@ application 1.0. #2755 examines and implements a cleaned migration baseline with
    with a restored backup in its own database, final pull request into `develop`.
 4. **Release:** application 0.6.0 release candidate, plugin `v0.1.0`, application 0.6.0 (release order above).
 
+## Amendment (December 2026, #2882, #2889): compatibility promises, tiers and removal
+
+The plugin API review before plugin API 1.0.0 (ADR 059) found that "everything a plugin may use" mixes two kinds of
+parts: hooks that plugins implement or call, and classes of the application that plugins use, such as entities. They
+change at a different pace and need different promises. It also found two statements in this ADR that are not true
+today.
+
+### Two promises
+
+| | Plugin API | Application |
+|---|---|---|
+| What | hooks and what plugins need as infrastructure: extension points, contracts, registration | the functionality of the bounded contexts Allocation, Import, Statistics, Shared and Encounter, plus the `User` entity; any kind of class (entity, controller, enum, service, …) |
+| Promise | strict Semantic Versioning: backward compatible within a major version | within a major version, no change that alters functionality so fundamentally that a plugin can fail |
+| From | plugin API 1.0.0, released with application 0.5.0 | application 1.0.0 |
+| Excluded | everything that is not a hook | other contexts, the rest of `User`, parts marked `@internal` |
+| Version | its own version (`nplhse/cois-plugin-api`); it may reach 2.0.0 before the application | the application version |
+
+- **Three tiers.** Every public part of the application belongs to the plugin API, to the application or is internal.
+  Internal parts carry `@internal` or lie outside the five contexts; Deptrac blocks them for plugins. The extension
+  contracts of [plugin-api.md](../plugin-api.md) are the plugin API tier. Other entries a plugin may use belong to the
+  application tier; `plugin-api.md` states the tier of each entry (#2882).
+- **Plugin API rules.** The detailed compatibility rules (implementing versus calling an interface, enum cases,
+  parameter names, templates and Twig components, deprecations) are in `plugin-api.md` (#2882). A signature snapshot
+  covers the plugin API tier only (#2883).
+- **Application rules.** There are no fine-grained rules for the application tier. The measure is whether a plugin
+  can fail. Removing or fundamentally changing a part needs `@deprecated` first; the removal comes only in the next
+  major version. Until application 1.0.0 the application may still change; the plugin API promise applies anyway.
+- **Database schema.** From application 1.0.0, the tables with an entity in the five contexts and the table `user`
+  belong to the application promise: new columns and tables at any time, renaming or removing only after an
+  announcement (`@deprecated` on the entity, release notes) and not before 2.0.0. Primary keys and their types stay
+  unchanged within a major version. Statistics projection tables and materialized views are not part of it; plugins
+  use the statistics contracts instead. Closure tables are covered through read-only classes (#2867). Tables of other
+  contexts are internal. Plugins read core tables with SQL only in query classes (ADR 009), never in controllers, and
+  write them only through core services. This replaces "the database schema of the core" in the list of what is not
+  part of the API.
+- **Foreign keys and database objects on core tables.** Plugins create no views and no triggers on core tables,
+  because PostgreSQL would refuse core migrations that change these tables. Foreign keys from plugin tables to core
+  tables are plain foreign keys, with two rules that are part of the lifecycle:
+  - Plugin records reference their encounter import (`encounter_import`) with `ON DELETE CASCADE`. Deleting an import
+    removes its records, also when the plugin is not installed (see [Plugin states and data](#plugin-states-and-data)).
+    This must stay possible.
+  - References to `encounter` stay `ON DELETE RESTRICT` (ADR 037).
+
+  Other cascading foreign keys on core tables are not allowed.
+- **Requirements of a plugin.** A plugin requires a range of the plugin API (`nplhse/cois-plugin-api`) and a range of
+  the application package (`nplhse/collaborative-ivena-statistics`, #2884). For example, `^1.0` for both covers all
+  later 1.x versions of both.
+- **Plugin key.** Every plugin bundle declares a permanent and unique plugin key in `PluginBundleInterface` (ADR 059,
+  #2899).
+
+### Version per release
+
+- The plugin API version changes at most once per application release. Changes are collected under "Unreleased" in
+  the changelog of `plugin-api.md`. While application 0.5.0 is prepared, the API stays at 1.0.0.
+- After 1.0.0, `Kernel::PLUGIN_API_VERSION` and `provide` may be raised on `develop` before the release, as soon as a
+  change needs the new version, but only once per application release. Until the release, an unreleased change may
+  still change; only a release tag is stable.
+
+### Removal of a plugin
+
+- The recommended way to remove a plugin is to purge its data first (#2752) and then remove the package.
+- "Removed, data kept" stays possible as a temporary deactivation, for example for a security problem or an
+  incompatible dependency. It is documented as a shortcut, not as the intended way, with its consequences: a restore
+  of a backup that holds data of a removed plugin needs special handling (#2873); the removal of a hospital's data is
+  blocked with a notice in the personal data overview until it works without the plugin code (#2752); the health
+  status is `degraded` while a plugin is removed but not purged (#2873).
+
+### Corrections
+
+- The table in [Plugin API](#plugin-api) says that the test bundle uses every hook. This is not true today; #2891
+  closes the gap.
+- [Versions, CI and release order](#versions-ci-and-release-order) says that `make check-without-ed-visit` stays a
+  required check. It is a make target, not a job of the GitHub workflows; #2890 adds it to CI.
+
 ## Risks
 
 - **Composer and the build check disagree:** both read the same declaration in Composer's metadata, which keeps
