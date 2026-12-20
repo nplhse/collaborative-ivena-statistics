@@ -63,8 +63,10 @@ final class GenericHospitalDistributionSqlBuilderTest extends TestCase
             ExplorerDistributionValueSource::AllocationsPerHospital,
         );
 
-        self::assertStringContainsString('COALESCE(alloc.cnt, 0)::DOUBLE PRECISION AS value', $sql);
-        self::assertStringContainsString('LEFT JOIN (', $sql);
+        // Only hospitals with allocations in the period (#2821).
+        self::assertStringContainsString('alloc.cnt::DOUBLE PRECISION AS value', $sql);
+        self::assertStringContainsString('INNER JOIN (SELECT hospital_id, COUNT(*)', $sql);
+        self::assertStringNotContainsString('LEFT JOIN (', $sql);
         self::assertStringContainsString('created_at >= :period_from', $sql);
         self::assertArrayHasKey('period_from', $params);
     }

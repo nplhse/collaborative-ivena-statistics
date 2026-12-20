@@ -90,7 +90,8 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
             self::assertSame(180, $groups[1]->totalAllocations);
             self::assertSame(3, $groups[1]->hospitalCount);
             self::assertSame(60.0, $groups[1]->meanPerHospital);
-            self::assertSame(60.0, $groups[1]->medianPerHospital);
+            // Three hospitals are fewer than ten: the median per hospital is not shown (#2821).
+            self::assertNull($groups[1]->medianPerHospital);
             self::assertEqualsWithDelta(64.29, $groups[1]->sharePercent, 0.01); // 180 / 280
             $this->assertHiddenGroup($groups[2], 'stats.cell_suppression.hospitals');
         }
@@ -108,6 +109,22 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
             self::assertSame(0, $crossTable->rows[2]->cells[0]->totalAllocations);
             self::assertNull($crossTable->rows[2]->cells[0]->suppressionLabel);
         }
+    }
+
+    /**
+     * Ten foreign Small/Basic/Urban hospitals with 1 to 10 allocations: median (5 + 6) / 2 = 5.5. With nine the median
+     * per hospital is not shown to a restricted viewer, an administrator still sees it (#2821).
+     */
+    public function testTheMedianPerHospitalNeedsTenHospitals(): void
+    {
+        $snapshots = [];
+        foreach (range(1, 10) as $id) {
+            $snapshots[] = new HospitalPopulationSnapshot($id, 'H'.$id, 1, 'State A', 1, 'Area A', null, null, 100, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::URBAN, true, true, $id);
+        }
+
+        self::assertSame(5.5, $this->calculator()->calculate($snapshots, [99])->bySize[0]->medianPerHospital);
+        self::assertNull($this->calculator()->calculate(\array_slice($snapshots, 0, 9), [99])->bySize[0]->medianPerHospital);
+        self::assertSame(5.0, $this->calculator()->calculate(\array_slice($snapshots, 0, 9), null)->bySize[0]->medianPerHospital);
     }
 
     public function testShowsEveryGroupAndCellToViewersWithoutRestriction(): void

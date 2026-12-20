@@ -16,13 +16,14 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerHospitalPopulationMode;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The input of the explorer comparison rule (#1859), on PostgreSQL. March 2024: A 3 cases (urgency 1 and 2), B 2,
  * C 1; D has no case. Allocations count cases per hospital whatever the metric; the hospitals data source counts
- * every hospital of the population once, with or without cases.
+ * every hospital of the population once, with or without cases, unless the query has allocation figures (#2821).
  */
 #[ResetDatabase]
 final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
@@ -76,6 +77,27 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         $cases = $this->reader()->casesByHospital($this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::MaxBeds));
 
         self::assertSame(array_fill_keys(array_values($this->hospitals), 1), $this->sorted($cases));
+    }
+
+    /**
+     * Allocation figures of the hospitals data source: A 3, B 2, C 1; D has no allocation and is not counted (#2821).
+     */
+    #[DataProvider('hospitalAllocationFigures')]
+    public function testHospitalAllocationFiguresCountOnlyHospitalsWithAllocations(AnalysisMetricKey $metric): void
+    {
+        $cases = $this->reader()->casesByHospital($this->query(AnalysisDataSourceKey::Hospitals, $metric));
+
+        self::assertSame([$this->hospitals['A'] => 3, $this->hospitals['B'] => 2, $this->hospitals['C'] => 1], $this->sorted($cases));
+    }
+
+    /**
+     * @return iterable<string, array{AnalysisMetricKey}>
+     */
+    public static function hospitalAllocationFigures(): iterable
+    {
+        yield 'average allocations' => [AnalysisMetricKey::AvgAllocationsPerHospital];
+        yield 'allocations per hospital profile' => [AnalysisMetricKey::AllocationsPerHospitalDistribution];
+        yield 'median transport time per hospital profile' => [AnalysisMetricKey::TransportTimePerHospitalDistribution];
     }
 
     public function testTheCompareModeCountsEveryHospitalInItsOwnGroup(): void

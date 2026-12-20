@@ -22,6 +22,7 @@ use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\User\Domain\Entity\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -134,6 +135,48 @@ final class ExplorerCellSuppressorTest extends TestCase
         self::assertSame(self::HOSPITALS, $suppressed->suppressedLabel('regional', null, AnalysisMetricKey::MaxBeds));
         self::assertNull($suppressed->totalFor(AnalysisMetricKey::MaxBeds));
         self::assertSame(9, $suppressed->totalFor(AnalysisMetricKey::HospitalCount));
+    }
+
+    /**
+     * Allocations per hospital: 9 hospitals in a cell hide median and quartiles, 10 show them (#2821).
+     */
+    #[DataProvider('locationMeasureCases')]
+    public function testLocationMeasuresOfAllocationsPerHospitalNeedTenHospitals(int $hospitals, bool $shown, bool $admin): void
+    {
+        $box = new BoxPlotStats($hospitals, 1.0, 2.0, 3.0, 4.0, 9.0);
+        $metric = AnalysisMetricKey::AllocationsPerHospitalDistribution;
+        $result = new AnalysisRunResult('Allocations', [$metric], $metric, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier), null, [
+            new AnalysisResultRow('max', 'max', null, null, [$metric->value => 3.0], $box),
+        ], new AnalysisTotals([]));
+        $cells = [];
+        // Ten foreign hospitals with enough cases each: only the location-measure minimum can hide the cell.
+        foreach (range(1, $hospitals) as $hospitalId) {
+            $cells[] = ['bucket' => 'max', 'series' => null, 'hospitalId' => $hospitalId, 'cases' => 20];
+        }
+
+        $suppressed = $this->suppress($result, $cells, source: AnalysisDataSourceKey::Hospitals, admin: $admin);
+
+        $row = $suppressed->rows[0];
+        if ($shown) {
+            self::assertSame(3.0, $row->metricValues[$metric->value]);
+            self::assertInstanceOf(BoxPlotStats::class, $row->boxPlot);
+            self::assertNull($suppressed->suppressedLabel('max', null, $metric));
+
+            return;
+        }
+        self::assertNull($row->metricValues[$metric->value]);
+        self::assertNull($row->boxPlot);
+        self::assertSame('stats.cell_suppression.hospitals', $suppressed->suppressedLabel('max', null, $metric));
+    }
+
+    /**
+     * @return iterable<string, array{int, bool, bool}>
+     */
+    public static function locationMeasureCases(): iterable
+    {
+        yield '9 hospitals' => [9, false, false];
+        yield '10 hospitals' => [10, true, false];
+        yield '9 hospitals, administrator' => [9, true, true];
     }
 
     public function testPerHospitalBoxPlotsEndAtTheQuartiles(): void

@@ -25,9 +25,15 @@ final class CellSuppressionLabel implements ResetInterface
     {
         $this->used = true;
 
-        return $this->translator->trans('stats.cell_suppression.'.$reason->value, [
+        // The location-measure minimum reuses the hospitals text with its own number (#2821).
+        $minHospitals = CellSuppressionReason::LocationMeasures === $reason
+            ? ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES
+            : ScopePrivacyPolicy::MIN_HOSPITALS_PER_CELL;
+        $key = CellSuppressionReason::LocationMeasures === $reason ? CellSuppressionReason::Hospitals->value : $reason->value;
+
+        return $this->translator->trans('stats.cell_suppression.'.$key, [
             'min_cases' => ScopePrivacyPolicy::MIN_CASES_PER_CELL,
-            'min_hospitals' => ScopePrivacyPolicy::MIN_HOSPITALS_PER_CELL,
+            'min_hospitals' => $minHospitals,
         ], 'statistics');
     }
 

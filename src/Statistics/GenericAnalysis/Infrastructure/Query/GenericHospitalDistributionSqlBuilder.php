@@ -39,7 +39,7 @@ final readonly class GenericHospitalDistributionSqlBuilder
         $seriesExpr = $series?->selectExpression();
         $valueExpr = match ($valueSource) {
             ExplorerDistributionValueSource::HospitalBeds => 'h.beds::DOUBLE PRECISION',
-            ExplorerDistributionValueSource::AllocationsPerHospital => 'COALESCE(alloc.cnt, 0)::DOUBLE PRECISION',
+            ExplorerDistributionValueSource::AllocationsPerHospital => 'alloc.cnt::DOUBLE PRECISION',
             ExplorerDistributionValueSource::HospitalMedianTransportTime => 'alloc.median_transport::DOUBLE PRECISION',
             ExplorerDistributionValueSource::AllocationTransportTime => throw new \InvalidArgumentException('Allocation transport time distribution uses GenericAllocationDistributionSqlBuilder.'),
         };
@@ -84,7 +84,8 @@ final readonly class GenericHospitalDistributionSqlBuilder
                 ExplorerDistributionValueSource::AllocationsPerHospital => $this->buildAllocationCountSubquery($query),
                 ExplorerDistributionValueSource::HospitalMedianTransportTime => $this->buildMedianTransportSubquery($query),
             };
-            $fromParts[] = sprintf('LEFT JOIN (%s) alloc ON alloc.hospital_id = h.id', $allocSql);
+            // Only hospitals with allocations in the period (#2821).
+            $fromParts[] = sprintf('INNER JOIN (%s) alloc ON alloc.hospital_id = h.id', $allocSql);
             $params = array_merge($params, $allocParams);
             $types = array_merge($types, $allocTypes);
         }

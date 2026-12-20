@@ -15,6 +15,12 @@ enum CellSuppressionReason: string
     /** Too few contributing or foreign hospitals: "< 3 hospitals". */
     case Hospitals = 'hospitals';
 
+    /**
+     * Median or quartiles of values per hospital from fewer than
+     * {@see \App\Statistics\Application\ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES} hospitals: "< 10 hospitals".
+     */
+    case LocationMeasures = 'location_measures';
+
     /** Hidden as well, so that a single hidden cell cannot be recovered from the total by subtraction. */
     case Complementary = 'complementary';
 }

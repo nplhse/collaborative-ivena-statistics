@@ -87,11 +87,19 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
         return $cells;
     }
 
+    private function hasAllocationFigures(AnalysisQuery $query): bool
+    {
+        return array_any([$query->visualMetricKey, ...$query->metricKeys], fn ($metricKey) => $metricKey->isHospitalAllocationFigure());
+    }
+
     private function countQuery(AnalysisQuery $query): AnalysisQuery
     {
-        $metric = AnalysisDataSourceKey::Hospitals === $query->dataSourceKey
-            ? AnalysisMetricKey::HospitalCount
-            : AnalysisMetricKey::AllocationCount;
+        $metric = match (true) {
+            AnalysisDataSourceKey::Hospitals !== $query->dataSourceKey => AnalysisMetricKey::AllocationCount,
+            // Allocation figures count only hospitals with allocations, each with its allocations as cases (#2821).
+            $this->hasAllocationFigures($query) => AnalysisMetricKey::TotalAllocations,
+            default => AnalysisMetricKey::HospitalCount,
+        };
 
         return new AnalysisQuery(
             dataSourceKey: $query->dataSourceKey,
