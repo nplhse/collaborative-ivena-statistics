@@ -231,7 +231,8 @@ final class VehicleReviewControllerTest extends WebTestCase
 
     /**
      * A no-code '3-83-1' in hospital A is merged into the suggested MTK 3-83-1 and unlinked again from its own page. A
-     * typed spelling that names nothing and a merge of MTK 3-83-1 into its own alias are refused with a message; a
+     * typed spelling that names nothing and a merge of MTK 3-83-1 into its own alias are refused with a message (the
+     * other typed spellings are in VehicleMergeTargetTest); a
      * forged token and a decision on an alias are refused with 403, unlinking a spelling that is no alias changes nothing. A confirmed spelling can be rejected by an administrator.
      */
     public function testAdministratorsMergeBySuggestionUnlinkAndGetRefusals(): void
@@ -269,9 +270,6 @@ final class VehicleReviewControllerTest extends WebTestCase
 
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$noCode);
         $this->client->submit($crawler->filter('[data-test="vehicle-review-merge"]')->form(['spelling' => 'XY 9-99-9']));
-        self::assertResponseRedirects('/tools/vehicle-review/'.$noCode);
-        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$noCode);
-        $this->client->submit($crawler->filter('[data-test="vehicle-review-merge"]')->form(['spelling' => 'no call sign']));
         self::assertResponseRedirects('/tools/vehicle-review/'.$noCode);
         self::assertNull($this->connection()->fetchOne('SELECT alias_of_id FROM vehicle WHERE id = :id', ['id' => $noCode]));
 
