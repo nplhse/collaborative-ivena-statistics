@@ -53,10 +53,12 @@ and release. Sentry sees the server's address, not the visitor's. `SENTRY_CSP_RE
 ### Response header
 
 ```bash
-curl -sI <DEFAULT_URI>/statistics/ | grep -i content-security-policy
+curl -sI <DEFAULT_URI>/login | grep -i content-security-policy
 ```
 
 Expect `Content-Security-Policy` with `default-src 'self'` and `frame-ancestors 'none'`, and no `Content-Security-Policy-Report-Only`. When `SENTRY_DSN` is set, the header should also contain `report-uri /monitoring/csp-report`.
+
+Use a page that answers without a sign-in, such as `/login`. Pages behind the sign-in (for example `/statistics/`) answer with a redirect to `/login`, and the redirect carries no policy header, so `grep` prints nothing.
 
 ### Manual violation (browser console)
 
