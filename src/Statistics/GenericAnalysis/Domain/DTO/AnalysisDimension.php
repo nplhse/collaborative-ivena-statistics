@@ -8,14 +8,15 @@ use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDataSource;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDimensionType;
 
 /**
- * Whitelisted dimension metadata (column/expression comes only from the registry).
+ * Whitelisted dimension metadata (column/expression comes only from the registry). Column and expression are
+ * qualified with their table alias ({@see \App\Statistics\GenericAnalysis\Domain\AllocationProjection::ALIAS} for
+ * allocation dimensions).
  */
 final readonly class AnalysisDimension
 {
     public const string ALLOCATION_TOTAL_KEY = 'allocation_total';
 
     /**
-     * @param list<int|string>          $fixedBuckets
      * @param array<int|string, string> $valueLabels
      * @param array<int|string, string> $valueLabelTranslationKeys
      * @param list<string>              $nullBucketKeys            Bucket keys representing missing source data (e.g. age_group "unknown")
@@ -23,12 +24,9 @@ final readonly class AnalysisDimension
     public function __construct(
         public string $key,
         public string $column,
-        public string $label,
         public AnalysisDimensionType $type,
         public string $recommendedChartType = 'bar',
         public ?string $sqlExpression = null,
-        /** @var list<int|string> */
-        public array $fixedBuckets = [],
         /** @var array<int|string, string> */
         public array $valueLabels = [],
         /** @var array<int|string, string> */

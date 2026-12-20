@@ -126,6 +126,27 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         self::assertSame([$this->hospitals['A'] => 2, $this->hospitals['B'] => 1], $this->sorted(array_filter($this->reader()->casesByHospital($query))));
     }
 
+    public function testBoxPlotsWithAnIndicatorAxisCountTheValidValuesOfEveryIndicator(): void
+    {
+        // #2913: the box plot draws one value per allocation and indicator it has; its cells count the same values.
+        // A has two allocations with two resources each; B's resus case has no valid transport time.
+        $this->insert(['A' => [1, 1]], extra: ['requires_resus' => true, 'requires_cathlab' => true]);
+        $this->insert(['B' => [1]], extra: ['requires_resus' => true]);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE allocation_stats_projection SET arrival_at = created_at - INTERVAL '5 minutes' WHERE hospital_id = ?",
+            [$this->hospitals['B']],
+        );
+        $query = $this->indicatorQuery(StatisticsScopeCriteria::public(), AnalysisMetricKey::TransportTimeDistribution);
+
+        $hits = [];
+        foreach ($this->reader()->cells($query) as $cell) {
+            $hits[$cell['hospitalId']] = ($hits[$cell['hospitalId']] ?? 0) + $cell['cases'];
+        }
+
+        self::assertSame([$this->hospitals['A'] => 4], $this->sorted(array_filter($hits)));
+        self::assertSame([$this->hospitals['A'] => 2], $this->sorted(array_filter($this->reader()->casesByHospital($query))));
+    }
+
     public function testTheRemainderReadCountsEveryAllocationOncePerHospitalWithIndicatorAxes(): void
     {
         // #2905: dispatch area 2 adds one allocation of A with two resources outside the scope.
@@ -247,12 +268,12 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         $this->reader()->casesByHospitalWithAllAssignments($this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::HospitalCount));
     }
 
-    private function indicatorQuery(StatisticsScopeCriteria $scope): AnalysisQuery
+    private function indicatorQuery(StatisticsScopeCriteria $scope, AnalysisMetricKey $metric = AnalysisMetricKey::AllocationCount): AnalysisQuery
     {
         return new AnalysisQuery(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
-            metricKeys: [AnalysisMetricKey::AllocationCount],
-            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            metricKeys: [$metric],
+            visualMetricKey: $metric,
             rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
             columnAxis: null,
             scopeCriteria: $scope,

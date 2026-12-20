@@ -6,13 +6,11 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
-use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ExplorerFilterBadgePresenter implements ExplorerAnalysisSummaryFilterLabelsInterface
 {
     public function __construct(
-        private DimensionRegistry $dimensionRegistry,
         private AnalysisFilterChoiceProvider $choiceProvider,
         private TranslatorInterface $translator,
     ) {
@@ -54,11 +52,7 @@ final readonly class ExplorerFilterBadgePresenter implements ExplorerAnalysisSum
             return $messageTranslated;
         }
 
-        if (!$this->dimensionRegistry->has($dimensionKey)) {
-            return $dimensionKey;
-        }
-
-        return $this->dimensionRegistry->get($dimensionKey)->label;
+        return $dimensionKey;
     }
 
     private function valueLabel(AnalysisFilter $filter, ?string $locale): string

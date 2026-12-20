@@ -13,6 +13,7 @@ use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\Exception\InvalidAnalysisConfigurationException;
 use App\Statistics\GenericAnalysis\Domain\Exception\UnknownAnalysisDimensionException;
 use App\Statistics\GenericAnalysis\Domain\ReferenceComparison;
+use App\Statistics\GenericAnalysis\Infrastructure\Query\AllocationPopulationSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
@@ -27,9 +28,8 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
     protected function setUp(): void
     {
         $this->builder = new GenericAllocationAnalysisSqlBuilder(
-            new DimensionRegistry(),
+            new AllocationPopulationSqlBuilder(new DimensionRegistry(), new GenericAnalysisScopeSqlFilter()),
             new MetricRegistry(),
-            new GenericAnalysisScopeSqlFilter(),
         );
     }
 
@@ -102,7 +102,7 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
             referenceHospitalIds: [7, 3],
         ));
 
-        self::assertStringContainsString("CASE WHEN hospital_id IN (:reference_hospitals) THEN hospital_id::text ELSE 'others' END AS series", $sql);
+        self::assertStringContainsString("CASE WHEN a.hospital_id IN (:reference_hospitals) THEN a.hospital_id::text ELSE 'others' END AS series", $sql);
         self::assertStringNotContainsString('7', $sql, 'The ids are bound, never part of the SQL text.');
         self::assertSame([7, 3], $params['reference_hospitals']);
         self::assertSame(ArrayParameterType::INTEGER, $types['reference_hospitals']);
@@ -122,7 +122,7 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
 
         self::assertStringContainsString('hospital_id AS hospital_id', $sql);
         self::assertStringContainsString('COUNT(*)::INT AS cases', $sql);
-        self::assertStringContainsString('GROUP BY bucket, series, hospital_id', $sql);
+        self::assertStringContainsString('GROUP BY bucket, series, a.hospital_id', $sql);
         self::assertStringContainsString('hospital_id NOT IN (:excluded_hospital_ids)', $sql);
         self::assertStringNotContainsString('transport_time', $sql, 'Metrics do not change who contributes.');
         self::assertSame([4, 5], $params['excluded_hospital_ids']);
@@ -142,8 +142,8 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         [$withAll] = $this->builder->buildCasesPerHospitalWithAllAssignments($query->withValidTransportTimeOnly());
         [$plain] = $this->builder->buildCasesPerHospital($query);
 
-        self::assertStringContainsString('arrival_at >= created_at', $sql);
-        self::assertSame(2, substr_count($withAll, 'arrival_at >= created_at'), 'Scope and all assignments');
+        self::assertStringContainsString('a.arrival_at >= a.created_at', $sql);
+        self::assertSame(2, substr_count($withAll, 'a.arrival_at >= a.created_at'), 'Scope and all assignments');
         self::assertStringNotContainsString('arrival_at', $plain);
     }
 
@@ -171,7 +171,7 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         ));
 
         self::assertStringContainsString('COUNT(DISTINCT a.id) FILTER (WHERE', $sql);
-        self::assertStringContainsString('GROUP BY hospital_id', $sql);
+        self::assertStringContainsString('GROUP BY a.hospital_id', $sql);
         self::assertStringNotContainsString('AS bucket', $sql);
     }
 
@@ -254,8 +254,8 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         ));
 
         self::assertStringContainsString('COUNT(*)::INT AS count', $sql);
-        self::assertStringContainsString('PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))', $sql);
-        self::assertStringContainsString('PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))', $sql);
+        self::assertStringContainsString('PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CASE WHEN a.arrival_at >= a.created_at THEN EXTRACT(EPOCH FROM (a.arrival_at - a.created_at))', $sql);
+        self::assertStringContainsString('PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY CASE WHEN a.arrival_at >= a.created_at THEN EXTRACT(EPOCH FROM (a.arrival_at - a.created_at))', $sql);
         self::assertStringNotContainsString('age IS NOT NULL', $sql);
     }
 
@@ -268,7 +268,7 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
             metricKeys: ['count', 'resus_rate'],
         ));
 
-        self::assertStringContainsString('COUNT(*) FILTER (WHERE requires_resus IS TRUE)', $sql);
+        self::assertStringContainsString('COUNT(*) FILTER (WHERE a.requires_resus IS TRUE)', $sql);
         self::assertStringContainsString('NULLIF(COUNT(*), 0)', $sql);
         self::assertStringContainsString('AS resus_rate', $sql);
     }

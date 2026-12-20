@@ -39,6 +39,7 @@ use App\Statistics\GenericAnalysis\Application\HospitalPopulationModifier;
 use App\Statistics\GenericAnalysis\Application\MetricCompatibilityChecker;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Application\RelativeDistributionCalculator;
+use App\Statistics\GenericAnalysis\Infrastructure\Query\AllocationPopulationSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationDistributionSqlBuilder;
@@ -262,9 +263,8 @@ trait AnalysisExplorerTestSupport
             new GenericAllocationAnalysisQuery(
                 $connection,
                 new GenericAllocationAnalysisSqlBuilder(
-                    $dimensionRegistry,
+                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter()),
                     $metricRegistry,
-                    new GenericAnalysisScopeSqlFilter(),
                 ),
                 $metricRegistry,
             ),
@@ -280,8 +280,7 @@ trait AnalysisExplorerTestSupport
                 $connection,
                 $this->createExplorerQueryMapperRegistry(),
                 new GenericAllocationDistributionSqlBuilder(
-                    $dimensionRegistry,
-                    new GenericAnalysisScopeSqlFilter(),
+                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter()),
                 ),
                 $distributionResultMapper,
                 $profileRegistry,
