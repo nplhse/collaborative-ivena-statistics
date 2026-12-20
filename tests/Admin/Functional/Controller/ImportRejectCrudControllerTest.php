@@ -43,25 +43,26 @@ final class ImportRejectCrudControllerTest extends WebTestCase
         self::assertStringNotContainsString("document.getElementById('copy-json-btn')", $html);
     }
 
+    /**
+     * The message search is our own query (createIndexQueryBuilder); the other search fields are EasyAdmin's (#2817).
+     */
     #[DataProvider('searches')]
-    public function testTheSearchMatchesTheImportNameAndTheMessages(?string $query, bool $found): void
+    public function testTheSearchMatchesTheMessages(string $query, bool $found): void
     {
         $this->reject(['reject-msg-token: missing field'], ['line' => 21], 'Import Nord');
 
-        $crawler = $this->client->request(Request::METHOD_GET, '/admin/import-reject', null === $query ? [] : ['query' => $query]);
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/import-reject', ['query' => $query]);
 
         self::assertResponseIsSuccessful();
         self::assertSame($found, str_contains($crawler->filter('tbody')->text(), 'Import Nord'));
     }
 
     /**
-     * @return iterable<string, array{?string, bool}>
+     * @return iterable<string, array{string, bool}>
      */
     public static function searches(): iterable
     {
-        yield 'no search' => [null, true];
         yield 'text of a message' => ['REJECT-MSG-TOKEN', true];
-        yield 'import name' => ['Import Nord', true];
         yield 'no match' => ['no-such-reject-token', false];
     }
 
