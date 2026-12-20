@@ -9,6 +9,7 @@ use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Cois\Plugin\EdVisit\Application\Contract\VisitListReaderInterface;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -40,7 +41,7 @@ final readonly class VisitListHospitals
 
         $ids = [];
         foreach ($this->grants->findForUser($user) as $grant) {
-            if ($grant->allows(EncounterGrantAction::ViewCases)) {
+            if ($grant->appliesTo(EdVisitBundle::pluginKey()) && $grant->allows(EncounterGrantAction::ViewCases)) {
                 $ids[] = (int) $grant->getHospital()->getId();
             }
         }

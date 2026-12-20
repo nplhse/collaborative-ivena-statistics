@@ -6,6 +6,7 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Visit;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Import\Domain\Entity\Import;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
@@ -16,6 +17,7 @@ use Cois\Plugin\EdVisit\Application\VisitList\VisitListFilter;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalRoute;
 use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\UI\Review\ReviewContextResolver;
 use Cois\Plugin\EdVisit\UI\VisitList\VisitListColumns;
 use Cois\Plugin\EdVisit\UI\VisitList\VisitListHospitals;
@@ -55,14 +57,14 @@ final class ListVisitsController extends AbstractController
         #[CurrentUser] User $user,
         #[MapEntity(expr: 'repository.findOneByPublicId(publicId)')] Hospital $hospital,
     ): Response {
-        $this->denyAccessUnlessGranted(EncounterAttribute::VIEW_CASES, $hospital);
+        $this->denyAccessUnlessGranted(EncounterAttribute::VIEW_CASES, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()));
         $hospitalId = (int) $hospital->getId();
         $import = $this->import($request, $hospitalId);
 
         $filter = new VisitListFilter(
             $hospitalId,
             $this->contexts->period($request, $hospitalId),
-            $this->isGranted(EncounterAttribute::REVIEW, $hospital),
+            $this->isGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey())),
             $this->enums($request, 'route', ArrivalRoute::class),
             VisitLinkState::tryFrom($request->query->getString('link')),
             $this->enums($request, 'category', MtsCategory::class),

@@ -10,7 +10,9 @@ use App\Encounter\Application\Contract\EncounterKeyStateReaderInterface;
 use App\Encounter\Application\Contract\EncounterUploadHospitalsInterface;
 use App\Encounter\Application\Dimension\EncounterDimensionRegistry;
 use App\Encounter\Application\Import\EncounterSchemaHandlerRegistry;
+use App\Encounter\Application\Plugin\EncounterPluginResolver;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Encounter\Contract\Display\ImportRecordsLink;
 use App\Encounter\Contract\Display\ImportRecordsLinkProviderInterface;
 use App\Encounter\Domain\Entity\EncounterImport;
@@ -45,16 +47,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Encounter imports on the generic import pages (#1048, `import.type_extension`).
  *
  * - Upload: type "Encounter data (beta)" for users with the beta role; hospitals with the encounter
- *   grant UPLOAD (or all for ROLE_ADMIN); schema and one required confirmation that the file was
+ *   grant UPLOAD for any plugin (or all for ROLE_ADMIN); the schemas of plugins the user may upload for, and only
+ *   for a hospital with UPLOAD for the schema's plugin (ADR 059, #2900); one required confirmation that the file was
  *   produced with the data preparation tool, holds no direct identifiers and that the participation is
  *   agreed with the hospital's data protection (#1563). Stored with user, time and the terms version in
  *   force (ADR 043) on `encounter_import` (audited) together with the key generation at upload. Refused
  *   while the hospital's key change is in progress (ADR 027).
- * - List and detail: only for UPLOAD on the hospital (ADR 028); reprocess, download and delete as well.
+ * - List and detail: only for UPLOAD on the hospital for the plugin of the import's schema (ADR 028, ADR 059);
+ *   reprocess, download and delete as well.
  *   Reprocess and download only while the upload file is kept (ADR 026, #1049).
  * - Detail page section: counts (suspected duplicates as a count only, #1622), file rejection, until when the
  *   file is kept or when it was deleted; never file content or cell values. With
- *   VIEW_CASES on the hospital, the schema's link to the imported records (`encounter.import_records_link`).
+ *   VIEW_CASES on the hospital for the schema's plugin, the schema's link to the imported records (`encounter.import_records_link`).
  * - Admin backend: the upload confirmation (who, when, data protection agreed, terms version), #1563.
  */
 final readonly class EncounterImportTypeExtension implements ImportTypeExtensionInterface
@@ -71,6 +75,7 @@ final readonly class EncounterImportTypeExtension implements ImportTypeExtension
         private EncounterUploadHospitalsInterface $uploadHospitals,
         private EncounterDimensionRegistry $dimensions,
         private EncounterSchemaHandlerRegistry $handlers,
+        private EncounterPluginResolver $plugins,
         private EncounterKeyStateReaderInterface $keyStates,
         private EncounterImportReaderInterface $encounterImports,
         private ImportFileStorage $fileStorage,
@@ -133,7 +138,7 @@ final readonly class EncounterImportTypeExtension implements ImportTypeExtension
     #[\Override]
     public function buildForm(FormBuilderInterface $builder): void
     {
-        $schemas = $this->uploadableSchemas();
+        $schemas = $this->schemasOfCurrentUser();
         $builder
             ->add(self::FIELD_SCHEMA, ChoiceType::class, [
                 'mapped' => false,
@@ -172,6 +177,8 @@ final readonly class EncounterImportTypeExtension implements ImportTypeExtension
         $schema = $form->get(self::FIELD_SCHEMA)->getData();
         if (!\is_string($schema) || !\in_array($schema, $this->uploadableSchemas(), true)) {
             $errors[self::FIELD_SCHEMA] = $this->translator->trans('validation.encounter.import.schema_required', [], 'validators');
+        } elseif (!$this->security->isGranted(EncounterAttribute::UPLOAD, $this->subject($hospital, $schema))) {
+            $errors[self::FIELD_SCHEMA] = $this->translator->trans('validation.encounter.import.schema_not_permitted', [], 'validators');
         }
 
         if ($this->keyStates->currentState((int) $hospital->getId())['key_change_in_progress']) {
@@ -203,16 +210,21 @@ final readonly class EncounterImportTypeExtension implements ImportTypeExtension
     public function vote(string $attribute, Import $import, TokenInterface $token): bool
     {
         $hospital = $import->getHospital();
-        if (!$hospital instanceof Hospital || !$this->decide($token, EncounterAttribute::UPLOAD, $hospital)) {
+        if (!$hospital instanceof Hospital) {
+            return false;
+        }
+
+        $subject = $this->subject($hospital, $this->encounterImports->findForImportId((int) $import->getId())?->getSchema());
+        if (!$this->decide($token, EncounterAttribute::UPLOAD, $subject)) {
             return false;
         }
 
         return match ($attribute) {
             'VIEW' => true,
-            'DELETE' => $this->decide($token, EncounterAttribute::DELETE_IMPORT, $hospital),
-            'REPROCESS' => $this->decide($token, EncounterAttribute::REPROCESS_SOURCE_FILE, $hospital)
+            'DELETE' => $this->decide($token, EncounterAttribute::DELETE_IMPORT, $subject),
+            'REPROCESS' => $this->decide($token, EncounterAttribute::REPROCESS_SOURCE_FILE, $subject)
                 && $this->keepsSourceFile($import),
-            'DOWNLOAD_SOURCE' => $this->decide($token, EncounterAttribute::DOWNLOAD_SOURCE_FILE, $hospital)
+            'DOWNLOAD_SOURCE' => $this->decide($token, EncounterAttribute::DOWNLOAD_SOURCE_FILE, $subject)
                 && $this->keepsSourceFile($import),
             default => false,
         };
@@ -262,14 +274,15 @@ final readonly class EncounterImportTypeExtension implements ImportTypeExtension
     }
 
     /**
-     * The schema's link to the records of the import, only with VIEW_CASES on its hospital (#1413).
+     * The schema's link to the records of the import, only with VIEW_CASES on its hospital for the schema's plugin
+     * (#1413, #2900).
      *
      * @return list<ImportTypeRecordAction>
      */
     private function recordActions(Import $import, string $schema): array
     {
         $hospital = $import->getHospital();
-        if (!$hospital instanceof Hospital || !$this->security->isGranted(EncounterAttribute::VIEW_CASES, $hospital)) {
+        if (!$hospital instanceof Hospital || !$this->security->isGranted(EncounterAttribute::VIEW_CASES, $this->subject($hospital, $schema))) {
             return [];
         }
 
@@ -292,9 +305,43 @@ final readonly class EncounterImportTypeExtension implements ImportTypeExtension
             && $this->fileStorage->exists($import->getFilePath());
     }
 
-    private function decide(TokenInterface $token, string $attribute, Hospital $hospital): bool
+    private function decide(TokenInterface $token, string $attribute, EncounterGrantSubject $subject): bool
     {
-        return $this->accessDecisionManager->decide($token, [$attribute], $hospital);
+        return $this->accessDecisionManager->decide($token, [$attribute], $subject);
+    }
+
+    /**
+     * The hospital with the plugin of the schema; a schema of a removed plugin needs a grant for all plugins.
+     */
+    private function subject(Hospital $hospital, ?string $schema): EncounterGrantSubject
+    {
+        return new EncounterGrantSubject($hospital, null === $schema ? null : $this->plugins->ofSchema($schema));
+    }
+
+    /**
+     * The uploadable schemas whose plugin the current user may upload for at one of the upload hospitals.
+     *
+     * @return list<string>
+     */
+    private function schemasOfCurrentUser(): array
+    {
+        $user = $this->security->getUser();
+        if (!$user instanceof User) {
+            return [];
+        }
+
+        $hospitals = array_filter(
+            $this->uploadHospitals->forUser($user, $this->hasRole($user, UserRole::ADMIN)),
+            static fn (Hospital $hospital): bool => !$hospital->isDataRemovalPending(),
+        );
+
+        return array_values(array_filter(
+            $this->uploadableSchemas(),
+            fn (string $schema): bool => array_any(
+                $hospitals,
+                fn (Hospital $hospital): bool => $this->security->isGranted(EncounterAttribute::UPLOAD, $this->subject($hospital, $schema)),
+            ),
+        ));
     }
 
     private function hasRole(User $user, string $role): bool

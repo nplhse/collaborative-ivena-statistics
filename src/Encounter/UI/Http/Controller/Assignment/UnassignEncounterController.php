@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Encounter\UI\Http\Controller\Assignment;
 
 use App\Allocation\Domain\Entity\Allocation;
+use App\Allocation\Domain\Entity\Hospital;
+use App\Encounter\Application\Display\RecordSectionRegistry;
 use App\Encounter\Application\Security\EncounterAttribute;
 use App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface;
 use App\Encounter\Contract\Assignment\EncounterHospitalLockInterface;
@@ -24,7 +26,8 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Removes the effective assignment of an IVENA allocation to its encounter by hand (#1300), for a reviewer of the
- * hospital (`REVIEW`). Offered in the case file while no schema returns a course for the encounter
+ * hospital (`REVIEW` for a plugin with records at the encounter, ADR 059, #2900). The removal applies to the whole
+ * encounter, also to records of plugins the reviewer holds no grant for. Offered in the case file while no schema returns a course for the encounter
  * (EncounterCourseProviderInterface): with an ED visit the ED match review decides (#1375). The encounter and its
  * records stay; a later record or matcher run can assign it again.
  */
@@ -38,6 +41,7 @@ final class UnassignEncounterController extends AbstractController
         private readonly Connection $connection,
         private readonly EncounterHospitalLockInterface $lock,
         private readonly EncounterAllocationAssignmentsInterface $assignments,
+        private readonly RecordSectionRegistry $recordSections,
         #[AutowireIterator(EncounterCourseProviderInterface::TAG)]
         private readonly iterable $courses = [],
     ) {
@@ -48,6 +52,12 @@ final class UnassignEncounterController extends AbstractController
     {
         $hospital = $allocation->getHospital();
         $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
+        $encounterId = $this->assignments->encounterOfAllocation((int) $allocation->getId());
+        if (!$hospital instanceof Hospital
+            || (null !== $encounterId && !$this->recordSections->mayReviewAssignment($encounterId, $hospital))) {
+            throw $this->createAccessDeniedException();
+        }
+
         $back = $this->redirectToRoute('app_explore_allocation_show', ['publicId' => $allocation->getPublicId()]);
 
         $allocationId = (int) $allocation->getId();
@@ -59,7 +69,7 @@ final class UnassignEncounterController extends AbstractController
 
         $user = $this->getUser();
         $removed = $this->connection->transactional(function () use ($hospital, $allocationId, $user): bool {
-            $this->lock->lock((int) $hospital?->getId());
+            $this->lock->lock((int) $hospital->getId());
             $encounterId = $this->assignments->encounterOfAllocation($allocationId);
             if (null === $encounterId || $this->schemaDecides($encounterId)) {
                 return false;

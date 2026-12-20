@@ -6,7 +6,9 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Review;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use Cois\Plugin\EdVisit\Application\Review\MatchReviewNavigator;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\UI\Review\ReviewContextResolver;
 use Cois\Plugin\EdVisit\UI\Review\ReviewNextUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,7 +35,7 @@ final class NavigateMatchReviewController extends AbstractController
     #[Route('/tools/encounter-review/{id}/start', name: 'app_tools_encounter_review_start', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function start(Request $request, Hospital $hospital): RedirectResponse
     {
-        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
+        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()));
         $hospitalId = (int) $hospital->getId();
         $context = $this->contexts->resolve($request, $hospitalId);
 
@@ -50,7 +52,7 @@ final class NavigateMatchReviewController extends AbstractController
     #[Route('/tools/encounter-review/{id}/allocations/{allocationId}/skip', name: 'app_tools_encounter_review_skip', requirements: ['id' => '\d+', 'allocationId' => '\d+'], methods: ['GET'])]
     public function skip(Request $request, Hospital $hospital, int $allocationId): RedirectResponse
     {
-        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
+        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()));
         $hospitalId = (int) $hospital->getId();
         $context = $this->contexts->resolve($request, $hospitalId);
 

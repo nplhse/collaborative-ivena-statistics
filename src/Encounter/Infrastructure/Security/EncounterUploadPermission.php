@@ -13,9 +13,10 @@ use App\User\Domain\Security\UserRole;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 /**
- * Whether a stored user may upload encounter files for a hospital, outside a request (ADR 028): the
- * same rule as EncounterVoter::UPLOAD (beta role, and the UPLOAD grant or ROLE_ADMIN). An import is
- * processed as its creator, so the worker checks the creator again before every run.
+ * Whether a stored user may upload encounter files of a plugin for a hospital, outside a request (ADR 028): the
+ * same rule as EncounterVoter::UPLOAD with EncounterGrantSubject (beta role, and an UPLOAD grant for all plugins or
+ * for this plugin, or ROLE_ADMIN). Without plugin key (a schema whose plugin was removed) only a grant for all plugins
+ * counts. An import is processed as its creator, so the worker checks the creator again before every run.
  */
 final readonly class EncounterUploadPermission
 {
@@ -25,7 +26,7 @@ final readonly class EncounterUploadPermission
     ) {
     }
 
-    public function allows(User $user, Hospital $hospital): bool
+    public function allows(User $user, Hospital $hospital, ?string $pluginKey): bool
     {
         $roles = $this->roleHierarchy->getReachableRoleNames($user->getRoles());
         if (!\in_array(UserRole::ENCOUNTER_BETA, $roles, true)) {
@@ -38,7 +39,8 @@ final readonly class EncounterUploadPermission
 
         return array_any(
             $this->grantRepository->findForUserAndHospital($user, $hospital),
-            static fn (EncounterAccessGrant $grant): bool => $grant->allows(EncounterGrantAction::Upload),
+            static fn (EncounterAccessGrant $grant): bool => (null === $pluginKey ? $grant->coversAllPlugins() : $grant->appliesTo($pluginKey))
+                && $grant->allows(EncounterGrantAction::Upload),
         );
     }
 }

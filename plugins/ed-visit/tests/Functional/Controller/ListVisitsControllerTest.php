@@ -167,6 +167,13 @@ final class ListVisitsControllerTest extends WebTestCase
         $this->request();
         self::assertResponseStatusCodeSame(403, 'VIEW_CASES on another hospital.');
 
+        $otherPluginViewer = $this->user();
+        $this->hospitalGrant($this->hospital, $otherPluginViewer);
+        $this->encounterGrant($this->hospital, $otherPluginViewer, [EncounterGrantAction::ViewCases], 'inpatient_stay');
+        $this->client->loginUser($otherPluginViewer);
+        $this->request();
+        self::assertResponseStatusCodeSame(403, 'VIEW_CASES for another plugin (#2900).');
+
         $withoutBeta = $this->user(['ROLE_USER', 'ROLE_PARTICIPANT']);
         $this->encounterGrant($this->hospital, $withoutBeta, [EncounterGrantAction::ViewCases]);
         $this->client->loginUser($withoutBeta);

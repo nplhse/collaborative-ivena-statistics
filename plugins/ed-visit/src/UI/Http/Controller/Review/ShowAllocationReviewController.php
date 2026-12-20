@@ -6,11 +6,13 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Review;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchDeciderInterface;
 use Cois\Plugin\EdVisit\Application\Review\MatchDecisionException;
 use Cois\Plugin\EdVisit\Application\Review\MatchReviewNavigator;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\UI\Form\MatchReviewDecisionType;
 use Cois\Plugin\EdVisit\UI\Review\AllocationReviewFactory;
 use Cois\Plugin\EdVisit\UI\Review\ReviewContextResolver;
@@ -46,7 +48,7 @@ final class ShowAllocationReviewController extends AbstractController
     #[Route('/tools/encounter-review/{id}/allocations/{allocationId}', name: 'app_tools_encounter_review_allocation', requirements: ['id' => '\d+', 'allocationId' => '\d+'], methods: ['GET', 'POST'])]
     public function __invoke(Request $request, Hospital $hospital, int $allocationId, #[CurrentUser] User $user): Response
     {
-        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
+        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()));
         $hospitalId = (int) $hospital->getId();
 
         $page = $this->factory->create($hospitalId, $allocationId);
