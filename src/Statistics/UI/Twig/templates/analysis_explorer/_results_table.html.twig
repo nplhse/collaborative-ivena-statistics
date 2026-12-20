@@ -219,7 +219,7 @@
                     {% endif %}
                 </tbody>
                 {% if table and table.hasData and table.hasSeries and not table.hasMetricSubRows %}
-                    <tfoot class="table-light">
+                    <tfoot class="table-group-divider">
                         <tr data-testid="stats-analysis-explorer-table-footer">
                             <th scope="row">{{ 'stats.analysis_explorer.table.footer_total'|trans({}, 'statistics') }}</th>
                             {% for seriesLabel in table.seriesLabels %}
@@ -238,8 +238,8 @@
                             </td>
                         </tr>
                     </tfoot>
-                {% elseif table and table.hasData and not table.hasSeries %}
-                    <tfoot class="table-light">
+                {% elseif table and table.hasData and not table.hasSeries and table.formattedTotals is not empty %}
+                    <tfoot class="table-group-divider">
                         <tr data-testid="stats-analysis-explorer-table-footer">
                             <th scope="row">
                                 {% if table.metricColumns|length == 1 %}
