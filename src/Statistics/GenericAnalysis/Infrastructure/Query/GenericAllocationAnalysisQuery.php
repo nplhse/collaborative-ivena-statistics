@@ -98,6 +98,26 @@ final readonly class GenericAllocationAnalysisQuery
     }
 
     /**
+     * Cases per hospital of the query's population, each allocation counted once (#2905).
+     *
+     * @return array<int, int> hospital id => cases
+     */
+    public function casesByHospital(AnalysisQuery $query): array
+    {
+        if ($this->hasEmptyHospitalScope($query)) {
+            return [];
+        }
+
+        [$sql, $params, $types] = $this->sqlBuilder->buildCasesByHospital($query);
+        $cases = [];
+        foreach ($this->connection->executeQuery($sql, $params, $types)->fetchAllAssociative() as $row) {
+            $cases[(int) $row['hospital_id']] = (int) $row['cases'];
+        }
+
+        return $cases;
+    }
+
+    /**
      * @return list<string>
      */
     private function sqlMetricKeys(AnalysisQuery $query): array

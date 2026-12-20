@@ -14,7 +14,8 @@ interface ExplorerCasesPerHospitalReaderInterface
 {
     /**
      * The result's population after scope, period, analysis filters, the axes' missing-value handling and the
-     * reference comparison. The hospitals data source counts every hospital of the population once.
+     * reference comparison. An allocation counts once, also when it falls into several buckets (clinical indicator
+     * axes, #2905). The hospitals data source counts every hospital of the population once.
      *
      * @return array<int, int> hospital id => cases
      */
@@ -22,7 +23,8 @@ interface ExplorerCasesPerHospitalReaderInterface
 
     /**
      * The result's cases per hospital in its scope and in all assignments, with the same population otherwise, read in
-     * one statement (ADR 058, #2836). Only for the allocations data source.
+     * one statement (ADR 058, #2836), each allocation counted once as in {@see self::casesByHospital()}. Only for the
+     * allocations data source.
      *
      * @return array<int, array{scope: int, all: int}> hospital id => cases, only hospitals with cases in all assignments
      */

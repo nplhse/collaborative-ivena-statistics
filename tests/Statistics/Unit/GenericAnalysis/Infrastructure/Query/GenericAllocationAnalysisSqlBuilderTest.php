@@ -143,6 +143,20 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         self::assertStringContainsString('a.hospital_id NOT IN (:excluded_hospital_ids)', $sql);
     }
 
+    public function testCasesByHospitalOfTheClinicalUnpivotCountsEveryAllocationOnce(): void
+    {
+        // #2905: one allocation with several indicators is one case of its hospital.
+        [$sql] = $this->builder->buildCasesByHospital(new AnalysisQuery(
+            primaryDimensionKey: 'clinical_resources',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+        ));
+
+        self::assertStringContainsString('COUNT(DISTINCT a.id) FILTER (WHERE', $sql);
+        self::assertStringContainsString('GROUP BY hospital_id', $sql);
+        self::assertStringNotContainsString('AS bucket', $sql);
+    }
+
     public function testReferenceComparisonSeriesWithoutReferencesIsInvalid(): void
     {
         $this->expectException(InvalidAnalysisConfigurationException::class);
