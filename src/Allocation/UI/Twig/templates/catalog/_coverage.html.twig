@@ -26,6 +26,8 @@
                 </div>
             {% else %}
                 {% set hospitalLayout = coverageLayout is defined and coverageLayout == 'hospital' %}
+                {# Without View permission the hospital layout has no metric left (#2823): only the year heatmap. #}
+                {% if coverage.revealSensitiveMetrics or not hospitalLayout %}
                 <div class="datagrid" data-testid="catalog-coverage-metrics">
                     {% if coverage.revealSensitiveMetrics %}
                         <div class="datagrid-item">
@@ -64,15 +66,12 @@
                         </div>
                     {% endif %}
                 </div>
-
-                {% if not coverage.revealSensitiveMetrics %}
-                    <twig:Alert type="info" class="mt-3 mb-0" data-testid="catalog-coverage-sensitive-hidden">
-                        {{ 'catalog.coverage.sensitive_hidden'|trans({}, 'allocation') }}
-                    </twig:Alert>
                 {% endif %}
 
                 {% set yearHeatmap = coverage.yearHeatmap %}
                 {% set yearExploreUrls = yearExploreUrls|default({}) %}
+                {# Without View the hospital page shows only which years have data (#2823). #}
+                {% set presenceOnly = not coverage.revealSensitiveMetrics %}
                 {% if yearHeatmap is not empty %}
                     <div class="mt-3" data-testid="catalog-coverage-years">
                         <div class="text-secondary mb-2">{{ 'catalog.metric.years'|trans({}, 'allocation') }}</div>
@@ -92,6 +91,8 @@
                                             style="--catalog-heat: {{ cell.intensity }}"
                                             {% if cell.future %}
                                                 title="{{ cell.year }}: —"
+                                            {% elseif presenceOnly %}
+                                                title="{{ cell.year }}: {{ (cell.hasData ? 'catalog.coverage.year_has_data' : 'catalog.coverage.year_no_data')|trans({}, 'allocation') }}"
                                             {% elseif cell.countHidden %}
                                                 title="{{ cell.year }}: {{ 'catalog.coverage.year_count_hidden'|trans({}, 'allocation') }}"
                                             {% else %}
@@ -100,8 +101,10 @@
                                         >
                                             <div class="catalog-year-heatmap-year">{{ cell.year }}</div>
                                             <div class="catalog-year-heatmap-count">
-                                                {% if cell.future %}
+                                                {% if cell.future or (presenceOnly and not cell.hasData) %}
                                                     —
+                                                {% elseif presenceOnly %}
+                                                    <twig:ux:icon name="tabler:check" class="icon" aria-label="{{ 'catalog.coverage.year_has_data'|trans({}, 'allocation') }}" />
                                                 {% elseif cell.countHidden %}
                                                     {{ 'catalog.coverage.year_count_hidden'|trans({}, 'allocation') }}
                                                 {% else %}
@@ -114,6 +117,12 @@
                             {% endfor %}
                         </div>
                     </div>
+                {% endif %}
+
+                {% if not coverage.revealSensitiveMetrics %}
+                    <p class="text-secondary small mt-3 mb-0" data-testid="catalog-coverage-sensitive-hidden">
+                        {{ 'catalog.coverage.sensitive_hidden'|trans({}, 'allocation') }}
+                    </p>
                 {% endif %}
             {% endif %}
     </twig:Card>

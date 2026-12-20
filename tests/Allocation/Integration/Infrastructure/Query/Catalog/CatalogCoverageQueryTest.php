@@ -156,7 +156,7 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         self::assertSame([['year' => 2023, 'count' => 2, 'hidden' => false], ['year' => 2025, 'count' => 2, 'hidden' => false]], $coverage->years, 'The hospital page shows its own years.');
     }
 
-    public function testAHospitalWithoutViewPermissionShowsOnlyItsYearsAndPeriod(): void
+    public function testAHospitalWithoutViewPermissionShowsOnlyItsYears(): void
     {
         $coverage = $this->query()->forHospital(self::$ids['north'], false);
 
@@ -164,8 +164,10 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         self::assertSame([0, 0, 0], [$coverage->allocationCount, $coverage->totalAllocationCount, $coverage->hospitalCount]);
         self::assertNull($coverage->sharePercent());
         self::assertSame([['year' => 2023, 'count' => 1, 'hidden' => false], ['year' => 2025, 'count' => 1, 'hidden' => false]], $coverage->years, 'years show presence, not volume');
-        self::assertSame('2023-03-10 08:00', $coverage->firstAt?->format('Y-m-d H:i'));
-        self::assertSame('2025-03-10 08:00', $coverage->lastAt?->format('Y-m-d H:i'));
+        // #2823: the exact data period would show when the hospital imported.
+        self::assertNull($coverage->firstAt);
+        self::assertNull($coverage->lastAt);
+        self::assertTrue($coverage->hasData());
     }
 
     public function testAHospitalWithoutAllocationsHasNoData(): void

@@ -79,8 +79,8 @@ final readonly class CatalogCoverageQuery
     }
 
     /**
-     * Hospital coverage: allocation volumes (totals, yearly counts, share) require
-     * hospital View permission. Without it, only period and year presence remain.
+     * Hospital coverage: allocation volumes (totals, yearly counts, share) and the first and last allocation date
+     * require hospital View permission. Without it, only year presence remains (#2823).
      */
     public function forHospital(int $hospitalId, bool $revealSensitiveMetrics): CatalogCoverage
     {
@@ -107,7 +107,7 @@ final readonly class CatalogCoverageQuery
         );
 
         if (!$revealSensitiveMetrics) {
-            // Keep year presence for the heatmap, but drop all volume from the DTO.
+            // Keep year presence for the heatmap, but drop all volume and the exact data period (#2823) from the DTO.
             $years = array_map(
                 static fn (array $row): array => [
                     'year' => $row['year'],
@@ -123,8 +123,8 @@ final readonly class CatalogCoverageQuery
                 hospitalCount: 0,
                 dispatchAreaCount: 0,
                 stateCount: 0,
-                firstAt: $this->parseDateTime($summary['first_at']),
-                lastAt: $this->parseDateTime($summary['last_at']),
+                firstAt: null,
+                lastAt: null,
                 years: $years,
                 suppressed: false,
                 revealSensitiveMetrics: false,

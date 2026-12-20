@@ -264,6 +264,10 @@ final class ShowHospitalControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="catalog-coverage-year-heatmap"]');
         self::assertSelectorExists('.catalog-year-heatmap-cell.is-sensitive');
         self::assertSelectorNotExists('[data-testid="catalog-coverage-year-link"]');
+        // #2823: without View only the presence of a year shows, no count and no data period.
+        self::assertSelectorExists('.catalog-year-heatmap-cell.is-sensitive svg[aria-label="Data available"]');
+        self::assertSelectorNotExists('[data-testid="catalog-coverage-metrics"]');
+        self::assertSelectorExists('[data-testid="catalog-coverage-sensitive-hidden"]');
     }
 
     public function testAdminSeesEditButtonOnForeignHospitalShowPage(): void

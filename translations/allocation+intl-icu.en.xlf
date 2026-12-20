@@ -723,11 +723,19 @@
       </trans-unit>
       <trans-unit id="CatCovSenEn" resname="catalog.coverage.sensitive_hidden">
         <source>catalog.coverage.sensitive_hidden</source>
-        <target>Allocation counts and shares are intentionally not shown here because they would reveal clinic-level allocation volumes.</target>
+        <target>Allocation counts and the data period are only visible with read access to this hospital.</target>
       </trans-unit>
       <trans-unit id="CatCovYHdEn" resname="catalog.coverage.year_count_hidden">
         <source>catalog.coverage.year_count_hidden</source>
         <target>not disclosed</target>
+      </trans-unit>
+      <trans-unit id="CatCovYHasEn" resname="catalog.coverage.year_has_data">
+        <source>catalog.coverage.year_has_data</source>
+        <target>Data available</target>
+      </trans-unit>
+      <trans-unit id="CatCovYNoEn" resname="catalog.coverage.year_no_data">
+        <source>catalog.coverage.year_no_data</source>
+        <target>no data</target>
       </trans-unit>
       <trans-unit id="CatFbEmpEn" resname="catalog.fallback.empty">
         <source>catalog.fallback.empty</source>

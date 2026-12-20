@@ -835,11 +835,19 @@
       </trans-unit>
       <trans-unit id="CatCovSenDe" resname="catalog.coverage.sensitive_hidden">
         <source>catalog.coverage.sensitive_hidden</source>
-        <target>Einsatzzahlen und Anteile werden hier absichtlich nicht ausgewiesen, da sie Rückschlüsse auf das Einsatzvolumen einzelner Krankenhäuser erlauben.</target>
+        <target>Einsatzzahlen und Zeitraum sind nur mit Leserecht für dieses Krankenhaus sichtbar.</target>
       </trans-unit>
       <trans-unit id="CatCovYHdDe" resname="catalog.coverage.year_count_hidden">
         <source>catalog.coverage.year_count_hidden</source>
         <target>nicht ausgewiesen</target>
+      </trans-unit>
+      <trans-unit id="CatCovYHasDe" resname="catalog.coverage.year_has_data">
+        <source>catalog.coverage.year_has_data</source>
+        <target>Daten vorhanden</target>
+      </trans-unit>
+      <trans-unit id="CatCovYNoDe" resname="catalog.coverage.year_no_data">
+        <source>catalog.coverage.year_no_data</source>
+        <target>keine Daten</target>
       </trans-unit>
       <trans-unit id="CatFbEmpDe" resname="catalog.fallback.empty">
         <source>catalog.fallback.empty</source>
