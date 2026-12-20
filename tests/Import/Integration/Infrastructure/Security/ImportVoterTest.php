@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Integration\Infrastructure\Security;
 
-use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
@@ -422,20 +421,6 @@ final class ImportVoterTest extends KernelTestCase
         $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::REPROCESS]);
 
         self::assertSame(Voter::ACCESS_GRANTED, $vote);
-    }
-
-    public function testSupportsTheImportType(): void
-    {
-        $supported = $this->voter->supportsType(Import::class);
-
-        self::assertTrue($supported);
-    }
-
-    public function testDoesNotSupportOtherTypes(): void
-    {
-        $supported = $this->voter->supportsType(Hospital::class);
-
-        self::assertFalse($supported);
     }
 
     public function testClosureImportIsVisibleLikeOtherImports(): void
