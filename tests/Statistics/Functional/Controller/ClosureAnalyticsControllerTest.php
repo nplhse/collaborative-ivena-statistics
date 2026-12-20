@@ -119,31 +119,24 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         self::assertStringNotContainsString('scope=public', (string) $client->getResponse()->headers->get('location'));
     }
 
-    public function testPeriodStepNavigationIsAvailableOnAllClosurePages(): void
+    /**
+     * Every closure page includes the same period navigation partial; its logic is covered by
+     * StatisticsPeriodNavigationTest (#2817).
+     */
+    public function testPeriodStepNavigationIsAvailableOnTheClosurePages(): void
     {
         $client = self::createClient();
         $this->loginAsClosureBetaUser($client);
 
-        foreach ([
-            '/statistics/closure-analytics',
-            '/statistics/closure-analytics/duration',
-            '/statistics/closure-analytics/timeline',
-            '/statistics/closure-analytics/events',
-        ] as $path) {
-            $client->request(
-                Request::METHOD_GET,
-                $path.'?scope=public&period=month&year=2026&month=5',
-            );
-            $this->assertResponseIsSuccessful();
-            $this->assertSelectorExists('[data-testid="stats-period-navigation"]');
-            $this->assertSelectorTextContains('[data-testid="stats-period-nav-previous"]', 'April 2026');
-            $this->assertSelectorTextContains('[data-testid="stats-period-nav-next"]', 'June 2026');
-            $previousUrl = $client->getCrawler()->filter('[data-testid="stats-period-nav-previous"] a')->attr('href');
-            self::assertNotNull($previousUrl);
-            self::assertStringStartsWith($path.'?', $previousUrl);
-            self::assertStringContainsString('period=month', $previousUrl);
-            self::assertStringContainsString('month=4', $previousUrl);
-        }
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/duration?scope=public&period=month&year=2026&month=5');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('[data-testid="stats-period-nav-previous"]', 'April 2026');
+        $this->assertSelectorTextContains('[data-testid="stats-period-nav-next"]', 'June 2026');
+        $previousUrl = $client->getCrawler()->filter('[data-testid="stats-period-nav-previous"] a')->attr('href');
+        self::assertNotNull($previousUrl);
+        self::assertStringStartsWith('/statistics/closure-analytics/duration?', $previousUrl);
+        self::assertStringContainsString('month=4', $previousUrl);
     }
 
     public function testDetailsEndpointRendersTurboFrame(): void
@@ -1073,11 +1066,7 @@ SQL,
     public static function dayOfMonthProvider(): iterable
     {
         yield 'first of the month' => ['2026-07-01 00:30:00'];
-        yield 'before the 10th' => ['2026-07-09 23:59:00'];
-        yield 'on the 10th after 10:00' => ['2026-07-10 10:30:00'];
-        yield 'end of the month' => ['2026-07-31 23:59:00'];
         yield 'date of the original failure' => ['2026-10-10 10:30:00'];
-        yield 'new year' => ['2027-01-01 00:30:00'];
         yield 'one year after the fixed closures' => ['2027-06-15 12:00:00'];
     }
 

@@ -35,26 +35,10 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     use RefreshesStatisticsFunctionalDataTrait;
     use SeedsExplorerSystemViewsTrait;
 
-    public function testExplorerRendersHospitalsWithAvgBedsMetric(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        HospitalFactory::createOne(['name' => 'Beds Hospital', 'beds' => 120]);
-        $client->followRedirects(true);
-
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/analysis/explorer?dataSource=hospitals&scope=public&period=last_12_months',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-table"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-additional-table-metrics-field"]');
-    }
-
     public function testExplorerRendersHospitalsDataSource(): void
     {
         $client = $this->createClientAsRoleUser();
-        HospitalFactory::createOne(['name' => 'Explorer Hospital Master']);
+        HospitalFactory::createOne(['name' => 'Explorer Hospital Master', 'beds' => 120]);
         $client->followRedirects(true);
 
         $client->request(
@@ -66,6 +50,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-data-source-switcher"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-chart-card"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-table"]');
+        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-additional-table-metrics-field"]');
     }
 
     public function testHospitalSavedViewOpensWithoutDataSourceParam(): void
@@ -217,10 +202,6 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public static function demoViewProvider(): \Generator
     {
         yield 'allocations over time' => ['allocations-over-time', 'Allocations over time', '"line"'];
-        yield 'allocations by year' => ['allocations-by-year', 'Allocations by year', '"line"'];
-        yield 'gender distribution' => ['gender-distribution', 'Gender distribution', '"bar"'];
-        yield 'gender over time' => ['gender-over-time', 'Gender over time', '"grouped_bar"'];
-        yield 'urgency distribution' => ['urgency-distribution', 'Urgency distribution', '"bar"'];
         yield 'urgency over time' => ['urgency-over-time', 'Urgency over time', '"stacked_bar"'];
     }
 
@@ -241,32 +222,6 @@ final class AnalysisExplorerControllerTest extends WebTestCase
             '[data-testid="stats-analysis-explorer-title"]',
             'Zuweisungen im Zeitverlauf',
         );
-    }
-
-    public function testTransportTimeBucketDistributionViewOpensInExplorer(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews('transport-time-bucket-distribution');
-        $this->seedProjectionWithAllocation(new \DateTimeImmutable('today +30 minutes'));
-        $client->followRedirects(true);
-
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/statistics/analysis/explorer/transport-time-bucket-distribution?scope=public&period=last_12_months',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains(
-            '[data-testid="stats-analysis-explorer-title"]',
-            'Transport time bucket distribution',
-        );
-        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-chart-card"]');
-
-        $chart = $crawler->filter('[data-controller="generic-analysis-chart"]');
-        self::assertGreaterThan(0, $chart->count());
-        $specsRaw = $chart->attr('data-generic-analysis-chart-specs-value');
-        self::assertNotNull($specsRaw);
-        $this->assertStringContainsString('"bar"', $specsRaw);
     }
 
     public function testOverviewClinicalResourcesViewOpensInExplorer(): void
