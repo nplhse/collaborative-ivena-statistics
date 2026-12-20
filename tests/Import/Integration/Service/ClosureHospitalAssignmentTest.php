@@ -14,8 +14,10 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Application\Message\ImportClosuresMessage;
 use App\Import\Application\MessageHandler\ImportClosuresMessageHandler;
+use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportReject;
+use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
@@ -58,7 +60,7 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
             $this->row('Universitätsklinikum Südstadt'),
         ]);
 
-        $this->handler->__invoke(new ImportClosuresMessage($id));
+        $this->handler->__invoke($this->uploadMessage($id));
 
         $this->em->clear();
         $import = $this->em->find(Import::class, $id);
@@ -88,7 +90,7 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
             $this->row('KH Weststadt'),
         ]);
 
-        $this->handler->__invoke(new ImportClosuresMessage($id));
+        $this->handler->__invoke($this->uploadMessage($id));
 
         $import = $this->freshImport($id);
         // No row is left for the selected hospital, so the run fails like an empty file.
@@ -118,7 +120,7 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
             $this->row('KH Weststadt', '04.01.2026'),
         ]);
 
-        $this->handler->__invoke(new ImportClosuresMessage($id));
+        $this->handler->__invoke($this->uploadMessage($id));
 
         $import = $this->freshImport($id);
         self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
@@ -148,7 +150,7 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
             $this->row('Klinikum Weststadt'),
         ]);
 
-        $this->handler->__invoke(new ImportClosuresMessage($id));
+        $this->handler->__invoke($this->uploadMessage($id));
 
         $import = $this->freshImport($id);
         self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
@@ -235,5 +237,12 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
     private function row(string $shortName, string $day = '01.01.2026'): string
     {
         return $shortName.';Innere Medizin;Kardiologie;Notfallversorgung;'.$day.';00:10:00;60;'.$day.';01:10:00;Überlastung der Notaufnahme;'.$day.' 00:20:22;'.$day.' 00:20:22;Klinik';
+    }
+
+    private function uploadMessage(int $importId): ImportClosuresMessage
+    {
+        $run = self::getContainer()->get(ImportRunLifecycle::class)->register($importId, ImportRunTrigger::Upload);
+
+        return new ImportClosuresMessage($importId, $run->getId()->toRfc4122());
     }
 }

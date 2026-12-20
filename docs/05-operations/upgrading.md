@@ -58,6 +58,13 @@ point to `http://localhost`. `bin/console app:check:environment` names a leftove
 from the worker and console commands also build their links from it (`.env`: `http://127.0.0.1:8000`, `.env.demo`:
 `http://127.0.0.1:8001`).
 
+### Before the deploy: no import message without a run (#2837)
+
+Import messages without a run id, queued before import runs existed, are no longer processed. Check that the import
+queue holds none: `php bin/console messenger:stats` shows no pending `async_priority_high` messages, and
+`php bin/console messenger:failed:show` lists no `ImportAllocationsMessage` or `ImportClosuresMessage`. Drain the queue
+as usual before the deploy ([import-runs.md](../04-features/import/import-runs.md#deployment)).
+
 ### Behaviour changes with Symfony 8.2 (#654)
 
 - **4xx errors are logged as `warning`**, no longer as `error`. In production they no longer trigger the

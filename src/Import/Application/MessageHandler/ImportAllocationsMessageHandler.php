@@ -11,8 +11,6 @@ use App\Import\Application\Contracts\RowReaderInterface;
 use App\Import\Application\DTO\ImportRunContext;
 use App\Import\Application\DTO\ImportRunOutcome;
 use App\Import\Application\DTO\ImportSummary;
-use App\Import\Application\Event\ImportCompleted;
-use App\Import\Application\Event\ImportFailed;
 use App\Import\Application\Exception\ImportFilePathOutsideBaseException;
 use App\Import\Application\Exception\ImportRunSupersededException;
 use App\Import\Application\Factory\AllocationImporterFactory;
@@ -35,7 +33,6 @@ use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportRunStatus;
-use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\Service\ImportEvaluation;
 use App\Import\Infrastructure\Repository\ImportRepository;
@@ -48,7 +45,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Uid\Uuid;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 #[AsMessageHandler]
 final readonly class ImportAllocationsMessageHandler
@@ -61,7 +57,6 @@ final readonly class ImportAllocationsMessageHandler
         private RejectWriterFactory $rejectWriterFactory,
         #[Target('import')]
         private LoggerInterface $importLogger,
-        private EventDispatcherInterface $dispatcher,
         private ImportPreviousRunCleanupService $previousRunCleanupService,
         private ImportAllocationDeduplicationService $deduplicationService,
         private ImportRunPermissionCheck $runPermissionCheck,
@@ -82,16 +77,6 @@ final readonly class ImportAllocationsMessageHandler
 
     public function __invoke(ImportAllocationsMessage $message): void
     {
-        if (null === $message->runId) {
-            $this->importLogger->warning('notification.import_run.legacy_message', [
-                'id' => $message->importId,
-                'message' => ImportAllocationsMessage::class,
-            ]);
-            $this->processLegacyMessage($message->importId);
-
-            return;
-        }
-
         $context = $this->runLifecycle->start($message);
         if (!$context instanceof ImportRunContext) {
             return;
@@ -302,74 +287,9 @@ final readonly class ImportAllocationsMessageHandler
     }
 
     /**
-     * Behaviour for messages queued before import runs existed. Remove once no legacy messages remain.
-     */
-    private function processLegacyMessage(int $importId): void
-    {
-        $import = $this->importRepository->findOneBy(['id' => $importId]);
-        if (!$import instanceof Import) {
-            $this->importLogger->error('import.not_found', ['id' => $importId]);
-
-            return;
-        }
-
-        $source = $this->resolveSourceFile($import, null);
-        if ($source instanceof ImportRunReasonCode) {
-            $reason = $source->describe();
-            $this->markFailed($import, $reason);
-            $this->dispatchImportOutcome($importId, $reason);
-
-            return;
-        }
-
-        // #1005 / #2337: the same structure check as a run, before the rows of an earlier run are removed. It also
-        // puts the format profile on the import (#1993), which markAsRunning() below writes when the file passes.
-        if ($this->structureGuard->failUnsupportedWithoutRun($source, ImportType::ALLOCATION, $import)) {
-            $reason = ImportRunReasonCode::FormatUnsupported->describe();
-            $this->markFailed($import, $reason);
-            $this->dispatchImportOutcome($importId, $reason);
-
-            return;
-        }
-
-        $filePath = $source;
-
-        $this->auditContext->pushSuppressedEntityAudit(ImportRunSuppressedAuditClasses::fqcnList());
-        try {
-            if ($import->hasRunBefore()) {
-                $this->cleanupPreviousRun($import);
-            }
-
-            $import->markAsRunning();
-            $this->flushWithImportIntent('import.run.started', $import);
-
-            $reader = $this->rowReaderFactory->createFromCsvFile($filePath);
-            $writer = $this->rejectWriterFactory->create();
-            $writer->start($import);
-
-            try {
-                $this->run($import, $reader, $writer);
-            } catch (\Throwable $e) {
-                $this->importLogger->critical('import.failed', [
-                    'id' => $import->getId(),
-                    'ex' => $e::class,
-                    'msg' => $e->getMessage(),
-                ]);
-                $this->dispatchImportOutcome($importId, $e->getMessage());
-
-                return;
-            }
-
-            $this->dispatchImportOutcome($importId);
-        } finally {
-            $this->auditContext->popSuppressedEntityAudit();
-        }
-    }
-
-    /**
      * @return string|ImportRunReasonCode the resolved absolute path, or why the run cannot start
      */
-    private function resolveSourceFile(Import $import, ?Uuid $runId): string|ImportRunReasonCode
+    private function resolveSourceFile(Import $import, Uuid $runId): string|ImportRunReasonCode
     {
         $permissionFailure = $this->runPermissionCheck->failureForRun($import, $runId);
         if ($permissionFailure instanceof ImportRunReasonCode) {
@@ -393,60 +313,6 @@ final readonly class ImportAllocationsMessageHandler
         }
 
         return \is_file($filePath) ? $filePath : ImportRunReasonCode::FileNotFound;
-    }
-
-    private function markFailed(Import $import, string $reason): void
-    {
-        $import->setStatus(ImportStatus::FAILED);
-        $this->flushWithImportIntent(AuditEntry::INTENT_IMPORT_RUN_FAILED, $import, ['reason' => $reason]);
-
-        $this->importLogger->error('import.failed.precondition', [
-            'id' => $import->getId(),
-            'reason' => $reason,
-        ]);
-    }
-
-    private function dispatchImportOutcome(int $importId, ?string $failureReason = null): void
-    {
-        $this->entityManager();
-
-        $import = $this->importRepository->find($importId);
-        if (!$import instanceof Import) {
-            return;
-        }
-
-        $status = $import->getStatus();
-        if (ImportStatus::FAILED === $status) {
-            $this->dispatcher->dispatch(new ImportFailed(
-                $importId,
-                $failureReason ?? $this->resolveFailureReason($import),
-            ));
-
-            return;
-        }
-
-        if ($status?->isFinal() ?? false) {
-            $this->dispatcher->dispatch(new ImportCompleted($importId));
-        }
-    }
-
-    private function resolveFailureReason(Import $import): string
-    {
-        $rowCount = $import->getRowCount() ?? 0;
-        if (0 === $rowCount) {
-            return 'Import file contained no rows.';
-        }
-
-        $rejected = $import->getRowsRejected() ?? 0;
-        if ($rejected > 0) {
-            return sprintf(
-                'Import exceeded the maximum allowed rejection ratio (%d of %d rows rejected).',
-                $rejected,
-                $rowCount,
-            );
-        }
-
-        return 'Import processing failed.';
     }
 
     /** @param array<string, mixed> $metadata */

@@ -514,10 +514,6 @@ final readonly class ImportRunLifecycle
     private function parseRunId(ImportRunMessageInterface $message): ?Uuid
     {
         $runId = $message->getRunId();
-        if (null === $runId) {
-            return null;
-        }
-
         if (!Uuid::isValid($runId)) {
             $this->importLogger->error('import.run.invalid_run_id', [
                 'id' => $message->getImportId(),

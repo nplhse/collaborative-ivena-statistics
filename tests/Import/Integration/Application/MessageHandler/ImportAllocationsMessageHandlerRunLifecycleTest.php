@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Integration\Application\MessageHandler;
 
-use App\Import\Application\Contracts\RowReaderInterface;
 use App\Import\Application\DTO\ImportRunContext;
 use App\Import\Application\Event\ImportCompleted;
 use App\Import\Application\Event\ImportFailed;
@@ -20,16 +19,15 @@ use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
-use App\Tests\Import\Doubles\InMemoryRejectWriter;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Driver\AbstractException;
 use Doctrine\DBAL\Exception\DeadlockException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Uid\Uuid;
 
 /**
- * Messages with a run id go through the run lifecycle; legacy messages without one are processed as before runs
- * existed. Fixture: the single allocation row of the base class, so a successful run writes 1 allocation.
+ * Every message goes through the run lifecycle. Fixture: the single allocation row of the base class, so a successful run writes 1 allocation.
  */
 final class ImportAllocationsMessageHandlerRunLifecycleTest extends ImportAllocationsMessageHandlerTestCase
 {
@@ -301,7 +299,6 @@ final class ImportAllocationsMessageHandlerRunLifecycleTest extends ImportAlloca
      */
     public static function messagesForAnUnknownImport(): iterable
     {
-        yield 'legacy message' => [new ImportAllocationsMessage(2_147_483_647)];
         yield 'run message' => [new ImportAllocationsMessage(2_147_483_647, '0190f2b6-5c3a-7000-8000-000000000001')];
     }
 
@@ -314,93 +311,10 @@ final class ImportAllocationsMessageHandlerRunLifecycleTest extends ImportAlloca
         new \ReflectionProperty($import, 'filePath')->setValue($import, null);
 
         $reason = new \ReflectionMethod(ImportAllocationsMessageHandler::class, 'resolveSourceFile')
-            ->invoke($this->handler(), $import, null);
+            ->invoke($this->handler(), $import, Uuid::v7());
 
         self::assertSame(ImportRunReasonCode::MissingFilePath, $reason);
         $this->em->clear();
-    }
-
-    public function testLegacyMessageIsProcessedWithoutCreatingARun(): void
-    {
-        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
-
-        $this->handler()->__invoke(new ImportAllocationsMessage($id));
-
-        self::assertSame([], $this->runs->findByImportId($id));
-        self::assertSame(ImportStatus::COMPLETED, $this->imports->find($id)?->getStatus());
-        self::assertSame([$id], array_map(static fn (ImportCompleted $event): int => $event->importId, $this->completed));
-        self::assertSame([], $this->failed);
-    }
-
-    public function testLegacyMessageOverTheRejectionLimitReportsTheRejectedRows(): void
-    {
-        ['id' => $sourceId, 'csvPath' => $csvPath] = $this->arrangeSingleRowSuccessfulCsvImport();
-        // 1 valid + 1 rejected row: 50 % rejected.
-        $id = $this->arrangeImportOfSameHospital($sourceId, $this->csvWithRejectedRows($csvPath, 1));
-
-        $this->handler()->__invoke(new ImportAllocationsMessage($id));
-
-        self::assertSame([], $this->completed);
-        self::assertCount(1, $this->failed);
-        self::assertSame($id, $this->failed[0]->importId);
-        self::assertSame('Import exceeded the maximum allowed rejection ratio (1 of 2 rows rejected).', $this->failed[0]->reason);
-        self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
-    }
-
-    public function testLegacyMessageReplacesTheRowsAndTheAssessmentOfTheEarlierRun(): void
-    {
-        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport(withAssessment: true);
-        $this->handler()->__invoke(new ImportAllocationsMessage($id));
-
-        $this->handler()->__invoke(new ImportAllocationsMessage($id));
-
-        self::assertSame(1, $this->countAllocationsForImport($id));
-        self::assertSame(1, $this->countAssessmentsForImport($id));
-        $this->em->clear();
-        self::assertSame(2, $this->imports->find($id)?->getRunCount());
-    }
-
-    public function testLegacyMessageWithFilePathOutsideTheImportsBaseMarksTheImportFailed(): void
-    {
-        $id = $this->arrangeImportWithFilePath('/etc/passwd');
-
-        $this->handler()->__invoke(new ImportAllocationsMessage($id));
-
-        self::assertCount(1, $this->failed);
-        self::assertSame(ImportRunReasonCode::InvalidFilePath->describe(), $this->failed[0]->reason);
-        self::assertNull($this->failed[0]->runId);
-        self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
-    }
-
-    public function testLegacyMessageWithUnreadableFileIsRetriedAsBefore(): void
-    {
-        ['id' => $id, 'csvPath' => $csvPath] = $this->arrangeSingleRowSuccessfulCsvImport();
-        \file_put_contents($csvPath, '');
-
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessageIsOrContains('File is empty');
-
-        $this->handler()->__invoke(new ImportAllocationsMessage($id));
-    }
-
-    public function testLegacyRunMarksTheImportFailedAndRethrowsReaderErrors(): void
-    {
-        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
-        $import = $this->imports->find($id);
-        self::assertNotNull($import);
-        $reader = $this->createStub(RowReaderInterface::class);
-        $reader->method('rowsAssoc')->willThrowException(new \RuntimeException('reader failed'));
-
-        // The import status after the rethrown error is part of the behaviour, so the error is caught here.
-        try {
-            $this->handler()->run($import, $reader, new InMemoryRejectWriter());
-            self::fail('The reader error must be rethrown.');
-        } catch (\RuntimeException $e) {
-            self::assertSame('reader failed', $e->getMessage());
-        }
-
-        $this->em->clear();
-        self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
     }
 
     private function arrangeImportOfACreatorWithoutPermission(): int

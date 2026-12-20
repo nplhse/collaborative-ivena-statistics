@@ -10,12 +10,9 @@ use Symfony\Component\Messenger\Attribute\AsMessage;
 #[AsMessage('async_priority_high')]
 final readonly class ImportClosuresMessage implements ImportRunMessageInterface
 {
-    /**
-     * @param string|null $runId Null only for messages queued before import runs existed (legacy)
-     */
     public function __construct(
         public int $importId,
-        public ?string $runId = null,
+        public string $runId,
         public ?int $initiatedByUserId = null,
         public ?int $batchRunId = null,
     ) {
@@ -28,7 +25,7 @@ final readonly class ImportClosuresMessage implements ImportRunMessageInterface
     }
 
     #[\Override]
-    public function getRunId(): ?string
+    public function getRunId(): string
     {
         return $this->runId;
     }

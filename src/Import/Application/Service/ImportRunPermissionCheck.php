@@ -33,14 +33,13 @@ final readonly class ImportRunPermissionCheck
     }
 
     /**
-     * For a message handler: the run's trigger and initiator decide. A message queued before import runs existed has
-     * no run and is checked like an upload.
+     * For a message handler: the run's trigger and initiator decide.
      *
      * @return ImportRunReasonCode|null why the run may not process the import, or null if it may
      */
-    public function failureForRun(Import $import, ?Uuid $runId): ?ImportRunReasonCode
+    public function failureForRun(Import $import, Uuid $runId): ?ImportRunReasonCode
     {
-        $run = $runId instanceof Uuid ? $this->runs->findById($runId) : null;
+        $run = $this->runs->findById($runId);
         $trigger = $run instanceof ImportRun ? $run->getTrigger() : ImportRunTrigger::Upload;
 
         return match ($trigger) {
