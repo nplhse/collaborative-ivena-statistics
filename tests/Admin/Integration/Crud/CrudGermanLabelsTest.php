@@ -12,11 +12,15 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * #1121: every admin CRUD page has a German title and German field labels. A field without a label falls back to
  * EasyAdmin's English name of the property; the id is the exception, EasyAdmin shows "ID" in every language (#2817).
+ *
+ * Needs the database: some controllers load choices in configureFields(), for example the MTS alias targets.
  */
+#[ResetDatabase]
 final class CrudGermanLabelsTest extends KernelTestCase
 {
     #[DataProvider('crudControllers')]
