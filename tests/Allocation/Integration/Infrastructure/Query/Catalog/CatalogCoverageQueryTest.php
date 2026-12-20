@@ -32,20 +32,20 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use function Zenstruck\Foundry\Persistence\flush_after;
 
 /**
- * Fixture (projection rebuilt from it, clock in 2025), 12 allocations in total:
+ * Fixture (projection rebuilt from it, clock in 2025), 25 allocations in total:
  *
  * | hospital | department | indication | created at       | allocations |
  * |----------|------------|------------|------------------|-------------|
- * | North    | Cardiology | STEMI      | 2023-03-10 08:00 | 2           |
- * | North    | Cardiology | STEMI      | 2025-03-10 08:00 | 2           |
- * | South    | Cardiology | NSTEMI     | 2025-04-10 08:00 | 2           |
- * | West     | Cardiology | STEMI      | 2025-05-10 08:00 | 2           |
- * | South    | Surgery    | Trauma     | 2024-05-10 08:00 | 4           |
+ * | North    | Cardiology | STEMI      | 2023-03-10 08:00 | 4           |
+ * | North    | Cardiology | STEMI      | 2025-03-10 08:00 | 4           |
+ * | South    | Cardiology | NSTEMI     | 2025-04-10 08:00 | 4           |
+ * | West     | Cardiology | STEMI      | 2025-05-10 08:00 | 4           |
+ * | South    | Surgery    | Trauma     | 2024-05-10 08:00 | 9           |
  *
- * Cardiology has 8 of 12 allocations (66.67 %) at 3 hospitals, North the largest with 4 (50 %). Its year 2023 holds
- * 2 allocations of North only and hides its count (#1860); 2025 holds 6 at 3 hospitals. The total of 8 minus 2025 would
- * give 2023 away, and 2023 alone fails the rule, so 2025 is hidden as well (#2796): both together are the shown total.
- * Surgery has 4, below the minimum of 5.
+ * Cardiology has 16 of 25 allocations (64 %) at 3 hospitals, North the largest with 8 (50 %). Its year 2023 holds
+ * 4 allocations of North only and hides its count (#1860); 2025 holds 12 at 3 hospitals. The total of 16 minus 2025
+ * would give 2023 away, and 2023 alone fails the rule, so 2025 is hidden as well (#2796): both together are the shown
+ * total. Surgery has 9, below the minimum of 10 (#2877).
  */
 #[ShareSetUpBeforeClassChanges]
 final class CatalogCoverageQueryTest extends KernelTestCase
@@ -75,11 +75,11 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         $coverage = $this->query()->forDimension(CatalogDimensionKey::Department, self::$ids['cardiology']);
 
         self::assertFalse($coverage->suppressed);
-        self::assertSame(8, $coverage->allocationCount);
-        self::assertSame(12, $coverage->totalAllocationCount);
-        self::assertSame(66.67, $coverage->sharePercent());
+        self::assertSame(16, $coverage->allocationCount);
+        self::assertSame(25, $coverage->totalAllocationCount);
+        self::assertSame(64.0, $coverage->sharePercent());
         self::assertSame([3, 1, 1], [$coverage->hospitalCount, $coverage->dispatchAreaCount, $coverage->stateCount]);
-        self::assertSame([['year' => 2023, 'count' => 2, 'hidden' => true], ['year' => 2025, 'count' => 6, 'hidden' => true]], $coverage->years);
+        self::assertSame([['year' => 2023, 'count' => 4, 'hidden' => true], ['year' => 2025, 'count' => 12, 'hidden' => true]], $coverage->years);
         self::assertSame('2023-03-10 08:00', $coverage->firstAt?->format('Y-m-d H:i'));
         self::assertSame('2025-05-10 08:00', $coverage->lastAt?->format('Y-m-d H:i'));
         self::assertSame(2025, $coverage->currentYear);
@@ -90,7 +90,7 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         $coverage = $this->query()->forDimension(CatalogDimensionKey::Department, self::$ids['surgery']);
 
         self::assertTrue($coverage->suppressed);
-        self::assertSame(4, $coverage->allocationCount);
+        self::assertSame(9, $coverage->allocationCount);
         self::assertSame([0, 0, 0], [$coverage->hospitalCount, $coverage->dispatchAreaCount, $coverage->stateCount]);
         self::assertSame([], $coverage->years);
         self::assertNull($coverage->firstAt);
@@ -99,7 +99,7 @@ final class CatalogCoverageQueryTest extends KernelTestCase
 
     public function testADimensionOfFewHospitalsOrOneDominatingHospitalIsSuppressed(): void
     {
-        // #1860: Neurology at North and South only (6 allocations, 2 hospitals); Orthopedics with North 20 of 22
+        // #1860: Neurology at North and South only (12 allocations, 2 hospitals); Orthopedics with North 20 of 22
         // (91 % > 85 %) although three hospitals contribute.
         $north = self::entity(Hospital::class, self::$ids['north']);
         $stemi = self::entity(IndicationNormalized::class, self::$ids['stemi']);
@@ -109,8 +109,8 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         self::assertNotNull($area);
         $neurology = DepartmentFactory::createOne(['name' => 'Neurology']);
         $orthopedics = DepartmentFactory::createOne(['name' => 'Orthopedics']);
-        self::allocations($north, $neurology, $stemi, '2025-02-10 08:00:00', 3, $state, $area);
-        self::allocations(self::entity(Hospital::class, self::$ids['south']), $neurology, $stemi, '2025-02-11 08:00:00', 3, $state, $area);
+        self::allocations($north, $neurology, $stemi, '2025-02-10 08:00:00', 6, $state, $area);
+        self::allocations(self::entity(Hospital::class, self::$ids['south']), $neurology, $stemi, '2025-02-11 08:00:00', 6, $state, $area);
         self::allocations($north, $orthopedics, $stemi, '2025-02-12 08:00:00', 20, $state, $area);
         self::allocations(self::entity(Hospital::class, self::$ids['south']), $orthopedics, $stemi, '2025-02-13 08:00:00', 1, $state, $area);
         self::allocations(self::entity(Hospital::class, self::$ids['west']), $orthopedics, $stemi, '2025-02-14 08:00:00', 1, $state, $area);
@@ -132,10 +132,10 @@ final class CatalogCoverageQueryTest extends KernelTestCase
     {
         $coverage = $this->query()->forIndicationIds([self::$ids['stemi'], self::$ids['nstemi']]);
 
-        self::assertSame(8, $coverage->allocationCount);
-        self::assertSame(66.67, $coverage->sharePercent());
+        self::assertSame(16, $coverage->allocationCount);
+        self::assertSame(64.0, $coverage->sharePercent());
         self::assertSame(3, $coverage->hospitalCount);
-        self::assertSame([['year' => 2023, 'count' => 2, 'hidden' => true], ['year' => 2025, 'count' => 6, 'hidden' => true]], $coverage->years);
+        self::assertSame([['year' => 2023, 'count' => 4, 'hidden' => true], ['year' => 2025, 'count' => 12, 'hidden' => true]], $coverage->years);
     }
 
     public function testNoIndicationsMeanNoData(): void
@@ -150,10 +150,10 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         $coverage = $this->query()->forHospital(self::$ids['north'], true);
 
         self::assertTrue($coverage->revealSensitiveMetrics);
-        self::assertSame(4, $coverage->allocationCount);
-        self::assertSame(33.33, $coverage->sharePercent());
+        self::assertSame(8, $coverage->allocationCount);
+        self::assertSame(32.0, $coverage->sharePercent());
         self::assertSame(1, $coverage->hospitalCount);
-        self::assertSame([['year' => 2023, 'count' => 2, 'hidden' => false], ['year' => 2025, 'count' => 2, 'hidden' => false]], $coverage->years, 'The hospital page shows its own years.');
+        self::assertSame([['year' => 2023, 'count' => 4, 'hidden' => false], ['year' => 2025, 'count' => 4, 'hidden' => false]], $coverage->years, 'The hospital page shows its own years.');
     }
 
     public function testAHospitalWithoutViewPermissionShowsOnlyItsYears(): void
@@ -199,11 +199,11 @@ final class CatalogCoverageQueryTest extends KernelTestCase
             self::$ids[$name] = (int) $entity->getId();
         }
 
-        self::allocations($north, $cardiology, $stemi, '2023-03-10 08:00:00', 2, $state, $area);
-        self::allocations($north, $cardiology, $stemi, '2025-03-10 08:00:00', 2, $state, $area);
-        self::allocations($south, $cardiology, $nstemi, '2025-04-10 08:00:00', 2, $state, $area);
-        self::allocations($west, $cardiology, $stemi, '2025-05-10 08:00:00', 2, $state, $area);
-        self::allocations($south, $surgery, $trauma, '2024-05-10 08:00:00', 4, $state, $area);
+        self::allocations($north, $cardiology, $stemi, '2023-03-10 08:00:00', 4, $state, $area);
+        self::allocations($north, $cardiology, $stemi, '2025-03-10 08:00:00', 4, $state, $area);
+        self::allocations($south, $cardiology, $nstemi, '2025-04-10 08:00:00', 4, $state, $area);
+        self::allocations($west, $cardiology, $stemi, '2025-05-10 08:00:00', 4, $state, $area);
+        self::allocations($south, $surgery, $trauma, '2024-05-10 08:00:00', 9, $state, $area);
     }
 
     /**
