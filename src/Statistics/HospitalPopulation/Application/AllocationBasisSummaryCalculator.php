@@ -10,6 +10,7 @@ use App\Allocation\Domain\Enum\HospitalTier;
 use App\Statistics\Application\CellSuppression\CellSuppression;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
+use App\Statistics\Application\ScopePrivacyPolicy;
 use App\Statistics\HospitalPopulation\Application\DTO\AllocationBasisSummary;
 use App\Statistics\HospitalPopulation\Application\DTO\AllocationCrossTable;
 use App\Statistics\HospitalPopulation\Application\DTO\AllocationCrossTableCell;
@@ -26,6 +27,7 @@ use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationSnapshot
  * foreign, unless it contains only the viewer's own hospitals. The groups of one dimension add up to the total, and the
  * cells of a cross-table row or column add up to their group, so these are checked together
  * ({@see CellSuppression::partitions()}). A hidden group or cell has no total, share, hospital count, mean or median.
+ * The median per hospital also needs ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES hospitals (#2821).
  */
 final readonly class AllocationBasisSummaryCalculator
 {
@@ -75,9 +77,9 @@ final readonly class AllocationBasisSummaryCalculator
         );
 
         return new AllocationBasisSummary(
-            bySize: $this->groupRows($bySize, 'size', $totalAllocations, $hidden),
-            byTier: $this->groupRows($byTier, 'tier', $totalAllocations, $hidden),
-            byLocation: $this->groupRows($byLocation, 'location', $totalAllocations, $hidden),
+            bySize: $this->groupRows($bySize, 'size', $totalAllocations, $hidden, null !== $ownHospitalIds),
+            byTier: $this->groupRows($byTier, 'tier', $totalAllocations, $hidden, null !== $ownHospitalIds),
+            byLocation: $this->groupRows($byLocation, 'location', $totalAllocations, $hidden, null !== $ownHospitalIds),
             sizeByTierCrossTable: $this->crossTable($sizeByTier, 'size_tier', $tierKeys, $totalAllocations, $hidden),
             locationByTierCrossTable: $this->crossTable($locationByTier, 'location_tier', $tierKeys, $totalAllocations, $hidden),
         );
@@ -203,7 +205,7 @@ final readonly class AllocationBasisSummaryCalculator
      *
      * @return list<AllocationGroupStats>
      */
-    private function groupRows(array $groups, string $dimension, int $totalAllocations, array $hidden): array
+    private function groupRows(array $groups, string $dimension, int $totalAllocations, array $hidden, bool $protectMedian): array
     {
         $rows = [];
         foreach ($groups as $key => $members) {
@@ -232,7 +234,7 @@ final readonly class AllocationBasisSummaryCalculator
                 sharePercent: $this->sharePercent($groupTotal, $totalAllocations),
                 hospitalCount: $stats->count,
                 meanPerHospital: $stats->mean,
-                medianPerHospital: $stats->median,
+                medianPerHospital: $protectMedian && $stats->count < ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES ? null : $stats->median,
             );
         }
 
