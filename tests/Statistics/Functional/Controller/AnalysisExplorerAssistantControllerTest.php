@@ -4,13 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Functional\Controller;
 
-use App\Allocation\Domain\Entity\DispatchArea;
-use App\Allocation\Domain\Entity\Hospital;
-use App\Allocation\Domain\Entity\State;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -373,32 +369,19 @@ final class AnalysisExplorerAssistantControllerTest extends WebTestCase
         self::assertStringContainsString('scope=public', $location);
     }
 
-    public function testAssistantAcceptsStateDispatchCohortHospitalAndMyHospitals(): void
+    /**
+     * One scope beyond public; every scope is parsed by the shared statistics filter (#2817).
+     */
+    public function testAssistantAcceptsACohortScope(): void
     {
         $client = self::createClient();
         $this->seedEligibleUrbanBasicCohort($client);
-        $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
-        $client->loginUser($admin);
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
 
-        $entities = self::getContainer()->get(EntityManagerInterface::class);
-        $state = $entities->getRepository(State::class)->findOneBy(['name' => 'Dashboard Cohort State']);
-        $dispatchArea = $entities->getRepository(DispatchArea::class)->findOneBy(['name' => 'Dashboard Cohort Dispatch']);
-        $hospital = $entities->getRepository(Hospital::class)->findOneBy(['name' => 'Dashboard Cohort Hospital A']);
-        self::assertNotNull($state?->getId());
-        self::assertNotNull($dispatchArea?->getId());
-        self::assertNotNull($hospital?->getId());
+        $client->request(Request::METHOD_GET, '/statistics/analysis/assistant?scope=hospital_cohort&cohort=urban_basic&period=last_12_months');
 
-        foreach ([
-            '/statistics/analysis/assistant?scope=state&state='.$state->getId().'&period=last_12_months',
-            '/statistics/analysis/assistant?scope=dispatch_area&dispatch_area='.$dispatchArea->getId().'&period=last_12_months',
-            '/statistics/analysis/assistant?scope=hospital_cohort&cohort=urban_basic&period=last_12_months',
-            '/statistics/analysis/assistant?scope=my_hospitals&period=last_12_months',
-            '/statistics/analysis/assistant?scope=hospital&hospital='.$hospital->getId().'&period=last_12_months',
-        ] as $url) {
-            $client->request(Request::METHOD_GET, $url);
-            $this->assertResponseIsSuccessful();
-            $this->assertSelectorExists('[data-testid="stats-analysis-explorer-assistant-title"]');
-        }
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-assistant-title"]');
     }
 
     private function submitButton(KernelBrowser $client, string $label): void
