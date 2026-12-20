@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Fixtures\Plugin\InpatientStay;
 
+use App\Encounter\Contract\Assignment\EncounterBaseData;
 use App\Encounter\Contract\Import\EncounterRecordRow;
 use App\Encounter\Contract\Import\EncounterRowError;
+use App\Encounter\Contract\Import\EncounterWriterInterface;
 use App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface;
 use App\Encounter\Contract\Import\RowError;
 use App\Encounter\Contract\Import\RowMappingResult;
@@ -14,7 +16,6 @@ use App\Encounter\Contract\Import\SchemaWriteResult;
 use App\Encounter\Contract\Schema\EncounterField;
 use App\Encounter\Domain\Enum\Gender;
 use Doctrine\DBAL\Connection;
-use Psr\Clock\ClockInterface;
 
 /**
  * Handler of the test-only schema `test_visit` (#2714): every new visit creates its encounter, like a shipped schema
@@ -29,7 +30,7 @@ final readonly class TestVisitHandler implements ReprocessingSchemaHandlerInterf
 
     public function __construct(
         private Connection $connection,
-        private ClockInterface $clock,
+        private EncounterWriterInterface $encounters,
     ) {
     }
 
@@ -147,10 +148,7 @@ final readonly class TestVisitHandler implements ReprocessingSchemaHandlerInterf
 
             if (isset($kept[$row->fingerprint])) {
                 $this->connection->executeStatement('UPDATE test_visit SET arrived_at = ? WHERE encounter_id = ?', [$row->arrivedAt->format('Y-m-d H:i:s'), $kept[$row->fingerprint]]);
-                $this->connection->executeStatement(
-                    'UPDATE encounter SET anchor_at = ?, age = ?, gender = ? WHERE id = ?',
-                    [$row->arrivedAt->format('Y-m-d H:i:s'), $row->age, $row->gender->value, $kept[$row->fingerprint]],
-                );
+                $this->encounters->update($kept[$row->fingerprint], $this->baseData($context, $row));
             } elseif (!$this->insertIfNew($context, $row)) {
                 continue;
             }
@@ -180,15 +178,17 @@ final readonly class TestVisitHandler implements ReprocessingSchemaHandlerInterf
         }
 
         $arrivedAt = $row->arrivedAt->format('Y-m-d H:i:s');
-        $encounterId = (int) $this->connection->fetchOne(
-            'INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
-            [$context->hospitalId, $context->keyGeneration, $row->caseKey, $arrivedAt, $row->age, $row->gender->value, $this->clock->now()->format('Y-m-d H:i:s')],
-        );
+        $encounterId = $this->encounters->create($this->baseData($context, $row));
         $this->connection->executeStatement(
             'INSERT INTO test_visit (hospital_id, key_generation, import_id, encounter_id, visit_fingerprint, arrived_at) VALUES (?, ?, ?, ?, ?, ?)',
             [$context->hospitalId, $context->keyGeneration, $context->importId, $encounterId, $row->fingerprint, $arrivedAt],
         );
 
         return true;
+    }
+
+    private function baseData(SchemaWriteContext $context, TestVisitRow $row): EncounterBaseData
+    {
+        return new EncounterBaseData($context->hospitalId, $context->keyGeneration, $row->caseKey, $row->arrivedAt, $row->age, $row->gender->value);
     }
 }

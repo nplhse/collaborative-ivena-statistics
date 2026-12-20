@@ -244,6 +244,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Encounters name the patient's gender like allocations (#2934): `App\Encounter\Domain\Enum\Sex` is renamed to
   `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
   files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
+- `App\Encounter\Contract\Import\EncounterWriterInterface` (#2885): creates (`create()`) and changes (`update()`) the
+  encounters of a schema's records from `EncounterBaseData`. Plugins write the table `encounter` only through it.
 - Removed from the list before 1.0.0: the enums `AnchorSource`, `CaseStatus` and `EncounterInsertOutcome`, which only the
   ED visit plugin uses. They moved into the plugin (`Cois\Plugin\EdVisit\Domain\Enum\`, #2886).
 - Operations contract: the application keeps its migrations path first, and a plugin no longer adds it (#2895). The
