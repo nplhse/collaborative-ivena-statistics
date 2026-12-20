@@ -27,7 +27,7 @@
       </trans-unit>
       <trans-unit id="RscF10076F6" resname="data_request.intro">
         <source>data_request.intro</source>
-        <target>Hier beantragen Forschungsprojekte beim Board Auszüge aus der Datenbank. Alle Teilnehmenden sehen die eingereichten Anträge; interne Angaben sehen nur die antragstellende Person, das Board und die Administrator:innen.</target>
+        <target>Forschungsprojekte beantragen hier beim Board Auszüge aus der Datenbank.</target>
       </trans-unit>
       <trans-unit id="Rsc1D796589" resname="data_request.empty.title">
         <source>data_request.empty.title</source>
@@ -79,7 +79,7 @@
       </trans-unit>
       <trans-unit id="RscC0673973" resname="data_request.form.intro">
         <source>data_request.form.intro</source>
-        <target>Bitte alle Felder ausfüllen, nur die geplanten Termine und die Veröffentlichung sind freiwillig. Gespeichert wird zunächst ein Entwurf, den nur Sie sehen; eingereicht wird auf der nächsten Seite.</target>
+        <target>Bitte füllen Sie alle Felder aus, nur die geplanten Termine und die Veröffentlichung sind freiwillig. Eingereicht wird auf der nächsten Seite.</target>
       </trans-unit>
       <trans-unit id="RscA9528C8B" resname="data_request.what_happens.title">
         <source>data_request.what_happens.title</source>
@@ -1682,6 +1682,10 @@ Veröffentlicht werden nur zusammengefasste Ergebnisse, in denen jede ausgewiese
       <trans-unit id="researchRedaction03De" resname="data_request.flash.comment_redacted">
         <source>data_request.flash.comment_redacted</source>
         <target>Der Kommentar wurde geschwärzt.</target>
+      </trans-unit>
+      <trans-unit id="desc321a3799db" resname="data_request.form.description">
+        <source>data_request.form.description</source>
+        <target>Gespeichert wird zuerst ein Entwurf, den nur Sie sehen.</target>
       </trans-unit>
     </body>
   </file>

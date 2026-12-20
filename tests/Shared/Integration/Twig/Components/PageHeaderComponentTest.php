@@ -48,6 +48,20 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('data-testid="page-header-action"', $html);
     }
 
+    public function testRendersTheDescriptionBelowTheTitleAndBeforeTheContext(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            ['title' => 'Data catalog', 'description' => 'Every stored field.'],
+            null,
+            ['context' => '<span>12 variables</span>'],
+        );
+
+        $heading = new Crawler($html)->filter('.page-header__heading');
+        self::assertSame('Every stored field.', $heading->filter('[data-testid="page-header-description"]')->text());
+        self::assertSame(['page-title mb-0', 'page-header__description text-secondary mt-1', 'page-header__context'], $heading->children()->each(static fn (Crawler $node): string => (string) $node->attr('class')));
+    }
+
     /**
      * The context block gets one wrapper (#2425): a badge placed directly in it is not its own child of the heading,
      * which on phones is laid out with `contain: inline-size` and would cut the badge down to a few letters.

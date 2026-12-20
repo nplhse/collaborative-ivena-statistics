@@ -223,7 +223,7 @@
       </trans-unit>
       <trans-unit id="ExpHlpDe01" resname="help.export.allocations">
         <source>help.export.allocations</source>
-        <target>Exportieren Sie Einsatzdaten Ihrer Krankenhäuser als CSV. Der Zeitraum wird als zusammenhängendes Intervall gefiltert.</target>
+        <target>Zuweisungen Ihrer Krankenhäuser als CSV-Datei für einen Zeitraum.</target>
       </trans-unit>
       <trans-unit id="ExpHlpDe05" resname="help.export.department_was_closed_filter">
         <source>help.export.department_was_closed_filter</source>
@@ -935,7 +935,7 @@
       </trans-unit>
       <trans-unit id="CatGlIxSubDe" resname="catalog.glossary.index.subtitle">
         <source>catalog.glossary.index.subtitle</source>
-        <target>Definitionen der verwendeten Codes und Merkmale im Explore-Datenkatalog.</target>
+        <target>Die Bedeutung der Codes und Merkmale, die in den Daten vorkommen.</target>
       </trans-unit>
       <trans-unit id="CatGlUrInDe" resname="catalog.glossary.urgency.intro">
         <source>catalog.glossary.urgency.intro</source>
@@ -1603,7 +1603,7 @@
       </trans-unit>
       <trans-unit id="dcDe002" resname="data_catalog.subtitle">
         <source>data_catalog.subtitle</source>
-        <target>Welche Daten gespeichert sind: Felder, Typen, erlaubte Werte und Bereiche.</target>
+        <target>Alle gespeicherten Felder mit Typ, erlaubten Werten und Wertebereich.</target>
       </trans-unit>
       <trans-unit id="dcDe003" resname="data_catalog.tile">
         <source>data_catalog.tile</source>
@@ -2855,7 +2855,7 @@
       </trans-unit>
       <trans-unit id="harIntroDe" resname="hospital_assignment_request.intro">
         <source>hospital_assignment_request.intro</source>
-        <target>Beantragen Sie die Zuordnung zu einem Krankenhaus, für das Sie arbeiten. Ein:e Administrator:in prüft den Antrag und entscheidet, welchen Zugang Sie erhalten.</target>
+        <target>Ein:e Administrator:in prüft Ihren Antrag und legt Ihren Zugang fest.</target>
       </trans-unit>
       <trans-unit id="harFieldHospitalDe" resname="hospital_assignment_request.field.hospital">
         <source>hospital_assignment_request.field.hospital</source>
@@ -4368,6 +4368,10 @@
       <trans-unit id="allocationHospitalShortNames16De" resname="hospital_short_names.manage">
         <source>hospital_short_names.manage</source>
         <target>Aliase verwalten</target>
+      </trans-unit>
+      <trans-unit id="desc5b571d4cea" resname="my_hospitals.header.description">
+        <source>my_hospitals.header.description</source>
+        <target>Die Krankenhäuser, auf deren Daten Sie zugreifen dürfen.</target>
       </trans-unit>
     </body>
   </file>

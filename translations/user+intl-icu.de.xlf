@@ -1207,7 +1207,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData03De" resname="personal_data.intro">
         <source>personal_data.intro</source>
-        <target>Was die Plattform über Ihr Konto speichert, wozu, und was beim Löschen Ihres Kontos damit geschieht.</target>
+        <target>Was über Ihr Konto gespeichert wird und was beim Löschen damit geschieht.</target>
       </trans-unit>
       <trans-unit id="userPersonalData04De" resname="personal_data.download">
         <source>personal_data.download</source>
@@ -1708,6 +1708,14 @@
       <trans-unit id="emailChange271216De" resname="email.footer.reason.email_change_notice">
         <source>email.footer.reason.email_change_notice</source>
         <target>Dies ist eine automatische Nachricht von {app}, weil für Ihr Konto eine neue E-Mail-Adresse eingegeben wurde.</target>
+      </trans-unit>
+      <trans-unit id="desc1e2ae23310" resname="text.settings.description">
+        <source>text.settings.description</source>
+        <target>Ihr Konto, Ihre Anmeldung und Ihre Benachrichtigungen an einem Ort.</target>
+      </trans-unit>
+      <trans-unit id="desc06fa61207c" resname="text.settings.security_description">
+        <source>text.settings.security_description</source>
+        <target>Passwort, Zwei-Faktor-Schutz und Anmeldung per Link für Ihr Konto.</target>
       </trans-unit>
     </body>
   </file>

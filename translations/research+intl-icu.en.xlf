@@ -27,7 +27,7 @@
       </trans-unit>
       <trans-unit id="RscF10076F6" resname="data_request.intro">
         <source>data_request.intro</source>
-        <target>Research projects ask the Board for extracts from the database here. Every participant sees the submitted requests; internal details stay with the applicant, the Board and the administrators.</target>
+        <target>Research projects ask the board for extracts from the database here.</target>
       </trans-unit>
       <trans-unit id="Rsc1D796589" resname="data_request.empty.title">
         <source>data_request.empty.title</source>
@@ -79,7 +79,7 @@
       </trans-unit>
       <trans-unit id="RscC0673973" resname="data_request.form.intro">
         <source>data_request.form.intro</source>
-        <target>Fill in every field except the optional dates and the publication. Saving keeps the request as a draft that only you see; you submit it on the next page.</target>
+        <target>Fill in every field except the optional dates and the publication. You submit the request on the next page.</target>
       </trans-unit>
       <trans-unit id="RscA9528C8B" resname="data_request.what_happens.title">
         <source>data_request.what_happens.title</source>
@@ -1682,6 +1682,10 @@ Only aggregated results are published, and every group they show is based on at 
       <trans-unit id="researchRedaction03" resname="data_request.flash.comment_redacted">
         <source>data_request.flash.comment_redacted</source>
         <target>The comment was redacted.</target>
+      </trans-unit>
+      <trans-unit id="desc056777caf7" resname="data_request.form.description">
+        <source>data_request.form.description</source>
+        <target>Saving keeps the request as a draft that only you see.</target>
       </trans-unit>
     </body>
   </file>

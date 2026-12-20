@@ -267,7 +267,7 @@
       </trans-unit>
       <trans-unit id="Ntf2FBEF284" resname="notification.preferences.intro">
         <source>notification.preferences.intro</source>
-        <target>Legen Sie fest, wie Sie über Ereignisse informiert werden. Ein Haken in der Zeile einer Kategorie gilt für alle ihre Benachrichtigungen, die Sie nicht einzeln geändert haben.</target>
+        <target>Ein Haken in der Zeile einer Kategorie gilt für alle ihre Benachrichtigungen, die Sie nicht einzeln geändert haben.</target>
       </trans-unit>
       <trans-unit id="NtfAA7B724A" resname="notification.preferences.category_row">
         <source>notification.preferences.category_row</source>
@@ -1160,6 +1160,10 @@
       <trans-unit id="NtfHospitalDataRemovalFinished08De" resname="hospital_data_removal.finished.email.action">
         <source>hospital_data_removal.finished.email.action</source>
         <target>Löschung anzeigen</target>
+      </trans-unit>
+      <trans-unit id="desc3689e6d25a" resname="notification.preferences.description">
+        <source>notification.preferences.description</source>
+        <target>Worüber und auf welchem Weg Sie benachrichtigt werden.</target>
       </trans-unit>
     </body>
   </file>

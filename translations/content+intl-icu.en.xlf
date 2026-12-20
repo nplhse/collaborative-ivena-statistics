@@ -1067,7 +1067,7 @@
       </trans-unit>
       <trans-unit id="actSubEn" resname="activity.timeline.subtitle">
         <source>activity.timeline.subtitle</source>
-        <target>Browse community activity and filter by period, type, or person.</target>
+        <target>What happens in the community, filtered by period, type and person.</target>
       </trans-unit>
       <trans-unit id="actFltSearchEn" resname="activity.filter.search">
         <source>activity.filter.search</source>

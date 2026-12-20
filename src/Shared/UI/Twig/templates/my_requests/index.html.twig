@@ -5,6 +5,7 @@
 {% block page_header %}
     <twig:PageHeader
         :title="'my_requests.title'|trans({}, 'shared')"
+        :description="'my_requests.description'|trans({}, 'shared')"
     >
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[{ label: t('my_requests.title', {}, 'shared') }]" />

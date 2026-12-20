@@ -849,6 +849,10 @@
         <source>import.delete.modal.shared_file</source>
         <target>The file is kept as long as other imports use it.</target>
       </trans-unit>
+      <trans-unit id="descaf361a827f" resname="import.index.description">
+        <source>import.index.description</source>
+        <target>Uploaded IVENA exports and the state of their processing.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

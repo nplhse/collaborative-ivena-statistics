@@ -3,7 +3,7 @@
 {% block title %}{{ 'title.settings'|trans({}, 'user') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'title.settings'|trans({}, 'user')">
+    <twig:PageHeader :title="'title.settings'|trans({}, 'user')" :description="'text.settings.description'|trans({}, 'user')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[

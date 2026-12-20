@@ -12,6 +12,7 @@
 {% block page_header %}
     <twig:PageHeader
         :title="titleKey|trans({}, 'research')"
+        :description="'data_request.form.description'|trans({}, 'research')"
     >
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
@@ -22,9 +23,6 @@
                 ]"
             />
         </twig:block>
-        <twig:block name="context">
-            <div class="text-body-secondary mt-1">{{ 'data_request.form.intro'|trans({}, 'research') }}</div>
-        </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
@@ -33,6 +31,7 @@
     <div class="row row-cards">
         <div class="col-lg-8">
             {# ADR 052, section 6: the texts stay when an account is removed, so ask for no unneeded contact details. #}
+            <p class="text-secondary" data-testid="data-request-form-intro">{{ 'data_request.form.intro'|trans({}, 'research') }}</p>
             <div class="alert alert-info mb-3" role="note" data-testid="data-request-contact-hint">{{ 'data_request.contact_details_hint'|trans({}, 'research') }}</div>
             {% for group, fields in groups %}
                 <div class="card mb-3" data-testid="data-request-form-{{ group }}">

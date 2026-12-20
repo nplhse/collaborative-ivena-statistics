@@ -5,14 +5,12 @@
 {% block page_header %}
     <twig:PageHeader
         :title="'tools.title'|trans({}, 'shared')"
+        :description="'tools.intro'|trans({}, 'shared')"
     >
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared') }
             ]" />
-        </twig:block>
-        <twig:block name="context">
-            <div class="text-secondary mt-1">{{ 'tools.intro'|trans({}, 'shared') }}</div>
         </twig:block>
         <twig:block name="trailingActions">
             {% if topics|length > 1 %}

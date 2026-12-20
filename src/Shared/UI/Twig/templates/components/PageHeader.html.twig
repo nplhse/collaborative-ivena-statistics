@@ -33,6 +33,9 @@
                 {% elseif title %}
                     <h2 class="page-title mb-0"{% if titleTestId %} data-testid="{{ titleTestId }}"{% endif %}>{{ title }}</h2>
                 {% endif %}
+                {% if description %}
+                    <div class="page-header__description text-secondary mt-1" data-testid="page-header-description">{{ description }}</div>
+                {% endif %}
                 {% set contextHtml %}{% block context %}{% endblock %}{% endset %}
                 {% if contextHtml|trim is not empty %}
                     {# One wrapper, so a badge or link placed directly in the block is not its own child of the heading (#2425). #}

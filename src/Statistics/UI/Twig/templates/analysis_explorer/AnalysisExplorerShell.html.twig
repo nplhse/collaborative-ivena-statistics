@@ -13,6 +13,7 @@
     {% endif %}
     <twig:PageHeader
         :title="savedViewTitle ?? ('stats.analysis_explorer.title'|trans({}, 'statistics'))"
+        :description="savedViewTitle is null ? 'stats.analysis_explorer.description'|trans({}, 'statistics') : null"
         actionsTestId="stats-analysis-explorer-actions"
     >
         <twig:block name="title">

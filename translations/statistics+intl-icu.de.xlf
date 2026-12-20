@@ -4977,10 +4977,6 @@
         <source>stats.top_lists.index.pretitle</source>
         <target>Top-Liste auswählen</target>
       </trans-unit>
-      <trans-unit id="statsTlIdxDe02" resname="stats.top_lists.index.intro">
-        <source>stats.top_lists.index.intro</source>
-        <target>Wählen Sie eine Rangliste, um Anzahlen und Anteile der Zuweisungen für Ihren aktuellen Statistik-Vergleich und Zeitraum zu sehen.</target>
-      </trans-unit>
       <trans-unit id="statsTlIdxDe03" resname="stats.top_lists.index.open">
         <source>stats.top_lists.index.open</source>
         <target>Top-Liste öffnen</target>
@@ -4996,10 +4992,6 @@
       <trans-unit id="Af37ad5228" resname="stats.reports.index.pretitle">
         <source>stats.reports.index.pretitle</source>
         <target>Bericht auswählen</target>
-      </trans-unit>
-      <trans-unit id="A6663c0816" resname="stats.reports.index.intro">
-        <source>stats.reports.index.intro</source>
-        <target>Wählen Sie einen vordefinierten Bericht, um eine kompakte Zusammenfassung für Ihren aktuellen Statistik-Vergleich zu sehen.</target>
       </trans-unit>
       <trans-unit id="Aa574b48a3" resname="stats.reports.index.open">
         <source>stats.reports.index.open</source>
@@ -7753,6 +7745,34 @@
       <trans-unit id="statsAexInline39" resname="stats.analysis_explorer.dimension_inline.hospital_population_group">
         <source>stats.analysis_explorer.dimension_inline.hospital_population_group</source>
         <target>Teilnahmegruppe</target>
+      </trans-unit>
+      <trans-unit id="desc6235bdcf6f" resname="stats.overview.description">
+        <source>stats.overview.description</source>
+        <target>Die wichtigsten Kennzahlen Ihres aktuellen Statistik-Vergleichs auf einen Blick.</target>
+      </trans-unit>
+      <trans-unit id="desc8d65a2438c" resname="stats.insights.overview.description">
+        <source>stats.insights.overview.description</source>
+        <target>Zuweisungen nach einzelnen Merkmalen aufgeschlüsselt und im Bereich verglichen.</target>
+      </trans-unit>
+      <trans-unit id="desc0f54414c46" resname="stats.top_lists.index.description">
+        <source>stats.top_lists.index.description</source>
+        <target>Ranglisten der häufigsten Werte für Ihren aktuellen Vergleich und Zeitraum.</target>
+      </trans-unit>
+      <trans-unit id="desc1b7b374618" resname="stats.reports.index.description">
+        <source>stats.reports.index.description</source>
+        <target>Vordefinierte Zusammenfassungen für Ihren aktuellen Statistik-Vergleich.</target>
+      </trans-unit>
+      <trans-unit id="desc7093e1a819" resname="stats.analysis_explorer.description">
+        <source>stats.analysis_explorer.description</source>
+        <target>Eigene Auswertungen mit frei gewählten Merkmalen, Filtern und Darstellungen.</target>
+      </trans-unit>
+      <trans-unit id="desc53f0177c1f" resname="stats.benchmark.description">
+        <source>stats.benchmark.description</source>
+        <target>Kennzahlen Ihres Krankenhauses im Vergleich mit anderen Krankenhäusern.</target>
+      </trans-unit>
+      <trans-unit id="desc0ea1a2b46f" resname="stats.closure.description">
+        <source>stats.closure.description</source>
+        <target>Wann und wie lange Fachbereiche bei IVENA abgemeldet waren.</target>
       </trans-unit>
     </body>
   </file>

@@ -43,7 +43,7 @@
       </trans-unit>
       <trans-unit id="tFESRQ5" resname="cookie.preferences.intro">
         <source>cookie.preferences.intro</source>
-        <target>Choose which optional cookie categories may be used.</target>
+        <target>Which optional cookies the platform may use.</target>
       </trans-unit>
       <trans-unit id="CkyPrefAnaTxEn" resname="cookie.preferences.analytics.text">
         <source>cookie.preferences.analytics.text</source>
@@ -379,7 +379,7 @@
       </trans-unit>
       <trans-unit id="SitemapIntroEn" resname="sitemap.intro">
         <source>sitemap.intro</source>
-        <target>Overview of available pages and features in this application.</target>
+        <target>All areas and pages of the platform at a glance.</target>
       </trans-unit>
       <trans-unit id="SitemapEmptyEn" resname="sitemap.empty">
         <source>sitemap.empty</source>
@@ -403,7 +403,7 @@
       </trans-unit>
       <trans-unit id="ToolsIntroEn" resname="tools.intro">
         <source>tools.intro</source>
-        <target>Interactive workflows: review and validate matches and prepare data.</target>
+        <target>Workflows to check assignments and to prepare data.</target>
       </trans-unit>
       <trans-unit id="ToolsEmptyEn" resname="tools.empty">
         <source>tools.empty</source>
@@ -856,6 +856,10 @@
       <trans-unit id="sharedRedaction17" resname="redaction.note">
         <source>redaction.note</source>
         <target>Redacted by an administrator.</target>
+      </trans-unit>
+      <trans-unit id="desc1988f6ed58" resname="my_requests.description">
+        <source>my_requests.description</source>
+        <target>Your requests from all areas with their current status.</target>
       </trans-unit>
     </body>
   </file>

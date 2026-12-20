@@ -43,7 +43,7 @@
       </trans-unit>
       <trans-unit id="CkyPrefIntroDe" resname="cookie.preferences.intro">
         <source>cookie.preferences.intro</source>
-        <target>Wählen Sie, welche optionalen Cookie-Kategorien verwendet werden dürfen.</target>
+        <target>Welche optionalen Cookies die Plattform verwenden darf.</target>
       </trans-unit>
       <trans-unit id="CkyPrefAnaTxDe" resname="cookie.preferences.analytics.text">
         <source>cookie.preferences.analytics.text</source>
@@ -379,7 +379,7 @@
       </trans-unit>
       <trans-unit id="SitemapIntroDe" resname="sitemap.intro">
         <source>sitemap.intro</source>
-        <target>Übersicht über verfügbare Seiten und Funktionen dieser Anwendung.</target>
+        <target>Alle Bereiche und Seiten der Plattform im Überblick.</target>
       </trans-unit>
       <trans-unit id="SitemapEmptyDe" resname="sitemap.empty">
         <source>sitemap.empty</source>
@@ -403,7 +403,7 @@
       </trans-unit>
       <trans-unit id="ToolsIntroDe" resname="tools.intro">
         <source>tools.intro</source>
-        <target>Interaktive Arbeitsabläufe: Zuordnungen prüfen und validieren, Daten aufbereiten.</target>
+        <target>Arbeitsabläufe zum Prüfen von Zuordnungen und zum Aufbereiten von Daten.</target>
       </trans-unit>
       <trans-unit id="ToolsEmptyDe" resname="tools.empty">
         <source>tools.empty</source>
@@ -856,6 +856,10 @@
       <trans-unit id="sharedRedaction17De" resname="redaction.note">
         <source>redaction.note</source>
         <target>Von einem Administrator geschwärzt.</target>
+      </trans-unit>
+      <trans-unit id="desc4b8ab75cf6" resname="my_requests.description">
+        <source>my_requests.description</source>
+        <target>Ihre Anträge aus allen Bereichen mit ihrem aktuellen Stand.</target>
       </trans-unit>
     </body>
   </file>

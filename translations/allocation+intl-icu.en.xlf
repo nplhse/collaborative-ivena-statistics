@@ -823,7 +823,7 @@
       </trans-unit>
       <trans-unit id="CatGlIxSubEn" resname="catalog.glossary.index.subtitle">
         <source>catalog.glossary.index.subtitle</source>
-        <target>Definitions of codes and features used in the explore data catalog.</target>
+        <target>What the codes and attributes in the data mean.</target>
       </trans-unit>
       <trans-unit id="CatGlUrInEn" resname="catalog.glossary.urgency.intro">
         <source>catalog.glossary.urgency.intro</source>
@@ -1171,7 +1171,7 @@
       </trans-unit>
       <trans-unit id="ExpHlpEn01" resname="help.export.allocations">
         <source>help.export.allocations</source>
-        <target>Export allocation data from your hospitals as CSV. The period is filtered as one continuous interval.</target>
+        <target>Allocations of your hospitals as a CSV file for a period.</target>
       </trans-unit>
       <trans-unit id="ExpHlpEn02" resname="help.export.period">
         <source>help.export.period</source>
@@ -1603,7 +1603,7 @@
       </trans-unit>
       <trans-unit id="dcEn002" resname="data_catalog.subtitle">
         <source>data_catalog.subtitle</source>
-        <target>What is stored: fields, types, permitted values and ranges.</target>
+        <target>Every stored field with its type, allowed values and range.</target>
       </trans-unit>
       <trans-unit id="dcEn003" resname="data_catalog.tile">
         <source>data_catalog.tile</source>
@@ -2855,7 +2855,7 @@
       </trans-unit>
       <trans-unit id="harIntro" resname="hospital_assignment_request.intro">
         <source>hospital_assignment_request.intro</source>
-        <target>Ask to be linked to a hospital you work for. An administrator checks the request and decides which access you get.</target>
+        <target>An administrator reviews your request and decides on your access.</target>
       </trans-unit>
       <trans-unit id="harFieldHospital" resname="hospital_assignment_request.field.hospital">
         <source>hospital_assignment_request.field.hospital</source>
@@ -4368,6 +4368,10 @@
       <trans-unit id="allocationHospitalShortNames16" resname="hospital_short_names.manage">
         <source>hospital_short_names.manage</source>
         <target>Manage aliases</target>
+      </trans-unit>
+      <trans-unit id="desc36a9d77ca0" resname="my_hospitals.header.description">
+        <source>my_hospitals.header.description</source>
+        <target>The hospitals whose data you may access.</target>
       </trans-unit>
     </body>
   </file>
