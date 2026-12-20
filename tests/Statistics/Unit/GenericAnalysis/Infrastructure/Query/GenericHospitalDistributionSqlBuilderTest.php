@@ -117,9 +117,8 @@ final class GenericHospitalDistributionSqlBuilderTest extends TestCase
             ExplorerDistributionValueSource::HospitalBeds,
         );
 
-        self::assertStringContainsString('g.population_group AS series', $sql);
-        self::assertStringContainsString('CROSS JOIN (VALUES', $sql);
-        self::assertStringContainsString('h.is_participating = true', $sql);
+        self::assertStringContainsString("CASE WHEN h.is_participating THEN 'participating' ELSE 'non_participating' END AS series", $sql);
+        self::assertStringNotContainsString('CROSS JOIN', $sql);
         self::assertStringContainsString('ORDER BY bucket, series', $sql);
     }
 }
