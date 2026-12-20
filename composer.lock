@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1a7e7d408e41bccc84a6ff35571c182e",
+    "content-hash": "63e93d8f9f60ec4fd9e68470a833011c",
     "packages": [
         {
             "name": "azuyalabs/yasumi",
@@ -2239,7 +2239,7 @@
             "dist": {
                 "type": "path",
                 "url": "plugins/ed-visit",
-                "reference": "7a1c832ad685ac1fd674a8f8b7e9a2fae1f89241"
+                "reference": "a4e98b04a26668c84d51808a7c3e0dd48cfa1b97"
             },
             "require": {
                 "doctrine/collections": "^3.1",
@@ -2253,6 +2253,7 @@
                 "ext-intl": "*",
                 "ext-mbstring": "*",
                 "nplhse/cois-plugin-api": "^1.0",
+                "nplhse/collaborative-ivena-statistics": ">=0.4.5-beta <0.6",
                 "php": ">=8.5.13",
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",

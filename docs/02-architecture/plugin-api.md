@@ -22,10 +22,17 @@ The plugin API has its own version, independent of the application version and o
   property of a Twig component.
 - A fix that changes no part of the API raises the patch version, if it is relevant for plugins at all.
 
+A plugin also depends on the application, which has its own version: `Kernel::APP_VERSION` and `version` in
+`composer.json` of the application package `nplhse/collaborative-ivena-statistics` (ADR 057, #2884). Both name the
+same version; `composer.json` writes it without the `v` and with three numbers and an optional pre-release `-alpha`,
+`-beta` or `-rc`, for example `0.5.0`. `PluginApiCheckTest` checks both rules.
+
 ## Connect a plugin
 
 1. The plugin is a Composer package that requires `nplhse/cois-plugin-api` with the range it supports, for example
-   `"nplhse/cois-plugin-api": "^1.0"`. Every package with this requirement counts as a plugin.
+   `"nplhse/cois-plugin-api": "^1.0"`. Every package with this requirement counts as a plugin. It also requires the
+   application versions it works with, for example `"nplhse/collaborative-ivena-statistics": "~0.5.0"`. Composer
+   refuses a combination outside one of the two ranges.
 2. It ships a Symfony bundle that implements `App\Plugin\Contract\PluginBundleInterface`, or
    `App\Encounter\Contract\Plugin\EncounterPluginBundleInterface` for an encounter schema
    ([Plugin bundles](extension-points.md#plugin-bundles)). The bundle declares its [plugin key](#plugin-key).
@@ -226,6 +233,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
 
 - `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
   with its package by `app:plugin:status` (#2899).
+- The application package `nplhse/collaborative-ivena-statistics` declares its version in `composer.json`; a plugin
+  requires a range of it next to the plugin API range (#2884).
 
 ### 1.0.0
 

@@ -10,6 +10,7 @@
         "ext-intl": "*",
         "ext-mbstring": "*",
         "nplhse/cois-plugin-api": "^1.0",
+        "nplhse/collaborative-ivena-statistics": ">=0.4.5-beta <0.6",
         "doctrine/collections": "^3.1",
         "doctrine/dbal": "^4.4",
         "doctrine/doctrine-bundle": "^3.2",
