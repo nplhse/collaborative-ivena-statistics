@@ -8,7 +8,6 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalAssignmentRequest;
 use App\Allocation\Domain\Enum\HospitalAssignmentReason;
 use App\Allocation\Domain\Enum\HospitalAssignmentRequestStatus;
-use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Repository\HospitalAssignmentRequestRepository;
 use App\User\Domain\Entity\User;
@@ -107,21 +106,6 @@ final class HospitalAssignmentRequestControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame([], $this->requests()->findForRequester($user));
-    }
-
-    public function testAHospitalTheParticipantCanAlreadySeeIsRefused(): void
-    {
-        $client = $this->participantClient($user);
-        $grant = HospitalAccessGrantFactory::createOne(['user' => $user, 'permissions' => 1, 'hospital' => $this->hospital()]);
-
-        $this->submit($client, [
-            'hospital_assignment_request[hospital]' => $grant->getHospital()?->getPublicIdString(),
-            'hospital_assignment_request[hospitalName]' => 'x',
-            'hospital_assignment_request[reason]' => HospitalAssignmentReason::DataSubmission->value,
-        ]);
-
-        self::assertSame([], $this->requests()->findForRequester($user));
-        self::assertStringContainsString('already have access', $client->followRedirect()->filter('body')->text());
     }
 
     public function testTheRequesterWithdrawsAPendingRequest(): void

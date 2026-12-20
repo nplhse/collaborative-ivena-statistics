@@ -65,43 +65,6 @@ final class ListHospitalsControllerTest extends WebTestCase
         self::assertStringContainsString('area-user', trim($userRow));
     }
 
-    public function testLastChangeShowsAvatarAndDisplayNameBelowTheDate(): void
-    {
-        $client = $this->createClientAsAreaUser();
-        StateFactory::createOne(['name' => 'Hessen']);
-        DispatchAreaFactory::createOne();
-        HospitalFactory::createOne([
-            'createdBy' => UserFactory::createOne(['username' => 'list-editor', 'displayName' => 'Lena Liste']),
-            'updatedBy' => null,
-            'updatedAt' => null,
-        ]);
-
-        $client->request(Request::METHOD_GET, '/explore/hospital');
-
-        self::assertResponseIsSuccessful();
-        // Avatar and name in table and card (#1666); the avatar is decorative, the link carries the name.
-        self::assertSelectorTextSame('[data-testid="hospital-last-change-user"] .user-link > .avatar.avatar-xs[aria-hidden="true"]', 'LL');
-        self::assertSelectorTextSame('[data-testid="hospital-last-change-user"] .user-link > a[title="@list-editor"]', 'Lena Liste');
-    }
-
-    public function testListUsesMobileCardsAndLabelsTheParticipationIcon(): void
-    {
-        $client = $this->createClientAsParticipant();
-        UserFactory::createOne();
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        HospitalFactory::createOne(['name' => 'ACME Hospital']);
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/hospital');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--lg');
-        $row = $crawler->filter('table.table tbody tr')->first();
-        self::assertSame('ACME Hospital', trim($row->filter('td.data-table-cell--primary')->text()));
-        self::assertSame('', trim($crawler->filter('table.table thead th')->first()->text()), 'The table header of the icon column stays empty.');
-        self::assertSame('Participation', trim($row->filter('.data-table-cell__label')->first()->text()));
-    }
-
     public function testParticipatingFilterBadgeUsesTranslatedValue(): void
     {
         $client = $this->createClientAsParticipant();

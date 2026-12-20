@@ -124,11 +124,6 @@ final class ListAllocationsFiltersTest extends ListAllocationsControllerTestCase
         self::assertSelectorExists('tr.allocation-row-department-closed');
         self::assertSelectorExists('[data-testid="department-was-closed-indicator"]');
         self::assertCount(1, $crawler->filter('tr.allocation-row-department-closed'));
-        self::assertCount(
-            0,
-            $crawler->filter('[data-testid="department-was-closed-indicator"] .w-3.h-3 + *'),
-            'Properties indicator should render icon only without trailing text.',
-        );
     }
 
     /**

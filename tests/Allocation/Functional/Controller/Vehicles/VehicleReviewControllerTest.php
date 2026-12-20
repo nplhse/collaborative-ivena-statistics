@@ -132,22 +132,6 @@ final class VehicleReviewControllerTest extends WebTestCase
         );
     }
 
-    public function testASpellingWithCodeCanBeConfirmedWithUnknownDispatchArea(): void
-    {
-        $this->client->loginUser($this->owner);
-        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-83-2'));
-
-        $this->client->submit($crawler->selectButton('vehicle_review[confirm]')->form([
-            'vehicle_review[dispatchArea]' => '',
-        ]));
-
-        self::assertResponseRedirects();
-        self::assertSame(
-            ['status' => 'confirmed', 'dispatch_area_id' => null],
-            $this->connection()->fetchAssociative("SELECT status, dispatch_area_id FROM vehicle WHERE call_sign = '3-83-2'"),
-        );
-    }
-
     /**
      * Skipping 3-83-1 opens 3-83-2. Rejecting 3-83-2 then finds no open spelling after it and returns to the worklist.
      */

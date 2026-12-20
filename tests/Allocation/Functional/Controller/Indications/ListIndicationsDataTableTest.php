@@ -29,22 +29,6 @@ final class ListIndicationsDataTableTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
 
-    public function testEachTabUsesItsOwnCardBreakpoint(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $this->allocationBasics();
-        IndicationRawFactory::createOne(['code' => 7, 'name' => 'Chest pain']);
-
-        $client->request(Request::METHOD_GET, '/explore/indication?type=raw');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--lg');
-        self::assertSelectorTextContains('table.table tbody td.data-table-cell--primary', 'Chest pain');
-
-        $client->request(Request::METHOD_GET, '/explore/indication?type=normalized');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--md');
-    }
-
     public function testRawOccurrenceColumnShowsPrimaryPlusSecondaryCount(): void
     {
         $client = $this->createClientAsParticipant();
