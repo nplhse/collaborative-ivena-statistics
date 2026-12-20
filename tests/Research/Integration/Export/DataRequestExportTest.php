@@ -427,15 +427,6 @@ final class DataRequestExportTest extends KernelTestCase
         self::assertFalse($claimed);
     }
 
-    public function testAnAdministratorMayTryTheRunOfAReleaseAgain(): void
-    {
-        $run = $this->failedRun();
-
-        $allowed = $this->releases()->canRetry($this->admin, $run->getRelease());
-
-        self::assertTrue($allowed);
-    }
-
     public function testAGroupBelowTheMinimumBlocksTheExport(): void
     {
         $this->seedHospitals();

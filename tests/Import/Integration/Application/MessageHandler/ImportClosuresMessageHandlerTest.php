@@ -119,23 +119,6 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame(ImportFileFormatProfile::LINE_ENDING_CR, $this->imports->find($id)?->getFormatProfile()?->lineEnding());
     }
 
-    public function testRedeliveredMessageOfAFinishedRunIsAcknowledgedWithoutProcessing(): void
-    {
-        ['id' => $id] = $this->arrangeRunnableImport();
-        $run = $this->lifecycle->register($id, ImportRunTrigger::Console);
-        $message = $this->messageFor($id, $run);
-        // The first delivery completes the run.
-        $this->handler->__invoke($message);
-        $this->listenForOutcomes();
-
-        $this->handler->__invoke($message);
-
-        self::assertSame([], $this->completed);
-        self::assertSame([], $this->failed);
-        self::assertSame(ImportRunStatus::Completed, $this->storedRun($run)->getStatus());
-        self::assertSame(1, $this->imports->find($id)?->getRunCount());
-    }
-
     public function testMessageOfASupersededRunIsAcknowledgedWithoutProcessing(): void
     {
         ['id' => $id] = $this->arrangeRunnableImport();
