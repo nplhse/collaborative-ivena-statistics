@@ -23,7 +23,7 @@ version of the account to 8.5 with the Uberspace tools before the deploy and che
 The web server, the worker and cron jobs must use 8.5 as well. A deploy on PHP 8.4 stops at `composer install`,
 because the lock file requires 8.5.
 
-The minimum is PHP 8.5.13: older 8.5 releases have known security issues, and `roave/security-advisories` refuses
+The minimum is PHP 8.5.14: older 8.5 releases have known security issues, and `roave/security-advisories` refuses
 to install on them.
 
 ### Before the deploy: PHP extensions (#2633)

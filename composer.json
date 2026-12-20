@@ -18,7 +18,7 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.5.13",
+        "php": ">=8.5.14",
         "ext-ctype": "*",
         "ext-dom": "*",
         "ext-filter": "*",
@@ -119,7 +119,7 @@
         },
         "bump-after-update": true,
         "platform": {
-            "php": "8.5.13"
+            "php": "8.5.14"
         },
         "sort-packages": true
     },
