@@ -117,6 +117,9 @@ final class ImportCrudControllerTest extends WebTestCase
     /**
      * #1993: the format profile of the source file in its own fieldset.
      */
+    /**
+     * The texts of every line are in ImportFormatProfileLinesTest.
+     */
     public function testDetailShowsTheFormatProfileOfAClosureImport(): void
     {
         $client = $this->createAdminClient();
@@ -127,46 +130,8 @@ final class ImportCrudControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $text = $crawler->text();
         self::assertStringContainsString('File format', $text);
-        self::assertStringContainsString('ISO-8859-1 without byte order mark', $text);
-        self::assertStringContainsString('Mixed (records ending with CRLF: 4, LF: 1, CR: 0); line breaks inside fields: 6', $text);
         self::assertStringContainsString('Partly quoted (2 of 52 fields)', $text);
-        self::assertStringContainsString('4 records, 2 of them over several lines (up to 3 lines); longest: record 3 with 180 bytes', $text);
-        self::assertStringContainsString('Grouped: 1 record lists several departments', $text);
-        self::assertStringContainsString('13 columns; 1 record with another column count', $text);
         self::assertStringContainsString('gruppen_tag, <b>x</b>', $text, 'Column names are escaped.');
-    }
-
-    public function testDetailShowsTheFormatProfileForAGermanAdmin(): void
-    {
-        $client = $this->createAdminClient('de');
-        $importId = $this->importWithFormatProfile();
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$importId);
-
-        self::assertResponseIsSuccessful();
-        $text = $crawler->text();
-        self::assertStringContainsString('Dateiformat', $text);
-        self::assertStringContainsString('Teilweise in Anführungszeichen (2 von 52 Feldern)', $text);
-        self::assertStringContainsString('Gruppiert: 1 Datensatz nennt mehrere Abteilungen', $text);
-    }
-
-    public function testDetailUsesTheSingularForOneLinePerRecord(): void
-    {
-        $client = $this->createAdminClient();
-        $importId = $this->importWithFormatProfile(0, 1, []);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$importId);
-        self::assertStringContainsString('4 records, 0 of them over several lines (up to 1 line);', $crawler->text());
-        self::assertSame('None', trim($crawler->filter('dt:contains("Unknown columns") + dd, th:contains("Unknown columns") + td, .field-label:contains("Unknown columns") ~ *')->last()->text()));
-    }
-
-    public function testDetailUsesTheGermanSingularForOneLinePerRecord(): void
-    {
-        $client = $this->createAdminClient('de');
-        $importId = $this->importWithFormatProfile(0, 1);
-
-        $text = $client->request(Request::METHOD_GET, '/admin/import/'.$importId)->text();
-        self::assertStringContainsString('4 Datensätze, davon 0 über mehrere Zeilen (bis zu 1 Zeile);', $text);
     }
 
     public function testDetailSaysWhenNoFormatProfileWasRecorded(): void
@@ -264,14 +229,11 @@ final class ImportCrudControllerTest extends WebTestCase
         ]);
     }
 
-    /**
-     * @param list<string> $unknownColumns
-     */
-    private function importWithFormatProfile(int $multiLineRecords = 2, int $maxLinesPerRecord = 3, array $unknownColumns = ['gruppen_tag', '<b>x</b>']): int
+    private function importWithFormatProfile(): int
     {
         $importId = (int) ImportFactory::createOne(['hospital' => HospitalFactory::createOne(), 'type' => ImportType::CLOSURE])->getId();
         $import = $this->storedImport($importId);
-        $import->applyFormatProfile(new ImportFileFormatProfile('ISO-8859-1', false, ['crlf' => 4, 'lf' => 1, 'cr' => 0], 6, 2, 50, 4, $multiLineRecords, $maxLinesPerRecord, 180, 3, 13, 1, $unknownColumns, 1));
+        $import->applyFormatProfile(new ImportFileFormatProfile('ISO-8859-1', false, ['crlf' => 4, 'lf' => 1, 'cr' => 0], 6, 2, 50, 4, 2, 3, 180, 3, 13, 1, ['gruppen_tag', '<b>x</b>'], 1));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         return $importId;
