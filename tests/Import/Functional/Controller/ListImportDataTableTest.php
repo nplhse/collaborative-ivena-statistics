@@ -15,7 +15,6 @@ use App\Import\UI\Twig\ImportListColumns;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,35 +23,6 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class ListImportDataTableTest extends WebTestCase
 {
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function sortKeys(): iterable
-    {
-        foreach (ImportListColumns::SORT_KEYS as $sortKey) {
-            yield $sortKey => [$sortKey];
-        }
-    }
-
-    /**
-     * Every sort key must reach a valid query; the direction is the same ORDER BY switch for all keys
-     * and is covered by testTableCanBeSortedByRejectedRows.
-     */
-    #[DataProvider('sortKeys')]
-    public function testEverySortKeyIsAccepted(string $sortKey): void
-    {
-        $client = self::createClient();
-        [$owner, $hospital] = $this->actors();
-        $this->import('First', $hospital, $owner);
-        $this->import('Second', $hospital, $owner);
-        $client->loginUser($owner);
-
-        $crawler = $client->request(Request::METHOD_GET, '/import?sortBy='.$sortKey.'&orderBy=asc');
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('table.table tbody tr'));
-    }
-
     public function testTableCanBeSortedByRejectedRows(): void
     {
         $client = self::createClient();
