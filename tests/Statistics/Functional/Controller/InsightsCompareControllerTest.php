@@ -543,30 +543,6 @@ final class InsightsCompareControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Compare Assignment B');
     }
 
-    public function testCompareSameAssignmentRedirectsToDirectory(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['username' => 'assignment-compare-same-'.bin2hex(random_bytes(4))]);
-        $client->loginUser($user);
-
-        $assignment = AssignmentFactory::createOne(['name' => 'Same Assignment']);
-
-        $client->request(\Symfony\Component\HttpFoundation\Request::METHOD_GET, '/statistics/insights/compare', [
-            'scope' => 'public',
-            'period' => 'last_12_months',
-            'subject_a_dimension' => 'assignments',
-            'subject_a_id' => (string) $assignment->getId(),
-            'subject_b_dimension' => 'assignments',
-            'subject_b_id' => (string) $assignment->getId(),
-        ]);
-
-        self::assertResponseRedirects();
-        self::assertStringContainsString(
-            '/statistics/insights/assignments/'.$assignment->getId(),
-            (string) $client->getResponse()->headers->get('Location'),
-        );
-    }
-
     public function testCompareUnknownAssignmentIdsRedirectToDirectory(): void
     {
         $client = self::createClient();
@@ -586,24 +562,6 @@ final class InsightsCompareControllerTest extends WebTestCase
         $location = (string) $client->getResponse()->headers->get('Location');
         self::assertStringContainsString('/statistics/insights', $location);
         self::assertStringNotContainsString('/compare', $location);
-    }
-
-    public function testCompareRejectsNonNumericSubjectIds(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['username' => 'assignment-compare-nan-'.bin2hex(random_bytes(4))]);
-        $client->loginUser($user);
-
-        $client->request(\Symfony\Component\HttpFoundation\Request::METHOD_GET, '/statistics/insights/compare', [
-            'scope' => 'public',
-            'period' => 'last_12_months',
-            'subject_a_dimension' => 'assignments',
-            'subject_a_id' => 'abc',
-            'subject_b_dimension' => 'assignments',
-            'subject_b_id' => '12',
-        ]);
-
-        self::assertResponseRedirects();
     }
 
     public function testUndersizedHospitalCohortRedirectsCompareToPublic(): void

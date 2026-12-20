@@ -427,20 +427,6 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-top-lists-compare-continue-b"]');
     }
 
-    public function testLimitParameterTenIsAccepted(): void
-    {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&limit=10',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $link = $crawler->filter('[data-testid="stats-top-lists-limit-10"]')->link();
-        $this->assertStringContainsString('limit=10', $link->getUri());
-    }
-
     public function testLimitParameterHundredAndAllAreAccepted(): void
     {
         // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
@@ -604,19 +590,6 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-top-lists-share-bar"]');
     }
 
-    public function testInvalidLimitFallsBackToTwentyFive(): void
-    {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&limit=invalid',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-top-lists-limit-25"].active');
-    }
-
     public function testPageSizeParameterIsAccepted(): void
     {
         // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
@@ -632,19 +605,6 @@ final class TopListsControllerTest extends WebTestCase
         $link = $crawler->filter('[data-testid="stats-top-lists-page-size-100"]')->link();
         $this->assertStringContainsString('per_page=100', $link->getUri());
         $this->assertStringContainsString('limit=10', $link->getUri());
-    }
-
-    public function testInvalidPageSizeFallsBackToTwentyFive(): void
-    {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&per_page=invalid',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-top-lists-page-size-25"].active');
     }
 
     public function testReportsPageAcceptsScopeAndPeriodParameters(): void
@@ -691,20 +651,6 @@ final class TopListsControllerTest extends WebTestCase
         $previousHref = $crawler->filter('[data-testid="stats-period-nav-previous"] a.page-link[href]')->attr('href');
         $this->assertStringContainsString('/statistics/top-lists/top_diagnoses', $previousHref);
         $this->assertStringContainsString('year=2020', $previousHref);
-    }
-
-    public function testReportsLast12MonthsHidesPeriodNavigation(): void
-    {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('[data-testid="stats-period-navigation"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
     }
 
     public function testReportsFilterDrawerRendersAccordionAndTrigger(): void

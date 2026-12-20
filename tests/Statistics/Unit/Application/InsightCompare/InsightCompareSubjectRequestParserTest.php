@@ -115,6 +115,18 @@ final class InsightCompareSubjectRequestParserTest extends TestCase
         self::assertNull($this->parser->parse($request));
     }
 
+    public function testReturnsNullForANonNumericId(): void
+    {
+        $request = Request::create('/statistics/insights/compare', Request::METHOD_GET, [
+            StatisticsQueryKeys::SUBJECT_A_DIMENSION => 'assignments',
+            StatisticsQueryKeys::SUBJECT_A_ID => 'abc',
+            StatisticsQueryKeys::SUBJECT_B_DIMENSION => 'assignments',
+            StatisticsQueryKeys::SUBJECT_B_ID => '12',
+        ]);
+
+        self::assertNull($this->parser->parse($request));
+    }
+
     public function testIsSameSubjectDetectsIdenticalPair(): void
     {
         $request = Request::create('/statistics/insights/compare', Request::METHOD_GET, [

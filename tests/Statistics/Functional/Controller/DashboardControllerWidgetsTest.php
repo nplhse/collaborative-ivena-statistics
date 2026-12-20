@@ -24,6 +24,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
+use function Zenstruck\Foundry\Persistence\flush_after;
+
 #[Group('materialized-view')]
 final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 {
@@ -348,18 +350,20 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             'isWithPhysician' => true,
         ];
 
-        AllocationFactory::createMany(340, $allocationDefaults + [
-            'createdAt' => new \DateTimeImmutable('2026-02-15 09:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2026-02-15 09:20:00'),
-        ]);
-        AllocationFactory::createMany(100, $allocationDefaults + [
-            'createdAt' => new \DateTimeImmutable('2026-05-10 10:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2026-05-10 10:20:00'),
-        ]);
-        AllocationFactory::createMany(130, $allocationDefaults + [
-            'createdAt' => new \DateTimeImmutable('2026-06-10 11:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2026-06-10 11:20:00'),
-        ]);
+        flush_after(static function () use ($allocationDefaults): void {
+            AllocationFactory::createMany(340, $allocationDefaults + [
+                'createdAt' => new \DateTimeImmutable('2026-02-15 09:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-02-15 09:20:00'),
+            ]);
+            AllocationFactory::createMany(100, $allocationDefaults + [
+                'createdAt' => new \DateTimeImmutable('2026-05-10 10:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-05-10 10:20:00'),
+            ]);
+            AllocationFactory::createMany(130, $allocationDefaults + [
+                'createdAt' => new \DateTimeImmutable('2026-06-10 11:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-06-10 11:20:00'),
+            ]);
+        });
 
         $this->rebuildProjectionForImports([(int) $import->getId()]);
         $this->refreshOverviewMaterializedViews();
