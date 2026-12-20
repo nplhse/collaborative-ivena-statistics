@@ -73,7 +73,7 @@ final class EncounterOverviewQueryTest extends KernelTestCase
 
     /**
      * Automatic links the plausibility bonus decided (#1156): V1 and B3 (EMS, automatic) and V2 (EMS, confirmed) carry
-     * the flag; only V1 and B3 count, confirmed links never. 2 of 3 automatic EMS links, shown as `< 5` without share.
+     * the flag; only V1 and B3 count, confirmed links never. 2 of 3 automatic EMS links, 2 × 100 / 3 = 66.7 %.
      * All 6 automatic links of the other hospital carry it too: 6 of 6, 100 %, counted only there.
      */
     public function testAutomaticLinksDecidedByThePlausibilityBonusPerRoute(): void
@@ -89,14 +89,15 @@ final class EncounterOverviewQueryTest extends KernelTestCase
         self::assertSame(['ems' => 2], $this->query()->bonusDecidedLinksByRoute($this->hospitalId(), $this->period()));
 
         $total = $this->overview($this->period())->routeLink[3];
-        self::assertSame(['total', true, null, null], [$total->route, $total->bonusDecided->count->suppressed, $total->bonusDecided->shownValue(), $total->bonusDecided->share]);
+        self::assertSame(['total', 2], [$total->route, $total->bonusDecided->count]);
+        self::assertEqualsWithDelta(2 * 100 / 3, $total->bonusDecided->share, 0.0001);
 
         $other = array_first(array_filter(array_keys($this->query()->hospitalsWithVisits()), fn (int $id): bool => $id !== $this->hospitalId()));
         self::assertSame(['ems' => 6], $this->query()->bonusDecidedLinksByRoute($other, $this->period()));
         $factory = self::getContainer()->get(EncounterOverviewFactory::class);
         self::assertInstanceOf(EncounterOverviewFactory::class, $factory);
         $otherTotal = $factory->create($other, $this->period())->routeLink[3];
-        self::assertSame([6, 100.0], [$otherTotal->bonusDecided->shownValue(), $otherTotal->bonusDecided->share]);
+        self::assertSame([6, 100.0], [$otherTotal->bonusDecided->count, $otherTotal->bonusDecided->share]);
     }
 
     public function testCountsOfTriageDispositionAndCareLevel(): void
@@ -153,22 +154,22 @@ final class EncounterOverviewQueryTest extends KernelTestCase
 
         $days = $this->overview($this->period(), TimeGrain::Day)->timeSeries;
         self::assertSame(
-            ['2026-10-10 -', '2026-10-11 7', '2026-10-12 -'],
-            array_map(static fn (TimeBucket $bucket): string => $bucket->start->format('Y-m-d').' '.($bucket->total->shownValue() ?? '-'), $days),
-            'Single visits on the 10th and 12th are suppressed.',
+            ['2026-10-10 1', '2026-10-11 7', '2026-10-12 1'],
+            array_map(static fn (TimeBucket $bucket): string => $bucket->start->format('Y-m-d').' '.$bucket->total->count, $days),
+            'Single visits on the 10th and 12th are shown.',
         );
 
         $allTime = $this->overview(EncounterPeriod::allTime(), TimeGrain::Day)->timeSeries;
         self::assertSame(['2026-10-09', '2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13'], array_map(static fn (TimeBucket $bucket): string => $bucket->start->format('Y-m-d'), $allTime));
 
         $axis = $this->overview($this->period(), TimeGrain::Month, static fn (array $visits): array => ['2026-09', ...array_keys($visits), '2026-11'])->timeSeries;
-        self::assertSame(['2026-09-01 0', '2026-10-01 9', '2026-11-01 0'], array_map(static fn (TimeBucket $bucket): string => $bucket->start->format('Y-m-d').' '.$bucket->total->shownValue(), $axis), 'The statistics axis decides the buckets; it receives the visits per key.');
+        self::assertSame(['2026-09-01 0', '2026-10-01 9', '2026-11-01 0'], array_map(static fn (TimeBucket $bucket): string => $bucket->start->format('Y-m-d').' '.$bucket->total->count, $axis), 'The statistics axis decides the buckets; it receives the visits per key.');
     }
 
     /**
      * Admission → first assessment per category: red 5 (V1), orange 10 and 15 (V2, V3), yellow 20 (V4),
      * green 25 (V5), blue 30 (V7). Orange: P10 = 10 + 0.1 × 5 = 10.5, Q1 11.25, median 12.5, Q3 13.75,
-     * P90 14.5. No category reaches 5 durations, so the box plot shows none.
+     * P90 14.5. Every category has a box, a single duration as a flat box.
      */
     public function testProcessTimesPerMtsCategory(): void
     {
@@ -187,50 +188,53 @@ final class EncounterOverviewQueryTest extends KernelTestCase
 
         $boxes = $this->overview($this->period())->processBoxes['admission_to_assessment'];
         self::assertSame(['red', 'orange', 'yellow', 'green', 'blue'], array_map(static fn (\Cois\Plugin\EdVisit\Application\Overview\ProcessTimeBox $box): string => $box->category, $boxes));
-        self::assertSame([true, true, true, true, true], array_map(static fn (\Cois\Plugin\EdVisit\Application\Overview\ProcessTimeBox $box): bool => $box->suppressed, $boxes));
-        self::assertNull($boxes[1]->values);
+        self::assertSame([10.5, 11.25, 12.5, 13.75, 14.5], $boxes[1]->values, 'Orange from two durations.');
+        self::assertSame([5.0, 5.0, 5.0, 5.0, 5.0], $boxes[0]->values, 'Red from one duration.');
     }
 
-    public function testOverviewSuppressesSmallCellsAndStatesDenominators(): void
+    /**
+     * Route × link: EMS 3 automatic (V1, V4, B3), 1 confirmed (V2), 1 not linked (V3); self 2 and unknown 2 not
+     * linked; 9 visits. Categories: red 1, orange 2, yellow 2, green 2, blue 1, not documented 1.
+     */
+    public function testOverviewShowsSmallCountsExactlyAndStatesDenominators(): void
     {
         $overview = $this->overview($this->period());
 
         self::assertSame([
-            'ems' => [null, null, null, null, 5],
-            'self' => [0, 0, 0, null, null],
-            'unknown' => [0, 0, 0, null, null],
-            'total' => [null, null, null, 5, 9],
-        ], $this->routeLinkTable($overview), 'Shown automatic, confirmed, linked, not linked, total: 1–4 are suppressed (null), 0 is shown.');
-        self::assertFalse($overview->routeLink[1]->automatic->count->suppressed);
+            'ems' => [3, 1, 4, 1, 5],
+            'self' => [0, 0, 0, 2, 2],
+            'unknown' => [0, 0, 0, 2, 2],
+            'total' => [3, 1, 4, 5, 9],
+        ], $this->routeLinkTable($overview), 'Automatic, confirmed, linked, not linked, total.');
         self::assertEqualsWithDelta(5 * 100 / 9, $overview->routeLink[3]->notLinked->share, 0.0001, 'Not linked: 5 of 9 visits.');
-        self::assertNull($overview->routeLink[0]->linked->share, 'A suppressed count has no share.');
+        self::assertSame(80.0, $overview->routeLink[0]->linked->share, 'EMS linked: 4 of 5 visits.');
+        self::assertNull($overview->routeLink[1]->automatic->share, 'A count of 0 has no share.');
 
-        self::assertSame(['red' => null, 'orange' => null, 'yellow' => null, 'green' => null, 'blue' => null, '' => null], $this->shown($overview->categories));
-        self::assertSame(['thoraxschmerz' => null, 'kopfschmerz' => null, 'wunden' => null, 'other' => 0, '' => null], $this->shown($overview->diagrams));
+        self::assertSame(['red' => 1, 'orange' => 2, 'yellow' => 2, 'green' => 2, 'blue' => 1, '' => 1], $this->shown($overview->categories));
+        self::assertSame(['thoraxschmerz' => 3, 'kopfschmerz' => 2, 'wunden' => 1, 'other' => 0, '' => 3], $this->shown($overview->diagrams));
         self::assertSame(3, $overview->diagramsShown);
         self::assertSame(4, $overview->careLevelDenominator);
 
-        $rows = array_map(static fn (ProcessTimeRow $row): array => [$row->suppressed, $row->median, $row->valid->value, $row->missing->suppressed], $overview->processTimes);
+        $rows = array_map(static fn (ProcessTimeRow $row): array => [$row->median, $row->valid, $row->missing], $overview->processTimes);
         self::assertSame([
-            [false, 17.5, 6, true],
-            [false, 45.0, 5, true],
-            [false, 180.0, 5, true],
+            [17.5, 6, 3],
+            [45.0, 5, 3],
+            [180.0, 5, 3],
         ], $rows);
     }
 
-    public function testMedianIsSuppressedBelowFiveValidDurations(): void
+    public function testMedianNeedsOneValidDuration(): void
     {
         $overview = $this->overview(EncounterPeriod::fromBounds(new \DateTimeImmutable('2026-10-11'), new \DateTimeImmutable('2026-10-12')));
 
         self::assertSame(7, $overview->coverage->visits, 'Only V1–V7.');
         $physician = $overview->processTimes[1];
         self::assertSame(ProcessInterval::AdmissionToPhysician, $physician->interval);
-        self::assertFalse($physician->suppressed);
+        self::assertSame(45.0, $physician->median);
 
         $first = $this->overview(EncounterPeriod::fromBounds(new \DateTimeImmutable('2026-10-10'), new \DateTimeImmutable('2026-10-11')));
         self::assertSame(1, $first->coverage->visits, 'Only B2 at 00:00.');
-        self::assertTrue($first->processTimes[0]->suppressed);
-        self::assertNull($first->processTimes[0]->median);
+        self::assertSame([0, null], [$first->processTimes[0]->valid, $first->processTimes[0]->median], 'B2 has no ED admission.');
         self::assertSame(11, $first->allTimeCoverage->visits);
     }
 
@@ -250,7 +254,7 @@ final class EncounterOverviewQueryTest extends KernelTestCase
     }
 
     /**
-     * @return array<string, list<int|null>>
+     * @return array<string, list<int>>
      */
     private function routeLinkTable(EncounterOverview $overview): array
     {
@@ -258,11 +262,11 @@ final class EncounterOverviewQueryTest extends KernelTestCase
         foreach ($overview->routeLink as $row) {
             self::assertInstanceOf(RouteLinkRow::class, $row);
             $table[$row->route] = [
-                $row->automatic->shownValue(),
-                $row->confirmed->shownValue(),
-                $row->linked->shownValue(),
-                $row->notLinked->shownValue(),
-                $row->total->shownValue(),
+                $row->automatic->count,
+                $row->confirmed->count,
+                $row->linked->count,
+                $row->notLinked->count,
+                $row->total->count,
             ];
         }
 
@@ -272,13 +276,13 @@ final class EncounterOverviewQueryTest extends KernelTestCase
     /**
      * @param list<OverviewCount> $rows
      *
-     * @return array<string, int|null>
+     * @return array<string, int>
      */
     private function shown(array $rows): array
     {
         $shown = [];
         foreach ($rows as $row) {
-            $shown[$row->key] = $row->shownValue();
+            $shown[$row->key] = $row->count;
         }
 
         return $shown;

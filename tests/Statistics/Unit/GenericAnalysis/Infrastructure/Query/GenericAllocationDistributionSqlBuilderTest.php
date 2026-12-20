@@ -10,6 +10,7 @@ use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationDistributionSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\TestCase;
 
 final class GenericAllocationDistributionSqlBuilderTest extends TestCase
@@ -38,6 +39,21 @@ final class GenericAllocationDistributionSqlBuilderTest extends TestCase
         // #1787: negative durations are left out of the distribution.
         self::assertStringContainsString('arrival_at >= created_at', $sql);
         self::assertSame([], $params);
+    }
+
+    public function testLeavesOutTheExcludedHospitals(): void
+    {
+        // #2862: the same population as the analysis builder in a reference comparison.
+        [$sql, $params, $types] = $this->builder->build(new AnalysisQuery(
+            primaryDimensionKey: 'urgency',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+            excludedHospitalIds: [4, 5],
+        ));
+
+        self::assertStringContainsString('hospital_id NOT IN (:excluded_hospital_ids)', $sql);
+        self::assertSame([4, 5], $params['excluded_hospital_ids']);
+        self::assertSame(ArrayParameterType::INTEGER, $types['excluded_hospital_ids']);
     }
 
     public function testAppliesPeriodFilter(): void

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Functional\Command;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
@@ -30,7 +30,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * snapshot, compared with validation verdicts or a synthetic truth.
  *
  * 12 October 2026: 10:00 → visit 10:05 (9 points, 0.9697, automatic); 12:00 → visit 12:20 at age 71
- * (production 1.2.0: time +3, sex +2, age +1, route +1 = 7 points, 128 / 144 = 0.8889, proposal).
+ * (production 1.2.0: time +3, gender +2, age +1, route +1 = 7 points, 128 / 144 = 0.8889, proposal).
  */
 #[ResetDatabase]
 final class EvaluateMatcherCommandTest extends KernelTestCase
@@ -92,7 +92,7 @@ final class EvaluateMatcherCommandTest extends KernelTestCase
         // proposal without the bonus; the seed draft gives the area cell urologie × urologisches_problem +3 in pass 2:
         // 8 points, 0.9412, an automatic link decided by the bonus.
         $this->allocationAt($this->hospital, $this->encounterImport($this->hospital, 'IVENA 2', ImportType::ALLOCATION), '14:00', pzc: 711);
-        $this->visitAt($this->hospital, $this->encounterImport($this->hospital, 'ED 2'), '14:07', sex: Sex::Male, diagram: 'urologisches_problem');
+        $this->visitAt($this->hospital, $this->encounterImport($this->hospital, 'ED 2'), '14:07', gender: Gender::Male, diagram: 'urologisches_problem');
         $repository = self::getContainer()->get(PlausibilityRepositoryInterface::class);
         self::assertInstanceOf(PlausibilityRepositoryInterface::class, $repository);
         $seed = $repository->seedDraft();

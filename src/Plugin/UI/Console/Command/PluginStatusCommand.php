@@ -6,6 +6,7 @@ namespace App\Plugin\UI\Console\Command;
 
 use App\Plugin\Application\PluginStatus;
 use App\Plugin\Infrastructure\PluginStatusReader;
+use App\Plugin\Infrastructure\Repository\RegisteredPluginKeyRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
@@ -15,7 +16,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The data of the page "Plugins" on the console (ADR 057, "Plugin operations"): installed plugins, their API range,
  * migrations and components, and data whose plugin is not installed. With --strict it exits with 1 when a plugin is
- * incompatible, has new migrations or has executed migrations whose class is gone, so a deploy can stop.
+ * incompatible, has new migrations, has executed migrations whose class is gone or declares a plugin key recorded for
+ * another package, so a deploy can stop. It records plugin keys it sees for the first time with their package
+ * (ADR 059), with or without --strict.
  */
 #[AsCommand(
     name: 'app:plugin:status',
@@ -25,16 +28,20 @@ final readonly class PluginStatusCommand
 {
     public function __construct(
         private PluginStatusReader $reader,
+        private RegisteredPluginKeyRepository $registeredKeys,
         private TranslatorInterface $translator,
     ) {
     }
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Exit with 1 when a plugin is incompatible, has new migrations or executed migrations whose class is gone')]
+        #[Option(description: 'Exit with 1 when a plugin is incompatible, has new migrations, executed migrations whose class is gone or a plugin key of another package')]
         bool $strict = false,
     ): int {
-        return $this->render($io, $this->reader->read(), $strict);
+        $status = $this->reader->read();
+        $this->registeredKeys->recordNew($status->unrecordedKeys());
+
+        return $this->render($io, $status, $strict);
     }
 
     /** The output for a given status, apart from reading it, so that every state can be tested. */
@@ -48,6 +55,7 @@ final readonly class PluginStatusCommand
 
         foreach ($status->plugins as $plugin) {
             $rows = [
+                ['Plugin key', null === $plugin->key ? '-' : $plugin->key->key],
                 ['Version', $plugin->version],
                 ['Plugin API', \sprintf('%s (%s)', $plugin->apiRange, $plugin->compatible ? 'compatible' : 'incompatible')],
                 ['Migrations', \sprintf('%d executed, %d new, %d executed unavailable', $plugin->migrations->executed, $plugin->migrations->new, $plugin->migrations->executedUnavailable)],

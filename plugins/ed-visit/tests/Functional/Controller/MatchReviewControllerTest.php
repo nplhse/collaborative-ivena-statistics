@@ -32,7 +32,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  *
  * All data on 12 October 2026 (MatchingDataFixtures): allocations female, 70 years, without physician
  * or work accident; visits by ambulance unless stated. A visit 0–15 minutes after the arrival scores
- * time +4, sex +2, age +2, route +1 = 9 points; alone 512 / (16 + 512) = 0.9697, an automatic link.
+ * time +4, gender +2, age +2, route +1 = 9 points; alone 512 / (16 + 512) = 0.9697, an automatic link.
  */
 #[ResetDatabase]
 final class MatchReviewControllerTest extends WebTestCase
@@ -208,7 +208,7 @@ final class MatchReviewControllerTest extends WebTestCase
     public function testAllocationPageExplainsEveryCandidate(): void
     {
         // Visit A at 10:05 (9 points) and visit B with only a first assessment contact at 10:30, age 72, by
-        // physician vehicle without IVENA physician (time +3, sex +2, age 0, route +1, physician −1 = 5):
+        // physician vehicle without IVENA physician (time +3, gender +2, age 0, route +1, physician −1 = 5):
         // 512 / (16 + 512 + 32) = 0.9143 and 32 / 560 = 0.0571.
         $allocation = $this->allocationAt($this->hospital, $this->ivena, '10:00');
         $best = $this->visitAt($this->hospital, $this->ed, '10:05');
@@ -371,7 +371,7 @@ final class MatchReviewControllerTest extends WebTestCase
             sprintf('%d-%d confirmed 0.0571', $allocation->getId(), $other),
         ], $this->matchRows($this->hospital));
         // Created from its review-window scoring as in pass 2: the plausibility bonus is recorded, 0 without snapshot.
-        self::assertSame(['time' => 3, 'sex' => 2, 'age' => 0, 'arrival_route' => 1, 'physician' => -1, 'work_accident' => 0, 'plausibility' => 0], $this->match($allocation, $other)->getContributions());
+        self::assertSame(['time' => 3, 'gender' => 2, 'age' => 0, 'arrival_route' => 1, 'physician' => -1, 'work_accident' => 0, 'plausibility' => 0], $this->match($allocation, $other)->getContributions());
         self::assertSame(['decision' => 'change', 'replaced_encounter_id' => $linked], array_intersect_key($this->auditMetadata(MatchDecider::INTENT_DECIDED), ['decision' => 1, 'replaced_encounter_id' => 1]));
 
         $this->matchDay($this->hospital);

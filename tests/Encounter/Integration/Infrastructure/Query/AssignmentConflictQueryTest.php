@@ -256,6 +256,24 @@ final class AssignmentConflictQueryTest extends KernelTestCase
         self::assertNull($deferred[0]->decidedBy);
     }
 
+    public function testOnlyTheRecordsOfTheGivenSchemasAreRead(): void
+    {
+        // A reviewer of one plugin sees the conflicts of its schemas only (#2900).
+        $alpha = (int) $this->alpha->getId();
+        $other = $this->pendingRow($this->alpha, $this->import, 'o1', 'open', 'ambiguous', [[$this->a, 'case_key'], [$this->b, 'case_key']], '2026-10-12 15:00:00', schema: 'other');
+        $reader = $this->reader();
+
+        self::assertSame([1, 0], [$reader->countOf($alpha, ['other']), $reader->countDeferredOf($alpha, ['other'])]);
+        self::assertSame([$other], array_map(static fn (AssignmentConflict $conflict): int => $conflict->id, $reader->conflictsOf($alpha, 10, ['other'])));
+        self::assertNull($reader->conflict($alpha, $this->pending['r1'], ['other']), 'a conflict of another schema');
+        self::assertNull($reader->nextOpenAfter($alpha, $other, ['other']), 'no other open conflict of the schema');
+        self::assertSame([], $reader->deferredOf($alpha, 10, ['other']));
+        self::assertSame(['conflicts' => 1, 'decided' => 0], $reader->progressOf($alpha, ['other']));
+        self::assertSame(1, $reader->poolOf([$alpha], ['other'])[$alpha]['open']);
+        self::assertSame([0, []], [$reader->countOf($alpha, []), $reader->poolOf([$alpha], [])], 'no schema to review');
+        self::assertSame(3, $reader->countOf($alpha), 'every schema');
+    }
+
     private function hospitalNamed(string $name): Hospital
     {
         $state = StateFactory::createOne();
@@ -278,7 +296,7 @@ final class AssignmentConflictQueryTest extends KernelTestCase
      * @param list<array{int, string}>      $candidates     encounter id and reason
      * @param list<array{int, string}>|null $seenCandidates encounter id and reason
      */
-    private function pendingRow(Hospital $hospital, Import $import, string $recordId, string $status, string $kind, array $candidates, string $createdAt, ?array $seenCandidates = null, ?User $decidedBy = null, ?string $decidedAt = null): int
+    private function pendingRow(Hospital $hospital, Import $import, string $recordId, string $status, string $kind, array $candidates, string $createdAt, ?array $seenCandidates = null, ?User $decidedBy = null, ?string $decidedAt = null, string $schema = 'probe'): int
     {
         $json = static fn (array $list): string => json_encode(array_map(static fn (array $candidate): array => ['encounter_id' => $candidate[0], 'reason' => $candidate[1]], $list), \JSON_THROW_ON_ERROR);
 
@@ -286,7 +304,7 @@ final class AssignmentConflictQueryTest extends KernelTestCase
             'INSERT INTO encounter_pending_assignment (hospital_id, key_generation, import_id, exchange_schema, record_id, kind, candidates, created_at, status, seen_kind, seen_candidates, decided_by_id, decided_at)
              VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
             [
-                $hospital->getId(), $import->getId(), 'probe', $recordId, $kind, $json($candidates), $createdAt, $status,
+                $hospital->getId(), $import->getId(), $schema, $recordId, $kind, $json($candidates), $createdAt, $status,
                 null === $seenCandidates ? null : $kind, null === $seenCandidates ? null : $json($seenCandidates), $decidedBy?->getId(), $decidedAt,
             ],
         );

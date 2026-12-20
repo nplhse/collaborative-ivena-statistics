@@ -22,13 +22,20 @@ The plugin API has its own version, independent of the application version and o
   property of a Twig component.
 - A fix that changes no part of the API raises the patch version, if it is relevant for plugins at all.
 
+A plugin also depends on the application, which has its own version: `Kernel::APP_VERSION` and `version` in
+`composer.json` of the application package `nplhse/collaborative-ivena-statistics` (ADR 057, #2884). Both name the
+same version; `composer.json` writes it without the `v` and with three numbers and an optional pre-release `-alpha`,
+`-beta` or `-rc`, for example `0.5.0`. `PluginApiCheckTest` checks both rules.
+
 ## Connect a plugin
 
 1. The plugin is a Composer package that requires `nplhse/cois-plugin-api` with the range it supports, for example
-   `"nplhse/cois-plugin-api": "^1.0"`. Every package with this requirement counts as a plugin.
+   `"nplhse/cois-plugin-api": "^1.0"`. Every package with this requirement counts as a plugin. It also requires the
+   application versions it works with, for example `"nplhse/collaborative-ivena-statistics": "~0.5.0"`. Composer
+   refuses a combination outside one of the two ranges.
 2. It ships a Symfony bundle that implements `App\Plugin\Contract\PluginBundleInterface`, or
    `App\Encounter\Contract\Plugin\EncounterPluginBundleInterface` for an encounter schema
-   ([Plugin bundles](extension-points.md#plugin-bundles)).
+   ([Plugin bundles](extension-points.md#plugin-bundles)). The bundle declares its [plugin key](#plugin-key).
 3. The bundle is registered in `config/bundles.php`. Its `config/routes.php` is imported through the route type
    `plugins`.
 4. It implements the extension points it needs. What a plugin adds follows from these hooks; there is no plugin type.
@@ -36,6 +43,23 @@ The plugin API has its own version, independent of the application version and o
    version. The page "Plugins" and `app:plugin:status` show the result.
 
 The ED visit plugin in `plugins/ed-visit` and the test bundle in `tests/Fixtures/Plugin/InpatientStay` are examples.
+
+## Plugin key
+
+Every plugin bundle declares a permanent key with the static method `PluginBundleInterface::pluginKey()`
+(ADR 059, "Plugin keys are permanent and unique", added to the repository with #2889). The ED visit
+plugin uses `ed_visit`, the test bundle `inpatient_stay`. Permissions per plugin, the plugin's statistics keys (prefix
+`<key>.`) and saved analyses depend on the key.
+
+- The key matches `^[a-z][a-z0-9_]{1,31}$`. `app`, `core` and `all` are reserved.
+- No two registered bundles have the same key.
+- A key never changes and is never used by another plugin.
+
+The first two rules are checked when the container is built (`PluginKeyCheck`); a violation stops the build. For the
+third, `app:plugin:status` records each key with the Composer package of its bundle when it sees the key for the first
+time (table `plugin_key`). The record stays when the plugin is removed. A bundle whose key is recorded for another
+package is a problem: `app:plugin:status --strict` fails, and the page "Plugins" marks the key. A bundle outside every
+installed package, such as the test bundle, belongs to the application package.
 
 ## Extension contracts
 
@@ -54,11 +78,9 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Encounter\Domain\Entity\EncounterAccessGrant`
 - `App\Encounter\Domain\Entity\EncounterImport`
 - `App\Encounter\Application\Security\EncounterAttribute` – voter attributes
-- `App\Encounter\Domain\Enum\AnchorSource`
-- `App\Encounter\Domain\Enum\CaseStatus`
+- `App\Encounter\Application\Security\EncounterGrantSubject` – voter subject for the data of one plugin (#2900)
 - `App\Encounter\Domain\Enum\EncounterGrantAction`
-- `App\Encounter\Domain\Enum\EncounterInsertOutcome`
-- `App\Encounter\Domain\Enum\Sex`
+- `App\Encounter\Domain\Enum\Gender`
 - `App\Encounter\Application\Contract\DepartmentCatalogInterface`
 - `App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface`
 - `App\Encounter\Application\Event\EncountersImported`
@@ -96,7 +118,7 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory`
 - `App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory`
 - `App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver`
-- `App\DataFixtures\Allocation\FixtureHospitals` – fixture API for a plugin's synthetic data (dev, test and demo only, #1300)
+- `App\DataFixtures\Allocation\FixtureHospitals` – fixture API for a plugin's synthetic data (dev, test and demo only, #1300). The fixture API is experimental: it is listed so that a plugin may use it, without a compatibility promise.
 - `App\DataFixtures\Allocation\PatternAllocationFixture`
 - `App\DataFixtures\FixtureVolumeResolver`
 - `App\DataFixtures\Generator\Application\ImportBatchPlanner`
@@ -174,7 +196,11 @@ migrations on an empty and on a migrated database).
 - Registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type
   `plugins`.
 - The Messenger transports of the application and their routing by `#[AsMessage]`, for example `async_priority_low`.
-- Doctrine mapping and migrations through `prependExtension()`. Migration class names never change.
+- In the test environment, the asynchronous transports of the application are `in-memory`, so a test never sends to a
+  worker. A plugin that wants a message handled synchronously in its tests routes it to `sync` itself.
+- Doctrine mapping and migrations through `prependExtension()`. A plugin adds only its own migrations path; the
+  application keeps its path `DoctrineMigrations` first, so `doctrine:migrations:diff` without `--namespace` writes
+  into `migrations/`. Migration class names never change.
 - AssetMapper paths of the bundle, Stimulus controllers of the plugin, and these importmap entries of the
   application: `@hotwired/stimulus`, `app/lib/load-apexcharts`.
 - The PHP, Symfony and PostgreSQL versions of [ADR 053](decisions/053-platform-support-policy.md).
@@ -184,10 +210,44 @@ migrations on an empty and on a migrated database).
 - Classes, templates, Twig components of other contexts, functions, routes and parameters that are not on a list.
 - Texts of the application a plugin does not use.
 - The test helpers in `tests/Support/`. A plugin may use them in its tests, without a promise that they stay.
-- The database schema of the core.
+- The database schema of the core, except as the application promise of
+  [ADR 057](decisions/057-plugins-as-separate-packages.md) describes it. A plugin reads core tables with SQL only in its
+  query classes (`Infrastructure/Query/`, ADR 009) and writes them only through services of the application.
 - CSS classes of Tabler and of the application. Plugin templates may use them, but an update of Tabler or of the
   application styles can change how they look. The application checks the plugin pages in the browser after such an
   update, as it does with its own pages.
+
+## Compatibility rules
+
+How to tell whether a change of a part on this page is compatible (minor version) or incompatible (major version).
+Only the plugin API follows these rules; the rest of the application follows the application promise of
+[ADR 057](decisions/057-plugins-as-separate-packages.md).
+
+- **Implement or use.** A plugin implements some interfaces (the hooks) and only uses others. A new required method
+  in an interface that plugins implement is incompatible. A new method in an interface or class that only the
+  application implements is compatible.
+- **New capabilities** come as a new optional interface or as a new optional property with a default, so that
+  existing plugins keep working without a change.
+- **Method signatures.** Removing or renaming a method or adding a required parameter is incompatible. Adding an
+  optional parameter at the end is compatible in a method that only the application implements. Changing a parameter
+  type or a return type is incompatible, except in a method that only the application implements: there a wider
+  parameter type or a narrower return type is compatible.
+- **Parameter names** of public methods and constructors are part of the API, because plugins may use named
+  arguments. Renaming one is incompatible.
+- **Enums.** A new case is compatible. A plugin therefore never matches an enum of the application exhaustively
+  without a default branch. Removing or renaming a case, or changing its value, is incompatible.
+- **Twig components.** A new optional property is compatible. Removing or renaming a property, making it required or
+  changing its meaning is incompatible.
+- **Templates.** A new block or variable is compatible. Removing or renaming a block or a variable a template passes
+  to the blocks it offers is incompatible.
+- **Tags and priorities.** The tag names of the hooks and the meaning of their priorities (which order a higher
+  priority gives) are part of the API. A plugin relies on the order only through the priority it sets, not on the
+  priorities of the application's own entries.
+- **Routes.** Removing or renaming a listed route, or a required route parameter, is incompatible. A new optional
+  query parameter is compatible.
+- **Deprecation.** A part that will be removed gets `@deprecated` with the replacement and a call of
+  `trigger_deprecation()` (`symfony/deprecation-contracts`), and an entry in the [changelog](#changelog). It is
+  removed only in the next major version.
 
 ## Change the API
 
@@ -202,6 +262,33 @@ When a change touches a part on this page:
 Until application 0.5.0 is released, the API is still being built and stays at 1.0.0.
 
 ## Changelog
+
+### Unreleased
+
+Changes on `develop` that belong to 1.0.0 until the release.
+
+- `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
+  with its package by `app:plugin:status` (#2899).
+- Encounter grants per plugin (#2900): `EncounterAccessGrant` has an optional plugin key (`getPluginKey()`,
+  `coversAllPlugins()`, `appliesTo()`; null means all plugins), `EncounterAccessGrantRepositoryInterface::
+  findForUserAndHospital()` returns a list, and the new voter subject `EncounterGrantSubject` limits a check to one
+  plugin. A check with the `Hospital` alone passes with a grant for any plugin of the hospital.
+- Plugins check their own key (#2900): `EncounterAccessInterface::canViewCases()` and `hospitalsWithViewCases()` take
+  the plugin key as a required argument; `VIEW_CASES_IN_ANY_HOSPITAL` takes a plugin key as optional subject; the new
+  `App\Encounter\Contract\Display\RecordSectionReaderInterface` returns the record sections of one encounter that
+  the viewer may see. A plugin page passes `EncounterGrantSubject` with its key to every encounter permission check.
+- The application package `nplhse/collaborative-ivena-statistics` declares its version in `composer.json`; a plugin
+  requires a range of it next to the plugin API range (#2884).
+- Encounters name the patient's gender like allocations (#2934): `App\Encounter\Domain\Enum\Sex` is renamed to
+  `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
+  files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
+- Removed from the list before 1.0.0: the enums `AnchorSource`, `CaseStatus` and `EncounterInsertOutcome`, which only the
+  ED visit plugin uses. They moved into the plugin (`Cois\Plugin\EdVisit\Domain\Enum\`, #2886).
+- Operations contract: the application keeps its migrations path first, and a plugin no longer adds it (#2895). The
+  contract also names the test transports.
+- Compatibility rules for the plugin API (#2882): implement or use, signatures, parameter names, enums, Twig components,
+  templates, tags, routes and deprecation. The fixture API is marked experimental, and the rule for core tables is
+  stated.
 
 ### 1.0.0
 

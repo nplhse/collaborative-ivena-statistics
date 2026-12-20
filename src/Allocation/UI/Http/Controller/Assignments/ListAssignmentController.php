@@ -6,9 +6,9 @@ namespace App\Allocation\UI\Http\Controller\Assignments;
 
 use App\Allocation\Infrastructure\Repository\AssignmentRepository;
 use App\Allocation\UI\Http\DTO\AssignmentQueryParametersDTO;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\UX\Pagination\PaginatorInterface;
 
@@ -22,12 +22,12 @@ final class ListAssignmentController extends AbstractController
     }
 
     public function __invoke(
-        #[MapQueryString] AssignmentQueryParametersDTO $query,
+        #[MapFilterQuery] AssignmentQueryParametersDTO $query,
     ): Response {
         $paginator = $this->paginator
             ->query($this->assignmentRepository->listQuery($query))
             ->perPage($query->limit > 0 ? $query->limit : 1)
-            ->paginate();
+            ->paginate($query->page);
 
         return $this->render('@Allocation/assignments/list.html.twig', [
             'paginator' => $paginator,

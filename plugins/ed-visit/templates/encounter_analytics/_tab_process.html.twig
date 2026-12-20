@@ -1,7 +1,7 @@
 {# Process times tab: one box plot per interval (MTS categories, whiskers P10/P90), then the full table. #}
 <div class="row g-3 mb-3">
     {% for row in overview.processTimes %}
-        {% set boxes = (overview.processBoxes[row.interval.value] ?? [])|filter(b => not b.suppressed) %}
+        {% set boxes = (overview.processBoxes[row.interval.value] ?? [])|filter(b => b.values is not null) %}
         <div class="col-12 col-xl-4">
             <div class="card h-100" data-testid="encounter-process-box" data-interval="{{ row.interval.value }}">
                 {{ include('@EdVisit/encounter_analytics/_card_header.html.twig', {
@@ -9,7 +9,7 @@
                 }) }}
                 <div class="card-body">
                     {% if boxes is empty %}
-                        <p class="text-secondary mb-0">{{ 'stats.encounter.process.suppressed'|trans({threshold: threshold}, 'EdVisit') }}</p>
+                        <p class="text-secondary mb-0">{{ 'stats.encounter.process.no_data'|trans({}, 'EdVisit') }}</p>
                     {% else %}
                         <div data-controller="encounter-overview-chart" data-encounter-overview-chart-chart-value="{{ {
                             type: 'boxPlot',
@@ -51,11 +51,12 @@
                             <div>{{ ('encounter.process.' ~ row.interval.value ~ '.label')|trans({}, d) }}</div>
                             <div class="small text-secondary">{{ ('encounter.process.' ~ row.interval.value ~ '.definition')|trans({}, d) }}</div>
                         </td>
-                        {% if row.suppressed %}
-                            <td class="text-end text-secondary" colspan="2" data-testid="encounter-process-suppressed">{{ 'stats.encounter.process.suppressed'|trans({threshold: threshold}, 'EdVisit') }}</td>
+                        {% if row.median is null %}
+                            <td class="text-end text-secondary" colspan="2" data-testid="encounter-process-no-data">{{ 'stats.encounter.process.no_data'|trans({}, 'EdVisit') }}</td>
                         {% else %}
                             <td class="text-end text-nowrap" data-testid="encounter-process-median">{{ 'encounter.unit.minutes_decimal'|trans({minutes: row.median|round(1)}, d) }}</td>
-                            <td class="text-end text-nowrap" data-testid="encounter-process-iqr">{{ row.q1|round(1)|format_number({max_fraction_digit: 1}) }} – {{ 'encounter.unit.minutes_decimal'|trans({minutes: row.q3|round(1)}, d) }}</td>
+                            {# A single valid duration has no spread. #}
+                            <td class="text-end text-nowrap" data-testid="encounter-process-iqr">{% if row.q1 is null %}<span class="text-secondary">–</span>{% else %}{{ row.q1|round(1)|format_number({max_fraction_digit: 1}) }} – {{ 'encounter.unit.minutes_decimal'|trans({minutes: row.q3|round(1)}, d) }}{% endif %}</td>
                         {% endif %}
                         <td class="text-end" data-testid="encounter-process-valid">{{ include('@EdVisit/glossary/_count.html.twig', {count: row.valid}) }}</td>
                         <td class="text-end" data-testid="encounter-process-missing">{{ include('@EdVisit/glossary/_count.html.twig', {count: row.missing}) }}</td>

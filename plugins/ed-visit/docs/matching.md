@@ -3,7 +3,7 @@
 Summary of [ADR 030](../../../docs/02-architecture/decisions/030-encounter-allocation-matching.md):
 
 - Same hospital; pass 1 EMS arrivals, −20 … +45 min, age ±2; pass 2 the rest, −30 … +90 min, age ±5.
-- Features: time difference, sex, age difference, arrival route, physician vehicle, work accident.
+- Features: time difference, gender, age difference, arrival route, physician vehicle, work accident.
   MTS category, MTS indicator and admitting department are not used. Since matcher `1.2.0` (#1154) pass 2 adds
   a bonus of 0 … +3 when PZC and MTS diagram are plausible together in the active snapshot
   ([plausibility table](plausibility.md)); pass 1 never uses the diagram.
@@ -35,7 +35,7 @@ set of points with a new version, which `MatchPlanner::VERSION` names and every 
 | Feature | Points (`1.2.0`; earlier versions where different) |
 |---|---|
 | time: matching anchor − IVENA arrival | −5 … +15 min: +4; −20 … −6 or +16 … +30: +3 (v1: +2); +31 … +45: 0; otherwise (pass 2): −2 |
-| sex | equal: +2; male vs female: −2 (v1: −4); one side diverse: 0 |
+| gender | equal: +2; male vs female: −2 (v1: −4); one side diverse: 0 |
 | age difference | 0: +2; 1: +1; 2: 0; 3–5 (pass 2): −2 |
 | arrival route | EMS: +1; unknown: 0; self-presenter (pass 2): −2 |
 | physician vehicle ↔ IVENA "with physician" | physician vehicle and physician: +2; ambulance with physician (rendezvous system, `physician.rendezvous`): +1 (`1.0.0`, `1.1.0`: −1); physician vehicle without, or patient transport with physician: −1; otherwise 0 |
@@ -63,7 +63,7 @@ Problem" (seed area "Urologie", +3) pass 2 gives 8 points, 256 / 272 = 0.9412: a
 (0.6667 < 0.90). An ambulance with IVENA "with physician" and everything else matching scores
 4 + 2 + 2 + 1 + 1 = 10 points, 1024 / 1040 = 0.9846 (`1.1.0`: 8 points, 0.9412).
 
-Example: arrival 10:00, ED admission 10:07, same sex and age, ambulance: 4 + 2 + 2 + 1 = 9 points; alone
+Example: arrival 10:00, ED admission 10:07, same gender and age, ambulance: 4 + 2 + 2 + 1 = 9 points; alone
 it scores 512 / (16 + 512) = 0.9697 and becomes `auto_accepted`. A second visit at 10:06 with the same
 values gives both 512 / 1040 = 0.4923: nothing is proposed. Admission at 10:20 instead ("near"):
 3 + 2 + 2 + 1 = 8 points, 256 / 272 = 0.9412, `auto_accepted` (v1: 7 points, 0.8889, a proposal). Admission
@@ -71,7 +71,7 @@ at 10:07 but male vs female: 4 − 2 + 2 + 1 = 5 points, 32 / 48 = 0.6667, a pro
 nothing). Times are compared on the local wall clock at minute precision.
 
 **Matcher versions** (ADR 030): `1.0.0` (points by judgement), `1.1.0`
-(`time.near` +3, `sex.different` −2, after the validation of one pilot hospital, October 2026) and `1.2.0`
+(`time.near` +3, `gender.different` −2, after the validation of one pilot hospital, October 2026) and `1.2.0`
 (`physician.rendezvous` +1, plausibility bonus in pass 2, cap +3) are all defined; `1.2.0` is the production
 matcher. Stored pairs keep the version that scored them. A new version
 rescores nothing in bulk: automatic links and manual decisions stay with their old version, open proposals

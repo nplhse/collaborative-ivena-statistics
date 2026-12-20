@@ -10,9 +10,9 @@ use App\Allocation\Infrastructure\Query\IndicationRawOccurrenceQuery;
 use App\Allocation\Infrastructure\Repository\IndicationRawRepository;
 use App\Allocation\Infrastructure\Security\Voter\IndicationRawReviewVoter;
 use App\Allocation\UI\Http\DTO\IndicationRawReviewWorklistQueryDTO;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -32,13 +32,13 @@ final class IndicationRawReviewWorklistController extends AbstractController
 
     #[Route('/tools/indication-review', name: 'app_tools_indication_review', methods: ['GET'])]
     public function __invoke(
-        #[MapQueryString] IndicationRawReviewWorklistQueryDTO $query,
+        #[MapFilterQuery] IndicationRawReviewWorklistQueryDTO $query,
     ): Response {
         $query = $this->normalizeQuery($query);
         $paginator = $this->paginator
             ->query($this->rawRepository->reviewWorklistQuery($query))
             ->perPage($query->limit > 0 ? $query->limit : 1)
-            ->paginate();
+            ->paginate($query->page);
         $results = $paginator->getItems();
         $numResults = $paginator->getTotalItems() ?? 0;
 

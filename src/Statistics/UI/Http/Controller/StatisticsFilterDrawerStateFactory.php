@@ -6,6 +6,7 @@ namespace App\Statistics\UI\Http\Controller;
 
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use Symfony\Component\HttpFoundation\Request;
 
 final class StatisticsFilterDrawerStateFactory
@@ -29,6 +30,11 @@ final class StatisticsFilterDrawerStateFactory
             if ('age_group' === $key && '' !== $value && !StatisticsAgeGroupFilter::isKnown($value)) {
                 // Unknown age groups set no restriction, so the drawer shows no filter for them either (#1724).
                 $value = '';
+            }
+            if (\in_array($key, StatisticsQueryKeys::DRAWER_FLAGS, true) && '' !== $value) {
+                // Flags show as "1" or "0"; any other value sets no filter (#2822).
+                $flag = StatisticsQueryValue::optionalFlag($value);
+                $value = null === $flag ? '' : ($flag ? '1' : '0');
             }
             $values[$key] = $value;
             if ('' !== $value) {

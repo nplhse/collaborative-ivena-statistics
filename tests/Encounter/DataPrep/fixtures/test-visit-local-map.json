@@ -3,7 +3,7 @@
     "version": 1,
     "profile": "test-visit-poc",
     "hospital": "Testklinik",
-    "sexCodes": {
+    "genderCodes": {
         "w": "F",
         "m": "M"
     }

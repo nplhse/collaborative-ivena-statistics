@@ -377,7 +377,7 @@ Release `0.3-beta` as an example. Every step on the release branch is a pull req
    ["What's new for you" card](../04-features/onboarding/whats-new.md#adding-a-release) lists the release's
    user-facing features and its migration records the installation, or that the release deliberately has no card.
 2. **Branch:** create `release/0.3-beta` from `origin/develop` and push it.
-3. **Version:** set `APP_VERSION` in `src/Kernel.php` to `v0.3-beta`. It feeds the footer, the health check and the Sentry release.
+3. **Version:** set `APP_VERSION` in `src/Kernel.php` to the new version and `version` in `composer.json` to the same version without the `v`, with three numbers, for example `v0.5.0` and `0.5.0` (`PluginApiCheckTest` checks both, [plugin-api.md](../02-architecture/plugin-api.md#version)). Refresh the content hash of `composer.lock` (`composer update --lock`) and set the application range in `plugins/ed-visit/composer.json` to the new version, for example `~0.5.0`. The version feeds the footer, the health check, the Sentry release and the version check of plugins.
 4. **Changelog:** write the `## [0.3-beta] - <date>` section ([Changelog](#changelog)), with a short summary and, if needed, a link to the upgrade guide.
 5. **Upgrade guide:** add a section for the new version to [upgrading.md](../05-operations/upgrading.md) (configuration changes, preconditions, one-time commands), or state that none are needed. Test the upgrade on a copy of the production data with `bin/ops/upgrade-test.sh` ([upgrade test](../05-operations/backup-restore.md#upgrade-test-on-a-copy-of-production)) and fix what it finds on the release branch.
 6. **Security policy:** update the supported versions in [SECURITY.md](../../SECURITY.md).
@@ -394,7 +394,7 @@ Release `0.3-beta` as an example. Every step on the release branch is a pull req
 A hotfix fixes the released version: a security problem or a critical bug that cannot wait for the next release. During the beta only the latest beta gets hotfixes ([SECURITY.md](../../SECURITY.md)).
 
 1. Create `hotfix/0.2.1-beta` from `origin/main`.
-2. Fix with a test, as small as possible. Bump `APP_VERSION` to `v0.2.1-beta` and add a `## [0.2.1-beta] - <date>` section to the changelog.
+2. Fix with a test, as small as possible. Bump `APP_VERSION` to `v0.2.1-beta` and `version` in `composer.json` to `0.2.1-beta` (with the content hash of `composer.lock`), and add a `## [0.2.1-beta] - <date>` section to the changelog.
 3. Open the pull request into `main`, then follow steps 10 to 13 of the release checklist with `v0.2.1-beta`.
 4. If a release branch is open, also merge the hotfix into it, or make sure the back-merge into `develop` reaches it.
 

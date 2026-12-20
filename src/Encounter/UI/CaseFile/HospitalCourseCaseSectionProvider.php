@@ -9,7 +9,9 @@ use App\Allocation\Application\CaseFile\AllocationCaseSectionProviderInterface;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Display\RecordSectionRegistry;
+use App\Encounter\Application\Plugin\EncounterPluginResolver;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface;
 use App\Encounter\Contract\Display\EncounterCourse;
 use App\Encounter\Contract\Display\EncounterCourseProviderInterface;
@@ -19,7 +21,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 /**
  * Card "Hospital course" on the allocation case file (#1055), contributed through the Allocation
  * extension point so Allocation does not depend on Encounter. Only for users with VIEW_CASES on the
- * allocation's hospital (ADR 028; administrators hold it implicitly). Without an effective link the
+ * allocation's hospital for any plugin (ADR 028; administrators hold it implicitly). The course and the record
+ * sections of a plugin need VIEW_CASES for that plugin (ADR 059, #2900). Without an effective link the
  * card says so; proposals are not shown here (match review, #1054). With a link, the card shows the course of
  * the schema that decides the assignment (EncounterCourseProviderInterface, the ED visit) and the record
  * sections of every schema for the linked encounter (ADR 037).
@@ -38,6 +41,7 @@ final readonly class HospitalCourseCaseSectionProvider implements AllocationCase
         #[AutowireIterator(EncounterCourseProviderInterface::TAG)]
         private iterable $courses,
         private RecordSectionRegistry $recordSections,
+        private EncounterPluginResolver $plugins,
         private EncounterAllocationAssignmentsInterface $assignments,
     ) {
     }
@@ -59,24 +63,33 @@ final readonly class HospitalCourseCaseSectionProvider implements AllocationCase
             return [new AllocationCaseSection(self::KEY, self::TEMPLATE, ['course' => null, 'record_sections' => []])];
         }
 
-        $course = $this->course($encounterId);
+        $deciding = $this->course($encounterId);
+        $course = $deciding?->course;
+        $showCourse = null !== $deciding && null !== $deciding->course->template
+            && $this->authorizationChecker->isGranted(EncounterAttribute::VIEW_CASES, new EncounterGrantSubject($hospital, $this->plugins->ofObject($deciding->provider)));
 
         return [new AllocationCaseSection(self::KEY, self::TEMPLATE, [
-            'course' => null !== $course?->template ? $course : null,
-            'record_sections' => $this->recordSections->forEncounter($encounterId),
+            'course' => $showCourse ? $course : null,
+            'record_sections' => $this->recordSections->forEncounter($encounterId, $hospital),
             // Without a deciding schema's record its review cannot change the assignment; a reviewer can remove it here.
-            'can_unassign' => !$course instanceof EncounterCourse && $this->authorizationChecker->isGranted(EncounterAttribute::REVIEW, $hospital),
+            'can_unassign' => !$course instanceof EncounterCourse && $this->recordSections->mayReviewAssignment($encounterId, $hospital),
             'allocation_public_id' => $allocation->getPublicId(),
             'allocation_id' => $allocationId,
         ])];
     }
 
-    private function course(int $encounterId): ?EncounterCourse
+    /**
+     * The course of the deciding schema with its provider. It decides whether the assignment can be removed here,
+     * also when the viewer may not see it.
+     *
+     * @return object{course: EncounterCourse, provider: EncounterCourseProviderInterface}|null
+     */
+    private function course(int $encounterId): ?object
     {
         foreach ($this->courses as $provider) {
             $course = $provider->courseForEncounter($encounterId);
             if ($course instanceof EncounterCourse) {
-                return $course;
+                return (object) ['course' => $course, 'provider' => $provider];
             }
         }
 

@@ -14,9 +14,9 @@
     {{ include('@EdVisit/review/_score.html.twig', {agreement: row.score, points: row.points ?? null}) }}
     {% if row.pass ?? null %}<small class="text-secondary d-block">{{ 'encounter.review.score.pass'|trans({pass: row.pass}, 'EdVisit') }}</small>{% endif %}
 {% elseif column.key == 'patient' %}
-    {{ ('encounter.review.value.sex_' ~ row.gender)|trans({}, 'encounter') }}, {{ row.allocation_age }}
+    {{ ('encounter.review.value.gender_' ~ row.allocation_gender)|trans({}, 'encounter') }}, {{ row.allocation_age }}
     <span class="text-secondary">↔</span>
-    {{ ('encounter.review.value.sex_' ~ row.sex)|trans({}, 'encounter') }}, {{ row.encounter_age }}
+    {{ ('encounter.review.value.gender_' ~ row.encounter_gender)|trans({}, 'encounter') }}, {{ row.encounter_age }}
     <small class="text-secondary d-block">{{ ('encounter.review.value.route_' ~ row.arrival_route)|trans({}, 'EdVisit') }}</small>
 {% elseif column.key == 'open_status' %}
     <span class="d-inline-flex flex-wrap gap-1 align-items-center" data-test="encounter-review-status">
@@ -36,7 +36,7 @@
 {% elseif column.key == 'status' %}
     {{ include('@EdVisit/review/_status.html.twig', {pair: row}) }}
 {% elseif column.key == 'allocation_details' %}
-    {{ ('encounter.review.value.sex_' ~ row.gender)|trans({}, 'encounter') }}, {{ row.age }}
+    {{ ('encounter.review.value.gender_' ~ row.gender)|trans({}, 'encounter') }}, {{ row.age }}
     · {{ (row.with_physician ? 'encounter.review.value.with_physician' : 'encounter.review.value.without_physician')|trans({}, 'EdVisit') }}
     {% if row.work_accident %}· {{ 'encounter.review.feature.work_accident'|trans({}, 'EdVisit') }}{% endif %}
 {% elseif column.key == 'visit' %}
@@ -46,7 +46,7 @@
         <span data-test="encounter-review-item">{{ 'encounter.review.visit'|trans({id: row.encounter_id}, 'EdVisit') }}</span>
     {% endif %}
     <small class="text-secondary d-block">
-        {{ ('encounter.review.value.sex_' ~ row.sex)|trans({}, 'encounter') }}, {{ row.age }}
+        {{ ('encounter.review.value.gender_' ~ row.gender)|trans({}, 'encounter') }}, {{ row.age }}
         · {{ ('encounter.review.value.mode_' ~ (row.arrival_mode ?? 'none'))|trans({}, 'EdVisit') }}
     </small>
 {% elseif column.key == 'route' %}

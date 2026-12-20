@@ -17,12 +17,19 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
  * Encounter schema plugin `ed_visit`: ED visits with MTS (ADR 037, #1300). It contributes everything through
  * the bundle: services (`config/services.php`), Doctrine mapping (`src/Domain/Entity`), migrations (`migrations/`),
  * assets and Stimulus controllers (`assets/`), routes (`config/routes.php`), templates (`@EdVisit`) and its configuration
- * `ed_visit:` (matching, validation, plausibility). From the application it uses only `App\Encounter\Contract\…`.
+ * `ed_visit:` (matching, validation, plausibility). From the application it uses the plugin API in
+ * `docs/02-architecture/plugin-api.md`.
  */
 final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundleInterface
 {
     /** Environments with the fixtures bundle, where the synthetic ED data is loaded (config/bundles.php). */
     private const array FIXTURE_ENVIRONMENTS = ['dev', 'test', 'demo'];
+
+    #[\Override]
+    public static function pluginKey(): string
+    {
+        return 'ed_visit';
+    }
 
     #[\Override]
     public function getPath(): string
@@ -130,9 +137,6 @@ final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundl
             'prefix' => __NAMESPACE__.'\Domain\Entity',
         ]]]]);
         $container->prependExtensionConfig('doctrine_migrations', ['migrations_paths' => [
-            // Core path first: without --namespace, doctrine:migrations:diff writes into the first path, and prepended
-            // bundle paths would otherwise come before the application's own (#1725).
-            'DoctrineMigrations' => '%kernel.project_dir%/migrations',
             __NAMESPACE__.'\Migrations' => $this->getPath().'/migrations',
         ]]);
         $container->prependExtensionConfig('framework', ['asset_mapper' => ['paths' => [

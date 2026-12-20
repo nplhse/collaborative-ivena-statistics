@@ -21,9 +21,9 @@
         <source>encounter.data_prep.js.skipped_no_age</source>
         <target>Skipped: no age</target>
       </trans-unit>
-      <trans-unit id="EdVF9DD7F03" resname="encounter.data_prep.js.skipped_no_sex">
-        <source>encounter.data_prep.js.skipped_no_sex</source>
-        <target>Skipped: no sex</target>
+      <trans-unit id="EdVF9DD7F03" resname="encounter.data_prep.js.skipped_no_gender">
+        <source>encounter.data_prep.js.skipped_no_gender</source>
+        <target>Skipped: no gender</target>
       </trans-unit>
       <trans-unit id="EdV14504944" resname="encounter.data_prep.js.report_age_from_birth_date">
         <source>encounter.data_prep.js.report_age_from_birth_date</source>
@@ -351,7 +351,7 @@
       </trans-unit>
       <trans-unit id="EdVF4255410" resname="encounter.review.column.patient">
         <source>encounter.review.column.patient</source>
-        <target>Sex, age (IVENA ↔ ED)</target>
+        <target>Gender, age (IVENA ↔ ED)</target>
       </trans-unit>
       <trans-unit id="EdV8D7B5BF7" resname="encounter.review.column.status">
         <source>encounter.review.column.status</source>
@@ -485,9 +485,9 @@
         <source>encounter.review.feature.time</source>
         <target>Time</target>
       </trans-unit>
-      <trans-unit id="EdV503DF91D" resname="encounter.review.feature.sex">
-        <source>encounter.review.feature.sex</source>
-        <target>Sex</target>
+      <trans-unit id="EdV503DF91D" resname="encounter.review.feature.gender">
+        <source>encounter.review.feature.gender</source>
+        <target>Gender</target>
       </trans-unit>
       <trans-unit id="EdV5DCFE557" resname="encounter.review.feature.age">
         <source>encounter.review.feature.age</source>
@@ -867,23 +867,15 @@
       </trans-unit>
       <trans-unit id="EdVDD87C41F" resname="encounter.mts.counts.scope">
         <source>encounter.mts.counts.scope</source>
-        <target>Counts: encounters of {hospitals, plural, one {the hospital} other {the # hospitals}} whose encounter data you may see (initial triage). Values below {threshold} are not shown.</target>
+        <target>Counts: encounters of {hospitals, plural, one {the hospital} other {the # hospitals}} whose encounter data you may see (initial triage).</target>
       </trans-unit>
       <trans-unit id="EdV629391ED" resname="encounter.mts.counts.scope_all">
         <source>encounter.mts.counts.scope_all</source>
-        <target>Counts: encounters of all hospitals, as administrators may see all encounter data (initial triage). Values below {threshold} are not shown.</target>
+        <target>Counts: encounters of all hospitals, as administrators may see all encounter data (initial triage).</target>
       </trans-unit>
       <trans-unit id="EdV26995604" resname="encounter.mts.counts.none">
         <source>encounter.mts.counts.none</source>
         <target>Counts are shown only to users with access to the encounter data of a hospital, and only for those hospitals.</target>
-      </trans-unit>
-      <trans-unit id="EdV53AE5781" resname="encounter.mts.counts.suppressed">
-        <source>encounter.mts.counts.suppressed</source>
-        <target>&lt; {threshold}</target>
-      </trans-unit>
-      <trans-unit id="EdV1C7F400E" resname="encounter.mts.counts.suppressed_hint">
-        <source>encounter.mts.counts.suppressed_hint</source>
-        <target>Fewer than {threshold} encounters; the exact number is not shown.</target>
       </trans-unit>
       <trans-unit id="EdVE7FBFA0C" resname="encounter.mts.not_in_catalog">
         <source>encounter.mts.not_in_catalog</source>
@@ -2517,9 +2509,9 @@
         <source>encounter.visit.field.age</source>
         <target>Age</target>
       </trans-unit>
-      <trans-unit id="EdVAD6C4F6A" resname="encounter.visit.field.sex">
-        <source>encounter.visit.field.sex</source>
-        <target>Sex</target>
+      <trans-unit id="EdVAD6C4F6A" resname="encounter.visit.field.gender">
+        <source>encounter.visit.field.gender</source>
+        <target>Gender</target>
       </trans-unit>
       <trans-unit id="EdVA49148F6" resname="encounter.visit.field.referral">
         <source>encounter.visit.field.referral</source>
@@ -2803,7 +2795,7 @@
       </trans-unit>
       <trans-unit id="EdVCC925960" resname="data_catalog.variable.ed_visit.encounter.description">
         <source>data_catalog.variable.ed_visit.encounter.description</source>
-        <target>Treatment case the visit belongs to, with age, sex, hospital and the IVENA assignment.</target>
+        <target>Treatment case the visit belongs to, with age, gender, hospital and the IVENA assignment.</target>
       </trans-unit>
       <trans-unit id="EdVEFD8DD0F" resname="data_catalog.variable.ed_visit.anchor_source.label">
         <source>data_catalog.variable.ed_visit.anchor_source.label</source>
@@ -3333,9 +3325,13 @@
         <source>stats.encounter.process.implausible</source>
         <target>Over {hours, number} h</target>
       </trans-unit>
-      <trans-unit id="EdV47E96E8C" resname="stats.encounter.process.suppressed">
-        <source>stats.encounter.process.suppressed</source>
-        <target>fewer than {threshold, number} visits</target>
+      <trans-unit id="EdVD6EEB252" resname="stats.encounter.process.no_data">
+        <source>stats.encounter.process.no_data</source>
+        <target>no valid durations</target>
+      </trans-unit>
+      <trans-unit id="EdV915C1F43" resname="stats.encounter.kpi.n">
+        <source>stats.encounter.kpi.n</source>
+        <target>n = {n, number}</target>
       </trans-unit>
       <trans-unit id="EdVD48BEFC1" resname="stats.encounter.disposition.title">
         <source>stats.encounter.disposition.title</source>

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1a7e7d408e41bccc84a6ff35571c182e",
+    "content-hash": "21b67da2f73c50e2c55c8e791fc829c2",
     "packages": [
         {
             "name": "azuyalabs/yasumi",
@@ -2239,7 +2239,7 @@
             "dist": {
                 "type": "path",
                 "url": "plugins/ed-visit",
-                "reference": "7a1c832ad685ac1fd674a8f8b7e9a2fae1f89241"
+                "reference": "47a51e530aefeff0796875ef21f35ea1c27a4235"
             },
             "require": {
                 "doctrine/collections": "^3.1",
@@ -2253,7 +2253,8 @@
                 "ext-intl": "*",
                 "ext-mbstring": "*",
                 "nplhse/cois-plugin-api": "^1.0",
-                "php": ">=8.5.13",
+                "nplhse/collaborative-ivena-statistics": ">=0.4.5-beta <0.6",
+                "php": ">=8.5.14",
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/asset-mapper": "^8.2",
@@ -14092,7 +14093,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T09:27:29+00:00"
+            "time": "2026-12-04T09:27:29+00:00",
+            "published-time": "2026-12-04T09:28:08+00:00"
         },
         {
             "name": "phpstan/phpstan-doctrine",
@@ -19393,7 +19395,7 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.5.13",
+        "php": ">=8.5.14",
         "ext-ctype": "*",
         "ext-dom": "*",
         "ext-filter": "*",
@@ -19405,7 +19407,7 @@
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.5.13"
+        "php": "8.5.14"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

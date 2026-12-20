@@ -17,12 +17,12 @@ use App\Import\UI\Http\DTO\ListImportQueryParametersDTO;
 use App\Import\UI\Twig\ImportListColumns;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\Shared\UI\Twig\DataTable\DataTableBulkAction;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -48,7 +48,7 @@ final class ListImportController extends AbstractController
 
     public function __invoke(
         Request $request,
-        #[MapQueryString] ListImportQueryParametersDTO $query,
+        #[MapFilterQuery] ListImportQueryParametersDTO $query,
     ): Response {
         $user = $this->getUser();
         if (!$user instanceof User) {
@@ -70,7 +70,7 @@ final class ListImportController extends AbstractController
         $paginator = $this->paginator
             ->query($this->listImportsQuery->listQuery($user, $query))
             ->perPage(max(1, $perPage))
-            ->paginate();
+            ->paginate($query->page);
 
         $bulkSelectableIds = $this->bulkSelectableIds($paginator);
 

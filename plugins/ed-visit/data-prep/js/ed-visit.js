@@ -1,6 +1,6 @@
 /*
  * Schema module `ed_visit` of the encounter data preparation tool (#1301): what the generic core
- * (data-prep-core.js) does not know about ED visits. Required age and sex, vital signs, blood pressure,
+ * (data-prep-core.js) does not know about ED visits. Required age and gender, vital signs, blood pressure,
  * dispositions with care levels, departments and stations of the local map, the MTS catalog format and the
  * vitals reference. Loaded after the core, before the app; the server inlines it into the offline HTML file.
  *
@@ -236,7 +236,7 @@
         parseCatalog,
         catalogLists: CATALOG_LISTS,
 
-        skipReasons: ['noAge', 'noSex'],
+        skipReasons: ['noAge', 'noGender'],
         report() {
             return { ageFromBirthDate: 0, ageClamped: 0, vitalsEmptied: {}, careLevelUnknown: 0 };
         },
@@ -259,7 +259,7 @@
 
         /**
          * Required demographics before the keys: age (from the age column, else from the birth date at the anchor,
-         * clamped to 1..99) and sex. Returns the skip reason of a row without them.
+         * clamped to 1..99) and gender. Returns the skip reason of a row without them.
          */
         beforeKeys({ row, cell, out, report, profile, anchor }) {
             const ageText = /^(\d{1,3})\b/.exec(cell(row, profile.age.column));
@@ -281,19 +281,19 @@
             }
             out.age = String(clampAge(age));
 
-            const sexRule = profile.fields.sex;
-            const sex = mapCode(sexRule, cell(row, sexRule.column));
-            if (sex === undefined) {
-                const raw = cell(row, sexRule.column);
+            const genderRule = profile.fields.gender;
+            const gender = mapCode(genderRule, cell(row, genderRule.column));
+            if (gender === undefined) {
+                const raw = cell(row, genderRule.column);
                 if (raw !== '') {
-                    count(report.unmapped, 'sex', raw);
+                    count(report.unmapped, 'gender', raw);
                 }
-                return 'noSex';
+                return 'noGender';
             }
-            out.sex = sex;
+            out.gender = gender;
             return null;
         },
-        handledFields: ['sex'],
+        handledFields: ['gender'],
 
         ruleTypes: {
             vital(name, rule, raw, context) {

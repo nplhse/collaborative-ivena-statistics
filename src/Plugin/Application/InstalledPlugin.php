@@ -13,6 +13,8 @@ final readonly class InstalledPlugin
 {
     /**
      * @param array<string, array{label: TranslatableInterface, identifiers: list<string>}> $components by provider class
+     * @param PluginKey|null                                                                $key        the key of the plugin bundle in the package; null when no
+     *                                                                                                  registered plugin bundle lies in it
      */
     public function __construct(
         public string $name,
@@ -21,6 +23,7 @@ final readonly class InstalledPlugin
         public bool $compatible,
         public MigrationCounts $migrations,
         public array $components,
+        public ?PluginKey $key,
     ) {
     }
 }

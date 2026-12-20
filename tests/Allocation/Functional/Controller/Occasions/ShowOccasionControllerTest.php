@@ -60,8 +60,8 @@ final class ShowOccasionControllerTest extends WebTestCase
         IndicationRawFactory::createOne(['name' => 'Year Indication']);
         IndicationNormalizedFactory::createOne(['name' => 'Year Indication']);
 
-        // Five allocations at three hospitals (2, 2, 1): the year passes the catalog rule (#1860).
-        foreach (['Year Hospital A' => 2, 'Year Hospital B' => 2, 'Year Hospital C' => 1] as $name => $count) {
+        // Ten allocations at three hospitals (4, 4, 2): the year passes the catalog rule (#1860, #2877).
+        foreach (['Year Hospital A' => 4, 'Year Hospital B' => 4, 'Year Hospital C' => 2] as $name => $count) {
             $hospital = HospitalFactory::createOne(['name' => $name, 'state' => $state, 'dispatchArea' => $dispatchArea]);
             $import = ImportFactory::createOne(['hospital' => $hospital, 'name' => $name.' Import']);
             AllocationFactory::createMany($count, [

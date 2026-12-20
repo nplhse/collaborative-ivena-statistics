@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Integration\Application\Plausibility;
 
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
@@ -154,8 +154,8 @@ final class PlausibilityLearnerTest extends KernelTestCase
         $a3 = $this->allocationAt($hospital, $ivena, '16:00', pzc: 711);
         $this->visitAt($hospital, $ed, '10:05', diagram: self::U);
         $this->visitAt($hospital, $ed, '11:00', age: 72, diagram: 'kopfschmerz');
-        $this->visitAt($hospital, $ed, '14:07', sex: Sex::Male, diagram: self::U);
-        $this->visitAt($hospital, $ed, '16:07', sex: Sex::Male, diagram: self::U);
+        $this->visitAt($hospital, $ed, '14:07', gender: Gender::Male, diagram: self::U);
+        $this->visitAt($hospital, $ed, '16:07', gender: Gender::Male, diagram: self::U);
 
         $result = $this->matchDay($hospital);
         self::assertSame([3, 2], [$result->autoAccepted, $result->plausibilityDecisive]);

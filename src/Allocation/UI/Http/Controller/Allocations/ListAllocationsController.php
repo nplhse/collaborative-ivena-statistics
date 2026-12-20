@@ -22,11 +22,11 @@ use App\Import\Application\Service\ImportUploadTargets;
 use App\Import\Domain\Enum\ImportType;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/explore/allocation', name: 'app_explore_allocation_list', methods: ['GET'])]
@@ -45,7 +45,7 @@ final class ListAllocationsController extends AbstractController
 
     public function __invoke(
         Request $request,
-        #[MapQueryString] AllocationQueryParametersDTO $query,
+        #[MapFilterQuery] AllocationQueryParametersDTO $query,
     ): Response {
         $user = $this->getUser();
         $participant = $user instanceof User ? $user : null;

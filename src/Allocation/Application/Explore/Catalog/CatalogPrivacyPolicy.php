@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Allocation\Application\Explore\Catalog;
 
 /**
- * Small-cell suppression for catalog coverage metrics. A coverage, and a year of it, needs MIN_ALLOCATIONS cases from
- * MIN_HOSPITALS hospitals, and no hospital may hold more than MAX_HOSPITAL_SHARE_PERCENT of the cases (#1860; the same
- * values as the statistics' ScopePrivacyPolicy, which the Allocation context does not depend on).
+ * Small-cell suppression for the cross-hospital catalog coverage (ADR 012). A coverage, and a year of it, needs
+ * MIN_ALLOCATIONS cases from MIN_HOSPITALS hospitals, and no hospital may hold more than MAX_HOSPITAL_SHARE_PERCENT of
+ * the cases (#1860, #2877). The values equal the cell minimum, the hospital minimum and the largest share of the
+ * statistics' ScopePrivacyPolicy; the Allocation context does not depend on Statistics, so a test keeps them equal.
  */
 final class CatalogPrivacyPolicy
 {
-    public const int MIN_ALLOCATIONS = 5;
+    public const int MIN_ALLOCATIONS = 10;
 
     public const int MIN_HOSPITALS = 3;
 

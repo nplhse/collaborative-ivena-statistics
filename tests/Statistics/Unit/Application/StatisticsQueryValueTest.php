@@ -63,4 +63,25 @@ final class StatisticsQueryValueTest extends TestCase
 
         self::assertSame($expected, $value);
     }
+
+    /**
+     * @return iterable<string, array{string, ?bool}>
+     */
+    public static function optionalFlagValues(): iterable
+    {
+        yield 'one' => ['1', true];
+        yield 'true' => ['true', true];
+        yield 'TRUE with spaces' => [' TRUE ', true];
+        yield 'zero' => ['0', false];
+        yield 'false' => ['false', false];
+        yield 'empty' => ['', null];
+        yield 'on' => ['on', null];
+        yield 'other text' => ['abc', null];
+    }
+
+    #[DataProvider('optionalFlagValues')]
+    public function testOptionalFlagKnowsYesNoAndNothingElse(string $value, ?bool $expected): void
+    {
+        self::assertSame($expected, StatisticsQueryValue::optionalFlag($value));
+    }
 }

@@ -44,7 +44,7 @@ final readonly class VisitListQuery implements VisitListReaderInterface
 
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
-SELECT e.id, v.visit_uid, {$anchor} AS anchor_at, v.ed_admission_at IS NULL AS substitute, e.age, e.sex,
+SELECT e.id, v.visit_uid, {$anchor} AS anchor_at, v.ed_admission_at IS NULL AS substitute, e.age, e.gender,
        v.arrival_route, v.arrival_mode, v.mts_category, v.mts_diagram, v.disposition_code, v.referral_source,
        v.case_status, d.name AS department, {$state} AS link_state, a.id AS allocation_id, a.public_id AS allocation_public_id
 FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id
@@ -65,7 +65,7 @@ SQL,
             'anchor_at' => new \DateTimeImmutable((string) $row['anchor_at']),
             'substitute' => (bool) $row['substitute'],
             'age' => (int) $row['age'],
-            'sex' => (string) $row['sex'],
+            'gender' => (string) $row['gender'],
             'arrival_route' => (string) $row['arrival_route'],
             'arrival_mode' => self::nullableString($row['arrival_mode']),
             'mts_category' => self::nullableString($row['mts_category']),

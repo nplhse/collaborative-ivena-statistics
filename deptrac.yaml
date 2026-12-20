@@ -420,7 +420,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_Application
             collectors:
@@ -433,7 +433,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_Infrastructure
             collectors:
@@ -446,7 +446,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_UI
             collectors:
@@ -459,7 +459,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         # Plugin context (ADR 057): the contract for plugin bundles, and what the application does with plugins.
         -
             name: Plugin_Contract
@@ -467,6 +467,12 @@ deptrac:
                 -
                     type: directory
                     value: src/Plugin/Contract/.*
+        -
+            name: Plugin_Domain
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/Domain/.*
         -
             name: Plugin_Application
             collectors:
@@ -492,13 +498,14 @@ deptrac:
                 -
                     type: directory
                     value: src/Encounter/Contract/.*
-        # The Encounter classes besides the contract that plugins may use (PluginBoundaryTest::ALLOWED, #1300).
+        # The Encounter classes besides the contract that plugins may use. The one source is the list in
+        # docs/02-architecture/plugin-api.md; DeptracPluginApiTest keeps this regex equal to it (#2882).
         -
             name: Encounter_PluginApi
             collectors:
                 -
                     type: classNameRegex
-                    value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                    value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_Plugin
             collectors:
@@ -825,14 +832,18 @@ deptrac:
             - Plugin_Contract
         # The plugin contract depends on nothing of the application (ADR 057).
         Plugin_Contract: []
+        Plugin_Domain: []
         Plugin_Application:
             - Plugin_Contract
+            - Plugin_Domain
         Plugin_Infrastructure:
             - Plugin_Application
             - Plugin_Contract
+            - Plugin_Domain
         Plugin_UI:
             - Plugin_Application
             - Plugin_Contract
+            - Plugin_Domain
             - Plugin_Infrastructure
         # Plugins (ADR 037, #1300): the contract, the Encounter plugin API, the entities and enums of other contexts and
         # their documented extension points (PluginBoundaryTest::ALLOWED is the exact list and fails CI).

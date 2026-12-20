@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Fixtures\Plugin\InpatientStay;
 
 use App\Encounter\Contract\Import\EncounterRecordRow;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 
 final readonly class TestVisitRow implements EncounterRecordRow
 {
@@ -14,7 +14,7 @@ final readonly class TestVisitRow implements EncounterRecordRow
         public string $caseKey,
         public \DateTimeImmutable $arrivedAt,
         public int $age,
-        public Sex $sex,
+        public Gender $gender,
     ) {
     }
 

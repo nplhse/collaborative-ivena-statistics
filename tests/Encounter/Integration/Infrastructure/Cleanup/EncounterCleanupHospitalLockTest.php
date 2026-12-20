@@ -48,7 +48,7 @@ final class EncounterCleanupHospitalLockTest extends KernelTestCase
     {
         $hospital = $this->committed()['hospital'];
         $encounter = (int) $this->setup->fetchOne(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, 1, ?, '2026-10-12 23:58:00', 70, 'M', '2026-11-01 12:00:00') RETURNING id",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, 1, ?, '2026-10-12 23:58:00', 70, 'M', '2026-11-01 12:00:00') RETURNING id",
             [$hospital, hash('sha256', 'case|race')],
         );
         // A write path: hospital lock, then a visit of the test schema `test_visit` for the empty encounter, not yet committed.

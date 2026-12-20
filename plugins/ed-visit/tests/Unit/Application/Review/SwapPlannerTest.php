@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Review;
 
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Review\SwapPlanner;
 use Cois\Plugin\EdVisit\Application\Review\SwapProposal;
@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Targeted swap proposals (ADR 030, #1054). Allocation 1 arrives at 10:00 and is linked automatically to
- * visit 10 at 10:10 (time +4, sex +2, age +2, route +1 = 9 points) unless stated otherwise.
+ * visit 10 at 10:10 (time +4, gender +2, age +2, route +1 = 9 points) unless stated otherwise.
  */
 final class SwapPlannerTest extends TestCase
 {
@@ -69,7 +69,7 @@ final class SwapPlannerTest extends TestCase
         self::assertSame([], $this->plan($allocations, $visits, rejected: ['2:10' => true]));
 
         // A male self-presenter: 4 − 2 + 2 − 2 = 2 points, alone 4 / 20 = 0.2, below the proposal threshold.
-        self::assertSame([], $this->plan($allocations, [self::visit(10, '10:10'), self::visit(11, '10:05', Sex::Male, mode: ArrivalMode::Self)]));
+        self::assertSame([], $this->plan($allocations, [self::visit(10, '10:10'), self::visit(11, '10:05', Gender::Male, mode: ArrivalMode::Self)]));
     }
 
     public function testConfirmedLinksAreNeverSwapped(): void

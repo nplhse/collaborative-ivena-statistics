@@ -14,7 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Texts are in the translation domain `EdVisit` (#2464).
 - Configuration tree `ed_visit:` with the parameters `ed_visit.*` (#2464).
 - The documentation of the plugin is in `docs/`, moved from the application docs (#2464).
+- The ED visit page and the MTS glossary show counts from 1 to 4 exactly, with their share and in the charts, instead
+  of `< 5`. Median and box plot need one valid duration, the IQR two; the process time cards show n (#2876).
 
 ### Removed
 
 - `legacy-class-aliases.php`: no release contained the old message class name (#2464).
+- `MtsCount` and the dependency on `CatalogPrivacyPolicy` of the core (#2876).

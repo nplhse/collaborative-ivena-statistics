@@ -6,9 +6,9 @@ namespace App\Allocation\UI\Http\Controller\States;
 
 use App\Allocation\Infrastructure\Repository\StateRepository;
 use App\Allocation\UI\Http\DTO\SpecialityQueryParametersDTO;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\UX\Pagination\PaginatorInterface;
 
@@ -22,12 +22,12 @@ final class ListStatesController extends AbstractController
     }
 
     public function __invoke(
-        #[MapQueryString] SpecialityQueryParametersDTO $query,
+        #[MapFilterQuery] SpecialityQueryParametersDTO $query,
     ): Response {
         $paginator = $this->paginator
             ->query($this->stateRepository->listQuery($query))
             ->perPage($query->limit > 0 ? $query->limit : 1)
-            ->paginate();
+            ->paginate($query->page);
 
         return $this->render('@Allocation/states/list.html.twig', [
             'paginator' => $paginator,

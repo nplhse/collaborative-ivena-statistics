@@ -1,4 +1,4 @@
-{# Distribution card for few categories: segmented bar, then one category per line (dot, label, count, share). Suppressed segments are not drawn; the line shows "< 5". #}
+{# Distribution card for few categories: segmented bar, then one category per line (dot, label, count, share). #}
 <div class="card" data-testid="{{ testid }}">
     {{ include('@EdVisit/encounter_analytics/_card_header.html.twig') }}
     <div class="card-body py-3">
@@ -9,7 +9,7 @@
                 {% endif %}
             {% endfor %}
         </div>
-        {% for seg in segments|filter(s => s.count.suppressed or s.count.value > 0) %}
+        {% for seg in segments|filter(s => s.count > 0) %}
             <div class="d-flex align-items-center gap-2 py-1" data-testid="{{ testid }}-segment" data-key="{{ seg.key }}">
                 <span class="legend {{ colors[seg.key] ?? 'bg-secondary' }}"></span>
                 <span class="text-truncate">{{ labels[seg.key] ?? seg.key }}</span>

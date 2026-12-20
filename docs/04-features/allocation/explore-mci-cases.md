@@ -22,6 +22,13 @@ Search stays in the page header (`search`, case-insensitive substring on `mci_id
 | Care | `urgency`, `transportType`, `speciality`, `department`, `departmentWasClosed` |
 | Clinical | `indication` (normalized code), `occasion` (`none` or id), `infection` (`none`, `any`, or id), clinical flags including `isWithPhysician` |
 
+The clinical flags and `departmentWasClosed` are selects with three states (#2822): empty is all cases, `1` yes, `0`
+no. MCI cases often leave a flag unknown (`NULL`); "no" keeps only cases where the flag is recorded as no, so yes and
+no together can be fewer than all cases.
+
+An invalid filter value is dropped silently and the list shows all cases for that filter (#2874, see
+[Invalid query values](explore-allocation-list.md#invalid-query-values)).
+
 `mciId` is an exact match set by the MCI-ID links. `importId` is set from the import detail page. Neither is a select in the drawer. Both stay active when other drawer filters are applied and show up as badges (the import badge uses the import name). Reset clears them together with the other filters.
 
 Opening the list without these parameters shows every accessible MCI case.

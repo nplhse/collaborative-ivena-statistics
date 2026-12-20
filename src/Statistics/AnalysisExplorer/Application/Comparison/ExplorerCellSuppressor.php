@@ -20,13 +20,15 @@ use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\Mapping\ClinicalIndicatorDefinitions;
+use App\Statistics\Application\ScopePrivacyPolicy;
 use App\User\Domain\Entity\User;
 
 /**
  * Applies the small-cell rule (#1858) to one Analysis Explorer result (#1859) for viewers who are not administrators.
  *
  * - Cells are the result's bucket × series combinations, plus the row, column and grand totals. Their cases and
- *   hospitals come from {@see ExplorerCasesPerHospitalReaderInterface::cells()}.
+ *   hospitals come from {@see ExplorerCasesPerHospitalReaderInterface::cells()}; for a transport-time box plot these are
+ *   the allocations with a valid transport time, the values the box is drawn from (#2862).
  * - Partitions (a hidden cell gets a hidden complement): all buckets of a result without series; in a matrix every row
  *   and every column with its total, and the row totals and column totals, repeated until stable. Axes where one case
  *   falls into several buckets (clinical resources and features) only hide single cells.
@@ -34,6 +36,8 @@ use App\User\Domain\Entity\User;
  *   hidden when its numerator has fewer than ScopePrivacyPolicy::MIN_CASES_PER_CELL cases.
  * - Cells that count hospitals (the hospitals data source, profiles of one value per hospital) only need the hospital
  *   rule. Minimum and maximum of hospital values are never shown, and per-hospital box plots end at the quartiles.
+ *   Median and quartiles of a per-hospital allocation profile (allocations or median transport time per hospital)
+ *   need ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES hospitals in the cell (#2821); beds are master data.
  * - Reference hospitals of a comparison count as the viewer's own: the viewer holds Benchmarking on each of them.
  */
 final readonly class ExplorerCellSuppressor
@@ -91,6 +95,14 @@ final readonly class ExplorerCellSuppressor
                 continue;
             }
 
+            if ($this->hasTooFewHospitalsForLocationMeasures($row, $result->visualMetricKey)) {
+                $values = $row->metricValues;
+                $values[$result->visualMetricKey->value] = null;
+                // The whole box: the profile table shows one label per cell.
+                $labels[$key][AnalysisRunResult::ALL_METRICS] = $this->label->label(CellSuppressionReason::LocationMeasures);
+                $rows[] = new AnalysisResultRow($row->bucket, $row->bucketLabel, $row->seriesKey, $row->seriesLabel, $values);
+                continue;
+            }
             $values = $row->metricValues;
             foreach ($this->hiddenMetrics($row, $cells[$key] ?? null, $own) as $metricKey => $reason) {
                 $values[$metricKey] = null;
@@ -130,13 +142,8 @@ final readonly class ExplorerCellSuppressor
             $cells[$key] = ['cases' => $sum['cases'], 'hospitalIds' => array_keys($sum['hospitals'])];
         }
 
-        // A box plot of single cases is judged by the values it is drawn from.
         foreach ($result->rows as $row) {
-            $key = AnalysisRunResult::cellKey($row->bucket, $row->seriesKey);
-            $cells[$key] ??= ['cases' => 0, 'hospitalIds' => []];
-            if ($row->boxPlot instanceof BoxPlotStats && !$this->isPerHospitalProfile($result->visualMetricKey)) {
-                $cells[$key]['cases'] = $row->boxPlot->count;
-            }
+            $cells[AnalysisRunResult::cellKey($row->bucket, $row->seriesKey)] ??= ['cases' => 0, 'hospitalIds' => []];
         }
 
         return $cells;
@@ -218,6 +225,14 @@ final readonly class ExplorerCellSuppressor
         }
 
         return $hidden;
+    }
+
+    private function hasTooFewHospitalsForLocationMeasures(AnalysisResultRow $row, AnalysisMetricKey $visualMetricKey): bool
+    {
+        return $row->boxPlot instanceof BoxPlotStats
+            && $visualMetricKey->isDistributionProfile()
+            && $visualMetricKey->isHospitalAllocationFigure()
+            && $row->boxPlot->count < ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES;
     }
 
     /**

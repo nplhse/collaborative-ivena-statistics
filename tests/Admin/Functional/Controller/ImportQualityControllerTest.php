@@ -105,6 +105,9 @@ final class ImportQualityControllerTest extends WebTestCase
         ]);
     }
 
+    /**
+     * One catalog; every catalog controller calls CatalogNamePrefill (#2817).
+     */
     #[DataProvider('catalogs')]
     public function testCreateLinkPrefillsTheCatalogName(string $path, string $formName): void
     {
@@ -122,12 +125,6 @@ final class ImportQualityControllerTest extends WebTestCase
     public static function catalogs(): iterable
     {
         yield 'department' => ['/admin/department/new', 'Department'];
-        yield 'speciality' => ['/admin/speciality/new', 'Speciality'];
-        yield 'dispatch area' => ['/admin/dispatch-area/new', 'DispatchArea'];
-        yield 'assignment' => ['/admin/assignment/new', 'Assignment'];
-        yield 'occasion' => ['/admin/occasion/new', 'Occasion'];
-        yield 'secondary transport' => ['/admin/secondary-transport/new', 'SecondaryTransport'];
-        yield 'infection' => ['/admin/infection/new', 'Infection'];
     }
 
     public function testHospitalFilterAndPeriodLimitThePage(): void

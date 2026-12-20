@@ -75,8 +75,8 @@ the links to the data catalog need the participant role.
   every stored encounter of the hospitals in scope; encounters without a value are not counted for that
   code. A diagram page counts all encounters with the diagram (total) and per indicator; encounters of
   the diagram without an indicator are one extra row.
-- **Small cells.** Counts from 1 to 4 are shown as `< 5` (`MtsCount`, threshold
-  `CatalogPrivacyPolicy::MIN_ALLOCATIONS`, ADR 012); 0 is shown as a dash.
+- **Small counts.** Every count is shown exactly; 0 is shown as a dash. The counts come only from hospitals the
+  viewer has encounter access to, so no small-cell rule applies (#2876).
 - **Diagram page.** Lists the indicators assigned to the diagram in the catalog (diagram–indicator
   assignments between active entries, definitions, #1157) to every participant, without counts. Users with
   encounter access also see the indicators seen with the diagram in the encounters they may see, all rows
@@ -84,4 +84,4 @@ the links to the data catalog need the participant role.
   has assignments, and seen codes that resolve to nothing are marked "not in the catalog". Filter on name and
   code (`?q=`). Without assignments and without encounter access the page explains that the observed list
   needs encounter access: listing all catalog indicators would suggest pairs that the MTS does not have, and
-  pairs from other hospitals' data are not shared. Counts and small-cell suppression are unchanged.
+  pairs from other hospitals' data are not shared. Counts are unchanged.

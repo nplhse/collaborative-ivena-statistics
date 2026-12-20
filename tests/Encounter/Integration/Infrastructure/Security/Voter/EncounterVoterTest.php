@@ -6,6 +6,7 @@ namespace App\Tests\Encounter\Integration\Infrastructure\Security\Voter;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Encounter\Infrastructure\Security\Voter\EncounterVoter;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
@@ -19,7 +20,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * Access matrix of ADR 028. Each case names the user's relation to the hospital explicitly.
- * Administrators hold every grant action implicitly and may change the key.
+ * Administrators hold every grant action implicitly and may change the key. Grants per plugin: ADR 059, #2900.
  */
 #[ResetDatabase]
 final class EncounterVoterTest extends KernelTestCase
@@ -291,7 +292,80 @@ final class EncounterVoterTest extends KernelTestCase
         self::assertSame(VoterInterface::ACCESS_ABSTAIN, $this->vote($this->admin(), $hospital, 'EDIT'));
     }
 
-    private function vote(User $user, Hospital $hospital, string $attribute): int
+    /**
+     * @return iterable<string, array{string|null, string|null, int}>
+     */
+    public static function pluginGrants(): iterable
+    {
+        yield 'grant for all plugins, check for one plugin' => [null, 'ed_visit', VoterInterface::ACCESS_GRANTED];
+        yield 'grant for the plugin, check for the plugin' => ['ed_visit', 'ed_visit', VoterInterface::ACCESS_GRANTED];
+        yield 'grant for another plugin, check for the plugin' => ['inpatient_stay', 'ed_visit', VoterInterface::ACCESS_DENIED];
+        yield 'grant for one plugin, check without plugin' => ['inpatient_stay', null, VoterInterface::ACCESS_GRANTED];
+    }
+
+    #[DataProvider('pluginGrants')]
+    public function testAGrantCountsForAllPluginsOrForItsPlugin(?string $grantedPlugin, ?string $checkedPlugin, int $expected): void
+    {
+        $hospital = $this->hospital($this->user());
+        $member = $this->user();
+        $this->hospitalGrant($hospital, $member);
+        $this->encounterGrant($hospital, $member, [EncounterGrantAction::ViewCases], $grantedPlugin);
+
+        $subject = null === $checkedPlugin ? $hospital : new EncounterGrantSubject($hospital, $checkedPlugin);
+
+        self::assertSame($expected, $this->vote($member, $subject, EncounterAttribute::VIEW_CASES));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function combinedGrants(): iterable
+    {
+        yield 'upload from the plugin grant' => ['ed_visit', EncounterAttribute::UPLOAD, VoterInterface::ACCESS_GRANTED];
+        yield 'view cases from the grant for all plugins' => ['ed_visit', EncounterAttribute::VIEW_CASES, VoterInterface::ACCESS_GRANTED];
+        yield 'upload is not granted for another plugin' => ['inpatient_stay', EncounterAttribute::UPLOAD, VoterInterface::ACCESS_DENIED];
+        yield 'view cases for another plugin from the grant for all plugins' => ['inpatient_stay', EncounterAttribute::VIEW_CASES, VoterInterface::ACCESS_GRANTED];
+    }
+
+    #[DataProvider('combinedGrants')]
+    public function testTheActionsOfTheGrantForAllPluginsAndOfThePluginGrantAddUp(string $plugin, string $attribute, int $expected): void
+    {
+        $hospital = $this->hospital($this->user());
+        $member = $this->user();
+        $this->hospitalGrant($hospital, $member);
+        $this->encounterGrant($hospital, $member, [EncounterGrantAction::ViewCases]);
+        $this->encounterGrant($hospital, $member, [EncounterGrantAction::Upload], 'ed_visit');
+
+        self::assertSame($expected, $this->vote($member, new EncounterGrantSubject($hospital, $plugin), $attribute));
+    }
+
+    public function testAggregatesOfAPluginNeedAGrantThatAppliesToThePlugin(): void
+    {
+        $owner = $this->user();
+        $hospital = $this->hospital($owner);
+        $this->encounterGrant($hospital, $owner, [EncounterGrantAction::Upload], 'inpatient_stay');
+
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($owner, new EncounterGrantSubject($hospital, 'inpatient_stay'), EncounterAttribute::VIEW_AGGREGATES));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($owner, new EncounterGrantSubject($hospital, 'ed_visit'), EncounterAttribute::VIEW_AGGREGATES));
+    }
+
+    public function testHospitalWideAttributesIgnoreThePlugin(): void
+    {
+        $owner = $this->user();
+        $hospital = $this->hospital($owner);
+
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($owner, new EncounterGrantSubject($hospital, 'ed_visit'), EncounterAttribute::MANAGE_GRANTS));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($owner, new EncounterGrantSubject($hospital, 'ed_visit'), EncounterAttribute::CHANGE_KEY));
+    }
+
+    public function testAdminIsGrantedForEveryPluginWithoutStoredGrant(): void
+    {
+        $hospital = $this->hospital($this->user());
+
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($this->admin(), new EncounterGrantSubject($hospital, 'ed_visit'), EncounterAttribute::REVIEW));
+    }
+
+    private function vote(User $user, Hospital|EncounterGrantSubject $hospital, string $attribute): int
     {
         return $this->voter->vote(new UsernamePasswordToken($user, 'main', $user->getRoles()), $hospital, [$attribute]);
     }

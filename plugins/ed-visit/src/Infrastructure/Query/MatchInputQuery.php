@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Infrastructure\Query;
 
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Contract\MatchCandidateReaderInterface;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingAllocation;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingEncounter;
@@ -53,7 +53,7 @@ SQL,
         return array_map(static fn (array $row): MatchingAllocation => new MatchingAllocation(
             id: (int) $row['id'],
             arrivalAt: new \DateTimeImmutable($row['arrival_at']),
-            sex: $row['gender'],
+            gender: $row['gender'],
             age: (int) $row['age'],
             withPhysician: (bool) $row['is_with_physician'],
             workAccident: (bool) $row['is_work_accident'],
@@ -121,10 +121,10 @@ SQL,
     {
         // The fingerprint anchor (anchor_at, indexed) is the first assessment contact when there is one;
         // the ED admission lies before it, so a margin of one day keeps the index useful.
-        /** @var list<array{id: int|string, ed_admission_at: ?string, first_assessment_contact_at: ?string, sex: string, age: int|string, arrival_mode: ?string, arrival_route: string, work_accident: ?bool, mts_diagram: ?string}> $rows */
+        /** @var list<array{id: int|string, ed_admission_at: ?string, first_assessment_contact_at: ?string, gender: string, age: int|string, arrival_mode: ?string, arrival_route: string, work_accident: ?bool, mts_diagram: ?string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
-SELECT e.id, v.ed_admission_at, v.first_assessment_contact_at, e.sex, e.age, v.arrival_mode, v.arrival_route, v.work_accident, v.mts_diagram
+SELECT e.id, v.ed_admission_at, v.first_assessment_contact_at, e.gender, e.age, v.arrival_mode, v.arrival_route, v.work_accident, v.mts_diagram
 FROM encounter e
 JOIN ed_visit v ON v.encounter_id = e.id
 WHERE e.hospital_id = :hospital
@@ -151,7 +151,7 @@ SQL,
                 id: (int) $row['id'],
                 anchorAt: $anchor[0],
                 anchorSource: $anchor[1],
-                sex: Sex::from($row['sex']),
+                gender: Gender::from($row['gender']),
                 age: (int) $row['age'],
                 arrivalMode: null === $row['arrival_mode'] ? null : ArrivalMode::from($row['arrival_mode']),
                 arrivalRoute: ArrivalRoute::from($row['arrival_route']),

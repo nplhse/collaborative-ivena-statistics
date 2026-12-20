@@ -29,6 +29,9 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-object-key="allocation"]', '36 variables');
     }
 
+    /**
+     * Which references link at all is checked for every object in DataCatalogMetadataTest.
+     */
     public function testReferenceToADocumentedObjectLinksToItsEntry(): void
     {
         $client = $this->createClientAsParticipant();
@@ -41,34 +44,6 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertSelectorExists('#allocation-indication-normalized a[href="/help/data-catalog/indication_normalized"]');
         self::assertSelectorExists('#allocation-assignment a[href="/help/data-catalog/assignment"]');
         self::assertSelectorExists('#allocation-secondary-transport a[href="/help/data-catalog/secondary_transport"]');
-    }
-
-    /**
-     * @param list<string> $rawReferences the only references without a catalog entry to link to
-     */
-    #[DataProvider('referenceProvider')]
-    public function testEveryReferenceLinksToAnEntryExceptRawIndications(string $object, array $rawReferences): void
-    {
-        $client = $this->createClientAsParticipant();
-
-        $crawler = $client->request(Request::METHOD_GET, '/help/data-catalog/'.$object);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame($rawReferences, $crawler->filterXPath('//tr[@data-variable-key][.//span[normalize-space(.)="Reference to"]]')->extract(['data-variable-key']));
-    }
-
-    /**
-     * @return array<string, array{object: string, rawReferences: list<string>}>
-     */
-    public static function referenceProvider(): array
-    {
-        return [
-            'allocation' => ['object' => 'allocation', 'rawReferences' => ['allocation.indication_raw', 'allocation.secondary_indication_raw']],
-            'MCI case' => ['object' => 'mci_case', 'rawReferences' => ['mci_case.indication_raw']],
-            'hospital' => ['object' => 'hospital', 'rawReferences' => []],
-            'vehicle' => ['object' => 'vehicle', 'rawReferences' => []],
-            'vehicle of an allocation' => ['object' => 'allocation_vehicle', 'rawReferences' => []],
-        ];
     }
 
     public function testDispatchAreaDetailShowsItsVariablesAndLinksItsParent(): void
@@ -198,6 +173,9 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /**
+     * The overview and one detail page; all detail pages run the same action and resolver.
+     */
     #[DataProvider('pageProvider')]
     public function testACatalogPageQueriesNoCaseData(string $url): void
     {
@@ -214,12 +192,6 @@ final class DataCatalogControllerTest extends WebTestCase
         return [
             'overview' => ['url' => '/help/data-catalog'],
             'allocation' => ['url' => '/help/data-catalog/allocation'],
-            'MCI case' => ['url' => '/help/data-catalog/mci_case'],
-            'hospital' => ['url' => '/help/data-catalog/hospital'],
-            'dispatch area' => ['url' => '/help/data-catalog/dispatch_area'],
-            'state' => ['url' => '/help/data-catalog/state'],
-            'normalized indication' => ['url' => '/help/data-catalog/indication_normalized'],
-            'indication group' => ['url' => '/help/data-catalog/indication_group'],
         ];
     }
 

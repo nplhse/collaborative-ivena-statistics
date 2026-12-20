@@ -17,19 +17,20 @@ use Cois\Plugin\EdVisit\Application\Overview\TimeGrain;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Suppression and ordering rules of the overview (#1055) on stubbed counts.
+ * Share and ordering rules of the overview (#1055) on stubbed counts.
  */
 final class EncounterOverviewFactoryTest extends TestCase
 {
-    public function testCountsBelowFiveAreSuppressedFromOneToFour(): void
+    public function testCountsAreShownExactlyWithTheirShare(): void
     {
-        self::assertSame([null, null, 5, 0], [
-            new OverviewCount('a', 1, 10)->shownValue(),
-            new OverviewCount('b', 4, 10)->shownValue(),
-            new OverviewCount('c', 5, 10)->shownValue(),
-            new OverviewCount('d', 0, 10)->shownValue(),
+        self::assertSame([1, 4, 5, 0], [
+            new OverviewCount('a', 1, 10)->count,
+            new OverviewCount('b', 4, 10)->count,
+            new OverviewCount('c', 5, 10)->count,
+            new OverviewCount('d', 0, 10)->count,
         ]);
-        self::assertSame(50.0, new OverviewCount('c', 5, 10)->share);
+        self::assertSame(10.0, new OverviewCount('a', 1, 10)->share, '1 of 10 visits.');
+        self::assertSame(25.0, new OverviewCount('b', 3, 12)->share, '3 of 12 visits.');
         self::assertNull(new OverviewCount('e', 0, 0)->share, 'No share without a denominator.');
         self::assertNull(new OverviewCount('d', 0, 10)->share, 'A dash needs no share.');
     }
@@ -50,8 +51,8 @@ final class EncounterOverviewFactoryTest extends TestCase
 
         self::assertSame(['a_tie', 'd12', 'd11', 'd10', 'd09', 'd08', 'd07', 'd06', 'd05', 'd04', 'other', ''], array_map(static fn (OverviewCount $row): string => $row->key, $overview->diagrams));
         self::assertSame(10, $overview->diagramsShown);
-        self::assertSame(3 + 2 + 1, $overview->diagrams[10]->shownValue(), 'd03, d02 and d01 are summed up.');
-        self::assertSame(7, $overview->diagrams[11]->shownValue());
+        self::assertSame(3 + 2 + 1, $overview->diagrams[10]->count, 'd03, d02 and d01 are summed up.');
+        self::assertSame(7, $overview->diagrams[11]->count);
         self::assertEqualsWithDelta(12 * 100 / 97, $overview->diagrams[0]->share, 0.0001, 'Shares of all visits of the period.');
     }
 
@@ -66,21 +67,25 @@ final class EncounterOverviewFactoryTest extends TestCase
         self::assertSame(['ward', 'monitoring', 'icu', 'or', 'unknown', ''], array_map(static fn (OverviewCount $row): string => $row->key, $overview->careLevels));
     }
 
-    public function testMedianNeedsFiveValidDurations(): void
+    /**
+     * The stubbed reader returns Q1 20, median 30 and Q3 40 minutes for every interval.
+     */
+    public function testMedianFromOneValidDurationAndQuartilesFromTwo(): void
     {
-        $overview = $this->factory(validDurations: 4)->create(1, EncounterPeriod::allTime());
-        self::assertTrue($overview->processTimes[0]->suppressed);
-        self::assertNull($overview->processTimes[0]->median);
-        self::assertNull($overview->processTimes[0]->q1);
+        $none = $this->factory(validDurations: 0)->create(1, EncounterPeriod::allTime())->processTimes[0];
+        self::assertSame([0, null, null, null], [$none->valid, $none->q1, $none->median, $none->q3], 'No valid duration: no data.');
 
-        $overview = $this->factory(validDurations: 5)->create(1, EncounterPeriod::allTime());
-        self::assertFalse($overview->processTimes[0]->suppressed);
-        self::assertSame(30.0, $overview->processTimes[0]->median);
+        $one = $this->factory(validDurations: 1)->create(1, EncounterPeriod::allTime())->processTimes[0];
+        self::assertSame([1, null, 30.0, null], [$one->valid, $one->q1, $one->median, $one->q3], 'One valid duration: its value, no spread.');
+
+        $two = $this->factory(validDurations: 2)->create(1, EncounterPeriod::allTime())->processTimes[0];
+        self::assertSame([2, 20.0, 30.0, 40.0], [$two->valid, $two->q1, $two->median, $two->q3]);
     }
 
-    public function testBoxNeedsFiveDurationsAndShowsP10ToP90(): void
+    public function testBoxFromOneDurationShowsP10ToP90(): void
     {
-        self::assertNull(new ProcessTimeBox('red', new ProcessTimeDistribution('red', 4, 1.0, 2.0, 3.0, 4.0, 5.0))->values);
+        self::assertNull(new ProcessTimeBox('red', new ProcessTimeDistribution('red', 0, null, null, null, null, null))->values);
+        self::assertSame([7.0, 7.0, 7.0, 7.0, 7.0], new ProcessTimeBox('red', new ProcessTimeDistribution('red', 1, 7.0, 7.0, 7.0, 7.0, 7.0))->values, 'Every percentile of one duration is that duration.');
         self::assertSame([1.0, 2.0, 3.0, 4.0, 5.0], new ProcessTimeBox('red', new ProcessTimeDistribution('red', 5, 1.0, 2.0, 3.0, 4.0, 5.0))->values);
     }
 

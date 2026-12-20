@@ -83,6 +83,33 @@ final class ListMciCasesControllerTest extends WebTestCase
         self::assertSelectorExists('input[name="search"]');
     }
 
+    public function testCharacteristicsOfferAllYesAndNo(): void
+    {
+        // #2822: "no" stays selected and shows as a badge.
+        $client = $this->createClientAsParticipant();
+        $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha', 'Night import', new \DateTimeImmutable('2024-01-15 08:00:00'));
+
+        $client->request(Request::METHOD_GET, '/explore/mci_case?isShock=0&isWithPhysician=1');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="mci-case-filter-is-shock"] option[value="0"][selected]');
+        self::assertSelectorExists('[data-testid="mci-case-filter-is-with-physician"] option[value="1"][selected]');
+        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', 'No');
+    }
+
+    public function testInvalidFilterValuesAreDroppedSilently(): void
+    {
+        // #2874: an invalid value sets no filter; valid values next to it stay.
+        $client = $this->createClientAsParticipant();
+        $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha', 'Night import', new \DateTimeImmutable('2024-01-15 08:00:00'));
+
+        $client->request(Request::METHOD_GET, '/explore/mci_case?isShock=abc&isWithPhysician=1&page=-1');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="mci-case-filter-is-shock"] option[selected]');
+        self::assertSelectorExists('[data-testid="mci-case-filter-is-with-physician"] option[value="1"][selected]');
+    }
+
     public function testEmptySearchOffersResetWithoutASeparateSearchAlert(): void
     {
         $client = $this->createClientAsParticipant();

@@ -6,7 +6,7 @@ namespace App\Encounter\Domain\Entity;
 
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -55,8 +55,8 @@ class Encounter
     #[ORM\Column(type: Types::SMALLINT)]
     private int $age;
 
-    #[ORM\Column(type: Types::STRING, length: 1, enumType: Sex::class)]
-    private Sex $sex;
+    #[ORM\Column(type: Types::STRING, length: 1, enumType: Gender::class)]
+    private Gender $gender;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
@@ -79,7 +79,7 @@ class Encounter
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?User $allocationAssignedBy = null;
 
-    public function __construct(Hospital $hospital, int $keyGeneration, string $caseKey, \DateTimeImmutable $anchorAt, int $age, Sex $sex)
+    public function __construct(Hospital $hospital, int $keyGeneration, string $caseKey, \DateTimeImmutable $anchorAt, int $age, Gender $gender)
     {
         if ($keyGeneration < 1) {
             throw new \InvalidArgumentException(sprintf('The key generation starts at 1, got %d.', $keyGeneration));
@@ -99,7 +99,7 @@ class Encounter
         $this->caseKey = $caseKey;
         $this->anchorAt = $anchorAt;
         $this->age = $age;
-        $this->sex = $sex;
+        $this->gender = $gender;
         $this->createdAt = Clock::get()->now();
     }
 
@@ -133,9 +133,9 @@ class Encounter
         return $this->age;
     }
 
-    public function getSex(): Sex
+    public function getGender(): Gender
     {
-        return $this->sex;
+        return $this->gender;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

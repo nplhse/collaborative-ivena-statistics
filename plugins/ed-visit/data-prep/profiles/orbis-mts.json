@@ -36,7 +36,7 @@
     },
     "vitalsReference": "documented_initial",
     "fields": {
-        "sex": {
+        "gender": {
             "type": "code",
             "column": "Geschlecht",
             "map": {

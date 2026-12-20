@@ -23,7 +23,7 @@ use function Zenstruck\Foundry\Persistence\refresh;
 /**
  * One-time login link (#1355): opt-in, same answer for every request, confirmation page, single use.
  *
- * Checked lower down: that opting out, a new password, a new email address or a promotion to administrator end open
+ * Checked lower down: who gets a link and whose link the confirmation page shows, in `LoginLinkAccountsTest`; that opting out, a new password, a new email address or a promotion to administrator end open
  * links, and that links expire, in `LoginLinkSignatureTest`; subject and lifetime handed to the mail template in
  * `SymfonyTransactionalMailerTest`; the avatar initials in `UserAvatarComponentTest`; the settings navigation for
  * administrators in `SettingsNavigationExtensionTest`.
@@ -50,7 +50,6 @@ final class LoginLinkTest extends WebTestCase
     public static function identifiers(): iterable
     {
         yield 'email in any case' => ['Link-User@Example.TEST'];
-        yield 'username' => ['link-user'];
     }
 
     #[DataProvider('identifiers')]
@@ -75,10 +74,6 @@ final class LoginLinkTest extends WebTestCase
     public static function ineligibleAccounts(): iterable
     {
         yield 'unknown email' => [[], 'nobody@example.test'];
-        yield 'not opted in' => [['loginLinkEnabled' => false], 'link-user@example.test'];
-        yield 'unverified' => [['isVerified' => false], 'link-user@example.test'];
-        yield 'disabled' => [['isEnabled' => false], 'link-user@example.test'];
-        yield 'administrator' => [['roles' => [UserRole::USER, UserRole::ADMIN]], 'link-user@example.test'];
     }
 
     /**
@@ -225,8 +220,6 @@ final class LoginLinkTest extends WebTestCase
      */
     public static function malformedLinks(): iterable
     {
-        yield 'unknown user' => ['/login/link/check?user=nobody&expires=9999999999&hash=abc', 'Sign in as nobody?'];
-        yield 'non-numeric expiry' => ['/login/link/check?user=link-user&expires=soon&hash=abc', 'Sign in as link-user?'];
         yield 'wrong hash' => ['/login/link/check?user=link-user&expires=9999999999&hash=abc', 'Sign in as link-user?'];
     }
 

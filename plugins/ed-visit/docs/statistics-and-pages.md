@@ -34,7 +34,7 @@ the review of #1156, 2026-11-14):
 |---|---|
 | Population | Effective links (`auto_accepted`, `confirmed`) of the hospital and period. Automatic links with `plausibility_decisive` are excluded. Confirmed links stay in, whatever their flag: a person decided them (ADR 033, "manual decisions are unaffected"). |
 | Separate view | Instead of leaving them out, the excluded links may be shown as a group of their own beside the rest, never added to it. |
-| Count | The figure states how many links it excluded (or shows in the separate group) and their share of the effective links, with the small-count rule of the page (1–4 shown as `< 5`). |
+| Count | The figure states how many links it excluded (or shows in the separate group) and their share of the effective links. |
 | Numerator and denominator | Both come from the remaining links; agreement shares never use the excluded links as denominator. |
 | Missing or unknown values | Pairs without PZC or without diagram get bonus 0 and are never decisive, so they are not excluded; they count as "not documented" on their side as usual. |
 | Period | Unchanged: the analysis' own period rule; the flag belongs to the pair, not to a period. |
@@ -60,7 +60,7 @@ without the beta role the page is forbidden. Content tabs (`?tab=`): overview (f
 disposition, care level; right third: arrival route, MTS categories, top 10 presentations), process times (box plots and table), IVENA link (route × link) and distributions (full
 tables). The page carries no explanatory texts; the definitions are documented here. Every figure belongs to exactly one hospital; the page never adds up
 hospitals and compares with none. Reads: `EncounterOverviewQuery` (`Infrastructure/Query/`, ADR 009)
-behind `EncounterOverviewReaderInterface`; suppression and ordering: `EncounterOverviewFactory`.
+behind `EncounterOverviewReaderInterface`; shares and ordering: `EncounterOverviewFactory`.
 Statistics depends on these Encounter application contracts (documented partnership,
 [bounded-contexts.md](../../../docs/02-architecture/bounded-contexts.md)); Encounter does not depend on Statistics.
 
@@ -71,7 +71,7 @@ Statistics depends on these Encounter application contracts (documented partners
 | Population | All stored visits of the hospital (self-presenters, EMS arrivals with and without allocation, unknown route), all key generations, all imports. |
 | Period | The statistics period of the picker (`period`, `year`, `quarter`, `month`): last 12 months (default, from the first day of the month eleven months before today, open end), all time, a calendar year, quarter or month ([statistics-filter-and-scope.md](../../../docs/04-features/statistics/statistics-filter-and-scope.md#periods)). Its window `[from, toExclusive)` becomes whole days (`EncounterPeriod::fromBounds()`). A visit belongs to the period by its time anchor `anchor_at` (first assessment contact, else ED admission; local wall clock as exchanged), the same day the import coverage uses: `anchor_at >= from 00:00 AND anchor_at < toExclusive`. |
 | Filters | None besides hospital and period. |
-| Small cells | Counts from 1 to 4 are shown as `< 5` (ADR 012, `MtsCount`, `CatalogPrivacyPolicy::MIN_ALLOCATIONS`), without share, and left out of charts (`null`); 0 is shown as a dash. No complementary suppression: totals are shown when they reach 5, as in the MTS glossary. |
+| Small counts | Every count is shown exactly, with its share and in the charts; 0 is shown as a dash. The page describes only hospitals the viewer has access to (`VIEW_AGGREGATES`), so no small-cell rule applies ([own figures](../../../docs/04-features/statistics/statistics-filter-and-scope.md#own-figures-and-other-hospitals-2876), #2876). |
 | Comparison groups | None. |
 
 **Figures:**
@@ -79,13 +79,13 @@ Statistics depends on these Encounter application contracts (documented partners
 | Figure | Numerator | Denominator (shares) | Missing or unknown values |
 |---|---|---|---|
 | Coverage | Visits, distinct owning imports, distinct anchor days, first and last anchor in the period; below, the same for all data | – (not suppressed: they describe the uploaded data, not patients) | – |
-| Arrival route × IVENA link | Visits per route (`ems`, `self`, `unknown` from `arrival_route`) and link: linked automatically (`auto_accepted`), linked after confirmation (`confirmed`), linked in total (both), not linked | Visits of the row (route), last row all visits | Route `unknown` = `arrival_mode` `other` or empty. Not linked = no effective link: no pair, only an open proposal, or a rejected pair. Automatic links count as linked; their origin is a column of its own. Column "of which decided by the plausibility bonus" (#1156): visits whose automatic link has `plausibility_decisive`, as a share of the row's automatic links (confirmed links never count); small counts as everywhere. It only shows the share; the other columns are unchanged. |
+| Arrival route × IVENA link | Visits per route (`ems`, `self`, `unknown` from `arrival_route`) and link: linked automatically (`auto_accepted`), linked after confirmation (`confirmed`), linked in total (both), not linked | Visits of the row (route), last row all visits | Route `unknown` = `arrival_mode` `other` or empty. Not linked = no effective link: no pair, only an open proposal, or a rejected pair. Automatic links count as linked; their origin is a column of its own. Column "of which decided by the plausibility bonus" (#1156): visits whose automatic link has `plausibility_decisive`, as a share of the row's automatic links (confirmed links never count); It only shows the share; the other columns are unchanged. |
 | MTS categories | Visits per initial `mts_category`, in MTS order red … blue | All visits of the period | "Not documented" row for visits without category. Retriage not counted. |
 | Top presentations (MTS diagrams) | The 10 most frequent initial `mts_diagram` codes (ties by code), then "other diagrams" (sum of the rest) | All visits of the period | "Not documented" row. Names from the MTS catalog (`MtsNames`); unknown codes shown as code. |
-| Process times | Median, Q1 and Q3 of the valid durations (PostgreSQL `percentile_cont`, linear interpolation), counted visits | – | Per interval: "time missing" (one of the two timestamps empty), "negative" (end before start), "over 24 h" (more than `ProcessInterval::MAX_PLAUSIBLE_MINUTES` = 1440). They are excluded from median and IQR and shown as counts. Median and IQR need at least 5 valid durations. |
-| KPIs (overview tab, four cards) | visits; admitted to this hospital (disposition `admitted`) of all visits; median arrival → first physician and median arrival → ED discharge, each with IQR | as stated | a suppressed count shows `< 5` instead of a share; medians need 5 valid durations |
-| Visits over time | visits per bucket and arrival route with the statistics time axis (`TimeSeriesGrainResolver`, `TimeSeriesAxisFiller`, [statistics-filter-and-scope.md](../../../docs/04-features/statistics/statistics-filter-and-scope.md#periods)): days for a month period, months otherwise; empty buckets as 0; the current month is not drawn until complete; open periods start at the first month with visits | – | buckets with 1–4 visits per route are gaps in the chart |
-| Process time box plots | per interval and initial MTS category: P10, Q1, median, Q3, P90 of the valid durations (whiskers P10/P90, never minimum or maximum, which describe single visits) | – | only categories with at least 5 valid durations are drawn |
+| Process times | Median, Q1 and Q3 of the valid durations (PostgreSQL `percentile_cont`, linear interpolation), counted visits | – | Per interval: "time missing" (one of the two timestamps empty), "negative" (end before start), "over 24 h" (more than `ProcessInterval::MAX_PLAUSIBLE_MINUTES` = 1440). They are excluded from median and IQR and shown as counts. No valid duration: "no valid durations"; one valid duration: its value as median, no IQR; from two on: median and IQR. The number of valid durations (n) is always shown. |
+| KPIs (overview tab, four cards) | visits; admitted to this hospital (disposition `admitted`) of all visits; median arrival → first physician and median arrival → ED discharge, each with IQR | as stated | a count of 0 shows a dash instead of a share; the process time cards show n and follow the process time rule |
+| Visits over time | visits per bucket and arrival route with the statistics time axis (`TimeSeriesGrainResolver`, `TimeSeriesAxisFiller`, [statistics-filter-and-scope.md](../../../docs/04-features/statistics/statistics-filter-and-scope.md#periods)): days for a month period, months otherwise; empty buckets as 0; the current month is not drawn until complete; open periods start at the first month with visits | – | – |
+| Process time box plots | per interval and initial MTS category: P10, Q1, median, Q3, P90 of the valid durations (whiskers P10/P90, never minimum or maximum, which describe single visits) | – | every category with at least one valid duration is drawn; one duration is a flat box |
 | Disposition | Visits per `disposition_code` in code order | All visits of the period | "Not documented" row. |
 | Care level | Visits per `disposition_care_level` among visits with disposition `admitted` or `transferred_external` | These admissions and transfers | "Not documented" row for such visits without care level; `unknown` (ward not mappable) is a level of its own. |
 
@@ -175,7 +175,7 @@ list of unlinked visits; the breadcrumb and "Back to list" open the visit list o
   one `proposed` pair; only with `REVIEW`, listing each proposal with a link to its review page) or
   **not linked** (everything else, including visits with only rejected pairs and, without `REVIEW`, visits
   with open proposals). Nothing is decided on this page.
-- Sections (#1401): overview (ED admission, age, sex, arrival route and mode, referral, case status, work
+- Sections (#1401): overview (ED admission, age, gender, arrival route and mode, referral, case status, work
   accident, isolation), triage, process times with the timeline, vitals, disposition, further clinical data
   of other schemas ([record sections](../../../docs/02-architecture/extension-points.md)) and the IVENA allocation.
   Badges in the page header jump to the sections; each card names its source (ED data or IVENA).
@@ -206,7 +206,7 @@ the [Explore overview extension point](../../../docs/02-architecture/extension-p
 - **Rows:** exactly one per visit (`VisitListQuery`): the effective link is joined (at most one per visit), open
   proposals are only tested with `EXISTS`. The hospital is part of the query.
 - **Columns** (DataTable with column choice, order and page size stored per user under `explore.ed_visits`):
-  ED admission (the link to the detail page; marked when the first assessment stands in), age and sex, arrival
+  ED admission (the link to the detail page; marked when the first assessment stands in), age and gender, arrival
   route with mode, MTS category and diagram, disposition, IVENA link; optional referral, case status and
   admitting department. No action column. Sorting by time or age, newest first.
 - **IVENA link** (`VisitLinkState`): *linked* (with a link to the allocation's case file), *proposal pending*

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Matching;
 
-use App\Encounter\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Application\Plausibility\PlausibilityLevel;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 
 /**

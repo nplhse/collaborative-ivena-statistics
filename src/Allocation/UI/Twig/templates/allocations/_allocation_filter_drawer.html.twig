@@ -303,15 +303,12 @@
                                     </select>
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-check form-switch mb-0">
-                                        <input class="form-check-input"
-                                               type="checkbox"
-                                               name="departmentWasClosed"
-                                               value="1"
-                                               data-testid="allocation-filter-department-was-closed"
-                                               {{ filters.departmentWasClosed ? 'checked' }}>
-                                        <span class="form-check-label">{{ 'field.departmentWasClosed'|trans({}, 'messages') }}</span>
-                                    </label>
+                                    {{ include('@Shared/_includes/_tri_state_filter_select.html.twig', {
+                                        name: 'departmentWasClosed',
+                                        label: 'field.departmentWasClosed'|trans({}, 'messages'),
+                                        value: filters.departmentWasClosed,
+                                        testId: 'allocation-filter-department-was-closed',
+                                    }) }}
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label" for="allocation-filter-closure-at-assignment">{{ 'label.closure_at_assignment'|trans({}, 'allocation') }}</label>

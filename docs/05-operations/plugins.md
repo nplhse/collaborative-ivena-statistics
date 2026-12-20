@@ -12,7 +12,7 @@ Removing a plugin never deletes its data.
 Admin, **System → Plugins** (`/admin/operations/plugins`, administrators only). Read-only.
 
 - **Header:** number of installed plugins and the plugin API version of the application.
-- **Installed plugins:** package, installed version, the plugin API range the plugin requires and whether it is
+- **Installed plugins:** package, plugin key (marked when the key is recorded for another package), installed version, the plugin API range the plugin requires and whether it is
   compatible, its components (for example encounter schemas; none for a plugin without one), and its migrations:
   executed, new, and executed with the class no longer available.
 - **Data without installed plugin:** encounter schemas with imports whose plugin is not installed (with the number
@@ -33,9 +33,15 @@ The same data on the console. Without `--strict` it always exits with 0 and prin
 
 - requires a plugin API range that does not include the version of the application,
 - has migrations that have not run, or
-- has executed migrations whose class is not available.
+- has executed migrations whose class is not available, or
+- declares a plugin key that is recorded for another package.
 
-Data without an installed plugin does not make it fail. The plugin operations of ADR 057 run it with `--strict`
+Data without an installed plugin does not make it fail.
+
+The command records every plugin key it sees for the first time with the Composer package of its bundle, with or
+without `--strict` (table `plugin_key`, [Plugin key](../02-architecture/plugin-api.md#plugin-key)). The record stays
+when the plugin is removed, so another package can never take over the key and with it the permissions of the old
+plugin. A wrong record can only be corrected in the database. The plugin operations of ADR 057 run it with `--strict`
 after the migrations (#2758).
 
 ## Read-only mode

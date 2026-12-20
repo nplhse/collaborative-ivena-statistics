@@ -56,6 +56,27 @@ Legacy URLs `?isInfectious=1` / `?isInfectious=0` still work (any / none). Speci
 
 Labels: `label.all_allocations` (empty infection option), `label.all_secondary_indications`, `label.no_secondary_indication`, `label.no_secondary_transport`, `label.any_secondary_transport`, `label.no_occasion`, `label.no_infection`, `label.any_infection`. The infection and secondary-indication selects separate those special options from the catalog list with a disabled divider.
 
+## Clinical characteristics
+
+The clinical flags (`requiresResus`, `requiresCathlab`, `isVentilated`, `isShock`, `isCPR`, `isPregnant`,
+`isWorkAccident`) and `departmentWasClosed` are selects with three states (#2822): empty is all allocations, `1` only
+allocations with the characteristic, `0` only allocations without it. Other values are invalid and are dropped (see
+[Invalid query values](#invalid-query-values)). Badges show "Yes" or "No".
+
+## Invalid query values
+
+An invalid or unknown value in the query string is dropped silently, as on the statistics pages (#1796, #2874): the
+filter, sort or page parameter falls back to its default, valid values next to it stay, and the page renders normally.
+There is no error, no 404 and nothing in the response that tells which values exist. Examples: `requiresResus=2`,
+`isShock=abc`, `page=0`, `limit=500`, an unknown `sortBy`.
+
+This applies to every list page that maps its query with `#[MapFilterQuery]`
+(`src/Shared/UI/Http/Query/`): the Explore lists, the user list, the import list and the review worklists of the
+tools. `FilterQueryValueResolver` maps the query like `#[MapQueryString]`, removes each top-level key with a type error
+or a constraint violation of the DTO, and maps the rest again. The controllers hand the cleaned page number to
+`paginate()`, because UX Pagination would otherwise read `page` from the request and answer 400 for `page=0`. An invalid
+`cursor` of the allocation list already starts at the first page.
+
 ## Closed according to closure data
 
 `closureAtAssignment` (`closed`, `open`, `unknown`) filters by the imported closure intervals, not by the IVENA flag `departmentWasClosed`; both filters can be combined. The rule is described in [closure-architecture.md](../statistics/closure-architecture.md#closed-at-assignment). Empty select = no filter, and the three values add up to all allocations. The allocation detail page shows the same value under the department. The help text says that only hospitals and periods with imported closure data can be `closed` or `open`.
@@ -121,4 +142,5 @@ An active encounter filter keeps only allocations of hospitals with `VIEW_CASES`
 | Vehicle from the free text | `src/Allocation/Application/Filter/VehicleFilterRule.php` |
 | Keyset query | `src/Allocation/Infrastructure/Query/ListAllocationsQuery.php`, `src/Shared/Infrastructure/Pagination/` |
 | Columns | `src/Allocation/UI/Twig/AllocationListColumns.php` |
+| Query mapping | `src/Shared/UI/Http/Query/MapFilterQuery.php`, `src/Shared/UI/Http/Query/FilterQueryValueResolver.php` |
 | UI | Shared `FilterDrawer` / `FilterDrawerTrigger` Twig components (`src/Shared/UI/Twig/Components/`); allocation-specific fields in `src/Allocation/UI/Twig/templates/allocations/_allocation_filter_drawer.html.twig` |

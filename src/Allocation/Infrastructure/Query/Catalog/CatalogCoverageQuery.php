@@ -7,6 +7,7 @@ namespace App\Allocation\Infrastructure\Query\Catalog;
 use App\Allocation\Application\DTO\CatalogCoverage;
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
 use App\Allocation\Application\Explore\Catalog\CatalogPrivacyPolicy;
+use App\Allocation\Application\Explore\Catalog\CatalogYearBreakdown;
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -52,7 +53,7 @@ final readonly class CatalogCoverageQuery
             return CatalogCoverage::empty();
         }
 
-        return $this->buildCoverage($summary, $total, $this->mapYearRows($years));
+        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years));
     }
 
     /**
@@ -75,7 +76,7 @@ final readonly class CatalogCoverageQuery
             return CatalogCoverage::empty();
         }
 
-        return $this->buildCoverage($summary, $total, $this->mapYearRows($years));
+        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years));
     }
 
     /**
@@ -99,12 +100,7 @@ final readonly class CatalogCoverageQuery
         }
 
         // The hospital page describes one hospital on purpose (View permission): no small-cell rule for its years.
-        $countsByYear = $this->countsByYear($years);
-        $years = array_map(
-            static fn (int $year, array $countsByHospital): array => ['year' => $year, 'count' => array_sum($countsByHospital), 'hidden' => false],
-            array_keys($countsByYear),
-            array_values($countsByYear),
-        );
+        $years = CatalogYearBreakdown::withoutSuppression($years);
 
         if (!$revealSensitiveMetrics) {
             // Keep year presence for the heatmap, but drop all volume and the exact data period (#2823) from the DTO.
@@ -388,81 +384,6 @@ SQL;
         );
 
         return $rows;
-    }
-
-    /**
-     * A year with too few cases or hospitals, or one dominating hospital, keeps its presence but not its count (#1860).
-     *
-     * The years add up to the shown total, so the hidden years together are the total minus the shown years. They are
-     * checked as one cell, with their hospitals united; while they fail the rule, the smallest shown year is hidden as
-     * well (#2796, as #2517 for top lists).
-     *
-     * @param list<array{year: int|string, hospital_id: int|string, count: int|string}> $rows
-     *
-     * @return list<array{year: int, count: int, hidden: bool}>
-     */
-    private function mapYearRows(array $rows): array
-    {
-        $countsByYear = $this->countsByYear($rows);
-        $hidden = array_filter(
-            $countsByYear,
-            $this->isSuppressed(...),
-        );
-
-        while ([] !== $hidden) {
-            $combined = [];
-            foreach ($hidden as $counts) {
-                foreach ($counts as $hospitalId => $count) {
-                    $combined[$hospitalId] = ($combined[$hospitalId] ?? 0) + $count;
-                }
-            }
-            if (!$this->isSuppressed($combined)) {
-                break;
-            }
-
-            $shown = array_diff_key($countsByYear, $hidden);
-            if ([] === $shown) {
-                break;
-            }
-            $sums = array_map(array_sum(...), $shown);
-            $smallest = array_keys($sums, min($sums), true)[0];
-            $hidden[$smallest] = $countsByYear[$smallest];
-        }
-
-        $years = [];
-        foreach ($countsByYear as $year => $counts) {
-            $years[] = ['year' => $year, 'count' => array_sum($counts), 'hidden' => isset($hidden[$year])];
-        }
-
-        return $years;
-    }
-
-    /**
-     * @param array<int, int> $countsByHospital
-     */
-    private function isSuppressed(array $countsByHospital): bool
-    {
-        return CatalogPrivacyPolicy::isSuppressed(
-            array_sum($countsByHospital),
-            \count($countsByHospital),
-            [] === $countsByHospital ? 0 : max($countsByHospital),
-        );
-    }
-
-    /**
-     * @param list<array{year: int|string, hospital_id: int|string, count: int|string}> $rows
-     *
-     * @return array<int, array<int, int>> year => hospital id => allocations
-     */
-    private function countsByYear(array $rows): array
-    {
-        $countsByYear = [];
-        foreach ($rows as $row) {
-            $countsByYear[(int) $row['year']][(int) $row['hospital_id']] = (int) $row['count'];
-        }
-        ksort($countsByYear);
-
-        return $countsByYear;
     }
 
     private function parseDateTime(mixed $value): ?\DateTimeImmutable

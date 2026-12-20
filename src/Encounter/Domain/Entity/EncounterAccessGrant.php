@@ -17,11 +17,17 @@ use Symfony\Component\Clock\Clock;
  * Independent of hospital ownership and hospital access grants. Administrators need no stored grant;
  * EncounterVoter treats them as holding every action. A grant always holds at least one action; REVIEW
  * implies VIEW_CASES (also enforced by a check constraint).
+ *
+ * A grant applies to all plugins of the hospital, also to plugins installed later (plugin key null), or to the one
+ * plugin with its plugin key (ADR 059, #2900). A user has at most one grant per hospital and plugin key; the grant for
+ * all plugins and one for a single plugin can exist side by side. A grant of a removed plugin stays and applies again
+ * after a reinstallation.
  */
 #[Audit\Audited]
 #[ORM\Entity]
 #[ORM\Table(name: 'encounter_access_grant')]
-#[ORM\UniqueConstraint(name: 'uniq_encounter_access_grant_hospital_user', fields: ['hospital', 'user'])]
+#[ORM\UniqueConstraint(name: 'uniq_encounter_access_grant_all_plugins', columns: ['hospital_id', 'user_id'], options: ['where' => '(plugin_key IS NULL)'])]
+#[ORM\UniqueConstraint(name: 'uniq_encounter_access_grant_plugin', columns: ['hospital_id', 'user_id', 'plugin_key'], options: ['where' => '(plugin_key IS NOT NULL)'])]
 #[ORM\Index(name: 'idx_encounter_access_grant_user', fields: ['user'])]
 #[ORM\HasLifecycleCallbacks]
 class EncounterAccessGrant
@@ -38,6 +44,10 @@ class EncounterAccessGrant
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private User $user;
+
+    /** Null: all plugins of the hospital, also plugins installed later. */
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $pluginKey = null;
 
     #[ORM\Column(name: 'can_upload', options: ['default' => false])]
     private bool $upload = false;
@@ -64,11 +74,13 @@ class EncounterAccessGrant
 
     /**
      * @param iterable<EncounterGrantAction> $actions
+     * @param string|null                    $pluginKey the plugin the grant is limited to; null for all plugins
      */
-    public function __construct(Hospital $hospital, User $user, iterable $actions, ?User $createdBy = null)
+    public function __construct(Hospital $hospital, User $user, iterable $actions, ?User $createdBy = null, ?string $pluginKey = null)
     {
         $this->hospital = $hospital;
         $this->user = $user;
+        $this->pluginKey = $pluginKey;
         $this->createdBy = $createdBy;
         $this->createdAt = Clock::get()->now();
         $this->applyActions($actions);
@@ -87,6 +99,27 @@ class EncounterAccessGrant
     public function getUser(): User
     {
         return $this->user;
+    }
+
+    /**
+     * The plugin the grant is limited to; null when it applies to all plugins of the hospital.
+     */
+    public function getPluginKey(): ?string
+    {
+        return $this->pluginKey;
+    }
+
+    public function coversAllPlugins(): bool
+    {
+        return null === $this->pluginKey;
+    }
+
+    /**
+     * Whether the grant applies to the plugin: a grant for all plugins applies to every plugin.
+     */
+    public function appliesTo(string $pluginKey): bool
+    {
+        return null === $this->pluginKey || $this->pluginKey === $pluginKey;
     }
 
     public function allows(EncounterGrantAction $action): bool

@@ -43,7 +43,7 @@ security:
             login_link:
                 check_route: app_login_link_check
                 check_post_only: true
-                # Also in LoginLinkController::SIGNATURE_PROPERTIES (confirmation page).
+                # Also in LoginLinkAccounts::SIGNATURE_PROPERTIES (confirmation page).
                 signature_properties: [email, password, loginLinkAllowed]
                 lifetime: 900
                 max_uses: 1

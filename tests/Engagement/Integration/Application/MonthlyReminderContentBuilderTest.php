@@ -22,7 +22,6 @@ use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterfac
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
@@ -87,7 +86,8 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
 
     /**
      * A hospital that uploaded every month up to the upload month June has all twelve months and no gap; July, the
-     * month of the reminder, is not part of the window (#1936).
+     * month of the reminder, is not part of the window (#1936). The gap rules are in ReminderPeriodSeriesTest; the
+     * quarterly test shows a gap label.
      */
     public function testAHospitalThatUploadedEveryMonthHasTwelveOfTwelveMonths(): void
     {
@@ -98,38 +98,6 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
 
         self::assertSame([12, 12, 100], [$content->submissionPeriodsCompleted, $content->submissionPeriodsTotal, $content->submissionProgressPercent]);
         self::assertNull($content->longestSubmissionGapLabel);
-    }
-
-    /**
-     * Successful imports in the given months, none in the others. The gap ends with its last missing month, not
-     * with the success that closes it (#2138).
-     *
-     * @param list<string> $successMonths
-     */
-    #[DataProvider('submissionGapProvider')]
-    public function testLongestGapEndsWithItsLastMissingMonth(array $successMonths, string $expected): void
-    {
-        $hospital = $this->createHospital();
-        $this->createSuccessfulImports($hospital, $successMonths);
-
-        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
-
-        self::assertSame($expected, $content->longestSubmissionGapLabel);
-    }
-
-    /**
-     * @return iterable<string, array{list<string>, string}>
-     */
-    public static function submissionGapProvider(): iterable
-    {
-        yield 'gap in the middle: January to March missing' => [
-            ['2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-04', '2026-05', '2026-06'],
-            'Longest gap: 3 months (January 2026 – March 2026)',
-        ];
-        yield 'gap at the start: July to October missing' => [
-            ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'],
-            'Longest gap: 4 months (July 2025 – October 2025)',
-        ];
     }
 
     /**

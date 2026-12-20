@@ -12,9 +12,7 @@ use App\Allocation\Infrastructure\Factory\AllocationFactory;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
-use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\IndicationGroupFactory;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\InfectionFactory;
@@ -24,18 +22,12 @@ use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Content\Domain\Entity\PageTranslation;
-use App\Content\Infrastructure\Factory\MediaFactory;
 use App\Content\Infrastructure\Factory\PageTranslationFactory;
 use App\Engagement\Application\Dto\MonthlyReminderTrigger;
 use App\Engagement\Domain\Entity\MonthlyReminderDispatch;
 use App\Feedback\Domain\Entity\Feedback;
 use App\Feedback\Domain\Enum\FeedbackCategory;
-use App\Import\Domain\Entity\ImportBatchRun;
-use App\Import\Domain\Entity\ImportBatchRunItem;
-use App\Import\Domain\Entity\ImportReject;
 use App\Import\Infrastructure\Factory\ImportFactory;
-use App\Shared\Domain\Entity\CookieConsent;
-use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,100 +37,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * #1121: the admin CRUD pages show German titles and labels for a German admin.
+ * #1121, #1304: choice values and status badges show their German label for a German admin. The German titles and
+ * field labels of every CRUD controller are checked without HTTP in CrudGermanLabelsTest (#2817).
  */
 #[ResetDatabase]
 final class AdminCrudTranslationTest extends WebTestCase
 {
-    /** English labels of these pages that differ in German; none may be left on a German page. */
-    private const array ENGLISH_LABELS = [
-        'Created', 'Updated', 'Created by', 'Updated by', 'Description', 'Category', 'Sort order', 'Indications',
-        'Note', 'Children', 'Groups', 'Normalized', 'Review status', 'Target', 'Review comment', 'Reviewed at',
-        'Reviewed by', 'First matched by', 'First matched at', 'Aliases', 'State', 'Dispatch Areas',
-        'Hospital', 'Hospitals', 'Dispatch Area', 'Arrival', 'Gender', 'Age', 'Requires Resus', 'Requires Cathlab',
-        'CPR', 'Ventilated', 'Shock', 'Pregnant', 'Work Accident', 'With Physician', 'Transport Type', 'Urgency',
-        'Speciality', 'Department', 'Department Was Closed', 'Occasion', 'Assignment', 'Infection',
-        'Secondary transport', 'Secondary indication raw', 'Secondary indication normalized', 'Case ID hash', 'Notes',
-        'MANV-ID (Title)', 'Owner', 'Street', 'Postal code', 'City', 'Country', 'Location', 'Tier', 'Size', 'Beds',
-        'Latitude', 'Longitude', 'Participating', 'Participating since', 'Access grants', 'User', 'Permissions',
-        'Indication Raw', 'Indication Normalized',
-        'Type', 'Rows total', 'Rows passed', 'Rows rejected', 'Rows deduplicated',
-        'Rows deduplicated (Discarded)', 'Rows deduplicated (Replaced)', 'Run count', 'Runtime (ms)', 'Export starts at',
-        'Export ends at (exclusive)', 'Export period source', 'Source file', 'Reject file', 'File extension', 'MIME type',
-        'File size (bytes)', 'Checksum', 'Line', 'Messages', 'Row JSON', 'Started', 'Finished', 'Options', 'Items',
-        'Batch run', 'Import ID', 'Import name', 'Attempts', 'Error',
-        'Guest email', 'Title', 'Message', 'Page URL', 'Path', 'Context', 'User agent', 'App version', 'Subject ID',
-        'Mode', 'Decided at', 'Updated at', 'Reporting period', 'Trigger', 'Recipient', 'Queued at', 'Delivered at',
-        'Failure reason', 'Locale', 'Owned hospitals', 'Step', 'Completed at', 'System view', 'Config JSON',
-        'Username', 'Email', 'Password', 'Is Enabled', 'Is Verified', 'Credentials Expired', 'Roles',
-        'label.width', 'label.height',
-    ];
-
-    /**
-     * @return iterable<string, array{string, \Closure(): object, string, string}>
-     */
-    public static function pageProvider(): iterable
-    {
-        yield 'assignment' => ['assignment', static fn (): object => AssignmentFactory::createOne(), 'Zuweisungstypen', 'Zuweisungstyp'];
-        yield 'department' => ['department', static fn (): object => DepartmentFactory::createOne(), 'Abteilungen', 'Abteilung'];
-        yield 'dispatch area' => ['dispatch-area', static fn (): object => DispatchAreaFactory::createOne(), 'Leitstellenbereiche', 'Leitstellenbereich'];
-        yield 'infection' => ['infection', static fn (): object => InfectionFactory::createOne(), 'Infektionen', 'Infektion'];
-        yield 'occasion' => ['occasion', static fn (): object => OccasionFactory::createOne(), 'Anlässe', 'Anlass'];
-        yield 'secondary transport' => ['secondary-transport', static fn (): object => SecondaryTransportFactory::createOne(), 'Sekundärtransporte', 'Sekundärtransport'];
-        yield 'speciality' => ['speciality', static fn (): object => SpecialityFactory::createOne(), 'Fachrichtungen', 'Fachrichtung'];
-        yield 'state' => ['state', static fn (): object => StateFactory::createOne(), 'Bundesländer', 'Bundesland'];
-        yield 'indication group' => ['indication-group', static fn (): object => IndicationGroupFactory::createOne(), 'Indikationsgruppen', 'Indikationsgruppe'];
-        yield 'allocation' => ['allocation', static fn (): object => self::withReferenceData(static fn (): object => AllocationFactory::createOne()), 'Zuweisungen', 'Zuweisung'];
-        yield 'mci case' => ['mci-case', static fn (): object => self::withReferenceData(static fn (): object => MciCaseFactory::createOne()), 'MANV-Fälle', 'MANV-Fall'];
-        yield 'hospital' => ['hospital', static fn (): object => HospitalFactory::createOne(), 'Krankenhäuser', 'Krankenhaus'];
-        yield 'hospital access grant' => ['hospital-access-grant', static fn (): object => HospitalAccessGrantFactory::createOne(), 'Zugriffsberechtigungen', 'Zugriffsberechtigung'];
-        yield 'import' => ['import', static fn (): object => self::withReferenceData(static fn (): object => ImportFactory::createOne()), 'Importe', 'Import'];
-        yield 'import reject' => ['import-reject', self::importReject(...), 'Abgelehnte Importzeilen', 'Abgelehnte Importzeile'];
-        yield 'import batch run' => ['import-batch-run', static fn (): object => self::batchRunItem()->getRun() ?? throw new \LogicException('no run'), 'Stapelläufe', 'Stapellauf'];
-        yield 'import batch run item' => ['import-batch-run-item', self::batchRunItem(...), 'Stapelpositionen', 'Stapelposition'];
-        yield 'feedback' => ['feedback', self::feedback(...), 'Feedback', 'Feedback'];
-        yield 'cookie consent' => ['cookie-consent', static fn (): object => self::persist(new CookieConsent('subject-1')), 'Cookie-Einwilligungen', 'Cookie-Einwilligung'];
-        yield 'monthly reminder dispatch' => ['monthly-reminder-dispatch', self::reminderDispatch(...), 'Versände der Erinnerung an Datenimport', 'Erinnerung an Datenimport'];
-        yield 'user' => ['user', static fn (): object => UserFactory::createOne(), 'Benutzer', 'Benutzer'];
-        yield 'saved explorer view' => ['saved-explorer-view', static fn (): object => self::persist(new SavedExplorerView('translation-view', 'Translation view', 'allocations', ['metric' => 'count'], 'Description', true)), 'Explorer-Ansichten', 'Explorer-Ansicht'];
-        yield 'media' => ['media', static fn (): object => MediaFactory::createOne(), 'Medienbibliothek', 'Mediendatei'];
-        yield 'indication normalized' => ['indication-normalized', static fn (): object => IndicationNormalizedFactory::createOne(), 'Indikationen (normalisiert)', 'Indikation (normalisiert)'];
-        yield 'indication raw' => ['indication-raw', static fn (): object => IndicationRawFactory::createOne(), 'Indikationen (Rohdaten)', 'Indikation (Rohdaten)'];
-    }
-
-    /**
-     * @param \Closure(): object $create
-     */
-    #[DataProvider('pageProvider')]
-    public function testIndexIsGermanForAGermanAdmin(string $slug, \Closure $create, string $plural, string $singular): void
-    {
-        $client = $this->germanAdmin();
-        $create();
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/'.$slug);
-
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString($plural, $crawler->filter('title')->text());
-        $this->assertNoEnglishLabel($crawler->filter('table thead th')->each(static fn ($th): string => trim($th->text())), $slug.' index');
-    }
-
-    /**
-     * @param \Closure(): object $create
-     */
-    #[DataProvider('pageProvider')]
-    public function testDetailIsGermanForAGermanAdmin(string $slug, \Closure $create, string $plural, string $singular): void
-    {
-        $client = $this->germanAdmin();
-        $entity = $create();
-        self::assertTrue(method_exists($entity, 'getId'));
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/'.$slug.'/'.$entity->getId());
-
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString($singular, $crawler->filter('title')->text());
-        $this->assertNoEnglishLabel($crawler->filter('.field-label')->each(static fn ($label): string => trim($label->text())), $slug.' detail');
-    }
-
     public function testRawIndicationListShowsTheTranslatedReviewStatus(): void
     {
         $client = $this->germanAdmin();
@@ -234,27 +138,6 @@ final class AdminCrudTranslationTest extends WebTestCase
         ));
     }
 
-    private static function importReject(): ImportReject
-    {
-        $reject = new ImportReject();
-        $reject->setImport(self::withReferenceData(static fn (): object => ImportFactory::createOne()));
-        $reject->setLineNumber(12);
-        $reject->setMessages(['createdAt: This value should not be blank.']);
-        $reject->setRow(['line' => 12]);
-
-        return self::persist($reject);
-    }
-
-    private static function batchRunItem(): ImportBatchRunItem
-    {
-        $run = new ImportBatchRun(['dry_run' => false]);
-        $item = new ImportBatchRunItem(1, 'Import 1');
-        $run->addItem($item);
-        self::persist($run);
-
-        return self::persist($item);
-    }
-
     /**
      * @template T of object
      *
@@ -269,15 +152,6 @@ final class AdminCrudTranslationTest extends WebTestCase
         $entityManager->flush();
 
         return $entity;
-    }
-
-    /**
-     * @param list<string> $labels
-     */
-    private function assertNoEnglishLabel(array $labels, string $page): void
-    {
-        self::assertNotSame([], $labels, $page.' shows labels');
-        self::assertSame([], array_values(array_intersect($labels, self::ENGLISH_LABELS)), $page.': '.implode(' | ', $labels));
     }
 
     private function germanAdmin(): KernelBrowser

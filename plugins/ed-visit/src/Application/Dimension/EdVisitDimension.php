@@ -8,11 +8,11 @@ use App\Encounter\Contract\Schema\EncounterDimensionInterface;
 use App\Encounter\Contract\Schema\EncounterField;
 use App\Encounter\Contract\Schema\EncounterFieldType;
 use App\Encounter\Contract\Schema\EncounterKeyRules;
-use App\Encounter\Domain\Enum\CaseStatus;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Domain\Enum\AdmissionType;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
+use Cois\Plugin\EdVisit\Domain\Enum\CaseStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\Domain\Enum\IsolationCode;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
@@ -93,7 +93,7 @@ final readonly class EdVisitDimension implements EncounterDimensionInterface
             new EncounterField('case_key', EncounterFieldType::Hmac, true),
             // demographics
             new EncounterField('age', EncounterFieldType::Integer, true, [], 0, 130),
-            EncounterField::code('sex', Sex::class, true),
+            EncounterField::code('gender', Gender::class, true),
             // arrival
             EncounterField::code('arrival_mode', ArrivalMode::class),
             EncounterField::code('referral_source', ReferralSource::class),

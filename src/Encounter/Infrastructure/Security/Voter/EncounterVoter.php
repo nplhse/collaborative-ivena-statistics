@@ -9,6 +9,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Encounter\Domain\Entity\EncounterAccessGrant;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\User\Domain\Entity\User;
@@ -26,7 +27,12 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * encounter grant. The key change is for the hospital owner or ROLE_ADMIN; no grant action allows it.
  * Impersonation needs no special case: the token carries the impersonated user's roles and grants.
  *
- * @extends Voter<string, Hospital>
+ * Grants per plugin (ADR 059, #2900): with an EncounterGrantSubject, the grant for all plugins of the hospital and the
+ * grant for this plugin count, and their actions add up. With the Hospital alone, a grant for any plugin of the
+ * hospital counts (data that belongs to no single plugin, such as the base data of an encounter). CHANGE_KEY and
+ * MANAGE_GRANTS concern the whole hospital and ignore the plugin.
+ *
+ * @extends Voter<string, Hospital|EncounterGrantSubject>
  */
 final class EncounterVoter extends Voter
 {
@@ -46,20 +52,23 @@ final class EncounterVoter extends Voter
     #[\Override]
     public function supportsType(string $subjectType): bool
     {
-        return is_a($subjectType, Hospital::class, true);
+        return is_a($subjectType, Hospital::class, true) || is_a($subjectType, EncounterGrantSubject::class, true);
     }
 
     #[\Override]
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return $subject instanceof Hospital && $this->supportsAttribute($attribute);
+        return ($subject instanceof Hospital || $subject instanceof EncounterGrantSubject) && $this->supportsAttribute($attribute);
     }
 
     #[\Override]
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
+        $hospital = $subject instanceof EncounterGrantSubject ? $subject->hospital : $subject;
+        $plugin = $subject instanceof EncounterGrantSubject ? $subject : null;
+
         $user = $token->getUser();
-        if (!$user instanceof User || null === $subject->getId()) {
+        if (!$user instanceof User || null === $hospital->getId()) {
             return false;
         }
 
@@ -69,16 +78,16 @@ final class EncounterVoter extends Voter
 
         return match ($attribute) {
             EncounterAttribute::CHANGE_KEY,
-            EncounterAttribute::MANAGE_GRANTS => $this->isOwner($user, $subject) || $this->isAdmin($token),
+            EncounterAttribute::MANAGE_GRANTS => $this->isOwner($user, $hospital) || $this->isAdmin($token),
             EncounterAttribute::UPLOAD,
             EncounterAttribute::VIEW_SOURCE_FILE,
             EncounterAttribute::DOWNLOAD_SOURCE_FILE,
             EncounterAttribute::REPROCESS_SOURCE_FILE,
-            EncounterAttribute::DELETE_IMPORT => $this->grantAllows($token, $user, $subject, EncounterGrantAction::Upload),
-            EncounterAttribute::REVIEW => $this->grantAllows($token, $user, $subject, EncounterGrantAction::Review),
-            EncounterAttribute::VIEW_CASES => $this->grantAllows($token, $user, $subject, EncounterGrantAction::ViewCases),
-            EncounterAttribute::VIEW_AGGREGATES => $this->hasAnyGrant($token, $user, $subject)
-                && $this->hospitalPermissionAccess->hasPermission($user, (int) $subject->getId(), HospitalPermission::Statistics),
+            EncounterAttribute::DELETE_IMPORT => $this->grantAllows($token, $user, $hospital, $plugin, EncounterGrantAction::Upload),
+            EncounterAttribute::REVIEW => $this->grantAllows($token, $user, $hospital, $plugin, EncounterGrantAction::Review),
+            EncounterAttribute::VIEW_CASES => $this->grantAllows($token, $user, $hospital, $plugin, EncounterGrantAction::ViewCases),
+            EncounterAttribute::VIEW_AGGREGATES => $this->hasAnyGrant($token, $user, $hospital, $plugin)
+                && $this->hospitalPermissionAccess->hasPermission($user, (int) $hospital->getId(), HospitalPermission::Statistics),
             default => false,
         };
     }
@@ -86,21 +95,36 @@ final class EncounterVoter extends Voter
     /**
      * Administrators hold every grant action implicitly (ADR 028).
      */
-    private function grantAllows(TokenInterface $token, User $user, Hospital $hospital, EncounterGrantAction $action): bool
-    {
-        if ($this->isAdmin($token)) {
-            return true;
-        }
-
-        $grant = $this->grantRepository->findForUserAndHospital($user, $hospital);
-
-        return $grant instanceof EncounterAccessGrant && $grant->allows($action);
-    }
-
-    private function hasAnyGrant(TokenInterface $token, User $user, Hospital $hospital): bool
+    private function grantAllows(TokenInterface $token, User $user, Hospital $hospital, ?EncounterGrantSubject $plugin, EncounterGrantAction $action): bool
     {
         return $this->isAdmin($token)
-            || $this->grantRepository->findForUserAndHospital($user, $hospital) instanceof EncounterAccessGrant;
+            || array_any($this->grants($user, $hospital, $plugin), static fn (EncounterAccessGrant $grant): bool => $grant->allows($action));
+    }
+
+    private function hasAnyGrant(TokenInterface $token, User $user, Hospital $hospital, ?EncounterGrantSubject $plugin): bool
+    {
+        return $this->isAdmin($token) || [] !== $this->grants($user, $hospital, $plugin);
+    }
+
+    /**
+     * The grants that count: every grant of the hospital for a check with the Hospital alone; for a plugin the grant
+     * for all plugins and the grant for this plugin; for data without plugin only the grant for all plugins.
+     *
+     * @return list<EncounterAccessGrant>
+     */
+    private function grants(User $user, Hospital $hospital, ?EncounterGrantSubject $plugin): array
+    {
+        $grants = $this->grantRepository->findForUserAndHospital($user, $hospital);
+        if (!$plugin instanceof EncounterGrantSubject) {
+            return $grants;
+        }
+
+        $pluginKey = $plugin->pluginKey;
+
+        return array_values(array_filter(
+            $grants,
+            static fn (EncounterAccessGrant $grant): bool => null === $pluginKey ? $grant->coversAllPlugins() : $grant->appliesTo($pluginKey),
+        ));
     }
 
     private function isOwner(User $user, Hospital $hospital): bool

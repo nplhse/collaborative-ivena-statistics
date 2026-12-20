@@ -95,6 +95,13 @@ that tells a caller which values exist.
   derives the presence from `infection` when it is set, `StatisticsDrawerFilter::toQueryParams()` drops the flag, and
   `ProjectionDrawerFilterApplier` / `ProjectionDrawerFilterSql` ignore `isInfectious` next to an `infection`, so the
   cases with that infection are counted instead of none (#2043).
+- Drawer characteristics (`requiresResus`, `requiresCathlab`, `isVentilated`, `isShock`, `isCPR`, `isPregnant`,
+  `isWorkAccident`, `isInfectious`, `departmentWasClosed`, list `StatisticsQueryKeys::DRAWER_FLAGS`) have three
+  states (#2822): no value is all cases, `1` or `true` is only cases with the characteristic, `0` or `false` only
+  cases without it (`StatisticsQueryValue::optionalFlag()`). Any other value sets no filter. The statistics drawer
+  shows each characteristic as a select (all cases, yes, no), as do the allocation list and the MCI case list.
+  The "no" view has the same population as every filtered result (scope, period, drawer) and passes the comparison
+  rule and the small-cell rule like any other.
 - Numbers and yes/no flags are read with `StatisticsQueryValue` (`page`, `limit`, `comparison_year|month|quarter`,
   `closedCount`, `assignmentLimit`, `usePageScope`); an invalid number counts as missing, never as "400 Bad Request".
 - A value Symfony cannot read as text, such as `?period[]=x`, would end in "400 Bad Request". On statistics pages
@@ -106,6 +113,17 @@ that tells a caller which values exist.
 - Named exceptions: the CSV export of the Analysis Explorer answers a tampered `appliedConfigState` with 422 and a
   generic text, because a download cannot show a default; saved views whose stored configuration is broken or belongs
   to another data source keep their notice, because it concerns the viewer's stored data, not a request value.
+
+### Own figures and other hospitals (#2876)
+
+Inside the application, figures of the viewer's own hospitals are shown exactly. Small-cell and comparison rules
+protect other hospitals. Patient-level small-cell rules apply only to output that leaves the access model (exports,
+publications, external evaluations).
+
+Own hospitals are hospitals for which the viewer has the Statistics permission, which implies View
+([permission-model.md](../../02-architecture/permission-model.md)), or, for encounter data, an encounter grant (ADR
+028). The rules below and the catalog rule (ADR 012) therefore apply to results with foreign hospitals. Pages that
+describe only own hospitals, such as the ED visit page and the MTS glossary of the ED visit plugin, show every count.
 
 ### Comparison rule after all filters (#1857)
 
@@ -164,7 +182,8 @@ Pages that apply it:
 - The Analysis Explorer, its saved and public views and its CSV export (#1859): every result is checked on its own
   population after scope, period, analysis filters and the reference comparison (`ExplorerComparisonGate`, see
   [analysis-explorer.md](analysis-explorer.md#comparison-rule-1859)). The hospitals data source counts each hospital
-  once. A withheld result shows the empty state `withheld`; the CSV keeps its header and carries one notice row.
+  once; with allocation figures it counts only hospitals with allocations in the period, each with its allocations as
+  cases (#2821). A withheld result shows the empty state `withheld`; the CSV keeps its header and carries one notice row.
 
 **Scope choices (#1857, step 3).** For a viewer who is not an administrator, a state, dispatch area or cohort is only
 blocked, in the choice lists and from the URL, when its cases of the last 12 months
@@ -196,6 +215,11 @@ an administrator, each cell (one count of a list, table or distribution) is chec
   (`MIN_HOSPITALS_PER_CELL`); this reason wins over the next one;
 - fewer than 10 cases: the cell shows "< 10" (`MIN_CASES_PER_CELL`, also used by Case Flow);
 - cells that contain only the viewer's own hospitals, and empty cells, are always shown.
+
+Medians and quartiles of values per hospital (allocations per hospital, median transport time per hospital) also need
+at least 10 hospitals with allocations in the period behind the cell (`MIN_HOSPITALS_FOR_LOCATION_MEASURES`, #2821):
+with fewer, they point to single hospitals. Below the minimum the cell shows "< 10 hospitals" for these values. Bed
+counts are master data and are not affected.
 
 Shares, deltas and share bars of a hidden cell are hidden too; ranks stay. When the cells of a list add up to its
 total (the list shows every value, also when it fills the limit exactly: lists fetch one row more than the limit and
@@ -260,14 +284,16 @@ Pages that apply it so far:
 - The Analysis Explorer and its CSV export (#1859, `ExplorerCellSuppressor`): the result's cells and the row, column
   and grand totals; a matrix hides complements per row and per column until stable; clinical resources and features
   are single cells. Rates with a numerator < 10 are hidden on their own. The hospitals data source and per-hospital box
-  plots apply only the hospital rule, never show minimum or maximum, and end whiskers at the quartiles. See
+  plots apply only the hospital rule, never show minimum or maximum, and end whiskers at the quartiles; per-hospital
+  allocation profiles need 10 hospitals for median and quartiles (#2821). See
   [analysis-explorer.md](analysis-explorer.md#small-cells-1859).
 - Hospital Population, Allocations tab (#2519, `AllocationBasisSummaryCalculator`): the groups by size, tier and
   location (bar charts) and the cells of the cross tables location × tier and size × tier count allocations of whole
   hospitals over all time, so only the hospital rule applies, as for the hospitals data source of the Analysis
   Explorer. The groups of a dimension with the total, and every row and every column of a cross table with the group
   it adds up to, are partitions (`CellSuppression::partitions()`, repeated until stable). A hidden group or cell shows
-  the text instead of its total, share, hospital count, mean and median; there is no "other" bucket. Chart payloads
+  the text instead of its total, share, hospital count, mean and median; there is no "other" bucket. The median per
+  hospital of a group with fewer than 10 hospitals is left out (#2821); the page does not show it today. Chart payloads
   carry `null` and the text in `suppressedLabels`. The Participation, Coverage and Beds tabs count hospitals and their
   master data, not allocations, and are not affected.
 

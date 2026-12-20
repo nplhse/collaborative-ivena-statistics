@@ -95,7 +95,7 @@ final class EncounterImportDeletionCleanupTest extends KernelTestCase
     private function emptyEncounter(Hospital $hospital): int
     {
         return (int) $this->connection()->fetchOne(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00') RETURNING id",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00') RETURNING id",
             [$hospital->getId(), hash('sha256', 'empty-'.$hospital->getId())],
         );
     }

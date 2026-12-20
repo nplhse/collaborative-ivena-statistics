@@ -36,7 +36,7 @@
                         </td>
                         {% if has_counts %}
                             <td class="text-end" data-testid="mts-count">
-                                {% if row.count %}{{ include('@EdVisit/glossary/_count.html.twig', {count: row.count}) }}{% endif %}
+                                {% if row.count is not null %}{{ include('@EdVisit/glossary/_count.html.twig', {count: row.count}) }}{% endif %}
                             </td>
                         {% endif %}
                     </tr>

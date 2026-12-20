@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\UI\Http\Controller\Vehicles;
 
-use App\Allocation\Application\Contracts\VehicleReviewReaderInterface;
-use App\Allocation\Application\FreeText\Extraction\CallSignExtractor;
+use App\Allocation\Application\FreeText\Review\VehicleMergeTarget;
 use App\Allocation\Application\FreeText\Review\VehicleReviewService;
 use App\Allocation\Application\Security\VehicleReviewAttribute;
 use App\Allocation\Domain\Entity\Vehicle;
@@ -23,9 +22,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class VehicleAliasController extends AbstractController
 {
     public function __construct(
-        private readonly VehicleReviewReaderInterface $query,
         private readonly VehicleReviewService $reviewService,
-        private readonly CallSignExtractor $extractor,
+        private readonly VehicleMergeTarget $mergeTarget,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -43,7 +41,7 @@ final class VehicleAliasController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $target = $this->target($payload->getString('target'), $payload->getString('spelling'));
+        $target = $this->mergeTarget->resolve($payload->getString('target'), $payload->getString('spelling'));
         if (!$target instanceof Vehicle) {
             $this->addFlash('danger', $this->translator->trans('flash.vehicle.review.merge_target_not_found', [], 'allocation'));
 
@@ -81,22 +79,6 @@ final class VehicleAliasController extends AbstractController
         $this->addFlash('success', $this->translator->trans('flash.vehicle.review.unlinked', ['call_sign' => $this->label($vehicle)], 'allocation'));
 
         return $this->toItem($canonical);
-    }
-
-    private function target(string $targetId, string $spelling): ?Vehicle
-    {
-        if (ctype_digit($targetId)) {
-            return $this->reviewService->find((int) $targetId);
-        }
-
-        $occurrence = $this->extractor->extract($spelling)[0] ?? null;
-        if (null === $occurrence) {
-            return null;
-        }
-
-        $ids = $this->query->findSpellings($occurrence->regionCode, $occurrence->callSign);
-
-        return 1 === \count($ids) ? $this->reviewService->find($ids[0]) : null;
     }
 
     private function toItem(Vehicle $vehicle): RedirectResponse

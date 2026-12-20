@@ -33,7 +33,7 @@ final class CleanUpEncountersCommandTest extends KernelTestCase
         $this->hospital = $this->encounterHospital();
         $this->encounterA = $this->insertTestVisit($this->hospital, $this->encounterImport($this->hospital, 'visits'), 'A', 'A', '2026-10-12 10:05');
         $this->connection()->executeStatement(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00')",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00')",
             [$this->hospital->getId(), hash('sha256', 'empty')],
         );
     }

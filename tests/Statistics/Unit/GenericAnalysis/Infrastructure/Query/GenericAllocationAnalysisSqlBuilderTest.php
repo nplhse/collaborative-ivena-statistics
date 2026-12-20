@@ -129,6 +129,24 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         self::assertSame(ArrayParameterType::INTEGER, $types['excluded_hospital_ids']);
     }
 
+    public function testCasesPerHospitalOfTransportTimeBoxPlotsCountValidValuesOnly(): void
+    {
+        // #2862: the population of a transport-time box plot.
+        $query = new AnalysisQuery(
+            primaryDimensionKey: 'urgency',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+        );
+
+        [$sql] = $this->builder->buildCasesPerHospital($query->withValidTransportTimeOnly());
+        [$withAll] = $this->builder->buildCasesPerHospitalWithAllAssignments($query->withValidTransportTimeOnly());
+        [$plain] = $this->builder->buildCasesPerHospital($query);
+
+        self::assertStringContainsString('arrival_at >= created_at', $sql);
+        self::assertSame(2, substr_count($withAll, 'arrival_at >= created_at'), 'Scope and all assignments');
+        self::assertStringNotContainsString('arrival_at', $plain);
+    }
+
     public function testCasesPerHospitalOfTheClinicalUnpivotQualifiesTheHospital(): void
     {
         [$sql] = $this->builder->buildCasesPerHospital(new AnalysisQuery(
@@ -141,6 +159,20 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         self::assertStringContainsString('a.hospital_id AS hospital_id', $sql);
         self::assertStringContainsString(' AS cases', $sql);
         self::assertStringContainsString('a.hospital_id NOT IN (:excluded_hospital_ids)', $sql);
+    }
+
+    public function testCasesByHospitalOfTheClinicalUnpivotCountsEveryAllocationOnce(): void
+    {
+        // #2905: one allocation with several indicators is one case of its hospital.
+        [$sql] = $this->builder->buildCasesByHospital(new AnalysisQuery(
+            primaryDimensionKey: 'clinical_resources',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+        ));
+
+        self::assertStringContainsString('COUNT(DISTINCT a.id) FILTER (WHERE', $sql);
+        self::assertStringContainsString('GROUP BY hospital_id', $sql);
+        self::assertStringNotContainsString('AS bucket', $sql);
     }
 
     public function testReferenceComparisonSeriesWithoutReferencesIsInvalid(): void

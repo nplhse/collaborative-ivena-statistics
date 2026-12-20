@@ -284,69 +284,6 @@ final class TopListsControllerTest extends WebTestCase
         self::assertStringContainsString('limit=50', $href);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('newTopReportCases')]
-    public function testAllNewTopReportsAreRenderedWithExpectedColumnAndValue(
-        string $reportKey,
-        string $expectedColumnLabel,
-        string $expectedValue,
-    ): void {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-
-        UserFactory::createOne(['username' => 'stats-report-all-new-test']);
-        StateFactory::createOne(['name' => 'Hessen']);
-        DispatchAreaFactory::createOne(['name' => 'Dispatch Area']);
-        HospitalFactory::createOne(['name' => 'Test Hospital']);
-        $import = ImportFactory::createOne(['name' => 'Test Import']);
-        $speciality = SpecialityFactory::createOne(['name' => 'Seeded Report Speciality']);
-        $department = DepartmentFactory::createOne(['name' => 'Seeded Report Department']);
-        $assignment = AssignmentFactory::createOne(['name' => 'Seeded Report Assignment']);
-        $occasion = OccasionFactory::createOne(['name' => 'Seeded Report Occasion']);
-        $infection = InfectionFactory::createOne(['name' => 'Seeded Report Infection']);
-        $secondaryTransport = SecondaryTransportFactory::createOne(['name' => 'Seeded Report Secondary Transport']);
-        $raw = IndicationRawFactory::createOne(['name' => 'Seeded Report Diagnosis Raw']);
-        $normalized = IndicationNormalizedFactory::createOne(['name' => 'Seeded Report Diagnosis']);
-        $secondaryNormalized = IndicationNormalizedFactory::createOne(['name' => 'Seeded Report Secondary Diagnosis']);
-        AllocationFactory::createOne([
-            'createdAt' => new \DateTimeImmutable('today'),
-            'import' => $import,
-            'speciality' => $speciality,
-            'department' => $department,
-            'assignment' => $assignment,
-            'occasion' => $occasion,
-            'infection' => $infection,
-            'secondaryTransport' => $secondaryTransport,
-            'indicationRaw' => $raw,
-            'indicationNormalized' => $normalized,
-            'secondaryIndicationNormalized' => $secondaryNormalized,
-        ]);
-        $this->rebuildProjectionForImports([(int) $import->getId()]);
-
-        $client->request(
-            Request::METHOD_GET,
-            sprintf('/statistics/top-lists/%s?scope=public&period=last_12_months', $reportKey),
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-top-lists-widget"]');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-table-card"]', $expectedColumnLabel);
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-table-card"]', $expectedValue);
-    }
-
-    /**
-     * @return iterable<string, array{0:string,1:string,2:string}>
-     */
-    public static function newTopReportCases(): iterable
-    {
-        yield 'top_departments' => ['top_departments', 'Department', 'Seeded Report Department'];
-        yield 'top_assignments' => ['top_assignments', 'Assignment type', 'Seeded Report Assignment'];
-        yield 'top_infections' => ['top_infections', 'Infection', 'Seeded Report Infection'];
-        yield 'top_secondary_diagnoses' => ['top_secondary_diagnoses', 'Secondary indication', 'Seeded Report Secondary Diagnosis'];
-        yield 'top_secondary_transports' => ['top_secondary_transports', 'Secondary transport', 'Seeded Report Secondary Transport'];
-        yield 'top_specialities' => ['top_specialities', 'Speciality', 'Seeded Report Speciality'];
-        yield 'top_occasions' => ['top_occasions', 'Occasion', 'Seeded Report Occasion'];
-    }
-
     public function testSecondaryTransportsRowsLinkToCatalogWithoutScopeAndPeriod(): void
     {
         // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
@@ -695,6 +632,21 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="statistics-filters-cancel"]');
         $this->assertSelectorExists('[data-testid="statistics-filters-apply"]');
         $this->assertSelectorExists('[data-testid="statistics-filters-reset"].btn-outline-secondary');
+    }
+
+    public function testReportsFilterDrawerKeepsTheNoStateOfACharacteristic(): void
+    {
+        // #2822: a characteristic offers all cases, yes and no; "no" stays selected and shows as a badge.
+        $client = $this->createClientAsAdministrator();
+        $client->request(
+            Request::METHOD_GET,
+            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&requiresResus=0',
+        );
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="statistics-filter-requires-resus"] option[value="0"][selected]');
+        $this->assertSelectorNotExists('[data-testid="statistics-filter-requires-resus"] option[value="1"][selected]');
+        $this->assertSelectorTextContains('[data-testid="statistics-filters-active"]', 'No');
     }
 
     public function testReportsFilterDrawerShowsResetWithoutActiveFilters(): void

@@ -14,9 +14,11 @@ final readonly class AnalysisQuery
     /**
      * @param list<AnalysisFilter> $filters
      * @param list<string>         $metricKeys
-     * @param list<int>            $referenceHospitalIds reference hospitals of the comparison series (#1346); empty = none
-     * @param list<int>            $excludedHospitalIds  hospitals left out of the result: the viewer's other own hospitals
-     *                                                   in a reference comparison (#1859); empty = none
+     * @param list<int>            $referenceHospitalIds   reference hospitals of the comparison series (#1346); empty = none
+     * @param list<int>            $excludedHospitalIds    hospitals left out of the result: the viewer's other own hospitals
+     *                                                     in a reference comparison (#1859); empty = none
+     * @param bool                 $validTransportTimeOnly only allocations with a valid transport time: the population of
+     *                                                     transport-time box plots, for their cases per hospital (#2862)
      */
     public function __construct(
         public string $primaryDimensionKey,
@@ -31,7 +33,13 @@ final readonly class AnalysisQuery
         public HospitalPopulationMode $hospitalPopulationMode = HospitalPopulationMode::All,
         public array $referenceHospitalIds = [],
         public array $excludedHospitalIds = [],
+        public bool $validTransportTimeOnly = false,
     ) {
+    }
+
+    public function withValidTransportTimeOnly(): self
+    {
+        return clone($this, ['validTransportTimeOnly' => true]);
     }
 
     /**

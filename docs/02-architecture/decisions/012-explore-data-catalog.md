@@ -25,11 +25,17 @@ We needed a shared product and technical model for a scientific **data catalog**
    - **Deferred enrichment** — Hospital catalog modules (coverage, actions, year drill-downs) now follow the same cross-reference hierarchy as other catalog details; Allocation case files stay a special layout
    - **No separate “Landkreis” object** — `DispatchArea` is the geographic catalog object; UI labels that say “Landkreis” refer to the same concept
 
-5. **Coverage metrics and privacy.** Catalog KPIs aggregate from `allocation_stats_projection` for the collaborative Explore scope ([ADR 011](011-collaborative-explore-allocation-visibility.md)). Apply small-cell suppression when allocation counts fall below `CatalogPrivacyPolicy::MIN_ALLOCATIONS` (currently 5).
+5. **Coverage metrics and privacy.** Catalog KPIs aggregate from `allocation_stats_projection` for the collaborative Explore scope ([ADR 011](011-collaborative-explore-allocation-visibility.md)). Apply small-cell suppression when allocation counts fall below `CatalogPrivacyPolicy::MIN_ALLOCATIONS`: 10 cases, the cell minimum of the statistics (raised from 5 with #2877).
 
 6. **Descriptions stay optional and light.** Catalog detail pages do **not** render a dedicated description card or auto-generated fallback text. Prefer entity fields (`note`, `description`) in basic info when editorial content exists, and i18n for glossary term definitions. Introduce a shared `catalog_entry` store only if several types prove the same editorial workflow.
 
 7. **Information architecture.** Explore navigation (since [ADR 035](035-navigation-tree-and-contextual-sidebar.md) the explore sidebar) and hub use the same domain groups and order: Overview → Cases → Organisation → Klinikstruktur (structure) → Merkmale (features) → Glossary (classifications). Reference lists such as infections and secondary transports live under Merkmale, not under the glossary. The glossary has since moved to the help section ([ADR 042](042-glossary-and-data-catalog-in-help.md)).
+
+## Amendment (December 2026, ADR 059, #2889): scope of the small-cell rule
+
+The small-cell rule of point 5 covers cross-hospital catalog data. Inside the application, figures of the viewer's
+own hospitals are shown exactly, down to a single case; small-cell and comparison rules protect other hospitals
+(ADR 059, section 6). The minimum of the catalog rule is 10 cases (point 5, #2877).
 
 ## Consequences
 

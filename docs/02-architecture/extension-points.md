@@ -607,7 +607,7 @@ the card offers no "Remove assignment", and `UnassignEncounterController` refuse
 Lets an attaching schema show a pending record on the detail page of an assignment conflict (#1402). The record
 lives in the schema's own table and `encounter_pending_assignment` keeps only its id, so only the schema can read
 it back. `supports($schema)` picks the provider; `detailsFor($schema, $recordId)` returns the values compared
-row by row with the candidate encounters (`at`, `age`, `sex` as `M`, `F` or `X`; null when the schema does not
+row by row with the candidate encounters (`at`, `age`, `gender` as `M`, `F` or `X`; null when the schema does not
 have them) and further `PendingRecordField`s (label of a translation domain, formatted value), or null when the
 record is gone. The page asks after it checked `REVIEW` on the hospital, with one query per call. Without a
 provider the page compares only what the import asked for (case key, allocation, time) and says that there are no
@@ -734,7 +734,8 @@ action `VIEW_CASES` or `REVIEW` somewhere, or `ROLE_ADMIN`); the target page che
 A plugin is a Composer package that requires `nplhse/cois-plugin-api` ([Plugin API version](#plugin-api-version))
 and ships a bundle with this marker (ADR 057, "Plugins in general"). What it adds follows from the extension points
 it implements; there is no plugin type. A plugin without an encounter schema implements `PluginBundleInterface`
-directly.
+directly. The marker's only method, the static `pluginKey()`, returns the permanent plugin key
+([Plugin key](plugin-api.md#plugin-key)); `PluginKeyCheck` validates the keys in `Kernel::build()`.
 
 ## Plugin components
 
@@ -769,8 +770,8 @@ How a Composer-installed bundle contributes an encounter schema without changes 
 the migrations is all a deployment needs:
 
 - An `AbstractBundle` that implements `EncounterPluginBundleInterface`. `prependExtension()` adds its Doctrine
-  mapping and its migrations path (after the core path `DoctrineMigrations`, so a diff without `--namespace` still
-  goes to `migrations/`, #1725), and, with assets, its AssetMapper path and Stimulus controller path (the
+  mapping and its own migrations path (the application keeps its path `DoctrineMigrations` first, so a diff without
+  `--namespace` still goes to `migrations/`, #1725, #2895), and, with assets, its AssetMapper path and Stimulus controller path (the
   application lists its own in `config/packages/stimulus.yaml`, so both apply); `loadExtension()` loads its services (autowired and autoconfigured, so the tags of
   the contract interfaces apply).
 - `config/routes.php` of the bundle, imported by `PluginRouteLoader` for every enabled plugin bundle.
@@ -786,7 +787,7 @@ the migrations is all a deployment needs:
   (`EncounterAccessInterface`: `canViewCases()`, `hospitalsWithViewCases()`), record sections, the course and
   Explore tiles (`Display`), the key rules of its dimension (`EncounterKeyRules`) and its part of the data
   preparation tool (`DataPrep`, [contributions](#encounter-data-preparation-contributions)). Besides that (ADR 037 amendment, #1300): the `Encounter` entity, `EncounterAttribute`,
-  the enums `AnchorSource`, `CaseStatus`, `EncounterGrantAction`, `EncounterInsertOutcome` and `Sex`,
+  the enums `EncounterGrantAction` and `Gender`,
   `EncounterAccessGrantRepositoryInterface`, `DepartmentCatalogInterface`, `EncountersImported`; the entities and
   enums of Allocation, Import and User, `UserRole`, `ImportCompleted`, `ImportDataRemoverInterface`,
   `ImportRerunParticipantInterface`, `ImportDetailSectionProviderInterface` with `ImportDetailSection`,

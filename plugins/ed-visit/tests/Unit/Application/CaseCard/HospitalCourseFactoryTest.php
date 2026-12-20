@@ -6,8 +6,7 @@ namespace Cois\Plugin\EdVisit\Tests\Unit\Application\CaseCard;
 
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\CaseCard\HospitalCourseFactory;
@@ -17,6 +16,7 @@ use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\InitialVitals;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
 use PHPUnit\Framework\TestCase;
@@ -100,7 +100,7 @@ final class HospitalCourseFactoryTest extends TestCase
             visitFingerprint: hash('sha256', 'minimal'),
             caseKey: hash('sha256', 'minimal-case'),
             age: 47,
-            sex: Sex::Male,
+            gender: Gender::Male,
             times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 13:31')),
         );
 
@@ -133,7 +133,7 @@ final class HospitalCourseFactoryTest extends TestCase
             visitFingerprint: hash('sha256', 'visit'),
             caseKey: hash('sha256', 'case'),
             age: 70,
-            sex: Sex::Female,
+            gender: Gender::Female,
             times: new EncounterTimes(
                 edAdmissionAt: null === $admission ? null : new \DateTimeImmutable($admission),
                 firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 10:12'),

@@ -41,7 +41,8 @@ final class EncounterFileReader
             throw new EncounterFileRejectedException(EncounterFileRejection::EncodingInvalid);
         }
 
-        $header = $this->cells($lines[1] ?? '');
+        // Alias until v1.0.0-rc.1 (#2935): files of older data preparation tools name the column `sex`.
+        $header = array_map(static fn (string $column): string => 'sex' === $column ? 'gender' : $column, $this->cells($lines[1] ?? ''));
         $rows = [];
         $count = \count($lines);
         for ($index = 2; $index < $count; ++$index) {

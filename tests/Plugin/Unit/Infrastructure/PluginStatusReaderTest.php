@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Unit\Infrastructure;
 
 use App\Plugin\Application\PluginComponentProviderInterface;
+use App\Plugin\Application\PluginKey;
 use App\Plugin\Application\PluginStatus;
 use App\Plugin\Infrastructure\PluginStatusReader;
 use PHPUnit\Framework\TestCase;
@@ -22,7 +23,7 @@ final class PluginStatusReaderTest extends TestCase
     protected function setUp(): void
     {
         $this->vendor = sys_get_temp_dir().'/plugin-status-'.bin2hex(random_bytes(4));
-        new Filesystem()->mkdir([$this->vendor.'/composer', $this->vendor.'/acme/plugin/migrations', $this->vendor.'/acme/library']);
+        new Filesystem()->mkdir([$this->vendor.'/composer', $this->vendor.'/acme/plugin/migrations', $this->vendor.'/acme/plugin/src', $this->vendor.'/acme/library']);
     }
 
     protected function tearDown(): void
@@ -105,6 +106,38 @@ final class PluginStatusReaderTest extends TestCase
         self::assertSame(1, $status->withoutPluginCount());
     }
 
+    public function testABundleBelongsToThePackageWhoseFolderHoldsIt(): void
+    {
+        $status = $this->assemble(
+            packages: [$this->plugin()],
+            bundles: [['key' => 'acme', 'path' => $this->vendor.'/acme/plugin/src']],
+            recordedPackages: ['acme' => 'acme/plugin'],
+        );
+
+        self::assertEquals([new PluginKey('acme', 'acme/plugin', 'acme/plugin')], $status->keys);
+        self::assertEquals(new PluginKey('acme', 'acme/plugin', 'acme/plugin'), $status->plugins[0]->key);
+    }
+
+    public function testABundleOutsideEveryPackageBelongsToTheApplication(): void
+    {
+        $status = $this->assemble(packages: [$this->plugin()], bundles: [['key' => 'probe', 'path' => '/project/tests/Fixtures/Probe']]);
+
+        self::assertEquals([new PluginKey('probe', 'acme/application', null)], $status->keys);
+        self::assertNull($status->plugins[0]->key, 'no registered bundle lies in the package');
+    }
+
+    public function testAKeyRecordedForAnotherPackageIsAProblem(): void
+    {
+        $status = $this->assemble(
+            packages: [$this->plugin()],
+            bundles: [['key' => 'acme', 'path' => $this->vendor.'/acme/plugin']],
+            recordedPackages: ['acme' => 'old/plugin'],
+        );
+
+        self::assertTrue($status->keys[0]->isTakenByAnotherPackage());
+        self::assertSame(['The plugin key "acme" of acme/plugin belongs to old/plugin.'], $status->problems());
+    }
+
     /**
      * @return array{name: string, version: string, install-path: string, require: array<string, string>}
      */
@@ -118,8 +151,10 @@ final class PluginStatusReaderTest extends TestCase
      * @param list<string>                                                                                        $available
      * @param list<string>                                                                                        $executed
      * @param list<PluginComponentProviderInterface>                                                              $providers
+     * @param list<array{key: string, path: string}>                                                              $bundles
+     * @param array<string, string>                                                                               $recordedPackages
      */
-    private function assemble(array $packages, array $available = [], array $executed = [], array $providers = []): PluginStatus
+    private function assemble(array $packages, array $available = [], array $executed = [], array $providers = [], array $bundles = [], array $recordedPackages = []): PluginStatus
     {
         return PluginStatusReader::assemble(
             $packages,
@@ -129,6 +164,9 @@ final class PluginStatusReaderTest extends TestCase
             $executed,
             $providers,
             '1.0.0',
+            $bundles,
+            'acme/application',
+            $recordedPackages,
         );
     }
 

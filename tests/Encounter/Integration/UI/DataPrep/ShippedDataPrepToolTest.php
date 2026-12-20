@@ -84,7 +84,7 @@ final class ShippedDataPrepToolTest extends KernelTestCase
 
         self::assertSame(['profile' => 'test-visit-poc', 'schema' => 'test_visit', 'rows' => 4, 'external' => false], array_intersect_key($summary, array_flip(['profile', 'schema', 'rows', 'external'])));
         self::assertIsArray($summary['catalogs']);
-        self::assertSame(['test-visit-codes', 'test-visit-sex-names'], array_values(array_intersect($summary['catalogs'], ['test-visit-codes', 'test-visit-sex-names'])), 'the catalogs of the contribution are parsed by the tool');
+        self::assertSame(['test-visit-codes', 'test-visit-gender-names'], array_values(array_intersect($summary['catalogs'], ['test-visit-codes', 'test-visit-gender-names'])), 'the catalogs of the contribution are parsed by the tool');
     }
 
     public function testTheVisitFileStartsWithTheManifestAndTheHeaderOfItsSchema(): void
@@ -95,10 +95,10 @@ final class ShippedDataPrepToolTest extends KernelTestCase
             '#encounter-exchange;schema=test_visit;schema_version=1;profile=test-visit-poc;profile_version=1;tool='.$this->toolVersion().';key_check='.$this->vectors()['keyCheck'].';fingerprint=test-visit:v1;rows=4',
             $lines[0],
         );
-        self::assertSame('visit_fingerprint;case_key;arrived_at;age;sex', $lines[1]);
+        self::assertSame('visit_fingerprint;case_key;arrived_at;age;gender', $lines[1]);
     }
 
-    public function testTheVisitFileHasTheSexOfTheLocalMap(): void
+    public function testTheVisitFileHasTheGenderOfTheLocalMap(): void
     {
         $lines = explode("\n", $this->visits()['file']);
 

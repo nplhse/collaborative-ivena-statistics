@@ -90,6 +90,21 @@ enum AnalysisMetricKey: string
         return self::PercentOfTotal === $this || self::PercentOfSeries === $this;
     }
 
+    /**
+     * Allocation figures of the hospitals data source: they describe only hospitals with allocations in the period (#2821).
+     */
+    public function isHospitalAllocationFigure(): bool
+    {
+        return \in_array($this, [
+            self::TotalAllocations,
+            self::AvgAllocationsPerHospital,
+            self::MinAllocations,
+            self::MaxAllocations,
+            self::AllocationsPerHospitalDistribution,
+            self::TransportTimePerHospitalDistribution,
+        ], true);
+    }
+
     public function isDistributionProfile(): bool
     {
         return ExplorerMetricCategory::DistributionProfile === $this->metricCategory();

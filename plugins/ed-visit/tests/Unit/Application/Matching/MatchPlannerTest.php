@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
-use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Matching\MatchPlanner;
 use Cois\Plugin\EdVisit\Application\Matching\PlannedMatch;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use PHPUnit\Framework\TestCase;
@@ -70,19 +70,19 @@ final class MatchPlannerTest extends TestCase
         self::assertSame(8, $plan[0]->points);
     }
 
-    public function testADifferentSexIsOnlyProposed(): void
+    public function testADifferentGenderIsOnlyProposed(): void
     {
         // Male vs female (−2): 4 − 2 + 2 + 1 = 5 points, 32 / (16 + 32) = 0.6667 (v1: −4, 3 points, 0.3333).
-        $plan = $this->planner()->plan([self::allocation(1)], [self::visit(10, sex: Sex::Male)]);
+        $plan = $this->planner()->plan([self::allocation(1)], [self::visit(10, gender: Gender::Male)]);
 
         self::assertSame([[1, 10, 'proposed', 0.6667]], $this->rows($plan));
-        self::assertSame(-2, $plan[0]->contributions['sex']);
+        self::assertSame(-2, $plan[0]->contributions['gender']);
     }
 
     public function testBelowTheProposalThresholdNothingIsWritten(): void
     {
         // Male vs female (−2) and age 72 (0): 4 − 2 + 0 + 1 = 3 points, 8 / 24 = 0.3333.
-        self::assertSame([], $this->planner()->plan([self::allocation(1)], [self::visit(10, sex: Sex::Male, age: 72)]));
+        self::assertSame([], $this->planner()->plan([self::allocation(1)], [self::visit(10, gender: Gender::Male, age: 72)]));
     }
 
     public function testPassOneTakesOnlyEmsVisitsAndPassTwoTheRest(): void
@@ -109,7 +109,7 @@ final class MatchPlannerTest extends TestCase
 
     public function testPassTwoLinksWhatPassOneCannotSee(): void
     {
-        // Age 74 (outside ±2): only pass 2, time +4, sex +2, age −2, route +1, physician +2 = 7 points,
+        // Age 74 (outside ±2): only pass 2, time +4, gender +2, age −2, route +1, physician +2 = 7 points,
         // 128 / 144 = 0.8889: proposal. With a work accident on both sides (+2): 9 points, 0.9697: link.
         $allocation = self::allocation(1, withPhysician: true, workAccident: true);
         $visit = self::visit(10, age: 74, mode: ArrivalMode::PhysicianVehicle, workAccident: true);
@@ -119,7 +119,7 @@ final class MatchPlannerTest extends TestCase
         self::assertSame([[1, 10, 'auto_accepted', 0.9697]], $this->rows($plan));
         self::assertSame(2, $plan[0]->pass);
         // Pass 2 of 1.2.0 records the plausibility bonus, 0 without snapshot.
-        self::assertSame(['time' => 4, 'sex' => 2, 'age' => -2, 'arrival_route' => 1, 'physician' => 2, 'work_accident' => 2, 'plausibility' => 0], $plan[0]->contributions);
+        self::assertSame(['time' => 4, 'gender' => 2, 'age' => -2, 'arrival_route' => 1, 'physician' => 2, 'work_accident' => 2, 'plausibility' => 0], $plan[0]->contributions);
     }
 
     public function testTheSubstituteAnchorIsMarked(): void
@@ -136,8 +136,8 @@ final class MatchPlannerTest extends TestCase
         // both go to review marked as conflict, and the visit stays free for allocation 3 only through
         // the same check: allocation 3 has visit 10 and 11, so it shares its score and links visit 11.
         $plan = $this->planner()->plan(
-            [self::allocation(1), self::allocation(2, '10:02'), self::allocation(3, '12:00', sex: 'M')],
-            [self::visit(10), self::visit(11, '12:04', sex: Sex::Male)],
+            [self::allocation(1), self::allocation(2, '10:02'), self::allocation(3, '12:00', gender: 'M')],
+            [self::visit(10), self::visit(11, '12:04', gender: Gender::Male)],
         );
 
         self::assertSame([
@@ -153,7 +153,7 @@ final class MatchPlannerTest extends TestCase
     {
         // Pass 1 links allocation 1 with visit 10. Allocation 2 (66 years) is 4 years from visit 10, so it
         // could take visit 10 only in pass 2, where visit 10 is reserved; its only candidate is
-        // self-presenter 11: time +4, sex +2, age +2, route −2 = 6 points, 64 / 80 = 0.8.
+        // self-presenter 11: time +4, gender +2, age +2, route −2 = 6 points, 64 / 80 = 0.8.
         $plan = $this->planner()->plan(
             [self::allocation(1), self::allocation(2, age: 66)],
             [self::visit(10), self::visit(11, age: 66, mode: ArrivalMode::Self)],

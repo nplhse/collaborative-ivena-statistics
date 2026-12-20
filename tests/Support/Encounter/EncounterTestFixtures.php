@@ -68,14 +68,16 @@ trait EncounterTestFixtures
 
     /**
      * @param list<EncounterGrantAction> $actions
+     * @param string|null                $pluginKey null for a grant for all plugins
      */
-    private function encounterGrant(Hospital $hospital, User $user, array $actions): EncounterAccessGrant
+    private function encounterGrant(Hospital $hospital, User $user, array $actions, ?string $pluginKey = null): EncounterAccessGrant
     {
         $em = $this->entityManager();
         $grant = new EncounterAccessGrant(
             $em->getReference(Hospital::class, (int) $hospital->getId()),
             $em->getReference(User::class, (int) $user->getId()),
             $actions,
+            pluginKey: $pluginKey,
         );
         $em->persist($grant);
         $em->flush();

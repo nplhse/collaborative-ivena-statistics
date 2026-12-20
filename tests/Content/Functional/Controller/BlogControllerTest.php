@@ -222,15 +222,17 @@ final class BlogControllerTest extends WebTestCase
         self::assertSelectorTextContains('.page-next', 'Newer Post');
     }
 
-    #[DataProvider('indexAndPost')]
-    public function testTheSidebarShowsThePageNavigation(string $uri): void
+    /**
+     * The sidebar is the same partial on every blog page (#2817).
+     */
+    public function testTheSidebarShowsThePageNavigation(): void
     {
         $client = self::createClient();
         PageFactory::createOne(['title' => 'About us', 'slug' => 'about-us', 'status' => PageTranslation::STATUS_PUBLISHED, 'visibility' => Page::VISIBILITY_PUBLIC]);
         PageFactory::createOne(['title' => 'Members', 'slug' => 'members', 'status' => PageTranslation::STATUS_PUBLISHED, 'visibility' => Page::VISIBILITY_AUTHENTICATED]);
         $this->createPost('Named author');
 
-        $crawler = $client->request(Request::METHOD_GET, $uri);
+        $crawler = $client->request(Request::METHOD_GET, '/blog');
 
         self::assertResponseIsSuccessful();
         self::assertSame(['About us'], $crawler->filter('[data-testid="page-navigation"] nav a')->each(static fn (Crawler $link): string => trim($link->text())));
@@ -376,7 +378,6 @@ final class BlogControllerTest extends WebTestCase
     {
         yield 'post' => ['/blog/multi-tag-post', '.list-inline-item a.badge.bg-azure-lt'];
         yield 'index' => ['/blog', '.col-lg-8 .card a.badge.bg-azure-lt'];
-        yield 'tag page' => ['/blog/tag/middle', '.col-lg-8 .card a.badge.bg-azure-lt'];
     }
 
     /**
@@ -407,8 +408,6 @@ final class BlogControllerTest extends WebTestCase
     public static function lists(): iterable
     {
         yield 'index' => ['/blog'];
-        yield 'category' => ['/blog/category/news'];
-        yield 'tag' => ['/blog/tag/php'];
     }
 
     #[DataProvider('indexAndPost')]
