@@ -35,7 +35,12 @@ final class PluginRouteLoaderTest extends TestCase
 
     public function testSkipsUnmarkedBundlesAndMarkedBundlesWithoutRouteFile(): void
     {
-        $marked = new class implements PluginBundleInterface {};
+        $marked = new class implements PluginBundleInterface {
+            public static function pluginKey(): string
+            {
+                return 'marked';
+            }
+        };
         $loader = new PluginRouteLoader(
             ['MarkedBundle' => $marked::class, 'OtherBundle' => \stdClass::class],
             [

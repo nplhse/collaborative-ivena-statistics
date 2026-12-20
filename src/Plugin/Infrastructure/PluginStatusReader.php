@@ -8,7 +8,11 @@ use App\Kernel;
 use App\Plugin\Application\InstalledPlugin;
 use App\Plugin\Application\MigrationCounts;
 use App\Plugin\Application\PluginComponentProviderInterface;
+use App\Plugin\Application\PluginKey;
 use App\Plugin\Application\PluginStatus;
+use App\Plugin\Contract\PluginBundleInterface;
+use App\Plugin\Infrastructure\Repository\RegisteredPluginKeyRepository;
+use Composer\InstalledVersions;
 use Composer\Semver\Semver;
 use Doctrine\Migrations\DependencyFactory;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -18,12 +22,15 @@ use Symfony\Component\Translation\TranslatableMessage;
 /**
  * Reads the state of the installed plugins (ADR 057): the plugin packages from Composer's installed metadata, their
  * migrations from Doctrine Migrations and their components from the component providers. A migration belongs to a
- * plugin when its migrations directory lies in the plugin's installation folder.
+ * plugin when its migrations directory lies in the plugin's installation folder. The plugin keys come from the
+ * registered plugin bundles (ADR 059); a bundle belongs to the package whose installation folder holds it.
  */
 final readonly class PluginStatusReader
 {
     /**
-     * @param iterable<PluginComponentProviderInterface> $providers
+     * @param iterable<PluginComponentProviderInterface>            $providers
+     * @param array<string, class-string>                           $bundles         by bundle name
+     * @param array<string, array{path: string, namespace: string}> $bundlesMetadata by bundle name
      */
     public function __construct(
         #[Autowire(service: 'doctrine.migrations.dependency_factory')]
@@ -32,6 +39,11 @@ final readonly class PluginStatusReader
         private iterable $providers,
         #[Autowire('%kernel.project_dir%/vendor/composer/installed.json')]
         private string $installedJson,
+        #[Autowire(param: 'kernel.bundles')]
+        private array $bundles,
+        #[Autowire(param: 'kernel.bundles_metadata')]
+        private array $bundlesMetadata,
+        private RegisteredPluginKeyRepository $registeredKeys,
     ) {
     }
 
@@ -47,6 +59,13 @@ final readonly class PluginStatusReader
             $executed[] = (string) $migration->getVersion();
         }
 
+        $bundles = [];
+        foreach ($this->bundles as $name => $class) {
+            if (is_a($class, PluginBundleInterface::class, true)) {
+                $bundles[] = ['key' => $class::pluginKey(), 'path' => $this->bundlesMetadata[$name]['path']];
+            }
+        }
+
         return self::assemble(
             PluginApiCheck::packages($this->installedJson),
             \dirname($this->installedJson),
@@ -55,6 +74,9 @@ final readonly class PluginStatusReader
             $executed,
             $this->providers,
             Kernel::PLUGIN_API_VERSION,
+            $bundles,
+            InstalledVersions::getRootPackage()['name'],
+            $this->registeredKeys->packagesByKey(),
         );
     }
 
@@ -64,10 +86,26 @@ final readonly class PluginStatusReader
      * @param list<string>                                                                                        $available            versions of the migrations in the code
      * @param list<string>                                                                                        $executed             versions in the migration table
      * @param iterable<PluginComponentProviderInterface>                                                          $providers
+     * @param list<array{key: string, path: string}>                                                              $bundles              registered plugin bundles
+     * @param string                                                                                              $rootPackage          the application package, for bundles outside every installed package
+     * @param array<string, string>                                                                               $recordedPackages     package by recorded plugin key
      */
-    public static function assemble(array $packages, string $composerDir, array $migrationDirectories, array $available, array $executed, iterable $providers, string $apiVersion): PluginStatus
+    public static function assemble(array $packages, string $composerDir, array $migrationDirectories, array $available, array $executed, iterable $providers, string $apiVersion, array $bundles, string $rootPackage, array $recordedPackages): PluginStatus
     {
         $providers = iterator_to_array($providers, false);
+
+        $keys = [];
+        foreach ($bundles as $bundle) {
+            $bundlePath = self::realPath($bundle['path']);
+            $package = $rootPackage;
+            foreach ($packages as $candidate) {
+                if (isset($candidate['install-path']) && self::isInside($bundlePath, self::realPath($composerDir.'/'.$candidate['install-path']))) {
+                    $package = $candidate['name'];
+                    break;
+                }
+            }
+            $keys[] = new PluginKey($bundle['key'], $package, $recordedPackages[$bundle['key']] ?? null);
+        }
 
         $plugins = [];
         foreach ($packages as $package) {
@@ -94,6 +132,7 @@ final readonly class PluginStatusReader
                 compatible: Semver::satisfies($apiVersion, $range),
                 migrations: MigrationCounts::of(self::inNamespaces($available, $namespaces), self::inNamespaces($executed, $namespaces)),
                 components: $components,
+                key: array_find($keys, static fn (PluginKey $key): bool => $key->package === $package['name']),
             );
         }
 
@@ -120,7 +159,7 @@ final readonly class PluginStatusReader
             ),
         ];
 
-        return new PluginStatus($apiVersion, $plugins, $withoutPlugin);
+        return new PluginStatus($apiVersion, $plugins, $withoutPlugin, $keys);
     }
 
     /**

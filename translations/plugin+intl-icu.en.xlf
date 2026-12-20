@@ -105,6 +105,14 @@
         <source>plugins.column.compatibility</source>
         <target>Compatibility</target>
       </trans-unit>
+      <trans-unit id="Plg36BBE73C" resname="plugins.column.key">
+        <source>plugins.column.key</source>
+        <target>Plugin key</target>
+      </trans-unit>
+      <trans-unit id="Plg2332B533" resname="plugins.key.taken">
+        <source>plugins.key.taken</source>
+        <target>Belongs to {package}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

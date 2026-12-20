@@ -12,4 +12,13 @@ namespace App\Plugin\Contract;
  */
 interface PluginBundleInterface
 {
+    /**
+     * The permanent key of the plugin (ADR 059, "Plugin keys are permanent and unique"), for example `ed_visit`.
+     * Permissions per plugin, the plugin's statistics keys (prefix `<key>.`) and saved analyses depend on it.
+     *
+     * The key matches `^[a-z][a-z0-9_]{1,31}$`, is not `app`, `core` or `all`, and never changes. The application
+     * records it with the plugin's Composer package and refuses another package with the same key, also after the
+     * plugin was removed.
+     */
+    public static function pluginKey(): string;
 }

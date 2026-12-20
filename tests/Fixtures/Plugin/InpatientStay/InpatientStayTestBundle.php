@@ -18,6 +18,12 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 final class InpatientStayTestBundle extends AbstractBundle implements EncounterPluginBundleInterface
 {
     #[\Override]
+    public static function pluginKey(): string
+    {
+        return 'inpatient_stay';
+    }
+
+    #[\Override]
     public function getPath(): string
     {
         return __DIR__;
