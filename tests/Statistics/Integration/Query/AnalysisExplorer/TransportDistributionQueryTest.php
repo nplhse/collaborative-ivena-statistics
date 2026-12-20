@@ -103,6 +103,27 @@ final class TransportDistributionQueryTest extends KernelTestCase
         ], $this->summary($rows, AnalysisMetricKey::TransportTimeDistribution));
     }
 
+    public function testAllocationTransportTimeDistributionPerClinicalResource(): void
+    {
+        $this->seedAllocationsWithTransportTimes();
+
+        $rows = self::getContainer()->get(ExplorerAllocationAnalysisExecutor::class)->execute(new AnalysisQuery(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
+            visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            columnAxis: null,
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+        ));
+
+        // #2913: one value per allocation and indicator it has, as the count does. Cath lab: 20, 40; resus: 10, 20, 60.
+        self::assertSame([
+            ['cathlab', null, 30.0, [2, 20.0, 25.0, 30.0, 35.0, 40.0]],
+            ['resus', null, 20.0, [3, 10.0, 15.0, 20.0, 40.0, 60.0]],
+        ], $this->summary($rows, AnalysisMetricKey::TransportTimeDistribution));
+    }
+
     public function testHospitalBedsDistributionCompareMode(): void
     {
         self::bootKernel();
@@ -145,8 +166,9 @@ final class TransportDistributionQueryTest extends KernelTestCase
 
     /**
      * Two participating full-care hospitals:
-     *  - hospital 1: emergency/male with 10, 20 and 30 minutes, inpatient/female with 40 and 50 minutes;
-     *  - hospital 2: outpatient/other with 60 minutes.
+     *  - hospital 1: emergency/male with 10 (resus), 20 (resus, cath lab) and 30 minutes, inpatient/female with 40
+     *    (cath lab) and 50 minutes;
+     *  - hospital 2: outpatient/other with 60 minutes (resus).
      */
     private function seedAllocationsWithTransportTimes(): void
     {
@@ -171,12 +193,18 @@ final class TransportDistributionQueryTest extends KernelTestCase
         $rebuild = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
 
         foreach ([
-            [[AllocationUrgency::EMERGENCY, AllocationGender::MALE, 10], [AllocationUrgency::EMERGENCY, AllocationGender::MALE, 20], [AllocationUrgency::EMERGENCY, AllocationGender::MALE, 30], [AllocationUrgency::INPATIENT, AllocationGender::FEMALE, 40], [AllocationUrgency::INPATIENT, AllocationGender::FEMALE, 50]],
-            [[AllocationUrgency::OUTPATIENT, AllocationGender::OTHER, 60]],
+            [
+                [AllocationUrgency::EMERGENCY, AllocationGender::MALE, 10, ['resus']],
+                [AllocationUrgency::EMERGENCY, AllocationGender::MALE, 20, ['resus', 'cathlab']],
+                [AllocationUrgency::EMERGENCY, AllocationGender::MALE, 30, []],
+                [AllocationUrgency::INPATIENT, AllocationGender::FEMALE, 40, ['cathlab']],
+                [AllocationUrgency::INPATIENT, AllocationGender::FEMALE, 50, []],
+            ],
+            [[AllocationUrgency::OUTPATIENT, AllocationGender::OTHER, 60, ['resus']]],
         ] as $allocations) {
             $hospital = HospitalFactory::createOne(['tier' => HospitalTier::FULL, 'isParticipating' => true, 'state' => $state, 'dispatchArea' => $area]);
             $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
-            foreach ($allocations as [$urgency, $gender, $minutes]) {
+            foreach ($allocations as [$urgency, $gender, $minutes, $indicators]) {
                 $createdAt = new \DateTimeImmutable('2026-01-01 08:00:00');
                 AllocationFactory::createOne([
                     ...$common,
@@ -186,6 +214,8 @@ final class TransportDistributionQueryTest extends KernelTestCase
                     'gender' => $gender,
                     'createdAt' => $createdAt,
                     'arrivalAt' => $createdAt->modify(sprintf('+%d minutes', $minutes)),
+                    'requiresResus' => \in_array('resus', $indicators, true),
+                    'requiresCathlab' => \in_array('cathlab', $indicators, true),
                 ]);
             }
             $rebuild->rebuildForImport($import->getId());

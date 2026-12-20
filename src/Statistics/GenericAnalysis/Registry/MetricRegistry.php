@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\GenericAnalysis\Registry;
 
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
+use App\Statistics\GenericAnalysis\Domain\AllocationProjection;
 use App\Statistics\GenericAnalysis\Domain\DTO\MetricDefinition;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDataSource;
 use App\Statistics\GenericAnalysis\Domain\Enum\HospitalMetricClass;
@@ -124,7 +125,7 @@ final class MetricRegistry
 
     private function registerTransportMetrics(): void
     {
-        $column = StatisticsTransportTimeSql::preciseMinutesExpression();
+        $column = StatisticsTransportTimeSql::preciseMinutesExpression(AllocationProjection::ALIAS);
 
         $this->register(new MetricDefinition(
             key: 'mean_transport_time',
@@ -224,7 +225,7 @@ final class MetricRegistry
             label: 'Infection rate',
             metricType: MetricType::NumericAggregate,
             computationKind: MetricComputationKind::SqlAggregate,
-            sqlSelectExpression: '(COUNT(*) FILTER (WHERE infection_id IS NOT NULL)::DOUBLE PRECISION / NULLIF(COUNT(*), 0) * 100)::DOUBLE PRECISION AS infection_rate',
+            sqlSelectExpression: '(COUNT(*) FILTER (WHERE a.infection_id IS NOT NULL)::DOUBLE PRECISION / NULLIF(COUNT(*), 0) * 100)::DOUBLE PRECISION AS infection_rate',
             sourceColumn: 'infection_id',
             defaultFormat: MetricFormat::Percent,
             defaultPrecision: 1,
@@ -358,7 +359,8 @@ final class MetricRegistry
             metricType: MetricType::NumericAggregate,
             computationKind: MetricComputationKind::SqlAggregate,
             sqlSelectExpression: sprintf(
-                '(COUNT(*) FILTER (WHERE %s IS TRUE)::DOUBLE PRECISION / NULLIF(COUNT(*), 0) * 100)::DOUBLE PRECISION AS %s',
+                '(COUNT(*) FILTER (WHERE %s.%s IS TRUE)::DOUBLE PRECISION / NULLIF(COUNT(*), 0) * 100)::DOUBLE PRECISION AS %s',
+                AllocationProjection::ALIAS,
                 $column,
                 $key,
             ),
