@@ -119,7 +119,7 @@ Manual checks that `app:check:environment` cannot perform:
 - [ ] Transactional mail works (registration or password reset test) — see [transactional-mail.md](transactional-mail.md)
 - [ ] Sentry receives a test event (if `SENTRY_DSN` is set) — see [observability-sentry.md](observability-sentry.md)
 - [ ] Session cookies are HTTPS-only in prod (`Secure`, `HttpOnly`, `SameSite=Lax` in `framework.yaml`; requires HTTPS via Nelmio forced SSL)
-- [ ] CSP header present (enforced, not report-only): `curl -sI <DEFAULT_URI>/statistics/ | grep -i content-security-policy` — see [content-security-policy.md](content-security-policy.md#verification)
+- [ ] CSP header present (enforced, not report-only): `curl -sI <DEFAULT_URI>/login | grep -i content-security-policy` — see [content-security-policy.md](content-security-policy.md#verification)
 - [ ] With `SENTRY_DSN` set: the CSP header contains `report-uri /monitoring/csp-report` and a test violation appears in Sentry — see [content-security-policy.md#sentry-integration](content-security-policy.md#sentry-integration)
 - [ ] Backups scheduled on Uberspace (cron — see [backup-restore.md](backup-restore.md))
 - [ ] Sentry Uptime Monitor on `GET /health` — see [health-check.md](health-check.md)

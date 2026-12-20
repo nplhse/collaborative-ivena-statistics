@@ -220,7 +220,7 @@ through `/monitoring/csp-report` while `SENTRY_DSN` is set. No configuration cha
 Check after the deploy:
 
 ```bash
-curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy
+curl -sI https://<APP_URL>/login | grep -i content-security-policy
 ```
 
 The output shows `content-security-policy:` with `frame-ancestors 'none'` and no `content-security-policy-report-only:`.
@@ -683,7 +683,7 @@ names the application's endpoint `/monitoring/csp-report`, which forwards the re
 2. The server must reach the Sentry host of `SENTRY_DSN` over HTTPS (it already does for backend errors).
 3. In Sentry, turn on **Project Settings → Security & Privacy → Prevent Storing of IP Addresses**: forwarded events
    carry the server's address instead of the visitor's.
-4. After the deploy: `curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy` shows
+4. After the deploy: `curl -sI https://<APP_URL>/login | grep -i content-security-policy` shows
    `report-uri /monitoring/csp-report`, and a test violation ([content-security-policy.md](content-security-policy.md#manual-violation-browser-console))
    appears in Sentry.
 
