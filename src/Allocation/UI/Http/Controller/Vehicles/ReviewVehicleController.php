@@ -6,6 +6,7 @@ namespace App\Allocation\UI\Http\Controller\Vehicles;
 
 use App\Allocation\Application\Contracts\DispatchAreaLookupInterface;
 use App\Allocation\Application\Contracts\VehicleReviewReaderInterface;
+use App\Allocation\Application\FreeText\Review\VehicleDispatchAreaCandidates;
 use App\Allocation\Application\FreeText\Review\VehicleReviewService;
 use App\Allocation\Application\FreeText\Review\VehicleTypeProposal;
 use App\Allocation\Application\Security\VehicleReviewAttribute;
@@ -58,7 +59,7 @@ final class ReviewVehicleController extends AbstractController
         $allocationAreas = $this->query->allocationDispatchAreas($vehicleId, $hospitalIds);
         $regionCode = $vehicle->getRegionCode();
         $codeAreas = null === $regionCode ? [] : $this->query->confirmedDispatchAreasOfCode($regionCode);
-        $candidates = $this->candidates($codeAreas, $allocationAreas);
+        $candidates = VehicleDispatchAreaCandidates::of($codeAreas, $allocationAreas);
 
         $form = $this->createForm(VehicleReviewType::class, [
             'type' => VehicleStatus::PROPOSED === $vehicle->getStatus()
@@ -198,29 +199,6 @@ final class ReviewVehicleController extends AbstractController
         }
 
         return $this->redirectToRoute('app_tools_vehicle_review_item', array_filter(['id' => $next, 'search' => $search]));
-    }
-
-    /**
-     * Dispatch areas to choose from: those of confirmed spellings with the same code first, then those of the
-     * allocations that name the spelling.
-     *
-     * @param list<array{id: int, name: string, vehicles: int}>    $codeAreas
-     * @param list<array{id: int, name: string, occurrences: int}> $allocationAreas
-     *
-     * @return list<array{id: int, name: string, vehicles: int, occurrences: int}>
-     */
-    private function candidates(array $codeAreas, array $allocationAreas): array
-    {
-        $candidates = [];
-        foreach ($codeAreas as $area) {
-            $candidates[$area['id']] = ['id' => $area['id'], 'name' => $area['name'], 'vehicles' => $area['vehicles'], 'occurrences' => 0];
-        }
-        foreach ($allocationAreas as $area) {
-            $candidates[$area['id']] ??= ['id' => $area['id'], 'name' => $area['name'], 'vehicles' => 0, 'occurrences' => 0];
-            $candidates[$area['id']]['occurrences'] = $area['occurrences'];
-        }
-
-        return array_values($candidates);
     }
 
     /**
