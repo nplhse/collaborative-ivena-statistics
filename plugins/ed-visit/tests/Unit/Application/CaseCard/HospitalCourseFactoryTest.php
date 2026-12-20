@@ -6,7 +6,6 @@ namespace Cois\Plugin\EdVisit\Tests\Unit\Application\CaseCard;
 
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use App\User\Domain\Entity\User;
@@ -17,6 +16,7 @@ use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\InitialVitals;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
 use PHPUnit\Framework\TestCase;

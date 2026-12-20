@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\Sex;
 use Cois\Plugin\EdVisit\Application\Matching\FeatureScorer;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingAllocation;
@@ -12,6 +11,7 @@ use Cois\Plugin\EdVisit\Application\Matching\MatchingEncounter;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Matching\MatchPlanner;
 use Cois\Plugin\EdVisit\Application\Matching\MatchWeights;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalRoute;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
