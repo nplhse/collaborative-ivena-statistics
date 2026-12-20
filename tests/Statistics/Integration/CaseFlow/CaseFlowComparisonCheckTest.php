@@ -36,10 +36,12 @@ use App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMode;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowCasesPerHospitalQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * #2516, #2529: every Case Flow scope is checked on the hospitals its populations contain after period and drawer
@@ -48,26 +50,37 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * Fixture: state S with dispatch area A (hospitals A1 and A2) and dispatch area B (B1, B2 and B3). Area A sends 10
  * male cases in April 2026 to each of the five hospitals, so five hospitals received cases from A (the scope choice
  * counts these), but only A1 and A2 are located in A. A1, A2 and B1 are urban basic hospitals, B2 is rural basic and
- * B3 urban full. Tests add further cases where they need them.
+ * B3 urban full. A1 and A2 belong to one participant, the other hospitals to another user. Tests add further cases
+ * where they need them. The fixture is created once for the class (#2817).
  */
-#[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class CaseFlowComparisonCheckTest extends KernelTestCase
 {
-    private State $state;
+    use CreatesDataForTheClass;
 
-    private DispatchArea $areaA;
+    private static int $stateId = 0;
 
-    private User $creator;
+    private static int $areaAId = 0;
 
-    /** @var array<string, Hospital> */
-    private array $hospitals = [];
+    private static int $creatorId = 0;
+
+    private static int $ownerId = 0;
+
+    /** @var array<string, int> */
+    private static array $hospitalIds = [];
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::createDataForTheClass(static function (): void {
+            self::seed();
+        });
+    }
 
     public function testCatchmentWithTwoHospitalsIsWithheldAlthoughFiveHospitalsReceivedCases(): void
     {
-        $this->seed();
-
         $query = self::getContainer()->get(CaseFlowCasesPerHospitalQuery::class);
-        $scope = new StatisticsScopeCriteria(null, dispatchAreaId: $this->areaA->getId());
+        $scope = new StatisticsScopeCriteria(null, dispatchAreaId: self::$areaAId);
         self::assertSame(
             [$this->id('A1') => 10, $this->id('A2') => 10],
             $this->sorted($query->fetch(null, null, $scope, null, null, CaseFlowDispatchAreaMatch::Catchment)),
@@ -80,16 +93,14 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
 
     public function testCatchmentWithThreeHospitalsIsShown(): void
     {
-        $this->seed();
-        $this->hospitalWithCases('A3', $this->areaA, 10);
+        self::hospitalWithCases('A3', $this->areaA(), 10, $this->creator());
 
         self::assertFalse($this->check()->isWithheld(UserFactory::createOne(['roles' => ['ROLE_USER']]), $this->criteria()));
     }
 
     public function testCatchmentOfOwnHospitalsOnlyIsShown(): void
     {
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $this->seed($owner);
+        $owner = $this->owner();
 
         // Catchment: A1 and A2 are both own. Related: B1, B2 and B3 are foreign, 10 cases each.
         self::assertFalse($this->check()->isWithheld($owner, $this->criteria()));
@@ -97,23 +108,18 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
 
     public function testAdministratorsAreExempt(): void
     {
-        $this->seed();
-
         self::assertFalse($this->check()->isWithheld(UserFactory::new()->asAdmin()->create(), $this->criteria()));
     }
 
     public function testPublicScopeWithFiveHospitalsIsShown(): void
     {
-        $this->seed();
-
         // 5 hospitals with 10 cases each: the largest holds 20 % of the cases.
         self::assertFalse($this->check()->isWithheld(null, $this->publicCriteria()));
     }
 
     public function testPublicScopeIsWithheldWhenThePeriodLeavesOneHospital(): void
     {
-        $this->seed();
-        $this->addCases($this->hospitals['B1'], 10, createdAt: '2026-06-10 09:00:00');
+        self::addCases($this->hospital('B1'), 10, createdAt: '2026-06-10 09:00:00');
 
         // All time: B1 holds 20 of 60 cases. June 2026: only B1's 10 cases.
         self::assertFalse($this->check()->isWithheld(null, $this->publicCriteria()));
@@ -122,9 +128,8 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
 
     public function testPublicScopeIsWithheldWhenTheDrawerFilterLeavesTwoHospitals(): void
     {
-        $this->seed();
-        $this->addCases($this->hospitals['B1'], 10, gender: AllocationGender::FEMALE);
-        $this->addCases($this->hospitals['B2'], 10, gender: AllocationGender::FEMALE);
+        self::addCases($this->hospital('B1'), 10, gender: AllocationGender::FEMALE);
+        self::addCases($this->hospital('B2'), 10, gender: AllocationGender::FEMALE);
         $female = new StatisticsDrawerFilter(gender: AllocationStatsGenderProjectionCode::Female->value);
         $male = new StatisticsDrawerFilter(gender: AllocationStatsGenderProjectionCode::Male->value);
 
@@ -138,20 +143,17 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
      */
     public function testStateScopeIsCheckedOnTheCasesOriginatingInTheState(): void
     {
-        $this->seed();
         $stateT = StateFactory::createOne(['name' => 'CfCheckStateT']);
         $areaT = DispatchAreaFactory::createOne(['name' => 'CfCheckT', 'state' => $stateT]);
-        $this->addCases($this->hospitals['B1'], 10, $stateT, $areaT);
-        $this->addCases($this->hospitals['B2'], 10, $stateT, $areaT);
+        self::addCases($this->hospital('B1'), 10, $stateT, $areaT);
+        self::addCases($this->hospital('B2'), 10, $stateT, $areaT);
 
-        self::assertFalse($this->check()->isWithheld(null, $this->stateCriteria($this->state)));
+        self::assertFalse($this->check()->isWithheld(null, $this->stateCriteria($this->state())));
         self::assertTrue($this->check()->isWithheld(null, $this->stateCriteria($stateT)));
     }
 
     public function testCohortScopeIsCheckedOnItsHospitals(): void
     {
-        $this->seed();
-
         // Urban basic: A1, A2 and B1 with 10 cases each. Rural basic: B2 alone.
         self::assertFalse($this->check()->isWithheld(null, $this->cohortCriteria('urban_basic', ['A1', 'A2', 'B1'])));
         self::assertTrue($this->check()->isWithheld(null, $this->cohortCriteria('rural_basic', ['B2'])));
@@ -163,8 +165,7 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
      */
     public function testSingleHospitalScopeIsShownForAnOwnHospitalAndWithheldForAForeignOne(): void
     {
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $this->seed($owner);
+        $owner = $this->owner();
 
         self::assertFalse($this->check()->isWithheld($owner, $this->hospitalScopeCriteria(StatisticsFilterScope::Hospital, ['A1'])));
         self::assertTrue($this->check()->isWithheld($owner, $this->hospitalScopeCriteria(StatisticsFilterScope::Hospital, ['B1'])));
@@ -175,17 +176,15 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
      */
     public function testMyHospitalsScopeIsShown(): void
     {
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $this->seed($owner);
+        $owner = $this->owner();
 
         self::assertFalse($this->check()->isWithheld($owner, $this->hospitalScopeCriteria(StatisticsFilterScope::MyHospitals, ['A1', 'A2'])));
     }
 
     public function testPublicBaselineIsCheckedInThePeriodForNonAdministrators(): void
     {
-        $this->seed();
-        $this->addCases($this->hospitals['A1'], 10, createdAt: '2026-06-10 09:00:00');
-        $this->addCases($this->hospitals['B1'], 10, createdAt: '2026-06-10 09:00:00');
+        self::addCases($this->hospital('A1'), 10, createdAt: '2026-06-10 09:00:00');
+        self::addCases($this->hospital('B1'), 10, createdAt: '2026-06-10 09:00:00');
 
         // All time: five hospitals. June 2026: A1 and B1 only, also withheld for the owner of A1.
         self::assertFalse($this->check()->isPublicBaselineWithheld(new StatisticsPeriodBounds(null), []));
@@ -201,15 +200,14 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
      */
     public function testTransportInsightIsLeftOutUntilThePublicBaselinePasses(): void
     {
-        $this->seed();
-        $this->addCases($this->hospitals['A1'], 30, createdAt: '2026-06-10 09:00:00', transportMinutes: 40);
-        $this->addCases($this->hospitals['B1'], 30, createdAt: '2026-06-10 09:00:00');
+        self::addCases($this->hospital('A1'), 30, createdAt: '2026-06-10 09:00:00', transportMinutes: 40);
+        self::addCases($this->hospital('B1'), 30, createdAt: '2026-06-10 09:00:00');
 
         self::assertNull($this->publicMeanInTransportInsight([$this->id('A1')]));
         self::assertSame(30.0, $this->publicMeanInTransportInsight(null));
 
-        $this->addCases($this->hospitals['B2'], 30, createdAt: '2026-06-10 09:00:00');
-        $this->addCases($this->hospitals['B3'], 30, createdAt: '2026-06-10 09:00:00');
+        self::addCases($this->hospital('B2'), 30, createdAt: '2026-06-10 09:00:00');
+        self::addCases($this->hospital('B3'), 30, createdAt: '2026-06-10 09:00:00');
 
         self::assertSame(25.0, $this->publicMeanInTransportInsight([$this->id('A1')]));
     }
@@ -238,56 +236,59 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
         return new StatisticsPeriodBounds(new \DateTimeImmutable('2026-06-01'), new \DateTimeImmutable('2026-07-01'));
     }
 
-    private function seed(?User $ownerOfAreaAHospitals = null): void
+    private static function seed(): void
     {
-        self::bootKernel();
-
-        $this->creator = UserFactory::createOne(['username' => 'cf-check-'.bin2hex(random_bytes(4))]);
-        $this->state = StateFactory::createOne(['name' => 'CfCheckState']);
-        $this->areaA = DispatchAreaFactory::createOne(['name' => 'CfCheckA', 'state' => $this->state]);
-        $areaB = DispatchAreaFactory::createOne(['name' => 'CfCheckB', 'state' => $this->state]);
+        $creator = UserFactory::createOne(['username' => 'cf-check-'.bin2hex(random_bytes(4))]);
+        $owner = UserFactory::createOne(['username' => 'cf-check-owner-'.bin2hex(random_bytes(4)), 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $state = StateFactory::createOne(['name' => 'CfCheckState']);
+        $areaA = DispatchAreaFactory::createOne(['name' => 'CfCheckA', 'state' => $state]);
+        $areaB = DispatchAreaFactory::createOne(['name' => 'CfCheckB', 'state' => $state]);
         SpecialityFactory::createOne(['name' => 'CfCheckSpec']);
         DepartmentFactory::createOne(['name' => 'CfCheckDept']);
         AssignmentFactory::createOne(['name' => 'CfCheckAssign']);
         IndicationRawFactory::createOne(['name' => 'CfCheckRaw', 'code' => 925_160]);
+        self::$stateId = (int) $state->getId();
+        self::$areaAId = (int) $areaA->getId();
+        self::$creatorId = (int) $creator->getId();
+        self::$ownerId = (int) $owner->getId();
 
-        $this->hospitalWithCases('A1', $this->areaA, 10, $ownerOfAreaAHospitals);
-        $this->hospitalWithCases('A2', $this->areaA, 10, $ownerOfAreaAHospitals);
-        $this->hospitalWithCases('B1', $areaB, 10);
-        $this->hospitalWithCases('B2', $areaB, 10, hospitalLocation: HospitalLocation::RURAL);
-        $this->hospitalWithCases('B3', $areaB, 10, tier: HospitalTier::FULL);
+        self::hospitalWithCases('A1', $areaA, 10, $owner);
+        self::hospitalWithCases('A2', $areaA, 10, $owner);
+        self::hospitalWithCases('B1', $areaB, 10, $creator);
+        self::hospitalWithCases('B2', $areaB, 10, $creator, HospitalLocation::RURAL);
+        self::hospitalWithCases('B3', $areaB, 10, $creator, tier: HospitalTier::FULL);
     }
 
     /**
-     * A hospital located in $location that receives $cases cases originating in area A.
+     * A hospital located in $location of state S that receives $cases cases originating in area A.
      */
-    private function hospitalWithCases(
+    private static function hospitalWithCases(
         string $name,
         DispatchArea $location,
         int $cases,
-        ?User $owner = null,
+        User $owner,
         HospitalLocation $hospitalLocation = HospitalLocation::URBAN,
         HospitalTier $tier = HospitalTier::BASIC,
     ): void {
         $hospital = HospitalFactory::createOne([
             'name' => 'CfCheck'.$name,
-            'state' => $this->state,
+            'state' => $location->getState(),
             'dispatchArea' => $location,
             'isParticipating' => true,
             'location' => $hospitalLocation,
             'tier' => $tier,
             // Never the viewer by chance: the factory would pick a random existing user.
-            'owner' => $owner ?? $this->creator,
+            'owner' => $owner,
         ]);
-        $this->hospitals[$name] = $hospital;
-        $this->addCases($hospital, $cases);
+        self::$hospitalIds[$name] = (int) $hospital->getId();
+        self::addCases($hospital, $cases);
     }
 
     /**
      * $cases cases assigned to $hospital, by default male, originating in area A of state S in April 2026 and with a
      * transport time of 20 minutes.
      */
-    private function addCases(
+    private static function addCases(
         Hospital $hospital,
         int $cases,
         ?State $originState = null,
@@ -296,18 +297,60 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
         AllocationGender $gender = AllocationGender::MALE,
         int $transportMinutes = 20,
     ): void {
-        $import = ImportFactory::createOne(['name' => 'CfCheckImport'.bin2hex(random_bytes(4)), 'hospital' => $hospital, 'createdBy' => $this->creator]);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $creator = $entityManager->find(User::class, self::$creatorId);
+        $import = ImportFactory::createOne(['name' => 'CfCheckImport'.bin2hex(random_bytes(4)), 'hospital' => $hospital, 'createdBy' => $creator]);
         $created = new \DateTimeImmutable($createdAt);
         AllocationFactory::createMany($cases, [
             'import' => $import,
             'hospital' => $hospital,
-            'state' => $originState ?? $this->state,
-            'dispatchArea' => $originArea ?? $this->areaA,
+            'state' => $originState ?? $entityManager->find(State::class, self::$stateId),
+            'dispatchArea' => $originArea ?? $entityManager->find(DispatchArea::class, self::$areaAId),
             'gender' => $gender,
             'createdAt' => $created,
             'arrivalAt' => $created->modify(sprintf('+%d minutes', $transportMinutes)),
         ]);
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+    }
+
+    private function hospital(string $name): Hospital
+    {
+        $hospital = self::getContainer()->get(EntityManagerInterface::class)->find(Hospital::class, self::$hospitalIds[$name]);
+        self::assertInstanceOf(Hospital::class, $hospital);
+
+        return $hospital;
+    }
+
+    private function state(): State
+    {
+        $state = self::getContainer()->get(EntityManagerInterface::class)->find(State::class, self::$stateId);
+        self::assertInstanceOf(State::class, $state);
+
+        return $state;
+    }
+
+    private function areaA(): DispatchArea
+    {
+        $area = self::getContainer()->get(EntityManagerInterface::class)->find(DispatchArea::class, self::$areaAId);
+        self::assertInstanceOf(DispatchArea::class, $area);
+
+        return $area;
+    }
+
+    private function creator(): User
+    {
+        $creator = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, self::$creatorId);
+        self::assertInstanceOf(User::class, $creator);
+
+        return $creator;
+    }
+
+    private function owner(): User
+    {
+        $owner = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, self::$ownerId);
+        self::assertInstanceOf(User::class, $owner);
+
+        return $owner;
     }
 
     private function publicCriteria(
@@ -328,7 +371,7 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
         return new CaseFlowCriteria(
             new StatisticsFilter(StatisticsFilterScope::State, null, null, StatisticsFilterPeriod::AllTime, stateId: $state->getId()),
             // The hospitals located in the state; Case Flow filters the origin state instead.
-            new StatisticsScopeCriteria(array_map($this->id(...), array_keys($this->hospitals))),
+            new StatisticsScopeCriteria(array_map($this->id(...), array_keys(self::$hospitalIds))),
             new StatisticsPeriodBounds(null),
             CaseFlowMode::SystemFlow,
         );
@@ -368,7 +411,7 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
 
     private function criteria(): CaseFlowCriteria
     {
-        $areaId = (int) $this->areaA->getId();
+        $areaId = self::$areaAId;
 
         return new CaseFlowCriteria(
             new StatisticsFilter(StatisticsFilterScope::DispatchArea, null, null, StatisticsFilterPeriod::AllTime, dispatchAreaId: $areaId),
@@ -380,7 +423,7 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
 
     private function id(string $name): int
     {
-        return (int) $this->hospitals[$name]->getId();
+        return self::$hospitalIds[$name];
     }
 
     /**
