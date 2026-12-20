@@ -27,7 +27,8 @@ use App\User\Domain\Entity\User;
  * Applies the small-cell rule (#1858) to one Analysis Explorer result (#1859) for viewers who are not administrators.
  *
  * - Cells are the result's bucket × series combinations, plus the row, column and grand totals. Their cases and
- *   hospitals come from {@see ExplorerCasesPerHospitalReaderInterface::cells()}.
+ *   hospitals come from {@see ExplorerCasesPerHospitalReaderInterface::cells()}; for a transport-time box plot these are
+ *   the allocations with a valid transport time, the values the box is drawn from (#2862).
  * - Partitions (a hidden cell gets a hidden complement): all buckets of a result without series; in a matrix every row
  *   and every column with its total, and the row totals and column totals, repeated until stable. Axes where one case
  *   falls into several buckets (clinical resources and features) only hide single cells.
@@ -141,13 +142,8 @@ final readonly class ExplorerCellSuppressor
             $cells[$key] = ['cases' => $sum['cases'], 'hospitalIds' => array_keys($sum['hospitals'])];
         }
 
-        // A box plot of single cases is judged by the values it is drawn from.
         foreach ($result->rows as $row) {
-            $key = AnalysisRunResult::cellKey($row->bucket, $row->seriesKey);
-            $cells[$key] ??= ['cases' => 0, 'hospitalIds' => []];
-            if ($row->boxPlot instanceof BoxPlotStats && !$this->isPerHospitalProfile($result->visualMetricKey)) {
-                $cells[$key]['cases'] = $row->boxPlot->count;
-            }
+            $cells[AnalysisRunResult::cellKey($row->bucket, $row->seriesKey)] ??= ['cases' => 0, 'hospitalIds' => []];
         }
 
         return $cells;

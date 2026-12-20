@@ -72,6 +72,42 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         self::assertSame([], array_filter($this->reader()->casesByHospital($query)));
     }
 
+    public function testTransportTimeBoxPlotsCountTheHospitalsOfTheirValidValues(): void
+    {
+        // #2862: B and C have cases but no valid transport time; the box plot is drawn from A's 3 values only.
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE allocation_stats_projection SET arrival_at = created_at - INTERVAL '5 minutes' WHERE hospital_id IN (?, ?)",
+            [$this->hospitals['B'], $this->hospitals['C']],
+        );
+        $query = $this->query(AnalysisDataSourceKey::Allocations, AnalysisMetricKey::TransportTimeDistribution);
+
+        self::assertSame([$this->hospitals['A'] => 3], $this->sorted($this->reader()->casesByHospital($query)));
+        self::assertSame(
+            [$this->hospitals['A'] => 3, $this->hospitals['B'] => 2, $this->hospitals['C'] => 1],
+            $this->sorted($this->reader()->casesByHospital($this->query(AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount))),
+            'Other metrics keep all cases.',
+        );
+    }
+
+    public function testTheRemainderReadOfTransportTimeBoxPlotsCountsValidValues(): void
+    {
+        // #2862: dispatch area 2 adds one case of A with a valid and one of D without a valid transport time.
+        $this->insert(['A' => [1], 'D' => [1]], dispatchAreaId: 2);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE allocation_stats_projection SET arrival_at = created_at - INTERVAL '5 minutes' WHERE hospital_id IN (?, ?)",
+            [$this->hospitals['C'], $this->hospitals['D']],
+        );
+        $query = $this->query(AnalysisDataSourceKey::Allocations, AnalysisMetricKey::TransportTimeDistribution, scope: new StatisticsScopeCriteria(hospitalIds: null, dispatchAreaId: 1));
+
+        $cases = $this->reader()->casesByHospitalWithAllAssignments($query);
+        ksort($cases);
+
+        self::assertSame([
+            $this->hospitals['A'] => ['scope' => 3, 'all' => 4],
+            $this->hospitals['B'] => ['scope' => 2, 'all' => 2],
+        ], $cases);
+    }
+
     public function testIndicatorAxesCountEveryAllocationOncePerHospital(): void
     {
         // #2905: A has two allocations with two resources each, B one allocation with one resource. The cells count

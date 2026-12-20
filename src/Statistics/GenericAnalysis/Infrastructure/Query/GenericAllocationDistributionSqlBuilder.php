@@ -61,6 +61,12 @@ final readonly class GenericAllocationDistributionSqlBuilder
         // #1787: only valid transport times; a negative duration is missing, not a value.
         $conditions[] = StatisticsTransportTimeSql::validCondition();
 
+        if ([] !== $query->excludedHospitalIds) {
+            $conditions[] = 'hospital_id NOT IN (:excluded_hospital_ids)';
+            $params['excluded_hospital_ids'] = $query->excludedHospitalIds;
+            $types['excluded_hospital_ids'] = ArrayParameterType::INTEGER;
+        }
+
         if (!$query->includeNullBuckets) {
             $this->appendExcludeNullConditions($conditions, $params, $types, $primary);
             if ($series instanceof AnalysisDimension) {
