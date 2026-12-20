@@ -770,8 +770,8 @@ How a Composer-installed bundle contributes an encounter schema without changes 
 the migrations is all a deployment needs:
 
 - An `AbstractBundle` that implements `EncounterPluginBundleInterface`. `prependExtension()` adds its Doctrine
-  mapping and its migrations path (after the core path `DoctrineMigrations`, so a diff without `--namespace` still
-  goes to `migrations/`, #1725), and, with assets, its AssetMapper path and Stimulus controller path (the
+  mapping and its own migrations path (the application keeps its path `DoctrineMigrations` first, so a diff without
+  `--namespace` still goes to `migrations/`, #1725, #2895), and, with assets, its AssetMapper path and Stimulus controller path (the
   application lists its own in `config/packages/stimulus.yaml`, so both apply); `loadExtension()` loads its services (autowired and autoconfigured, so the tags of
   the contract interfaces apply).
 - `config/routes.php` of the bundle, imported by `PluginRouteLoader` for every enabled plugin bundle.

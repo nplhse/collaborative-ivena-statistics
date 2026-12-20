@@ -196,7 +196,11 @@ migrations on an empty and on a migrated database).
 - Registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type
   `plugins`.
 - The Messenger transports of the application and their routing by `#[AsMessage]`, for example `async_priority_low`.
-- Doctrine mapping and migrations through `prependExtension()`. Migration class names never change.
+- In the test environment, the asynchronous transports of the application are `in-memory`, so a test never sends to a
+  worker. A plugin that wants a message handled synchronously in its tests routes it to `sync` itself.
+- Doctrine mapping and migrations through `prependExtension()`. A plugin adds only its own migrations path; the
+  application keeps its path `DoctrineMigrations` first, so `doctrine:migrations:diff` without `--namespace` writes
+  into `migrations/`. Migration class names never change.
 - AssetMapper paths of the bundle, Stimulus controllers of the plugin, and these importmap entries of the
   application: `@hotwired/stimulus`, `app/lib/load-apexcharts`.
 - The PHP, Symfony and PostgreSQL versions of [ADR 053](decisions/053-platform-support-policy.md).
@@ -239,6 +243,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   requires a range of it next to the plugin API range (#2884).
 - Removed from the list before 1.0.0: the enums `AnchorSource`, `CaseStatus` and `EncounterInsertOutcome`, which only the
   ED visit plugin uses. They moved into the plugin (`Cois\Plugin\EdVisit\Domain\Enum\`, #2886).
+- Operations contract: the application keeps its migrations path first, and a plugin no longer adds it (#2895). The
+  contract also names the test transports.
 
 ### 1.0.0
 

@@ -8,6 +8,7 @@ use App\Notification\Infrastructure\DependencyInjection\NotificationDefinitionPa
 use App\Plugin\Infrastructure\PluginApiCheck;
 use App\Plugin\Infrastructure\PluginKeyCheck;
 use App\Shared\Infrastructure\DependencyInjection\AppExtension;
+use App\Shared\Infrastructure\DependencyInjection\CoreMigrationsFirstPass;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
@@ -52,6 +53,7 @@ class Kernel extends BaseKernel
         PluginApiCheck::assertCompatible($this->getProjectDir().'/vendor/composer/installed.json', self::PLUGIN_API_VERSION);
         PluginKeyCheck::assertValid($this->getBundles());
         NotificationDefinitionPass::register($container);
+        $container->addCompilerPass(new CoreMigrationsFirstPass());
     }
 
     #[\Override]
