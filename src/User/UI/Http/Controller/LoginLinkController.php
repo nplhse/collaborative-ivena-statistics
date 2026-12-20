@@ -12,18 +12,14 @@ use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Validator\UserUsernameConstraints;
-use App\User\Infrastructure\Repository\UserRepository;
+use App\User\Infrastructure\Security\LoginLinkAccounts;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Signature\Exception\ExpiredSignatureException;
-use Symfony\Component\Security\Core\Signature\Exception\InvalidSignatureException;
-use Symfony\Component\Security\Core\Signature\SignatureHasher;
 use Symfony\Component\Security\Http\LoginLink\LoginLinkHandlerInterface;
 
 /**
@@ -36,23 +32,14 @@ final class LoginLinkController extends AbstractController
     /** Must match `login_link.lifetime` in `config/packages/security.yaml`. */
     public const int LIFETIME_MINUTES = 15;
 
-    /** Must match `login_link.signature_properties` in `config/packages/security.yaml`. */
-    private const array SIGNATURE_PROPERTIES = ['email', 'password', 'loginLinkAllowed'];
-
-    /** Must match the purpose of the firewall's login link signature hasher in SecurityBundle. */
-    private const string SIGNATURE_PURPOSE = 'login_link';
-
     public function __construct(
-        private readonly UserRepository $userRepository,
+        private readonly LoginLinkAccounts $accounts,
         private readonly LoginLinkHandlerInterface $loginLinkHandler,
         private readonly TransactionalMailer $transactionalMailer,
         private readonly LocaleResolver $localeResolver,
         private readonly CookieConsentService $cookieConsentService,
         #[Autowire(service: 'monolog.logger.security')]
         private readonly LoggerInterface $logger,
-        private readonly PropertyAccessorInterface $propertyAccessor,
-        #[Autowire(param: 'kernel.secret')]
-        private readonly string $secret,
         private readonly KeyedHash $keyedHash,
         private readonly ?OperationalMetrics $metrics = null,
     ) {
@@ -101,8 +88,8 @@ final class LoginLinkController extends AbstractController
             return $this->redirectToRoute('app_login_link_sent');
         }
 
-        $user = $this->findUser($identifier);
-        if ($user instanceof User && $user->isEnabled() && $user->isVerified() && $user->isLoginLinkAllowed()) {
+        $user = $this->accounts->recipient($identifier);
+        if ($user instanceof User) {
             $loginLink = $this->loginLinkHandler->createLoginLink($user, $request);
             $this->transactionalMailer->sendLoginLinkEmail(
                 (string) $user->getEmail(),
@@ -142,30 +129,9 @@ final class LoginLinkController extends AbstractController
             'username' => $user,
             'expires' => $expires,
             'hash' => $hash,
-            'account' => $this->accountOfValidLink($user, $expires, $hash),
+            'account' => $this->accounts->ofValidLink($user, $expires, $hash),
             'hasConsentDecision' => $consent->getDecidedAt() instanceof \DateTimeImmutable,
         ]);
-    }
-
-    /**
-     * The account behind a valid link, checked without using the link up, so the confirmation page can show its
-     * avatar and display name: whoever holds a valid link can sign in anyway. Null for invalid or expired links.
-     */
-    private function accountOfValidLink(string $username, string $expires, string $hash): ?User
-    {
-        $user = $this->userRepository->findOneBy(['username' => $username]);
-        if (!$user instanceof User || !ctype_digit($expires)) {
-            return null;
-        }
-
-        try {
-            new SignatureHasher($this->propertyAccessor, self::SIGNATURE_PROPERTIES, $this->secret, purpose: self::SIGNATURE_PURPOSE)
-                ->verifySignatureHash($user, (int) $expires, $hash);
-        } catch (InvalidSignatureException|ExpiredSignatureException) {
-            return null;
-        }
-
-        return $user;
     }
 
     private function identifierFrom(Request $request): string
@@ -177,17 +143,5 @@ final class LoginLinkController extends AbstractController
         }
 
         return UserUsernameConstraints::trim($identifier);
-    }
-
-    /**
-     * Same rule as the password login (`LoginFormAuthenticator`): an identifier with "@" is an email.
-     */
-    private function findUser(string $identifier): ?User
-    {
-        if (str_contains($identifier, '@')) {
-            return $this->userRepository->findOneBy(['email' => mb_strtolower($identifier)]);
-        }
-
-        return $this->userRepository->findOneBy(['username' => $identifier]);
     }
 }
