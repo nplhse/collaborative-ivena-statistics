@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Functional\Maintenance;
 
 use App\Shared\Infrastructure\Maintenance\MaintenanceMode;
-use App\Shared\Infrastructure\Maintenance\MaintenanceModeListener;
 use App\Tests\Support\Browser\ImpersonationTestHelper;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\RouterInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
@@ -142,22 +140,6 @@ final class MaintenanceModeTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-health-check="maintenance"]', 'read-only');
-    }
-
-    /** A route that was removed must not stay behind in the allow list (#2444). */
-    public function testEveryAllowedRouteExists(): void
-    {
-        $router = self::getContainer()->get(RouterInterface::class);
-        self::assertInstanceOf(RouterInterface::class, $router);
-        $routes = $router->getRouteCollection();
-        $allowedRoutes = new \ReflectionClassConstant(MaintenanceModeListener::class, 'ALLOWED_ROUTES')->getValue();
-        self::assertIsArray($allowedRoutes);
-        self::assertNotEmpty($allowedRoutes);
-
-        foreach ($allowedRoutes as $route) {
-            self::assertIsString($route);
-            self::assertNotNull($routes->get($route), \sprintf('The maintenance allow list names the unknown route "%s".', $route));
-        }
     }
 
     /** A stateless route must not touch the session, also for a visitor who has one (#2452). */

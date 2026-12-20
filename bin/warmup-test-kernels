@@ -4,9 +4,10 @@
 declare(strict_types=1);
 
 /*
- * Compiles the containers that some tests boot besides the regular test kernel, so those tests do not build them
- * in-process (#1343): the test kernels without bundles (#1300 step 5) and the demo kernel of
- * DemoEnvironmentConfigTest. Each one takes a minute or more under coverage and blocks a ParaTest worker.
+ * Compiles the containers the tests boot, so those tests do not build them in-process (#1343): the regular test
+ * kernel, whose cache warmers also write the route caches of OpensByIdTargets and RouteMethodCatalog (#2212), the
+ * test kernels without bundles (#1300 step 5) and the demo kernel of DemoEnvironmentConfigTest. Each one takes a
+ * minute or more under coverage and blocks a ParaTest worker.
  *
  * `make test-database` (and so CI) runs it first, without coverage (php -d pcov.enabled=0). The prod header check
  * that used to need a prod container here runs in the CI job "Prod kernel smoke" (bin/check-prod-csp).
@@ -32,6 +33,7 @@ $debug = (bool) $_SERVER['APP_DEBUG'];
 // booted: its console guard refuses any database that is not a demo database, and the test only boots it as well.
 // DemoEnvironmentConfigTest boots it with debug on, so it rebuilds itself when a file changes.
 $kernels = [
+    [new Kernel('test', $debug), true],
     [new KernelWithoutEdVisit('test', $debug), true],
     [new KernelWithoutEncounterSchemas('test', $debug), true],
     [new Kernel('demo', true), false],
