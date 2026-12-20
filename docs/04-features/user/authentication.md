@@ -43,7 +43,8 @@ password; the [re-authentication](#re-authentication) always asks for it.
   `User::isLoginLinkAllowed()` is false for `ROLE_ADMIN`.
 - **Request:** `/login/link` (own page) and the second button of the login form ("Send me a sign-in link", posts
   `login[username]` to the same route without a password). Username or email are accepted, with the same rule as the
-  password login. A mail goes only to enabled, verified, opted-in non-admin accounts, always to the stored address.
+  password login. A mail goes only to enabled, verified, opted-in non-admin accounts, always to the stored address
+  (`LoginLinkAccounts::recipient()`).
   Every request ends on `/login/link/sent` with the same text, so the form reveals nothing about accounts.
 - **Rate limits:** `login_link_request` (5 per 15 minutes per IP) and `login_link_request_identifier` (3 per 15
   minutes per entered identifier, hashed). Exceeding one sends nothing and logs `security.login_link.rate_limited`
@@ -54,8 +55,8 @@ password; the [re-authentication](#re-authentication) always asks for it.
   opt-in off or becoming an administrator invalidates open links. The URL carries the username, never the email.
 - **Confirmation page:** the link opens `/login/link/check` (GET), which shows a "Sign in" button. It offers no
   remember-me: users who sign in by link can request a new one. For a valid link it also shows the avatar, display name
-  and username (`UserAvatar` with `revealDisplayName`): the link is checked with the same signature without using it up,
-  and whoever holds a valid link can sign in anyway. Invalid or expired links show only the username from the URL. Only
+  and username (`UserAvatar` with `revealDisplayName`): `LoginLinkAccounts::ofValidLink()` checks the link with the same
+  signature without using it up, and whoever holds a valid link can sign in anyway. Invalid or expired links show only the username from the URL. Only
   the POST signs in (`check_post_only`), so mail scanners that open links in advance cannot use them up.
   `LoginLinkConsentListener` requires a cookie-consent decision before the link is consumed. Invalid, used or expired
   links lead back to the login page with an error.
