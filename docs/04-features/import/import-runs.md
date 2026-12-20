@@ -121,9 +121,9 @@ php bin/console app:import:requeue-all --import=42,43 --notify-user=7 --apply
 
 `--notify-user=<user id>` stores that user as run initiator. Without it, a console run has no initiator. A value that is no ID, or an ID without user, exits with `2` before anything is dispatched.
 
-## Legacy messages and deployment
+## Deployment
 
-Messages queued before this change carry no run id. Such a message is processed with the old behaviour, creates no `ImportRun` and logs `notification.import_run.legacy_message`. It runs the [file layout pre-check](import-pipeline.md#file-layout-pre-check) like a run and stores the [format profile](format-profile.md) (#2337); an unsupported layout marks the import failed with the same reject.
+Every import message carries the id of its run. Messages without a run id, queued before import runs existed, are no longer processed (#2837).
 
 Before deploying, drain the import queue: wait until `php bin/console messenger:stats` shows no pending `async_priority_high` messages, stop the worker, deploy, start the worker.
 
@@ -138,7 +138,6 @@ Before deploying, drain the import queue: wait until `php bin/console messenger:
 | `import.run.superseded_during_processing` | Commit refused because a newer run was registered |
 | `import.run.retryable_error` | Error rethrown for a Messenger retry |
 | `import.run.failed` | Run ended as failed (with `reason`) |
-| `notification.import_run.legacy_message` | Message without run id |
 
 ## Related
 

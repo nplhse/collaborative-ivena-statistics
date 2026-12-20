@@ -34,7 +34,7 @@ final readonly class ImportRunRetriesExhaustedSubscriber
         }
 
         $message = $event->getEnvelope()->getMessage();
-        if (!$message instanceof ImportRunMessageInterface || null === $message->getRunId()) {
+        if (!$message instanceof ImportRunMessageInterface) {
             return;
         }
 
@@ -42,7 +42,7 @@ final readonly class ImportRunRetriesExhaustedSubscriber
             if ($this->runLifecycle->failAfterRetriesExhausted($message)) {
                 $this->telemetry->retriesExhausted(
                     $message->getImportId(),
-                    (string) $message->getRunId(),
+                    $message->getRunId(),
                     $message->getImportType(),
                 );
             }

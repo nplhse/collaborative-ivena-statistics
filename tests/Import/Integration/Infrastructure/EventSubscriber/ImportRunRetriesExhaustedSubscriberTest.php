@@ -82,17 +82,6 @@ final class ImportRunRetriesExhaustedSubscriberTest extends DatabaseKernelTestCa
         self::assertSame([], $this->criticalLogs);
     }
 
-    public function testIgnoresLegacyMessagesWithoutRunId(): void
-    {
-        $run = $this->registerRun(ImportStatus::PENDING);
-        $event = $this->failedEvent(new ImportAllocationsMessage($run->getImport()->getId() ?? 0));
-
-        $this->subscriber()->onMessageFailed($event);
-
-        self::assertSame(ImportRunStatus::Queued, $this->reloadRun($run)->getStatus());
-        self::assertSame([], $this->criticalLogs);
-    }
-
     public function testErrorsWhileEndingTheRunAreLoggedAndDoNotBreakTheWorker(): void
     {
         // A running allocation import owns its rows, so failing the run removes them inside the transaction.

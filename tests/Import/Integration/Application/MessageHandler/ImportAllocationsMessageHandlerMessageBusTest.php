@@ -7,6 +7,8 @@ namespace App\Tests\Import\Integration\Application\MessageHandler;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Assessment;
 use App\Import\Application\Message\ImportAllocationsMessage;
+use App\Import\Application\Service\ImportRunLifecycle;
+use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -20,7 +22,7 @@ final class ImportAllocationsMessageHandlerMessageBusTest extends ImportAllocati
         ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
         $allocationAuditsBefore = $this->countAuditEntriesForEntityClass(Allocation::class);
 
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ImportAllocationsMessage($id));
+        self::getContainer()->get(MessageBusInterface::class)->dispatch($this->uploadMessage($id));
 
         self::assertSame(
             $allocationAuditsBefore,
@@ -36,7 +38,7 @@ final class ImportAllocationsMessageHandlerMessageBusTest extends ImportAllocati
         ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport(withAssessment: true);
         $assessmentAuditsBefore = $this->countAuditEntriesForEntityClass(Assessment::class);
 
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ImportAllocationsMessage($id));
+        self::getContainer()->get(MessageBusInterface::class)->dispatch($this->uploadMessage($id));
 
         self::assertSame(
             $assessmentAuditsBefore,
@@ -44,5 +46,12 @@ final class ImportAllocationsMessageHandlerMessageBusTest extends ImportAllocati
             'Import via MessageBus must suppress per-row Assessment audit entries (middleware + handler path)',
         );
         self::assertSame(1, $this->countAssessmentsForImport($id));
+    }
+
+    private function uploadMessage(int $importId): ImportAllocationsMessage
+    {
+        $run = self::getContainer()->get(ImportRunLifecycle::class)->register($importId, ImportRunTrigger::Upload);
+
+        return new ImportAllocationsMessage($importId, $run->getId()->toRfc4122());
     }
 }

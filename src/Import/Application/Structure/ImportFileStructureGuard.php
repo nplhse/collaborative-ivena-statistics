@@ -23,9 +23,6 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
  *
  * Either way the format profile of the file (#1993) is put on the import: on the loaded import when the file passes
  * (the handler writes it with the start of the run), with the failure otherwise.
- *
- * Legacy messages without a run (#2337) go through failUnsupportedWithoutRun(): the same check and the same changes
- * to the import, without the run lifecycle.
  */
 final readonly class ImportFileStructureGuard
 {
@@ -71,39 +68,6 @@ final readonly class ImportFileStructureGuard
             ImportRunReasonCode::FormatUnsupported,
             fn (Import $import) => $this->markUnsupported($import, $problem, $profile),
         );
-    }
-
-    /**
-     * The check for a legacy message without a run (#2337). On a problem the import is failed like in a run (status,
-     * run count, profile, one reject); the caller flushes and reports the outcome.
-     *
-     * @return bool whether the file has an unsupported layout
-     */
-    public function failUnsupportedWithoutRun(string $source, ImportType $type, Import $import): bool
-    {
-        $result = $this->check->inspect($source, $type);
-        $profile = $result->profile;
-        $problem = $result->problem;
-        if (!$problem instanceof ImportFileStructureProblem) {
-            if ($profile instanceof ImportFileFormatProfile) {
-                $import->applyFormatProfile($profile);
-            }
-
-            return false;
-        }
-
-        $this->importLogger->warning('import.format_unsupported', [
-            'id' => $import->getId(),
-            'legacy_message' => true,
-            'missing_headers' => $problem->missingHeaders,
-            'records' => $problem->records,
-            'header_columns' => $problem->headerColumns,
-            'mismatched_records' => $problem->mismatchedRecords,
-            'first_mismatched_record' => $problem->firstMismatchedRecord,
-        ]);
-        $this->markUnsupported($import, $problem, $profile);
-
-        return true;
     }
 
     private function markUnsupported(Import $import, ImportFileStructureProblem $problem, ?ImportFileFormatProfile $profile): void

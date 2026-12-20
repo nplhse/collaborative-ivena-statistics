@@ -48,7 +48,7 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * The runnable fixture is one valid closure row (Kardiologie, 01.01.2026 00:10–01:10) for "Closure Handler Hospital".
- * Messages without a run id take the legacy path; messages with a run id go through the import run lifecycle.
+ * Every message goes through the import run lifecycle.
  */
 final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
 {
@@ -78,122 +78,6 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         $this->imports = $container->get(ImportRepository::class);
         $this->lifecycle = $container->get(ImportRunLifecycle::class);
         $this->handler = $container->get(ImportClosuresMessageHandler::class);
-    }
-
-    // Messages without a run id (legacy path)
-
-    #[DoesNotPerformAssertions]
-    public function testLegacyMessageForAnUnknownImportDoesNothing(): void
-    {
-        $this->handler->__invoke(new ImportClosuresMessage(2_147_483_647));
-    }
-
-    public function testLegacyMessageStoresTheIntervalsAndCompletesTheImport(): void
-    {
-        ['id' => $id] = $this->arrangeRunnableImport();
-        $this->listenForOutcomes();
-
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-
-        self::assertSame([$id], $this->completed);
-        self::assertSame([], $this->failed);
-        $import = $this->imports->find($id);
-        self::assertInstanceOf(Import::class, $import);
-        self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
-        self::assertSame(1, $import->getRowCount());
-        self::assertSame(1, $import->getRowsPassed());
-        self::assertSame(1, $this->intervalCount($id));
-        $coverage = $import->getDataCoverage();
-        self::assertNotNull($coverage, 'Coverage is stored when the run finishes.');
-        self::assertSame(1, $coverage->records);
-        self::assertFalse($coverage->isEmpty());
-    }
-
-    public function testLegacyMessageStoresTheFormatProfile(): void
-    {
-        ['id' => $id] = $this->arrangeRunnableImport();
-
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-
-        // #2337: a legacy message reads the file through the same structure check as a run.
-        $profile = $this->imports->find($id)?->getFormatProfile();
-        self::assertSame([1, ImportFileFormatProfile::CLOSURE_LAYOUT_FLAT], [$profile?->records, $profile?->closureLayout()]);
-    }
-
-    public function testLegacyMessageWithAnUnsupportedLayoutFailsAndKeepsTheEarlierIntervals(): void
-    {
-        ['id' => $id, 'path' => $path] = $this->arrangeRunnableImport();
-        // The first message stores one interval.
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-        // #2337: a file of another layout (two columns only) is stopped before the earlier intervals are removed.
-        \file_put_contents($path, "\"Spalte A\";\"Spalte B\"\n\"1\";\"2\"\n");
-        $this->listenForOutcomes();
-
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-
-        self::assertSame([$id], $this->failed);
-        self::assertSame([], $this->completed);
-        $this->em->clear();
-        $import = $this->imports->find($id);
-        self::assertInstanceOf(Import::class, $import);
-        self::assertSame(ImportStatus::FAILED, $import->getStatus());
-        self::assertSame(1, $this->intervalCount($id), 'The earlier intervals stay.');
-        self::assertSame(2, $import->getFormatProfile()?->headerColumns);
-        $messages = $this->em->getConnection()->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = :id', ['id' => $id]);
-        self::assertCount(1, $messages);
-        self::assertStringContainsString('FORMAT_UNSUPPORTED', (string) $messages[0]);
-    }
-
-    public function testSecondLegacyMessageReplacesTheIntervalsOfTheFirst(): void
-    {
-        ['id' => $id] = $this->arrangeRunnableImport();
-        // The first message stores one interval.
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-        $this->listenForOutcomes();
-
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-
-        self::assertSame([$id], $this->completed);
-        self::assertSame([], $this->failed);
-        self::assertSame(1, $this->intervalCount($id));
-    }
-
-    public function testLegacyMessageWithMissingCsvMarksTheImportFailed(): void
-    {
-        $owner = $this->participant();
-        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, $this->missingFile());
-        $this->listenForOutcomes();
-
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-
-        self::assertSame([$id], $this->failed);
-        self::assertSame([], $this->completed);
-        self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
-    }
-
-    public function testLegacyMessageWithEmptyCsvMarksTheImportFailed(): void
-    {
-        $owner = $this->participant();
-        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, $this->writeImportFile(''));
-        $this->listenForOutcomes();
-
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-
-        self::assertSame([$id], $this->failed);
-        self::assertSame([], $this->completed);
-        self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
-    }
-
-    public function testLegacyMessageWithAPathOutsideTheImportDirectoryMarksTheImportFailed(): void
-    {
-        $owner = $this->participant();
-        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, '/etc/passwd');
-        $this->listenForOutcomes();
-
-        $this->handler->__invoke(new ImportClosuresMessage($id));
-
-        self::assertSame([$id], $this->failed);
-        self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
     }
 
     // Messages with a run id
@@ -465,7 +349,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         new \ReflectionProperty($import, 'filePath')->setValue($import, null);
 
         $reason = new \ReflectionMethod(ImportClosuresMessageHandler::class, 'resolveSourceFile')
-            ->invoke($this->handler, $import, null);
+            ->invoke($this->handler, $import, Uuid::v7());
 
         self::assertSame(ImportRunReasonCode::MissingFilePath, $reason);
     }
@@ -515,7 +399,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         $withoutCreator = new Import()->setType(ImportType::CLOSURE);
 
         $reason = new \ReflectionMethod(ImportClosuresMessageHandler::class, 'resolvePermissionFailure')
-            ->invoke($this->handler, $withoutCreator, null);
+            ->invoke($this->handler, $withoutCreator, Uuid::v7());
 
         self::assertSame(ImportRunReasonCode::MissingCreator, $reason);
     }
@@ -528,7 +412,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
             ->setCreatedBy($this->em->getReference(User::class, $creator->getId()));
 
         $reason = new \ReflectionMethod(ImportClosuresMessageHandler::class, 'resolvePermissionFailure')
-            ->invoke($this->handler, $withoutHospital, null);
+            ->invoke($this->handler, $withoutHospital, Uuid::v7());
 
         self::assertSame(ImportRunReasonCode::MissingHospital, $reason);
     }
