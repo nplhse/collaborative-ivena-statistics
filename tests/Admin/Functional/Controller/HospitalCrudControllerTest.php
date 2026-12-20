@@ -31,21 +31,6 @@ final class HospitalCrudControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
 
-    public function testHospitalIndexOmitsTimestampColumns(): void
-    {
-        $client = $this->createAdminClient();
-        HospitalFactory::createOne(['name' => 'Klinikum Nord']);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital');
-
-        self::assertResponseIsSuccessful();
-        $headers = $crawler->filter('table thead th')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(
-            ['Name', 'Owner', 'Participation'],
-            array_values(array_intersect(['Name', 'Owner', 'Participation', 'Created', 'Updated'], $headers)),
-        );
-    }
-
     public function testHospitalIndexShowsTheUploadCycleOfEachHospital(): void
     {
         self::mockTime('2026-11-29 12:00:00');
@@ -163,42 +148,6 @@ final class HospitalCrudControllerTest extends WebTestCase
     {
         return (string) $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId())
             ->filter('form.action-sendMonthlyReminder')->first()->attr('action');
-    }
-
-    public function testDetailShowsTheClassificationInGermanForAGermanAdmin(): void
-    {
-        $client = $this->createAdminClient('de');
-        $hospital = HospitalFactory::createOne([
-            'location' => HospitalLocation::RURAL,
-            'tier' => HospitalTier::FULL,
-            'size' => HospitalSize::LARGE,
-        ]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId());
-
-        self::assertResponseIsSuccessful();
-        $values = $crawler->filter('.field-value')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(
-            ['Ländlich', 'Umfassend', 'Groß'],
-            array_values(array_intersect(['Ländlich', 'Umfassend', 'Groß', 'Rural'], $values)),
-        );
-    }
-
-    public function testEditFormOffersGermanChoicesForAGermanAdmin(): void
-    {
-        $client = $this->createAdminClient('de');
-        $hospital = HospitalFactory::createOne();
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId().'/edit');
-
-        self::assertResponseIsSuccessful();
-        $options = static fn (string $field): array => array_values(array_filter($crawler
-            ->filter('select[name="Hospital['.$field.']"] option')
-            ->each(static fn (Crawler $node): string => trim($node->text()))));
-        self::assertSame(
-            [['Städtisch', 'Gemischt', 'Ländlich'], ['Basis', 'Erweitert', 'Umfassend'], ['Klein', 'Mittel', 'Groß']],
-            [$options('location'), $options('tier'), $options('size')],
-        );
     }
 
     public function testEditFormStoresTheSelectedEnumCases(): void

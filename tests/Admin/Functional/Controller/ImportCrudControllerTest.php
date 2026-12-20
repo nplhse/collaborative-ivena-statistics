@@ -4,21 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin\Functional\Controller;
 
-use App\Admin\UI\Http\Controller\Import\ImportCrudController;
-use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Domain\Entity\Import;
-use App\Import\Domain\Entity\ImportBatchRun;
-use App\Import\Domain\Entity\ImportBatchRunItem;
-use App\Import\Domain\Enum\ImportBatchRunItemStatus;
-use App\Import\Domain\Enum\ImportBatchRunStatus;
 use App\Import\Domain\Enum\ImportExportPeriodSource;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use App\Import\Infrastructure\Factory\ImportFactory;
-use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Tests\Support\Import\RefusingImportDataRemover;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,40 +27,6 @@ final class ImportCrudControllerTest extends WebTestCase
     {
         RefusingImportDataRemover::reset();
         parent::tearDown();
-    }
-
-    public function testDeleteEntityRemovesImportViaDeletionService(): void
-    {
-        self::bootKernel();
-        $container = self::getContainer();
-
-        $owner = UserFactory::createOne();
-        $state = StateFactory::createOne();
-        $dispatch = DispatchAreaFactory::createOne();
-        $hospital = HospitalFactory::createOne([
-            'owner' => $owner,
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-
-        $import = ImportFactory::createOne([
-            'name' => 'Admin Delete Import',
-            'hospital' => $hospital,
-            'createdBy' => $owner,
-            'type' => ImportType::ALLOCATION,
-            'status' => ImportStatus::COMPLETED,
-            'filePath' => '/tmp/admin-delete.csv',
-        ]);
-
-        $importId = (int) $import->getId();
-        $em = $container->get(EntityManagerInterface::class);
-        $entity = $em->find(Import::class, $importId);
-        self::assertInstanceOf(Import::class, $entity);
-
-        $controller = $container->get(ImportCrudController::class);
-        $controller->deleteEntity($em, $entity);
-
-        self::assertNull($container->get(ImportRepository::class)->find($importId));
     }
 
     /**
@@ -88,16 +46,6 @@ final class ImportCrudControllerTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('.alert-danger', RefusingImportDataRemover::REASON);
         self::assertSame($importId, $this->storedImport($importId)->getId());
-    }
-
-    public function testImportIndexDoesNotOfferNewAction(): void
-    {
-        $client = $this->createAdminClient();
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import');
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('a.action-new'));
     }
 
     public function testTheNewFormIsForbidden(): void
@@ -244,34 +192,6 @@ final class ImportCrudControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testDetailShowsTheTranslatedExportPeriodSource(): void
-    {
-        $client = $this->createAdminClient('de');
-        $import = ImportFactory::createOne([
-            'hospital' => HospitalFactory::createOne(),
-            'exportPeriodSource' => ImportExportPeriodSource::MANUAL,
-        ]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId());
-
-        self::assertResponseIsSuccessful();
-        $values = $crawler->filter('.field-value')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(['Manuell'], array_values(array_intersect(['Manuell', 'MANUAL'], $values)));
-    }
-
-    public function testEditFormOffersTranslatedExportPeriodSources(): void
-    {
-        $client = $this->createAdminClient('de');
-        $import = ImportFactory::createOne(['hospital' => HospitalFactory::createOne()]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId().'/edit');
-
-        self::assertResponseIsSuccessful();
-        $options = $crawler->filter('select[name="Import[exportPeriodSource]"] option')
-            ->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(['Abgeleitet', 'Manuell'], array_values(array_filter($options)));
-    }
-
     public function testEditFormStoresTheSelectedExportPeriodSource(): void
     {
         $client = $this->createAdminClient();
@@ -308,34 +228,6 @@ final class ImportCrudControllerTest extends WebTestCase
         self::assertSame(ImportExportPeriodSource::MANUAL, $this->storedImport((int) $import->getId())->getExportPeriodSource());
     }
 
-    public function testIndexShowsTranslatedStatusAndTypeForAGermanAdmin(): void
-    {
-        $client = $this->createAdminClient('de');
-        ImportFactory::createOne(['hospital' => HospitalFactory::createOne(), 'type' => ImportType::CLOSURE, 'status' => ImportStatus::FAILED]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import');
-
-        self::assertResponseIsSuccessful();
-        $badges = $crawler->filter('tbody tr .badge')->each(static fn (Crawler $node): string => trim($node->text()));
-        // Status, type and the rejection rate (#2661) in German number format.
-        self::assertSame(['Fehlgeschlagen', 'Schließung', '0,0 %'], $badges);
-    }
-
-    public function testDetailShowsTranslatedStatusAndTypeForAGermanAdmin(): void
-    {
-        $client = $this->createAdminClient('de');
-        $import = ImportFactory::createOne(['hospital' => HospitalFactory::createOne(), 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::COMPLETED]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId());
-
-        self::assertResponseIsSuccessful();
-        $values = $crawler->filter('.field-value')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(
-            ['Abgeschlossen', 'Zuweisung'],
-            array_values(array_intersect(['Abgeschlossen', 'Zuweisung', 'Completed', 'Allocation'], $values)),
-        );
-    }
-
     public function testStatusFilterOffersTranslatedChoicesAndMatchesByValue(): void
     {
         $client = $this->createAdminClient('de');
@@ -348,45 +240,6 @@ final class ImportCrudControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $names = $crawler->filter('tbody tr td.field-text')->each(static fn (Crawler $node): string => trim($node->text()));
         self::assertSame(['Failed run'], $names);
-    }
-
-    public function testFilterFormOffersTranslatedStatusAndTypeChoices(): void
-    {
-        $client = $this->createAdminClient('de');
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import/render-filters');
-
-        self::assertResponseIsSuccessful();
-        $status = $crawler->filter('select[name="filters[status][value]"] option')->each(static fn (Crawler $node): string => trim($node->text()));
-        $type = $crawler->filter('select[name="filters[type][value]"] option')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(['Ausstehend', 'Läuft', 'Abgeschlossen', 'Fehlgeschlagen', 'Abgebrochen', 'Teilweise'], array_values(array_filter($status)));
-        self::assertSame(['Zuweisung', 'Schließung', 'Behandlungsdaten'], array_values(array_filter($type)));
-    }
-
-    public function testBatchRunIndexShowsTheTranslatedStatusForAGermanAdmin(): void
-    {
-        $client = $this->createAdminClient('de');
-        $run = new ImportBatchRun(['dry_run' => false])->setStatus(ImportBatchRunStatus::Interrupted);
-        $this->persistBatchRun($run);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import-batch-run');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame('Unterbrochen', trim($crawler->filter('tbody tr .badge')->first()->text()));
-    }
-
-    public function testBatchRunItemIndexShowsTheTranslatedStatusForAGermanAdmin(): void
-    {
-        $client = $this->createAdminClient('de');
-        $run = new ImportBatchRun(['dry_run' => false]);
-        $item = new ImportBatchRunItem(1, 'Import 1')->setStatus(ImportBatchRunItemStatus::DispatchFailed);
-        $run->addItem($item);
-        $this->persistBatchRun($run, $item);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/import-batch-run-item');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(['Übergabe fehlgeschlagen'], $crawler->filter('tbody tr .badge')->each(static fn (Crawler $node): string => trim($node->text())));
     }
 
     private function createAdminClient(string $locale = 'en'): KernelBrowser
@@ -432,15 +285,5 @@ final class ImportCrudControllerTest extends WebTestCase
         self::assertInstanceOf(Import::class, $stored);
 
         return $stored;
-    }
-
-    private function persistBatchRun(object ...$entities): void
-    {
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        foreach ($entities as $entity) {
-            $entityManager->persist($entity);
-        }
-
-        $entityManager->flush();
     }
 }

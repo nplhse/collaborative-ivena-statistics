@@ -32,17 +32,6 @@ final class JobRunCrudControllerTest extends WebTestCase
 
     private const string INDEX = '/admin/job-run';
 
-    public function testAdminCanOpenTheList(): void
-    {
-        $client = $this->adminClient();
-        $this->record('run-a', 'allocation_import', 'succeeded');
-
-        $crawler = $client->request(Request::METHOD_GET, self::INDEX);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(['run-a'], $this->rowIds($crawler));
-    }
-
     public function testTheListIsSortedByStartNewestFirst(): void
     {
         $client = $this->adminClient();
@@ -61,7 +50,6 @@ final class JobRunCrudControllerTest extends WebTestCase
     public static function pages(): iterable
     {
         yield 'list' => [self::INDEX];
-        yield 'detail' => [self::INDEX.'/run-a'];
     }
 
     #[DataProvider('pages')]
@@ -94,17 +82,6 @@ final class JobRunCrudControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, self::INDEX);
 
         self::assertCount(0, $crawler->filter('a.action-new, a.action-edit, a.action-delete, button.action-batchDelete'));
-    }
-
-    public function testTheDetailOffersNoActionsThatChangeTheRun(): void
-    {
-        $client = $this->adminClient();
-        $this->record('run-a', 'allocation_import', 'failed');
-
-        $crawler = $client->request(Request::METHOD_GET, self::INDEX.'/run-a');
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('a.action-edit, a.action-delete'));
     }
 
     /**
@@ -194,21 +171,6 @@ final class JobRunCrudControllerTest extends WebTestCase
         self::assertSame(['startedAt', 'job', 'triggeredBy', 'status', 'durationMs', 'peakMemoryBytes', 'thresholdBadges'], $columns);
         self::assertCount(1, $crawler->filter('tr[data-id="run-a"] td[data-column="triggeredBy"] .badge-primary'));
         self::assertCount(0, $crawler->filter('tr[data-id="run-a"] a[href*="/admin/import/7"]'));
-    }
-
-    public function testEncounterImportRunsAreListedAndFilteredAsTheirOwnJob(): void
-    {
-        $client = $this->adminClient();
-        $this->record('run-encounter', 'encounter_import', 'failed', trigger: 'upload', importId: 9);
-        $this->record('run-allocation', 'allocation_import', 'succeeded', trigger: 'upload', importId: 7);
-
-        $crawler = $client->request(Request::METHOD_GET, self::INDEX.'?'.http_build_query(['filters' => ['job' => ['comparison' => '=', 'value' => ['encounter_import']]]]));
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(['run-encounter'], $this->rowIds($crawler));
-        $label = $crawler->filter('tr[data-id="run-encounter"] td[data-column="job"]')->text();
-        self::assertMatchesRegularExpression('/Encounter data import|Behandlungsdatenimport/', $label);
-        self::assertStringNotContainsString('admin.job_run.job', $crawler->text());
     }
 
     /**

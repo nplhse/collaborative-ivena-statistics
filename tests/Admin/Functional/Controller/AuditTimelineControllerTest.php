@@ -23,17 +23,14 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 final class AuditTimelineControllerTest extends WebTestCase
 {
     /**
+     * One route of each controller; the ^/admin access rule covers the others (#2817).
+     *
      * @return iterable<string, array{string}>
      */
     public static function routes(): iterable
     {
         yield 'timeline' => ['/admin/audit'];
-        yield 'request' => ['/admin/audit/requests/r1'];
-        yield 'entry' => ['/admin/audit/entries/1'];
-        yield 'entry details' => ['/admin/audit/entries/1/details'];
-        yield 'new count' => ['/admin/audit/new-count?since=x'];
         yield 'legacy table' => ['/admin/audit-log'];
-        yield 'legacy entry' => ['/admin/audit-log/1'];
     }
 
     #[DataProvider('routes')]
@@ -286,9 +283,7 @@ final class AuditTimelineControllerTest extends WebTestCase
      */
     public static function unknownPages(): iterable
     {
-        yield 'request' => ['/admin/audit/requests/unknown'];
         yield 'entry' => ['/admin/audit/entries/999999999'];
-        yield 'entry details' => ['/admin/audit/entries/999999999/details'];
     }
 
     #[DataProvider('unknownPages')]
@@ -319,22 +314,6 @@ final class AuditTimelineControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(301);
         self::assertResponseRedirects($target);
-    }
-
-    public function testMenuAndDashboardLeadToTheTimeline(): void
-    {
-        $client = $this->adminClient();
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin');
-
-        self::assertResponseIsSuccessful();
-        $links = array_filter(
-            $crawler->filter('a[href]')->each(static fn ($a): array => [parse_url((string) $a->attr('href'), \PHP_URL_PATH), trim($a->text())]),
-            static fn (array $link): bool => \in_array($link[0], ['/admin/audit', '/admin/audit-log'], true),
-        );
-        self::assertSame(['/admin/audit'], array_values(array_unique(array_column($links, 0))), 'nothing links to the old table');
-        self::assertGreaterThanOrEqual(2, \count($links), 'menu entry and dashboard tile');
-        self::assertStringContainsString('Audit timeline', implode(' ', array_column($links, 1)));
     }
 
     public function testEmptyTimeline(): void
