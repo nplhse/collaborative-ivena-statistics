@@ -32,7 +32,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * The decision forms on the detail page of a conflict (#1307, #1402): access, CSRF, redirect, flash and the persisted
  * decision.
  * Visits B and C (test schema `test_visit`) share one case; the stay of the test bundle with that case is an ambiguous conflict. Reviewer R
- * (upload, review), case viewer V, beta user N without grant; all three have access to the hospital.
+ * (upload, review), case viewer V, beta user N without grant; all three have access to the hospital. Reviewers with a
+ * grant for one plugin show which plugin's REVIEW a decision needs (#2900).
  *
  * Moved/covered:
  * - a decision re-checks the conflict, for assign and defer, and stores the fresh state →
@@ -272,6 +273,36 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         self::assertNull($this->stayEncounter());
     }
 
+    public function testAReviewerOfTheProposingPluginDecidesForTheWholeEncounter(): void
+    {
+        // The stay of the test bundle (plugin `inpatient_stay`) proposed the assignment; REVIEW for that plugin is
+        // enough, the decision applies to the encounter and is kept with its reviewer (#2900).
+        $pluginReviewer = $this->pluginReviewer('inpatient_stay');
+        $form = $this->assignForm($this->conflictPage(), 'B');
+        $this->client->loginUser($pluginReviewer);
+
+        $this->client->request(Request::METHOD_POST, $form->getUri(), $form->getValues());
+
+        self::assertResponseRedirects('/tools/encounter-assignments/'.$this->hospital->getId());
+        self::assertSame($this->encounters['B'], $this->stayEncounter());
+        self::assertSame($pluginReviewer->getId(), (int) $this->connection()->fetchOne('SELECT decided_by_id FROM encounter_assignment_decision'));
+    }
+
+    public function testAReviewerOfAnotherPluginNeitherSeesNorDecidesTheConflict(): void
+    {
+        $form = $this->assignForm($this->conflictPage(), 'B');
+        $this->client->loginUser($this->pluginReviewer('ed_visit'));
+
+        $list = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId());
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $list->filter('[data-testid="encounter-assignment-conflict"]'));
+        $this->client->request(Request::METHOD_POST, $form->getUri(), $form->getValues());
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        self::assertSame(0, $this->decisionCount());
+        self::assertNull($this->stayEncounter());
+    }
+
     public function testAReviewerCannotDecideThroughTheUrlOfAnotherHospital(): void
     {
         $form = $this->assignForm($this->conflictPage(), 'B');
@@ -394,6 +425,16 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
     private function deferForm(Crawler $crawler): Form
     {
         return $crawler->filter('[data-test="encounter-assignment-defer"]')->form();
+    }
+
+    /** A reviewer with an encounter grant for one plugin only. */
+    private function pluginReviewer(string $pluginKey): User
+    {
+        $user = $this->user();
+        $this->hospitalGrant($this->hospital, $user);
+        $this->encounterGrant($this->hospital, $user, [EncounterGrantAction::Review], $pluginKey);
+
+        return $user;
     }
 
     private function pendingId(): int

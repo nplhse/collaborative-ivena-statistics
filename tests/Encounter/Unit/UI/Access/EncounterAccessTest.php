@@ -9,6 +9,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Application\Contract\EncounterCaseHospitalsReaderInterface;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Encounter\Domain\Entity\EncounterAccessGrant;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Encounter\UI\Access\EncounterAccess;
@@ -20,8 +21,8 @@ use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * The encounter access contract for plugin pages: the voter decides on a single hospital, the hospital choice
- * follows the stored grants (VIEW_CASES, also set by REVIEW) or, for administrators, every hospital with
- * encounters. The case-hospitals stub names hospital n "H<n>" and returns hospital 9 for "every hospital".
+ * follows the stored grants (VIEW_CASES, also set by REVIEW) that apply to the plugin (#2900) or, for administrators,
+ * every hospital with encounters. The case-hospitals stub names hospital n "H<n>" and returns hospital 9 for "every hospital".
  */
 final class EncounterAccessTest extends TestCase
 {
@@ -31,7 +32,7 @@ final class EncounterAccessTest extends TestCase
     {
         $access = $this->access(granted: [EncounterAttribute::VIEW_CASES]);
 
-        $canView = $access->canViewCases(404);
+        $canView = $access->canViewCases(404, 'ed_visit');
 
         self::assertFalse($canView);
     }
@@ -53,7 +54,7 @@ final class EncounterAccessTest extends TestCase
     {
         $access = $this->access(granted: $granted, hospital: $this->hospital(1));
 
-        $canView = $access->canViewCases(1);
+        $canView = $access->canViewCases(1, 'ed_visit');
 
         self::assertSame($expected, $canView);
     }
@@ -62,7 +63,7 @@ final class EncounterAccessTest extends TestCase
     {
         $access = $this->access(granted: [UserRole::ENCOUNTER_BETA, UserRole::ADMIN], user: null);
 
-        $hospitals = $access->hospitalsWithViewCases();
+        $hospitals = $access->hospitalsWithViewCases('ed_visit');
 
         self::assertSame([], $hospitals);
     }
@@ -72,7 +73,7 @@ final class EncounterAccessTest extends TestCase
         $user = new User();
         $access = $this->access(granted: [], user: $user, grants: [$this->grant(1, $user, [EncounterGrantAction::ViewCases])]);
 
-        $hospitals = $access->hospitalsWithViewCases();
+        $hospitals = $access->hospitalsWithViewCases('ed_visit');
 
         self::assertSame([], $hospitals);
     }
@@ -81,7 +82,7 @@ final class EncounterAccessTest extends TestCase
     {
         $access = $this->access(granted: [UserRole::ENCOUNTER_BETA, UserRole::ADMIN], user: new User());
 
-        $hospitals = $access->hospitalsWithViewCases();
+        $hospitals = $access->hospitalsWithViewCases('ed_visit');
 
         self::assertSame([['id' => 9, 'name' => 'H9']], $hospitals);
     }
@@ -95,9 +96,23 @@ final class EncounterAccessTest extends TestCase
             $this->grant(3, $user, [EncounterGrantAction::Review]),
         ]);
 
-        $hospitals = $access->hospitalsWithViewCases();
+        $hospitals = $access->hospitalsWithViewCases('ed_visit');
 
         self::assertSame([['id' => 1, 'name' => 'H1'], ['id' => 3, 'name' => 'H3']], $hospitals);
+    }
+
+    public function testAUserIsOfferedTheHospitalsOfGrantsThatApplyToThePlugin(): void
+    {
+        $user = new User();
+        $access = $this->access(granted: self::BETA, user: $user, grants: [
+            $this->grant(1, $user, [EncounterGrantAction::ViewCases]),
+            $this->grant(2, $user, [EncounterGrantAction::ViewCases], 'ed_visit'),
+            $this->grant(3, $user, [EncounterGrantAction::ViewCases], 'inpatient_stay'),
+            $this->grant(2, $user, [EncounterGrantAction::Review]),
+        ]);
+
+        self::assertSame([['id' => 1, 'name' => 'H1'], ['id' => 2, 'name' => 'H2']], $access->hospitalsWithViewCases('ed_visit'));
+        self::assertSame([['id' => 1, 'name' => 'H1'], ['id' => 2, 'name' => 'H2'], ['id' => 3, 'name' => 'H3']], $access->hospitalsWithViewCasesOfAnyPlugin());
     }
 
     /**
@@ -110,7 +125,8 @@ final class EncounterAccessTest extends TestCase
         $security->method('getUser')->willReturn($user);
         $security->method('isGranted')->willReturnCallback(
             static fn (mixed $attribute, mixed $subject = null): bool => \in_array($attribute, $granted, true)
-                && (EncounterAttribute::VIEW_CASES !== $attribute || ($hospital instanceof Hospital && $subject === $hospital)),
+                && (EncounterAttribute::VIEW_CASES !== $attribute || ($hospital instanceof Hospital && $subject instanceof EncounterGrantSubject
+                    && $subject->hospital === $hospital && 'ed_visit' === $subject->pluginKey)),
         );
 
         $lookup = $this->createStub(HospitalLookupInterface::class);
@@ -138,8 +154,8 @@ final class EncounterAccessTest extends TestCase
     /**
      * @param list<EncounterGrantAction> $actions
      */
-    private function grant(int $hospitalId, User $user, array $actions): EncounterAccessGrant
+    private function grant(int $hospitalId, User $user, array $actions, ?string $pluginKey = null): EncounterAccessGrant
     {
-        return new EncounterAccessGrant($this->hospital($hospitalId), $user, $actions);
+        return new EncounterAccessGrant($this->hospital($hospitalId), $user, $actions, pluginKey: $pluginKey);
     }
 }

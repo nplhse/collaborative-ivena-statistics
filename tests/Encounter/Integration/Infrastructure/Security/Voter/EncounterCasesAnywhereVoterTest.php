@@ -18,7 +18,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * VIEW_CASES_IN_ANY_HOSPITAL (ADR 028): the beta role and a grant with VIEW_CASES (also set by REVIEW) for one
- * hospital, or ROLE_ADMIN. Each case holds at most one grant, for a hospital the user is a member of.
+ * hospital, or ROLE_ADMIN. With a plugin key as subject, the grant must apply to that plugin (#2900). Each case holds
+ * at most one grant, for a hospital the user is a member of.
  */
 #[ResetDatabase]
 final class EncounterCasesAnywhereVoterTest extends KernelTestCase
@@ -71,6 +72,31 @@ final class EncounterCasesAnywhereVoterTest extends KernelTestCase
         $vote = $this->voter->vote(new NullToken(), null, [EncounterAttribute::VIEW_CASES_IN_ANY_HOSPITAL]);
 
         self::assertSame(VoterInterface::ACCESS_DENIED, $vote);
+    }
+
+    /**
+     * @return iterable<string, array{string|null, string|null, int}>
+     */
+    public static function plugins(): iterable
+    {
+        yield 'grant for all plugins, any plugin' => [null, null, VoterInterface::ACCESS_GRANTED];
+        yield 'grant for all plugins, one plugin' => [null, 'ed_visit', VoterInterface::ACCESS_GRANTED];
+        yield 'grant for the plugin' => ['ed_visit', 'ed_visit', VoterInterface::ACCESS_GRANTED];
+        yield 'grant for a plugin, any plugin' => ['ed_visit', null, VoterInterface::ACCESS_GRANTED];
+        yield 'grant for another plugin' => ['inpatient_stay', 'ed_visit', VoterInterface::ACCESS_DENIED];
+    }
+
+    #[DataProvider('plugins')]
+    public function testWithAPluginKeyTheGrantMustApplyToThePlugin(?string $grantPlugin, ?string $subject, int $expected): void
+    {
+        $user = $this->user(self::BETA);
+        $hospital = $this->hospital($this->user());
+        $this->hospitalGrant($hospital, $user);
+        $this->encounterGrant($hospital, $user, [EncounterGrantAction::ViewCases], $grantPlugin);
+
+        $vote = $this->voter->vote($this->token($user), $subject, [EncounterAttribute::VIEW_CASES_IN_ANY_HOSPITAL]);
+
+        self::assertSame($expected, $vote);
     }
 
     public function testASubjectIsAbstained(): void
