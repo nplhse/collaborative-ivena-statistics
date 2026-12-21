@@ -55,9 +55,20 @@ final class MediaCrudControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'detail-test.png');
-        self::assertSelectorExists('[data-controller="copy-to-clipboard"]');
+        self::assertSelectorExists('[data-controller~="copy-to-clipboard"]');
         self::assertSelectorNotExists('#media-snippet-copy');
         self::assertStringNotContainsString("document.getElementById('media-snippet-copy')", (string) $client->getResponse()->getContent());
+    }
+
+    public function testTheDetailOffersACaptionForTheSnippetOfAnImagePrefilledWithTheTitle(): void
+    {
+        $client = $this->adminClient();
+        $media = MediaFactory::createOne(['title' => 'Explorer view', 'type' => MediaType::IMAGE]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/media/'.$media->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Explorer view', $crawler->filter('[data-controller~="media-snippet-caption"] #media-snippet-caption')->attr('value'));
     }
 
     public function testTheFileInputPreviewsThroughTheStimulusControllerWithoutAnInlineHandler(): void

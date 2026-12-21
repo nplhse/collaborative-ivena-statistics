@@ -47,4 +47,11 @@ final class PostContentSanitizerTest extends KernelTestCase
         self::assertStringContainsString('page-content-image--float-left', $html);
         self::assertStringContainsString('float-start', $html);
     }
+
+    public function testKeepsTheCaptionOfAMediaSnippet(): void
+    {
+        $html = $this->sanitizer->sanitize('<figure class="card page-content-image"><img src="/media/x.png" alt="x"><figcaption>Age &amp; urgency</figcaption></figure>');
+
+        self::assertStringContainsString('<figcaption>Age &amp; urgency</figcaption></figure>', $html);
+    }
 }

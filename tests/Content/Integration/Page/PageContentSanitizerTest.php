@@ -50,6 +50,7 @@ final class PageContentSanitizerTest extends KernelTestCase
     public function testStoresAMediaSnippetFromTheEditorAsTheOriginalFigure(): void
     {
         $snippet = new MediaImageFigureHtmlBuilder()->build('/uploads/media/sample.png', 'Sample & co', 'md', 'left', 800, 600);
+        $snippet = str_replace('</figure>', '<figcaption>Age &amp; urgency</figcaption></figure>', $snippet);
         $json = json_encode(['content' => $snippet, 'contentType' => MediaFigureAttachmentUnwrapper::CONTENT_TYPE], JSON_THROW_ON_ERROR);
         $attachment = '<figure data-trix-attachment="'.htmlspecialchars($json, ENT_QUOTES | ENT_HTML5).'" data-trix-content-type="'
             .MediaFigureAttachmentUnwrapper::CONTENT_TYPE.'" class="attachment attachment--content">'
@@ -61,7 +62,7 @@ final class PageContentSanitizerTest extends KernelTestCase
             '<p>Before</p>'
             .'<figure class="card card-sm page-content-image page-content-image--size-md mb-0 page-content-image--float-left float-start me-3 mb-3">'
             .'<a href="/uploads/media/sample.png" data-fslightbox="content-gallery" class="d-block page-content-image__link" rel="noopener noreferrer">'
-            .'<img class="card-img-top" src="/uploads/media/sample.png" alt="Sample &amp; co" width="800" height="600" loading="lazy" /></a></figure>'
+            .'<img class="card-img-top" src="/uploads/media/sample.png" alt="Sample &amp; co" width="800" height="600" loading="lazy" /></a><figcaption>Age &amp; urgency</figcaption></figure>'
             .'<p>After</p>',
             $content[0]['data']['html'],
         );
