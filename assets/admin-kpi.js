@@ -7,6 +7,7 @@ import ConfirmSubmitController from './controllers/confirm-submit_controller.js'
 import CopyToClipboardController from './controllers/copy-to-clipboard_controller.js';
 import FileInputPreviewController from './controllers/file-input-preview_controller.js';
 import LazyFragmentController from './controllers/lazy-fragment_controller.js';
+import MediaSnippetCaptionController from './controllers/media-snippet-caption_controller.js';
 import MessengerHistoryChartController from './controllers/messenger-history-chart_controller.js';
 import NavigationInspectorController from './controllers/navigation-inspector_controller.js';
 import StorageHistoryChartController from './controllers/storage-history-chart_controller.js';
@@ -27,6 +28,7 @@ application.register('confirm-submit', ConfirmSubmitController);
 application.register('copy-to-clipboard', CopyToClipboardController);
 application.register('file-input-preview', FileInputPreviewController);
 application.register('lazy-fragment', LazyFragmentController);
+application.register('media-snippet-caption', MediaSnippetCaptionController);
 application.register('messenger-history-chart', MessengerHistoryChartController);
 application.register('navigation-inspector', NavigationInspectorController);
 application.register('storage-history-chart', StorageHistoryChartController);

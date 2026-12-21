@@ -373,6 +373,10 @@
         <source>help.media.image_layout.mobile</source>
         <target>Auf kleinen Bildschirmen nehmen umfließende Bilder automatisch die volle Breite ein.</target>
       </trans-unit>
+      <trans-unit id="HlpMedCapDe" resname="help.media.snippet_caption">
+        <source>help.media.snippet_caption</source>
+        <target>Wird mit dem Snippet kopiert und unter dem Bild angezeigt. Vorbelegt mit dem Titel; für ein Bild ohne Bildunterschrift das Feld leeren. Der Text wird nicht an der Datei gespeichert. Um ihn später zu ändern, das Bild im Editor durch ein neues Snippet ersetzen.</target>
+      </trans-unit>
       <trans-unit id="HlpMedSizDe" resname="help.media.image_layout.size">
         <source>help.media.image_layout.size</source>
         <target>Größe: Standard ist --size-auto (natürliche Breite). Verwenden Sie --size-sm (33 %), --size-md (66 %) oder --size-lg (volle Breite).</target>

@@ -25,6 +25,8 @@ stored snippets before the editor loads them, and pasted ones in a capture-phase
 library copies the snippet as plain text (#2078). Trix shows such an attachment as a block it does not edit. On save,
 `MediaFigureAttachmentUnwrapper` (Content) puts the snippet back before `PageContentSanitizer` and
 `PostContentSanitizer` sanitize, as a top-level `<figure>` without the empty paragraphs the HTML parser leaves.
+A caption is a plain `<figcaption>` inside the figure, so it travels with the snippet (#2551). The sanitizer allows no
+classes on it; `.page-content-image figcaption` styles it, also in the page image block.
 
 Trix configuration has to run from a classic script in `<head>`: the editors start while the page is parsed, before
 entrypoint modules run, so a `trix-before-initialize` listener in a module comes too late. The Enter handling wraps

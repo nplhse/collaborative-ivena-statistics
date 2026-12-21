@@ -1001,6 +1001,10 @@
         <source>help.media.image_layout.mobile</source>
         <target>On small screens, floated images automatically span the full width.</target>
       </trans-unit>
+      <trans-unit id="HlpMedCapEn" resname="help.media.snippet_caption">
+        <source>help.media.snippet_caption</source>
+        <target>Copied with the snippet and shown below the image. Prefilled with the title; clear the field for an image without a caption. The text is not saved with the file. To change it later, replace the image in the editor with a new snippet.</target>
+      </trans-unit>
       <trans-unit id="media017" resname="help.page.media_library">
         <source>help.page.media_library</source>
         <target>Image and CTA blocks can reference the media library. For rich text, copy snippets from media details.</target>
