@@ -61,7 +61,7 @@ The maintainer decides; agents prepare and implement. These rules come first.
   framework's version number) use the same minor version as `symfony/framework-bundle`. Add a new
   package with that constraint (for example `composer require symfony/foo:8.2.*`), not the newest
   release. Upgrading Symfony or any other dependency to a new minor or major version is a task of its
-  own, never a side effect. Details and the current exception:
+  own, never a side effect. Details:
   [development-workflow.md](docs/03-development/development-workflow.md#dependencies-and-platform-versions).
 - Respect context boundaries and use the existing extension points
   ([extension-points.md](docs/02-architecture/extension-points.md)) instead of new mechanisms.
