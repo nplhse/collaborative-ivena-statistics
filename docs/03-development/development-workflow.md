@@ -386,7 +386,7 @@ Release `0.3-beta` as an example. Every step on the release branch is a pull req
 9. **Pull request into `main`:** open `release/0.3-beta` → `main` and wait until the GitHub checks are green.
 10. **Release notes:** create a draft GitHub release `v0.3-beta` (pre-release during the beta) with target `main`. Generate the notes from the changelog section, point links into `docs/` at the tag (`blob/v0.3-beta/docs/…`) and add a full-changelog compare link. Review the order and wording of the entries.
 11. **Merge and publish:** merge the pull request into `main`, then publish the draft. Publishing creates the tag on the merge commit.
-12. **Back-merge:** open a pull request `main` → `develop` and merge it, so `develop` contains the version, the changelog and every fix from the release branch.
+12. **Back-merge:** open a pull request `main` → `develop` and merge it, so `develop` contains the version, the changelog and every fix from the release branch. In the pull request, check that `version` in `composer.json` is `APP_VERSION` without the `v`; if not, set it there and refresh the content hash of `composer.lock` (`composer update --lock`). `PluginApiCheckTest` fails while the two differ.
 13. **Deploy** `main` and follow the upgrade guide on the server.
 
 ### Hotfixes
@@ -395,6 +395,7 @@ A hotfix fixes the released version: a security problem or a critical bug that c
 
 1. Create `hotfix/0.2.1-beta` from `origin/main`.
 2. Fix with a test, as small as possible. Bump `APP_VERSION` to `v0.2.1-beta` and `version` in `composer.json` to `0.2.1-beta` (with the content hash of `composer.lock`), and add a `## [0.2.1-beta] - <date>` section to the changelog.
+   Until v0.5-beta is released, `main` has no `version` in `composer.json` (#2884): the hotfix bumps only `APP_VERSION`, and the back-merge sets `version` on `develop` (release step 12).
 3. Open the pull request into `main`, then follow steps 10 to 13 of the release checklist with `v0.2.1-beta`.
 4. If a release branch is open, also merge the hotfix into it, or make sure the back-merge into `develop` reaches it.
 
