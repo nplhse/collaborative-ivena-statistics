@@ -57,6 +57,8 @@ page on their own routes and templates, so Allocation does not depend on them. R
   lie in it, and each speciality for the departments whose allocations all have it. What a shown total holds beyond
   its shown entries is checked as one cell; while it fails the rule, the smallest shown entry of the total is hidden
   as well, until no total gives a hidden entry away. Which entries lie within a state or speciality is read from the
-  allocations, not from the reference data. The rule runs after the cache, on every request. The hospital page is
+  allocations, not from the reference data. A year on the page of an indication group, state or speciality is hidden
+  as well when that year minus the years its members show fails the rule. The rule runs after the cache, on every
+  request. The hospital page is
   exempt: it describes one hospital on purpose, behind the View permission. Without View it shows only the years
   with data, without counts, share or the exact first and last date (#2823).

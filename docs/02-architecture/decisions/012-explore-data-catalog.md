@@ -46,6 +46,10 @@ holds beyond its shown entries fails the rule, the smallest shown entry of that 
 are all allocations (for the dimensions that every allocation has), the indication groups, and the states and
 specialities for the dispatch areas and departments that lie completely within them.
 
+The same holds for the years of such a total: a year of an indication group, state or speciality minus the years its
+members show gives the hidden years of the members away. That year of the total is hidden as well while the difference
+fails the rule, and the rule of #2796 then runs over the years of the total as before.
+
 Not covered, and accepted:
 
 - **Hospitals.** A viewer with View permission on all hospitals but one could work out the remaining hospital's
@@ -54,8 +58,15 @@ Not covered, and accepted:
 - **Dimensions an allocation may lack** (indication, infection, occasion, secondary transport). All allocations minus
   their shown entries also holds the allocations without an entry, which the catalog does not show; only the
   indication groups count as totals there.
-- **Years.** The years of a group or state page are not yet checked against the years of its entries; this follows
-  as the second step of #2922.
+- **Years combined with a member's total.** The years are checked one at a time. A member that hides some of its
+  years still shows its total, so the sum of its hidden years is known. When the total's year minus the other members
+  passes the rule, a viewer can still work out the member's hidden year from that sum: for example a member with 31
+  allocations that shows only 2025 (15), whose group shows 2024. Closing this would hide every year of a total that its
+  members do not explain completely, which hides most years of groups and states with one small member. What a viewer
+  learns is one member's count in one year over all hospitals, without the hospitals, and only after combining three
+  pages; the usefulness of the year lists weighs more.
+- **Yearly totals of all allocations.** The catalog shows no share per year, so the number of all allocations in a year
+  cannot be read from it, and no rule is needed for it.
 
 ## Consequences
 

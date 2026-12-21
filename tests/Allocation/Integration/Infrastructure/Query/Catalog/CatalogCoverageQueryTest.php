@@ -192,6 +192,55 @@ final class CatalogCoverageQueryTest extends KernelTestCase
         self::assertSame(['munich' => true, 'nuremberg' => false, 'augsburg' => true, 'offenbach' => true], $hidden);
     }
 
+    public function testAnIndicationGroupHidesAYearThatTheYearsOfItsMembersWouldGiveAway(): void
+    {
+        // #2922: X shows 2024 (4 per hospital) and 2025 (6 per hospital). Y hides 2024 (4 at North) and, as its
+        // follow-up, 2025 (4 per hospital). The group's 2024 (16) minus X's 12 would give Y's 2024 away, so the group
+        // hides 2024. Its 2025 (30) minus X's 18 leaves 12 at 3 hospitals, which passes.
+        $hospitals = [self::entity(Hospital::class, self::$ids['north']), self::entity(Hospital::class, self::$ids['south']), self::entity(Hospital::class, self::$ids['west'])];
+        $cardiology = self::entity(Department::class, self::$ids['cardiology']);
+        $state = $hospitals[0]->getState();
+        $area = $hospitals[0]->getDispatchArea();
+        self::assertNotNull($state);
+        self::assertNotNull($area);
+        $x = IndicationNormalizedFactory::createOne(['name' => 'Indication X']);
+        $y = IndicationNormalizedFactory::createOne(['name' => 'Indication Y']);
+        foreach ($hospitals as $hospital) {
+            self::allocations($hospital, $cardiology, $x, '2024-01-10 08:00:00', 4, $state, $area);
+            self::allocations($hospital, $cardiology, $x, '2025-01-10 08:00:00', 6, $state, $area);
+            self::allocations($hospital, $cardiology, $y, '2025-01-11 08:00:00', 4, $state, $area);
+        }
+        self::allocations($hospitals[0], $cardiology, $y, '2024-01-11 08:00:00', 4, $state, $area);
+        IndicationGroupFactory::createOne(['name' => 'Group XY', 'indications' => [$x, $y]]);
+
+        $coverage = $this->query()->forIndicationIds([(int) $x->getId(), (int) $y->getId()]);
+
+        self::assertFalse($coverage->suppressed);
+        self::assertSame([['year' => 2024, 'count' => 16, 'hidden' => true], ['year' => 2025, 'count' => 30, 'hidden' => false]], $coverage->years);
+    }
+
+    public function testAStateHidesAYearThatTheYearsOfItsDispatchAreasWouldGiveAway(): void
+    {
+        // #2922: as for the indication group, with Munich (X) and Augsburg (Y) in Bavaria.
+        $hospitals = [self::entity(Hospital::class, self::$ids['north']), self::entity(Hospital::class, self::$ids['south']), self::entity(Hospital::class, self::$ids['west'])];
+        $cardiology = self::entity(Department::class, self::$ids['cardiology']);
+        $stemi = self::entity(IndicationNormalized::class, self::$ids['stemi']);
+        $bavaria = StateFactory::createOne(['name' => 'Bayern']);
+        $munich = DispatchAreaFactory::createOne(['name' => 'München', 'state' => $bavaria]);
+        $augsburg = DispatchAreaFactory::createOne(['name' => 'Augsburg', 'state' => $bavaria]);
+        foreach ($hospitals as $hospital) {
+            self::allocations($hospital, $cardiology, $stemi, '2024-01-10 08:00:00', 4, $bavaria, $munich);
+            self::allocations($hospital, $cardiology, $stemi, '2025-01-10 08:00:00', 6, $bavaria, $munich);
+            self::allocations($hospital, $cardiology, $stemi, '2025-01-11 08:00:00', 4, $bavaria, $augsburg);
+        }
+        self::allocations($hospitals[0], $cardiology, $stemi, '2024-01-11 08:00:00', 4, $bavaria, $augsburg);
+
+        $coverage = $this->query()->forDimension(CatalogDimensionKey::State, (int) $bavaria->getId());
+
+        self::assertFalse($coverage->suppressed);
+        self::assertSame([['year' => 2024, 'count' => 16, 'hidden' => true], ['year' => 2025, 'count' => 30, 'hidden' => false]], $coverage->years);
+    }
+
     public function testADimensionWithoutAllocationsHasNoData(): void
     {
         $unused = DepartmentFactory::createOne(['name' => 'Unused']);
