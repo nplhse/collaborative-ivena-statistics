@@ -50,6 +50,13 @@ page on their own routes and templates, so Allocation does not depend on them. R
   than `MAX_HOSPITAL_SHARE_PERCENT` (85 %) of them. A suppressed coverage shows the notice instead of its metrics; a
   suppressed year keeps its presence but not its count, and does not set the heatmap scale. The years add up to the
   shown count, so the hidden years are checked together as one cell (hospitals united); while they fail the rule, the
-  smallest shown year is hidden as well (#2796). The rule runs after the cache, on every request. The hospital page is
+  smallest shown year is hidden as well (#2796). The same holds between the entries of a dimension and a shown total
+  that contains them completely (#2922, `CatalogComplementarySuppression`, `CatalogHiddenEntriesQuery`): all
+  allocations for the dimensions that every allocation has (assignment, department, dispatch area, speciality,
+  state), each indication group for its member indications, each state for the dispatch areas whose allocations all
+  lie in it, and each speciality for the departments whose allocations all have it. What a shown total holds beyond
+  its shown entries is checked as one cell; while it fails the rule, the smallest shown entry of the total is hidden
+  as well, until no total gives a hidden entry away. Which entries lie within a state or speciality is read from the
+  allocations, not from the reference data. The rule runs after the cache, on every request. The hospital page is
   exempt: it describes one hospital on purpose, behind the View permission. Without View it shows only the years
   with data, without counts, share or the exact first and last date (#2823).
