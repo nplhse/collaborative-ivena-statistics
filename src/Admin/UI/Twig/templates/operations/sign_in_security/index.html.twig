@@ -11,58 +11,24 @@
 {% endblock %}
 
 {% block main %}
-    <div class="card mb-4 ea-dashboard-ops">
-        <div class="card-body">
-            <h2 class="h6 text-secondary mb-3">{{ 'sign_in_security.today.title'|trans({}, 'admin') }}</h2>
-            <div class="d-flex flex-wrap gap-4">
-                {% for key, value in {
-                    failures: today.failures,
-                    refused: today.refused,
-                    identifiers: today.distinct_identifiers,
-                    ips: today.distinct_ips,
-                } %}
-                    <div>
-                        <div class="ea-kpi-value">{{ value|format_number }}</div>
-                        <div class="text-secondary small">{{ ('sign_in_security.column.' ~ key)|trans({}, 'admin') }}</div>
-                    </div>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-
-    <div class="card mb-4" data-testid="locked-accounts">
-        <div class="card-body">
-            <h2 class="h6 text-secondary mb-3">{{ 'sign_in_security.locked.title'|trans({}, 'admin') }}</h2>
-            {% if locked_accounts is empty %}
-                <p class="text-secondary mb-0">{{ 'sign_in_security.locked.none'|trans({}, 'admin') }}</p>
-            {% else %}
-                <div class="table-responsive">
-                    <table class="table mb-0 align-middle">
-                        <thead>
-                            <tr>
-                                <th>{{ 'sign_in_security.locked.username'|trans({}, 'admin') }}</th>
-                                <th>{{ 'sign_in_security.locked.until'|trans({}, 'admin') }}</th>
-                                <th class="text-end"><span class="visually-hidden">{{ 'sign_in_security.locked.actions'|trans({}, 'admin') }}</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for account in locked_accounts %}
-                                <tr>
-                                    <td>{{ account.username }}</td>
-                                    <td>{{ account.lockedUntil|format_datetime('medium', 'short') }}</td>
-                                    <td class="text-end">
-                                        <form method="post" action="{{ ea_url().setRoute('app_admin_dashboard_operations_sign_in_security_unlock', {id: account.id}) }}" class="d-inline">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('sign_in_unlock_' ~ account.id) }}">
-                                            <twig:ea:Button type="submit" size="sm" icon="fas fa-lock-open">{{ 'sign_in_security.locked.unlock'|trans({}, 'admin') }}</twig:ea:Button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
-        </div>
+    <div class="row ea-dashboard-kpi" data-testid="today">
+        {% for key, card in {
+            failures: {value: today.failures, icon: 'fas fa-user-xmark'},
+            refused: {value: today.refused, icon: 'fas fa-ban'},
+            identifiers: {value: today.distinct_identifiers, icon: 'fas fa-users'},
+            ips: {value: today.distinct_ips, icon: 'fas fa-network-wired'},
+        } %}
+            {{ include('@Admin/dashboard/_kpi_card.html.twig', {
+                key: 'sign_in_' ~ key,
+                label: ('sign_in_security.column.' ~ key)|trans({}, 'admin'),
+                icon: card.icon,
+                value: card.value,
+                is_percent: false,
+                detail: 'sign_in_security.today.title'|trans({}, 'admin'),
+                change: null,
+                url: null,
+            }) }}
+        {% endfor %}
     </div>
 
     <div class="card mb-4" data-testid="daily-failures">
@@ -121,6 +87,41 @@
                         </table>
                     </div>
                 </details>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-4" data-testid="locked-accounts">
+        <div class="card-body">
+            <h2 class="h6 text-secondary mb-3">{{ 'sign_in_security.locked.title'|trans({}, 'admin') }}</h2>
+            {% if locked_accounts is empty %}
+                <p class="text-secondary mb-0">{{ 'sign_in_security.locked.none'|trans({}, 'admin') }}</p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>{{ 'sign_in_security.locked.username'|trans({}, 'admin') }}</th>
+                                <th>{{ 'sign_in_security.locked.until'|trans({}, 'admin') }}</th>
+                                <th class="text-end"><span class="visually-hidden">{{ 'sign_in_security.locked.actions'|trans({}, 'admin') }}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for account in locked_accounts %}
+                                <tr>
+                                    <td>{{ account.username }}</td>
+                                    <td>{{ account.lockedUntil|format_datetime('medium', 'short') }}</td>
+                                    <td class="text-end">
+                                        <form method="post" action="{{ ea_url().setRoute('app_admin_dashboard_operations_sign_in_security_unlock', {id: account.id}) }}" class="d-inline">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('sign_in_unlock_' ~ account.id) }}">
+                                            <twig:ea:Button type="submit" size="sm" icon="fas fa-lock-open">{{ 'sign_in_security.locked.unlock'|trans({}, 'admin') }}</twig:ea:Button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             {% endif %}
         </div>
     </div>
