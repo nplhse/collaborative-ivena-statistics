@@ -41,6 +41,26 @@
         <source>encounter.grant.column.hospital</source>
         <target>Hospital</target>
       </trans-unit>
+      <trans-unit id="Enc769AB688" resname="encounter.grant.column.plugin">
+        <source>encounter.grant.column.plugin</source>
+        <target>Plugin</target>
+      </trans-unit>
+      <trans-unit id="EncCF394DA6" resname="encounter.grant.field.plugin">
+        <source>encounter.grant.field.plugin</source>
+        <target>Plugin</target>
+      </trans-unit>
+      <trans-unit id="Enc0791E24F" resname="encounter.grant.field.plugin_help">
+        <source>encounter.grant.field.plugin_help</source>
+        <target>A grant for all plugins also applies to plugins installed later. The plugin of a grant cannot be changed later.</target>
+      </trans-unit>
+      <trans-unit id="Enc5DEAA568" resname="encounter.grant.plugin.all">
+        <source>encounter.grant.plugin.all</source>
+        <target>All plugins</target>
+      </trans-unit>
+      <trans-unit id="EncE6C9D55C" resname="encounter.grant.plugin.not_installed">
+        <source>encounter.grant.plugin.not_installed</source>
+        <target>not installed</target>
+      </trans-unit>
       <trans-unit id="EncB497F2D1" resname="encounter.grant.column.actions">
         <source>encounter.grant.column.actions</source>
         <target>Access</target>
@@ -75,7 +95,7 @@
       </trans-unit>
       <trans-unit id="Enc8FDBC3AC" resname="encounter.grant.field.user_help">
         <source>encounter.grant.field.user_help</source>
-        <target>Owner and users with access to this hospital who have no encounter access yet.</target>
+        <target>Owner and users with access to this hospital.</target>
       </trans-unit>
       <trans-unit id="EncB6E2A273" resname="encounter.grant.field.user_placeholder">
         <source>encounter.grant.field.user_placeholder</source>

@@ -17,6 +17,9 @@ final class EncounterGrantInput
     #[Assert\NotNull(message: 'validation.encounter.grant.user_required', groups: ['create'])]
     public ?User $user = null;
 
+    /** The plugin of the grant; null for all plugins, also those installed later (#2900). Set only on creation. */
+    public ?string $pluginKey = null;
+
     /** @var list<EncounterGrantAction> */
     #[Assert\Count(min: 1, minMessage: 'validation.encounter.grant.actions_required')]
     public array $actions = [];
@@ -25,6 +28,7 @@ final class EncounterGrantInput
     {
         $input = new self();
         $input->user = $grant->getUser();
+        $input->pluginKey = $grant->getPluginKey();
         $input->actions = $grant->getActions();
 
         return $input;

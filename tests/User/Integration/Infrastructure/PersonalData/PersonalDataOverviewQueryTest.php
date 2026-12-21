@@ -77,6 +77,28 @@ final class PersonalDataOverviewQueryTest extends DatabaseKernelTestCase
         self::assertSame(PersonalDataTreatment::Kept, $categories['contributions']->treatment);
     }
 
+    public function testAnEncounterGrantForOnePluginNamesItsPlugin(): void
+    {
+        // #2900: the grant for all plugins shows the hospital, a grant for one plugin adds its key.
+        $other = UserFactory::createOne(['username' => 'other']);
+        $alice = UserFactory::createOne(['username' => 'alice']);
+        $hospital = HospitalFactory::createOne(['name' => 'Hospital A', 'owner' => $other, 'createdBy' => $other]);
+        $connection = self::getContainer()->get(Connection::class);
+        foreach ([null, 'ed_visit'] as $pluginKey) {
+            $connection->insert('encounter_access_grant', [
+                'hospital_id' => $hospital->getId(), 'user_id' => $alice->getId(), 'plugin_key' => $pluginKey,
+                'can_upload' => 'false', 'can_review' => 'false', 'can_view_cases' => 'true', 'created_at' => '2026-11-03 10:00:00',
+            ]);
+        }
+
+        $access = null;
+        foreach (self::getContainer()->get(PersonalDataOverviewQuery::class)->forAccount((int) $alice->getId()) as $category) {
+            $access = 'access' === $category->key ? $category : $access;
+        }
+
+        self::assertSame(['Hospital A', 'Hospital A (ed_visit)'], $access?->values['encounter_access']);
+    }
+
     public function testARowReferringThroughSeveralColumnsCountsOnce(): void
     {
         $alice = UserFactory::createOne();

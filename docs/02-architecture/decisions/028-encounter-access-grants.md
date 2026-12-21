@@ -88,6 +88,12 @@ ADR 059 decides how plugins contribute to statistics. Two of its decisions chang
     assignment applies to the whole encounter. The `REVIEW` grant of one plugin gives no access to the protected
     clinical content of other plugins. Every change is audited as before.
   - `CHANGE_KEY` and `MANAGE_GRANTS` stay hospital-wide.
+- **Implementation (#2900):** the plugin key is stored on the grant (`plugin_key`, null for all plugins). Checks for
+  data of one plugin pass `EncounterGrantSubject` (hospital and plugin key) to the voter; a check with the `Hospital`
+  alone passes with a grant for any plugin. A contribution belongs to the plugin bundle whose folder holds its class.
+  An encounter does not store which schema proposed its assignment: removing it by hand in the case file needs
+  `REVIEW` for a plugin with records at the encounter. The grant form fixes the plugin on creation. Details:
+  [permission-model.md](../permission-model.md#encounter-grants).
 - **Reciprocal sharing** of encounter data across hospitals ("a later decision may show aggregates to hospitals that
   contribute the same kind of data") gets an ADR of its own after the pilot (ADR 059, section 10).
 
