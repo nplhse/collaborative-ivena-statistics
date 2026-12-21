@@ -201,6 +201,24 @@ English text ("256.0 MB"). Administrators lose the older storage alerts and dail
 daily report and the next alert arrive as usual and show sizes in the reader's language ("256,0 MB" in German). The
 migration cannot be reverted.
 
+## v0.4.5-beta → v0.4.6-beta
+
+Security hotfix: `twig/twig` (templates) is updated to a release without the four security advisories published on
+21 December 2026 (#2951). No migrations, no configuration changes and no one-time commands.
+
+### Before the deploy
+
+- **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.4.6-beta`.
+- The start page, a statistics page and the admin dashboard open without an error.
+
 ## v0.4.4-beta → v0.4.5-beta
 
 Patch release: the content security policy is enforced. No migrations, no configuration changes and no one-time
