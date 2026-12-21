@@ -3709,6 +3709,86 @@
         <source>sign_in_security.daily.flagged</source>
         <target>Suspicious</target>
       </trans-unit>
+      <trans-unit id="sisFD286604" resname="sign_in_security.daily.as_table">
+        <source>sign_in_security.daily.as_table</source>
+        <target>Daily values as a table</target>
+      </trans-unit>
+      <trans-unit id="sisDE8CCA7E" resname="sign_in_security.incident.title">
+        <source>sign_in_security.incident.title</source>
+        <target>Incidents of the last {days} days</target>
+      </trans-unit>
+      <trans-unit id="sis4AB48907" resname="sign_in_security.incident.help">
+        <source>sign_in_security.incident.help</source>
+        <target>An incident groups failed sign-ins with at most {minutes} minutes between them. Listed are incidents with at least {attempts} attempts or with an account lock.</target>
+      </trans-unit>
+      <trans-unit id="sis608DC14C" resname="sign_in_security.incident.small">
+        <source>sign_in_security.incident.small</source>
+        <target>{count, plural, =0 {No smaller incident.} one {# smaller incident is not listed.} other {# smaller incidents are not listed.}}</target>
+      </trans-unit>
+      <trans-unit id="sis9CF87247" resname="sign_in_security.incident.none">
+        <source>sign_in_security.incident.none</source>
+        <target>No incident in this period.</target>
+      </trans-unit>
+      <trans-unit id="sis20791DAB" resname="sign_in_security.incident.started">
+        <source>sign_in_security.incident.started</source>
+        <target>Start</target>
+      </trans-unit>
+      <trans-unit id="sisEF6B4CBF" resname="sign_in_security.incident.ended">
+        <source>sign_in_security.incident.ended</source>
+        <target>End</target>
+      </trans-unit>
+      <trans-unit id="sis7630E559" resname="sign_in_security.incident.show">
+        <source>sign_in_security.incident.show</source>
+        <target>Show</target>
+      </trans-unit>
+      <trans-unit id="sis8B32E319" resname="sign_in_security.incident.detail_title">
+        <source>sign_in_security.incident.detail_title</source>
+        <target>Incident of {date}</target>
+      </trans-unit>
+      <trans-unit id="sis9D508B6F" resname="sign_in_security.incident.back">
+        <source>sign_in_security.incident.back</source>
+        <target>Back to sign-in security</target>
+      </trans-unit>
+      <trans-unit id="sis6AA505F0" resname="sign_in_security.incident.accounts">
+        <source>sign_in_security.incident.accounts</source>
+        <target>Affected accounts</target>
+      </trans-unit>
+      <trans-unit id="sisBBDEFE47" resname="sign_in_security.incident.accounts_help">
+        <source>sign_in_security.incident.accounts_help</source>
+        <target>Existing accounts whose username or email address was tried. An account can also be listed because its owner mistyped the password during the incident.</target>
+      </trans-unit>
+      <trans-unit id="sis8D4B17B9" resname="sign_in_security.incident.unknown">
+        <source>sign_in_security.incident.unknown</source>
+        <target>{count, plural, =0 {Every tried username belongs to an account.} one {# tried username belongs to no account.} other {# tried usernames belong to no account.}}</target>
+      </trans-unit>
+      <trans-unit id="sis21D6F998" resname="sign_in_security.incident.no_accounts">
+        <source>sign_in_security.incident.no_accounts</source>
+        <target>No existing account was tried.</target>
+      </trans-unit>
+      <trans-unit id="sis66BBCF7E" resname="sign_in_security.incident.attempts">
+        <source>sign_in_security.incident.attempts</source>
+        <target>Attempts</target>
+      </trans-unit>
+      <trans-unit id="sis235F3FAC" resname="sign_in_security.incident.lock">
+        <source>sign_in_security.incident.lock</source>
+        <target>Lock</target>
+      </trans-unit>
+      <trans-unit id="sisA3679CA7" resname="sign_in_security.incident.locked">
+        <source>sign_in_security.incident.locked</source>
+        <target>Locked</target>
+      </trans-unit>
+      <trans-unit id="sis43DA77E9" resname="sign_in_security.incident.threshold">
+        <source>sign_in_security.incident.threshold</source>
+        <target>Threshold reached</target>
+      </trans-unit>
+      <trans-unit id="sisDF383273" resname="sign_in_security.incident.ips">
+        <source>sign_in_security.incident.ips</source>
+        <target>Spread over IPs</target>
+      </trans-unit>
+      <trans-unit id="sis38105EAA" resname="sign_in_security.incident.ips_help">
+        <source>sign_in_security.incident.ips_help</source>
+        <target>IP addresses are not stored. The numbers follow the order in which the IPs appeared in this incident. Shown are {shown} of {total}, most attempts first.</target>
+      </trans-unit>
       <trans-unit id="sis52FEF4DF" resname="sign_in_security.flash.unlocked">
         <source>sign_in_security.flash.unlocked</source>
         <target>The lock of {username} was lifted.</target>

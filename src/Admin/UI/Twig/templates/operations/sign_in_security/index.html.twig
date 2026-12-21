@@ -65,44 +65,122 @@
         </div>
     </div>
 
-    <div class="card" data-testid="daily-failures">
+    <div class="card mb-4" data-testid="daily-failures">
         <div class="card-body">
-            <h2 class="h6 text-secondary mb-3">{{ 'sign_in_security.daily.title'|trans({days: constant('App\\User\\Application\\LoginFailure\\LoginFailureTrend::DAYS')}, 'admin') }}</h2>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h2 class="h6 text-secondary mb-0">{{ 'sign_in_security.daily.title'|trans({days: period.value}, 'admin') }}</h2>
+                <div class="btn-group" role="group" aria-label="{{ 'kpi.period.label'|trans({}, 'admin') }}">
+                    {% for option in periods %}
+                        <twig:ea:Button htmlElement="a"
+                                        href="{{ path('app_admin_dashboard_operations_sign_in_security_index', {period: option.value}) }}"
+                                        color="{{ option == period ? 'primary' : 'default' }}"
+                                        size="sm"
+                                        aria-current="{{ option == period ? 'true' : 'false' }}">{{ 'kpi.period.days'|trans({days: option.value}, 'admin') }}</twig:ea:Button>
+                    {% endfor %}
+                </div>
+            </div>
             {% if daily is empty %}
                 <p class="text-secondary mb-0">{{ 'sign_in_security.daily.none'|trans({}, 'admin') }}</p>
             {% else %}
-                <div class="table-responsive">
-                    <table class="table mb-0 align-middle">
-                        <thead>
-                            <tr>
-                                <th>{{ 'sign_in_security.column.date'|trans({}, 'admin') }}</th>
-                                {% for key in ['failures', 'refused', 'identifiers', 'ips', 'max_ips', 'max_identifiers', 'locks'] %}
-                                    <th class="text-end">{{ ('sign_in_security.column.' ~ key)|trans({}, 'admin') }}</th>
-                                {% endfor %}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for day in daily %}
-                                <tr>
-                                    <td>
-                                        {{ day.date|format_date('medium') }}
-                                        {% if day.flagged %}
-                                            <twig:ea:Badge color="danger">{{ 'sign_in_security.daily.flagged'|trans({}, 'admin') }}</twig:ea:Badge>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-end">{{ day.failures|format_number }}</td>
-                                    <td class="text-end">{{ day.refused|format_number }}</td>
-                                    <td class="text-end">{{ day.distinctIdentifiers|format_number }}</td>
-                                    <td class="text-end">{{ day.distinctIps|format_number }}</td>
-                                    <td class="text-end{{ day.identifierFromManyIps ? ' text-danger fw-semibold' : '' }}">{{ day.maxIpsPerIdentifier|format_number }}</td>
-                                    <td class="text-end{{ day.ipAgainstManyIdentifiers ? ' text-danger fw-semibold' : '' }}">{{ day.maxIdentifiersPerIp|format_number }}</td>
-                                    <td class="text-end">{{ (day.accountsLocked + day.lockThresholdsReached)|format_number }}</td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                {{ include('@Admin/operations/sign_in_security/_bars.html.twig', {trend: trend, class: 'ea-sign-in-bars--page'}) }}
+                <div class="d-flex justify-content-between text-secondary small mb-3">
+                    <span>{{ (trend.days|first).date|format_date('medium') }}</span>
+                    <span>{{ (trend.days|last).until|format_date('medium') }}</span>
                 </div>
+                <details>
+                    <summary class="text-secondary small">{{ 'sign_in_security.daily.as_table'|trans({}, 'admin') }}</summary>
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle mt-2">
+                            <thead>
+                                <tr>
+                                    <th>{{ 'sign_in_security.column.date'|trans({}, 'admin') }}</th>
+                                    {% for key in ['failures', 'refused', 'identifiers', 'ips', 'max_ips', 'max_identifiers', 'locks'] %}
+                                        <th class="text-end">{{ ('sign_in_security.column.' ~ key)|trans({}, 'admin') }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for day in daily %}
+                                    <tr>
+                                        <td>
+                                            {{ day.date|format_date('medium') }}
+                                            {% if day.flagged %}
+                                                <twig:ea:Badge color="danger">{{ 'sign_in_security.daily.flagged'|trans({}, 'admin') }}</twig:ea:Badge>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">{{ day.failures|format_number }}</td>
+                                        <td class="text-end">{{ day.refused|format_number }}</td>
+                                        <td class="text-end">{{ day.distinctIdentifiers|format_number }}</td>
+                                        <td class="text-end">{{ day.distinctIps|format_number }}</td>
+                                        <td class="text-end{{ day.identifierFromManyIps ? ' text-danger fw-semibold' : '' }}">{{ day.maxIpsPerIdentifier|format_number }}</td>
+                                        <td class="text-end{{ day.ipAgainstManyIdentifiers ? ' text-danger fw-semibold' : '' }}">{{ day.maxIdentifiersPerIp|format_number }}</td>
+                                        <td class="text-end">{{ (day.accountsLocked + day.lockThresholdsReached)|format_number }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
             {% endif %}
         </div>
     </div>
+
+    <h2 class="h5">{{ 'sign_in_security.incident.title'|trans({days: constant('App\\User\\Domain\\Entity\\LoginFailureDaily::EVENT_RETENTION_DAYS')}, 'admin') }}</h2>
+    <p class="text-secondary small">
+        {{ 'sign_in_security.incident.help'|trans({
+            minutes: constant('App\\User\\Application\\LoginFailure\\LoginFailureIncident::GAP_MINUTES'),
+            attempts: constant('App\\User\\Application\\LoginFailure\\LoginFailureIncident::MIN_ATTEMPTS'),
+        }, 'admin') }}
+        <span data-testid="small-incidents">{{ 'sign_in_security.incident.small'|trans({count: small_incident_count}, 'admin') }}</span>
+    </p>
+    <div class="datagrid-scroll" data-testid="incidents">
+        <table class="table datagrid{{ incidents is empty ? ' datagrid-empty' }}">
+            {% if incidents is not empty %}
+                <thead>
+                    <tr>
+                        <th><span>{{ 'sign_in_security.incident.started'|trans({}, 'admin') }}</span></th>
+                        <th><span>{{ 'sign_in_security.incident.ended'|trans({}, 'admin') }}</span></th>
+                        {% for key in ['failures', 'refused', 'identifiers', 'ips', 'locks'] %}
+                            <th class="text-end"><span>{{ ('sign_in_security.column.' ~ key)|trans({}, 'admin') }}</span></th>
+                        {% endfor %}
+                        <th><span class="visually-hidden">{{ 'sign_in_security.locked.actions'|trans({}, 'admin') }}</span></th>
+                    </tr>
+                </thead>
+            {% endif %}
+            <tbody>
+                {% for incident in incidents %}
+                    <tr data-incident="{{ incident.id }}">
+                        <td>
+                            {{ incident.startedAt|format_datetime('medium', 'short') }}
+                            {% if incident.flagged %}
+                                <twig:ea:Badge color="danger">{{ 'sign_in_security.daily.flagged'|trans({}, 'admin') }}</twig:ea:Badge>
+                            {% endif %}
+                        </td>
+                        <td>{{ incident.endedAt|format_datetime('medium', 'short') }}</td>
+                        <td class="text-end">{{ incident.failures|format_number }}</td>
+                        <td class="text-end">{{ incident.refused|format_number }}</td>
+                        <td class="text-end">{{ incident.distinctIdentifiers|format_number }}</td>
+                        <td class="text-end">{{ incident.distinctIps|format_number }}</td>
+                        <td class="text-end">{{ (incident.accountsLocked + incident.lockThresholdsReached)|format_number }}</td>
+                        <td class="actions text-end">
+                            <a class="action-detail" href="{{ path('app_admin_dashboard_operations_sign_in_security_incident', {id: incident.id}) }}">{{ 'sign_in_security.incident.show'|trans({}, 'admin') }}</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="no-results" colspan="8">{{ 'sign_in_security.incident.none'|trans({}, 'admin') }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if incident_count > 0 %}
+        <twig:ea:Pagination
+            :currentPage="page"
+            :totalItems="incident_count"
+            :pageSize="page_size"
+            :urlPattern="path('app_admin_dashboard_operations_sign_in_security_index', {period: period.value, page: 'PAGE'})|replace({'PAGE': '{page}'})"
+            class="content-panel-footer"
+        />
+    {% endif %}
 {% endblock %}

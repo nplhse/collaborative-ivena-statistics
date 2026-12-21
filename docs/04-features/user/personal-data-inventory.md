@@ -147,7 +147,7 @@ These rows describe what the person did for a hospital, the project or the Board
 | `feedback.guest_email`, `feedback.user_agent` of guest feedback (no `submitted_by_id`) whose address matches the person's | request data of an entry that is not linked to the account | **K**, on purpose (#2503): only `submitted_by_id` links feedback to an account; matching by address would be a guess and could change entries of other people. On a justified request an administrator redacts the entry by hand |
 | `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**, and the `changes` of their audit entries are emptied (hospital name, explanation, comment); decided: **K**, with comment |
 | `analytics_request.analytics_user_key` | HMAC of the account id (only with analytics consent) | **D** for the rows with the account's key; the daily aggregates hold no key. Raw rows expire after 30 days anyway |
-| `login_failure_event.identifier_hash` | keyed hash of a tried username or e-mail | **D** for the hashes of the old username and e-mail; **E** otherwise (job `login_failure_aggregation`) |
+| `login_failure_event.identifier_hash` | keyed hash of a tried username or e-mail; administrators see which existing accounts match the hashes of an incident (#2861) | **D** for the hashes of the old username and e-mail; **E** otherwise (job `login_failure_aggregation`) |
 
 ## After a hard delete
 
