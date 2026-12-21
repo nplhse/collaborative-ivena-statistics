@@ -37,6 +37,26 @@ The small-cell rule of point 5 covers cross-hospital catalog data. Inside the ap
 own hospitals are shown exactly, down to a single case; small-cell and comparison rules protect other hospitals
 (ADR 059, section 6). The minimum of the catalog rule is 10 cases (point 5, #2877).
 
+## Amendment (December 2026, #2922): totals that give hidden entries away
+
+Each coverage passing the rule of point 5 on its own is not enough: a shown total minus its shown entries gives the
+hidden ones away (an indication group minus its members, all allocations minus the shown dispatch areas). The catalog
+therefore hides entries complementarily, as it does for the years of one coverage (#2796): while what a shown total
+holds beyond its shown entries fails the rule, the smallest shown entry of that total is hidden as well. The totals
+are all allocations (for the dimensions that every allocation has), the indication groups, and the states and
+specialities for the dispatch areas and departments that lie completely within them.
+
+Not covered, and accepted:
+
+- **Hospitals.** A viewer with View permission on all hospitals but one could work out the remaining hospital's
+  count from the total. The hospital page shows the figures of a permitted hospital exactly on purpose (amendment
+  above), so it takes no part in the rule.
+- **Dimensions an allocation may lack** (indication, infection, occasion, secondary transport). All allocations minus
+  their shown entries also holds the allocations without an entry, which the catalog does not show; only the
+  indication groups count as totals there.
+- **Years.** The years of a group or state page are not yet checked against the years of its entries; this follows
+  as the second step of #2922.
+
 ## Consequences
 
 **Positive:**

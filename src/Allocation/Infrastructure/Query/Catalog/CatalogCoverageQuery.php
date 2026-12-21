@@ -23,7 +23,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  *
  * The raw rows are cached until `allocation_stats_projection` changes (#1196): the key contains the table's write
  * version ({@see TableWriteVersion}), so every write to the projection leads to new keys. Privacy rules and the
- * current year are applied after the cache, on every request.
+ * current year are applied after the cache, on every request. A dimension entry also hides its count when a shown
+ * total would give a hidden entry away ({@see CatalogHiddenEntriesQuery}, #2922).
  */
 final readonly class CatalogCoverageQuery
 {
@@ -39,6 +40,7 @@ final readonly class CatalogCoverageQuery
         private TableWriteVersion $tableWriteVersion,
         #[Autowire(service: 'cache.allocation.catalog_coverage')]
         private CacheInterface&CacheItemPoolInterface $cache,
+        private CatalogHiddenEntriesQuery $hiddenEntriesQuery,
     ) {
     }
 
@@ -49,11 +51,12 @@ final readonly class CatalogCoverageQuery
                 ['dimension', $dimension->value, $entityId],
                 fn (): array => [$this->fetchSummary($dimension, $entityId), $this->fetchTotalAllocations(), $this->fetchYears($dimension, $entityId)],
             );
+            $hidden = $this->hiddenEntriesQuery->forDimension($dimension);
         } catch (Exception) {
             return CatalogCoverage::empty();
         }
 
-        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years));
+        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years), isset($hidden[$entityId]));
     }
 
     /**
@@ -154,11 +157,12 @@ final readonly class CatalogCoverageQuery
      *     last_at: string|\DateTimeInterface|null
      * } $summary
      * @param list<array{year: int, count: int, hidden: bool}> $years
+     * @param bool                                             $hidden true when the entry hides its count so that a total cannot give another entry away (#2922)
      */
-    private function buildCoverage(array $summary, int $total, array $years): CatalogCoverage
+    private function buildCoverage(array $summary, int $total, array $years, bool $hidden = false): CatalogCoverage
     {
         $allocationCount = (int) $summary['allocation_count'];
-        $suppressed = CatalogPrivacyPolicy::isSuppressed(
+        $suppressed = $hidden || CatalogPrivacyPolicy::isSuppressed(
             $allocationCount,
             (int) $summary['hospital_count'],
             (int) ($summary['largest_hospital_count'] ?? 0),
