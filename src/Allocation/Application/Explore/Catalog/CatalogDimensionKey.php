@@ -62,4 +62,16 @@ enum CatalogDimensionKey: string
             default => null,
         };
     }
+
+    /**
+     * The reverse of {@see self::containingDimension()}: the dimension whose entries a page of this one can contain.
+     */
+    public function containedDimension(): ?self
+    {
+        return match ($this) {
+            self::State => self::DispatchArea,
+            self::Speciality => self::Department,
+            default => null,
+        };
+    }
 }

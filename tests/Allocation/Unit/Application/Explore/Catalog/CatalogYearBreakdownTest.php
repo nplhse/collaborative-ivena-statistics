@@ -72,6 +72,70 @@ final class CatalogYearBreakdownTest extends TestCase
         ], $years);
     }
 
+    public function testAYearHiddenInAnyCaseJoinsTheHiddenYears(): void
+    {
+        // 2023 (4 at hospital 1) fails. Alone it would also hide 2024; with 2025 hidden in any case, 2023 and 2025
+        // together (22 at 3 hospitals, hospital 1 with 10 = 45 %) pass, so 2024 and 2026 stay.
+        $years = CatalogYearBreakdown::fromRows([
+            ...$this->year(2023, [1 => 4]),
+            ...$this->year(2024, [1 => 3, 2 => 4, 3 => 3]),
+            ...$this->year(2025, [1 => 6, 2 => 6, 3 => 6]),
+            ...$this->year(2026, [1 => 7, 2 => 7, 3 => 7]),
+        ], [2025]);
+
+        self::assertSame([true, false, true, false], array_column($years, 'hidden'));
+    }
+
+    public function testAYearHiddenInAnyCaseWithoutAllocationsChangesNothing(): void
+    {
+        $years = CatalogYearBreakdown::fromRows([...$this->year(2025, [1 => 4, 2 => 4, 3 => 4])], [2030]);
+
+        self::assertSame([['year' => 2025, 'count' => 12, 'hidden' => false]], $years);
+    }
+
+    public function testAPageHidesAYearThatTheYearsOfItsMembersWouldGiveAway(): void
+    {
+        // #2922: the page holds 16 in 2024, member 1 shows 12 of them, member 2 (4) hides its count. 16 - 12 = 4
+        // would give member 2 away.
+        $givenAway = CatalogYearBreakdown::givenAwayByMembers(
+            [2024 => [1 => 6, 2 => 5, 3 => 5]],
+            [1 => [2024 => [1 => 4, 2 => 4, 3 => 4]], 2 => [2024 => [1 => 2, 2 => 1, 3 => 1]]],
+            [2 => true],
+        );
+
+        self::assertSame([2024], $givenAway);
+    }
+
+    public function testAPageKeepsAYearWhoseRestPasses(): void
+    {
+        // 24 - 12 = 12 at 3 hospitals passes, so the hidden member stays hidden among enough allocations.
+        $givenAway = CatalogYearBreakdown::givenAwayByMembers(
+            [2024 => [1 => 8, 2 => 8, 3 => 8]],
+            [1 => [2024 => [1 => 4, 2 => 4, 3 => 4]], 2 => [2024 => [1 => 4, 2 => 4, 3 => 4]]],
+            [2 => true],
+        );
+
+        self::assertSame([], $givenAway);
+    }
+
+    public function testAYearAMemberHidesCountsAsRestOfThePage(): void
+    {
+        // Member 1 hides 2023 (4 at hospital 1) and, so that its total cannot give 2023 away, 2024 (12). Member 2 shows
+        // 2023 (11) and 2024 (12). The page's 2023 minus member 2 leaves 4 at hospital 1, which fails; its 2024 minus
+        // member 2 leaves 12 at 3 hospitals, which passes. Combining this with member 1's total stays possible: an
+        // accepted residual risk (ADR 012).
+        $member1 = [2023 => [1 => 4], 2024 => [1 => 4, 2 => 4, 3 => 4], 2025 => [1 => 5, 2 => 5, 3 => 5]];
+        $member2 = [2023 => [1 => 1, 2 => 5, 3 => 5], 2024 => [1 => 4, 2 => 4, 3 => 4]];
+
+        $givenAway = CatalogYearBreakdown::givenAwayByMembers(
+            [2023 => [1 => 5, 2 => 5, 3 => 5], 2024 => [1 => 8, 2 => 8, 3 => 8], 2025 => [1 => 5, 2 => 5, 3 => 5]],
+            [1 => $member1, 2 => $member2],
+            [],
+        );
+
+        self::assertSame([2023], $givenAway);
+    }
+
     public function testNoRowsGiveNoYears(): void
     {
         self::assertSame([], CatalogYearBreakdown::fromRows([]));

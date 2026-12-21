@@ -6,6 +6,7 @@ namespace App\Allocation\Infrastructure\Query\Catalog;
 
 use App\Allocation\Application\Explore\Catalog\CatalogComplementarySuppression;
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
+use App\Allocation\Application\Explore\Catalog\CatalogYearBreakdown;
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
@@ -16,7 +17,8 @@ use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * The entries of a catalog dimension that hide their count, with the totals that could give them away (#2922): all
- * allocations, the entries of the containing dimension, and the indication groups.
+ * allocations, the entries of the containing dimension, and the indication groups. Also the years of such a total
+ * that hide their count because the years of its entries would give a hidden year away.
  *
  * The rows per entry and hospital are cached until `allocation_stats_projection` changes, as in CatalogCoverageQuery;
  * the group members are read on every request, because they change without the projection. The rule is applied after
@@ -27,7 +29,7 @@ final readonly class CatalogHiddenEntriesQuery
     private const int CACHE_TTL_SECONDS = 86400;
 
     /** Raise when the shape of the cached rows changes. */
-    private const string CACHE_KEY_VERSION = 'v1';
+    private const string CACHE_KEY_VERSION = 'v2';
 
     public function __construct(
         private Connection $connection,
@@ -53,7 +55,7 @@ final readonly class CatalogHiddenEntriesQuery
             $hospitalId = (int) $row['hospital_id'];
             $entries[$entry][$hospitalId] = ($entries[$entry][$hospitalId] ?? 0) + (int) $row['count'];
             if (null !== $row['container']) {
-                $byContainer[(int) $row['container']][$entry][$hospitalId] = (int) $row['count'];
+                $byContainer[(int) $row['container']][$entry][$hospitalId] = ($byContainer[(int) $row['container']][$entry][$hospitalId] ?? 0) + (int) $row['count'];
                 $containersOf[$entry][(int) $row['container']] = true;
             }
         }
@@ -77,6 +79,80 @@ final readonly class CatalogHiddenEntriesQuery
         }
 
         return CatalogComplementarySuppression::hiddenEntries($entries, $totals);
+    }
+
+    /**
+     * The years of a state or speciality page that hide their count so that the years of its dispatch areas or
+     * departments cannot give a hidden year away.
+     *
+     * @return list<int>
+     *
+     * @throws Exception
+     */
+    public function hiddenYearsOfContainer(CatalogDimensionKey $container, int $containerId): array
+    {
+        $dimension = $container->containedDimension();
+        if (!$dimension instanceof CatalogDimensionKey) {
+            return [];
+        }
+
+        $years = [];
+        $memberYears = [];
+        $containersOf = [];
+        foreach ($this->cachedRows($dimension, $container) as $row) {
+            $entry = (int) $row['entry'];
+            $containersOf[$entry][(int) $row['container']] = true;
+            if (null === $row['year']) {
+                continue;
+            }
+            [$year, $hospitalId, $count] = [(int) $row['year'], (int) $row['hospital_id'], (int) $row['count']];
+            $memberYears[$entry][$year][$hospitalId] = ($memberYears[$entry][$year][$hospitalId] ?? 0) + $count;
+            if ($containerId === (int) $row['container']) {
+                $years[$year][$hospitalId] = ($years[$year][$hospitalId] ?? 0) + $count;
+            }
+        }
+        $members = array_filter(
+            $containersOf,
+            static fn (array $containers): bool => [$containerId => true] === $containers,
+        );
+
+        return CatalogYearBreakdown::givenAwayByMembers(
+            $years,
+            array_intersect_key($memberYears, $members),
+            $this->forDimension($dimension),
+        );
+    }
+
+    /**
+     * The years of an indication group page that hide their count so that the years of its member indications cannot
+     * give a hidden year away.
+     *
+     * @param list<int> $indicationIds
+     *
+     * @return list<int>
+     *
+     * @throws Exception
+     */
+    public function hiddenYearsOfIndications(array $indicationIds): array
+    {
+        $members = array_flip($indicationIds);
+        $years = [];
+        $memberYears = [];
+        foreach ($this->cachedRows(CatalogDimensionKey::Indication, null) as $row) {
+            $entry = (int) $row['entry'];
+            if (null === $row['year'] || !isset($members[$entry])) {
+                continue;
+            }
+            [$year, $hospitalId, $count] = [(int) $row['year'], (int) $row['hospital_id'], (int) $row['count']];
+            $memberYears[$entry][$year][$hospitalId] = ($memberYears[$entry][$year][$hospitalId] ?? 0) + $count;
+            $years[$year][$hospitalId] = ($years[$year][$hospitalId] ?? 0) + $count;
+        }
+
+        return CatalogYearBreakdown::givenAwayByMembers(
+            $years,
+            $memberYears,
+            $this->forDimension(CatalogDimensionKey::Indication),
+        );
     }
 
     /**
@@ -116,7 +192,7 @@ final readonly class CatalogHiddenEntriesQuery
     }
 
     /**
-     * @return list<array{entry: int|string, container: int|string|null, hospital_id: int|string, count: int|string}>
+     * @return list<array{entry: int|string, container: int|string|null, year: int|string|null, hospital_id: int|string, count: int|string}>
      *
      * @throws Exception
      */
@@ -136,7 +212,7 @@ final readonly class CatalogHiddenEntriesQuery
     }
 
     /**
-     * @return list<array{entry: int|string, container: int|string|null, hospital_id: int|string, count: int|string}>
+     * @return list<array{entry: int|string, container: int|string|null, year: int|string|null, hospital_id: int|string, count: int|string}>
      *
      * @throws Exception
      */
@@ -145,14 +221,14 @@ final readonly class CatalogHiddenEntriesQuery
         $column = $dimension->projectionColumn();
         $containerColumn = $container?->projectionColumn() ?? 'NULL::int';
         $sql = <<<SQL
-SELECT {$column} AS entry, {$containerColumn} AS container, hospital_id, COUNT(*)::int AS count
+SELECT {$column} AS entry, {$containerColumn} AS container, created_year AS year, hospital_id, COUNT(*)::int AS count
 FROM allocation_stats_projection
 WHERE {$column} IS NOT NULL
-GROUP BY 1, 2, 3
-ORDER BY 1, 2, 3
+GROUP BY 1, 2, 3, 4
+ORDER BY 1, 2, 3, 4
 SQL;
 
-        /** @var list<array{entry: int|string, container: int|string|null, hospital_id: int|string, count: int|string}> $rows */
+        /** @var list<array{entry: int|string, container: int|string|null, year: int|string|null, hospital_id: int|string, count: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql);
 
         return $rows;

@@ -24,7 +24,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  * The raw rows are cached until `allocation_stats_projection` changes (#1196): the key contains the table's write
  * version ({@see TableWriteVersion}), so every write to the projection leads to new keys. Privacy rules and the
  * current year are applied after the cache, on every request. A dimension entry also hides its count when a shown
- * total would give a hidden entry away ({@see CatalogHiddenEntriesQuery}, #2922).
+ * total would give a hidden entry away, and a total hides a year when the years of its entries would give a hidden
+ * year away ({@see CatalogHiddenEntriesQuery}, #2922).
  */
 final readonly class CatalogCoverageQuery
 {
@@ -52,11 +53,12 @@ final readonly class CatalogCoverageQuery
                 fn (): array => [$this->fetchSummary($dimension, $entityId), $this->fetchTotalAllocations(), $this->fetchYears($dimension, $entityId)],
             );
             $hidden = $this->hiddenEntriesQuery->forDimension($dimension);
+            $hiddenYears = $this->hiddenEntriesQuery->hiddenYearsOfContainer($dimension, $entityId);
         } catch (Exception) {
             return CatalogCoverage::empty();
         }
 
-        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years), isset($hidden[$entityId]));
+        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years, $hiddenYears), isset($hidden[$entityId]));
     }
 
     /**
@@ -75,11 +77,12 @@ final readonly class CatalogCoverageQuery
                 ['indications', $indicationIds],
                 fn (): array => [$this->fetchSummaryForIndicationIds($indicationIds), $this->fetchTotalAllocations(), $this->fetchYearsForIndicationIds($indicationIds)],
             );
+            $hiddenYears = $this->hiddenEntriesQuery->hiddenYearsOfIndications($indicationIds);
         } catch (Exception) {
             return CatalogCoverage::empty();
         }
 
-        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years));
+        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years, $hiddenYears));
     }
 
     /**
