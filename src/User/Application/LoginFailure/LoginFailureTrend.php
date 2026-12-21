@@ -8,16 +8,13 @@ use App\Shared\Application\DateTime\CalendarBucket;
 use App\User\Domain\Entity\LoginFailureDaily;
 
 /**
- * Failed sign-ins of the finished days of a period for the admin dashboard (#1487, #2656), as one bar per day,
+ * Failed sign-ins of the finished days of a period for the admin dashboard and the sign-in security page (#1487, #2656), as one bar per day,
  * calendar week or calendar month. Attempts are failures plus refused attempts. A day without a daily row is not
  * counted (before counting started, or the job did not run); a bar without any counted day stays null. A bar is
  * flagged when one of its days is flagged.
  */
 final readonly class LoginFailureTrend
 {
-    /** Days of the sign-in security page. */
-    public const int DAYS = 30;
-
     /**
      * @param list<array{date: \DateTimeImmutable, until: \DateTimeImmutable, attempts: ?int, flagged: bool}> $days bars, oldest
      *                                                                                                              first; `date` and `until` are the first and the last day

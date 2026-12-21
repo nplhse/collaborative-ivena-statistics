@@ -1,0 +1,9 @@
+{# Bars of a LoginFailureTrend. Needs `trend`; `class` (optional) adds a class to the chart. #}
+{% set peak = trend.peak %}
+<div class="ea-sign-in-bars mb-2{{ class is defined ? ' ' ~ class }}" role="img" aria-label="{{ 'sign_in_security.card.bars_label'|trans({}, 'admin') }}">
+    {% for day in trend.days %}
+        <span class="ea-sign-in-bar{{ day.flagged ? ' is-flagged' : '' }}{{ day.attempts is null ? ' is-uncounted' : '' }}"
+              style="height: {{ day.attempts is null ? 0 : (day.attempts / peak * 100)|round }}%;"
+              title="{{ day.date|format_date('medium') }}{{ day.until != day.date ? ' – ' ~ day.until|format_date('medium') : '' }}: {{ day.attempts is null ? 'sign_in_security.not_counted'|trans({}, 'admin') : day.attempts|format_number }}"></span>
+    {% endfor %}
+</div>

@@ -343,12 +343,16 @@ body.page-content .content-body > .row:first-child > :first-child {
     overflow: visible;
 }
 
-/* Failed sign-ins of the last 30 days (#1487): one bar per day, flagged days in red, uncounted days as a dotted base. */
+/* Failed sign-ins of a period (#1487): one bar per day, week or month, flagged days in red, uncounted days as a dotted base. */
 .ea-sign-in-bars {
     display: flex;
     align-items: flex-end;
     gap: 2px;
     height: 48px;
+}
+
+.ea-sign-in-bars--page {
+    height: 160px;
 }
 
 .ea-sign-in-bar {
