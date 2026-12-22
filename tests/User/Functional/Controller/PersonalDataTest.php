@@ -52,6 +52,18 @@ final class PersonalDataTest extends WebTestCase
         self::assertSelectorTextContains('[data-testid="personal-data-contributions"] [data-testid="personal-data-treatment"]', 'Kept without your name');
         self::assertSelectorTextContains('[data-testid="personal-data-value-roles"]', 'Participant');
         self::assertStringNotContainsString($this->passwordHash(), (string) $this->client->getResponse()->getContent());
+        self::assertSelectorNotExists('[data-testid="personal-data-plugin-removed"]');
+    }
+
+    public function testARemovedPluginWithDataIsNamedAsNotIncluded(): void
+    {
+        PasswordLogin::loginUser($this->client, $this->alice());
+        self::getContainer()->get(Connection::class)->insert('doctrine_migration_versions', ['version' => 'Cois\\Plugin\\Gone\\Migrations\\Version20261201000000', 'executed_at' => '2026-12-01 10:00:00', 'execution_time' => 1]);
+
+        $this->client->request(Request::METHOD_GET, '/settings/personal-data');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="personal-data-plugin-removed"]', 'Cois\\Plugin\\Gone\\Migrations');
     }
 
     public function testTheDownloadIsJsonWithoutSecrets(): void

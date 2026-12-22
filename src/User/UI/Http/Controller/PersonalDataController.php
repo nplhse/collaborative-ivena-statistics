@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http\Controller;
 
+use App\Shared\Application\Plugin\RemovedPluginsInterface;
 use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\User\Application\PersonalData\PersonalDataCategory;
 use App\User\Domain\Entity\User;
@@ -30,6 +31,7 @@ final class PersonalDataController extends AbstractController
     public function __construct(
         private readonly PersonalDataOverviewQuery $overview,
         private readonly ClockInterface $clock,
+        private readonly RemovedPluginsInterface $removedPlugins,
         private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
@@ -39,6 +41,8 @@ final class PersonalDataController extends AbstractController
     {
         return $this->render('@User/settings/personal_data.html.twig', [
             'categories' => $this->overview->forAccount((int) $user->getId()),
+            // A removed plugin's tables are not read until #2888 lists them without the plugin's code (#2873).
+            'removedPlugins' => $this->removedPlugins->namespaces(),
         ]);
     }
 

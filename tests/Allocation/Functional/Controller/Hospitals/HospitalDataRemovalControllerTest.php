@@ -71,6 +71,19 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertSelectorTextContains('a[href="'.$this->url().'"]', 'Data deletion');
     }
 
+    public function testARemovedPluginWithDataReplacesTheFormWithANotice(): void
+    {
+        self::getContainer()->get(Connection::class)->insert('doctrine_migration_versions', ['version' => 'Cois\\Plugin\\Gone\\Migrations\\Version20261201000000', 'executed_at' => '2026-12-01 10:00:00', 'execution_time' => 1]);
+        PasswordLogin::loginUser($this->client, $this->owner);
+
+        $this->client->request(Request::METHOD_GET, $this->url());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="hospital-data-removal-plugin-removed"]', 'Cois\\Plugin\\Gone\\Migrations');
+        self::assertSelectorExists('[data-test="hospital-data-removal-preview"]');
+        self::assertSelectorNotExists('[data-test="hospital-data-removal-form"]');
+    }
+
     public function testOnlyTheResponsiblePersonAndAdministratorsMayRemoveTheData(): void
     {
         PasswordLogin::loginUser($this->client, $this->user());

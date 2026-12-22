@@ -37,6 +37,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
+use App\Shared\Application\Plugin\RemovedPluginsInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
@@ -259,6 +260,22 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
     }
 
+    public function testARemovedPluginWithDataRefusesTheRequestAndChangesNothing(): void
+    {
+        [$a, , , $admin] = $this->twoHospitals();
+        $this->connection->insert('doctrine_migration_versions', ['version' => 'Cois\\Plugin\\Gone\\Migrations\\Version20261201000000', 'executed_at' => '2026-12-01 10:00:00', 'execution_time' => 1]);
+
+        try {
+            self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
+            self::fail('The request must be refused while a plugin is removed.');
+        } catch (HospitalDataRemovalRefusedException $refused) {
+            self::assertSame(HospitalDataRemovalRefusedException::PLUGIN_REMOVED, $refused->reason);
+        }
+
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM hospital_data_removal_run WHERE hospital_id = :id', ['id' => $a->getId()]));
+        self::assertFalse($this->reload((int) $a->getId())->isDataRemovalPending());
+    }
+
     public function testARemovalThatStartedMeanwhileRefusesTheRequest(): void
     {
         [$a, , , $admin] = $this->twoHospitals();
@@ -280,7 +297,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
             }
         };
         $container = self::getContainer();
-        $remover = new HospitalDataRemover($entityManager, $container->get(AuditContext::class), $bus, $container->get(ClockInterface::class), []);
+        $remover = new HospitalDataRemover($entityManager, $container->get(AuditContext::class), $bus, $container->get(ClockInterface::class), [], $container->get(RemovedPluginsInterface::class));
 
         try {
             $remover->request($hospital, $admin);
