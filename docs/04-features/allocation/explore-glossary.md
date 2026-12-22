@@ -28,6 +28,14 @@ encounter access sees no "Stored as" on the MTS page. Users without `ROLE_PARTIC
 not the data catalog, so they see no "Stored as" at all (`DataCatalog::glossaryUsages()` returns nothing for them),
 and the clinical indicator page hides its filters into the Explore allocation list (#1541).
 
+## Links from the statistics
+
+The statistics filter drawer (`@Statistics/_filter_drawer.html.twig`) links to the definitions (#1531): urgency to
+`/help/glossary/urgency`, the clinical care section to `/help/glossary/clinical-indicators`, and, for
+`ROLE_PARTICIPANT` only, the bottom of the drawer to the data catalog object `allocation`. The links check the role
+of the target's access rule with `is_granted()` and open in a new tab, so the drawer keeps its state. Links from the
+dimensions of the analysis explorer follow once the explorer dimensions of #2845 are in `develop`.
+
 ## Pages of other contexts
 
 Other contexts add an entry to the glossary hub through `CatalogGlossaryEntryProviderInterface`
