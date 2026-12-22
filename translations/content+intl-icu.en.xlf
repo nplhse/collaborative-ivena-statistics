@@ -397,6 +397,14 @@
         <source>blog.comments.placeholder</source>
         <target>Write a comment...</target>
       </trans-unit>
+      <trans-unit id="blogCommentLabelEN" resname="blog.comments.label">
+        <source>blog.comments.label</source>
+        <target>Your comment</target>
+      </trans-unit>
+      <trans-unit id="blogReplyLabelEN" resname="blog.comments.reply.label">
+        <source>blog.comments.reply.label</source>
+        <target>Your reply</target>
+      </trans-unit>
       <trans-unit id="blog0008" resname="blog.comments.submit">
         <source>blog.comments.submit</source>
         <target>Post comment</target>

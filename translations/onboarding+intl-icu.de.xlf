@@ -45,6 +45,18 @@
         <source>onboarding.steps.start_first_import.description</source>
         <target>Laden Sie Zuweisungsdaten für Ihr Krankenhaus hoch, um mit der Analyse zu beginnen.</target>
       </trans-unit>
+      <trans-unit id="OnbStpDe17" resname="onboarding.steps.choose_submission_rhythm.title">
+        <source>onboarding.steps.choose_submission_rhythm.title</source>
+        <target>Lieferrhythmus festlegen</target>
+      </trans-unit>
+      <trans-unit id="OnbStpDe18" resname="onboarding.steps.choose_submission_rhythm.description">
+        <source>onboarding.steps.choose_submission_rhythm.description</source>
+        <target>Legen Sie fest, wie oft Ihr Krankenhaus Daten liefert: monatlich, quartalsweise oder jährlich. Die Angabe ist freiwillig.</target>
+      </trans-unit>
+      <trans-unit id="OnbStpDe19" resname="onboarding.steps.choose_submission_rhythm.action">
+        <source>onboarding.steps.choose_submission_rhythm.action</source>
+        <target>Rhythmus festlegen</target>
+      </trans-unit>
       <trans-unit id="OnbStpDe08" resname="onboarding.steps.start_first_import.title">
         <source>onboarding.steps.start_first_import.title</source>
         <target>Ersten Datenimport starten</target>

@@ -89,7 +89,8 @@
                             {% if is_granted('ROLE_USER') %}
                                 <form method="post" action="{{ path('app_blog_comment_create', {slug: post.slug}) }}" class="mb-4">
                                     <input type="hidden" name="_token" value="{{ csrf_token('comment_' ~ post.id) }}">
-                                    <textarea name="content" class="form-control mb-2" rows="4" required placeholder="{{ 'blog.comments.placeholder'|trans({}, 'content') }}"></textarea>
+                                    <label class="form-label" for="blog-comment-content">{{ 'blog.comments.label'|trans({}, 'content') }}</label>
+                                    <textarea id="blog-comment-content" name="content" class="form-control mb-2" rows="4" required placeholder="{{ 'blog.comments.placeholder'|trans({}, 'content') }}"></textarea>
                                     <button type="submit" class="btn btn-primary">{{ 'blog.comments.submit'|trans({}, 'content') }}</button>
                                 </form>
                             {% else %}

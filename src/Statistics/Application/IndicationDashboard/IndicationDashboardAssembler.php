@@ -20,6 +20,8 @@ use App\Statistics\Application\Mapping\AllocationStatsShiftBucketProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
 use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevelMap;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardMetricsRow;
 use Psr\Clock\ClockInterface;
@@ -71,6 +73,7 @@ final readonly class IndicationDashboardAssembler
         ?StatisticsPeriodBounds $bounds = null,
         ?\DateTimeImmutable $now = null,
         ?CellSuppressionContext $cells = null,
+        ?TimeSeriesDataLevelMap $levels = null,
     ): IndicationChartSeries {
         $countsByKey = [];
         foreach ($rows as $row) {
@@ -91,19 +94,27 @@ final readonly class IndicationDashboardAssembler
         $filled = TimeSeriesAxisFiller::fill($grain, $bounds, $countsByKey, $now ?? $this->clock->now());
         $labels = [];
         $values = [];
+        $pointLevels = [];
         foreach ($filled as $point) {
+            $level = $levels?->level($point['key']) ?? TimeSeriesDataLevel::Complete;
             $labels[] = $point['key'];
-            $values[] = $point['count'];
+            // #2997: a point without data is a gap, not a zero.
+            $values[] = TimeSeriesDataLevel::Missing === $level ? null : $point['count'];
+            $pointLevels[] = $level->value;
         }
 
-        return $this->suppressSeries($labels, $values, $cells);
+        $series = $this->suppressSeries($labels, $values, $cells);
+
+        return $levels instanceof TimeSeriesDataLevelMap
+            ? new IndicationChartSeries($series->labels, $series->values, $series->suppressedLabels, $pointLevels)
+            : $series;
     }
 
     /**
      * #1858: the points of a time series add up to the total, so they are one partition.
      *
-     * @param list<string> $labels
-     * @param list<int>    $values
+     * @param list<string>   $labels
+     * @param list<int|null> $values null for a point without data (#2997), which is not a cell
      */
     private function suppressSeries(array $labels, array $values, ?CellSuppressionContext $cells): IndicationChartSeries
     {
@@ -113,7 +124,9 @@ final readonly class IndicationDashboardAssembler
 
         $cases = [];
         foreach ($labels as $index => $label) {
-            $cases['time_series.'.$label] = $values[$index];
+            if (null !== $values[$index]) {
+                $cases['time_series.'.$label] = $values[$index];
+            }
         }
         $hidden = $cells->partition($cases);
 

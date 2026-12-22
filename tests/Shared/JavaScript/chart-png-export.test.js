@@ -106,6 +106,13 @@ describe('formatExportContext', () => {
         );
     });
 
+    it('ends with the note of the legend', () => {
+        assert.equal(
+            formatExportContext('Public', 'Created on {date}', date, 'en', 'darker = more'),
+            'Public · Created on Dec 9, 2026 · darker = more',
+        );
+    });
+
     it('works without a page context', () => {
         assert.equal(
             formatExportContext('', 'Created on {date}', date, 'en'),

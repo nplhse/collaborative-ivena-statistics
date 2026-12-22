@@ -649,6 +649,8 @@ from the columns class, falls back to the default for any other key, sorts empty
 
 `user` renders [`users.link()`](#useravatar) with an `xs` avatar before the name, in the table and in the card layout (#1666).
 
+`boolean` cells add a visually hidden "Yes" or "No" after the icon. An `actions` column without `actionLabel` shows an eye icon with a visually hidden name: *Show details*, or *Show details of {name}* with the row value at `actionNameProperty` (#3001).
+
 Available vs visible columns: each column has a stable `key` and `visible` (default
 true). Set `columnVisibilityEnabled` on the table and `configurable: true` on the
 columns a user may toggle. `required: true` keeps an essential column visible.

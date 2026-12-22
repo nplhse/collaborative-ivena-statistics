@@ -10,7 +10,10 @@
         >
             <div class="chart-lg"
                  data-indication-dashboard-charts-target="timeSeriesChart"
-                 data-moving-average-label="{{ 'stats.indication.chart.moving_average'|trans({}, 'statistics') }}"></div>
+                 data-moving-average-months-label="{{ 'stats.time_series.moving_average_months'|trans({}, 'statistics') }}"
+                 data-moving-average-days-label="{{ 'stats.time_series.moving_average_days'|trans({}, 'statistics') }}"
+                 data-missing-label="{{ 'stats.time_series.no_data'|trans({}, 'statistics') }}"
+                 data-partial-label="{{ 'stats.time_series.incomplete'|trans({}, 'statistics') }}"></div>
         </twig:ChartCard>
 
         <twig:ChartCard
@@ -43,6 +46,7 @@
                 </div>
             </twig:block>
             <div class="chart-lg" data-indication-dashboard-charts-target="heatmapChart"></div>
+            {{ include('@Statistics/_heatmap_legend.html.twig') }}
         </twig:ChartCard>
 
         {% set ageGroupLabels = [] %}

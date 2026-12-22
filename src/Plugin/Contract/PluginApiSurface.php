@@ -53,6 +53,9 @@ final class PluginApiSurface
         'App\Import\Application\DTO\ImportDetailSection',
         'App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface',
         'App\Shared\Application\DataTable\DataTablePreferenceSchema',
+        'App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface',
+        'App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface',
+        'App\Shared\Application\AccountRemoval\RemovedAccount',
         'App\Shared\Infrastructure\Audit\Attribute\\',
         'App\Shared\Infrastructure\Audit\AuditContext',
     ];

@@ -29,6 +29,14 @@
         <source>blog.comments.placeholder</source>
         <target>Kommentar schreiben …</target>
       </trans-unit>
+      <trans-unit id="blogCommentLabelDE" resname="blog.comments.label">
+        <source>blog.comments.label</source>
+        <target>Ihr Kommentar</target>
+      </trans-unit>
+      <trans-unit id="blogReplyLabelDE" resname="blog.comments.reply.label">
+        <source>blog.comments.reply.label</source>
+        <target>Ihre Antwort</target>
+      </trans-unit>
       <trans-unit id="Dea5b5ba69" resname="blog.comments.reply.placeholder">
         <source>blog.comments.reply.placeholder</source>
         <target>Antwort schreiben …</target>

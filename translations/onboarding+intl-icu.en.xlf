@@ -49,6 +49,18 @@
         <source>onboarding.steps.verify_own_clinic.action</source>
         <target>Open my hospitals</target>
       </trans-unit>
+      <trans-unit id="OnbStpEn17" resname="onboarding.steps.choose_submission_rhythm.title">
+        <source>onboarding.steps.choose_submission_rhythm.title</source>
+        <target>Choose your submission rhythm</target>
+      </trans-unit>
+      <trans-unit id="OnbStpEn18" resname="onboarding.steps.choose_submission_rhythm.description">
+        <source>onboarding.steps.choose_submission_rhythm.description</source>
+        <target>Choose how often your hospital submits data: monthly, quarterly or yearly. This is optional.</target>
+      </trans-unit>
+      <trans-unit id="OnbStpEn19" resname="onboarding.steps.choose_submission_rhythm.action">
+        <source>onboarding.steps.choose_submission_rhythm.action</source>
+        <target>Choose rhythm</target>
+      </trans-unit>
       <trans-unit id="OnbStpEn08" resname="onboarding.steps.start_first_import.title">
         <source>onboarding.steps.start_first_import.title</source>
         <target>Start your first data import</target>

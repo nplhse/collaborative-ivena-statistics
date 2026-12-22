@@ -23,7 +23,10 @@
         </div>
     </div>
     <div class="card-body">
-        <div class="chart-lg" data-closed-department-assignments-charts-target="timeSeriesChart"></div>
+        <div class="chart-lg"
+             data-closed-department-assignments-charts-target="timeSeriesChart"
+             data-missing-label="{{ 'stats.time_series.no_data'|trans({}, 'statistics') }}"
+             data-partial-label="{{ 'stats.time_series.incomplete'|trans({}, 'statistics') }}"></div>
     </div>
 </div>
 
@@ -37,6 +40,7 @@
             <p class="text-secondary small mb-0">{{ 'stats.closed_department.empty_section'|trans({}, 'statistics') }}</p>
         {% else %}
             <div class="chart-lg" data-closed-department-assignments-charts-target="heatmapChart"></div>
+            {{ include('@Statistics/_heatmap_legend.html.twig') }}
         {% endif %}
     </div>
 </div>

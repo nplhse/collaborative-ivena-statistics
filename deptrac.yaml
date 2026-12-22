@@ -921,6 +921,8 @@ deptrac:
             - User_Domain
         Encounter_Infrastructure:
             - Encounter_Contract
+            # The hospital data remover check also covers plugins without an encounter schema (#2894).
+            - Plugin_Contract
             - Encounter_PluginApi
             - Allocation_Application
             - Allocation_Domain

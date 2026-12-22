@@ -436,8 +436,11 @@ App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Import\\Application\
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Import\\Application\\Contracts\\ImportRerunParticipantInterface'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Import\\Application\\DTO\\ImportDetailSection'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Plugin\\Contract\\'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\AccountRemoval\\AccountRemovalParticipantInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\AccountRemoval\\RemovedAccount'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\DataTable\\DataTablePreferenceDefinitionInterface'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\DataTable\\DataTablePreferenceSchema'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\HospitalDataRemoval\\HospitalDataRemovalParticipantInterface'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Menu\\Menu'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Menu\\NavBadge'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Menu\\NavBadgeColor'
@@ -502,6 +505,16 @@ App\Plugin\Contract\PluginDataTable::const CORE_PARENTS[] = 'encounter'
 App\Plugin\Contract\PluginDataTable::const CORE_PARENTS[] = 'import'
 App\Plugin\Contract\PluginDataTable::static onParent(string $table, string $parentTable, string $parentColumn, array $personColumns = [], ?string $auditedEntity = NULL): App\Plugin\Contract\PluginDataTable
 App\Plugin\Contract\PluginDataTable::static withHospital(string $table, string $hospitalColumn = 'hospital_id', array $personColumns = [], ?string $auditedEntity = NULL): App\Plugin\Contract\PluginDataTable
+App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.account_removal_participant')]
+App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface: interface
+App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface::const TAG = 'app.account_removal_participant'
+App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface::key(): string
+App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface::removeForAccount(App\Shared\Application\AccountRemoval\RemovedAccount $account): array
+App\Shared\Application\AccountRemoval\RemovedAccount: final readonly class
+App\Shared\Application\AccountRemoval\RemovedAccount::$email: public readonly string
+App\Shared\Application\AccountRemoval\RemovedAccount::$id: public readonly int
+App\Shared\Application\AccountRemoval\RemovedAccount::$username: public readonly string
+App\Shared\Application\AccountRemoval\RemovedAccount::__construct(int $id, string $username, string $email)
 App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.data_table_preference_definition')]
 App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface: interface
 App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface::preferenceSchema(): App\Shared\Application\DataTable\DataTablePreferenceSchema
@@ -518,6 +531,12 @@ App\Shared\Application\DataTable\DataTablePreferenceSchema::$sortKeys: public re
 App\Shared\Application\DataTable\DataTablePreferenceSchema::__construct(string $key, array $columnOrder, array $defaultVisibleColumns, array $requiredColumns, array $pageSizes = [25, 50, 100], int $defaultPageSize = 25, array $sortKeys = [], ?string $defaultSortBy = NULL, string $defaultOrderBy = 'desc')
 App\Shared\Application\DataTable\DataTablePreferenceSchema::defaults(): App\Shared\Application\DataTable\DataTablePreferenceState
 App\Shared\Application\DataTable\DataTablePreferenceSchema::static fromColumns(string $key, array $columns, array $sortKeys = [], ?string $defaultSortBy = NULL, string $defaultOrderBy = 'desc', int $defaultPageSize = 25): App\Shared\Application\DataTable\DataTablePreferenceSchema
+App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.hospital_data_removal_participant')]
+App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface: interface
+App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface::const TAG = 'app.hospital_data_removal_participant'
+App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface::countForHospital(int $hospitalId): array
+App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface::key(): string
+App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface::removeForHospital(int $hospitalId): array
 App\Shared\Application\Navigation\Menu\Menu: enum: string
 App\Shared\Application\Navigation\Menu\Menu::carriedQueryKeys(): array
 App\Shared\Application\Navigation\Menu\Menu::case Admin = 'admin'

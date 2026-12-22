@@ -4,6 +4,7 @@ import { EXPORTABLE_CHANGED_EVENT, exportableChartIn } from '../lib/chart-export
 import {
     buildChartExportOptions,
     downloadChartPng,
+    exportNoteIn,
     formatExportContext,
 } from '../lib/chart-png-export.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
@@ -56,7 +57,13 @@ export default class extends Controller {
                       .querySelector('[data-chart-export-context]')
                       ?.getAttribute('data-chart-export-context') ?? '');
         const locale = document.documentElement.lang || 'en';
-        const subtitle = formatExportContext(context, this.createdValue, new Date(), locale);
+        const subtitle = formatExportContext(
+            context,
+            this.createdValue,
+            new Date(),
+            locale,
+            exportNoteIn(this.element),
+        );
         const fontFamily = resolveAnalysisChartFontFamily();
         const options = buildChartExportOptions(chart.opts ?? {}, {
             title: this.titleValue,

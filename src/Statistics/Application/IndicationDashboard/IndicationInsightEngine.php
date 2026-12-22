@@ -112,7 +112,7 @@ final readonly class IndicationInsightEngine
         $ratio = $indicationRate / $baselineRate;
 
         if ($ratio >= 0.85 && $ratio <= 1.15) {
-            if ('physician' === $id || 'gender_balance' === $id) {
+            if ('physician' === $id) {
                 $candidates[] = new IndicationInsight(
                     $id.'_neutral',
                     IndicationInsightSeverity::Neutral,

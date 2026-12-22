@@ -2249,9 +2249,21 @@
         <source>stats.indication.heatmap.shift_ranges</source>
         <target>Night shift: 22:00–05:59 · Early shift: 06:00–13:59 · Late shift: 14:00–21:59</target>
       </trans-unit>
-      <trans-unit id="statsInd77" resname="stats.indication.chart.moving_average">
-        <source>stats.indication.chart.moving_average</source>
-        <target>Moving average</target>
+      <trans-unit id="statsTimeSeries01" resname="stats.time_series.moving_average_months">
+        <source>stats.time_series.moving_average_months</source>
+        <target>Moving average (3 months)</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeries02" resname="stats.time_series.moving_average_days">
+        <source>stats.time_series.moving_average_days</source>
+        <target>Moving average (7 days)</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeries03" resname="stats.time_series.no_data">
+        <source>stats.time_series.no_data</source>
+        <target>No data</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeries04" resname="stats.time_series.incomplete">
+        <source>stats.time_series.incomplete</source>
+        <target>incomplete</target>
       </trans-unit>
       <trans-unit id="statsInd09" resname="stats.indication.section.heatmap_table">
         <source>stats.indication.section.heatmap_table</source>
@@ -2416,6 +2428,10 @@
       <trans-unit id="statsInd39" resname="stats.indication.insight.physician">
         <source>stats.indication.insight.physician</source>
         <target>Physician escort occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+      </trans-unit>
+      <trans-unit id="statsInd39n" resname="stats.indication.insight.physician_neutral">
+        <source>stats.indication.insight.physician_neutral</source>
+        <target>Physician escort occurs about as often as for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
       </trans-unit>
       <trans-unit id="statsInd40" resname="stats.indication.insight.resus">
         <source>stats.indication.insight.resus</source>
@@ -7101,8 +7117,9 @@
       <trans-unit id="statsClosure43" resname="stats.closure.coverage.description"><source>stats.closure.coverage.description</source><target>{observed} observed; {unobserved} not observed in the selected calendar window. Based on the earliest start and latest end of each import.</target></trans-unit>
       <trans-unit id="statsClosure44" resname="stats.closure.heatmap.title"><source>stats.closure.heatmap.title</source><target>Closure duration by weekday and time of day</target></trans-unit>
       <trans-unit id="statsClosure45" resname="stats.closure.heatmap.help"><source>stats.closure.heatmap.help</source><target>Colour: closure duration of the cell compared with the other cells (quintiles). Lighter means less, darker more.</target></trans-unit>
-      <trans-unit id="statsClosure45l" resname="stats.closure.heatmap.legend.less"><source>stats.closure.heatmap.legend.less</source><target>less</target></trans-unit>
-      <trans-unit id="statsClosure45m" resname="stats.closure.heatmap.legend.more"><source>stats.closure.heatmap.legend.more</source><target>more</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendLess" resname="stats.heatmap.legend.less"><source>stats.heatmap.legend.less</source><target>less</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendMore" resname="stats.heatmap.legend.more"><source>stats.heatmap.legend.more</source><target>more</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendExportNote" resname="stats.heatmap.legend.export_note"><source>stats.heatmap.legend.export_note</source><target>lighter = less, darker = more</target></trans-unit>
       <trans-unit id="statsClosure46" resname="stats.closure.heatmap.weekday.1"><source>stats.closure.heatmap.weekday.1</source><target>Mon</target></trans-unit>
       <trans-unit id="statsClosure47" resname="stats.closure.heatmap.weekday.2"><source>stats.closure.heatmap.weekday.2</source><target>Tue</target></trans-unit>
       <trans-unit id="statsClosure48" resname="stats.closure.heatmap.weekday.3"><source>stats.closure.heatmap.weekday.3</source><target>Wed</target></trans-unit>

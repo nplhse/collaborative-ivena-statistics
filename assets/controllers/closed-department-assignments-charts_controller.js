@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
-import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
+import { buildHeatmapColorScale, HEATMAP_COLORS } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
     heatmapColumnIndexFromSeriesIndex,
@@ -8,9 +8,11 @@ import {
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
-import { lineMarkers } from '../lib/chart-markers.js';
+import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { pointTooltip } from '../lib/suppressed-cells.js';
+import { levelTooltip, partialPointMarkers } from '../lib/time-series-levels.js';
+import { categoryTooltipTitle } from '../lib/chart-tooltip-title.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -113,13 +115,24 @@ export default class extends Controller {
         const labels = series.labels ?? [];
         // #1858: hidden points are gaps (null) and their tooltip shows the text.
         const suppressedLabels = series.suppressedLabels ?? [];
+        // #2997: a missing point has no count and no share and leaves a gap.
+        const levels = series.levels ?? [];
         const values =
             this.seriesModeValue === 'share'
                 ? (series.shares ?? []).map((value, index) =>
-                      value === null && !suppressedLabels[index] ? 0 : value,
+                      value === null && !suppressedLabels[index] && levels[index] !== 'missing'
+                          ? 0
+                          : value,
                   )
                 : (series.counts ?? []);
         const isShare = this.seriesModeValue === 'share';
+        const element = this.timeSeriesChartTarget;
+        const levelTexts = {
+            missing: element.dataset.missingLabel ?? 'No data',
+            partial: element.dataset.partialLabel ?? 'incomplete',
+        };
+        const colors = ['#206bc4'];
+        const chartSeries = [{ name: isShare ? 'Share' : 'Count', data: values }];
 
         const chart = new ApexCharts(this.timeSeriesChartTarget, {
             chart: {
@@ -129,8 +142,8 @@ export default class extends Controller {
                 fontFamily: 'inherit',
                 zoom: { enabled: false },
             },
-            series: [{ name: isShare ? 'Share' : 'Count', data: values }],
-            colors: ['#206bc4'],
+            series: chartSeries,
+            colors,
             xaxis: {
                 categories: labels,
                 tickAmount: Math.min(6, labels.length),
@@ -142,20 +155,31 @@ export default class extends Controller {
             },
             tooltip: {
                 x: {
-                    formatter: (value) => formatChartMonthLabel(value),
+                    formatter: categoryTooltipTitle(labels, formatChartMonthLabel),
                 },
                 y: {
                     formatter: (value, { dataPointIndex } = {}) => {
                         if (suppressedLabels[dataPointIndex]) {
                             return suppressedLabels[dataPointIndex];
                         }
+                        const empty = value === null || value === undefined;
+                        const text = empty
+                            ? ''
+                            : isShare
+                              ? `${Number(value).toFixed(1)}%`
+                              : pointTooltip(value, null);
 
-                        return isShare ? `${Number(value).toFixed(1)}%` : pointTooltip(value, null);
+                        return levelTooltip(text, levels[dataPointIndex], levelTexts);
                     },
                 },
             },
-            stroke: { curve: 'smooth', width: 3 },
-            markers: lineMarkers(labels.length),
+            stroke: { curve: 'straight', width: 3 },
+            markers: lineMarkers(labels.length, {
+                discrete: [
+                    ...isolatedPointMarkers(chartSeries, colors),
+                    ...partialPointMarkers(levels, 0, colors[0]),
+                ],
+            }),
             dataLabels: { enabled: false },
             yaxis: {
                 min: 0,
@@ -269,7 +293,7 @@ export default class extends Controller {
                 toolbar: { show: false },
                 fontFamily: 'inherit',
             },
-            colors: ['#2fb344'],
+            colors: [HEATMAP_COLORS[0]],
             plotOptions: {
                 heatmap: {
                     radius: 2,

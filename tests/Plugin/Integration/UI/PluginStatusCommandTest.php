@@ -44,6 +44,7 @@ final class PluginStatusCommandTest extends KernelTestCase
 
         self::assertSame([
             'ed_visit' => 'nplhse/cois-ed-visit',
+            'hospital_notes_test' => 'nplhse/collaborative-ivena-statistics',
             'inpatient_stay' => 'nplhse/collaborative-ivena-statistics',
             'minimal_test' => 'nplhse/collaborative-ivena-statistics',
         ], $this->sorted($keys->packagesByKey()));

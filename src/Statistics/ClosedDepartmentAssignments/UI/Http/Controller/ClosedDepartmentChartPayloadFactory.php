@@ -42,7 +42,7 @@ final readonly class ClosedDepartmentChartPayloadFactory
     }
 
     /**
-     * @return array{labels: list<string>, counts: list<int|null>, shares: list<?float>, suppressedLabels: list<string|null>}
+     * @return array{labels: list<string>, counts: list<int|null>, shares: list<?float>, suppressedLabels: list<string|null>, levels: list<string>}
      */
     private function timeSeriesPayload(ClosedDepartmentTimeSeries $series): array
     {
@@ -52,6 +52,8 @@ final readonly class ClosedDepartmentChartPayloadFactory
             'shares' => $series->shares,
             // #1858: text of hidden points; their count and share are null.
             'suppressedLabels' => $series->suppressedLabels,
+            // #2997: data level of each point; a missing point has no count and no share.
+            'levels' => $series->levels,
         ];
     }
 
