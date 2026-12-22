@@ -796,6 +796,7 @@ App\Shared\UI\Twig\Components\KpiCard::$comparisonLabel: public ?string = NULL
 App\Shared\UI\Twig\Components\KpiCard::$delta: public int|float|null = NULL
 App\Shared\UI\Twig\Components\KpiCard::$deltaUnit: public ?string = NULL
 App\Shared\UI\Twig\Components\KpiCard::$description: public ?string = NULL
+App\Shared\UI\Twig\Components\KpiCard::$format: public ?string = NULL
 App\Shared\UI\Twig\Components\KpiCard::$fractionDigits: public int = 0
 App\Shared\UI\Twig\Components\KpiCard::$href: public ?string = NULL
 App\Shared\UI\Twig\Components\KpiCard::$icon: public ?string = NULL
