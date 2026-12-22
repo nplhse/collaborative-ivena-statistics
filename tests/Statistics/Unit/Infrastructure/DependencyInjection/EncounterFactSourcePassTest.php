@@ -41,8 +41,16 @@ final class EncounterFactSourcePassTest extends TestCase
         $this->process($provider::class);
     }
 
+    public function testATaggedServiceThatIsNoProviderStopsTheBuild(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The encounter fact source provider "provider" has no class that implements '.EncounterFactSourceProviderInterface::class.'.');
+
+        $this->process(\stdClass::class);
+    }
+
     /**
-     * @param class-string<EncounterFactSourceProviderInterface> $provider
+     * @param class-string $provider
      */
     private function process(string $provider): void
     {
