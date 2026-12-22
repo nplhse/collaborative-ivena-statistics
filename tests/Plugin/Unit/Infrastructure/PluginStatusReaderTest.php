@@ -124,6 +124,7 @@ final class PluginStatusReaderTest extends TestCase
 
         self::assertEquals([new PluginKey('probe', 'acme/application', null)], $status->keys);
         self::assertNull($status->plugins[0]->key, 'no registered bundle lies in the package');
+        self::assertFalse($status->plugins[0]->isRegistered(), 'a package without registered bundle counts as removed (#2906)');
     }
 
     public function testAKeyRecordedForAnotherPackageIsAProblem(): void

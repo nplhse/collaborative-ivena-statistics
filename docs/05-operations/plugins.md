@@ -5,14 +5,17 @@
 A plugin is a Composer package that requires `nplhse/cois-plugin-api` and ships a Symfony bundle
 ([ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md)). Installing, updating and removing a
 plugin is a deployment with a changed `composer.json` and `composer.lock`; the web interface has no actions for it.
-Removing a plugin never deletes its data.
+Removing a plugin never deletes its data. To remove a plugin, take its bundle out of `config/bundles.php` and remove
+its package with Composer: a package whose bundle is not registered counts as removed, but `app:plugin:status
+--strict` reports it as an unfinished removal.
 
 ## Page "Plugins"
 
 Admin, **System → Plugins** (`/admin/operations/plugins`, administrators only). Read-only.
 
 - **Header:** number of installed plugins and the plugin API version of the application.
-- **Installed plugins:** package, plugin key (marked when the key is recorded for another package), installed version, the plugin API range the plugin requires and whether it is
+- **Installed plugins:** package, plugin key (marked when the key is recorded for another package; "Bundle not
+  registered" when the package has no registered plugin bundle), installed version, the plugin API range the plugin requires and whether it is
   compatible, its components (for example encounter schemas; none for a plugin without one), and its migrations:
   executed, new, and executed with the class no longer available.
 - **Data without installed plugin:** encounter schemas with imports whose plugin is not installed (with the number
@@ -33,7 +36,8 @@ The same data on the console. Without `--strict` it always exits with 0 and prin
 
 - requires a plugin API range that does not include the version of the application,
 - has migrations that have not run, or
-- has executed migrations whose class is not available, or
+- has executed migrations whose class is not available,
+- has no registered plugin bundle (package present, bundle not in `config/bundles.php`, #2906), or
 - declares a plugin key that is recorded for another package.
 
 Data without an installed plugin does not make it fail.
