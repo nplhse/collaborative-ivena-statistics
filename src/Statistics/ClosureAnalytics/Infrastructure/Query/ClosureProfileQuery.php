@@ -534,7 +534,7 @@ SQL, $params, $types);
      * @param list<ClosureProfileDepartment>   $departments
      * @param list<ClosureProfileCourseSeries> $startCourse
      * @param list<ClosureProfileCourseSeries> $endCourse
-     * @param list<list<int|null>>             $heatmap
+     * @param list<list<int>>                  $heatmap
      */
     private function assemble(
         ClosureProfileRef $profile,
@@ -1583,7 +1583,7 @@ SQL, $params, $types);
             }
         }
 
-        return array_map(array_values(...), array_values($matrix));
+        return $matrix;
     }
 
     /**
