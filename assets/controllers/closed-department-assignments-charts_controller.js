@@ -11,6 +11,7 @@ import { onThemeChange } from '../lib/chart-theme.js';
 import { lineMarkers } from '../lib/chart-markers.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { pointTooltip } from '../lib/suppressed-cells.js';
+import { categoryTooltipTitle } from '../lib/chart-tooltip-title.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -142,7 +143,7 @@ export default class extends Controller {
             },
             tooltip: {
                 x: {
-                    formatter: (value) => formatChartMonthLabel(value),
+                    formatter: categoryTooltipTitle(labels, formatChartMonthLabel),
                 },
                 y: {
                     formatter: (value, { dataPointIndex } = {}) => {
