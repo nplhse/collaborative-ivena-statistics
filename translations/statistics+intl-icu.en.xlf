@@ -2677,6 +2677,10 @@
         <source>stats.benchmark.kpi.ratio_unavailable</source>
         <target>Ratio not computable: the comparison value is 0</target>
       </trans-unit>
+      <trans-unit id="statsBmObs" resname="stats.benchmark.kpi.observations">
+        <source>stats.benchmark.kpi.observations</source>
+        <target>from {count, plural, one {# value} other {# values}}</target>
+      </trans-unit>
       <trans-unit id="statsBm24" resname="stats.benchmark.metric.total">
         <source>stats.benchmark.metric.total</source>
         <target>Case count</target>
@@ -7588,7 +7592,15 @@
       </trans-unit>
       <trans-unit id="statsCellSup04" resname="stats.cell_suppression.note">
         <source>stats.cell_suppression.note</source>
-        <target>To protect individual hospitals, values from fewer than {min_cases} cases or fewer than {min_hospitals} hospitals are not shown. Where a single value could be worked out from the total, a second value is hidden as well.</target>
+        <target>To protect individual hospitals, values from fewer than {min_cases} cases or fewer than {min_hospitals} hospitals are not shown. A mean or median also needs {min_cases} values from {min_hospitals} hospitals. Where a single value could be worked out from the total, a second value is hidden as well.</target>
+      </trans-unit>
+      <trans-unit id="statsCellSup05" resname="stats.cell_suppression.observations.cases">
+        <source>stats.cell_suppression.observations.cases</source>
+        <target>&lt; {min_cases} values</target>
+      </trans-unit>
+      <trans-unit id="statsCellSup06" resname="stats.cell_suppression.observations.hospitals">
+        <source>stats.cell_suppression.observations.hospitals</source>
+        <target>&lt; {min_hospitals} hospitals with values</target>
       </trans-unit>
       <trans-unit id="statsAexInline1" resname="stats.analysis_explorer.dimension_inline.time">
         <source>stats.analysis_explorer.dimension_inline.time</source>

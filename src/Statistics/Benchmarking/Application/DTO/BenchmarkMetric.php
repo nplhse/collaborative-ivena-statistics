@@ -23,6 +23,9 @@ final readonly class BenchmarkMetric
         /** Text shown instead of a side's value when its cell is hidden (#1858); deltas and ratio are null then. */
         public ?string $primarySuppressionLabel = null,
         public ?string $comparisonSuppressionLabel = null,
+        /** Means and medians: the number of values the side's value rests on (#2869); null for counts and rates. */
+        public ?int $primaryObservations = null,
+        public ?int $comparisonObservations = null,
     ) {
     }
 

@@ -37,6 +37,20 @@ final class CellSuppressionLabel implements ResetInterface
         ], 'statistics');
     }
 
+    /**
+     * The text shown instead of a mean, median or percentile whose values fail the rule (#2869): "< 10 values",
+     * "< 3 hospitals with values". It differs from the case texts, because the case count next to it can be shown.
+     */
+    public function observationsLabel(CellSuppressionReason $reason): string
+    {
+        $this->used = true;
+
+        return $this->translator->trans('stats.cell_suppression.observations.'.(CellSuppressionReason::Cases === $reason ? 'cases' : 'hospitals'), [
+            'min_cases' => ScopePrivacyPolicy::MIN_CASES_PER_CELL,
+            'min_hospitals' => ScopePrivacyPolicy::MIN_HOSPITALS_PER_CELL,
+        ], 'statistics');
+    }
+
     public function wasUsed(): bool
     {
         return $this->used;

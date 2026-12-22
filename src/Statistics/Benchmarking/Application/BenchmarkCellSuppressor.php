@@ -42,9 +42,6 @@ final readonly class BenchmarkCellSuppressor
         'weekend' => 'weekend',
     ];
 
-    /** Means and medians over a side's cases: they follow the side's total (#2790). */
-    private const array TOTAL_METRICS = ['median_age', 'median_transport', 'mean_transport'];
-
     /** Partition distributions => row dimension of the aggregation. */
     private const array PARTITIONS = [
         'gender' => 'gender',
@@ -70,10 +67,10 @@ final readonly class BenchmarkCellSuppressor
         'shock' => ['shock'],
         'infectious' => ['infectious'],
         'gender_balance' => ['male', 'female'],
-        'age_old' => ['total'],
-        'age_young' => ['total'],
-        'transport_time_long' => ['total'],
-        'transport_time_short' => ['total'],
+        'age_old' => ['total', 'age_valid'],
+        'age_young' => ['total', 'age_valid'],
+        'transport_time_long' => ['total', 'transport_valid'],
+        'transport_time_short' => ['total', 'transport_valid'],
     ];
 
     public function __construct(
@@ -201,8 +198,9 @@ final readonly class BenchmarkCellSuppressor
 
     private function metric(BenchmarkMetric $metric, CellSuppressionContext $primary, CellSuppressionContext $comparison, int $primaryTotal, int $comparisonTotal): BenchmarkMetric
     {
-        if (\in_array($metric->key->value, self::TOTAL_METRICS, true)) {
-            return $this->totalMetric($metric, $primary, $comparison, $primaryTotal, $comparisonTotal);
+        $valuesCell = $this->valuesCell($metric->key);
+        if (null !== $valuesCell) {
+            return $this->observationMetric($metric, $valuesCell, $primary, $comparison, $primaryTotal, $comparisonTotal);
         }
 
         $cell = self::METRIC_CELLS[$metric->key->value] ?? null;
@@ -234,12 +232,15 @@ final readonly class BenchmarkCellSuppressor
     }
 
     /**
-     * A mean or median of a side whose case count is hidden is hidden as well, with the total's text (#2790).
+     * A mean or median of a side whose case count is hidden is hidden as well, with the total's text (#2790). It is
+     * also hidden when its values or the hospitals of these values fail the rule, with the text for values (#2869).
      */
-    private function totalMetric(BenchmarkMetric $metric, CellSuppressionContext $primary, CellSuppressionContext $comparison, int $primaryTotal, int $comparisonTotal): BenchmarkMetric
+    private function observationMetric(BenchmarkMetric $metric, string $valuesCell, CellSuppressionContext $primary, CellSuppressionContext $comparison, int $primaryTotal, int $comparisonTotal): BenchmarkMetric
     {
-        $primaryLabel = $this->label($primary->reason('total', $primaryTotal));
-        $comparisonLabel = $this->label($comparison->reason('total', $comparisonTotal));
+        $primaryLabel = $this->label($primary->reason('total', $primaryTotal))
+            ?? $this->observationsLabel($primary->reason($valuesCell, $metric->primaryObservations ?? 0));
+        $comparisonLabel = $this->label($comparison->reason('total', $comparisonTotal))
+            ?? $this->observationsLabel($comparison->reason($valuesCell, $metric->comparisonObservations ?? 0));
         if (null === $primaryLabel && null === $comparisonLabel) {
             return $metric;
         }
@@ -254,6 +255,8 @@ final readonly class BenchmarkCellSuppressor
             $metric->format,
             primarySuppressionLabel: $primaryLabel,
             comparisonSuppressionLabel: $comparisonLabel,
+            primaryObservations: null === $primaryLabel ? $metric->primaryObservations : null,
+            comparisonObservations: null === $comparisonLabel ? $metric->comparisonObservations : null,
         );
     }
 
@@ -402,5 +405,23 @@ final readonly class BenchmarkCellSuppressor
     private function label(?CellSuppressionReason $reason): ?string
     {
         return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($reason) : null;
+    }
+
+    /**
+     * Means and medians => count alias of the values they rest on. They follow the side's total (#2790) and are judged
+     * by their values and the hospitals of these values as well (#2869).
+     */
+    private function valuesCell(BenchmarkMetricKey $key): ?string
+    {
+        return match ($key) {
+            BenchmarkMetricKey::MedianAge => 'age_valid',
+            BenchmarkMetricKey::MedianTransport, BenchmarkMetricKey::MeanTransport => 'transport_valid',
+            default => null,
+        };
+    }
+
+    private function observationsLabel(?CellSuppressionReason $reason): ?string
+    {
+        return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($reason) : null;
     }
 }

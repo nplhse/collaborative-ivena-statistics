@@ -122,6 +122,62 @@ final class BenchmarkCellSuppressorTest extends TestCase
         }
     }
 
+    /**
+     * Both sides have 50 cases from foreign hospitals 1–3, so the totals are shown (#2869). Primary: 4 cases have an
+     * age, and 40 a valid transport time, but only from hospitals 1–2. Comparison: 37 ages and 45 transport times,
+     * each from hospitals 1–3.
+     */
+    public function testMeansAndMediansAreJudgedByTheirValues(): void
+    {
+        $suppressor = new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));
+        $metrics = $suppressor->metrics(
+            [
+                new BenchmarkMetric(BenchmarkMetricKey::Total, 50.0, 50.0, 0.0, 0.0, 1.0, BenchmarkMetricFormat::Count, 50, 50, 50, 50),
+                new BenchmarkMetric(BenchmarkMetricKey::MedianAge, 71.0, 62.0, 9.0, 14.5, 1.15, BenchmarkMetricFormat::Years, primaryObservations: 4, comparisonObservations: 37),
+                new BenchmarkMetric(BenchmarkMetricKey::MeanTransport, 18.5, 14.0, 4.5, 32.1, 1.32, BenchmarkMetricFormat::Minutes, primaryObservations: 40, comparisonObservations: 45),
+            ],
+            new CellSuppressionContext([9], ['total' => [1, 2, 3], 'age_valid' => [1, 2, 3], 'transport_valid' => [1, 2]]),
+            new CellSuppressionContext([9], ['total' => [1, 2, 3], 'age_valid' => [1, 2, 3], 'transport_valid' => [1, 2, 3]]),
+        );
+
+        self::assertNull($metrics[0]->primarySuppressionLabel);
+        foreach ([1 => [62.0, 'stats.cell_suppression.observations.cases', 37], 2 => [14.0, 'stats.cell_suppression.observations.hospitals', 45]] as $index => [$comparisonValue, $label, $comparisonObservations]) {
+            $metric = $metrics[$index];
+            self::assertSame(
+                [null, $comparisonValue, null, $label, null, null, $comparisonObservations],
+                [$metric->primaryValue, $metric->comparisonValue, $metric->absoluteDelta, $metric->primarySuppressionLabel, $metric->comparisonSuppressionLabel, $metric->primaryObservations, $metric->comparisonObservations],
+            );
+        }
+    }
+
+    public function testAdministratorsSeeMeansAndMediansFromFewValues(): void
+    {
+        $suppressor = new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));
+        $median = new BenchmarkMetric(BenchmarkMetricKey::MedianAge, 71.0, 62.0, 9.0, 14.5, 1.15, BenchmarkMetricFormat::Years, primaryObservations: 4, comparisonObservations: 37);
+
+        self::assertSame([$median], $suppressor->metrics([$median], CellSuppressionContext::none(), CellSuppressionContext::none()));
+    }
+
+    /**
+     * Totals of 50 are shown on both sides, but the primary side has only 4 ages and 4 transport times (#2869).
+     */
+    public function testInsightsOnMeansAndMediansAreLeftOutWithTooFewValues(): void
+    {
+        $suppressor = new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));
+        $aggregation = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80.0, 30.0, 31.0, 4, 4),
+            new BenchmarkSideCounts(50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62.0, 14.0, 15.0, 45, 45),
+            [],
+            ['total' => [1, 2, 3], 'age_valid' => [1, 2, 3], 'transport_valid' => [1, 2, 3]],
+            ['total' => [1, 2, 3], 'age_valid' => [1, 2, 3], 'transport_valid' => [1, 2, 3]],
+        );
+        [$primary, $comparison] = $suppressor->contexts($aggregation, [9]) ?? throw new \LogicException('restricted viewer');
+
+        foreach (['age_old', 'age_young', 'transport_time_long', 'transport_time_short'] as $insightId) {
+            self::assertFalse($suppressor->keepsInsight($insightId, $aggregation, $primary, $comparison), $insightId);
+        }
+    }
+
     public function testInsightsOnMeansAndMediansAreLeftOutWithAHiddenTotal(): void
     {
         $suppressor = new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));

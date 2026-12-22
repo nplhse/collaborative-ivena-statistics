@@ -103,11 +103,18 @@
                             <span>
                                 <span class="badge bg-primary-lt me-1">{{ sideAShortKey|trans({}, 'statistics') }}</span>
                                 <span class="text-secondary">{{ primaryLabel }}</span>
+                                {# #2869: a mean or median shows the number of values it rests on. #}
+                                {% if metric.primaryObservations is not null and primaryHiddenLabel is null %}
+                                    <span class="text-secondary" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}-primary-observations">· {{ 'stats.benchmark.kpi.observations'|trans({count: metric.primaryObservations}, 'statistics') }}</span>
+                                {% endif %}
                             </span>
                             {% if withComparison %}
                                 <span class="text-end">
                                     <span class="badge bg-secondary-lt me-1">{{ sideBShortKey|trans({}, 'statistics') }}</span>
                                     <span class="text-secondary">{{ comparisonLabel }}</span>
+                                    {% if metric.comparisonObservations is not null and comparisonHiddenLabel is null %}
+                                        <span class="text-secondary" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}-comparison-observations">· {{ 'stats.benchmark.kpi.observations'|trans({count: metric.comparisonObservations}, 'statistics') }}</span>
+                                    {% endif %}
                                 </span>
                             {% endif %}
                         </div>
