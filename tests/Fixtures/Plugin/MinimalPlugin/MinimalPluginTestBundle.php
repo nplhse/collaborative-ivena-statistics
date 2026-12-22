@@ -21,6 +21,13 @@ final class MinimalPluginTestBundle extends AbstractBundle implements PluginBund
         return self::KEY;
     }
 
+    /** A plugin without tables (#2888). */
+    #[\Override]
+    public static function dataTables(): array
+    {
+        return [];
+    }
+
     #[\Override]
     public function getPath(): string
     {
