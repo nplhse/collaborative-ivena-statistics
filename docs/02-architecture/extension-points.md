@@ -358,22 +358,22 @@ removal back; the failed step is recorded. Work that must not happen inside the 
 commit and `discard()` after a rollback (#2504; Research removes the export archives of the withdrawn requests there). A new personal field or reference to `user` needs an entry in the
 inventory and, where it holds personal data, a participant (raise `AccountRemover::ROUTINE_VERSION`).
 
-## Personal data references
+## Plugin data tables
 
-**Tag:** `app.personal_data_reference_provider`
+**Method:** `PluginBundleInterface::dataTables()` (`src/Plugin/Contract/`), a list of `PluginDataTable`
 
-**Interface:** `PersonalDataReferenceProviderInterface` (`src/Shared/Application/PersonalData/`)
+**Consumers:** `PluginDataTables` (`src/Plugin/Infrastructure/`), behind `PluginDataTablesInterface`
+(`src/Shared/Application/Plugin/`); `PersonalDataReferences` (`src/User/Application/PersonalData/`), used by
+`PersonalDataOverviewQuery` and `PersonalDataReferenceCheck`; `app:plugin:status`, which stores the list with the
+plugin key and checks it with `PluginDataTableCheck` (#2888)
 
-**Consumer:** `PersonalDataReferences` (`src/User/Application/PersonalData/`), used by `PersonalDataOverviewQuery`
-and `PersonalDataReferenceCheck`, which `app:plugin:status --strict` runs in every installation (#2893)
+**Implementations:** `EdVisitBundle` of the ED visit plugin; in the `test` environment `InpatientStayTestBundle`
 
-**Implementations:** `EdVisitPersonalDataReferences` of the ED visit plugin; in the `test` environment
-`TestVisitPersonalDataReferences` of the test bundle
-
-Lets a plugin list the foreign keys to `user` in its own tables, so that the personal data overview (#1576) counts
-them and the application names no table of the plugin (ADR 052, amendment of #2464). Each entry is
-`table.column` => a kind of record of `PersonalDataCatalog::TYPES`; a duplicate or an unknown kind fails when the
-list is read. Data that the removal must delete or clear goes into an
+Lets a plugin list its tables with hospital or personal data
+([plugin-api.md](plugin-api.md#data-tables)). The person columns of the list are the plugin's foreign keys to `user`:
+the personal data overview (#1576) counts them, and the application names no table of the plugin (ADR 052, amendment
+of #2464). Each person column maps to a kind of record of `PersonalDataCatalog::TYPES`; a duplicate or an unknown kind
+fails when the list is read. Data that the removal must delete or clear goes into an
 [account removal participant](#account-removal-participants). The plugin also documents these tables and their
 treatment on account removal in a personal data section of its own docs; the
 [personal data inventory](../04-features/user/personal-data-inventory.md) of the application covers only the

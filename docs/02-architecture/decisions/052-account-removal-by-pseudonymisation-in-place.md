@@ -370,6 +370,9 @@ included (`encounter_match`, `encounter_match_carry_over_item`, `encounter_match
   record. `PersonalDataReferences` combines them with the core references of the catalog. The overview (#1576) and
   `PersonalDataCatalogTest` use the combined list, so a plugin reference without an entry fails the test as before,
   and the overview reads no table of a plugin that is not installed.
+  *Amended 2026-12-22 (#2888): plugins declare these references as person columns of
+  `PluginBundleInterface::dataTables()`, which replaces `PersonalDataReferenceProviderInterface`; the check of missing
+  references moved to `app:plugin:status --strict` (#2893).*
 - **Existing kinds only.** A plugin uses a kind of record the catalog already has. A duplicate or an unknown kind
   fails when the list is read. Kinds of their own, with their own texts, are not possible yet.
 - **What the removal does.** The hook only lists references; it does not change the account removal. A plugin whose

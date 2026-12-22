@@ -50,7 +50,6 @@ final class PluginApiSurface
         'App\Import\Application\Contracts\ImportRerunParticipantInterface',
         'App\Import\Application\Contracts\ImportDetailSectionProviderInterface',
         'App\Import\Application\DTO\ImportDetailSection',
-        'App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface',
         'App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface',
         'App\Shared\Application\DataTable\DataTablePreferenceSchema',
         'App\Shared\Infrastructure\Audit\Attribute\\',

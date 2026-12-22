@@ -40,6 +40,11 @@ final class PluginRouteLoaderTest extends TestCase
             {
                 return 'marked';
             }
+
+            public static function dataTables(): array
+            {
+                return [];
+            }
         };
         $loader = new PluginRouteLoader(
             ['MarkedBundle' => $marked::class, 'OtherBundle' => \stdClass::class],

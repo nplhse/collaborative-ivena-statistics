@@ -7,9 +7,9 @@ rules and the codes are those of the application's
 [personal data inventory](../../../docs/04-features/user/personal-data-inventory.md#treatment)
 ([ADR 052](../../../docs/02-architecture/decisions/052-account-removal-by-pseudonymisation-in-place.md)).
 
-The plugin reports these foreign keys through `EdVisitPersonalDataReferences`
-(`PersonalDataReferenceProviderInterface`); the overview of stored data for users counts them as encounter
-decisions, and `PersonalDataCatalogTest` of the application fails when a foreign key to `user` is missing from it.
+The plugin declares these foreign keys as person columns of `EdVisitBundle::dataTables()`; the overview of stored
+data for users counts them as encounter decisions, and `app:plugin:status --strict` of the application fails when a
+foreign key to `user` is missing from it.
 A new foreign key to `user` in a table of the plugin is added there and to this page.
 
 ## References in records of others (kept)

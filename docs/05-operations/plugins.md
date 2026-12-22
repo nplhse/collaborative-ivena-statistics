@@ -40,15 +40,18 @@ The same data on the console. Without `--strict` it always exits with 0 and prin
 - has no registered plugin bundle (package present, bundle not in `config/bundles.php`, #2906),
 - declares a plugin key that is recorded for another package, or
 - breaks a plugin obligation (#2893): an encounter plugin has no hospital data remover, a column of a mapped table
-  refers to user accounts but no personal data reference lists it, or a route name is defined in more than one
-  routing source (core routing files and the routes of each plugin bundle).
+  refers to user accounts but no personal data reference lists it, a route name is defined in more than one
+  routing source (core routing files and the routes of each plugin bundle), or the plugin's data tables do not match
+  the database (#2888, [Data tables](../02-architecture/plugin-api.md#data-tables)).
 
 Tables of a removed plugin do not count for the personal data check: they stay without code after a removal.
 
 Data without an installed plugin does not make it fail.
 
 The command records every plugin key it sees for the first time with the Composer package of its bundle, with or
-without `--strict` (table `plugin_key`, [Plugin key](../02-architecture/plugin-api.md#plugin-key)). The record stays
+without `--strict` (table `plugin`, [Plugin key](../02-architecture/plugin-api.md#plugin-key)). On every run it also
+stores the plugin's current data table list with the key, unless the key is recorded for another package
+([Data tables](../02-architecture/plugin-api.md#data-tables)). The record stays
 when the plugin is removed, so another package can never take over the key and with it the permissions of the old
 plugin. A wrong record can only be corrected in the database. The plugin operations of ADR 057 run it with `--strict`
 after the migrations (#2758).
