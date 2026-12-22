@@ -68,6 +68,7 @@
                 <div class="chart-lg"
                      data-benchmarking-charts-target="caseDistributionHeatmap"
                      data-testid="stats-insights-compare-heatmap"></div>
+                {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.no_comparison'|trans({}, 'statistics')}) }}
             </twig:ChartCard>
 
             <twig:ChartCard

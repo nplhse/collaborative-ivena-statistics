@@ -47,6 +47,7 @@
             </twig:block>
             <div class="chart-lg" data-indication-dashboard-charts-target="heatmapChart"></div>
             {{ include('@Statistics/_heatmap_legend.html.twig') }}
+            {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden'|trans({}, 'statistics')}) }}
         </twig:ChartCard>
 
         {% set ageGroupLabels = [] %}

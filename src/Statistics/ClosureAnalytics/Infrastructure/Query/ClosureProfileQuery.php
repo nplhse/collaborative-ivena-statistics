@@ -1561,7 +1561,7 @@ SQL, $params, $types);
      * @param array<string, mixed> $params
      * @param array<string, mixed> $types
      *
-     * @return list<list<int|null>>
+     * @return list<list<int>>
      */
     private function heatmap(string $base, array $params, array $types): array
     {
@@ -1574,7 +1574,7 @@ FROM closure_event e
 WHERE e.id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
 GROUP BY 1, 2
 SQL, $params, $types);
-        $matrix = array_fill(0, 7, array_fill(0, 12, null));
+        $matrix = array_fill(0, 7, array_fill(0, 12, 0));
         foreach ($rows as $row) {
             $weekday = (int) $row['weekday'];
             $slot = (int) $row['slot'];
@@ -1583,16 +1583,7 @@ SQL, $params, $types);
             }
         }
 
-        $normalized = [];
-        foreach ($matrix as $row) {
-            $cells = [];
-            foreach ($row as $value) {
-                $cells[] = \is_int($value) ? $value : null;
-            }
-            $normalized[] = $cells;
-        }
-
-        return $normalized;
+        return array_map(array_values(...), array_values($matrix));
     }
 
     /**

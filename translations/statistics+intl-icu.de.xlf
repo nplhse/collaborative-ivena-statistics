@@ -7120,6 +7120,9 @@
       <trans-unit id="statsHeatmapLegendLess" resname="stats.heatmap.legend.less"><source>stats.heatmap.legend.less</source><target>weniger</target></trans-unit>
       <trans-unit id="statsHeatmapLegendMore" resname="stats.heatmap.legend.more"><source>stats.heatmap.legend.more</source><target>mehr</target></trans-unit>
       <trans-unit id="statsHeatmapLegendExportNote" resname="stats.heatmap.legend.export_note"><source>stats.heatmap.legend.export_note</source><target>heller = weniger, dunkler = mehr</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendHidden" resname="stats.heatmap.legend.hidden"><source>stats.heatmap.legend.hidden</source><target>nicht angezeigt</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendNoComparison" resname="stats.heatmap.legend.no_comparison"><source>stats.heatmap.legend.no_comparison</source><target>kein Vergleich möglich</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendHiddenNote" resname="stats.heatmap.legend.hidden_export_note"><source>stats.heatmap.legend.hidden_export_note</source><target>grau = {label}</target></trans-unit>
       <trans-unit id="statsClosure46" resname="stats.closure.heatmap.weekday.1"><source>stats.closure.heatmap.weekday.1</source><target>Mo</target></trans-unit>
       <trans-unit id="statsClosure47" resname="stats.closure.heatmap.weekday.2"><source>stats.closure.heatmap.weekday.2</source><target>Di</target></trans-unit>
       <trans-unit id="statsClosure48" resname="stats.closure.heatmap.weekday.3"><source>stats.closure.heatmap.weekday.3</source><target>Mi</target></trans-unit>

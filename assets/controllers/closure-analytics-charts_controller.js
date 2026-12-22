@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { wrapAxisLabel } from '../lib/wrap-axis-label.js';
-import { buildHeatmapColorScale, HEATMAP_COLORS } from '../lib/build-analysis-heatmap-options.js';
+import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import {
@@ -141,7 +141,8 @@ export default class extends Controller {
     async renderHeatmap(ApexCharts, payload) {
         const labels = payload.columnLabels ?? [];
         const matrix = payload.matrix ?? [];
-        const colorScale = buildHeatmapColorScale(matrix, chartColors(this.element).emptyCell);
+        const colors = chartColors(this.element);
+        const colorScale = buildHeatmapColorScale(matrix, colors.emptyCell);
         const chart = new ApexCharts(this.heatmapChartTarget, {
             chart: {
                 type: 'heatmap',
@@ -150,7 +151,7 @@ export default class extends Controller {
                 fontFamily: 'inherit',
             },
             series: buildHeatmapSeries(labels, payload.rowLabels ?? [], matrix),
-            colors: [HEATMAP_COLORS[0]],
+            colors: [colors.hiddenCell],
             plotOptions: {
                 heatmap: {
                     radius: 2,

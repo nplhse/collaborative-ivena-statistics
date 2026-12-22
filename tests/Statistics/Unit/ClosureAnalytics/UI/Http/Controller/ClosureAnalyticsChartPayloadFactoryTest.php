@@ -25,6 +25,16 @@ final class ClosureAnalyticsChartPayloadFactoryTest extends TestCase
         self::assertSame([0, 2], $payload['timeSeries']['closedHours']);
     }
 
+    /**
+     * #2996: null means "may not be shown" in a heatmap. A time slot without a closure is an observed 0.
+     */
+    public function testHeatmapSlotWithoutClosureIsZero(): void
+    {
+        $payload = $this->factory()->dashboard([], [new ClosureHeatmapCell(1, 1, 0, 30)]);
+
+        self::assertSame([0, 0.5, 0], \array_slice($payload['heatmap']['matrix'][0], 0, 3));
+    }
+
     private function factory(): ClosureAnalyticsChartPayloadFactory
     {
         return new ClosureAnalyticsChartPayloadFactory(new Translator('en'));
