@@ -482,7 +482,7 @@ final readonly class IndicationDashboardAssembler
         return new IndicationDistributionRow(
             $labelTranslationKey,
             $count,
-            $total > 0 ? round(100 * $count / $total, 1) : 0.0,
+            $total > 0 ? (float) (100 * $count / $total) : 0.0,
         );
     }
 
@@ -496,7 +496,7 @@ final readonly class IndicationDashboardAssembler
             $barClass,
             $labelTranslationKey,
             $count,
-            $total > 0 ? round(100 * $count / $total, 1) : 0.0,
+            $total > 0 ? (float) (100 * $count / $total) : 0.0,
         );
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Twig\RankingTable;
 
 use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
@@ -20,6 +21,7 @@ final readonly class RankingTableRows
         private StatisticsNavigationUrlBuilder $urlBuilder,
         private RequestStack $requestStack,
         private CellSuppressionLabel $cellSuppressionLabel,
+        private ShareFormatter $shareFormatter,
     ) {
     }
 
@@ -42,7 +44,7 @@ final readonly class RankingTableRows
     #[\Twig\Attribute\AsTwigFunction(name: 'ranking_table_comparison_rows')]
     public function comparisonRows(array $rows, bool $showDiff, string $rowTestIdPrefix): array
     {
-        return self::fromComparisonSide($rows, $showDiff, $rowTestIdPrefix, $this->locale(), $this->url(...), $this->cellSuppressionLabel->label(...));
+        return self::fromComparisonSide($rows, $showDiff, $rowTestIdPrefix, $this->formatShare(...), $this->url(...), $this->cellSuppressionLabel->label(...));
     }
 
     /**
@@ -137,7 +139,7 @@ final readonly class RankingTableRows
 
     /**
      * @param list<TopListComparisonRow>                        $rows
-     * @param string                                            $locale           share in the reader's locale (#2003)
+     * @param callable(float): string                           $formatShare      share in the reader's locale (#2003, #2998)
      * @param callable(StatisticWidgetNavigationTarget): string $url
      * @param (callable(CellSuppressionReason): string)|null    $suppressionLabel text of a hidden cell (#1858)
      *
@@ -147,7 +149,7 @@ final readonly class RankingTableRows
         array $rows,
         bool $showDiff,
         string $rowTestIdPrefix,
-        string $locale,
+        callable $formatShare,
         callable $url,
         ?callable $suppressionLabel = null,
     ): array {
@@ -168,7 +170,7 @@ final readonly class RankingTableRows
                 rank: null === $rank ? '—' : (string) $rank,
                 label: $row->label,
                 count: $countDisplay,
-                share: null === $share ? '—' : LocaleNumberFormat::percent($share, 1, $locale),
+                share: null === $share ? '—' : $formatShare($share),
                 labelHref: $labelTarget instanceof StatisticWidgetNavigationTarget ? $url($labelTarget) : null,
                 rankShift: $showDiff ? new RankingTableRankShift(entered: $row->onlyInB, rankDelta: $row->rankMovement) : null,
                 countDelta: $showDiff && !$row->onlyInB ? $row->deltaCount : null,
@@ -178,6 +180,11 @@ final readonly class RankingTableRows
         }
 
         return $mapped;
+    }
+
+    private function formatShare(float $share): string
+    {
+        return $this->shareFormatter->format($share, $this->locale(), short: true);
     }
 
     private function locale(): string

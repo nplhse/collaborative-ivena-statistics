@@ -40,6 +40,20 @@ final class TopListExportBuilderTest extends TestCase
         self::assertCount(3, $lines);
     }
 
+    public function testTheExportKeepsTheShareWithOneDecimal(): void
+    {
+        // #2998: the ranking carries the unrounded share; the CSV stays as before.
+        $csv = $this->exportToString($this->builder()->build(
+            $this->definition(),
+            new TopListRanking([new TopListRankedRow('1', 'STEMI', 1, 100 / 3, 1, 1)], 3),
+            null,
+            'All assignments',
+            'Last 12 months',
+        ));
+
+        self::assertSame(['All assignments', 'Last 12 months', '1', 'STEMI', '1', '33.3'], $this->csvLines($csv)[1]);
+    }
+
     public function testHiddenCellsCarryThePageTextInsteadOfCountAndShare(): void
     {
         $csv = $this->exportToString($this->builder()->build(

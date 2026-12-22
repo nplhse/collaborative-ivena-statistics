@@ -77,7 +77,7 @@ final readonly class ClinicalFeaturesQuery
             ] : [
                 'labelTranslationKey' => $definition->labelTranslationKey,
                 'count' => $count,
-                'percent' => $scopedTotal > 0 ? round((float) $count / $totalAllocationsFloat * 100.0, 1) : 0.0,
+                'percent' => $scopedTotal > 0 ? (float) $count / $totalAllocationsFloat * 100.0 : 0.0,
                 'suppressionLabel' => null,
             ];
         }

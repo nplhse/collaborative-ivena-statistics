@@ -95,7 +95,7 @@ final readonly class OverviewChartsFactory
             $reason = $hidden['transport_type.'.$case->value] ?? null;
             $rows[] = $reason instanceof CellSuppressionReason
                 ? new IndicationDistributionRow($label, 0, 0.0, $this->cellSuppressionLabel->label($reason))
-                : new IndicationDistributionRow($label, $count, $total > 0 ? round(100 * $count / $total, 1) : 0.0);
+                : new IndicationDistributionRow($label, $count, $total > 0 ? (float) (100 * $count / $total) : 0.0);
         }
 
         return $rows;

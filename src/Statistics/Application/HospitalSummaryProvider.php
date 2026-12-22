@@ -164,7 +164,7 @@ final readonly class HospitalSummaryProvider
             'barClass' => $barClass,
             'labelTranslationKey' => $labelTranslationKey,
             'count' => $count,
-            'percent' => $total > 0 ? round(100 * $count / $total, 1) : 0.0,
+            'percent' => $total > 0 ? (float) (100 * $count / $total) : 0.0,
             'suppressionLabel' => null,
         ];
     }

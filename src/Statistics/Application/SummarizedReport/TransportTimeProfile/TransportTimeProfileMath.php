@@ -26,12 +26,14 @@ final class TransportTimeProfileMath
             return 0.0;
         }
 
-        return round(100 * $numerator / $denominator, 1);
+        // #2998: unrounded, so the formatter can show its rounding limits; deltaPp() and the insights round it.
+        return (float) (100 * $numerator / $denominator);
     }
 
+    /** Taken between the rounded shares, as they are shown. */
     public static function deltaPp(float $bucketPercent, float $overallPercent): float
     {
-        return round($bucketPercent - $overallPercent, 1);
+        return round(round($bucketPercent, 1) - round($overallPercent, 1), 1);
     }
 
     public static function isSmallSample(int $n): bool

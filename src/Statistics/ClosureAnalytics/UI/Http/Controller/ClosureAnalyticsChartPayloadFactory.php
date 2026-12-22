@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
-use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\ClosureAnalytics\Application\ClosureDurationFormatter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationDistributionGroup;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationLoad;
@@ -14,8 +14,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ClosureAnalyticsChartPayloadFactory
 {
-    public function __construct(private TranslatorInterface $translator)
-    {
+    public function __construct(
+        private TranslatorInterface $translator,
+        private ShareFormatter $shareFormatter,
+    ) {
     }
 
     /**
@@ -97,7 +99,7 @@ final readonly class ClosureAnalyticsChartPayloadFactory
             'seconds' => $seconds,
             'duration' => ClosureDurationFormatter::humanize(ClosureDurationFormatter::minutesFromSeconds($seconds)),
             'percent' => $percent,
-            'percentLabel' => LocaleNumberFormat::percent($percent, 1, $this->translator->getLocale()),
+            'percentLabel' => $this->shareFormatter->format($percent, $this->translator->getLocale(), short: true),
         ];
     }
 

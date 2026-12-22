@@ -82,10 +82,10 @@ final readonly class IndicationGroupMemberCompareService
                 'indicationId' => $row['indicationId'],
                 'label' => $label,
                 'total' => $total,
-                'withPhysicianShare' => $total > 0 ? round(100 * $row['withPhysician'] / $total, 1) : 0.0,
-                'resusShare' => $total > 0 ? round(100 * $row['resus'] / $total, 1) : 0.0,
-                'urgencyEmergencyShare' => $total > 0 ? round(100 * $row['urgencyEmergency'] / $total, 1) : 0.0,
-                'shareWithinGroup' => $groupTotal > 0 ? round(100 * $total / $groupTotal, 1) : 0.0,
+                'withPhysicianShare' => $total > 0 ? (float) (100 * $row['withPhysician'] / $total) : 0.0,
+                'resusShare' => $total > 0 ? (float) (100 * $row['resus'] / $total) : 0.0,
+                'urgencyEmergencyShare' => $total > 0 ? (float) (100 * $row['urgencyEmergency'] / $total) : 0.0,
+                'shareWithinGroup' => $groupTotal > 0 ? (float) (100 * $total / $groupTotal) : 0.0,
                 'suppressionLabel' => null,
             ];
         }
