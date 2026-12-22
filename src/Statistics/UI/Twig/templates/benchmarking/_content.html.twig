@@ -85,6 +85,7 @@
                     </div>
                 </twig:block>
                 <div class="chart-lg" data-benchmarking-charts-target="caseDistributionHeatmap"></div>
+                {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.no_comparison'|trans({}, 'statistics')}) }}
                 <p class="text-secondary small mb-0 mt-2" data-testid="stats-benchmark-case-distribution-help">
                     {{ 'stats.benchmark.case_distribution.help'|trans({}, 'statistics') }}
                 </p>

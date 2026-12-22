@@ -242,7 +242,8 @@ Pages that apply it so far:
   single cell, they overlap), transport type, transport time and age groups (partitions), the time series (a
   partition: hidden points are gaps, and a moving-average window with a hidden point has no value, see
   [Time series data levels](#time-series-data-levels-2997)), the weekday heatmaps (a
-  partition: hidden cells are drawn empty, the tooltip shows the text, the colour scale ignores them) and the
+  partition: hidden cells are grey and named in the legend, a cell with 0 cases keeps its own light colour, the
+  tooltip shows the text, the colour scale ignores hidden cells) and the
   indication sidebar of the overview. Chart payloads carry `null` instead of the count and the text in a parallel
   `suppressedLabels` list. The page explains the texts once below its content (`stats_cells_suppressed()`).
   The median age and the mean transport time of the Insights dashboard follow the case count: a hidden count hides

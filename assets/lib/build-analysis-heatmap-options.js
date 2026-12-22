@@ -102,10 +102,8 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
         return null;
     }
 
-    const colorScale = buildHeatmapColorScale(
-        matrix,
-        (buildOptions.colors ?? LIGHT_CHART_COLORS).emptyCell,
-    );
+    const colors = buildOptions.colors ?? LIGHT_CHART_COLORS;
+    const colorScale = buildHeatmapColorScale(matrix, colors.emptyCell);
     const series = buildHeatmapSeries(columnLabels, rowLabels, matrix);
     const chartFontFamily = resolveAnalysisChartFontFamily();
     const profile = buildOptions.chartHeightProfile ?? '';
@@ -121,7 +119,7 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
             toolbar: { show: false },
             fontFamily: chartFontFamily,
         },
-        colors: [HEATMAP_COLORS[0]],
+        colors: [colors.hiddenCell],
         plotOptions: {
             heatmap: {
                 radius: 2,

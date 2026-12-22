@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import {
     buildHeatmapSeries,
     heatmapColumnIndexFromSeriesIndex,
+    toggleHiddenCellLegend,
 } from '../lib/build-heatmap-series.js';
 import { buildHeatmapTooltipContent } from '../lib/benchmark-heatmap-tooltip.js';
 import { chartColors } from '../lib/chart-colors.js';
@@ -276,6 +277,7 @@ export default class extends Controller {
         const comparisonLabel = this.comparisonLabelValue || 'Comparison';
 
         const series = buildHeatmapSeries(columnLabels, rowLabels, matrix);
+        toggleHiddenCellLegend(container, matrix);
 
         const controller = this;
         const columnCount = columnLabels.length;
@@ -324,7 +326,7 @@ export default class extends Controller {
                     },
                 },
             },
-            colors: ['#2fb344'],
+            colors: [chartColors(this.element).hiddenCell],
             plotOptions: {
                 heatmap: {
                     radius: 2,
