@@ -47,6 +47,37 @@ same version; `composer.json` writes it without the `v` and with three numbers a
 
 The ED visit plugin in `plugins/ed-visit` and the test bundle in `tests/Fixtures/Plugin/InpatientStay` are examples.
 
+## Trust and obligations
+
+A plugin has the same trust as the application. It runs in the application process with the application's database
+connection, so it can read and change every table, including the user accounts, the audit log and the pseudonymised
+clinical data. No check of the application limits this. Operators therefore install only plugins whose code they have
+reviewed, and they review every update the same way ([Plugins](../05-operations/plugins.md)).
+
+The rules on this page and the checks of the application keep a plugin to its own part of the data. They find
+mistakes in a plugin. They do not stop a plugin that breaks the rules on purpose.
+
+A plugin keeps these obligations (#2892):
+
+- **Access.** Every controller checks access with `#[IsGranted]` ([Connect a plugin](#connect-a-plugin), #2907).
+  Hospital data is checked with the voters and `HospitalPermissionAccess` of the application, encounter data with the
+  plugin's own key (`EncounterGrantSubject`), as the [permission model](permission-model.md) describes.
+- **Privacy of statistics.** Own statistics pages follow the comparison rule and the rules for small numbers of
+  [ADR 059](decisions/059-plugin-contributions-to-statistics.md).
+- **Removal of data.** The plugin takes part in the removal of hospital data and lists every column that refers to
+  user accounts ([Operations contract](#operations-contract); `app:plugin:status --strict` checks both, #2893).
+- **Core tables.** The plugin reads core tables only in its query classes and writes them only through services of
+  the application ([Not part of the API](#not-part-of-the-api), #2882).
+- **Audit.** Changes of the plugin's own data are recorded in the audit log with the audit attributes of the
+  application (`App\Shared\Infrastructure\Audit\Attribute\`), as for the application's own entities.
+
+The security of a plugin page depends on the application in these places:
+
+- The sign-in, the firewall, the roles (`UserRole`) and the voters of the application. Changes to the listed parts
+  follow the [compatibility rules](#compatibility-rules).
+- The URL prefixes of `access_control` in `config/packages/security.yaml` are not part of the API. A plugin does not
+  rely on them, because a change of a prefix would change the access to its pages without a change in the plugin.
+
 ## Plugin key
 
 Every plugin bundle declares a permanent key with the static method `PluginBundleInterface::pluginKey()`
@@ -371,6 +402,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
   files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
 - Every plugin controller checks access with `#[IsGranted]` on its class or method (#2907).
+- The trust model, the obligations of a plugin and the parts of the application its security depends on are stated
+  (#2892). This adds no new rule; it collects the existing ones.
 - Plugin obligations are checked in every installation by `app:plugin:status --strict` (#2893): hospital data remover
   of an encounter plugin, personal data references for every column that refers to user accounts, and unique route
   names. The rules are the same as before; only the place of the check changes.
