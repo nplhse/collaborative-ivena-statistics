@@ -123,15 +123,29 @@ export function buildChartExportOptions(
 }
 
 /**
+ * The note of a legend inside the card (@Statistics/_heatmap_legend.html.twig): the image has no HTML legend.
+ *
+ * @param {ParentNode} element the chart card
+ * @returns {string}
+ */
+export function exportNoteIn(element) {
+    return (
+        element.querySelector('[data-chart-export-note]')?.getAttribute('data-chart-export-note') ??
+        ''
+    );
+}
+
+/**
  * The context line under the title: the page's scope and period, then the date of the export.
  *
  * @param {string} context for example "Public · Last 12 months"
  * @param {string} createdTemplate for example "Created on {date}"
  * @param {Date} date
  * @param {string} locale
+ * @param {string} [note] how to read the colours, for example "lighter = less, darker = more"
  * @returns {string}
  */
-export function formatExportContext(context, createdTemplate, date, locale) {
+export function formatExportContext(context, createdTemplate, date, locale, note = '') {
     const parts = [];
     const trimmedContext = String(context ?? '').trim();
     if (trimmedContext) {
@@ -141,6 +155,10 @@ export function formatExportContext(context, createdTemplate, date, locale) {
     if (template) {
         const day = new Intl.DateTimeFormat(locale || 'en', { dateStyle: 'medium' }).format(date);
         parts.push(template.replace('{date}', day));
+    }
+    const trimmedNote = String(note ?? '').trim();
+    if (trimmedNote) {
+        parts.push(trimmedNote);
     }
 
     return parts.join(' · ');

@@ -20,24 +20,17 @@ function resolveAnalysisChartFontFamily() {
     return ANALYSIS_CHART_FONT_FAMILY;
 }
 
-const HEATMAP_COLORS = ['#2fb344', '#74b816', '#f59f00', '#f76707', '#d63939'];
-
 /**
- * One hue from light to dark (Tabler primary) for heatmaps whose colour shows "more or less", not a rating (#1022).
- * The closure heatmap legend (_heatmap_legend.html.twig) shows the same colours.
+ * One hue from light to dark (Tabler primary): the colour shows "more or less", not a rating (#1022, #3011).
+ * The legend (@Statistics/_heatmap_legend.html.twig) shows the same colours.
  */
-export const HEATMAP_SINGLE_HUE_COLORS = ['#d2e1f3', '#a6c4e7', '#6f9fd8', '#3d7cc9', '#1a569d'];
+export const HEATMAP_COLORS = ['#d2e1f3', '#a6c4e7', '#6f9fd8', '#3d7cc9', '#1a569d'];
 
 /**
  * @param {number[][]} matrix
  * @param {string} [emptyColor] colour of cells without cases, see chart-colors.js
- * @param {string[]} [palette] five colours from the lowest to the highest quintile
  */
-export function buildHeatmapColorScale(
-    matrix,
-    emptyColor = LIGHT_CHART_COLORS.emptyCell,
-    palette = HEATMAP_COLORS,
-) {
+export function buildHeatmapColorScale(matrix, emptyColor = LIGHT_CHART_COLORS.emptyCell) {
     const values = matrix
         .flat()
         .filter((value) => value > 0)
@@ -52,7 +45,7 @@ export function buildHeatmapColorScale(
     const max = values[values.length - 1];
 
     if (min === max) {
-        ranges.push({ from: min, to: max, color: palette[2] });
+        ranges.push({ from: min, to: max, color: HEATMAP_COLORS[2] });
         return { min: 0, max, ranges };
     }
 
@@ -79,13 +72,13 @@ export function buildHeatmapColorScale(
     const intervalCount = breaks.length - 1;
     for (let i = 0; i < intervalCount; i += 1) {
         const colorIndex = Math.min(
-            palette.length - 1,
-            Math.floor((i / intervalCount) * palette.length),
+            HEATMAP_COLORS.length - 1,
+            Math.floor((i / intervalCount) * HEATMAP_COLORS.length),
         );
         ranges.push({
             from: breaks[i],
             to: breaks[i + 1],
-            color: palette[colorIndex],
+            color: HEATMAP_COLORS[colorIndex],
         });
     }
 

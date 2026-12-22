@@ -297,7 +297,7 @@ There are four kinds of colour. Decide first which kind you need:
 
 ### Quantity
 
-- "More or less" MUST use one hue from light to dark (`HEATMAP_SINGLE_HUE_COLORS`). Red to green would add a rating that the data does not contain.
+- "More or less" MUST use one hue from light to dark (`HEATMAP_COLORS` in `build-analysis-heatmap-options.js`, legend `@Statistics/_heatmap_legend.html.twig`). Red to green would add a rating that the data does not contain.
 - A deviation from a reference SHOULD use a diverging palette with a neutral middle. Its legend MUST name both directions.
 
 ### All colours

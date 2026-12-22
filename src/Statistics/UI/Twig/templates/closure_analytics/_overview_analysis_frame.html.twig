@@ -30,7 +30,8 @@
                         </div>
                         <div class="card-body">
                             <div data-closure-analytics-charts-target="heatmapChart" style="min-height: 420px"></div>
-                            {{ include('@Statistics/closure_analytics/_heatmap_legend.html.twig') }}
+                            {{ include('@Statistics/_heatmap_legend.html.twig') }}
+                            <p class="small text-secondary mb-0 mt-1">{{ 'stats.closure.heatmap.help'|trans({}, 'statistics') }}</p>
                         </div>
                     </div>
                 </div>

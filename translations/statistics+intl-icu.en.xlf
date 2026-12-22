@@ -7101,8 +7101,9 @@
       <trans-unit id="statsClosure43" resname="stats.closure.coverage.description"><source>stats.closure.coverage.description</source><target>{observed} observed; {unobserved} not observed in the selected calendar window. Based on the earliest start and latest end of each import.</target></trans-unit>
       <trans-unit id="statsClosure44" resname="stats.closure.heatmap.title"><source>stats.closure.heatmap.title</source><target>Closure duration by weekday and time of day</target></trans-unit>
       <trans-unit id="statsClosure45" resname="stats.closure.heatmap.help"><source>stats.closure.heatmap.help</source><target>Colour: closure duration of the cell compared with the other cells (quintiles). Lighter means less, darker more.</target></trans-unit>
-      <trans-unit id="statsClosure45l" resname="stats.closure.heatmap.legend.less"><source>stats.closure.heatmap.legend.less</source><target>less</target></trans-unit>
-      <trans-unit id="statsClosure45m" resname="stats.closure.heatmap.legend.more"><source>stats.closure.heatmap.legend.more</source><target>more</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendLess" resname="stats.heatmap.legend.less"><source>stats.heatmap.legend.less</source><target>less</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendMore" resname="stats.heatmap.legend.more"><source>stats.heatmap.legend.more</source><target>more</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendExportNote" resname="stats.heatmap.legend.export_note"><source>stats.heatmap.legend.export_note</source><target>lighter = less, darker = more</target></trans-unit>
       <trans-unit id="statsClosure46" resname="stats.closure.heatmap.weekday.1"><source>stats.closure.heatmap.weekday.1</source><target>Mon</target></trans-unit>
       <trans-unit id="statsClosure47" resname="stats.closure.heatmap.weekday.2"><source>stats.closure.heatmap.weekday.2</source><target>Tue</target></trans-unit>
       <trans-unit id="statsClosure48" resname="stats.closure.heatmap.weekday.3"><source>stats.closure.heatmap.weekday.3</source><target>Wed</target></trans-unit>

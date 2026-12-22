@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
+import { buildHeatmapColorScale, HEATMAP_COLORS } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
     heatmapColumnIndexFromSeriesIndex,
@@ -314,7 +314,7 @@ export default class extends Controller {
                 toolbar: { show: false },
                 fontFamily: 'inherit',
             },
-            colors: ['#2fb344'],
+            colors: [HEATMAP_COLORS[0]],
             plotOptions: {
                 heatmap: {
                     radius: 2,
