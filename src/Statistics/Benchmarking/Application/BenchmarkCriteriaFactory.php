@@ -116,10 +116,8 @@ final readonly class BenchmarkCriteriaFactory
 
     private function hospitalLabel(?int $hospitalId): string
     {
-        if (null === $hospitalId) {
-            return $this->translator->trans('stats.filter.hospital.choose', [], 'statistics');
-        }
-        $name = $this->hospitalLookup->findById($hospitalId)?->getName() ?? '';
+        $hospital = null !== $hospitalId ? $this->hospitalLookup->findById($hospitalId) : null;
+        $name = $hospital?->getName() ?? '';
 
         return '' !== $name ? $name : $this->translator->trans('stats.filter.hospital.unnamed', [], 'statistics');
     }
