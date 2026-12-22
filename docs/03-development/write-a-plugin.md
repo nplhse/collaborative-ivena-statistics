@@ -33,7 +33,9 @@ itself, in the versions of the application.
 The package ships a Symfony bundle (`AbstractBundle`) that implements `App\Plugin\Contract\PluginBundleInterface`, or
 `App\Encounter\Contract\Plugin\EncounterPluginBundleInterface` for a plugin with an encounter schema. Its static
 method `pluginKey()` returns the [plugin key](../02-architecture/plugin-api.md#plugin-key), for example `ed_visit`.
-Choose the key with care: it never changes, and permissions, statistics keys and saved analyses depend on it.
+Choose the key with care: it never changes, and permissions, statistics keys and saved analyses depend on it. The
+static method `displayName()` returns the [name users see](../02-architecture/plugin-api.md#display-name), a message
+in the plugin's own translation domain, for example "ED visits (MTS)". Unlike the key, the name may change.
 
 In `prependExtension()` the bundle adds its own parts to the configuration of the application: the Doctrine mapping
 of its entities, its migrations path, its AssetMapper path and its Stimulus controllers. In `loadExtension()` it imports

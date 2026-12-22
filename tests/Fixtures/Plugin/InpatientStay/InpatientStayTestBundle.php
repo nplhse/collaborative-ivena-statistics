@@ -9,6 +9,8 @@ use App\Plugin\Contract\PluginDataTable;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Test-only encounter schema plugin `inpatient_stay` (ADR 037, #1274), enabled in `config/bundles.php` for the
@@ -31,6 +33,12 @@ final class InpatientStayTestBundle extends AbstractBundle implements EncounterP
             PluginDataTable::withHospital('test_inpatient_stay'),
             PluginDataTable::withHospital('test_visit', personColumns: ['decided_by_id' => 'encounter_decisions']),
         ];
+    }
+
+    #[\Override]
+    public static function displayName(): TranslatableInterface
+    {
+        return new TranslatableMessage('inpatient_stay_test.plugin.name', domain: 'inpatient_stay_test');
     }
 
     #[\Override]
