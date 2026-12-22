@@ -10,9 +10,9 @@
                 <div class="d-flex align-items-start gap-2{% if not loop.last %} pb-3 border-bottom{% endif %}">
                     <span class="status-dot {{ dotClass }} d-block mt-1"></span>
                     <div class="min-w-0">
-                        {% if insight.badgeText %}
+                        {% if insight.badgeShare is not null or insight.badgeFactor is not null %}
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                <span class="badge {{ badgeClass }}" data-testid="stats-case-flow-insight-{{ insight.id }}">{{ insight.badgeText }}</span>
+                                <span class="badge {{ badgeClass }}" data-testid="stats-case-flow-insight-{{ insight.id }}">{{ insight.badgeShare is not null ? insight.badgeShare|format_share(short: true, dropZeroFraction: true) : insight.badgeFactor|format_factor }}</span>
                             </div>
                         {% endif %}
                         <p class="mb-0 text-secondary small">

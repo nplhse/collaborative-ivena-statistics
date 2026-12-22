@@ -605,7 +605,8 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $pins = [];
         foreach ($this->mapPayload($crawler)['destinationHospitals'] as $pin) {
-            $pins[$pin['name']] = [$pin['caseCount'], $pin['sharePercent']];
+            // #2998: the map gets the unrounded share; its script formats it.
+            $pins[$pin['name']] = [$pin['caseCount'], null === $pin['sharePercent'] ? null : round($pin['sharePercent'], 1)];
         }
         ksort($pins);
         // 10 / 33 = 30.3 %.

@@ -15,7 +15,8 @@ final class ClosedDepartmentShareMath
             return null;
         }
 
-        return round(100 * $numerator / $denominator, 1);
+        // #2998: unrounded, so the formatter can show its rounding limits; deltaPp() rounds it.
+        return (float) (100 * $numerator / $denominator);
     }
 
     public static function deltaPp(?float $closedPercent, ?float $regularPercent): ?float
@@ -24,7 +25,8 @@ final class ClosedDepartmentShareMath
             return null;
         }
 
-        return round($closedPercent - $regularPercent, 1);
+        // #2998: the difference is taken between the shares as they are shown.
+        return round(round($closedPercent, 1) - round($regularPercent, 1), 1);
     }
 
     public static function deltaMinutes(?float $closedMinutes, ?float $regularMinutes): ?float

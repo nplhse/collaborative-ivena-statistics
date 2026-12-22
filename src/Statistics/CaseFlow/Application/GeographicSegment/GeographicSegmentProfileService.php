@@ -98,7 +98,7 @@ final readonly class GeographicSegmentProfileService
             $translateLabel = null !== $label;
         }
         $share = !$entireArea && $metrics->populationCases > 0
-            ? round(100.0 * (float) $metrics->segmentCases / (float) $metrics->populationCases, 1)
+            ? 100.0 * (float) $metrics->segmentCases / (float) $metrics->populationCases
             : null;
         $showMedianTransport = $entireArea || !$segment->isTravelTimeBand();
         // #2869: the median rests on the segment's cases with a valid transport time.

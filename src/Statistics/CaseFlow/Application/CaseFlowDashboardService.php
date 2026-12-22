@@ -210,9 +210,9 @@ final readonly class CaseFlowDashboardService
         $meanTransport = $transportHidden instanceof CellSuppressionReason ? null : $metrics->meanTransportMinutes;
         $transportLabel = $transportHidden instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($transportHidden) : null;
         $transportObservations = null === $meanTransport ? null : $metrics->transportValidCases;
-        $regionalShare = $total > 0 ? round(((float) $metrics->regionalCases / (float) $total) * 100.0, 1) : null;
-        $inflowShare = $total > 0 ? round(((float) $metrics->inflowCases / (float) $total) * 100.0, 1) : null;
-        $outflowShare = $total > 0 ? round(((float) $metrics->outflowCases / (float) $total) * 100.0, 1) : null;
+        $regionalShare = $total > 0 ? ((float) $metrics->regionalCases / (float) $total) * 100.0 : null;
+        $inflowShare = $total > 0 ? ((float) $metrics->inflowCases / (float) $total) * 100.0 : null;
+        $outflowShare = $total > 0 ? ((float) $metrics->outflowCases / (float) $total) * 100.0 : null;
 
         if (CaseFlowMode::HospitalOrigin === $mode) {
             return new CaseFlowKpiSet(
@@ -243,7 +243,7 @@ final readonly class CaseFlowDashboardService
         $local = $metrics->regionalCases;
         $outflow = $showDestinationSplit ? $metrics->outflowCases : 0;
         $inflow = $showDestinationSplit ? $metrics->inflowCases : max(0, $total - $local);
-        $percent = (static fn (int $count): ?float => $total > 0 ? round(((float) $count / (float) $total) * 100.0, 1) : null);
+        $percent = (static fn (int $count): ?float => $total > 0 ? ((float) $count / (float) $total) * 100.0 : null);
 
         return new CaseFlowDispatchAreaFlow(
             $inflow,

@@ -17,6 +17,14 @@ final class ClosedDepartmentShareMathTest extends TestCase
         self::assertSame(17.0, ClosedDepartmentShareMath::percent(17, 100));
     }
 
+    public function testASmallShareStaysUnroundedButTheDeltaUsesTheRoundedShares(): void
+    {
+        // #2998: 1 of 5,000 is 0.02 %, which the formatter shows as "< 0.1 %", not "0.0 %".
+        self::assertSame(0.02, ClosedDepartmentShareMath::percent(1, 5000));
+        // 12.34 and 12.26 are both shown as 12.3, so the difference stays 0.0 as before, not 0.1.
+        self::assertSame(0.0, ClosedDepartmentShareMath::deltaPp(12.34, 12.26));
+    }
+
     public function testDeltaPpRequiresBothPercents(): void
     {
         self::assertNull(ClosedDepartmentShareMath::deltaPp(null, 8.0));
