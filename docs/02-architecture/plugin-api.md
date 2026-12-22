@@ -342,6 +342,9 @@ migrations, so a deploy stops when one is broken (#2893):
 - The database schema of the core, except as the application promise of
   [ADR 057](decisions/057-plugins-as-separate-packages.md) describes it. A plugin reads core tables with SQL only in its
   query classes (`Infrastructure/Query/`, ADR 009) and writes them only through services of the application.
+  Read-only entities describe the columns of the statistics projection, its materialized views and the closure
+  analysis tables (`src/Statistics/Infrastructure/Entity/`, `src/Statistics/ClosureAnalytics/Infrastructure/Entity/`,
+  #2867); the columns follow the application version.
 - CSS classes of Tabler and of the application. Plugin templates may use them, but an update of Tabler or of the
   application styles can change how they look. The application checks the plugin pages in the browser after such an
   update, as it does with its own pages.
