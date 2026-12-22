@@ -490,6 +490,7 @@ How to apply these rules on the statistics pages (#2998):
 | Where | Share | Count | Factor |
 |---|---|---|---|
 | Twig | `value\|format_share`, short form `value\|format_share(short: true)` | `value\|format_count` | `value\|format_factor` |
+| `KpiCard` | `format="share"` | the default | – |
 | PHP | `ShareFormatter::format()` | `LocaleNumberFormat::count()` | `LocaleNumberFormat::factor()` |
 | JavaScript (charts) | `formatShare()` in `assets/lib/format-number.js` | `formatCount()` | `formatFactor()` |
 

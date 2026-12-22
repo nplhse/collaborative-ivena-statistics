@@ -14,10 +14,9 @@
         <twig:KpiCard
             :label="'stats.closed_department.kpi.share'|trans({}, 'statistics')"
             :value="kpis.sharePercent"
-            unit="%"
-            :fractionDigits="1"
+            format="share"
             :description="(kpis.totalCountSuppressionLabel ?? null)
-                ?: 'stats.closed_department.kpi.share_hint'|trans({total: kpis.totalCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'})}, 'statistics')"
+                ?: 'stats.closed_department.kpi.share_hint'|trans({total: kpis.totalCount|format_count}, 'statistics')"
             data-testid="stats-closed-department-kpi-share"
         />
     </div>
@@ -25,7 +24,7 @@
         <twig:KpiCard
             :label="'stats.closed_department.kpi.departments'|trans({}, 'statistics')"
             :value="closedHidden ? null : kpis.departmentCount"
-            :description="'stats.closed_department.kpi.departments_hint'|trans({total: kpis.totalDepartmentCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'})}, 'statistics')"
+            :description="'stats.closed_department.kpi.departments_hint'|trans({total: kpis.totalDepartmentCount|format_count}, 'statistics')"
             data-testid="stats-closed-department-kpi-departments"
         />
     </div>

@@ -17,10 +17,8 @@
     {% set allocationValue = report.allocationCountSuppressionLabel ?? report.allocationCount %}
     {% set physicianHiddenLabel = report.withPhysicianSuppressionLabel ?? null %}
     {% set physicianValue = physicianHiddenLabel ?? report.withPhysicianPercent %}
-    {% set physicianUnit = physicianHiddenLabel ? null : '%' %}
     {% set resusHiddenLabel = report.resusSuppressionLabel ?? null %}
     {% set resusValue = resusHiddenLabel ?? report.resusPercent %}
-    {% set resusUnit = resusHiddenLabel ? null : '%' %}
     {# #2790: the mean transport time follows the hidden allocation count; #2869: it also needs enough values. #}
     {% set transportHiddenLabel = report.meanTransportSuppressionLabel ?? null %}
     {% set transportObservationCount = report.meanTransportObservations ?? null %}
@@ -133,7 +131,7 @@
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.with_physician'|trans({}, 'statistics')"
                 :value="physicianValue"
-                :unit="physicianUnit"
+                format="share"
                 :delta="report.withPhysicianMomPercent"
                 :deltaUnit="'stats.unit.percentage_points.short'|trans({}, 'statistics')"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
@@ -162,7 +160,7 @@
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.resus'|trans({}, 'statistics')"
                 :value="resusValue"
-                :unit="resusUnit"
+                format="share"
                 :delta="report.resusMomPercent"
                 :deltaUnit="'stats.unit.percentage_points.short'|trans({}, 'statistics')"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"

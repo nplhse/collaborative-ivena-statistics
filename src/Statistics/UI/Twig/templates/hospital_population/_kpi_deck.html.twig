@@ -16,7 +16,7 @@
         <twig:KpiCard
             :label="'stats.hospital_population.kpi.dispatch_areas'|trans({}, 'statistics')"
             :value="overview.dispatchAreasRepresented"
-            :unit="'/ ' ~ overview.dispatchAreasTotal|format_number({fraction_digit: 0, rounding_mode: 'halfup'})"
+            :unit="'/ ' ~ overview.dispatchAreasTotal|format_count"
             data-testid="stats-hospital-population-dispatch-areas-kpi"
         />
     </div>
@@ -24,8 +24,7 @@
         <twig:KpiCard
             :label="'stats.hospital_population.kpi.coverage'|trans({}, 'statistics')"
             :value="overview.coverage * 100"
-            unit="%"
-            :fractionDigits="1"
+            format="share"
         />
     </div>
 </div>

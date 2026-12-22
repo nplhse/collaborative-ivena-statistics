@@ -16,12 +16,14 @@
             <div class="h1 mb-0">
                 {%- if value is null -%}
                     <span aria-hidden="true">—</span><span class="visually-hidden">{{ 'kpi.value.unavailable'|trans({}, 'shared') }}</span>
+                {%- elseif kpi.numericValue and format == 'share' -%}
+                    {{ value|format_share }}
                 {%- elseif kpi.numericValue -%}
                     {{ value|format_number({max_fraction_digit: fractionDigits, rounding_mode: 'halfup'}) }}
                 {%- else -%}
                     {{ value }}
                 {%- endif -%}
-                {%- if unit and value is not null %} <span class="fs-3 text-secondary">{{ unit }}</span>{% endif -%}
+                {%- if unit and value is not null and not (kpi.numericValue and format == 'share') %} <span class="fs-3 text-secondary">{{ unit }}</span>{% endif -%}
             </div>
             {% if description %}
                 <div class="text-secondary small mt-1">{{ description }}</div>
