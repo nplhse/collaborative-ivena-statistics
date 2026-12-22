@@ -4415,7 +4415,11 @@
       </trans-unit>
       <trans-unit id="onbOverviewV222De" resname="onboarding_overview.detail.state.auto_done">
         <source>onboarding_overview.detail.state.auto_done</source>
-        <target>Erledigt durch Zugang zum Krankenhaus</target>
+        <target>Automatisch erledigt</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV222bDe" resname="onboarding_overview.detail.state.not_applicable">
+        <source>onboarding_overview.detail.state.not_applicable</source>
+        <target>Entfällt (kein eigenes Krankenhaus)</target>
       </trans-unit>
       <trans-unit id="onbOverviewV223De" resname="onboarding_overview.detail.state.open">
         <source>onboarding_overview.detail.state.open</source>

@@ -17,6 +17,8 @@ use App\Onboarding\Application\Dto\ClinicAccessState;
 use App\Onboarding\Application\Dto\OnboardingStepView;
 use App\Onboarding\Domain\Enum\ClinicAccessStatus;
 use App\Onboarding\Domain\Enum\OnboardingStepKey;
+use App\Onboarding\Domain\Enum\SubmissionRhythmStatus;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -49,19 +51,28 @@ final readonly class OnboardingStepCatalog
         $hasImportPermission = $this->hasImportPermission($user);
         $hasStatisticsPermission = $this->hasStatisticsPermission($user);
         $ownsHospitals = $user->getHospitals()->count() > 0;
+        $ownedEditableHospitals = $this->ownedEditableHospitals($user);
+        $submissionRhythm = $this->submissionRhythmStatus($ownedEditableHospitals);
 
         $steps = [];
+        $position = 0;
 
         foreach (OnboardingStepKey::orderedCases() as $stepKey) {
+            if (!OnboardingStepRules::isApplicable($stepKey, $submissionRhythm)) {
+                continue;
+            }
+
+            ++$position;
             $isActionable = OnboardingStepRules::isAvailable(
                 $stepKey,
                 $hasClinicAccess,
                 $hasImportPermission,
                 $hasStatisticsPermission,
+                $submissionRhythm,
                 $persistedCompleted,
             );
-            $isAutoCompleted = OnboardingStepRules::isAutoCompleted($stepKey, $hasClinicAccess);
-            $isCompleted = OnboardingStepRules::isCompleted($stepKey, $hasClinicAccess, $persistedCompleted);
+            $isAutoCompleted = OnboardingStepRules::isAutoCompleted($stepKey, $hasClinicAccess, $submissionRhythm);
+            $isCompleted = OnboardingStepRules::isCompleted($stepKey, $hasClinicAccess, $submissionRhythm, $persistedCompleted);
 
             if (OnboardingStepKey::RequestClinicAccess === $stepKey && $isActionable) {
                 $steps[] = $this->buildRequestClinicAccessStep($this->resolveRequestState($user));
@@ -71,13 +82,13 @@ final readonly class OnboardingStepCatalog
 
             $steps[] = new OnboardingStepView(
                 key: $stepKey,
-                position: $stepKey->position(),
+                position: $position,
                 title: new TranslatableMessage($this->titleKey($stepKey), domain: 'onboarding'),
                 description: new TranslatableMessage($this->descriptionKey($stepKey), domain: 'onboarding'),
                 isCompleted: $isCompleted,
                 isAutoCompleted: $isAutoCompleted,
                 isActionable: $isActionable,
-                actionUrl: $isActionable ? $this->resolveActionUrl($stepKey, $ownsHospitals) : null,
+                actionUrl: $isActionable ? $this->resolveActionUrl($stepKey, $ownsHospitals, $ownedEditableHospitals) : null,
                 actionType: 'link',
             );
         }
@@ -120,6 +131,11 @@ final readonly class OnboardingStepCatalog
         ));
     }
 
+    public function resolveSubmissionRhythmStatus(User $user): SubmissionRhythmStatus
+    {
+        return $this->submissionRhythmStatus($this->ownedEditableHospitals($user));
+    }
+
     public function hasExportPermission(User $user): bool
     {
         return [] !== $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission(
@@ -156,6 +172,7 @@ final readonly class OnboardingStepCatalog
             $this->hasClinicAccess($user),
             $this->hasImportPermission($user),
             $this->hasStatisticsPermission($user),
+            $this->resolveSubmissionRhythmStatus($user),
             $persistedCompleted,
         );
     }
@@ -167,6 +184,24 @@ final readonly class OnboardingStepCatalog
     public function isParticipant(User $user): bool
     {
         return \in_array(UserRole::PARTICIPANT, $this->roleHierarchy->getReachableRoleNames($user->getRoles()), true);
+    }
+
+    /**
+     * @param list<Hospital> $ownedEditableHospitals
+     */
+    private function submissionRhythmStatus(array $ownedEditableHospitals): SubmissionRhythmStatus
+    {
+        if ([] === $ownedEditableHospitals) {
+            return SubmissionRhythmStatus::NotApplicable;
+        }
+
+        foreach ($ownedEditableHospitals as $hospital) {
+            if (!$hospital->getSubmissionRhythm() instanceof SubmissionRhythm) {
+                return SubmissionRhythmStatus::Missing;
+            }
+        }
+
+        return SubmissionRhythmStatus::Chosen;
     }
 
     private function resolveRequestState(User $user): ClinicAccessState
@@ -244,7 +279,10 @@ final readonly class OnboardingStepCatalog
         );
     }
 
-    private function resolveActionUrl(OnboardingStepKey $stepKey, bool $ownsHospitals): string
+    /**
+     * @param list<Hospital> $ownedEditableHospitals
+     */
+    private function resolveActionUrl(OnboardingStepKey $stepKey, bool $ownsHospitals, array $ownedEditableHospitals): string
     {
         return match ($stepKey) {
             // Built with its request state in buildRequestClinicAccessStep() (#975, #1483).
@@ -252,6 +290,10 @@ final readonly class OnboardingStepCatalog
             OnboardingStepKey::VerifyOwnClinic => $ownsHospitals
                 ? $this->urlGenerator->generate('app_hospitals_index')
                 : $this->urlGenerator->generate('app_explore_hospital_list'),
+            // Like the submission rhythm item of the "What's new for you" card (#2477).
+            OnboardingStepKey::ChooseSubmissionRhythm => 1 === \count($ownedEditableHospitals)
+                ? $this->urlGenerator->generate('app_hospitals_edit_participation', ['id' => $ownedEditableHospitals[0]->getId()])
+                : $this->urlGenerator->generate('app_hospitals_index'),
             OnboardingStepKey::StartFirstImport => $this->urlGenerator->generate('app_import_new'),
             OnboardingStepKey::ViewExploreData => $this->urlGenerator->generate('app_explore_allocation_list', [
                 'hospitalFilter' => AllocationListHospitalScopeResolver::SCOPE_MY_HOSPITALS,
@@ -265,6 +307,7 @@ final readonly class OnboardingStepCatalog
         return match ($stepKey) {
             OnboardingStepKey::RequestClinicAccess => 'onboarding.steps.request_clinic_access.title',
             OnboardingStepKey::VerifyOwnClinic => 'onboarding.steps.verify_own_clinic.title',
+            OnboardingStepKey::ChooseSubmissionRhythm => 'onboarding.steps.choose_submission_rhythm.title',
             OnboardingStepKey::StartFirstImport => 'onboarding.steps.start_first_import.title',
             OnboardingStepKey::ViewExploreData => 'onboarding.steps.view_explore_data.title',
             OnboardingStepKey::ViewOverviewStatistics => 'onboarding.steps.view_overview_statistics.title',
@@ -276,6 +319,7 @@ final readonly class OnboardingStepCatalog
         return match ($stepKey) {
             OnboardingStepKey::RequestClinicAccess => 'onboarding.steps.request_clinic_access.description',
             OnboardingStepKey::VerifyOwnClinic => 'onboarding.steps.verify_own_clinic.description',
+            OnboardingStepKey::ChooseSubmissionRhythm => 'onboarding.steps.choose_submission_rhythm.description',
             OnboardingStepKey::StartFirstImport => 'onboarding.steps.start_first_import.description',
             OnboardingStepKey::ViewExploreData => 'onboarding.steps.view_explore_data.description',
             OnboardingStepKey::ViewOverviewStatistics => 'onboarding.steps.view_overview_statistics.description',
