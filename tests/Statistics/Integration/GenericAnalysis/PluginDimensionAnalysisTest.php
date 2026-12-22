@@ -130,14 +130,41 @@ final class PluginDimensionAnalysisTest extends KernelTestCase
     }
 
     /**
+     * The data basis over the six allocations: every one has a linkage value, 3 and 4 have a length-of-stay class. The
+     * filter "linked" leaves the allocations 3, 4 and 5 in the total. The measure is valid for 3 and 4.
+     */
+    public function testTheDataBasisCountsTheAllocationsWithAValidValueOnEveryAxis(): void
+    {
+        self::bootKernel();
+        $this->seedFixture();
+        $linked = new AnalysisFilter('inpatient_stay.linkage', AnalysisFilterOperator::Equals, 'linked');
+        $lengthOfStay = 'inpatient_stay.length_of_stay_class';
+
+        self::assertSame(['total' => 6, 'included' => 6, 'all' => 6], $this->dataBasis($this->query('inpatient_stay.linkage', [])));
+        self::assertSame(['total' => 6, 'included' => 2, 'all' => 6], $this->dataBasis($this->query($lengthOfStay, [])));
+        self::assertSame(['total' => 6, 'included' => 2, 'all' => 6], $this->dataBasis($this->query('urgency', [], $lengthOfStay)));
+        self::assertSame(['total' => 3, 'included' => 2, 'all' => 3], $this->dataBasis($this->query($lengthOfStay, [$linked])));
+        self::assertSame(['total' => 6, 'included' => 2, 'all' => 6], $this->dataBasis($this->query('urgency', [])->withMeasure('inpatient_stay.length_of_stay')));
+    }
+
+    /**
+     * @return array{total: int, included: int, all: int}|null
+     */
+    private function dataBasis(AnalysisQuery $query): ?array
+    {
+        return self::getContainer()->get(GenericAllocationAnalysisQuery::class)->dataBasis($query, false)[(int) $this->hospital->getId()] ?? null;
+    }
+
+    /**
      * @param list<AnalysisFilter> $filters
      */
-    private function query(string $dimensionKey, array $filters): AnalysisQuery
+    private function query(string $dimensionKey, array $filters, ?string $seriesKey = null): AnalysisQuery
     {
         return new AnalysisQuery(
             primaryDimensionKey: $dimensionKey,
             scopeCriteria: new StatisticsScopeCriteria([(int) $this->hospital->getId()]),
             periodBounds: new StatisticsPeriodBounds(null),
+            seriesDimensionKey: $seriesKey,
             filters: $filters,
         );
     }

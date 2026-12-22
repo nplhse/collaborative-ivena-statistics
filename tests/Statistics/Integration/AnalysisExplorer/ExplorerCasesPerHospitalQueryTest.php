@@ -268,6 +268,22 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         $this->reader()->casesByHospitalWithAllAssignments($this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::HospitalCount));
     }
 
+    public function testTheDataBasisCountsEachAllocationOnceAndReadsAllAssignmentsWithIt(): void
+    {
+        // Dispatch area 2 adds one case of A. An indicator axis has no missing values: every allocation is evaluated.
+        $this->insert(['A' => [1]], dispatchAreaId: 2);
+        $query = $this->indicatorQuery(new StatisticsScopeCriteria(hospitalIds: null, dispatchAreaId: 1));
+
+        $basis = $this->reader()->dataBasis($query, true);
+        ksort($basis);
+
+        self::assertSame([
+            $this->hospitals['A'] => ['total' => 3, 'included' => 3, 'all' => 4],
+            $this->hospitals['B'] => ['total' => 2, 'included' => 2, 'all' => 2],
+            $this->hospitals['C'] => ['total' => 1, 'included' => 1, 'all' => 1],
+        ], $basis);
+    }
+
     private function indicatorQuery(StatisticsScopeCriteria $scope, AnalysisMetricKey $metric = AnalysisMetricKey::AllocationCount): AnalysisQuery
     {
         return new AnalysisQuery(

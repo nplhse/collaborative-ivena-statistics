@@ -38,9 +38,9 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
         $population = $this->builder->build($this->query('urgency', scope: new StatisticsScopeCriteria(hospitalIds: [3], dispatchAreaId: 7)));
 
         self::assertSame('allocation_stats_projection a', $population->from);
-        self::assertContains('a.hospital_id IN (:scope_hospital_ids)', $population->conditions);
-        self::assertContains('a.dispatch_area_id = :scope_dispatch_area_id', $population->conditions);
-        self::assertContains('a.urgency_code IS NOT NULL', $population->conditions);
+        self::assertContains('a.hospital_id IN (:scope_hospital_ids)', $population->conditions());
+        self::assertContains('a.dispatch_area_id = :scope_dispatch_area_id', $population->conditions());
+        self::assertContains('a.urgency_code IS NOT NULL', $population->conditions());
         self::assertSame('a.urgency_code', $population->bucketExpression());
     }
 
@@ -73,7 +73,7 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
             new AnalysisFilter('age_group', AnalysisFilterOperator::Equals, 'not_an_age_group'),
         ]));
 
-        self::assertContains('TRUE', $population->conditions);
+        self::assertContains('TRUE', $population->conditions());
         self::assertArrayNotHasKey('filter_age_group', $population->params);
     }
 
@@ -92,7 +92,7 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
             new AnalysisFilter('indication', AnalysisFilterOperator::In, [101, 102]),
         ]));
 
-        self::assertContains('a.indication_normalized_id IN (:filter_indication)', $population->conditions);
+        self::assertContains('a.indication_normalized_id IN (:filter_indication)', $population->conditions());
         self::assertSame([101, 102], $population->params['filter_indication']);
         self::assertSame(ArrayParameterType::INTEGER, $population->types['filter_indication']);
     }
@@ -128,7 +128,7 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
 
         self::assertSame(1, substr_count($population->from, 'LEFT JOIN stay_facts fs1'));
         self::assertSame(1, substr_count($population->from, 'LEFT JOIN encounter enc'));
-        self::assertContains("CASE WHEN fs1.class IN ('short', 'long') THEN fs1.class END IN (:filter_stay_class)", $population->conditions);
+        self::assertContains("CASE WHEN fs1.class IN ('short', 'long') THEN fs1.class END IN (:filter_stay_class)", $population->conditions());
     }
 
     public function testAMeasureJoinsItsFactSourceAndKeepsOnlyValidValues(): void
@@ -136,7 +136,7 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
         $population = $this->pluginBuilder()->build($this->query('urgency')->withMeasure('stay.minutes'));
 
         self::assertStringContainsString('LEFT JOIN stay_facts fs1 ON fs1.encounter_id = enc.id', $population->from);
-        self::assertContains('fs1.minutes IS NOT NULL AND fs1.minutes >= 0', $population->conditions);
+        self::assertContains('fs1.minutes IS NOT NULL AND fs1.minutes >= 0', $population->conditions());
         self::assertSame('fs1.minutes', $population->measure?->column);
     }
 

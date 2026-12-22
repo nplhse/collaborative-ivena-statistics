@@ -83,6 +83,51 @@ final readonly class GenericAllocationAnalysisSqlBuilder
     }
 
     /**
+     * The data basis per hospital (ADR 059, section 5): `total` counts the allocations of the scope with its period and
+     * filters, `included` those that the analysis evaluates, `in_all` the total in all assignments for the remainder
+     * check (ADR 058). Each allocation counts once, also with a clinical indicator axis. Selects hospital_id, total,
+     * included and in_all; in_all equals total unless all assignments are read as well.
+     *
+     * @return SqlBuildResult
+     */
+    public function buildDataBasis(AnalysisQuery $query, bool $withAllAssignments): array
+    {
+        $scope = $this->populationSqlBuilder->build($query);
+        $hospitalId = AllocationProjection::column('hospital_id');
+        $scopeSql = sprintf(
+            "SELECT %s AS hospital_id, COUNT(*)::INT AS total, COUNT(*) FILTER (WHERE %s)::INT AS included\nFROM %s\nWHERE %s\nGROUP BY %s",
+            $hospitalId,
+            [] === $scope->validConditions ? 'TRUE' : implode(' AND ', $scope->validConditions),
+            $scope->source,
+            implode(' AND ', $scope->scopeConditions),
+            $hospitalId,
+        );
+        if (!$withAllAssignments) {
+            return [
+                sprintf("SELECT hospital_id, total, included, total AS in_all\nFROM (\n%s\n) AS in_scope\nORDER BY hospital_id", $scopeSql),
+                $scope->params,
+                $scope->types,
+            ];
+        }
+
+        $all = $this->populationSqlBuilder->build($this->withAllAssignments($query));
+        $sql = sprintf(
+            "WITH in_scope AS (\n%s\n), in_all AS (\nSELECT %s AS hospital_id, COUNT(*)::INT AS total\nFROM %s\nWHERE %s\nGROUP BY %s\n)\n"
+            ."SELECT hospital_id, SUM(total)::INT AS total, SUM(included)::INT AS included, SUM(in_all)::INT AS in_all\n"
+            ."FROM (\n    SELECT hospital_id, total, included, 0 AS in_all FROM in_scope\n"
+            ."    UNION ALL\n    SELECT hospital_id, 0, 0, total FROM in_all\n) AS counts\n"
+            ."GROUP BY hospital_id\nORDER BY hospital_id",
+            $scopeSql,
+            $hospitalId,
+            $all->source,
+            implode(' AND ', $all->scopeConditions),
+            $hospitalId,
+        );
+
+        return [$sql, $scope->params + $all->params, $scope->types + $all->types];
+    }
+
+    /**
      * @return SqlBuildResult
      */
     private function compose(AnalysisQuery $query, bool $perHospital, bool $hospitalOnly = false): array

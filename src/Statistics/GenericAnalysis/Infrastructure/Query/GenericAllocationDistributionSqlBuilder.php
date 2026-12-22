@@ -48,7 +48,7 @@ final readonly class GenericAllocationDistributionSqlBuilder
                 : StatisticsTransportTimeSql::preciseMinutesExpression(AllocationProjection::ALIAS),
         );
 
-        $conditions = $population->conditions;
+        $conditions = $population->conditions();
         if ($population->usesUnpivot()) {
             $conditions[] = sprintf('(%s)', $population->indicatorMatchCondition());
         }

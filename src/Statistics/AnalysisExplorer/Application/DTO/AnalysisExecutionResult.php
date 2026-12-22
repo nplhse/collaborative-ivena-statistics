@@ -24,6 +24,7 @@ final readonly class AnalysisExecutionResult
         public bool $configRewritten,
         public ?string $warningKey = null,
         public array $warningParameters = [],
+        public ?ExplorerDataBasis $dataBasis = null,
     ) {
     }
 }

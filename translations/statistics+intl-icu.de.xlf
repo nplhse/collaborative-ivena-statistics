@@ -5657,6 +5657,14 @@
         <source>stats.analysis_explorer.system_view.allocations-per-hospital-location.description</source>
         <target>Wie viele Zuweisungen teilnehmende Krankenhäuser pro Standort bearbeiten.</target>
       </trans-unit>
+      <trans-unit id="statsAexBasis1" resname="stats.analysis_explorer.data_basis.label">
+        <source>stats.analysis_explorer.data_basis.label</source>
+        <target>Datenbasis:</target>
+      </trans-unit>
+      <trans-unit id="statsAexBasis2" resname="stats.analysis_explorer.data_basis.text">
+        <source>stats.analysis_explorer.data_basis.text</source>
+        <target>{included, number} von {total, plural, one {# Zuweisung} other {# Zuweisungen}} ({bound, select, below {unter } above {über } other {}}{share, number, ::.0} %) {included, plural, one {ist} other {sind}} in dieser Analyse ausgewertet.</target>
+      </trans-unit>
       <trans-unit id="statsAexSum01" resname="stats.analysis_explorer.summary.temporal">
         <source>stats.analysis_explorer.summary.temporal</source>
         <target>{subject} für {scope} im Zeitraum {period}, dargestellt {grouping}.</target>

@@ -10,6 +10,7 @@ use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentrySpanTracer;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCellSuppressor;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerComparisonGate;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerDataBasisFactory;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComparisonPolicy;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ReferenceComparisonDecision;
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisExecutionResult;
@@ -41,6 +42,7 @@ final readonly class AnalysisExecution
         private SentrySpanTracer $spanTracer,
         private ExplorerComparisonGate $comparisonGate,
         private ExplorerCellSuppressor $cellSuppressor,
+        private ExplorerDataBasisFactory $dataBasisFactory,
         private ?OperationalMetrics $metrics = null,
         private ?DurationClockInterface $durations = null,
     ) {
@@ -129,6 +131,7 @@ final readonly class AnalysisExecution
             $withheld = [] !== $result->rows && $this->comparisonGate->isWithheld($query, $user);
             // The small-cell rule (#1859) on what is shown: hidden cells are null and carry their text.
             $result = $withheld ? $result : $this->cellSuppressor->apply($query, $result, $user);
+            $dataBasis = $withheld ? null : $this->dataBasisFactory->create($query, $result, $user);
         } catch (UnsupportedAnalysisException) {
             return $this->failed($normalized, $rewritten, 'unsupported', 'stats.analysis_explorer.unsupported_config');
         } catch (\Throwable $exception) {
@@ -168,6 +171,7 @@ final readonly class AnalysisExecution
             emptyReason: $emptyReason,
             configRewritten: $rewritten,
             warningKey: $warningKey,
+            dataBasis: $dataBasis,
         );
     }
 

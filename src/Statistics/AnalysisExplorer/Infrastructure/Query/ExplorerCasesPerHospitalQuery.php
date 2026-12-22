@@ -74,6 +74,16 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
         return $this->memo[serialize([$query->dataSourceKey, $gaQuery])] ??= $this->fetch($query->dataSourceKey, $gaQuery);
     }
 
+    #[\Override]
+    public function dataBasis(AnalysisQuery $query, bool $withAllAssignments): array
+    {
+        if (AnalysisDataSourceKey::Allocations !== $query->dataSourceKey) {
+            throw new \LogicException('The data basis only reads the allocations data source.');
+        }
+
+        return $this->allocationQuery->dataBasis($this->countQuery($query), $withAllAssignments);
+    }
+
     /**
      * @return list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>
      */

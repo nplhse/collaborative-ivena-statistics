@@ -95,6 +95,20 @@ The structure step sets the row dimension in its own field. The time-series ques
 
 Opening the proposal goes to the blank explorer. When `guide` is present, `AnalysisExplorerController` replaces the default start configuration. Afterwards the shell is a normal editable analysis: it can be refined, filtered, saved, and exported. There is no separate assistant store or query.
 
+## Data basis
+
+A line above the chart says how many allocations the analysis evaluates, for example "Data basis: 80 of 120 allocations
+(66.7%) were included in this analysis." (ADR 059, section 5).
+
+- **Total:** the allocations of the scope and period with all active filters, also the filters by plugin dimensions.
+- **Included:** the allocations with a valid value in rows and columns; for a transport-time or plugin box plot also with
+  a valid measurement. Each allocation counts once. The mean, the median and the percentiles of the transport time as
+  plain metrics do not reduce this number, although allocations without a valid transport time do not enter them.
+- **Shown:** always, also at 100 %. The line is missing only when there is no allocation, for the hospitals data source,
+  and when the privacy rules withhold it: `ExplorerDataBasisFactory` checks the total like a result of its own (comparison
+  rule and remainder), and the included and the left-out allocations as cells. A hidden grand total hides the line, too.
+- The CSV and PNG exports do not contain the line.
+
 ## Current limitations (intentional)
 
 - Public user views are readable by `ROLE_PARTICIPANT`. Guests do not see them. There is no organization-wide audience.
