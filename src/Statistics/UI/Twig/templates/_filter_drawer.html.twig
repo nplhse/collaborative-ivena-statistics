@@ -85,7 +85,16 @@
                         <div class="accordion-body">
                             <div class="row g-2">
                                 <div class="col-12">
-                                    <label class="form-label" for="statistics-filter-urgency">{{ 'label.urgency'|trans({}, 'messages') }}</label>
+                                    <label class="form-label" for="statistics-filter-urgency">
+                                        {{- 'label.urgency'|trans({}, 'messages') -}}
+                                        {% if is_granted('ROLE_USER') %}
+                                            {{- include('@Statistics/_definition_link.html.twig', {
+                                                url: path('app_help_glossary_show', {slug: 'urgency'}),
+                                                label: 'stats.filter.definition.urgency'|trans({}, 'statistics'),
+                                                testId: 'statistics-filter-urgency-definition',
+                                            }) -}}
+                                        {% endif %}
+                                    </label>
                                     <select id="statistics-filter-urgency" name="urgency" class="form-select" data-testid="statistics-filter-urgency">
                                         <option value="">{{ 'label.all_urgencies'|trans({}, 'messages') }}</option>
                                         {% for value, label in drawerChoices.urgency|default([]) %}
@@ -140,6 +149,9 @@
                     ) }}
                     {{ editAccordion.panel_start('statistics-filter-clinical-panel', 'statistics-filter-clinical-heading', clinicalActive) }}
                         <div class="accordion-body">
+                            {% if is_granted('ROLE_USER') %}
+                                <a href="{{ path('app_help_glossary_show', {slug: 'clinical-indicators'}) }}" class="d-inline-flex align-items-center gap-1 small text-secondary mb-2" target="_blank" rel="noopener" data-testid="statistics-filter-clinical-definition"><twig:ux:icon name="tabler:book" width="1em" height="1em" aria-hidden="true" />{{ 'stats.filter.definition.clinical'|trans({}, 'statistics') }}</a>
+                            {% endif %}
                             {{ include('@Shared/_includes/_clinical_care_filter_checkboxes.html.twig', {
                                 values: drawerValues,
                                 infectionChoices: drawerChoices.infection|default([]),
@@ -151,4 +163,8 @@
                     {{ editAccordion.panel_end() }}
                 </div>
             </div>
+            {# The data catalog is open to participants only (security.yaml, ADR 042). #}
+            {% if is_granted('ROLE_PARTICIPANT') %}
+                <a href="{{ path('app_help_data_catalog_show', {objectKey: 'allocation'}) }}" class="d-inline-flex align-items-center gap-1 small text-secondary mt-3" target="_blank" rel="noopener" data-testid="statistics-filter-data-catalog"><twig:ux:icon name="tabler:database" width="1em" height="1em" aria-hidden="true" />{{ 'stats.filter.definition.data_catalog'|trans({}, 'statistics') }}</a>
+            {% endif %}
 </twig:FilterDrawer>
