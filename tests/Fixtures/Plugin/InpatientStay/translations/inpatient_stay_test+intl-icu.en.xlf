@@ -89,6 +89,58 @@
         <source>inpatient_stay_test.review</source>
         <target>Review stays (test)</target>
       </trans-unit>
+      <trans-unit id="Ist4953F8090" resname="inpatient_stay_test.tool.title">
+        <source>inpatient_stay_test.tool.title</source>
+        <target>Inpatient stays tool (test)</target>
+      </trans-unit>
+      <trans-unit id="Ist3A8FE5D11" resname="inpatient_stay_test.tool.description">
+        <source>inpatient_stay_test.tool.description</source>
+        <target>Tool of the test plugin.</target>
+      </trans-unit>
+      <trans-unit id="IstE84DBC263" resname="inpatient_stay_test.statistics.description">
+        <source>inpatient_stay_test.statistics.description</source>
+        <target>Statistics of the test plugin.</target>
+      </trans-unit>
+      <trans-unit id="Ist4427D27FB" resname="inpatient_stay_test.glossary.title">
+        <source>inpatient_stay_test.glossary.title</source>
+        <target>Inpatient stay terms (test)</target>
+      </trans-unit>
+      <trans-unit id="Ist355E4840E" resname="inpatient_stay_test.glossary.intro">
+        <source>inpatient_stay_test.glossary.intro</source>
+        <target>Glossary entry of the test plugin.</target>
+      </trans-unit>
+      <trans-unit id="Ist95A106716" resname="inpatient_stay_test.my_hospitals.action">
+        <source>inpatient_stay_test.my_hospitals.action</source>
+        <target>Inpatient stays</target>
+      </trans-unit>
+      <trans-unit id="Ist1453EA294" resname="data_catalog.object.test_inpatient_stay.title">
+        <source>data_catalog.object.test_inpatient_stay.title</source>
+        <target>Inpatient stay (test)</target>
+      </trans-unit>
+      <trans-unit id="Ist95BA1CF28" resname="data_catalog.object.test_inpatient_stay.description">
+        <source>data_catalog.object.test_inpatient_stay.description</source>
+        <target>Stay of the test plugin.</target>
+      </trans-unit>
+      <trans-unit id="Ist7E100566C" resname="data_catalog.group.test_stay">
+        <source>data_catalog.group.test_stay</source>
+        <target>Stay</target>
+      </trans-unit>
+      <trans-unit id="IstD0CCA8A45" resname="data_catalog.variable.test_inpatient_stay.admitted_at.label">
+        <source>data_catalog.variable.test_inpatient_stay.admitted_at.label</source>
+        <target>Admission</target>
+      </trans-unit>
+      <trans-unit id="IstACFDE2CE8" resname="data_catalog.variable.test_inpatient_stay.admitted_at.description">
+        <source>data_catalog.variable.test_inpatient_stay.admitted_at.description</source>
+        <target>Time of the admission.</target>
+      </trans-unit>
+      <trans-unit id="IstBACCC10BF" resname="data_catalog.variable.test_inpatient_stay.discharge_diagnosis.label">
+        <source>data_catalog.variable.test_inpatient_stay.discharge_diagnosis.label</source>
+        <target>Discharge diagnosis</target>
+      </trans-unit>
+      <trans-unit id="Ist700596FCD" resname="data_catalog.variable.test_inpatient_stay.discharge_diagnosis.description">
+        <source>data_catalog.variable.test_inpatient_stay.discharge_diagnosis.description</source>
+        <target>Diagnosis at discharge.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
