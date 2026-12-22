@@ -798,9 +798,10 @@ the migrations is all a deployment needs:
   `ImportBatchPlanner`, `RandomStreams`, [`FixturePurgeParticipantInterface`](#fixture-purge-participants),
   `EncounterAccessGrant`, `EncounterImport`, `ImportDataCoverage`. A bundle loads its fixture services only in the
   environments with the fixtures bundle, as `EdVisitBundle` does with `config/services_fixtures.php`.
-  The exact list is in [plugin-api.md](plugin-api.md#php-classes-and-namespaces); `PluginBoundaryTest` reads it and
-  fails CI, and it also checks that `src/` names no plugin. Deptrac reports the same rule (layers
-  `Encounter_PluginApi`, `Encounter_Plugin`).
+  The exact list is `App\Plugin\Contract\PluginApiSurface`, described in [plugin-api.md](plugin-api.md#hooks);
+  `PluginBoundaryTest` checks the plugins against it and fails CI, and it also checks that `src/` names no plugin.
+  Deptrac reports the same rule (layers `Encounter_PluginApi`, `Encounter_Plugin`), and `DeptracPluginApiTest` keeps
+  it equal to the class.
 - A message class that moves into a plugin after a release keeps its old name as an alias in the plugin until no
   transport holds it any more (PHP-serialized messages name their class).
 
