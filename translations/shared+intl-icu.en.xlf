@@ -865,6 +865,14 @@
         <source>my_requests.description</source>
         <target>Your requests from all areas with their current status.</target>
       </trans-unit>
+      <trans-unit id="sharedNumber1En" resname="number.share.below">
+        <source>number.share.below</source>
+        <target>less than {share}</target>
+      </trans-unit>
+      <trans-unit id="sharedNumber2En" resname="number.share.above">
+        <source>number.share.above</source>
+        <target>more than {share}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
