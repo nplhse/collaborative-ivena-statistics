@@ -533,6 +533,10 @@
         <source>label.data_table.columns</source>
         <target>Spalten</target>
       </trans-unit>
+      <trans-unit id="lblDataTableShowDetailsOfDe" resname="label.data_table.show_details_of">
+        <source>label.data_table.show_details_of</source>
+        <target>Details zu {name} anzeigen</target>
+      </trans-unit>
       <trans-unit id="lblDataTablePositionDe" resname="label.data_table.position">
         <source>label.data_table.position</source>
         <target>Position</target>

@@ -135,7 +135,7 @@
                 <twig:ea:Button htmlElement="a" href="?">{{ 'navigation.inspector.form.reset'|trans({}, 'admin') }}</twig:ea:Button>
             </div>
         </div>
-        <div class="card-footer small text-body-secondary">
+        <div class="card-footer small text-body">
             {% if unknown_user %}
                 <span class="text-danger" data-testid="nav-inspector-unknown-user">{{ 'navigation.inspector.unknown_user'|trans({username: username}) }}</span>
                 {{ 'navigation.inspector.evaluated_for_current'|trans }}

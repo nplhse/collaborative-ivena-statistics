@@ -1,5 +1,6 @@
-{# A yes/no characteristic as a filter with three states: all cases, yes (1), no (0) (#2822). #}
-{% set selectId = id|default(testId|default(null) ?: 'filter-' ~ name) %}
+{# A yes/no characteristic as a filter with three states: all cases, yes (1), no (0) (#2822). The id comes from
+   `triStateSelectId`: a plain `id` would also see the `id` of the caller, such as the one of FilterDrawer (#3001). #}
+{% set selectId = triStateSelectId|default(testId|default(null) ?: 'filter-' ~ name) %}
 <label class="form-label" for="{{ selectId }}">{{ label }}</label>
 <select id="{{ selectId }}"
         name="{{ name }}"

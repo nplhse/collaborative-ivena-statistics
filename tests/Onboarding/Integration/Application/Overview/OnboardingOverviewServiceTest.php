@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Onboarding\Integration\Application\Overview;
 
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
@@ -20,21 +22,25 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Participant onboarding of the admin overview (#2476), with the rules of the dashboard card. Fixture:
  *
  * | Account  | Roles               | Access                  | Stored steps                          | Done | Status      |
  * |----------|---------------------|-------------------------|---------------------------------------|------|-------------|
- * | anna     | participant         | owns a hospital         | 2, 3, 4, 5                            | 5/5  | completed   |
- * | bernd    | participant         | owns a hospital         | 2                                     | 2/5  | in progress |
+ * | anna     | participant         | owns a hospital         | 2, 4, 5, 6                            | 6/6  | completed   |
+ * | bernd    | participant         | owns a hospital         | 2                                     | 2/6  | in progress |
  * | clara    | participant         | access grant with VIEW  | none                                  | 1/5  | in progress |
  * | dieter   | participant         | none                    | 1 (from before #1483, ignored)        | 0/5  | not started |
  * | erika    | administrator       | all hospitals           | none                                  | 1/5  | in progress |
  * | frank    | user only           | none                    | 2                                     | –    | not counted |
  * | gisela   | participant, removed| none                    | none                                  | –    | not counted |
  *
- * Steps done per step: 1 → 4 (anna, bernd, clara, erika), 2 → 2 (anna, bernd), 3, 4, 5 → 1 (anna).
+ * No hospital has a submission rhythm. Step 3 (rhythm, #2204) applies only to the owners anna and bernd: anna passed it
+ * with her later steps, the others it does not apply to count as passed in the funnel and are left out of their
+ * progress. Steps done per step: 1 → 4 (anna, bernd, clara, erika), 2 → 2 (anna, bernd), 3 → 4 (anna, clara, dieter,
+ * erika), 4, 5, 6 → 1 (anna).
  */
 final class OnboardingOverviewServiceTest extends DatabaseKernelTestCase
 {
@@ -51,7 +57,7 @@ final class OnboardingOverviewServiceTest extends DatabaseKernelTestCase
         self::assertSame(20.0, $overview->percent(OnboardingProgressStatus::Completed));
         self::assertSame(60.0, $overview->percent(OnboardingProgressStatus::InProgress));
         self::assertSame(
-            ['request_clinic_access' => 4, 'verify_own_clinic' => 2, 'start_first_import' => 1, 'view_explore_data' => 1, 'view_overview_statistics' => 1],
+            ['request_clinic_access' => 4, 'verify_own_clinic' => 2, 'choose_submission_rhythm' => 4, 'start_first_import' => 1, 'view_explore_data' => 1, 'view_overview_statistics' => 1],
             $overview->completedPerStep,
         );
     }
@@ -66,8 +72,8 @@ final class OnboardingOverviewServiceTest extends DatabaseKernelTestCase
         }
 
         self::assertSame([
-            'anna' => ['5/5', null, '2026-11-08 09:00', OnboardingProgressStatus::Completed],
-            'bernd' => ['2/5', 'start_first_import', '2026-11-03 09:00', OnboardingProgressStatus::InProgress],
+            'anna' => ['6/6', null, '2026-11-08 09:00', OnboardingProgressStatus::Completed],
+            'bernd' => ['2/6', 'choose_submission_rhythm', '2026-11-03 09:00', OnboardingProgressStatus::InProgress],
             'clara' => ['1/5', 'verify_own_clinic', null, OnboardingProgressStatus::InProgress],
             // The stored step 1 from before #1483 neither counts nor gives a last activity.
             'dieter' => ['0/5', 'request_clinic_access', null, OnboardingProgressStatus::NotStarted],
@@ -108,13 +114,35 @@ final class OnboardingOverviewServiceTest extends DatabaseKernelTestCase
         self::assertSame([
             'request_clinic_access' => ['auto_done', null],
             'verify_own_clinic' => ['done', '2026-11-03 09:00'],
-            'start_first_import' => ['open', null],
+            'choose_submission_rhythm' => ['open', null],
+            'start_first_import' => ['locked_earlier_step', null],
             'view_explore_data' => ['locked_earlier_step', null],
             'view_overview_statistics' => ['locked_earlier_step', null],
         ], $this->states('bernd'));
-        self::assertSame(['auto_done', 'done', 'locked_permission', 'locked_earlier_step', 'locked_earlier_step'], array_column($this->states('clara'), 0));
+        self::assertSame(['auto_done', 'done', 'not_applicable', 'locked_permission', 'locked_earlier_step', 'locked_earlier_step'], array_column($this->states('clara'), 0));
         self::assertSame(['open', '2026-10-01 09:00'], $this->states('dieter')['request_clinic_access']);
-        self::assertSame('2/5', $this->detail('bernd')->row?->completedSteps.'/'.$this->detail('bernd')->row?->totalSteps);
+        self::assertSame('2/6', $this->detail('bernd')->row?->completedSteps.'/'.$this->detail('bernd')->row?->totalSteps);
+        self::assertSame(['done', null], $this->states('anna')['choose_submission_rhythm'], 'passed with the later steps');
+    }
+
+    /**
+     * The rhythm step of bernd completes by itself once his hospital has a rhythm, or when he marks it done (#2204).
+     */
+    public function testTheRhythmStepIsDoneThroughTheRhythmOrByHand(): void
+    {
+        $this->fixture();
+        $bernd = $this->user('bernd');
+        $this->store($bernd, OnboardingStepKey::ChooseSubmissionRhythm, '2026-11-04 09:00');
+
+        self::assertSame(['done', '2026-11-04 09:00'], $this->states('bernd')['choose_submission_rhythm']);
+        self::assertSame('open', $this->states('bernd')['start_first_import'][0]);
+
+        $hospital = $bernd->getHospitals()->first();
+        self::assertInstanceOf(Hospital::class, $hospital);
+        $hospital->setSubmissionRhythm(SubmissionRhythm::Quarterly);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        self::assertSame('auto_done', $this->states('bernd')['choose_submission_rhythm'][0]);
     }
 
     public function testTheDetailOfANonParticipantHasNoStepsAndARemovedAccountNone(): void

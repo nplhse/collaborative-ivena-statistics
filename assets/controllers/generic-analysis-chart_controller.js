@@ -8,7 +8,7 @@ import {
     buildAnalysisChartOptions,
     resolveAnalysisChartFontFamily,
 } from '../lib/build-analysis-chart-options.js';
-import { downloadChartPng } from '../lib/chart-png-export.js';
+import { downloadChartPng, exportNoteIn } from '../lib/chart-png-export.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -88,6 +88,7 @@ export default class extends Controller {
         const exportOptions = buildAnalysisChartExportOptions(spec ?? {}, exportTitle, {
             ...this.chartBuildOptions(),
             colors: LIGHT_CHART_COLORS,
+            exportNote: exportNoteIn(this.element),
         });
         if (!exportOptions) {
             return;

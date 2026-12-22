@@ -639,6 +639,23 @@ final class DataTable
     }
 
     /**
+     * Name of the record for the accessible name of an icon link: the row value at `actionNameProperty` (#3001).
+     *
+     * @param object|array<string, mixed> $row
+     */
+    public function actionRecordName(object|array $row, DataTableColumn $column): ?string
+    {
+        $property = $column->option('actionNameProperty');
+        if (!\is_string($property) || '' === $property) {
+            return null;
+        }
+
+        $name = $this->valueResolver->scalar($this->valueResolver->read($row, $property));
+
+        return '' === $name ? null : $name;
+    }
+
+    /**
      * @param object|array<string, mixed> $row
      */
     public function cellHref(object|array $row, DataTableColumn $column): ?string

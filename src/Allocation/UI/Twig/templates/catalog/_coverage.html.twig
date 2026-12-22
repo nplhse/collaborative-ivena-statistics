@@ -87,7 +87,7 @@
                                                 href="{{ yearUrl }}"
                                                 data-testid="catalog-coverage-year-link"
                                             {% endif %}
-                                            class="catalog-year-heatmap-cell{{ cell.future ? ' is-future' : (not cell.hasData ? ' is-empty' : (cell.countHidden ? ' is-sensitive' : '')) }}{{ cell.intensity >= 0.45 ? ' is-hot' : '' }}"
+                                            class="catalog-year-heatmap-cell{{ cell.future ? ' is-future' : (not cell.hasData ? ' is-empty' : (cell.countHidden ? ' is-sensitive' : '')) }}"
                                             style="--catalog-heat: {{ cell.intensity }}"
                                             {% if cell.future %}
                                                 title="{{ cell.year }}: —"

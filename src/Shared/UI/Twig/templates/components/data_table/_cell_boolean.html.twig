@@ -5,9 +5,11 @@
 {% if value %}
     <div class="text-center {{ trueClass }}">
         <twig:ux:icon name="{{ iconTrue }}" class="w-4 h-4" />
+        <span class="visually-hidden">{{ 'label.yes'|trans({}, 'messages') }}</span>
     </div>
 {% else %}
     <div class="text-center {{ falseClass }}">
         <twig:ux:icon name="{{ iconFalse }}" class="w-4 h-4" />
+        <span class="visually-hidden">{{ 'label.no'|trans({}, 'messages') }}</span>
     </div>
 {% endif %}
