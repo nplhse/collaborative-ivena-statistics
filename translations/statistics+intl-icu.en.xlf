@@ -1513,9 +1513,9 @@
         <source>stats.overview.hospital_summary.urgency_u3</source>
         <target>U3</target>
       </trans-unit>
-      <trans-unit id="statsOvTbl01" resname="stats.overview.table.placeholder">
-        <source>stats.overview.table.placeholder</source>
-        <target>Table widgets will be available here later.</target>
+      <trans-unit id="statsOvTbl01" resname="stats.data_state.empty">
+        <source>stats.data_state.empty</source>
+        <target>No cases or no data for this selection.</target>
       </trans-unit>
       <trans-unit id="statsOvPr01" resname="stats.overview.pretitle">
         <source>stats.overview.pretitle</source>
