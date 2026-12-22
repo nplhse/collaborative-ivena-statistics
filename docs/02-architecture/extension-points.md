@@ -753,6 +753,45 @@ without a registered component, each with a short description (for encounter sch
 `encounter_import`). Not part of the plugin API: only the application implements it, so it lives in
 `App\Plugin\Application`, not in the plugin contract.
 
+## Plugin database checks
+
+**Tag:** `app.plugin_database_check` (`PluginDatabaseCheckInterface`, `src/Plugin/Application/`)
+
+**Consumer:** `PluginStatusReader` (`src/Plugin/Infrastructure/`) for `app:plugin:status`
+
+**Implementations:** `EncounterFactSourceDatabaseCheck` (`src/Statistics/Infrastructure/Plugin/`)
+
+A context that reads database objects of plugins checks them after the migrations (ADR 059, "Lifecycle, performance
+and validation"). Each problem names the plugin and the object; `app:plugin:status --strict` fails on it. Not part of
+the plugin API: only the application implements it.
+
+## Encounter fact sources
+
+**Tag:** `app.statistics.encounter_fact_source_provider` (`EncounterFactSourceProviderInterface`,
+`src/Statistics/Contract/FactSource/`)
+
+**Consumers:** `EncounterFactSourcePass` (validation in `Kernel::build()`), `EncounterFactSourceRegistry`,
+`EncounterFactSourceDatabaseCheck`
+
+**Implementations:** `InpatientStayFactSources` (test bundle)
+
+A plugin describes a table or view with at most one row per encounter (ADR 059, "Fact sources and matching"): its
+column `encounter_id`, its dimensions (a column with one bucket key per row, the buckets in display order) and its
+measures (a column with minutes). The core builds every query and joins the fact source through the encounter's
+assignment; the plugin supplies no SQL. The static `factSources()` lets the container check the definitions when it is
+built: keys `<plugin key>.<name>`, a registered plugin key, plain table and column names, buckets that exist, are unique
+and are not `missing` or `unavailable`, the policy `OwnHospitals`, and at most one fact source per plugin marked as the
+plugin record. A table needs a primary or unique key on `encounter_id` alone, which `app:plugin:status --strict` checks;
+for a view the database cannot prove it, so it rests on the view's construction, its review and a contract test.
+
+One case is one IVENA allocation to one hospital, and clinical records add to it. As a rule a case has one record of a
+plugin, but the core does not rely on that: a plugin may store several records for one encounter. Statistics still
+count one row per encounter, so a plugin whose records can repeat decides in its fact source how it handles them. It
+either picks one record with a fixed rule (the test bundle takes the earliest stay, then the lowest id) or combines the
+records into one row, for example their number or the longest duration. The plugin documents the rule, and a contract
+test with two records of one encounter checks that the fact source returns one row. A plugin whose records create the
+encounter, like the ED visit plugin, has one record per encounter by construction.
+
 ## Encounter schema bundles
 
 **Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`), which extends `PluginBundleInterface`

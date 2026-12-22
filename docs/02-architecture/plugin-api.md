@@ -118,6 +118,7 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory`
 - `App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory`
 - `App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver`
+- `App\Statistics\Contract\` – encounter fact sources for the Analysis Explorer and the statistics policy (ADR 059)
 - `App\DataFixtures\Allocation\FixtureHospitals` – fixture API for a plugin's synthetic data (dev, test and demo only, #1300). The fixture API is experimental: it is listed so that a plugin may use it, without a compatibility promise.
 - `App\DataFixtures\Allocation\PatternAllocationFixture`
 - `App\DataFixtures\FixtureVolumeResolver`
@@ -291,6 +292,10 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Compatibility rules for the plugin API (#2882): implement or use, signatures, parameter names, enums, Twig components,
   templates, tags, routes and deprecation. The fixture API is marked experimental, and the rule for core tables is
   stated.
+- `App\Statistics\Contract\`: encounter fact sources (`EncounterFactSourceProviderInterface`, `EncounterFactSource`,
+  `FactDimension`, `FactBucket`, `FactMeasure`) and `StatisticsPolicy` (ADR 059, #2845). The Analysis Explorer does not
+  read them yet. A fact source returns one row per encounter; a plugin with several
+  records per encounter picks or combines them in its fact source.
 
 ### 1.0.0
 

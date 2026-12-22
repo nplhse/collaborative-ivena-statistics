@@ -8,6 +8,7 @@ use App\Kernel;
 use App\Plugin\Application\InstalledPlugin;
 use App\Plugin\Application\MigrationCounts;
 use App\Plugin\Application\PluginComponentProviderInterface;
+use App\Plugin\Application\PluginDatabaseCheckInterface;
 use App\Plugin\Application\PluginKey;
 use App\Plugin\Application\PluginStatus;
 use App\Plugin\Contract\PluginBundleInterface;
@@ -31,6 +32,7 @@ final readonly class PluginStatusReader
      * @param iterable<PluginComponentProviderInterface>            $providers
      * @param array<string, class-string>                           $bundles         by bundle name
      * @param array<string, array{path: string, namespace: string}> $bundlesMetadata by bundle name
+     * @param iterable<PluginDatabaseCheckInterface>                $databaseChecks
      */
     public function __construct(
         #[Autowire(service: 'doctrine.migrations.dependency_factory')]
@@ -44,6 +46,8 @@ final readonly class PluginStatusReader
         #[Autowire(param: 'kernel.bundles_metadata')]
         private array $bundlesMetadata,
         private RegisteredPluginKeyRepository $registeredKeys,
+        #[AutowireIterator(PluginDatabaseCheckInterface::TAG)]
+        private iterable $databaseChecks,
     ) {
     }
 
@@ -66,6 +70,11 @@ final readonly class PluginStatusReader
             }
         }
 
+        $databaseProblems = [];
+        foreach ($this->databaseChecks as $check) {
+            array_push($databaseProblems, ...$check->problems());
+        }
+
         return self::assemble(
             PluginApiCheck::packages($this->installedJson),
             \dirname($this->installedJson),
@@ -77,6 +86,7 @@ final readonly class PluginStatusReader
             $bundles,
             InstalledVersions::getRootPackage()['name'],
             $this->registeredKeys->packagesByKey(),
+            $databaseProblems,
         );
     }
 
@@ -89,8 +99,9 @@ final readonly class PluginStatusReader
      * @param list<array{key: string, path: string}>                                                              $bundles              registered plugin bundles
      * @param string                                                                                              $rootPackage          the application package, for bundles outside every installed package
      * @param array<string, string>                                                                               $recordedPackages     package by recorded plugin key
+     * @param list<string>                                                                                        $databaseProblems     problems of database objects that plugins supply
      */
-    public static function assemble(array $packages, string $composerDir, array $migrationDirectories, array $available, array $executed, iterable $providers, string $apiVersion, array $bundles, string $rootPackage, array $recordedPackages): PluginStatus
+    public static function assemble(array $packages, string $composerDir, array $migrationDirectories, array $available, array $executed, iterable $providers, string $apiVersion, array $bundles, string $rootPackage, array $recordedPackages, array $databaseProblems = []): PluginStatus
     {
         $providers = iterator_to_array($providers, false);
 
@@ -159,7 +170,7 @@ final readonly class PluginStatusReader
             ),
         ];
 
-        return new PluginStatus($apiVersion, $plugins, $withoutPlugin, $keys);
+        return new PluginStatus($apiVersion, $plugins, $withoutPlugin, $keys, $databaseProblems);
     }
 
     /**
