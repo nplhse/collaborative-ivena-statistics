@@ -31,6 +31,11 @@ final readonly class IndicationDashboardResult
         public ?float $medianAge,
         public IndicationDashboardMetricsRow $metrics,
         public ?float $meanTransportMinutes = null,
+        /** Texts shown instead of a hidden median age or mean transport time, and their numbers of values (#2869). */
+        public ?string $medianAgeSuppressionLabel = null,
+        public ?string $meanTransportSuppressionLabel = null,
+        public ?int $medianAgeObservations = null,
+        public ?int $meanTransportObservations = null,
     ) {
     }
 }

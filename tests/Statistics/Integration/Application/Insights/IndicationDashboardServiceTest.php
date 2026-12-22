@@ -5,8 +5,19 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Integration\Application\Insights;
 
 use App\Allocation\Domain\Entity\IndicationGroup;
+use App\Allocation\Infrastructure\Factory\AllocationFactory;
+use App\Allocation\Infrastructure\Factory\AssignmentFactory;
+use App\Allocation\Infrastructure\Factory\DepartmentFactory;
+use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\IndicationGroupFactory;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
+use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
+use App\Allocation\Infrastructure\Factory\SpecialityFactory;
+use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardCriteria;
@@ -124,6 +135,55 @@ final class IndicationDashboardServiceTest extends KernelTestCase
         );
 
         self::assertNull($result);
+    }
+
+    /**
+     * 3 foreign hospitals, 4 cases each of the subject (12): every case has an age, but only 2 per hospital a valid
+     * transport time (6), so the mean transport time is hidden and the median age is shown with its 12 values (#2869).
+     */
+    public function testTheMeanTransportTimeNeedsEnoughValues(): void
+    {
+        self::bootKernel();
+
+        $user = UserFactory::createOne(['username' => 'indication-values-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne();
+        $dispatchArea = DispatchAreaFactory::createOne(['state' => $state]);
+        SpecialityFactory::createOne();
+        DepartmentFactory::createOne();
+        AssignmentFactory::createOne();
+        IndicationRawFactory::createOne();
+        $indication = IndicationNormalizedFactory::createOne(['name' => 'Values Indication']);
+        $created = new \DateTimeImmutable('2026-03-01 10:00:00');
+        foreach (['A', 'B', 'C'] as $name) {
+            $hospital = HospitalFactory::createOne(['owner' => $user, 'state' => $state, 'dispatchArea' => $dispatchArea, 'name' => 'Values Hospital '.$name]);
+            $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
+            foreach (['+20 minutes', '+20 minutes', '-5 minutes', '-5 minutes'] as $arrival) {
+                AllocationFactory::createOne([
+                    'import' => $import,
+                    'hospital' => $hospital,
+                    'state' => $state,
+                    'dispatchArea' => $dispatchArea,
+                    'age' => 70,
+                    'indicationNormalized' => $indication,
+                    'createdAt' => $created,
+                    'arrivalAt' => $created->modify($arrival),
+                ]);
+            }
+            self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport((int) $import->getId());
+        }
+
+        $result = $this->service()->buildForInsight(
+            new InsightSubject(InsightDimensionKey::Indications, (int) $indication->getId(), 'Values Indication', InsightPopulationFilter::indications([(int) $indication->getId()])),
+            StatisticsScopeCriteria::public(),
+            new StatisticsPeriodBounds(null),
+            cells: new CellSuppressionContext([999_999]),
+        );
+
+        self::assertNotNull($result);
+        self::assertSame(
+            [70.0, 12, null, null, '< 10 values'],
+            [$result->medianAge, $result->medianAgeObservations, $result->meanTransportMinutes, $result->meanTransportObservations, $result->meanTransportSuppressionLabel],
+        );
     }
 
     private function service(): IndicationDashboardService

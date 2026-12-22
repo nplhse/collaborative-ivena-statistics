@@ -106,6 +106,8 @@ final readonly class GetOverviewDashboardMetricsQuery
             $this->toFloatOrNull($averages['mean_transport_minutes'] ?? null),
             $ageGroupCounts,
             HospitalBreakdown::hospitalIds($casesByHospital),
+            $count('age_valid'),
+            $count('transport_valid'),
         );
     }
 
@@ -132,6 +134,9 @@ final readonly class GetOverviewDashboardMetricsQuery
             'resus' => 'requires_resus = true',
             'night_daytime' => sprintf('day_time_bucket_code = %d', AllocationStatsDayTimeBucketProjectionCode::Night->value),
             'weekend' => 'created_weekday IN (6, 7)',
+            // The values the median age and the mean transport time rest on (#2869).
+            'age_valid' => 'age IS NOT NULL',
+            'transport_valid' => StatisticsTransportTimeSql::validCondition(),
         ];
         foreach (AllocationStatsGenderProjectionCode::cases() as $code) {
             $letter = match ($code) {

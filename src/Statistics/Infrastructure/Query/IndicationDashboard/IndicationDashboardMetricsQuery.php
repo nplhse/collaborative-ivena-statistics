@@ -221,6 +221,9 @@ SQL;
             'air_transport' => "COUNT(*) FILTER (WHERE transport_type_code = {$airCode})",
             'urgency_inpatient' => "COUNT(*) FILTER (WHERE urgency_code = {$inpatientCode})",
             'urgency_outpatient' => "COUNT(*) FILTER (WHERE urgency_code = {$outpatientCode})",
+            // The values the median age and the mean transport time rest on (#2869).
+            'age_valid' => 'COUNT(*) FILTER (WHERE age IS NOT NULL)',
+            'transport_valid' => sprintf('COUNT(*) FILTER (WHERE %s)', StatisticsTransportTimeSql::validCondition()),
         ];
     }
 
@@ -251,6 +254,8 @@ SQL;
             'air_transport',
             'urgency_inpatient',
             'urgency_outpatient',
+            'age_valid',
+            'transport_valid',
         ];
 
         $counts = [];
@@ -306,6 +311,10 @@ SQL;
             $counts['urgency_inpatient_baseline'],
             $counts['urgency_outpatient_indication'],
             $counts['urgency_outpatient_baseline'],
+            $counts['age_valid_indication'],
+            $counts['age_valid_baseline'],
+            $counts['transport_valid_indication'],
+            $counts['transport_valid_baseline'],
         );
     }
 
