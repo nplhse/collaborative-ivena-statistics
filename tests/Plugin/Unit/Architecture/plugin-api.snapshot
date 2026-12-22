@@ -483,6 +483,7 @@ App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\UI
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\DataFixtures\\LoadsFixtureGroups'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Encounter\\'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Foundry\\DatabaseKernelTestCase'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Statistics\\PluginAnalysisSupport'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Translation\\AssertsNoMissingTranslations'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\User\\Domain\\Factory\\UserFactory'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'data_table_view_query'

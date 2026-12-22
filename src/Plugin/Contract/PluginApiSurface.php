@@ -134,6 +134,7 @@ final class PluginApiSurface
         'App\Tests\Support\DataFixtures\LoadsFixtureGroups',
         'App\Tests\Support\Encounter\\',
         'App\Tests\Support\Foundry\DatabaseKernelTestCase',
+        'App\Tests\Support\Statistics\PluginAnalysisSupport',
         'App\Tests\Support\Translation\AssertsNoMissingTranslations',
         'App\User\Domain\Factory\UserFactory',
     ];
