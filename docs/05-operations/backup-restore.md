@@ -123,7 +123,12 @@ How it behaves:
   the failure left behind, for example "The database and the files were not changed."
 - **Older backups** (fewer migrations than the application) are restored; the command then asks you to run
   `php bin/console doctrine:migrations:migrate`. **Newer backups** (migrations this application does not know)
-  are refused: restore them with the version that made them.
+  are refused: restore them with the version that made them. This also applies to a newer migration of an
+  installed plugin.
+- **Removed plugins.** Executed migrations of a namespace this application does not configure belong to a plugin that
+  was removed with its data kept ([plugins](plugins.md#removing-a-plugin), #2873). They do not refuse the restore:
+  the plugin's tables are restored as they are, and the plan names the plugin's namespace in a warning. Afterwards,
+  reinstall the plugin or purge its data. Until then the health check `plugins` is `degraded`.
 - **Deployer links** are followed: the shared directory is replaced, the link in the release stays.
 - A component whose directory was **missing when the backup was made** is left unchanged (warning in the plan).
 - Messages that were waiting in the queues when the backup was made are restored with the database and are

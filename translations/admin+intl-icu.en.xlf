@@ -597,6 +597,10 @@
         <source>ops.health.check.maintenance</source>
         <target>Maintenance mode</target>
       </trans-unit>
+      <trans-unit id="opsHlthPlugins" resname="ops.health.check.plugins">
+        <source>ops.health.check.plugins</source>
+        <target>Plugins</target>
+      </trans-unit>
       <trans-unit id="opsHlthResearchExport" resname="ops.health.check.research_export">
         <source>ops.health.check.research_export</source>
         <target>Data export connection</target>

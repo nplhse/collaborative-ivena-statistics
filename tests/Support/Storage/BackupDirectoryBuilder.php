@@ -21,10 +21,11 @@ final class BackupDirectoryBuilder
     public const string NAME = 'ivena-stats-full-20261120T103005Z';
 
     /**
-     * @param array<string, string> $mediaFiles content by relative path; empty for no media archive
+     * @param array<string, string> $mediaFiles         content by relative path; empty for no media archive
      * @param array<string, int>    $tableRows
+     * @param list<string>          $executedMigrations
      */
-    public static function write(string $parent, array $mediaFiles = ['a.txt' => 'alpha', 'b/c.txt' => 'gamma'], array $tableRows = ['allocation' => 4, 'hospital' => 2], string $name = self::NAME): string
+    public static function write(string $parent, array $mediaFiles = ['a.txt' => 'alpha', 'b/c.txt' => 'gamma'], array $tableRows = ['allocation' => 4, 'hospital' => 2], string $name = self::NAME, array $executedMigrations = ['DoctrineMigrations\Version20260101000000', 'DoctrineMigrations\Version20261119220659']): string
     {
         $directory = $parent.'/'.$name;
         mkdir($directory.'/files', 0o700, true);
@@ -61,7 +62,7 @@ final class BackupDirectoryBuilder
             new \DateTimeImmutable('2026-11-20 10:30:05 UTC'),
             'v0.3.0-beta',
             'prod',
-            new DatabaseDump('18.4', 'pg_dump (PostgreSQL) 18.4', ['DoctrineMigrations\Version20260101000000', 'DoctrineMigrations\Version20261119220659'], $tableRows),
+            new DatabaseDump('18.4', 'pg_dump (PostgreSQL) 18.4', $executedMigrations, $tableRows),
             $files,
             $payloads,
         );

@@ -205,7 +205,7 @@ final class DashboardOperationsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            ['database', 'messenger', 'media', 'research_export', 'maintenance', 'scheduled_jobs', 'storage', 'two_factor'],
+            ['database', 'messenger', 'media', 'plugins', 'research_export', 'maintenance', 'scheduled_jobs', 'storage', 'two_factor'],
             $crawler->filter('[data-health-check]')->each(static fn (Crawler $item): string => (string) $item->attr('data-health-check')),
             'all Messenger checks are ok, so they show as one item',
         );
