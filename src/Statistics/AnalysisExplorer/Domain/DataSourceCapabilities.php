@@ -21,6 +21,7 @@ final readonly class DataSourceCapabilities
      * @param list<string>                             $dimensions          dimension keys, in the order of the catalog
      * @param array<string, ExplorerDimensionCategory> $dimensionCategories the group of each core dimension in the choice lists
      * @param array<string, TranslatableInterface>     $pluginGroups        the group of each plugin dimension, named after its plugin record (ADR 059)
+     * @param array<string, TranslatableInterface>     $measureGroups       the plugin measures for the box plot, each with the group of its plugin
      * @param list<AnalysisMetricKey>                  $primaryMetrics
      * @param list<AnalysisMetricKey>                  $metrics
      * @param list<AnalysisDimensionGrain>             $timeGrains
@@ -39,18 +40,19 @@ final readonly class DataSourceCapabilities
         public ChartPresentationType $defaultChartType,
         public array $dimensionCategories,
         public array $pluginGroups = [],
+        public array $measureGroups = [],
     ) {
     }
 
     /**
-     * The capabilities with core dimensions only, for the assistant (#2845).
+     * The capabilities with core dimensions and metrics only, for the assistant (#2845).
      */
     public function withoutPluginDimensions(): self
     {
         return new self(
             dataSourceKey: $this->dataSourceKey,
             dimensions: array_values(array_filter($this->dimensions, fn (string $dimension): bool => !isset($this->pluginGroups[$dimension]))),
-            primaryMetrics: $this->primaryMetrics,
+            primaryMetrics: array_values(array_filter($this->primaryMetrics, static fn (AnalysisMetricKey $metric): bool => AnalysisMetricKey::MeasureDistribution !== $metric)),
             metrics: $this->metrics,
             timeGrains: $this->timeGrains,
             chartTypes: $this->chartTypes,
@@ -60,6 +62,26 @@ final readonly class DataSourceCapabilities
             defaultChartType: $this->defaultChartType,
             dimensionCategories: $this->dimensionCategories,
         );
+    }
+
+    public function supportsMeasure(?string $measureKey): bool
+    {
+        return null !== $measureKey && isset($this->measureGroups[$measureKey]);
+    }
+
+    /**
+     * The metric of a value of the metric choice list: the key of a plugin measure stands for its box plot (ADR 059).
+     * The measure metric without a measure is no choice.
+     */
+    public function metricForChoice(string $value): ?AnalysisMetricKey
+    {
+        if ($this->supportsMeasure($value)) {
+            return AnalysisMetricKey::MeasureDistribution;
+        }
+
+        $metric = AnalysisMetricKey::tryFrom($value);
+
+        return AnalysisMetricKey::MeasureDistribution === $metric ? null : $metric;
     }
 
     public function categoryOf(string $dimension): ExplorerDimensionCategory
@@ -140,6 +162,10 @@ final readonly class DataSourceCapabilities
         }
 
         if (!\in_array($config->visualMetricKey, $this->primaryMetrics, true)) {
+            return false;
+        }
+
+        if (AnalysisMetricKey::MeasureDistribution === $config->visualMetricKey && !$this->supportsMeasure($config->measureKey)) {
             return false;
         }
 

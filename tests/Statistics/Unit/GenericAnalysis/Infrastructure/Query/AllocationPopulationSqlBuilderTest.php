@@ -11,6 +11,7 @@ use App\Statistics\Contract\FactSource\EncounterFactSource;
 use App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface;
 use App\Statistics\Contract\FactSource\FactBucket;
 use App\Statistics\Contract\FactSource\FactDimension;
+use App\Statistics\Contract\FactSource\FactMeasure;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
@@ -18,6 +19,7 @@ use App\Statistics\GenericAnalysis\Domain\Exception\UnknownAnalysisDimensionExce
 use App\Statistics\GenericAnalysis\Infrastructure\Query\AllocationPopulationSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
 use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -28,7 +30,7 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->builder = new AllocationPopulationSqlBuilder(new DimensionRegistry(), new GenericAnalysisScopeSqlFilter());
+        $this->builder = new AllocationPopulationSqlBuilder(new DimensionRegistry(), new GenericAnalysisScopeSqlFilter(), new MeasureRegistry());
     }
 
     public function testReadsTheProjectionUnderItsAliasAndQualifiesTheScope(): void
@@ -129,6 +131,15 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
         self::assertContains("CASE WHEN fs1.class IN ('short', 'long') THEN fs1.class END IN (:filter_stay_class)", $population->conditions);
     }
 
+    public function testAMeasureJoinsItsFactSourceAndKeepsOnlyValidValues(): void
+    {
+        $population = $this->pluginBuilder()->build($this->query('urgency')->withMeasure('stay.minutes'));
+
+        self::assertStringContainsString('LEFT JOIN stay_facts fs1 ON fs1.encounter_id = enc.id', $population->from);
+        self::assertContains('fs1.minutes IS NOT NULL AND fs1.minutes >= 0', $population->conditions);
+        self::assertSame('fs1.minutes', $population->measure?->column);
+    }
+
     public function testCoreAxesJoinNoEncounter(): void
     {
         $population = $this->pluginBuilder()->build($this->query('urgency', series: 'month'));
@@ -151,14 +162,17 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
                         new FactBucket('short', new TranslatableMessage('short')),
                         new FactBucket('long', new TranslatableMessage('long')),
                     ])],
+                    measures: [new FactMeasure('stay.minutes', 'minutes', new TranslatableMessage('minutes'))],
                     pluginRecord: true,
                 )];
             }
         };
+        $factSources = new EncounterFactSourceRegistry([$provider]);
 
         return new AllocationPopulationSqlBuilder(
-            new DimensionRegistry(new EncounterFactSourceRegistry([$provider])),
+            new DimensionRegistry($factSources),
             new GenericAnalysisScopeSqlFilter(),
+            new MeasureRegistry($factSources),
         );
     }
 

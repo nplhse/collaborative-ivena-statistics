@@ -314,7 +314,7 @@ final class ExplorerEditFormType extends AbstractType
                 'hospitalPopulation' => ExplorerHospitalPopulationMode::Participating->value,
             ]);
         }
-        $metric = AnalysisMetricKey::tryFrom($formData->metric) ?? AnalysisMetricKey::defaultFor($dataSourceKey);
+        $metric = $capabilities->metricForChoice($formData->metric) ?? AnalysisMetricKey::defaultFor($dataSourceKey);
         $previewConfig = $this->previewFactory->fromFormData($capabilities, $rowAxis, $columnAxis, $metric, $formData);
         $compatibleMetrics = array_values(array_filter(
             $this->metricCapabilityPolicy->metricsForConfig($previewConfig),
@@ -399,6 +399,7 @@ final class ExplorerEditFormType extends AbstractType
             $compatibleMetrics,
             $dataSourceKey,
             $locale,
+            $capabilities->measureGroups,
         );
 
         $form->add('metric', PreTranslatedChoiceType::class, [

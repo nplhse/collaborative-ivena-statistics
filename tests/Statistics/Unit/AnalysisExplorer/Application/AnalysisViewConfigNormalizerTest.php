@@ -145,6 +145,45 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
         self::assertSame(TableLayout::Flat, $normalized->presentation->tableLayout);
     }
 
+    public function testAMeasureTheViewerMayNotUseFallsBackToTheDefaultMetric(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturn('Title');
+
+        $normalizer = new AnalysisViewConfigNormalizer(
+            $this->createDataSourceCapabilitiesRegistry(),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
+            new AnalysisAxisResolver(),
+            new ExplorerConfigPreviewFactory(),
+            $this->createExplorerMetricCapabilityPolicy(),
+            new ExplorerAnalysisFilterPolicy(),
+            $this->createSecurityWithoutUser(),
+        );
+
+        $config = new AnalysisViewConfig(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            metricKeys: [AnalysisMetricKey::MeasureDistribution],
+            visualMetricKey: AnalysisMetricKey::MeasureDistribution,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            columnAxis: null,
+            statisticsFilter: new StatisticsFilter(
+                scope: StatisticsFilterScope::Public,
+                hospitalId: null,
+                cohortType: null,
+                period: StatisticsFilterPeriod::Last12Months,
+            ),
+            presentation: new PresentationConfig(chartType: ChartPresentationType::BoxPlot),
+            title: 'Length of stay',
+            measureKey: 'stay.minutes',
+        );
+
+        $normalized = $normalizer->normalize($config);
+
+        self::assertSame(AnalysisMetricKey::AllocationCount, $normalized->visualMetricKey);
+        self::assertNull($normalized->measureKey);
+        self::assertNotSame(ChartPresentationType::BoxPlot, $normalized->presentation->chartType);
+    }
+
     public function testKeepsFlatLayoutWhenAColumnAxisIsPresent(): void
     {
         $translator = $this->createStub(TranslatorInterface::class);

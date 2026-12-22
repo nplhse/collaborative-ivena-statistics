@@ -6,6 +6,7 @@ namespace App\Statistics\GenericAnalysis\Registry;
 
 use App\Statistics\Contract\FactSource\EncounterFactSource;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisMeasure;
 use App\Statistics\GenericAnalysis\Domain\DTO\FactSourceJoin;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDimensionType;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -36,12 +37,8 @@ final class PluginDimensions
      */
     public static function from(array $factSources): array
     {
-        usort($factSources, static fn (EncounterFactSource $a, EncounterFactSource $b): int => $a->key <=> $b->key);
-
         $dimensions = [];
-        foreach ($factSources as $index => $source) {
-            $join = new FactSourceJoin($source->pluginKey, $source->table, 'fs'.($index + 1));
-
+        foreach (self::joins($factSources) as [$source, $join]) {
             foreach ($source->dimensions as $dimension) {
                 $column = $join->alias.'.'.$dimension->column;
                 $labels = [];
@@ -78,5 +75,43 @@ final class PluginDimensions
         }
 
         return $dimensions;
+    }
+
+    /**
+     * The measures of the fact sources, joined under the same aliases as their dimensions.
+     *
+     * @param list<EncounterFactSource> $factSources
+     *
+     * @return list<AnalysisMeasure>
+     */
+    public static function measures(array $factSources): array
+    {
+        $measures = [];
+        foreach (self::joins($factSources) as [$source, $join]) {
+            foreach ($source->measures as $measure) {
+                $measures[] = new AnalysisMeasure($measure->key, $join, $join->alias.'.'.$measure->column, $measure->label);
+            }
+        }
+
+        return $measures;
+    }
+
+    /**
+     * One join per fact source, aliased fs1, fs2, … in the order of the fact source keys.
+     *
+     * @param list<EncounterFactSource> $factSources
+     *
+     * @return list<array{EncounterFactSource, FactSourceJoin}>
+     */
+    private static function joins(array $factSources): array
+    {
+        usort($factSources, static fn (EncounterFactSource $a, EncounterFactSource $b): int => $a->key <=> $b->key);
+
+        $joins = [];
+        foreach ($factSources as $index => $source) {
+            $joins[] = [$source, new FactSourceJoin($source->pluginKey, $source->table, 'fs'.($index + 1))];
+        }
+
+        return $joins;
     }
 }

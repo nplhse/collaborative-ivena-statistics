@@ -363,7 +363,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   stated.
 - `App\Statistics\Contract\`: encounter fact sources (`EncounterFactSourceProviderInterface`, `EncounterFactSource`,
   `FactDimension`, `FactBucket`, `FactMeasure`) and `StatisticsPolicy` (ADR 059, #2845). The Analysis Explorer
-  offers their dimensions for the user's own hospitals when the user may see the plugin's aggregates there. A fact source returns one row per encounter; a
+  offers their dimensions, and their measures as box plots, for the user's own hospitals when the user may see the
+  plugin's aggregates there. A fact source returns one row per encounter; a
   plugin with several records per encounter picks or combines them in its fact source. The key `<plugin key>.linkage` is
   reserved for the linkage dimension that the core derives from the plugin record.
 - A signature snapshot of the hooks and the Shared Twig components finds changes of the plugin API (#2883). The

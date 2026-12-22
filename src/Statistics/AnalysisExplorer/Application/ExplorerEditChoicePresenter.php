@@ -7,6 +7,7 @@ namespace App\Statistics\AnalysisExplorer\Application;
 use App\Statistics\AnalysisExplorer\Domain\DataSourceCapabilities;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
+use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ExplorerEditChoicePresenter
@@ -16,7 +17,7 @@ final readonly class ExplorerEditChoicePresenter
         private ExplorerChoiceGrouper $choiceGrouper,
         private ExplorerDimensionCatalog $dimensionCatalog,
         private ExplorerMetricCatalog $metricCatalog,
-        private ExplorerMetricProfileRegistry $profileRegistry,
+        private ExplorerMetricLabel $metricLabels,
         private TranslatorInterface $translator,
     ) {
     }
@@ -44,7 +45,11 @@ final readonly class ExplorerEditChoicePresenter
     }
 
     /**
-     * @param list<AnalysisMetricKey> $metrics
+     * The metric of a plugin measure box plot is one choice per measure, valued with the measure's key and grouped by
+     * its plugin (ADR 059).
+     *
+     * @param list<AnalysisMetricKey>              $metrics
+     * @param array<string, TranslatableInterface> $measureGroups the plugin measures, each with the group of its plugin
      *
      * @return array<string, array<string, string>>
      */
@@ -52,24 +57,30 @@ final readonly class ExplorerEditChoicePresenter
         array $metrics,
         AnalysisDataSourceKey $dataSourceKey,
         string $locale = 'en',
+        array $measureGroups = [],
     ): array {
-        return $this->choiceGrouper->groupChoices(
-            $metrics,
-            $this->metricCatalog->metricGroupOrderFor($dataSourceKey),
-            static fn (AnalysisMetricKey $metric): string => $metric->explorerGroupTranslationKey(),
-            fn (AnalysisMetricKey $metric): string => $this->metricChoiceLabel($metric),
-            static fn (AnalysisMetricKey $metric): string => $metric->value,
-            $locale,
-        );
-    }
-
-    private function metricChoiceLabel(AnalysisMetricKey $metric): string
-    {
-        $profile = $this->profileRegistry->profileFor($metric);
-        if ($profile instanceof \App\Statistics\AnalysisExplorer\Domain\DTO\ExplorerMetricProfileDefinition) {
-            return $this->translator->trans($profile->labelTranslationKey, [], 'statistics');
+        $items = [];
+        foreach ($metrics as $metric) {
+            if (AnalysisMetricKey::MeasureDistribution !== $metric) {
+                $items[] = $metric;
+                continue;
+            }
+            foreach (array_keys($measureGroups) as $measureKey) {
+                $items[] = (string) $measureKey;
+            }
         }
 
-        return $this->translator->trans('stats.analysis_explorer.metric.'.$metric->value, [], 'statistics');
+        return $this->choiceGrouper->groupChoices(
+            $items,
+            $this->metricCatalog->metricGroupOrderFor($dataSourceKey),
+            fn (AnalysisMetricKey|string $item): string => \is_string($item)
+                ? $measureGroups[$item]->trans($this->translator, $locale)
+                : $item->explorerGroupTranslationKey(),
+            fn (AnalysisMetricKey|string $item): string => \is_string($item)
+                ? $this->metricLabels->label(AnalysisMetricKey::MeasureDistribution, $item, $locale)
+                : $this->metricLabels->label($item),
+            static fn (AnalysisMetricKey|string $item): string => \is_string($item) ? $item : $item->value,
+            $locale,
+        );
     }
 }

@@ -287,6 +287,7 @@ final readonly class ExplorerCellSuppressor
     {
         $profile = $this->profileRegistry->profileFor($metricKey);
 
-        return $profile instanceof ExplorerMetricProfileDefinition && ExplorerDistributionValueSource::AllocationTransportTime !== $profile->valueSource;
+        return $profile instanceof ExplorerMetricProfileDefinition
+            && !\in_array($profile->valueSource, [ExplorerDistributionValueSource::AllocationTransportTime, ExplorerDistributionValueSource::PluginMeasure], true);
     }
 }

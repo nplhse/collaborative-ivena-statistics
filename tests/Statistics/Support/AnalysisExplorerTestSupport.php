@@ -45,6 +45,7 @@ use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysi
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationDistributionSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use App\Statistics\HospitalPopulation\Application\DescriptiveStatisticsCalculator;
 use Doctrine\DBAL\Connection;
@@ -186,6 +187,7 @@ trait AnalysisExplorerTestSupport
 
         return new ExplorerChartPresenter(
             $this->explorerDimensionLabels($translator),
+            $this->explorerMetricLabels($translator),
             $this->createExplorerMetricKeyMapper(),
             $metricRegistry,
             new ChartPrimaryBucketLimiter($translator),
@@ -268,7 +270,7 @@ trait AnalysisExplorerTestSupport
             new GenericAllocationAnalysisQuery(
                 $connection,
                 new GenericAllocationAnalysisSqlBuilder(
-                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter()),
+                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter(), new MeasureRegistry()),
                     $metricRegistry,
                 ),
                 $metricRegistry,
@@ -285,7 +287,7 @@ trait AnalysisExplorerTestSupport
                 $connection,
                 $this->createExplorerQueryMapperRegistry(),
                 new GenericAllocationDistributionSqlBuilder(
-                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter()),
+                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter(), new MeasureRegistry()),
                 ),
                 $distributionResultMapper,
                 $profileRegistry,

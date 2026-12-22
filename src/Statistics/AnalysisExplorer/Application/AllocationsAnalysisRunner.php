@@ -37,6 +37,7 @@ final readonly class AllocationsAnalysisRunner implements Contract\AnalysisRunne
             columnAxis: $query->columnAxis,
             rows: $rows,
             totals: $this->totalsCalculator->calculate($rows, $query->metricKeys),
+            measureKey: $query->measureKey,
         );
     }
 }

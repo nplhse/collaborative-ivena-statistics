@@ -89,7 +89,7 @@ final readonly class ExplorerEditFormNormalizer
             $formData->hospitalPopulation = ExplorerHospitalPopulationMode::Participating->value;
         }
 
-        $metric = AnalysisMetricKey::tryFrom($formData->metric) ?? $capabilities->defaultMetric;
+        $metric = $capabilities->metricForChoice($formData->metric) ?? $capabilities->defaultMetric;
         $previewConfig = $this->previewFactory->fromFormData($capabilities, $rowAxis, $columnAxis, $metric, $formData);
         $compatibleMetrics = $this->metricCapabilityPolicy->metricsForConfig($previewConfig);
         if (!\in_array($metric, $compatibleMetrics, true)) {
@@ -154,7 +154,7 @@ final readonly class ExplorerEditFormNormalizer
             rowGrain: $rowAxis->resolvedGrain()->value,
             columnDimension: $columnAxis?->dimensionKey,
             columnGrain: $columnAxis?->resolvedGrain()->value,
-            metric: $metric->value,
+            metric: AnalysisMetricKey::MeasureDistribution === $metric ? $formData->metric : $metric->value,
             showPercentOfTotal: $showPercentOfTotal,
             chartType: $chartType->value,
             tableLayout: $tableLayout->value,

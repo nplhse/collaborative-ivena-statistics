@@ -125,8 +125,10 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
             excludedHospitalIds: $query->excludedHospitalIds,
         ));
 
-        return AnalysisMetricKey::TransportTimeDistribution === $query->visualMetricKey
-            ? $gaQuery->withValidTransportTimeOnly()
-            : $gaQuery;
+        return match (true) {
+            AnalysisMetricKey::TransportTimeDistribution === $query->visualMetricKey => $gaQuery->withValidTransportTimeOnly(),
+            AnalysisMetricKey::MeasureDistribution === $query->visualMetricKey && null !== $query->measureKey => $gaQuery->withMeasure($query->measureKey),
+            default => $gaQuery,
+        };
     }
 }

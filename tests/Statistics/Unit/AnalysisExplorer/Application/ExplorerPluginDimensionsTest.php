@@ -15,7 +15,9 @@ use App\Statistics\Contract\FactSource\EncounterFactSource;
 use App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface;
 use App\Statistics\Contract\FactSource\FactBucket;
 use App\Statistics\Contract\FactSource\FactDimension;
+use App\Statistics\Contract\FactSource\FactMeasure;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisMeasure;
 use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\TestCase;
@@ -100,6 +102,32 @@ final class ExplorerPluginDimensionsTest extends TestCase
         self::assertEquals(new TranslatableMessage('Length of stay'), $dimensions->label('stay.class'));
     }
 
+    public function testAMeasureIsOfferedUnderTheRuleOfItsPlugin(): void
+    {
+        $allowed = $this->createStub(PluginAggregateAccessInterface::class);
+        $allowed->method('canViewAggregates')->willReturn(true);
+        $denied = $this->createStub(PluginAggregateAccessInterface::class);
+        $denied->method('canViewAggregates')->willReturn(false);
+        $filter = $this->filter(StatisticsFilterScope::MyHospitals);
+
+        $measures = $this->dimensions($allowed)->allowedMeasuresFor(new User(), $filter);
+
+        self::assertSame(['stay.minutes'], array_map(static fn (AnalysisMeasure $measure): string => $measure->key, $measures));
+        self::assertSame('fs1.minutes', $measures[0]->column);
+        self::assertSame([], $this->dimensions($denied)->allowedMeasuresFor(new User(), $filter));
+        self::assertSame([], $this->dimensions($allowed)->allowedMeasuresFor(null, $filter));
+    }
+
+    public function testAMeasureIsLabelledAndGroupedByItsPlugin(): void
+    {
+        $dimensions = $this->dimensions($this->createStub(PluginAggregateAccessInterface::class));
+
+        self::assertEquals(new TranslatableMessage('Minutes in hospital'), $dimensions->measureLabel('stay.minutes'));
+        self::assertEquals(new TranslatableMessage('Stay record'), $dimensions->measureGroupLabel('stay.minutes'));
+        self::assertNull($dimensions->measureLabel('stay.unknown'));
+        self::assertNull($dimensions->measureGroupLabel('stay.unknown'));
+    }
+
     private function dimensions(PluginAggregateAccessInterface $access): ExplorerPluginDimensions
     {
         $hospitalAccess = $this->createStub(HospitalAccessInterface::class);
@@ -119,6 +147,7 @@ final class ExplorerPluginDimensionsTest extends TestCase
                     dimensions: [new FactDimension('stay.class', 'class', new TranslatableMessage('Length of stay'), [
                         new FactBucket('short', new TranslatableMessage('short')),
                     ])],
+                    measures: [new FactMeasure('stay.minutes', 'minutes', new TranslatableMessage('Minutes in hospital'))],
                     pluginRecord: true,
                 )];
             }

@@ -801,6 +801,13 @@ use. The dimensions of a plugin form a group of their
 own, named after the label of its plugin record; their buckets keep the order the plugin gives them. The assistant
 offers core dimensions only.
 
+The measures of a plugin follow the same rule. Each measure is a choice of its own in the metric list, in the group of
+its plugin, and shows the distribution of its minutes as a box plot like the transport time. The box plot counts an
+allocation when its assigned encounter belongs to the same hospital and the fact source holds a value of at least 0
+for it; an allocation without an encounter, without a row or with an empty or negative value is left out. The core
+sets no upper limit: a plugin that knows implausible values leaves them out of its fact source. A saved view with a
+measure the user may not use shows the default metric instead. The assistant offers no measures.
+
 One case is one IVENA allocation to one hospital, and clinical records add to it. As a rule a case has one record of a
 plugin, but the core does not rely on that: a plugin may store several records for one encounter. Statistics still
 count one row per encounter, so a plugin whose records can repeat decides in its fact source how it handles them. It

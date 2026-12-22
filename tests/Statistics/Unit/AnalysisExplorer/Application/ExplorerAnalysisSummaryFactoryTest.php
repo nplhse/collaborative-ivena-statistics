@@ -474,7 +474,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
         $filterPresenter = $this->createStub(ExplorerAnalysisSummaryFilterLabelsInterface::class);
         $filterPresenter->method('present')->willReturn($filterBadges);
 
-        return new ExplorerAnalysisSummaryFactory($this->explorerDimensionLabels($translator), $translator, $labelResolver, $filterPresenter);
+        return new ExplorerAnalysisSummaryFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator, $labelResolver, $filterPresenter);
     }
 
     /**

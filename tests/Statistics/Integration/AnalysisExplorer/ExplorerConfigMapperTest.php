@@ -136,6 +136,30 @@ final class ExplorerConfigMapperTest extends KernelTestCase
         self::assertSame(ChartPresentationType::Line, $restored->presentation->chartType);
     }
 
+    public function testTheStateCarriesTheMeasureAndAViewerWithoutItGetsTheDefaultMetric(): void
+    {
+        self::bootKernel();
+        $mapper = self::getContainer()->get(ExplorerConfigMapper::class);
+        $viewFactory = self::getContainer()->get(DefaultAnalysisViewFactory::class);
+
+        $config = $viewFactory->createDefault(new StatisticsFilter(
+            scope: StatisticsFilterScope::Public,
+            hospitalId: null,
+            cohortType: null,
+            period: StatisticsFilterPeriod::Last12Months,
+        ))
+            ->withMetrics([AnalysisMetricKey::MeasureDistribution], AnalysisMetricKey::MeasureDistribution)
+            ->withMeasure('inpatient_stay.length_of_stay');
+
+        $state = $mapper->toStateArray($config);
+        self::assertSame('measure_distribution', $state['query']['visualMetric']);
+        self::assertSame('inpatient_stay.length_of_stay', $state['query']['measure']);
+
+        $restored = $mapper->viewConfigFromState($state, null);
+        self::assertSame(AnalysisMetricKey::AllocationCount, $restored->visualMetricKey);
+        self::assertNull($restored->measureKey);
+    }
+
     public function testStateRoundTripPreservesGenderOverTimeAxes(): void
     {
         self::bootKernel();
