@@ -37,7 +37,10 @@ same version; `composer.json` writes it without the `v` and with three numbers a
    `App\Encounter\Contract\Plugin\EncounterPluginBundleInterface` for an encounter schema
    ([Plugin bundles](extension-points.md#plugin-bundles)). The bundle declares its [plugin key](#plugin-key).
 3. The bundle is registered in `config/bundles.php`. Its `config/routes.php` is imported through the route type
-   `plugins`.
+   `plugins`. Every controller of the plugin checks access with `#[IsGranted]` on its class or method. The URL
+   prefixes of `access_control` in the application do not count: a plugin route outside them would be public.
+   `PluginRouteAccessTest` checks the plugins of the application and the test bundle; a public route is listed there
+   with its reason (#2907).
 4. It implements the extension points it needs. What a plugin adds follows from these hooks; there is no plugin type.
 5. When the container is built, `PluginApiCheck` stops the build if the plugin's range does not include the API
    version. The page "Plugins" and `app:plugin:status` show the result.
@@ -325,6 +328,7 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Encounters name the patient's gender like allocations (#2934): `App\Encounter\Domain\Enum\Sex` is renamed to
   `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
   files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
+- Every plugin controller checks access with `#[IsGranted]` on its class or method (#2907).
 - `App\Encounter\Contract\Import\EncounterWriterInterface` (#2885): creates (`create()`) and changes (`update()`) the
   encounters of a schema's records from `EncounterBaseData`. Plugins write the table `encounter` only through it.
 - Removed from the list before 1.0.0: the enums `AnchorSource`, `CaseStatus` and `EncounterInsertOutcome`, which only the
