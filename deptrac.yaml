@@ -498,8 +498,8 @@ deptrac:
                 -
                     type: directory
                     value: src/Encounter/Contract/.*
-        # The Encounter classes besides the contract that plugins may use. The one source is the list in
-        # docs/02-architecture/plugin-api.md; DeptracPluginApiTest keeps this regex equal to it (#2882).
+        # The Encounter classes besides the contract that plugins may use. The one source is
+        # App\Plugin\Contract\PluginApiSurface; DeptracPluginApiTest keeps this regex equal to it (#2882).
         -
             name: Encounter_PluginApi
             collectors:
@@ -861,10 +861,13 @@ deptrac:
             - Shared_UI
             - User_Application
             - User_Domain
+        # What plugins may use; PluginApiSurface is the exact list, DeptracPluginApiTest keeps both equal (#2882).
         Encounter_Plugin:
             - Encounter_Contract
             - Plugin_Contract
             - Encounter_PluginApi
+            - Statistics_Domain
+            - Statistics_Application
             - Statistics_PageApiApplication
             - Statistics_PageApiUi
             - Allocation_Domain
@@ -872,6 +875,7 @@ deptrac:
             - Import_Domain
             - Import_Application
             - User_Domain
+            - Shared_Domain
             - Shared_Application
             - Shared_Infrastructure
             - Shared_UI
