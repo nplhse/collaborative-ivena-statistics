@@ -44,10 +44,10 @@ final class ComparisonHospitalAccessTest extends WebTestCase
         $viewer = UserFactory::createOne($participant);
         $owner = UserFactory::createOne($participant);
         $own = (int) HospitalFactory::createOne(['name' => 'Own', 'owner' => $viewer])->getId();
-        $granted = HospitalFactory::createOne(['name' => 'Granted', 'owner' => $owner]);
+        $granted = HospitalFactory::createOne(['name' => 'Granted hospital', 'owner' => $owner]);
         HospitalAccessGrantFactory::createOne(['hospital' => $granted, 'user' => $viewer]);
         $this->granted = (int) $granted->getId();
-        $this->foreign = (int) HospitalFactory::createOne(['name' => 'Foreign', 'owner' => $owner])->getId();
+        $this->foreign = (int) HospitalFactory::createOne(['name' => 'Foreign hospital', 'owner' => $owner])->getId();
         foreach ([[$own, 12, 40], [$this->granted, 20, 40], [$this->foreign, 100, 90]] as [$hospitalId, $cases, $age]) {
             for ($i = 0; $i < $cases; ++$i) {
                 $this->insertProjectionRow('2026-05-10 10:00:00', ['hospital_id' => $hospitalId, 'age' => $age]);
@@ -97,7 +97,7 @@ final class ComparisonHospitalAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // "Own" and "granted" are aged 40, "foreign" would give 90.
         self::assertSelectorTextContains('[data-testid="stats-executive-kpi-median_age"]', '40.0');
-        self::assertSelectorTextNotContains('body', 'Foreign');
+        self::assertStringNotContainsString('Foreign hospital', (string) $this->client->getResponse()->getContent());
     }
 
     private function assertSide(string $side): void
@@ -105,5 +105,9 @@ final class ComparisonHospitalAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame(sprintf('[data-testid="stats-benchmark-%s-scope"]', $side), 'My hospitals');
         self::assertSelectorTextContains(sprintf('[data-testid="stats-benchmark-%s-cases"]', $side), '12');
+        // The whole page source, because the labels are also in the chart attributes (#3003).
+        $content = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('Granted hospital', $content);
+        self::assertStringNotContainsString('Foreign hospital', $content);
     }
 }
