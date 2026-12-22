@@ -30,7 +30,7 @@ final class DataQualityScoreCalculatorTest extends TestCase
     {
         $coverage = new CoverageResult(DataQualityLevel::High, 100, 80, 0.8, 80.0);
         $representativeness = new RepresentativenessResult(DataQualityLevel::High, 0.05, []);
-        $subgroup = new SubgroupSupportResult(DataQualityLevel::Low, 8, 2, 0.40, 0.25, [], []);
+        $subgroup = new SubgroupSupportResult(DataQualityLevel::Low, 0.40, 8, 2, 0.40, 0.25, [], []);
         $allocation = new AllocationVolumeResult(
             DataQualityLevel::High,
             1000,
