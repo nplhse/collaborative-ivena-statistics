@@ -207,6 +207,7 @@ final readonly class AnalysisExecution
             columnAxis: $config->columnAxis,
             rows: [],
             totals: new AnalysisTotals([]),
+            measureKey: $config->measureKey,
         );
     }
 

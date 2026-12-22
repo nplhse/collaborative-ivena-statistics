@@ -10,11 +10,13 @@ use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\GenericAnalysis\Domain\AllocationProjection;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisMeasure;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\DTO\FactSourceJoin;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\Statistics\GenericAnalysis\Domain\Exception\UnknownAnalysisDimensionException;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
 use Doctrine\DBAL\ArrayParameterType;
 
 /**
@@ -29,6 +31,7 @@ final readonly class AllocationPopulationSqlBuilder
     public function __construct(
         private DimensionRegistry $dimensionRegistry,
         private GenericAnalysisScopeSqlFilter $scopeSqlFilter,
+        private MeasureRegistry $measureRegistry,
     ) {
     }
 
@@ -60,6 +63,11 @@ final readonly class AllocationPopulationSqlBuilder
             $conditions[] = StatisticsTransportTimeSql::validCondition(AllocationProjection::ALIAS);
         }
 
+        $measure = null !== $query->measureKey ? $this->measureRegistry->get($query->measureKey) : null;
+        if ($measure instanceof AnalysisMeasure) {
+            $conditions[] = $measure->validCondition();
+        }
+
         if (!$query->includeNullBuckets) {
             $this->appendExcludeNullConditions($conditions, $params, $types, $primary);
             if ($series instanceof AnalysisDimension) {
@@ -67,10 +75,10 @@ final readonly class AllocationPopulationSqlBuilder
             }
         }
 
-        $joined = [$primary, $series];
+        $joined = [$primary->factSource, $series?->factSource, $measure?->factSource];
         foreach ($query->filters as $filter) {
             if ($this->dimensionRegistry->has($filter->dimensionKey)) {
-                $joined[] = $this->dimensionRegistry->get($filter->dimensionKey);
+                $joined[] = $this->dimensionRegistry->get($filter->dimensionKey)->factSource;
             }
             [$filterSql, $filterParams, $filterTypes] = $this->buildFilter($filter);
             $conditions[] = $filterSql;
@@ -87,11 +95,12 @@ final readonly class AllocationPopulationSqlBuilder
             conditions: $conditions,
             params: $params,
             types: $types,
+            measure: $measure,
         );
     }
 
     /**
-     * @param list<AnalysisDimension|null> $joined the axes and filter dimensions
+     * @param list<FactSourceJoin|null> $joined the fact sources of the axes, the filters and the measure
      */
     private function buildFromClause(
         AnalysisDimension $primary,
@@ -123,19 +132,18 @@ final readonly class AllocationPopulationSqlBuilder
     }
 
     /**
-     * The joins of the plugin fact sources that the axes and filters read (ADR 059): one join of the allocation's
+     * The joins of the plugin fact sources that the axes, filters and the measure read (ADR 059): one join of the allocation's
      * assigned encounter of the same hospital, and one left join per fact source, so allocations without an encounter
      * or without a fact row stay in the population.
      *
-     * @param list<AnalysisDimension|null> $dimensions
+     * @param list<FactSourceJoin|null> $factSources
      *
      * @return list<string>
      */
-    private function factSourceJoins(array $dimensions): array
+    private function factSourceJoins(array $factSources): array
     {
         $joins = [];
-        foreach ($dimensions as $dimension) {
-            $join = $dimension?->factSource;
+        foreach ($factSources as $join) {
             if ($join instanceof FactSourceJoin) {
                 $joins[$join->alias] = sprintf('LEFT JOIN %s %s ON %s.encounter_id = %s.id', $join->table, $join->alias, $join->alias, self::ENCOUNTER_ALIAS);
             }

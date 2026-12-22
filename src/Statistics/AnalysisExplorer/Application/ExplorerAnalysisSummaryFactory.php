@@ -10,7 +10,6 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisShape;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerChartRowLimit;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerHospitalPopulationMode;
@@ -28,6 +27,7 @@ final readonly class ExplorerAnalysisSummaryFactory
 
     public function __construct(
         private ExplorerDimensionLabel $dimensionLabels,
+        private ExplorerMetricLabel $metricLabels,
         private TranslatorInterface $translator,
         private ExplorerAnalysisSummaryLabelResolverInterface $labelResolver,
         private ExplorerAnalysisSummaryFilterLabelsInterface $filterBadgePresenter,
@@ -38,7 +38,7 @@ final readonly class ExplorerAnalysisSummaryFactory
     {
         $scope = $this->labelResolver->scopeLabel($config->statisticsFilter, $user, $locale);
         $period = $this->labelResolver->periodLabel($config->statisticsFilter, $locale);
-        $subject = $this->metricLabel($config->visualMetricKey, $locale);
+        $subject = $this->metricLabels->label($config->visualMetricKey, $config->measureKey, $locale);
 
         $filterPresentation = $this->presentFilters($config, $locale);
 
@@ -507,25 +507,6 @@ final readonly class ExplorerAnalysisSummaryFactory
         }
 
         return $normalized;
-    }
-
-    private function metricLabel(AnalysisMetricKey $metricKey, ?string $locale): string
-    {
-        if ($metricKey->isDistributionProfile()) {
-            return $this->translator->trans(
-                'stats.analysis_explorer.metric_profile.'.$metricKey->value,
-                [],
-                'statistics',
-                $locale,
-            );
-        }
-
-        return $this->translator->trans(
-            'stats.analysis_explorer.metric.'.$metricKey->value,
-            [],
-            'statistics',
-            $locale,
-        );
     }
 
     private function dimensionLabel(string $dimensionKey, ?string $locale): string

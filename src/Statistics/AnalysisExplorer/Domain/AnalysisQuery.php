@@ -20,6 +20,7 @@ final readonly class AnalysisQuery
      * @param list<int>               $referenceHospitalIds effective reference hospitals of the comparison (#1346)
      * @param list<int>               $excludedHospitalIds  the viewer's own hospitals that are not references: left out
      *                                                      of a reference comparison entirely (#1859)
+     * @param string|null             $measureKey           the plugin measure of a measure box plot (ADR 059)
      */
     public function __construct(
         public AnalysisDataSourceKey $dataSourceKey,
@@ -33,6 +34,7 @@ final readonly class AnalysisQuery
         public array $filters = [],
         public array $referenceHospitalIds = [],
         public array $excludedHospitalIds = [],
+        public ?string $measureKey = null,
     ) {
     }
 

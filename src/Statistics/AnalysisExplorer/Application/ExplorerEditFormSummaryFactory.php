@@ -26,7 +26,7 @@ final readonly class ExplorerEditFormSummaryFactory
         private StatisticsFilterFactory $statisticsFilterFactory,
         private AnalysisAxisResolver $axisResolver,
         private ExplorerColumnGrainResolver $columnGrainResolver,
-        private ExplorerMetricProfileRegistry $metricProfileRegistry,
+        private ExplorerMetricLabel $metricLabels,
     ) {
     }
 
@@ -74,23 +74,14 @@ final readonly class ExplorerEditFormSummaryFactory
             }
         }
 
-        $metricKey = AnalysisMetricKey::tryFrom($formData->metric) ?? AnalysisMetricKey::defaultFor($dataSourceKey);
+        $metricKey = $capabilities->metricForChoice($formData->metric) ?? AnalysisMetricKey::defaultFor($dataSourceKey);
+        $metricLabel = $this->metricLabels->label($metricKey, $formData->metric);
 
         return [
             'row' => $this->axisLabel($rowAxis),
             'column' => $columnLabel,
-            'metric' => $this->metricLabel($metricKey),
+            'metric' => $metricLabel,
         ];
-    }
-
-    private function metricLabel(AnalysisMetricKey $metricKey): string
-    {
-        $profile = $this->metricProfileRegistry->profileFor($metricKey);
-        if ($profile instanceof \App\Statistics\AnalysisExplorer\Domain\DTO\ExplorerMetricProfileDefinition) {
-            return $this->translator->trans($profile->labelTranslationKey, [], 'statistics');
-        }
-
-        return $this->translator->trans('stats.analysis_explorer.metric.'.$metricKey->value, [], 'statistics');
     }
 
     private function axisLabel(AnalysisAxisRef $axis): string

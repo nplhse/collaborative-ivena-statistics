@@ -59,6 +59,7 @@ final readonly class ExplorerResultsTableExportBuilder
             columnAxis: $result->columnAxis,
             rows: [],
             totals: new AnalysisTotals([]),
+            measureKey: $result->measureKey,
         ));
         $notice = array_fill(0, \count($document->headers), null);
         $notice[0] = $this->translator->trans('stats.comparison_withheld.export_notice', [], 'statistics');

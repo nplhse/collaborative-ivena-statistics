@@ -7,6 +7,7 @@ namespace App\Statistics\GenericAnalysis\Infrastructure\Query;
 use App\Statistics\Application\Mapping\ClinicalIndicatorDefinitions;
 use App\Statistics\GenericAnalysis\Domain\AllocationProjection;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisMeasure;
 
 /**
  * The population of one allocation analysis: FROM clause, WHERE conditions with their parameters, and the
@@ -32,6 +33,7 @@ final readonly class AllocationPopulationSql
         public array $conditions,
         public array $params,
         public array $types,
+        public ?AnalysisMeasure $measure = null,
     ) {
     }
 

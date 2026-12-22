@@ -31,6 +31,7 @@ final readonly class AnalysisRunnerRegistry
                     columnAxis: $result->columnAxis,
                     rows: $result->rows,
                     totals: $result->totals,
+                    measureKey: $result->measureKey,
                 );
             }
         }

@@ -8,7 +8,6 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerChoiceGrouper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDimensionCatalog;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditChoicePresenter;
 use App\Statistics\AnalysisExplorer\Application\ExplorerMetricCatalog;
-use App\Statistics\AnalysisExplorer\Application\ExplorerMetricProfileRegistry;
 use App\Statistics\AnalysisExplorer\Domain\DataSourceCapabilities;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
@@ -19,6 +18,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerDimensionCategory;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerEditChoicePresenterTest extends TestCase
@@ -81,6 +81,30 @@ final class ExplorerEditChoicePresenterTest extends TestCase
 
         self::assertSame(['Counts', 'Clinical rates', 'Shares and distribution'], array_keys($grouped));
         self::assertArrayHasKey('Resuscitation room rate', $grouped['Clinical rates']);
+    }
+
+    public function testThePluginMeasureMetricIsOneChoicePerMeasureInThePluginGroup(): void
+    {
+        $grouped = $this->presenter()->groupedMetricChoices(
+            [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::MeasureDistribution],
+            AnalysisDataSourceKey::Allocations,
+            'en',
+            ['stay.minutes' => new TranslatableMessage('Stay record')],
+        );
+
+        self::assertSame(['Counts', 'Stay record'], array_keys($grouped));
+        self::assertSame(['stay.minutes'], array_values($grouped['Stay record']));
+    }
+
+    public function testThePluginMeasureMetricWithoutAMeasureIsNoChoice(): void
+    {
+        $grouped = $this->presenter()->groupedMetricChoices(
+            [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::MeasureDistribution],
+            AnalysisDataSourceKey::Allocations,
+            'en',
+        );
+
+        self::assertSame(['Counts'], array_keys($grouped));
     }
 
     public function testGroupedMetricChoicesForHospitalsFollowConfiguredGroupOrder(): void
@@ -159,7 +183,7 @@ final class ExplorerEditChoicePresenterTest extends TestCase
             new ExplorerChoiceGrouper($translator),
             new ExplorerDimensionCatalog(),
             new ExplorerMetricCatalog(new MetricRegistry()),
-            new ExplorerMetricProfileRegistry(),
+            $this->explorerMetricLabels($translator),
             $translator,
         );
     }

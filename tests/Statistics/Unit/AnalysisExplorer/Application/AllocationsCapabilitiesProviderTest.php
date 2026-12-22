@@ -22,6 +22,7 @@ use App\Statistics\Contract\FactSource\EncounterFactSource;
 use App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface;
 use App\Statistics\Contract\FactSource\FactBucket;
 use App\Statistics\Contract\FactSource\FactDimension;
+use App\Statistics\Contract\FactSource\FactMeasure;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\TestCase;
@@ -221,6 +222,35 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
         self::assertContains(AnalysisDimensionKey::Gender->value, $capabilities->dimensions);
     }
 
+    public function testAMeasureOfAGrantedPluginBringsTheMeasureMetric(): void
+    {
+        $capabilities = $this->pluginProvider(granted: true)->capabilitiesFor(new User(), $this->myHospitals());
+
+        self::assertContains(AnalysisMetricKey::MeasureDistribution, $capabilities->primaryMetrics);
+        self::assertEquals(['stay.minutes' => new TranslatableMessage('Stay record')], $capabilities->measureGroups);
+        self::assertSame(AnalysisMetricKey::MeasureDistribution, $capabilities->metricForChoice('stay.minutes'));
+        self::assertSame(AnalysisMetricKey::AllocationCount, $capabilities->metricForChoice('allocation_count'));
+        self::assertNull($capabilities->metricForChoice('measure_distribution'));
+        self::assertNull($capabilities->metricForChoice('stay.unknown'));
+    }
+
+    public function testWithoutTheGrantThereIsNoMeasureMetric(): void
+    {
+        $capabilities = $this->pluginProvider(granted: false)->capabilitiesFor(new User(), $this->myHospitals());
+
+        self::assertNotContains(AnalysisMetricKey::MeasureDistribution, $capabilities->primaryMetrics);
+        self::assertSame([], $capabilities->measureGroups);
+        self::assertNull($capabilities->metricForChoice('stay.minutes'));
+    }
+
+    public function testTheAssistantGetsNoMeasure(): void
+    {
+        $capabilities = $this->pluginProvider(granted: true)->capabilitiesFor(new User(), $this->myHospitals())->withoutPluginDimensions();
+
+        self::assertNotContains(AnalysisMetricKey::MeasureDistribution, $capabilities->primaryMetrics);
+        self::assertSame([], $capabilities->measureGroups);
+    }
+
     public function testTheRunnerKnowsEveryPluginDimension(): void
     {
         self::assertContains('stay.linkage', $this->pluginProvider(granted: false)->capabilities()->dimensions);
@@ -240,6 +270,7 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
                     dimensions: [new FactDimension('stay.class', 'class', new TranslatableMessage('Length of stay'), [
                         new FactBucket('short', new TranslatableMessage('short')),
                     ])],
+                    measures: [new FactMeasure('stay.minutes', 'minutes', new TranslatableMessage('Minutes in hospital'))],
                     pluginRecord: true,
                 )];
             }

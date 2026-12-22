@@ -7,6 +7,11 @@ namespace App\Tests\Statistics\Integration\GenericAnalysis;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Import\Domain\Entity\Import;
+use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery as ExplorerAnalysisQuery;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
+use App\Statistics\AnalysisExplorer\Infrastructure\Query\AllocationsDistributionQuery;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
@@ -29,7 +34,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * - 6 is assigned to an encounter of another hospital that has a stay: not linked, as the hospitals differ.
  *
  * Expected by hand: linked 3, not linked 3 (linkage rate 50 %); length of stay under 3 days 1, 3 to 7 days 1,
- * the four allocations without a valid class are left out.
+ * the four allocations without a valid class are left out. The measure "length of stay" keeps the two valid values,
+ * 2880 and 7200 minutes (stay 5 is −60 minutes): n 2, minimum 2880, median 5040, maximum 7200.
  */
 #[ResetDatabase]
 final class PluginDimensionAnalysisTest extends KernelTestCase
@@ -59,6 +65,32 @@ final class PluginDimensionAnalysisTest extends KernelTestCase
 
         self::assertSame(2, $result['total']);
         self::assertSame(['3_to_7_days' => 1, 'under_3_days' => 1], $result['counts']);
+    }
+
+    public function testAMeasureBoxPlotKeepsOnlyTheValidValuesOfTheHospitalsEncounters(): void
+    {
+        self::bootKernel();
+        $this->seedFixture();
+
+        $rows = self::getContainer()->get(AllocationsDistributionQuery::class)->execute(new ExplorerAnalysisQuery(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            metricKeys: [AnalysisMetricKey::MeasureDistribution],
+            visualMetricKey: AnalysisMetricKey::MeasureDistribution,
+            rowAxis: AnalysisAxisRef::breakdown('inpatient_stay.linkage'),
+            columnAxis: null,
+            scopeCriteria: new StatisticsScopeCriteria([(int) $this->hospital->getId()]),
+            periodBounds: new StatisticsPeriodBounds(null),
+            measureKey: 'inpatient_stay.length_of_stay',
+        ));
+
+        self::assertCount(1, $rows);
+        self::assertSame('linked', $rows[0]->bucket);
+        $boxPlot = $rows[0]->boxPlot;
+        self::assertNotNull($boxPlot);
+        self::assertSame(2, $boxPlot->count);
+        self::assertEqualsWithDelta(2880.0, $boxPlot->minimum, 0.001);
+        self::assertEqualsWithDelta(5040.0, $boxPlot->median, 0.001);
+        self::assertEqualsWithDelta(7200.0, $boxPlot->maximum, 0.001);
     }
 
     /**

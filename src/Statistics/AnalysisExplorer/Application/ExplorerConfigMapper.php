@@ -54,7 +54,7 @@ final readonly class ExplorerConfigMapper
             rowGrain: $config->rowAxis->resolvedGrain()->value,
             columnDimension: $config->columnAxis?->dimensionKey,
             columnGrain: $config->columnAxis?->resolvedGrain()->value,
-            metric: $config->visualMetricKey->value,
+            metric: $config->measureKey ?? $config->visualMetricKey->value,
             showPercentOfTotal: $config->showsPercentOfTotal() || $config->showsPercentOfSeries(),
             chartType: $config->presentation->chartType->value,
             tableLayout: $config->presentation->tableLayout->value,
@@ -77,10 +77,10 @@ final readonly class ExplorerConfigMapper
             $user,
         );
 
-        $visualMetricKey = AnalysisMetricKey::tryFrom($formData->metric) ?? AnalysisMetricKey::defaultFor($base->dataSourceKey);
+        $capabilities = $this->capabilitiesRegistry->capabilitiesFor($base->dataSourceKey, $user, $filter);
+        $visualMetricKey = $capabilities->metricForChoice($formData->metric) ?? AnalysisMetricKey::defaultFor($base->dataSourceKey);
         $chartType = ChartPresentationType::tryFrom($formData->chartType) ?? ChartPresentationType::Bar;
         $tableLayout = TableLayout::tryFrom($formData->tableLayout) ?? TableLayout::Flat;
-        $capabilities = $this->capabilitiesRegistry->capabilitiesFor($base->dataSourceKey, $user, $filter);
 
         [$rowAxis, $columnAxis] = $this->axesFromFormData($formData, $capabilities, $filter->period);
 
@@ -123,7 +123,8 @@ final readonly class ExplorerConfigMapper
             ))
             ->withTitle($this->titleFactory->titleForAxes($rowAxis, $columnAxis, $base->dataSourceKey))
             ->withHospitalPopulationMode($hospitalPopulationMode)
-            ->withReferenceHospitalIds($referenceHospitalIds);
+            ->withReferenceHospitalIds($referenceHospitalIds)
+            ->withMeasure(AnalysisMetricKey::MeasureDistribution === $visualMetricKey ? $formData->metric : null);
 
         return $config->withFilters($this->analysisFilterPolicy->sanitizeForConfig(
             $config,
@@ -143,6 +144,7 @@ final readonly class ExplorerConfigMapper
             'referenceHospitals' => $config->referenceHospitalIds,
             'metrics' => array_map(static fn (AnalysisMetricKey $key): string => $key->value, $config->metricKeys),
             'visualMetric' => $config->visualMetricKey->value,
+            'measure' => $config->measureKey,
             'rows' => $config->rowAxis->toStateArray(),
             'columns' => $config->columnAxis?->toStateArray(),
             'filters' => $this->analysisFilterMapper->toStateArray($config->filters),
@@ -201,7 +203,7 @@ final readonly class ExplorerConfigMapper
             rowGrain: $rowAxis->resolvedGrain()->value,
             columnDimension: $columnAxis?->dimensionKey,
             columnGrain: $columnAxis?->resolvedGrain()->value,
-            metric: $visualMetricKey->value,
+            metric: $this->metricChoiceFromState($visualMetricKey, $queryState),
             showPercentOfTotal: \in_array(AnalysisMetricKey::PercentOfTotal, $metricKeys, true)
                 || \in_array(AnalysisMetricKey::PercentOfSeries, $metricKeys, true),
             chartType: (string) ($state['presentation']['chartType'] ?? ChartPresentationType::Bar->value),
@@ -254,6 +256,7 @@ final readonly class ExplorerConfigMapper
         $query = array_merge($filterState, [
             'metrics' => $metrics,
             'visualMetric' => $visualMetric,
+            'measure' => $viewPreferences['measure'] ?? null,
         ]);
 
         if (isset($viewPreferences['rows']) && \is_array($viewPreferences['rows'])) {
@@ -309,6 +312,7 @@ final readonly class ExplorerConfigMapper
         return [
             'metrics' => array_map(static fn (AnalysisMetricKey $key): string => $key->value, $config->metricKeys),
             'visualMetric' => $config->visualMetricKey->value,
+            'measure' => $config->measureKey,
             'rows' => $config->rowAxis->toStateArray(),
             'columns' => $config->columnAxis?->toStateArray(),
             'chartType' => $config->presentation->chartType->value,
@@ -724,6 +728,21 @@ final readonly class ExplorerConfigMapper
         ) {
             throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.invalid');
         }
+    }
+
+    /**
+     * The metric choice of a stored view: the measure's key for a plugin measure box plot (ADR 059). A measure the
+     * viewer may not use falls back to the default metric in toViewConfig().
+     *
+     * @param array<string, mixed> $queryState
+     */
+    private function metricChoiceFromState(AnalysisMetricKey $visualMetricKey, array $queryState): string
+    {
+        $measure = $queryState['measure'] ?? null;
+
+        return AnalysisMetricKey::MeasureDistribution === $visualMetricKey && \is_string($measure) && '' !== $measure
+            ? $measure
+            : $visualMetricKey->value;
     }
 
     /**

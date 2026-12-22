@@ -7806,6 +7806,14 @@
         <source>stats.analysis_explorer.plugin_linkage.not_linked</source>
         <target>Nicht verknüpft</target>
       </trans-unit>
+      <trans-unit id="statsAexMpMeas1" resname="stats.analysis_explorer.metric_profile.measure_distribution">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution</source>
+        <target>Messgröße – Verteilung (Box-Plot)</target>
+      </trans-unit>
+      <trans-unit id="statsAexMpMeas2" resname="stats.analysis_explorer.metric_profile.measure_distribution_of">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
+        <target>{measure} – Verteilung (Box-Plot)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

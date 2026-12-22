@@ -90,15 +90,21 @@ final readonly class HospitalsDistributionResultMapper
             );
         }
 
+        // The buckets of a plugin dimension keep the order the plugin gives them (ADR 059); other buckets sort by key.
+        $primaryOrder = array_flip(array_map(strval(...), array_keys($primary->valueLabelTranslatables)));
+        $seriesOrder = $series instanceof AnalysisDimension ? array_flip(array_map(strval(...), array_keys($series->valueLabelTranslatables))) : [];
         usort(
             $rows,
-            static function (AnalysisResultRow $left, AnalysisResultRow $right): int {
-                $bucketCompare = $left->bucket <=> $right->bucket;
+            static function (AnalysisResultRow $left, AnalysisResultRow $right) use ($primaryOrder, $seriesOrder): int {
+                $bucketCompare = [$primaryOrder[$left->bucket] ?? 0, $left->bucket] <=> [$primaryOrder[$right->bucket] ?? 0, $right->bucket];
                 if (0 !== $bucketCompare) {
                     return $bucketCompare;
                 }
 
-                return ($left->seriesKey ?? '') <=> ($right->seriesKey ?? '');
+                $leftSeries = $left->seriesKey ?? '';
+                $rightSeries = $right->seriesKey ?? '';
+
+                return [$seriesOrder[$leftSeries] ?? 0, $leftSeries] <=> [$seriesOrder[$rightSeries] ?? 0, $rightSeries];
             },
         );
 

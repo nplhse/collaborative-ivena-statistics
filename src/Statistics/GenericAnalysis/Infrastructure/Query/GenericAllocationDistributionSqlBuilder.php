@@ -6,11 +6,13 @@ namespace App\Statistics\GenericAnalysis\Infrastructure\Query;
 
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\GenericAnalysis\Domain\AllocationProjection;
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisMeasure;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 
 /**
  * Single transport times per bucket (and series) for box plots, on the population of
- * {@see AllocationPopulationSqlBuilder} with valid transport times only (#1787, #2862). With a clinical indicator
+ * {@see AllocationPopulationSqlBuilder} with valid transport times only (#1787, #2862), or the valid values of a plugin
+ * measure (ADR 059). With a clinical indicator
  * axis an allocation yields one value for every indicator it has, as it is counted once per indicator (#2913).
  *
  * @phpstan-type SqlBuildResult array{0: string, 1: array<string, mixed>, 2: array<string, mixed>}
@@ -27,7 +29,8 @@ final readonly class GenericAllocationDistributionSqlBuilder
      */
     public function build(AnalysisQuery $query): array
     {
-        $population = $this->populationSqlBuilder->build($query->withValidTransportTimeOnly());
+        // A plugin measure (ADR 059) replaces the transport time: its valid values, in minutes.
+        $population = $this->populationSqlBuilder->build(null !== $query->measureKey ? $query : $query->withValidTransportTimeOnly());
 
         $selectParts = [sprintf('%s AS bucket', $population->bucketExpression())];
         $orderParts = ['bucket'];
@@ -38,7 +41,12 @@ final readonly class GenericAllocationDistributionSqlBuilder
             $orderParts[] = 'series';
         }
 
-        $selectParts[] = sprintf('%s AS value', StatisticsTransportTimeSql::preciseMinutesExpression(AllocationProjection::ALIAS));
+        $selectParts[] = sprintf(
+            '%s AS value',
+            $population->measure instanceof AnalysisMeasure
+                ? sprintf('CAST(%s AS double precision)', $population->measure->column)
+                : StatisticsTransportTimeSql::preciseMinutesExpression(AllocationProjection::ALIAS),
+        );
 
         $conditions = $population->conditions;
         if ($population->usesUnpivot()) {

@@ -11,6 +11,7 @@ use App\Statistics\GenericAnalysis\Infrastructure\Query\AllocationPopulationSqlB
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationDistributionSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
 use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\TestCase;
 
@@ -21,7 +22,7 @@ final class GenericAllocationDistributionSqlBuilderTest extends TestCase
     protected function setUp(): void
     {
         $this->builder = new GenericAllocationDistributionSqlBuilder(
-            new AllocationPopulationSqlBuilder(new DimensionRegistry(), new GenericAnalysisScopeSqlFilter()),
+            new AllocationPopulationSqlBuilder(new DimensionRegistry(), new GenericAnalysisScopeSqlFilter(), new MeasureRegistry()),
         );
     }
 
