@@ -20,8 +20,10 @@
                         <p class="mb-0 text-secondary small">
                             {{ insight.translationKey|trans({
                                 ratio: insight.ratio,
-                                percentA: insight.percentA,
-                                percentB: insight.percentB,
+                                percentA: insight.percentA|format_share(dropZeroFraction: true),
+                                percentB: insight.percentB|format_share(dropZeroFraction: true),
+                                valueA: insight.percentA,
+                                valueB: insight.percentB,
                             }, 'statistics') }}
                         </p>
                     </div>

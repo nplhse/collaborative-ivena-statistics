@@ -16,7 +16,7 @@
                 {% set scopeTotal = dashboard.metrics.totalIndication + dashboard.metrics.totalBaseline %}
                 <div class="text-secondary">
                     {{ 'stats.overview.hospital_summary.kpi_subline'|trans(({
-                        percent: scopeTotal > 0 ? (100 * dashboard.summaryDeck.caseCount / scopeTotal)|round(1) : 0,
+                        percent: (scopeTotal > 0 ? 100 * dashboard.summaryDeck.caseCount / scopeTotal : 0)|format_share(dropZeroFraction: true),
                         total: scopeTotal,
                     }), 'statistics') }}
                 </div>

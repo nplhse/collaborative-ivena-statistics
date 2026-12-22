@@ -21,7 +21,7 @@
                             {{ row.label }}
                             {% if row.overallPercent is not null %}
                                 <span class="d-block small text-secondary fw-normal">
-                                    {{ 'stats.reports.transport_time_profile.overall'|trans({percent: row.overallPercent}, 'statistics') }}
+                                    {{ 'stats.reports.transport_time_profile.overall'|trans({percent: row.overallPercent|format_share(dropZeroFraction: true)}, 'statistics') }}
                                 </span>
                             {% endif %}
                         </th>

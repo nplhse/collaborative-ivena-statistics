@@ -20,8 +20,8 @@
                         <p class="mb-0 text-secondary small">
                             {{ insight.translationKey|trans({
                                 ratio: insight.ratio,
-                                primaryPercent: insight.primaryDisplay,
-                                comparisonPercent: insight.comparisonDisplay,
+                                primaryPercent: insight.primaryDisplay|format_share(dropZeroFraction: true),
+                                comparisonPercent: insight.comparisonDisplay|format_share(dropZeroFraction: true),
                                 primaryValue: insight.primaryDisplay,
                                 comparisonValue: insight.comparisonDisplay,
                             }, 'statistics') }}
