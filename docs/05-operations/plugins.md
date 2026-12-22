@@ -9,6 +9,10 @@ Removing a plugin never deletes its data. To remove a plugin, take its bundle ou
 its package with Composer: a package whose bundle is not registered counts as removed, but `app:plugin:status
 --strict` reports it as an unfinished removal.
 
+Install only plugins whose code you have reviewed, and review every update the same way. A plugin has the same trust
+as the application and can read and change all of its data
+([Trust and obligations](../02-architecture/plugin-api.md#trust-and-obligations)).
+
 ## Page "Plugins"
 
 Admin, **System → Plugins** (`/admin/operations/plugins`, administrators only). Read-only.

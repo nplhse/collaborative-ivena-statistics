@@ -37,6 +37,14 @@ policy for v1.0 and later will be defined before the v1.0 release.
     known vulnerabilities, and a Psalm taint analysis runs on every pull
     request.
 
+## Plugins
+
+Plugins run with the same trust as the application
+([Trust and obligations](docs/02-architecture/plugin-api.md#trust-and-obligations)). The ED visit plugin in
+`plugins/ed-visit` is part of this repository and covered by this policy. For another plugin, report a vulnerability to
+the plugin's own repository. If you are not sure whether a problem lies in a plugin or in the application, report it
+here.
+
 ## Reporting a Vulnerability
 If you believe you have found a security vulnerability in this repository,
 please report it to us through coordinated disclosure.
