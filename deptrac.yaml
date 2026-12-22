@@ -848,8 +848,11 @@ deptrac:
             - Plugin_Application
             - Plugin_Contract
             - Plugin_Domain
-            # Health check of a plugin removed with its data kept (#2873): HealthCheckContributorInterface.
+            # Health check of a plugin removed with its data kept (#2873), the plugin obligation checks (#2893), and the
+            # data tables and hospital data removal of removed plugins (#2888).
             - Shared_Application
+            # Hospital data removal of removed plugins empties audit changes with AuditPersonalValueEraser (#2888).
+            - Shared_Infrastructure
         Plugin_UI:
             - Plugin_Application
             - Plugin_Contract

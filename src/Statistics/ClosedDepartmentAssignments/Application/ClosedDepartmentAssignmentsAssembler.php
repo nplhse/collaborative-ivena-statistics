@@ -412,12 +412,22 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         ClosedDepartmentSliceData $slice,
         ?CellSuppressionContext $cells = null,
     ): ClosedDepartmentTransportStats {
+        $keys = StatisticsTransportTimeBucketSql::DISPLAY_BUCKET_KEYS;
+        if (($slice->closedTransportBuckets['unknown'] ?? 0) + ($slice->regularTransportBuckets['unknown'] ?? 0) > 0) {
+            $keys[] = 'unknown';
+        }
+        // #2966: the buckets of the closed and of all assignments each add up to their side, so each is a partition.
+        $closedBucketHidden = $this->bucketsHidden($cells, 'closed', $metrics->closedCount, $keys, $slice->closedTransportBuckets, []);
+        $allBucketHidden = $this->bucketsHidden($cells, 'all', $metrics->totalCount, $keys, $slice->closedTransportBuckets, $slice->regularTransportBuckets);
         [$closedBuckets, $regularBuckets, $totalBuckets] = $this->alignedTransportBuckets(
+            $keys,
             $slice->closedTransportBuckets,
             $slice->regularTransportBuckets,
             $metrics->closedCount,
             $metrics->regularCount,
             $metrics->totalCount,
+            $closedBucketHidden,
+            $allBucketHidden,
         );
 
         // #2869: each mean must pass on its side's count and on its values; the difference needs both means.
@@ -440,6 +450,39 @@ final readonly class ClosedDepartmentAssignmentsAssembler
             null === $closedMean ? null : $metrics->closedTransportValid,
             null === $regularMean ? null : $metrics->regularTransportValid,
         );
+    }
+
+    /**
+     * Texts of the hidden transport-time buckets of one side, keyed by bucket. A hidden side count hides every bucket.
+     *
+     * @param list<string>       $keys
+     * @param array<string, int> $counts
+     * @param array<string, int> $moreCounts added to $counts (all assignments: closed and regular)
+     *
+     * @return array<string, string>
+     */
+    private function bucketsHidden(?CellSuppressionContext $cells, string $side, int $sideCount, array $keys, array $counts, array $moreCounts): array
+    {
+        if (!$cells instanceof CellSuppressionContext) {
+            return [];
+        }
+
+        $sideHidden = $this->label($cells->reason('closed' === $side ? 'closed' : 'total', $sideCount));
+        if (null !== $sideHidden) {
+            return array_fill_keys($keys, $sideHidden);
+        }
+
+        $cases = [];
+        foreach ($keys as $key) {
+            $cases[$side.'.transport.'.$key] = ($counts[$key] ?? 0) + ($moreCounts[$key] ?? 0);
+        }
+
+        $hidden = [];
+        foreach ($cells->partition($cases) as $cellKey => $reason) {
+            $hidden[substr($cellKey, \strlen($side.'.transport.'))] = (string) $this->label($reason);
+        }
+
+        return $hidden;
     }
 
     private function observationsLabel(?CellSuppressionReason $reason): ?string
@@ -518,23 +561,24 @@ final readonly class ClosedDepartmentAssignmentsAssembler
     }
 
     /**
-     * @param array<string, int> $closedCounts
-     * @param array<string, int> $regularCounts
+     * @param list<string>          $keys
+     * @param array<string, int>    $closedCounts
+     * @param array<string, int>    $regularCounts
+     * @param array<string, string> $closedHidden  texts of hidden closed buckets (#2966)
+     * @param array<string, string> $allHidden     texts of hidden buckets of all assignments (#2966)
      *
      * @return array{0: list<ClosedDepartmentDistributionRow>, 1: list<ClosedDepartmentDistributionRow>, 2: list<ClosedDepartmentDistributionRow>}
      */
     private function alignedTransportBuckets(
+        array $keys,
         array $closedCounts,
         array $regularCounts,
         int $closedTotal,
         int $regularTotal,
         int $allTotal,
+        array $closedHidden = [],
+        array $allHidden = [],
     ): array {
-        $keys = StatisticsTransportTimeBucketSql::DISPLAY_BUCKET_KEYS;
-        if (($closedCounts['unknown'] ?? 0) + ($regularCounts['unknown'] ?? 0) > 0) {
-            $keys[] = 'unknown';
-        }
-
         $closedRows = [];
         $regularRows = [];
         $totalRows = [];
@@ -542,21 +586,25 @@ final readonly class ClosedDepartmentAssignmentsAssembler
             $closedCount = $closedCounts[$key] ?? 0;
             $regularCount = $regularCounts[$key] ?? 0;
             $label = StatisticsTransportTimeBucketSql::translationKey($key);
-            $closedRows[] = new ClosedDepartmentDistributionRow(
-                $label,
-                $closedCount,
-                ClosedDepartmentShareMath::percent($closedCount, $closedTotal),
-            );
+            $closedRows[] = isset($closedHidden[$key])
+                ? new ClosedDepartmentDistributionRow($label, 0, null, suppressionLabel: $closedHidden[$key])
+                : new ClosedDepartmentDistributionRow(
+                    $label,
+                    $closedCount,
+                    ClosedDepartmentShareMath::percent($closedCount, $closedTotal),
+                );
             $regularRows[] = new ClosedDepartmentDistributionRow(
                 $label,
                 $regularCount,
                 ClosedDepartmentShareMath::percent($regularCount, $regularTotal),
             );
-            $totalRows[] = new ClosedDepartmentDistributionRow(
-                $label,
-                $closedCount + $regularCount,
-                ClosedDepartmentShareMath::percent($closedCount + $regularCount, $allTotal),
-            );
+            $totalRows[] = isset($allHidden[$key])
+                ? new ClosedDepartmentDistributionRow($label, 0, null, suppressionLabel: $allHidden[$key])
+                : new ClosedDepartmentDistributionRow(
+                    $label,
+                    $closedCount + $regularCount,
+                    ClosedDepartmentShareMath::percent($closedCount + $regularCount, $allTotal),
+                );
         }
 
         return [$closedRows, $regularRows, $totalRows];

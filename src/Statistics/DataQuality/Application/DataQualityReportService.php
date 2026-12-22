@@ -146,7 +146,7 @@ final readonly class DataQualityReportService
             new DataQualityDimensionResult(
                 'subgroup',
                 $subgroupSupport->level,
-                sprintf('%d %%', (int) round($subgroupSupport->supportedPopulationShare * 100.0)),
+                sprintf('%d %%', (int) round($subgroupSupport->ratedShare * 100.0)),
                 \count($subgroupSupport->weaklySupportedCells) > 0
                     ? 'stats.data_quality.dimension.subgroup.hint_weak'
                     : 'stats.data_quality.dimension.subgroup.hint_ok',

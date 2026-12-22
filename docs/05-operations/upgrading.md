@@ -201,6 +201,14 @@ English text ("256.0 MB"). Administrators lose the older storage alerts and dail
 daily report and the next alert arrive as usual and show sizes in the reader's language ("256,0 MB" in German). The
 migration cannot be reverted.
 
+### Plugin data tables (#2888)
+
+The migration renames the table `plugin_key` to `plugin` and adds the column `data_tables`. `app:plugin:status`, which
+the deploy runs after the migrations, stores the data tables of every installed plugin there. From then on, the
+removal of a hospital's data and *Settings → Privacy* also cover a plugin that is removed with its data kept, and the
+removal no longer refuses to start while such a plugin exists. Remove a plugin only after this deploy, so that its list
+is stored. The hospital data removal has a new first step for these tables (routine version 3).
+
 ## v0.4.5-beta → v0.4.6-beta
 
 Security hotfix: `twig/twig` (templates) is updated to a release without the four security advisories published on

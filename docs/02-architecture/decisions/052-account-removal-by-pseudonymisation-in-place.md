@@ -224,6 +224,9 @@ it needs no action:
 - data stored by plugins (for example the ED visit plugin): every plugin must provide a remover for its data through
   the existing extension points (import data removers, the encounter remover of this section); a plugin without
   hospital data provides one that removes nothing. A test fails for an installed plugin without a remover.
+  *Amended 2026-12-22 (#2888): every plugin also declares its tables with hospital or personal data, and the application
+  stores the list. For a plugin removed with its data kept, the removal deletes the hospital's rows of those tables in
+  batches and empties their audit changes, without the plugin's code.*
 
 Audit entries stay, but entries whose entity was removed with the hospital lose their `changes`; action, entity,
 time, actor and outcome stay. The action sits in a danger zone on the hospital page, with a preview of the
@@ -370,6 +373,9 @@ included (`encounter_match`, `encounter_match_carry_over_item`, `encounter_match
   record. `PersonalDataReferences` combines them with the core references of the catalog. The overview (#1576) and
   `PersonalDataCatalogTest` use the combined list, so a plugin reference without an entry fails the test as before,
   and the overview reads no table of a plugin that is not installed.
+  *Amended 2026-12-22 (#2888): plugins declare these references as person columns of
+  `PluginBundleInterface::dataTables()`, which replaces `PersonalDataReferenceProviderInterface`; the check of missing
+  references moved to `app:plugin:status --strict` (#2893).*
 - **Existing kinds only.** A plugin uses a kind of record the catalog already has. A duplicate or an unknown kind
   fails when the list is read. Kinds of their own, with their own texts, are not possible yet.
 - **What the removal does.** The hook only lists references; it does not change the account removal. A plugin whose

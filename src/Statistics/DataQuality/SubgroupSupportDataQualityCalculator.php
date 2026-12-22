@@ -16,12 +16,12 @@ final class SubgroupSupportDataQualityCalculator
      */
     public function calculate(array $population, array $participantIds): SubgroupSupportResult
     {
-        $totalHospitals = \count($population);
         $participantIdSet = array_fill_keys($participantIds, true);
 
         $cellDefinitions = $this->cellDefinitions();
         $cells = [];
-        $supportedPopulationCount = 0;
+        $assignmentsCount = 0;
+        $supportedAssignmentsCount = 0;
         $supportedCellsCount = 0;
         $relevantCellsCount = 0;
         $supportedRelevantCellsCount = 0;
@@ -49,12 +49,13 @@ final class SubgroupSupportDataQualityCalculator
             }
 
             ++$relevantCellsCount;
+            $assignmentsCount += $populationCount;
             $supported = $participantCount >= $this->minParticipantsRequired($populationCount);
             $cell = new SubgroupCell($cellKey, $populationCount, $participantCount, $supported);
             $cells[] = $cell;
 
             if ($supported) {
-                $supportedPopulationCount += $populationCount;
+                $supportedAssignmentsCount += $populationCount;
                 ++$supportedCellsCount;
                 ++$supportedRelevantCellsCount;
             } else {
@@ -62,8 +63,9 @@ final class SubgroupSupportDataQualityCalculator
             }
         }
 
-        $supportedPopulationShare = $totalHospitals > 0
-            ? $supportedPopulationCount / $totalHospitals
+        // Each hospital is assigned to a size cell and to an urbanity cell, so it counts twice in both numbers.
+        $supportedPopulationShare = $assignmentsCount > 0
+            ? $supportedAssignmentsCount / $assignmentsCount
             : 0.0;
 
         $supportedRelevantCellShare = $relevantCellsCount > 0
@@ -76,6 +78,7 @@ final class SubgroupSupportDataQualityCalculator
 
         return new SubgroupSupportResult(
             DataQualityLevel::fromShareRatio($ratingShare),
+            round($ratingShare, 4),
             $relevantCellsCount,
             $supportedCellsCount,
             round($supportedPopulationShare, 4),

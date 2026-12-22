@@ -146,7 +146,7 @@ Encounter data (hospital ED visits) is not covered by the hospital bitmask:
   rates in a snapshot report cover only hospitals on which the viewer holds the grant action `REVIEW`
   (`ROLE_ADMIN`: all, plus the sum over all hospitals); the number of eligible pairs over all hospitals is never
   shown to a reviewer. The reviewer role gives no encounter grant action. Its tool pages under
-  `/tools/encounter-plausibility` (`src/Encounter/UI/Http/Controller/Plausibility/`) check both roles in the
+  `/tools/encounter-plausibility` (`plugins/ed-visit/src/UI/Http/Controller/Plausibility/`) check both roles in the
   controllers, since `^/tools` in `access_control` only requires `ROLE_USER`; the tool entry is listed only with both.
 
 Implementation:
@@ -175,7 +175,7 @@ Implementation:
 - Grant management: `/hospitals/{id}/edit/encounter-access` (list, add, edit, remove), linked in the
   sidebar of the hospital edit pages. Only the owner and users with a hospital access grant appear as
   candidates; the server rejects anyone else. The plugin is chosen when the grant is added ("All plugins" or one
-  installed encounter plugin, named by the labels of its schemas) and cannot be changed later; a second grant for
+  installed encounter plugin, named by its display name) and cannot be changed later; a second grant for
   the same user, hospital and plugin is refused. The list shows the plugin of each grant, a removed plugin by its key
   as "not installed". The audit context records the plugin key. Administrators need no stored grant. Changes run under the audit intents
   `encounter.access_grant.created`, `.updated` and `.deleted`.

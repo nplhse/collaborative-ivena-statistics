@@ -36,7 +36,7 @@ final readonly class RemoveHospitalDataMessageHandler
      * Version of the removal routine, stored in the audit entry. Raise it whenever a participant changes what the
      * removal does.
      */
-    public const int ROUTINE_VERSION = 2;
+    public const int ROUTINE_VERSION = 3;
 
     /**
      * @param iterable<HospitalDataRemovalParticipantInterface> $participants

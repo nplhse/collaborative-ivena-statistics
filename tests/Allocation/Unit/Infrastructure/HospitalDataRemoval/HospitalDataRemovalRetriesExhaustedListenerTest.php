@@ -47,7 +47,7 @@ final class HospitalDataRemovalRetriesExhaustedListenerTest extends TestCase
         self::assertSame('failed', $this->runStatus);
         self::assertCount(1, $this->auditEntries);
         self::assertSame('failed', $this->auditEntries[0]->getOutcome());
-        self::assertSame(['routine_version' => 2, 'outcome' => 'failed', 'failed_step' => 'imports'], self::intentMetadata($this->auditEntries[0]));
+        self::assertSame(['routine_version' => 3, 'outcome' => 'failed', 'failed_step' => 'imports'], self::intentMetadata($this->auditEntries[0]));
         self::assertEquals([new HospitalDataRemovalFinished(7, 3, 42, false)], $this->finishedEvents);
         self::assertTrue($this->hospital->isDataRemovalPending(), 'the hospital stays blocked until the removal succeeds');
         self::assertSame([], $this->criticalLogs);
@@ -59,7 +59,7 @@ final class HospitalDataRemovalRetriesExhaustedListenerTest extends TestCase
 
         $this->listener()->onMessageFailed($this->failedEvent(new RemoveHospitalDataMessage(3, 7, 42)));
 
-        self::assertSame(['routine_version' => 2, 'outcome' => 'failed', 'failed_step' => null], self::intentMetadata($this->auditEntries[0]));
+        self::assertSame(['routine_version' => 3, 'outcome' => 'failed', 'failed_step' => null], self::intentMetadata($this->auditEntries[0]));
     }
 
     public function testOtherMessagesAreIgnored(): void

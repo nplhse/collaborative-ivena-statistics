@@ -837,6 +837,18 @@
         <source>stats.period.navigation.parent</source>
         <target>up</target>
       </trans-unit>
+      <trans-unit id="statsFltDef1" resname="stats.filter.definition.urgency">
+        <source>stats.filter.definition.urgency</source>
+        <target>Definition of urgency</target>
+      </trans-unit>
+      <trans-unit id="statsFltDef2" resname="stats.filter.definition.clinical">
+        <source>stats.filter.definition.clinical</source>
+        <target>Definitions of clinical indicators and resources</target>
+      </trans-unit>
+      <trans-unit id="statsFltDef3" resname="stats.filter.definition.data_catalog">
+        <source>stats.filter.definition.data_catalog</source>
+        <target>All variables in the data catalog</target>
+      </trans-unit>
       <trans-unit id="statsFltAgeHint" resname="stats.filter.age_group.missing_age_hint">
         <source>stats.filter.age_group.missing_age_hint</source>
         <target>Cases without a recorded age are excluded when an age group is selected.</target>

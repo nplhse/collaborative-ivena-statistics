@@ -56,11 +56,6 @@
                     <li>{{ 'hospital_data_removal.keeps.outside'|trans({}, 'allocation') }}</li>
                 </ul>
 
-                {% if blockingPlugins is not empty %}
-                <div class="alert alert-warning mb-0" role="alert" data-test="hospital-data-removal-plugin-removed">
-                    {{ 'hospital_data_removal.refused.plugin_removed'|trans({plugins: blockingPlugins|join(', ')}, 'allocation') }}
-                </div>
-                {% else %}
                 <div data-controller="hospital-data-removal"
                      data-hospital-data-removal-hospital-name-value="{{ hospital.name }}">
                 {{ form_start(form, {attr: {
@@ -99,7 +94,6 @@
                     </div>
                 </twig:Modal>
                 </div>
-                {% endif %}
             {% endif %}
         {% endblock %}
         {% block edit_footer %}

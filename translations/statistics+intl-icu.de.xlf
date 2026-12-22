@@ -3417,6 +3417,18 @@
         <source>stats.filter.scope.state_invalid</source>
         <target>Das gewählte Bundesland hat nicht genügend Krankenhäuser in den Statistikdaten. Es werden stattdessen alle Zuweisungen angezeigt.</target>
       </trans-unit>
+      <trans-unit id="statsFltDef1" resname="stats.filter.definition.urgency">
+        <source>stats.filter.definition.urgency</source>
+        <target>Definition der Dringlichkeit</target>
+      </trans-unit>
+      <trans-unit id="statsFltDef2" resname="stats.filter.definition.clinical">
+        <source>stats.filter.definition.clinical</source>
+        <target>Definitionen der klinischen Merkmale und Ressourcen</target>
+      </trans-unit>
+      <trans-unit id="statsFltDef3" resname="stats.filter.definition.data_catalog">
+        <source>stats.filter.definition.data_catalog</source>
+        <target>Alle Variablen im Datenkatalog</target>
+      </trans-unit>
       <trans-unit id="statsFltAgeHint" resname="stats.filter.age_group.missing_age_hint">
         <source>stats.filter.age_group.missing_age_hint</source>
         <target>Fälle ohne erfasstes Alter werden bei Auswahl einer Altersgruppe nicht mitgezählt.</target>

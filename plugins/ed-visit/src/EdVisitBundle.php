@@ -5,13 +5,19 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit;
 
 use App\Encounter\Contract\Plugin\EncounterPluginBundleInterface;
+use App\Plugin\Contract\PluginDataTable;
 use Cois\Plugin\EdVisit\Application\Message\MatchEncountersMessage;
+use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
+use Cois\Plugin\EdVisit\Domain\Entity\MatchValidationItem;
+use Cois\Plugin\EdVisit\Domain\Entity\MatchValidationSample;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Encounter schema plugin `ed_visit`: ED visits with MTS (ADR 037, #1300). It contributes everything through
@@ -29,6 +35,29 @@ final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundl
     public static function pluginKey(): string
     {
         return 'ed_visit';
+    }
+
+    #[\Override]
+    public static function dataTables(): array
+    {
+        $decisions = ['decided_by_id' => 'encounter_decisions'];
+
+        return [
+            PluginDataTable::onParent('encounter_validation_item', 'encounter_validation_sample', 'sample_id', $decisions, MatchValidationItem::class),
+            PluginDataTable::withHospital('encounter_validation_sample', personColumns: ['created_by_id' => 'encounter_decisions'], auditedEntity: MatchValidationSample::class),
+            PluginDataTable::onParent('encounter_match_carry_over_item', 'encounter_match_carry_over', 'carry_over_id', $decisions),
+            PluginDataTable::onParent('encounter_match_carry_over_validation_item', 'encounter_match_carry_over', 'carry_over_id', $decisions),
+            PluginDataTable::withHospital('encounter_match_carry_over'),
+            PluginDataTable::withHospital('encounter_match', personColumns: $decisions, auditedEntity: EncounterMatch::class),
+            PluginDataTable::onParent('encounter_suspected_duplicate', 'import', 'import_id'),
+            PluginDataTable::withHospital('ed_visit'),
+        ];
+    }
+
+    #[\Override]
+    public static function displayName(): TranslatableInterface
+    {
+        return new TranslatableMessage('ed_visit.plugin.name', domain: 'EdVisit');
     }
 
     #[\Override]

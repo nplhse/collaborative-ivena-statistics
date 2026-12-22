@@ -8,6 +8,8 @@ use App\Plugin\Contract\PluginBundleInterface;
 use App\Plugin\Infrastructure\PluginKeyCheck;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * The plugin key check when the container is built (ADR 059, "Plugin keys are permanent and unique").
@@ -84,6 +86,16 @@ final class PluginKeyCheckTest extends TestCase
             public static function pluginKey(): string
             {
                 return 'core';
+            }
+
+            public static function dataTables(): array
+            {
+                return [];
+            }
+
+            public static function displayName(): TranslatableInterface
+            {
+                return new TranslatableMessage('plugin');
             }
         };
 

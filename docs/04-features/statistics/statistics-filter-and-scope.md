@@ -282,7 +282,9 @@ Pages that apply it so far:
   number of departments), the time series and the weekday heatmap (partitions of the closed count), the rankings
   (single cells; the full list of a named card is a partition) and the details closed versus regular (gender and
   urgency are partitions of each side, resources and clinical features single cells; the difference is left out when
-  either side is hidden). The hospitals come from `ClosedDepartmentMetricsQuery::hospitalsByCell()` and
+  either side is hidden). The transport-time buckets of the closed and of all assignments are partitions of their
+  side (#2966); a hidden closed count hides every closed bucket, and a hidden bucket has no bar, its tooltip shows the
+  text. The hospitals come from `ClosedDepartmentMetricsQuery::hospitalsByCell()` and
   `ClosedDepartmentSliceQuery::closedHospitalsByCell()`, read only for restricted viewers.
 - The Analysis Explorer and its CSV export (#1859, `ExplorerCellSuppressor`): the result's cells and the row, column
   and grand totals; a matrix hides complements per row and per column until stable; clinical resources and features

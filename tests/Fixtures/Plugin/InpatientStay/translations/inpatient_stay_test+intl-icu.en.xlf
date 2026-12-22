@@ -9,6 +9,22 @@
         <source>inpatient_stay_test.schema</source>
         <target>Inpatient stays (test)</target>
       </trans-unit>
+      <trans-unit id="Ist3A425FC5F" resname="inpatient_stay_test.import_section">
+        <source>inpatient_stay_test.import_section</source>
+        <target>Stays of this import (test)</target>
+      </trans-unit>
+      <trans-unit id="Ist983393104" resname="inpatient_stay_test.course">
+        <source>inpatient_stay_test.course</source>
+        <target>Course of the stay (test)</target>
+      </trans-unit>
+      <trans-unit id="Ist603F2DD38" resname="inpatient_stay_test.list_column">
+        <source>inpatient_stay_test.list_column</source>
+        <target>Stay (test)</target>
+      </trans-unit>
+      <trans-unit id="Ist0CF4263CD" resname="inpatient_stay_test.list_cell">
+        <source>inpatient_stay_test.list_cell</source>
+        <target>Stay</target>
+      </trans-unit>
       <trans-unit id="IstB7C44A2D2" resname="inpatient_stay_test.explore.title">
         <source>inpatient_stay_test.explore.title</source>
         <target>Inpatient stays (test)</target>
@@ -164,6 +180,10 @@
       <trans-unit id="Ist700596FCD" resname="data_catalog.variable.test_inpatient_stay.discharge_diagnosis.description">
         <source>data_catalog.variable.test_inpatient_stay.discharge_diagnosis.description</source>
         <target>Diagnosis at discharge.</target>
+      </trans-unit>
+      <trans-unit id="IstPluginName" resname="inpatient_stay_test.plugin.name">
+        <source>inpatient_stay_test.plugin.name</source>
+        <target>Inpatient stays (test)</target>
       </trans-unit>
     </body>
   </file>

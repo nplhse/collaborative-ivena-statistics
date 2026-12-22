@@ -15,7 +15,11 @@
 | [translations.md](translations.md) | Guide | Symfony domains, extract/lint workflow |
 | [frontend.md](frontend.md) | Concept | Stimulus, Asset Mapper, Live Components |
 | [twig-components.md](twig-components.md) | Concept | Shared Card, Alert, ActiveFilters, and FilterDrawer primitives |
+| [design-guidelines.md](design-guidelines.md) | Reference | Rules for the user interface: layout, colour, actions, states, figures and charts (draft) |
+| [domain-colours.md](domain-colours.md) | Reference | Colours with a fixed clinical meaning, for the core and plugins (draft) |
+| [ui-review-checklist.md](ui-review-checklist.md) | Reference | Review questions for changes to the user interface (draft) |
 | [pagination.md](pagination.md) | Concept | When to use numbered, lookahead, cursor or no pagination |
+| [write-a-plugin.md](write-a-plugin.md) | Guide | Steps and rules for a new plugin |
 | [help-screenshots.md](help-screenshots.md) | Guide | Mockups, demo captures and rendering of screenshots for the help and the home page |
 
 ## Reading order

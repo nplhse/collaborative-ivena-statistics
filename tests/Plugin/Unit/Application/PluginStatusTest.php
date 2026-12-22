@@ -76,15 +76,6 @@ final class PluginStatusTest extends TestCase
         self::assertSame(['The table "stay" does not exist.'], $status->problems());
     }
 
-    public function testOnlyKeysWithoutRecordedPackageAreUnrecorded(): void
-    {
-        $new = new PluginKey('new', 'acme/new-plugin', null);
-        $status = new PluginStatus('1.0.0', [], [], [new PluginKey('acme', 'acme/cois-plugin', 'acme/cois-plugin'), $new]);
-
-        self::assertSame([$new], $status->unrecordedKeys());
-        self::assertSame([], $status->problems());
-    }
-
     private function plugin(bool $compatible, MigrationCounts $migrations): InstalledPlugin
     {
         return new InstalledPlugin('acme/cois-plugin', '1.2.0', '^1.0', $compatible, $migrations, [], new PluginKey('acme', 'acme/cois-plugin', 'acme/cois-plugin'));

@@ -114,7 +114,8 @@ final readonly class AuditPersonalValueEraser
      * data removal, ADR 052 section 9). Called before the deletion, because afterwards the ids are gone; one statement
      * however many rows the query selects, so large tables (allocations) need no list of ids in memory.
      *
-     * @param class-string              $entityClass
+     * @param string                    $entityClass the class as the audit log names it; it need not exist any more (a
+     *                                               removed plugin, #2888)
      * @param string                    $idQuery     SELECT of one column with the entity ids, with named parameters
      * @param array<string, int|string> $parameters
      */

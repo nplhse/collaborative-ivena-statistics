@@ -22,19 +22,20 @@ left.
 foreign key to `user` to a kind of record (`TYPES`), and each kind to a category (account, sign-in, access, consents,
 settings, contributions, decisions, audit). `PersonalDataOverviewQuery` reads the values and counts the records per
 kind; a row that refers to the account through several columns of one kind (created and changed by) counts once.
-`PersonalDataCatalogTest` compares the catalog with the database: **a new column of `user` or a new foreign key to
-`user` fails it** until it is listed in the catalog and in this inventory, and so does one that is gone. Plugins list
-the foreign keys in their own tables through `PersonalDataReferenceProviderInterface`; `PersonalDataReferences` adds
-them to those of the catalog (ADR 052, amendment of #2464).
+`PersonalDataCatalogTest` compares the catalog with the database: **a new column of `user` fails it** until it is
+listed in the catalog and in this inventory, and so does one that is gone. A foreign key to `user` that no reference
+lists fails `app:plugin:status --strict` (`PersonalDataReferenceCheck`, #2893). Plugins declare the foreign keys in
+their own tables as person columns of their `dataTables()` (#2888); `PersonalDataReferences` adds them to those of the
+catalog (ADR 052, amendment of #2464).
 
 This inventory covers the application only. A plugin stores personal data in its own tables, and the application
 does not know which plugins are installed. Each plugin therefore keeps its own personal data section in its docs,
-with its tables and their treatment on account removal. Because the plugin reports its foreign keys through the
-interface above, users see its records in the overview of stored data once it is installed. Before installing a
+with its tables and their treatment on account removal. Because the plugin declares its foreign keys in its
+`dataTables()`, users see its records in the overview of stored data once it is installed. Before installing a
 plugin, an operator has to read that section of the plugin to know what it stores.
 
-A plugin that was removed with its data kept no longer reports its tables. Until #2888 lists them without the plugin's
-code, *Settings → Privacy* shows a notice that this data is not included (#2873).
+A plugin that was removed with its data kept no longer declares its tables. The overview then reads the person columns
+that the last deploy with the plugin stored, for every table that still exists (#2888).
 
 Copies outside foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 

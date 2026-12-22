@@ -319,6 +319,8 @@ App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface::key(): stri
 App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface::removeForHospital(int $hospitalId): array
 App\Encounter\Contract\Plugin\EncounterPluginBundleInterface: implements App\Plugin\Contract\PluginBundleInterface
 App\Encounter\Contract\Plugin\EncounterPluginBundleInterface: interface
+App\Encounter\Contract\Plugin\EncounterPluginBundleInterface::static dataTables(): array
+App\Encounter\Contract\Plugin\EncounterPluginBundleInterface::static displayName(): Symfony\Contracts\Translation\TranslatableInterface
 App\Encounter\Contract\Plugin\EncounterPluginBundleInterface::static pluginKey(): string
 App\Encounter\Contract\Schema\EncounterDimensionInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.dimension')]
 App\Encounter\Contract\Schema\EncounterDimensionInterface: interface
@@ -446,7 +448,6 @@ App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\ToolCategory'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\ToolProviderInterface'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\ToolTopic'
-App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\PersonalData\\PersonalDataReferenceProviderInterface'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Infrastructure\\Audit\\Attribute\\'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Infrastructure\\Audit\\AuditContext'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Statistics\\Contract\\'
@@ -467,13 +468,40 @@ App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Shared/_macros/*'
 App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Shared/components/*'
 App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Shared/tools/*'
 App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Statistics/_header_*.html.twig'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Allocation\\Infrastructure\\Factory\\'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\Application\\Contract\\EncounterCleanupInterface'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\Application\\Contract\\EncounterKeyChangeSummaryReaderInterface'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\Application\\Display\\EncounterRecordCountRegistry'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\Application\\Import\\EncounterSchemaHandlerRegistry'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\Domain\\Entity\\EncounterKeyState'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\Infrastructure\\HospitalDataRemoval\\EncounterHospitalDataRemovalParticipant'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\UI\\DataPrep\\DataPrepToolRenderer'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\UI\\Http\\Controller\\Assignment\\UnassignEncounterController'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\DataFixtures\\LoadsFixtureGroups'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Encounter\\'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Foundry\\DatabaseKernelTestCase'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Translation\\AssertsNoMissingTranslations'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\User\\Domain\\Factory\\UserFactory'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'data_table_view_query'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'explore_entity_link'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'help_breadcrumbs'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'user_display_name'
 App\Plugin\Contract\PluginApiSurface::static phpEntries(): array
 App\Plugin\Contract\PluginBundleInterface: interface
+App\Plugin\Contract\PluginBundleInterface::static dataTables(): array
+App\Plugin\Contract\PluginBundleInterface::static displayName(): Symfony\Contracts\Translation\TranslatableInterface
 App\Plugin\Contract\PluginBundleInterface::static pluginKey(): string
+App\Plugin\Contract\PluginDataTable: final readonly class
+App\Plugin\Contract\PluginDataTable::$auditedEntity: public readonly ?string
+App\Plugin\Contract\PluginDataTable::$hospitalColumn: public readonly ?string
+App\Plugin\Contract\PluginDataTable::$parentColumn: public readonly ?string
+App\Plugin\Contract\PluginDataTable::$parentTable: public readonly ?string
+App\Plugin\Contract\PluginDataTable::$personColumns: public readonly array
+App\Plugin\Contract\PluginDataTable::$table: public readonly string
+App\Plugin\Contract\PluginDataTable::const CORE_PARENTS[] = 'encounter'
+App\Plugin\Contract\PluginDataTable::const CORE_PARENTS[] = 'import'
+App\Plugin\Contract\PluginDataTable::static onParent(string $table, string $parentTable, string $parentColumn, array $personColumns = [], ?string $auditedEntity = NULL): App\Plugin\Contract\PluginDataTable
+App\Plugin\Contract\PluginDataTable::static withHospital(string $table, string $hospitalColumn = 'hospital_id', array $personColumns = [], ?string $auditedEntity = NULL): App\Plugin\Contract\PluginDataTable
 App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.data_table_preference_definition')]
 App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface: interface
 App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface::preferenceSchema(): App\Shared\Application\DataTable\DataTablePreferenceSchema
@@ -585,10 +613,6 @@ App\Shared\Application\Navigation\Tool\ToolTopic::case Encounters = 'encounters'
 App\Shared\Application\Navigation\Tool\ToolTopic::case Imports = 'imports'
 App\Shared\Application\Navigation\Tool\ToolTopic::case Indications = 'indications'
 App\Shared\Application\Navigation\Tool\ToolTopic::labelKey(): string
-App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.personal_data_reference_provider')]
-App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface: interface
-App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface::const TAG = 'app.personal_data_reference_provider'
-App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface::personalDataReferences(): array
 App\Shared\Infrastructure\Audit\Attribute\AuditIgnore: #[Attribute(8)]
 App\Shared\Infrastructure\Audit\Attribute\AuditIgnore: final class
 App\Shared\Infrastructure\Audit\Attribute\AuditSensitive: #[Attribute(8)]

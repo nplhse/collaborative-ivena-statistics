@@ -51,7 +51,6 @@ final class PluginApiSurface
         'App\Import\Application\Contracts\ImportRerunParticipantInterface',
         'App\Import\Application\Contracts\ImportDetailSectionProviderInterface',
         'App\Import\Application\DTO\ImportDetailSection',
-        'App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface',
         'App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface',
         'App\Shared\Application\DataTable\DataTablePreferenceSchema',
         'App\Shared\Infrastructure\Audit\Attribute\\',
@@ -109,6 +108,31 @@ final class PluginApiSurface
         'App\DataFixtures\Generator\Application\ImportBatchPlanner',
         'App\DataFixtures\Generator\Infrastructure\Random\RandomStreams',
         'App\DataFixtures\Purger\FixturePurgeParticipantInterface',
+    ];
+
+    /**
+     * What a plugin's tests may use of the application besides the lists above (#2897): test helpers, the Foundry
+     * factories of the core and the core classes the plugin's integration tests check. Experimental, like the fixture
+     * API: listed so that the plugin's tests may use it, without a compatibility promise. The plugin's tests run in a
+     * checkout of the application (ADR 057). The test bundles under `tests/Fixtures/Plugin` are allowed as well.
+     *
+     * @var list<string>
+     */
+    public const array TEST_SUPPORT = [
+        'App\Allocation\Infrastructure\Factory\\',
+        'App\Encounter\Application\Contract\EncounterCleanupInterface',
+        'App\Encounter\Application\Contract\EncounterKeyChangeSummaryReaderInterface',
+        'App\Encounter\Application\Display\EncounterRecordCountRegistry',
+        'App\Encounter\Application\Import\EncounterSchemaHandlerRegistry',
+        'App\Encounter\Domain\Entity\EncounterKeyState',
+        'App\Encounter\Infrastructure\HospitalDataRemoval\EncounterHospitalDataRemovalParticipant',
+        'App\Encounter\UI\DataPrep\DataPrepToolRenderer',
+        'App\Encounter\UI\Http\Controller\Assignment\UnassignEncounterController',
+        'App\Tests\Support\DataFixtures\LoadsFixtureGroups',
+        'App\Tests\Support\Encounter\\',
+        'App\Tests\Support\Foundry\DatabaseKernelTestCase',
+        'App\Tests\Support\Translation\AssertsNoMissingTranslations',
+        'App\User\Domain\Factory\UserFactory',
     ];
 
     /**

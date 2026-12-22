@@ -1,7 +1,8 @@
 # Plugin API
 
 The plugin API is everything of the application a plugin may use. This page lists it, says what is not part of it,
-how a plugin connects to the application and how the API changes. The reasons are in
+how a plugin connects to the application and how the API changes. [Write a plugin](../03-development/write-a-plugin.md)
+walks through the steps for a new plugin. The reasons are in
 [ADR 057](decisions/057-plugins-as-separate-packages.md#plugin-api); how each hook works is in
 [extension-points.md](extension-points.md).
 
@@ -47,6 +48,38 @@ same version; `composer.json` writes it without the `v` and with three numbers a
 
 The ED visit plugin in `plugins/ed-visit` and the test bundle in `tests/Fixtures/Plugin/InpatientStay` are examples.
 
+## Trust and obligations
+
+A plugin has the same trust as the application. It runs in the application process with the application's database
+connection, so it can read and change every table, including the user accounts, the audit log and the pseudonymised
+clinical data. No check of the application limits this. Operators therefore install only plugins whose code they have
+reviewed, and they review every update the same way ([Plugins](../05-operations/plugins.md)).
+
+The rules on this page and the checks of the application keep a plugin to its own part of the data. They find
+mistakes in a plugin. They do not stop a plugin that breaks the rules on purpose.
+
+A plugin keeps these obligations (#2892):
+
+- **Access.** Every controller checks access with `#[IsGranted]` ([Connect a plugin](#connect-a-plugin), #2907).
+  Hospital data is checked with the voters and `HospitalPermissionAccess` of the application, encounter data with the
+  plugin's own key (`EncounterGrantSubject`), as the [permission model](permission-model.md) describes.
+- **Privacy of statistics.** Own statistics pages follow the comparison rule and the rules for small numbers of
+  [ADR 059](decisions/059-plugin-contributions-to-statistics.md).
+- **Removal of data.** The plugin takes part in the removal of hospital data and lists its tables with hospital or
+  personal data, with every column that refers to user accounts ([Data tables](#data-tables),
+  [Operations contract](#operations-contract); `app:plugin:status --strict` checks both, #2893, #2888).
+- **Core tables.** The plugin reads core tables only in its query classes and writes them only through services of
+  the application ([Not part of the API](#not-part-of-the-api), #2882).
+- **Audit.** Changes of the plugin's own data are recorded in the audit log with the audit attributes of the
+  application (`App\Shared\Infrastructure\Audit\Attribute\`), as for the application's own entities.
+
+The security of a plugin page depends on the application in these places:
+
+- The sign-in, the firewall, the roles (`UserRole`) and the voters of the application. Changes to the listed parts
+  follow the [compatibility rules](#compatibility-rules).
+- The URL prefixes of `access_control` in `config/packages/security.yaml` are not part of the API. A plugin does not
+  rely on them, because a change of a prefix would change the access to its pages without a change in the plugin.
+
 ## Plugin key
 
 Every plugin bundle declares a permanent key with the static method `PluginBundleInterface::pluginKey()`
@@ -60,9 +93,43 @@ plugin uses `ed_visit`, the test bundle `inpatient_stay`. Permissions per plugin
 
 The first two rules are checked when the container is built (`PluginKeyCheck`); a violation stops the build. For the
 third, `app:plugin:status` records each key with the Composer package of its bundle when it sees the key for the first
-time (table `plugin_key`). The record stays when the plugin is removed. A bundle whose key is recorded for another
+time (table `plugin`). The record stays when the plugin is removed. A bundle whose key is recorded for another
 package is a problem: `app:plugin:status --strict` fails, and the page "Plugins" marks the key. A bundle outside every
 installed package, such as the test bundle, belongs to the application package.
+
+## Display name
+
+Every plugin bundle names itself for users with the static method `PluginBundleInterface::displayName()`, a message
+in the plugin's own translation domain (#2845). The ED visit plugin is "ED visits (MTS)", the test bundle "Inpatient
+stays (test)". The encounter grants show this name for the plugin; unlike the key it may change.
+
+## Data tables
+
+Every plugin bundle lists its tables with hospital or personal data with the static method
+`PluginBundleInterface::dataTables()`, as `App\Plugin\Contract\PluginDataTable` (#2888). The application keeps the
+list with the plugin key, so that it knows the plugin's data also after the plugin's code was removed. A plugin without
+such tables returns an empty list.
+
+- The list is in the order the tables are deleted: a table before its parent.
+- A table has its own hospital column (`PluginDataTable::withHospital()`, by default `hospital_id`), or hangs on a
+  parent by a foreign key with `ON DELETE CASCADE` (`PluginDataTable::onParent()`). The parent is a table of the plugin
+  later in the list, or one of the core tables `import` and `encounter` (`PluginDataTable::CORE_PARENTS`), which the
+  application removes for a hospital itself. A parent of the plugin has the key column `id`, by which the application
+  joins it.
+- `personColumns` names the columns with a foreign key to `user` and the kind of record of the personal data catalog
+  for each. The personal data overview counts them (#1576).
+- `auditedEntity` names the plugin's audited entity of the table, so that the application can empty the audit changes
+  of removed rows (ADR 052, section 9).
+
+Every deploy stores the list: `app:plugin:status` writes it with the plugin key (table `plugin`, column `data_tables`),
+and the row of a removed plugin keeps its last list. `app:plugin:status --strict` checks the list against the database:
+the tables and columns exist with the foreign keys the list names, a parent has the column `id`, and every table of the
+plugin's entities that refers to `hospital`, `user`, `import` or `encounter` is listed.
+
+The application uses the stored list for a plugin that was removed with its data kept: the removal of a hospital's data
+deletes the hospital's rows of the listed tables in batches and empties their audit changes, and the personal data
+overview counts the person columns ([hospital data removal](../05-operations/hospital-data-removal.md), #2888). An
+installed plugin keeps removing its data itself.
 
 ## Extension contracts
 
@@ -110,7 +177,6 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Import\Application\Contracts\ImportRerunParticipantInterface`
 - `App\Import\Application\Contracts\ImportDetailSectionProviderInterface`
 - `App\Import\Application\DTO\ImportDetailSection`
-- `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface`
 - `App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface`
 - `App\Shared\Application\DataTable\DataTablePreferenceSchema`
 - `App\Shared\Infrastructure\Audit\Attribute\`
@@ -169,6 +235,29 @@ them, without a compatibility promise. `PluginApiSurface::FIXTURES`.
 - `App\DataFixtures\Generator\Application\ImportBatchPlanner`
 - `App\DataFixtures\Generator\Infrastructure\Random\RandomStreams`
 - `App\DataFixtures\Purger\FixturePurgeParticipantInterface`
+
+### Test support
+
+What a plugin's tests may use of the application besides the lists above (#2897). Experimental, like the fixture
+API: listed so that the plugin's tests may use it, without a compatibility promise. `PluginApiSurface::TEST_SUPPORT`.
+
+The plugin's tests run in a checkout of the application ([ADR 057](decisions/057-plugins-as-separate-packages.md),
+"Versions, CI and release order"), so these classes are there. A change of the application can break them; the plugin
+CI against `develop` shows it first. `PluginBoundaryTest` checks that the plugin's tests import only the plugin API, the
+fixture API, this list and the test bundles under `tests/Fixtures/Plugin`.
+
+- `App\Allocation\Infrastructure\Factory\` – the Foundry factories of Allocation
+- `App\User\Domain\Factory\UserFactory`
+- `App\Tests\Support\DataFixtures\LoadsFixtureGroups`
+- `App\Tests\Support\Encounter\` – encounter fixtures, file builders and the import runner
+- `App\Tests\Support\Foundry\DatabaseKernelTestCase`
+- `App\Tests\Support\Translation\AssertsNoMissingTranslations`
+- Core classes the plugin's integration tests check: `EncounterCleanupInterface`,
+  `EncounterKeyChangeSummaryReaderInterface`, `EncounterRecordCountRegistry`, `EncounterSchemaHandlerRegistry`,
+  `EncounterKeyState`, `EncounterHospitalDataRemovalParticipant`, `DataPrepToolRenderer` and
+  `UnassignEncounterController` (all in `App\Encounter\`).
+
+A new use is added to the list first.
 
 ## Integration surface
 
@@ -242,8 +331,8 @@ In return a plugin keeps these obligations. `app:plugin:status --strict` checks 
 migrations, so a deploy stops when one is broken (#2893):
 
 - An encounter plugin provides an `EncounterHospitalDataRemoverInterface`.
-- Every column of a plugin table that refers to user accounts is listed by the plugin's
-  `PersonalDataReferenceProviderInterface`.
+- Every column of a plugin table that refers to user accounts is a person column of the plugin's `dataTables()`.
+- The plugin's `dataTables()` match the database ([Data tables](#data-tables)).
 - A route name of the plugin is not used by the application or by another plugin.
 
 - Registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type
@@ -263,10 +352,13 @@ migrations, so a deploy stops when one is broken (#2893):
 - Classes, templates, Twig components of other contexts, functions, routes and parameters that are not on a list.
 - Classes marked `@internal`, also in a released layer. `PluginBoundaryTest` fails when a plugin imports one.
 - Texts of the application a plugin does not use.
-- The test helpers in `tests/Support/`. A plugin may use them in its tests, without a promise that they stay.
+- The test helpers in `tests/Support/` that are not on the [test support](#test-support) list.
 - The database schema of the core, except as the application promise of
   [ADR 057](decisions/057-plugins-as-separate-packages.md) describes it. A plugin reads core tables with SQL only in its
   query classes (`Infrastructure/Query/`, ADR 009) and writes them only through services of the application.
+  Read-only entities describe the columns of the statistics projection, its materialized views and the closure
+  analysis tables (`src/Statistics/Infrastructure/Entity/`, `src/Statistics/ClosureAnalytics/Infrastructure/Entity/`,
+  #2867); the columns follow the application version.
 - CSS classes of Tabler and of the application. Plugin templates may use them, but an update of Tabler or of the
   application styles can change how they look. The application checks the plugin pages in the browser after such an
   update, as it does with its own pages.
@@ -335,6 +427,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
 
 - `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
   with its package by `app:plugin:status` (#2899).
+- `PluginBundleInterface::displayName()`: the name of a plugin shown to users, a message in the plugin's translation
+  domain (#2845). The encounter grants show it; before, they named a plugin by its schemas. Every plugin bundle
+  implements it (major).
 - Encounter grants per plugin (#2900): `EncounterAccessGrant` has an optional plugin key (`getPluginKey()`,
   `coversAllPlugins()`, `appliesTo()`; null means all plugins), `EncounterAccessGrantRepositoryInterface::
   findForUserAndHospital()` returns a list, and the new voter subject `EncounterGrantSubject` limits a check to one
@@ -349,6 +444,12 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
   files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
 - Every plugin controller checks access with `#[IsGranted]` on its class or method (#2907).
+- Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal
+  data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key and uses it
+  for removed plugins. A parent of the plugin needs the key column `id`. The person
+  columns replace `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface`, which is removed.
+- The trust model, the obligations of a plugin and the parts of the application its security depends on are stated
+  (#2892). This adds no new rule; it collects the existing ones.
 - Plugin obligations are checked in every installation by `app:plugin:status --strict` (#2893): hospital data remover
   of an encounter plugin, personal data references for every column that refers to user accounts, and unique route
   names. The rules are the same as before; only the place of the check changes.
@@ -373,6 +474,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   hooks (plugin API), the application (released layers of Allocation, Import, Statistics and Shared; Encounter and User
   in part) and the fixture API. Newly released: `Statistics\Domain\`, `Statistics\Application\` and
   `Shared\Domain\`. Of User only `User` and `UserRole` stay. Classes marked `@internal` are not part of the API.
+- Test support for plugin tests (#2897): the list `PluginApiSurface::TEST_SUPPORT` names the test helpers, factories and
+  core classes a plugin's tests may use, without a compatibility promise. `PluginBoundaryTest` also checks the plugin's
+  tests.
 
 ### 1.0.0
 

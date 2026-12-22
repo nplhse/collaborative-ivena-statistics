@@ -8,9 +8,12 @@ use App\Plugin\Application\InstalledPlugin;
 use App\Plugin\Application\MigrationCounts;
 use App\Plugin\Application\PluginKey;
 use App\Plugin\Application\PluginStatus;
+use App\Plugin\Infrastructure\PluginDataTables;
 use App\Plugin\Infrastructure\PluginStatusReader;
-use App\Plugin\Infrastructure\Repository\RegisteredPluginKeyRepository;
+use App\Plugin\Infrastructure\RemovedPluginDataTables;
+use App\Plugin\Infrastructure\Repository\RegisteredPluginRepository;
 use App\Plugin\UI\Console\Command\PluginStatusCommand;
+use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\DependencyFactory;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
@@ -96,10 +99,11 @@ final class PluginStatusCommandTest extends TestCase
      */
     private function render(PluginStatus $status, bool $strict, array $obligations = []): int
     {
-        $keys = new RegisteredPluginKeyRepository($this->createStub(ManagerRegistry::class));
+        $keys = new RegisteredPluginRepository($this->createStub(ManagerRegistry::class));
         $command = new PluginStatusCommand(
             new PluginStatusReader($this->createStub(DependencyFactory::class), [], '/unused', [], [], $keys, []),
             $keys,
+            new PluginDataTables([], new RemovedPluginDataTables([], $keys, $this->createStub(Connection::class))),
             new IdentityTranslator(),
         );
 

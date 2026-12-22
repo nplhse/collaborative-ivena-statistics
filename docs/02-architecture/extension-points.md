@@ -2,7 +2,14 @@
 
 The application uses Symfony tagged service registries for extensibility. Implement the interface, add the tag in `config/services.yaml` (or via `#[AutoconfigureTag]`), and the registry picks up the implementation automatically.
 
+Each section names its scope. **Plugin API:** a hook of `PluginApiSurface::HOOKS` that a plugin may implement, under the
+compatibility rules of [plugin-api.md](plugin-api.md). **Internal:** only the application adds to it; it is not part of the
+plugin API. **Fixture API:** experimental, for synthetic data. [Write a plugin](../03-development/write-a-plugin.md) shows
+how a plugin uses the hooks.
+
 ## Import row processors
+
+**Scope:** internal
 
 **Tag:** `import.allocation_row_processor`
 
@@ -18,6 +25,8 @@ Closure lists are a separate `ImportType`, not another row type in the allocatio
 
 ## Import resolvers
 
+**Scope:** internal
+
 **Tag:** `allocation.import_resolver`
 
 **Interface:** `AllocationEntityResolverInterface`
@@ -27,6 +36,8 @@ Closure lists are a separate `ImportType`, not another row type in the allocatio
 **Implementations:** indication, speciality, dispatch area, infection, occasion, secondary transport, assignment resolvers under `src/Import/Infrastructure/Resolver/`.
 
 ## Statistics top lists
+
+**Scope:** internal
 
 **Tag:** `app.statistics.top_list_definition`
 
@@ -41,6 +52,8 @@ Definitions expose `icon()` for the hub catalog (same Tabler names as Explore), 
 `TopListCatalogCrossReference` maps catalogue dimensions to top-list keys and row destinations (Explore show pages for diagnoses, secondary diagnoses, departments, specialities, assignments, occasions, infections, and secondary transports, plus Insight dashboards for the same entity dimensions). Secondary diagnoses share the indication catalogue; the catalogue action opens `top_diagnoses`. There is no top list for indication groups, hospitals, states, dispatch areas, glossary terms, users, or cases.
 
 ## Statistics pages
+
+**Scope:** plugin API (page API below)
 
 **Not a registry:** a page of another context or a plugin that looks and behaves like a statistics page (#1300).
 
@@ -70,6 +83,8 @@ Texts are in the page's own translation domain.
 
 ## Encounter data preparation contributions
 
+**Scope:** plugin API
+
 **Tag:** `encounter.data_prep_contribution`
 
 **Interface:** `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), value objects `DataPrepCatalog`,
@@ -90,6 +105,8 @@ one the tool is hidden. Details:
 
 ## DBAL-managed tables
 
+**Scope:** internal
+
 **Tag:** `app.dbal_managed_tables`
 
 **Interface:** `DbalManagedTablesInterface` (`src/Shared/Application/Database/`)
@@ -106,6 +123,8 @@ sequences from `doctrine:migrations:diff` and `doctrine:schema:update`, so a gen
 
 ## Fixture purge participants
 
+**Scope:** fixture API (experimental)
+
 **Tag:** `app.fixtures.purge_participant` (tag the service yourself: `src/DataFixtures` is no autoconfigured resource)
 
 **Interface:** `FixturePurgeParticipantInterface` (`src/DataFixtures/Purger/`)
@@ -120,6 +139,8 @@ installed again). See [fixtures](../03-development/fixtures.md#purging-in-develo
 
 ## Statistics Insights
 
+**Scope:** internal
+
 **Tag:** `app.statistics.insight_dimension`
 
 **Interface:** `InsightDimensionProviderInterface`
@@ -131,6 +152,8 @@ installed again). See [fixtures](../03-development/fixtures.md#purging-in-develo
 To add a dimension, follow [../04-features/statistics/insights.md](../04-features/statistics/insights.md). Do not invent grouping models; nested groups require existing domain membership.
 
 ## Statistics summarized reports
+
+**Scope:** internal
 
 **Tag:** `app.statistics.report_type`
 
@@ -146,6 +169,8 @@ To add another predefined report (e.g. quarterly), implement `ReportTypeInterfac
 
 ## Analysis Explorer query mappers
 
+**Scope:** internal
+
 **Tag:** `app.analysis_explorer.query_mapper`
 
 **Interface:** `ExplorerAnalysisQueryMapperInterface`
@@ -158,6 +183,8 @@ To add a new data source, also implement `DataSourceCapabilitiesProviderInterfac
 
 ## Tabular exporters
 
+**Scope:** internal
+
 **Tag:** `statistics.tabular_exporter`
 
 **Registry:** `TabularExporterRegistry`
@@ -165,6 +192,8 @@ To add a new data source, also implement `DataSourceCapabilitiesProviderInterfac
 **Implementations:** `CsvTabularExporter`
 
 ## Notification types
+
+**Scope:** internal
 
 **Attribute:** `#[NotificationDefinition]` on a subclass of `AppNotification`
 
@@ -178,6 +207,8 @@ email call it before they translate (example: the storage types format byte size
 See [../04-features/notification/README.md](../04-features/notification/README.md).
 
 ## Hospital edit sections
+
+**Scope:** internal
 
 **Tag:** `allocation.hospital_edit_section`
 
@@ -195,6 +226,8 @@ edit shell.
 
 ## Explore glossary entries
 
+**Scope:** plugin API
+
 **Tag:** `allocation.catalog_glossary_entry`
 
 **Interface:** `CatalogGlossaryEntryProviderInterface` (`src/Allocation/Application/Explore/Catalog/`)
@@ -210,6 +243,8 @@ navigation tree ([ADR 042](decisions/042-glossary-and-data-catalog-in-help.md)).
 [explore-glossary.md](../04-features/allocation/explore-glossary.md).
 
 ## Explore data catalog
+
+**Scope:** plugin API
 
 **Tag:** `allocation.data_catalog_object`
 
@@ -233,6 +268,8 @@ reference targets come from the Doctrine mapping. Rules and translation keys:
 
 ## Explore overview tiles
 
+**Scope:** plugin API
+
 **Tag:** `allocation.explore_entry`
 
 **Interface:** `ExploreEntryProviderInterface` (`src/Allocation/Application/Explore/Overview/`)
@@ -253,6 +290,8 @@ routes `app_explore_…`, so that the Explore entry of the navigation is active.
 
 ## Allocation case file sections
 
+**Scope:** internal
+
 **Tag:** `allocation.case_section`
 
 **Interface:** `AllocationCaseSectionProviderInterface` (`src/Allocation/Application/CaseFile/`)
@@ -270,6 +309,8 @@ database queries for ordinary participants (check roles before grants): the case
 budget (`ShowAllocationControllerTest`).
 
 ## Allocation list filters and columns
+
+**Scope:** internal
 
 **Tag:** `allocation.list_extension`
 
@@ -303,6 +344,8 @@ The export of the own hospital's allocations does not apply extension filters.
 
 ## Import data removers
 
+**Scope:** plugin API
+
 **Tag:** `import.data_remover`
 
 **Interface:** `ImportDataRemoverInterface` (`src/Import/Application/Contracts/`)
@@ -315,7 +358,7 @@ import, their pending assignments and decisions, #1047, #1274, #1307; encounters
 for an encounter import, the encounters left without records go with their assignment, #1644),
 `EncounterMatchDataRemover` (links, proposals and decisions of the import's allocations or
 visits, then a matcher rerun for the freed hospital-days, #1053; priority 10, so it runs while the visits
-still exist; before a rerun of an allocation import it queues no rerun, the restore of ADR 050 does)
+still exist; before a rerun of an allocation import it queues no rerun, the restore of ADR 050 does); in the `test` environment `InpatientStayImportDataRemover` of the test bundle (#2891)
 
 Lets a context that stores rows per import remove them together with the import's own rows, in the same
 transaction, without a dependency from `Import` on that context. `key()` names the count in the cleanup
@@ -331,6 +374,8 @@ page and the administration show it as a flash message, a bulk deletion counts t
 rolled-back transaction closes it.
 
 ## Account removal participants
+
+**Scope:** internal
 
 **Tag:** `app.account_removal_participant`
 
@@ -358,28 +403,32 @@ removal back; the failed step is recorded. Work that must not happen inside the 
 commit and `discard()` after a rollback (#2504; Research removes the export archives of the withdrawn requests there). A new personal field or reference to `user` needs an entry in the
 inventory and, where it holds personal data, a participant (raise `AccountRemover::ROUTINE_VERSION`).
 
-## Personal data references
+## Plugin data tables
 
-**Tag:** `app.personal_data_reference_provider`
+**Scope:** plugin API
 
-**Interface:** `PersonalDataReferenceProviderInterface` (`src/Shared/Application/PersonalData/`)
+**Method:** `PluginBundleInterface::dataTables()` (`src/Plugin/Contract/`), a list of `PluginDataTable`
 
-**Consumer:** `PersonalDataReferences` (`src/User/Application/PersonalData/`), used by `PersonalDataOverviewQuery`
-and `PersonalDataReferenceCheck`, which `app:plugin:status --strict` runs in every installation (#2893)
+**Consumers:** `PluginDataTables` (`src/Plugin/Infrastructure/`), behind `PluginDataTablesInterface`
+(`src/Shared/Application/Plugin/`); `PersonalDataReferences` (`src/User/Application/PersonalData/`), used by
+`PersonalDataOverviewQuery` and `PersonalDataReferenceCheck`; `app:plugin:status`, which stores the list with the
+plugin key and checks it with `PluginDataTableCheck` (#2888)
 
-**Implementations:** `EdVisitPersonalDataReferences` of the ED visit plugin; in the `test` environment
-`TestVisitPersonalDataReferences` of the test bundle
+**Implementations:** `EdVisitBundle` of the ED visit plugin; in the `test` environment `InpatientStayTestBundle`
 
-Lets a plugin list the foreign keys to `user` in its own tables, so that the personal data overview (#1576) counts
-them and the application names no table of the plugin (ADR 052, amendment of #2464). Each entry is
-`table.column` => a kind of record of `PersonalDataCatalog::TYPES`; a duplicate or an unknown kind fails when the
-list is read. Data that the removal must delete or clear goes into an
+Lets a plugin list its tables with hospital or personal data
+([plugin-api.md](plugin-api.md#data-tables)). The person columns of the list are the plugin's foreign keys to `user`:
+the personal data overview (#1576) counts them, and the application names no table of the plugin (ADR 052, amendment
+of #2464). Each person column maps to a kind of record of `PersonalDataCatalog::TYPES`; a duplicate or an unknown kind
+fails when the list is read. Data that the removal must delete or clear goes into an
 [account removal participant](#account-removal-participants). The plugin also documents these tables and their
 treatment on account removal in a personal data section of its own docs; the
 [personal data inventory](../04-features/user/personal-data-inventory.md) of the application covers only the
 application.
 
 ## Hospital data removal participants
+
+**Scope:** internal (the subsection "Encounter plugins" is plugin API)
 
 **Tag:** `app.hospital_data_removal_participant`
 
@@ -388,8 +437,8 @@ application.
 **Consumer:** `RemoveHospitalDataMessageHandler` and `HospitalDataRemover::preview()`
 (`src/Allocation/`), started by `app:hospital:remove-data` (#1539)
 
-**Implementations, in order:** Encounter (`200`: encounter imports, plugin data, encounters, key state, encounter
-grants), Import (`100`: every remaining import with its allocations, closures, projection rows, rejects and files),
+**Implementations, in order:** Plugin (`300`: the stored data tables of plugins removed with their data kept, #2888),
+Encounter (`200`: encounter imports, plugin data, encounters, key state, encounter grants), Import (`100`: every remaining import with its allocations, closures, projection rows, rejects and files),
 Allocation (`50`: leftover allocations, MCI cases and closures, hospital grants, assignment requests), Engagement,
 Notification, Statistics (projection and closure rows, then the overview views are refreshed), User (upload
 authority confirmations), KPI (`-100`: recomputes the affected days)
@@ -424,6 +473,8 @@ without one, in every installation.
 
 ## Import rerun participants
 
+**Scope:** plugin API
+
 **Tag:** `import.rerun_participant`
 
 **Interface:** `ImportRerunParticipantInterface` (`src/Import/Application/Contracts/`)
@@ -438,7 +489,7 @@ that the new import replaces), in the deleting transaction. Deletion calls neith
 validation items of an allocation import's allocations, or of the duplicates about to be deleted, under their
 carry-over key (`AllocationIdentityKey`); `RestoreMatchDecisionsListener` writes them for the new or kept allocations
 on `ImportCompleted`
-([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108); in the `test` environment `InpatientStayRerunParticipant` of the test bundle (#2891)
 
 Lets a context keep what it needs from an import's earlier run before the [data removers](#import-data-removers)
 remove it, without a dependency from `Import` on that context. `beforeRerun(int $importId)` runs for every import
@@ -449,6 +500,8 @@ when the import is not its concern.
 
 ## Import detail sections
 
+**Scope:** plugin API
+
 **Tag:** `import.detail_section`
 
 **Interface:** `ImportDetailSectionProviderInterface` (`src/Import/Application/Contracts/`), returns an
@@ -458,7 +511,7 @@ when the import is not its concern.
 
 **Implementations:** `MatchCarryOverImportSection` (ED visit plugin): on an allocation import, the match decisions its
 last reprocess restored, dropped or found ambiguous (link decisions and validation items), for people with `EncounterAttribute::REVIEW` on the hospital
-([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108); in the `test` environment `InpatientStayImportSection` of the test bundle (#2891)
 
 Lets a context show something about an import it did not create, without a dependency from `Import` on that
 context. The page only checks that the user may view the import; the provider returns null when its section is
@@ -466,6 +519,8 @@ empty or the current user may not see it. Sections appear below the type section
 the import's own type (encounter imports) stays with [import type extensions](#import-type-extensions).
 
 ## Import workflow dispatchers
+
+**Scope:** internal
 
 **Tag:** `import.workflow_dispatcher`
 
@@ -481,6 +536,8 @@ Lets a context that processes its own import type register and queue runs of it 
 case of `ImportType`; the processing context owns message, handler, pages and access checks.
 
 ## Import type extensions
+
+**Scope:** internal
 
 **Tag:** `import.type_extension`
 
@@ -502,6 +559,8 @@ also needs a workflow dispatcher (above) for its runs.
 
 ## Plugin API version
 
+**Scope:** plugin API
+
 **Version:** `Kernel::PLUGIN_API_VERSION` (`src/Kernel.php`), the same version as the virtual package
 `nplhse/cois-plugin-api` in `provide` of the root `composer.json`
 
@@ -517,6 +576,8 @@ minor version. `PluginApiCheckTest` keeps the constant and `composer.json` equal
 Composer resolve a plugin against the provided version.
 
 ## Encounter schemas
+
+**Scope:** plugin API
 
 **Tag:** `encounter.dimension`
 
@@ -536,6 +597,8 @@ server extensions; they are source profiles of the data preparation tool. See
 [ADR 026](decisions/026-encounter-data-context-and-exchange-format.md).
 
 ## Encounter assignments
+
+**Scope:** plugin API
 
 **Service:** `EncounterAssignmentsInterface` (`src/Encounter/Contract/Assignment/`), implemented by
 `EncounterAssignments`; injected by schema handlers of attaching schemas
@@ -571,6 +634,8 @@ references it; removing an import removes only its records.
 
 ## Encounter record sections
 
+**Scope:** plugin API
+
 **Tag:** `encounter.record_section`
 
 **Interface:** `RecordSectionProviderInterface` (`src/Encounter/Contract/Display/`)
@@ -579,7 +644,7 @@ references it; removing an import removes only its records.
 (`ShowVisitController`, section "Further clinical data", #1401) reads the tagged providers through the contract
 
 **Course:** `EncounterCourseProviderInterface` (tag `encounter.course`, same directory), implemented by
-`EdVisitCourseProvider` of the ED visit plugin
+`EdVisitCourseProvider` of the ED visit plugin; in the `test` environment `InpatientStayCourse` of the test bundle (#2891)
 
 **Implementations:** in the `test` environment `InpatientStayRecordSections` of the test bundle
 (`tests/Fixtures/Plugin/InpatientStay/`)
@@ -594,6 +659,8 @@ the card offers no "Remove assignment", and `UnassignEncounterController` refuse
 (#1375).
 
 ## Encounter pending record details
+
+**Scope:** plugin API
 
 **Tag:** `encounter.pending_record_details`
 
@@ -617,13 +684,15 @@ details for this kind of data. The candidates' other values come from the existi
 
 ## Encounter key change figures
 
+**Scope:** plugin API
+
 **Tag:** `encounter.key_change_figures`
 
 **Interface:** `KeyChangeFiguresProviderInterface` (`src/Encounter/Contract/KeyChange/`)
 
 **Consumer:** `EncounterKeyChangeSummaryQuery` (the key change page, ADR 027)
 
-**Implementations:** `KeyChangeFiguresQuery` of the ED visit plugin (links and decisions of the match review)
+**Implementations:** `KeyChangeFiguresQuery` of the ED visit plugin (links and decisions of the match review); in the `test` environment `InpatientStayKeyChangeFigures` of the test bundle (#2891)
 
 The key change page tells what a key change with "delete" removes. The core counts the hospital's encounters
 (table `encounter`) and encounter imports; a schema adds what it keeps of its own, as `KeyChangeFigures` (effective
@@ -631,6 +700,8 @@ IVENA links, review decisions). The core adds the figures of all providers up; w
 page text leaves them out (#1375).
 
 ## Encounter record page links
+
+**Scope:** plugin API
 
 **Tag:** `encounter.link`
 
@@ -648,6 +719,8 @@ URL for the encounters it has a page for, in one query, and the first link wins.
 page shows the encounters' anchor without a link; they can still be assigned.
 
 ## Encounter record counts
+
+**Scope:** plugin API
 
 **Tag:** `encounter.record_count`
 
@@ -668,6 +741,8 @@ The filter "Without records" does not use this hook: it reads the foreign keys t
 
 ## Encounter list columns
 
+**Scope:** plugin API
+
 **Tag:** `encounter.list_column`
 
 **Interface:** `EncounterListColumnProviderInterface` (`src/Encounter/Contract/Display/`)
@@ -676,7 +751,7 @@ The filter "Without records" does not use this hook: it reads the foreign keys t
 `EncounterListCellsController` (`GET /explore/allocation/encounter-cells`)
 
 **Implementations:** `EdVisitListColumnProvider` of the ED visit plugin: "Triage category" (MTS colour badge with its
-name), "MTS diagram", "MTS indicator"
+name), "MTS diagram", "MTS indicator"; in the `test` environment `InpatientStayEncounterListColumn` of the test bundle (#2891)
 
 Lets an encounter schema add picker columns to the Explore allocation list (#1203). `columns()` declares
 `EncounterListColumn`s (key unique across schemas and prefixed with the schema, label, translation domain); the
@@ -691,6 +766,8 @@ encounter with a value, with one query per call, and checks no access itself. Th
 placeholder is removed and the cell stays empty.
 
 ## Encounter import record links
+
+**Scope:** plugin API
 
 **Tag:** `encounter.import_records_link`
 
@@ -709,6 +786,8 @@ wins. Imports of a schema without a provider show no button.
 
 ## Encounter Explore tiles
 
+**Scope:** plugin API
+
 **Tag:** `encounter.explore_entry`
 
 **Interface:** `ExploreEntryProviderInterface` (`src/Encounter/Contract/Display/`)
@@ -725,6 +804,8 @@ action `VIEW_CASES` or `REVIEW` somewhere, or `ROLE_ADMIN`); the target page che
 
 ## Plugin bundles
 
+**Scope:** plugin API
+
 **Marker:** `PluginBundleInterface` (`src/Plugin/Contract/`) on a Symfony bundle
 
 **Consumer:** `PluginRouteLoader` (`src/Plugin/Infrastructure/Routing/`, route type `plugins`,
@@ -739,6 +820,8 @@ directly. The marker's only method, the static `pluginKey()`, returns the perman
 ([Plugin key](plugin-api.md#plugin-key)); `PluginKeyCheck` validates the keys in `Kernel::build()`.
 
 ## Plugin components
+
+**Scope:** internal
 
 **Tag:** `app.plugin_component_provider` (`PluginComponentProviderInterface`, `src/Plugin/Application/`)
 
@@ -818,6 +901,8 @@ encounter, like the ED visit plugin, has one record per encounter by constructio
 
 ## Encounter schema bundles
 
+**Scope:** plugin API
+
 **Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`), which extends `PluginBundleInterface`
 
 **Consumers:** `PluginRouteLoader` through the general marker; `EncounterHospitalDataRemoverCheck` checks in
@@ -870,6 +955,8 @@ the migrations is all a deployment needs:
 
 ## Encounter schema handlers
 
+**Scope:** plugin API
+
 **Tag:** `encounter.schema_handler`
 
 **Interface:** `EncounterSchemaHandlerInterface` (`src/Encounter/Contract/Import/`)
@@ -908,6 +995,8 @@ was removed) is rejected as `schema_unsupported`. Plugins only use the types und
 
 ## Tools
 
+**Scope:** plugin API
+
 **Tag:** `shared.tool`
 
 **Interface:** `ToolProviderInterface` (`src/Shared/Application/Navigation/Tool/`)
@@ -939,6 +1028,8 @@ Path `access_control` on `/tools` only requires `ROLE_USER`; every tool route ne
 
 ## My requests
 
+**Scope:** internal
+
 **Tag:** `shared.my_requests`
 
 **Interface:** `MyRequestsProviderInterface` (`src/Shared/Application/MyRequests/`)
@@ -956,6 +1047,8 @@ may not make that kind of request. The page is the only caller, so providers may
 as withdrawing stay on the context's own pages.
 
 ## Navigation tree
+
+**Scope:** plugin API
 
 **Tag:** `shared.navigation`
 
@@ -1047,6 +1140,8 @@ deploy does (#1343).
 
 ## My Hospitals actions
 
+**Scope:** plugin API
+
 **Tag:** `allocation.my_hospital_action`
 
 **Interface:** `MyHospitalActionProviderInterface` (`src/Allocation/Application/Hospital/MyHospitals/Action/`)
@@ -1063,6 +1158,8 @@ Details: [my-hospitals.md](../04-features/allocation/my-hospitals.md#page).
 
 ## Explore detail pages: open by ID
 
+**Scope:** internal
+
 **Not a registry:** an attribute on the controller method (#1354).
 
 **Attribute:** `App\Shared\UI\Http\Routing\OpensById(entity)`
@@ -1076,6 +1173,8 @@ Administrators can open these pages by the internal numeric ID, for example `/ex
 `OpensByIdTargets` reads the routes once and keeps the type map in the config cache file `opens_by_id_targets.php` in the cache directory, because loading the route collection on every request is slow (#1601). Like the compiled router, the file is rebuilt in debug mode when a route resource changes, for example when a controller gains or loses the attribute. In prod it is rebuilt after `cache:clear`.
 
 ## Reaction targets
+
+**Scope:** internal
 
 **Tag:** `app.content.reaction_target` (set by `#[AutoconfigureTag]` on the interface)
 

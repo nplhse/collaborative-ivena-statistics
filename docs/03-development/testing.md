@@ -86,6 +86,11 @@ what it protects, and leave it out when the answer is only "the code runs".
   or a path of the plugin (`testTheCoreTestsUseNoCodeOrTableOfTheEdVisitPlugin`,
   `testTheCoreTestFilesNameNoPathOfTheEdVisitPlugin`). Its short list names the tests that may use the plugin, such
   as the tests without the plugin (`tests/Encounter/Functional/WithoutEdVisit/`).
+- **The test bundle uses every public hook of the plugin API** (ADR 057, #2891). A new hook gets a small class in
+  `InpatientStayTestBundle` first, and a test under `tests/Plugin/Integration/TestBundle/` checks that the core
+  reaches it. Entries that users would see answer only for the role `ROLE_INPATIENT_STAY_TEST`, which no account has,
+  so other tests see no change. `MinimalPluginTestBundle` (`tests/Fixtures/Plugin/MinimalPlugin/`) is a plugin with
+  nothing but `PluginBundleInterface`.
 - **No dependence on the debug kernel.** The database job runs with `APP_DEBUG=0`, so a test must pass without debug: `debug:config` and other container debug commands compile the container again, and the profiler's `db` collector works only because `when@test` enables Doctrine profiling.
 
 ### Time budget

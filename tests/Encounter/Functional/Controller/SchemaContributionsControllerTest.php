@@ -12,6 +12,7 @@ use App\Encounter\Contract\Import\SchemaWriteContext;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
+use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayUiAccess;
 use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
@@ -138,6 +139,21 @@ final class SchemaContributionsControllerTest extends WebTestCase
             '2026-10-12 10:05',
             trim($crawler->filter('[data-testid="encounter-hospital-course"] [data-record-section="inpatient_stay"] [data-testid="inpatient-stay-admitted"]')->text()),
         );
+    }
+
+    public function testCaseFileShowsTheCourseOfAPluginAndOffersNoRemoval(): void
+    {
+        // The course provider of the test bundle answers only for its test role (#2891).
+        $viewer = $this->user(['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA', InpatientStayUiAccess::ROLE]);
+        $this->encounterGrant($this->hospital, $viewer, [EncounterGrantAction::ViewCases, EncounterGrantAction::Review]);
+        $this->hospitalGrant($this->hospital, $viewer);
+        $this->client->loginUser($viewer);
+
+        $this->client->request(Request::METHOD_GET, '/explore/allocation/'.$this->allocationX->getPublicId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="encounter-hospital-course"] [data-test="inpatient-stay-test-course"]');
+        self::assertSelectorNotExists('[data-testid="encounter-course-unassign"]');
     }
 
     public function testCaseFileWithoutRecordsShowsNoRecordSection(): void

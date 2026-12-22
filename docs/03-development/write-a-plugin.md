@@ -1,0 +1,143 @@
+# Write a plugin
+
+**Audience:** Developers who write a new plugin.
+
+**Purpose:** The steps from an empty folder to a plugin that the application installs, and the rules it keeps. The
+reference for each part is [plugin-api.md](../02-architecture/plugin-api.md); the reasons are in
+[ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md) and, for statistics,
+[ADR 059](../02-architecture/decisions/059-plugin-contributions-to-statistics.md).
+
+Two examples are in the repository. The ED visit plugin in `plugins/ed-visit` is a complete plugin with its own
+`composer.json`, CI and docs. The test bundle in `tests/Fixtures/Plugin/InpatientStay` is small and shows each step in
+one place; the core tests run against it.
+
+## 1. The package
+
+A plugin is a Composer package of type `symfony-bundle` with its own namespace, for example `Cois\Plugin\EdVisit\`.
+It requires two ranges:
+
+```json
+"require": {
+    "nplhse/cois-plugin-api": "^1.0",
+    "nplhse/collaborative-ivena-statistics": "~0.5.0"
+}
+```
+
+The first range is the plugin API it supports, the second the application versions it was tested with. Composer
+refuses a combination outside one of them, and the build of the container stops when the API version does not fit
+([Version](../02-architecture/plugin-api.md#version)). The plugin requires the Symfony and Doctrine packages it uses
+itself, in the versions of the application.
+
+## 2. The bundle and the plugin key
+
+The package ships a Symfony bundle (`AbstractBundle`) that implements `App\Plugin\Contract\PluginBundleInterface`, or
+`App\Encounter\Contract\Plugin\EncounterPluginBundleInterface` for a plugin with an encounter schema. Its static
+method `pluginKey()` returns the [plugin key](../02-architecture/plugin-api.md#plugin-key), for example `ed_visit`.
+Choose the key with care: it never changes, and permissions, statistics keys and saved analyses depend on it. The
+static method `displayName()` returns the [name users see](../02-architecture/plugin-api.md#display-name), a message
+in the plugin's own translation domain, for example "ED visits (MTS)". Unlike the key, the name may change.
+
+In `prependExtension()` the bundle adds its own parts to the configuration of the application: the Doctrine mapping
+of its entities, its migrations path, its AssetMapper path and its Stimulus controllers. In `loadExtension()` it imports
+its `config/services.php`. `InpatientStayTestBundle` shows all of it in about 60 lines.
+
+The bundle is registered in `config/bundles.php` of the application. Its `config/routes.php` is imported through the
+route type `plugins`, so the application needs no change for the routes.
+
+## 3. Database tables and migrations
+
+The plugin keeps its data in its own tables, mapped by its own entities, and creates them with its own migrations in
+its own namespace (for example `Cois\Plugin\EdVisit\Migrations`). Generate plugin migrations only with the plugin
+linked, and never edit a migration that is already released
+([development-workflow.md](development-workflow.md#migrations)).
+
+Core and plugin migrations run together, ordered by their timestamp (`TimestampMigrationComparator`). A plugin that is
+installed later runs its old migrations against the current schema of the core. Plugin migrations therefore refer only
+to core tables and columns that the application promise of ADR 057 covers, so they also work when the plugin is
+installed late in 1.x. What happens at 2.0 is decided with the migration baseline (#2755).
+
+The bundle lists its tables with hospital or personal data with the static method `dataTables()`, in the order
+they are deleted: a table before its parent ([Data tables](../02-architecture/plugin-api.md#data-tables)). A table has
+its own hospital column (`PluginDataTable::withHospital()`) or hangs on a parent by a foreign key with
+`ON DELETE CASCADE` (`PluginDataTable::onParent()`). Its `personColumns` name every column with a foreign key to
+`user`. A plugin without such tables returns an empty list. `app:plugin:status --strict` checks the list against the
+database, and every deploy stores it, so the application knows the plugin's data also after its code was removed.
+
+Foreign keys to core tables follow ADR 057 ("Foreign keys and database objects on core tables"; #2991 aligns this
+rule with the plugin migrations). The plugin reads core tables with SQL only in its query classes
+(`Infrastructure/Query/`) and writes them only through services of the application, for encounters through
+`EncounterWriterInterface`.
+
+## 4. The hooks
+
+What a plugin adds to the application follows from the hooks it implements; there is no plugin type. Every section of
+[extension-points.md](../02-architecture/extension-points.md) says whether it is plugin API or internal. Only the
+sections marked plugin API are for plugins. A plugin may also use the classes on the lists of
+[plugin-api.md](../02-architecture/plugin-api.md#extension-contracts), and nothing else of the application.
+
+Typical hooks:
+
+- Pages in the menus: [Navigation tree](../02-architecture/extension-points.md#navigation-tree) and
+  [Tools](../02-architecture/extension-points.md#tools).
+- Entries in Explore: [overview tiles](../02-architecture/extension-points.md#explore-overview-tiles),
+  [glossary entries](../02-architecture/extension-points.md#explore-glossary-entries) and the
+  [data catalog](../02-architecture/extension-points.md#explore-data-catalog).
+- An encounter schema: [Encounter schemas](../02-architecture/extension-points.md#encounter-schemas), its
+  [handler](../02-architecture/extension-points.md#encounter-schema-handlers), and the display hooks for the case file,
+  the encounter list and the import pages.
+- Statistics pages that look and behave like the pages of the application, with the page API of
+  [Statistics pages](../02-architecture/extension-points.md#statistics-pages) and the rules of ADR 059.
+
+A plugin that needs a hook the application does not have asks for it in an issue. A new hook is used by the test
+bundle first ([Change the API](../02-architecture/plugin-api.md#change-the-api)).
+
+## 5. Templates, texts and assets
+
+Templates of the plugin live in its `templates/` folder and are named `@<Bundle>/…` (for example `@EdVisit/…`). They
+may extend, include and embed only the templates and Twig components of the
+[integration surface](../02-architecture/plugin-api.md#integration-surface).
+
+Texts use a translation domain of the plugin (for example `EdVisit`), always passed explicitly, with English and
+German files added together ([translations.md](translations.md)). Texts of the application that the plugin uses are
+part of the API.
+
+JavaScript of the plugin lives in its `assets/` folder; Stimulus controllers come through the controller path the
+bundle adds.
+
+## 6. Obligations
+
+A plugin has the same trust as the application. The list of its obligations is in
+[Trust and obligations](../02-architecture/plugin-api.md#trust-and-obligations). In short:
+
+- Every controller checks access with `#[IsGranted]`; hospital data with the voters of the application, encounter
+  data with the plugin's own key.
+- Own statistics follow the comparison rule and the rules for small numbers of ADR 059.
+- The plugin takes part in the removal of hospital data, and its `dataTables()` list every table with hospital or
+  personal data and every column that refers to user accounts. `app:plugin:status --strict` checks this, and that
+  the route names of the plugin are not used by the application or by another plugin.
+- Changes of the plugin's own data are recorded with the audit attributes of the application.
+
+## 7. Tests and CI
+
+The plugin has its own `phpunit.dist.xml`. Its tests run in the kernel of the application, inside a checkout of it
+(ADR 057). Besides the plugin API they may use the [test support](../02-architecture/plugin-api.md#test-support) of
+the application: test helpers, the Foundry factories of the core and a few core classes. That list has no
+compatibility promise, so a change of the application can break a plugin test; the plugin CI against `develop` shows
+it first.
+
+The plugin CI runs the plugin's tests, its static analysis and linters, `lint:container`, `asset-map:compile`,
+migrations on an empty and on a migrated database, `app:plugin:status --strict`, and the architecture tests of the
+application that check the plugin (`PluginBoundaryTest`, `PluginIntegrationSurfaceTest`)
+([Operations contract](../02-architecture/plugin-api.md#operations-contract)).
+
+## Example: a plugin for inpatient stays
+
+A plugin for inpatient or intensive care stays shows how the steps fit together. It would have the key
+`inpatient_stay` and an encounter schema of the same name. Unlike the ED visit, an inpatient stay does not create
+encounters. It attaches its records to existing ones: its schema handler finds the encounter through
+`EncounterAssignmentsInterface` ([Encounter assignments](../02-architecture/extension-points.md#encounter-assignments)).
+
+Its own table holds the stays with a foreign key to `encounter`. It adds a record section to the case file, record counts to the encounter list, a tile in Explore and entries in the data
+catalog. It lists its table in `dataTables()` and removes its data when the data of a hospital is removed. A statistics page for lengths of stay follows the
+rules of ADR 059. Nothing in the application changes for this, as long as the hooks exist. The test bundle
+`InpatientStay` is a small version of exactly this plugin.
