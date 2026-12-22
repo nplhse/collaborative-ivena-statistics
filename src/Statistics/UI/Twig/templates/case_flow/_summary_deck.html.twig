@@ -9,8 +9,7 @@
         <twig:KpiCard
             :label="'stats.case_flow.kpi.regional_share'|trans({}, 'statistics')"
             :value="dashboard.kpis.regionalSharePercent"
-            unit="%"
-            :fractionDigits="1"
+            format="share"
         />
     </div>
     <div class="col-md-4">

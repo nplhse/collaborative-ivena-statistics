@@ -51,6 +51,12 @@ final class KpiCard
     public int $fractionDigits = 0;
 
     /**
+     * `share`: the value is a percentage and is shown by the share rules of the design guidelines, with its percent
+     * sign; `unit` and `fractionDigits` do not apply to the value then (#2998).
+     */
+    public ?string $format = null;
+
+    /**
      * The figure is withheld (for example a comparison with too few contributing hospitals, #1856): the card keeps its
      * label and shows a grey placeholder instead of the value, description, trend and sparkline.
      */

@@ -1,5 +1,5 @@
 {% macro format_int(value) %}
-    {{ value is not null ? value|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) : '–' }}
+    {{ value is not null ? value|format_count : '–' }}
 {% endmacro %}
 
 {% macro format_decimal(value, decimals) %}
@@ -10,7 +10,7 @@
     {%- if minimum is null or maximum is null -%}
         –
     {%- else -%}
-        {{ (maximum - minimum)|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
+        {{ (maximum - minimum)|format_count }}
     {%- endif -%}
 {% endmacro %}
 

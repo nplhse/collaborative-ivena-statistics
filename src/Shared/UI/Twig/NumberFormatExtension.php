@@ -22,9 +22,9 @@ final readonly class NumberFormatExtension
     }
 
     #[AsTwigFilter('format_share')]
-    public function share(int|float $percent, bool $short = false): string
+    public function share(int|float $percent, bool $short = false, bool $dropZeroFraction = false): string
     {
-        return $this->shareFormatter->format((float) $percent, $this->localeSwitcher->getLocale(), $short);
+        return $this->shareFormatter->format((float) $percent, $this->localeSwitcher->getLocale(), $short, $dropZeroFraction);
     }
 
     #[AsTwigFilter('format_count')]

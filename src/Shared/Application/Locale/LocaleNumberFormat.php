@@ -31,11 +31,12 @@ final class LocaleNumberFormat
     /**
      * Share in percent with one decimal and the percent sign of the locale: DE "55,6 %" (non-breaking space), EN "55.6%".
      * Without the rounding limits of the design guidelines; ShareFormatter adds them (#2998).
+     * With $dropZeroFraction a whole share has no decimal: "25 %" instead of "25,0 %".
      */
-    public static function share(float $percent, string $locale): string
+    public static function share(float $percent, string $locale, bool $dropZeroFraction = false): string
     {
         $formatter = new \NumberFormatter($locale, \NumberFormatter::PERCENT);
-        $formatter->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, 1);
+        $formatter->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, $dropZeroFraction ? 0 : 1);
         $formatter->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, 1);
 
         return (string) $formatter->format(round($percent, 1) / 100.0);
