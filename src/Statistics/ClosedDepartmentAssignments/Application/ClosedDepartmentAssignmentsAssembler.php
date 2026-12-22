@@ -11,6 +11,8 @@ use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevelMap;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsCriteria;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentDistributionRow;
@@ -94,6 +96,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         StatisticsPeriodBounds $period,
         ?\DateTimeImmutable $now = null,
         ?CellSuppressionContext $cells = null,
+        ?TimeSeriesDataLevelMap $levels = null,
     ): ClosedDepartmentTimeSeries {
         $closedByKey = [];
         $totalByKey = [];
@@ -114,9 +117,17 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         }
 
         // #1858: the closed counts of the points add up to the closed total, so they are one partition.
+        // #2997: a point without data is a gap, not a zero, and not a cell.
+        $pointLevels = [];
+        foreach ($filledTotal as $point) {
+            $pointLevels[$point['key']] = $levels?->level($point['key']) ?? TimeSeriesDataLevel::Complete;
+        }
+
         $cases = [];
         foreach ($filledTotal as $point) {
-            $cases['time_series.'.$point['key']] = $closedByKey[$point['key']] ?? 0;
+            if (TimeSeriesDataLevel::Missing !== $pointLevels[$point['key']]) {
+                $cases['time_series.'.$point['key']] = $closedByKey[$point['key']] ?? 0;
+            }
         }
         $hidden = $cells?->partition($cases) ?? [];
 
@@ -128,12 +139,19 @@ final readonly class ClosedDepartmentAssignmentsAssembler
             $labels[] = $point['key'];
             $closed = $closedByKey[$point['key']] ?? 0;
             $reason = $hidden['time_series.'.$point['key']] ?? null;
-            $counts[] = $reason instanceof CellSuppressionReason ? null : $closed;
-            $shares[] = $reason instanceof CellSuppressionReason ? null : ClosedDepartmentShareMath::percent($closed, $point['count']);
+            $withheld = $reason instanceof CellSuppressionReason || TimeSeriesDataLevel::Missing === $pointLevels[$point['key']];
+            $counts[] = $withheld ? null : $closed;
+            $shares[] = $withheld ? null : ClosedDepartmentShareMath::percent($closed, $point['count']);
             $suppressedLabels[] = $this->label($reason);
         }
 
-        return new ClosedDepartmentTimeSeries($labels, $counts, $shares, [] === $hidden ? [] : $suppressedLabels);
+        return new ClosedDepartmentTimeSeries(
+            $labels,
+            $counts,
+            $shares,
+            [] === $hidden ? [] : $suppressedLabels,
+            $levels instanceof TimeSeriesDataLevelMap ? array_values(array_map(static fn (TimeSeriesDataLevel $level): string => $level->value, $pointLevels)) : [],
+        );
     }
 
     /**

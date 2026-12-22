@@ -240,7 +240,8 @@ Pages that apply it so far:
 - Top lists (table, comparison mode, CSV export) and the top-list cards of the overview.
 - Overview and Insights dashboards: case count, gender and urgency segments, resources and clinical features (each a
   single cell, they overlap), transport type, transport time and age groups (partitions), the time series (a
-  partition: hidden points are gaps, the moving average uses the shown points only), the weekday heatmaps (a
+  partition: hidden points are gaps, and a moving-average window with a hidden point has no value, see
+  [Time series data levels](#time-series-data-levels-2997)), the weekday heatmaps (a
   partition: hidden cells are drawn empty, the tooltip shows the text, the colour scale ignores them) and the
   indication sidebar of the overview. Chart payloads carry `null` instead of the count and the text in a parallel
   `suppressedLabels` list. The page explains the texts once below its content (`stats_cells_suppressed()`).
@@ -320,6 +321,28 @@ the Insights metrics read them in two extra grouped scans (scope and subject) fo
 Insights baseline hospitals are those whose scope count exceeds their subject count.
 
 The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own), and after period and filters at least 3 hospitals with cases among "other hospitals" (#1859). For non-admins the viewer's other own hospitals are left out of the comparison entirely. See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
+
+### Time series data levels (#2997)
+
+The time series of the overview, of the Insights dashboard and of the closed-department assignments mark each point
+as complete, partial or missing (`TimeSeriesDataLevels`, `TimeSeriesDataLevelMap`). A hospital takes part in a point
+between its first and its last day with data. Its days in the point count as delivered when an import covers them.
+IVENA files carry no export period, so the period is derived from the first and the last record; as for the day gaps
+of My Hospitals (#1092), a gap between two imports counts only when the hospital would normally have recorded at
+least 5 allocations in it (`DataStatusFindingRules::DAY_GAP_MIN_EXPECTED_RECORDS`), and a shorter gap is bridged.
+
+- **Missing:** no hospital of the scope delivered for the point. The point has no value and the line has a gap, also
+  for a count of zero; the tooltip says "Keine Daten".
+- **Partial:** some hospitals delivered only part of the point. The value stays, the point gets a hollow marker and
+  the tooltip adds "unvollständig". Only viewers who may see per-hospital detail get this level: admins, and users
+  whose scope holds only their own hospitals. For everyone else a partial point counts as complete, and the chart
+  carries no note about it, because a note on every chart distracts and the month or hospital must not be shown.
+- **Complete:** every hospital that takes part delivered the whole point.
+
+The moving average uses a fixed window: three months for a month series, seven days for a day series, named in the
+label. A window with a point without value (missing or hidden by the small-cell rule) has no average; a window with a
+partial point is marked incomplete in the tooltip. Lines are drawn straight, so a smoothed curve does not suggest
+values between the points.
 
 ## Comparison scope
 

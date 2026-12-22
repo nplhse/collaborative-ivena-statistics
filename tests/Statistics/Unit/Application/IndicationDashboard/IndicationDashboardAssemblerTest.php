@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\Application\IndicationDashboard;
 
+use App\Allocation\Application\DTO\MyHospitals\CoveredPeriod;
+use App\Allocation\Application\DTO\MyHospitals\HospitalDataSnapshot;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\IndicationDashboard\IndicationDashboardAssembler;
 use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCode;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevelMap;
+use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardMetricsRow;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -133,8 +138,8 @@ final class IndicationDashboardAssemblerTest extends TestCase
                 ['year' => 2026, 'month' => 9, 'day' => 1, 'count' => 12],
                 ['year' => 2026, 'month' => 9, 'day' => 3, 'count' => 17],
             ],
-            \App\Statistics\Application\TimeSeries\TimeSeriesGrain::Day,
-            new \App\Statistics\Application\DTO\StatisticsPeriodBounds(
+            TimeSeriesGrain::Day,
+            new StatisticsPeriodBounds(
                 new \DateTimeImmutable('2026-09-01 00:00:00'),
                 new \DateTimeImmutable('2026-10-01 00:00:00'),
             ),
@@ -154,8 +159,8 @@ final class IndicationDashboardAssemblerTest extends TestCase
 
         $series = $assembler->buildTimeSeries(
             [['year' => 2027, 'month' => 1, 'count' => 5]],
-            \App\Statistics\Application\TimeSeries\TimeSeriesGrain::Month,
-            new \App\Statistics\Application\DTO\StatisticsPeriodBounds(
+            TimeSeriesGrain::Month,
+            new StatisticsPeriodBounds(
                 new \DateTimeImmutable('2027-01-01 00:00:00'),
                 new \DateTimeImmutable('2028-01-01 00:00:00'),
             ),
@@ -315,6 +320,54 @@ final class IndicationDashboardAssemblerTest extends TestCase
         // February has only 2 hospitals; March (20) is the smallest shown foreign point; April is the viewer's own.
         self::assertSame([50, null, null, 3], $series->values);
         self::assertSame([null, 'stats.cell_suppression.hospitals', 'stats.cell_suppression.complementary', null], $series->suppressedLabels);
+    }
+
+    public function testTimeSeriesLeavesAMonthWithoutDataAsAGap(): void
+    {
+        // Imports cover January to April 2026 except March; February has no allocation but is covered. With 600
+        // allocations in 120 days (5 a day), the 31 days of March are a gap.
+        $levels = TimeSeriesDataLevelMap::fromSnapshots(TimeSeriesGrain::Month, [
+            new HospitalDataSnapshot(1, 600, null, null, ['2026-01' => 10, '2026-04' => 5], [
+                new CoveredPeriod(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-02-28')),
+                new CoveredPeriod(new \DateTimeImmutable('2026-04-01'), new \DateTimeImmutable('2026-04-30')),
+            ], 2, 0, 0, 0, 0, null, [], []),
+        ], true);
+
+        $series = $this->assembler->buildTimeSeries(
+            [['year' => 2026, 'month' => 1, 'count' => 10], ['year' => 2026, 'month' => 4, 'count' => 5]],
+            TimeSeriesGrain::Month,
+            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-05-01')),
+            levels: $levels,
+        );
+
+        self::assertSame([10, 0, null, 5], $series->values);
+        self::assertSame(['complete', 'complete', 'missing', 'complete'], $series->levels);
+    }
+
+    public function testTimeSeriesKeepsAGapOutOfTheSmallCellPartition(): void
+    {
+        $levels = TimeSeriesDataLevelMap::fromSnapshots(TimeSeriesGrain::Month, [
+            new HospitalDataSnapshot(1, 90, null, null, ['2026-01' => 50, '2026-02' => 40], [
+                new CoveredPeriod(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-02-28')),
+            ], 1, 0, 0, 0, 0, null, [], []),
+        ], false);
+        $cells = new CellSuppressionContext([9], [
+            'time_series.2026-01' => [1, 2, 3],
+            'time_series.2026-02' => [1, 2, 3],
+        ]);
+
+        $series = $this->assembler->buildTimeSeries(
+            [['year' => 2026, 'month' => 1, 'count' => 50], ['year' => 2026, 'month' => 2, 'count' => 40]],
+            TimeSeriesGrain::Month,
+            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-04-01')),
+            cells: $cells,
+            levels: $levels,
+        );
+
+        // March has no data: a gap, not a cell, so no shown point is hidden as its complement.
+        self::assertSame([50, 40, null], $series->values);
+        self::assertSame([null, null, null], $series->suppressedLabels);
+        self::assertSame(['complete', 'complete', 'missing'], $series->levels);
     }
 
     public function testHeatmapHidesSmallCellsAndLeavesThemOutOfTheMaximum(): void

@@ -45,8 +45,13 @@
 
 /* Gaps between heatmap cells and the ring around line markers take the card colour. */
 .apexcharts-canvas .apexcharts-heatmap-rect,
-.apexcharts-canvas .apexcharts-marker {
+.apexcharts-canvas .apexcharts-marker:not([fill='#ffffff']) {
     stroke: var(--app-chart-surface);
+}
+
+/* A hollow marker (an incomplete point, #2997) keeps the ring in its series colour and takes the card colour inside. */
+.apexcharts-canvas .apexcharts-marker[fill='#ffffff'] {
+    fill: var(--app-chart-surface);
 }
 
 /* Box plots draw the box border, the median line and the whiskers with one stroke (#2937). */

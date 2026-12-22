@@ -508,7 +508,7 @@ A point of a time series has one of three levels of data:
 - Missing values MUST NOT be replaced by zero or by interpolation. A method that estimates values needs a reason, a name in the chart and the approval of the maintainer.
 - A moving average MUST use a fixed calendar window, for example three months, and the label MUST name it. The window MUST NOT stretch over a gap to collect enough values. If a month of the window has no value, the average has no value there. If a month is only partly available, the average is incomplete too.
 - If the reason for a gap may not be shown, the point still has no value, with a neutral text: "keine Fälle oder keine Daten". If even that would disclose protected information, the chart MUST be withheld. It MUST NOT show a zero, or a value that looks complete.
-- A result of several hospitals changes when hospitals join or miss a month. If this may not be shown per month, the chart MUST have a general note that the number of hospitals can differ. The note is the same with and without gaps, so it does not point to a gap.
+- A result of several hospitals changes when hospitals join or miss a month. If this may not be shown per month, the chart SHOULD NOT carry a general note about it, because the note distracts on every chart. If a hint is needed, it belongs in the data quality drawer. It MUST NOT show which month or which hospital is affected.
 - A running period, for example the current month, MUST be left out or marked as incomplete.
 
 **Chronological or seasonal:** these are two different questions, and the choice and the title MUST name which one is shown.

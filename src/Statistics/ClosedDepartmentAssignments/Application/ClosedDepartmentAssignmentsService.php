@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\ClosedDepartmentAssignments\Application;
 
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsCriteria;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsResult;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentHeatmapData;
@@ -20,6 +21,7 @@ final readonly class ClosedDepartmentAssignmentsService
         private ClosedDepartmentMetricsQuery $metricsQuery,
         private ClosedDepartmentSliceQuery $sliceQuery,
         private ClosedDepartmentAssignmentsAssembler $assembler,
+        private TimeSeriesDataLevels $dataLevels,
     ) {
     }
 
@@ -31,6 +33,8 @@ final readonly class ClosedDepartmentAssignmentsService
         $from = $criteria->period->from;
         $toExclusive = $criteria->period->toExclusive;
         $metrics = $this->metricsQuery->fetchKpis($from, $toExclusive, $criteria->scope, $criteria->drawerFilter);
+        // The data levels need the viewer's own hospitals, which the context of an inactive rule no longer carries.
+        $viewer = $cells;
         $cells = $this->withHospitals($criteria, $cells, false);
         $hasClosedCases = $metrics->closedCount > 0;
         if (!$hasClosedCases) {
@@ -47,7 +51,13 @@ final readonly class ClosedDepartmentAssignmentsService
 
         return ClosedDepartmentAssignmentsResult::forSummary(
             $this->assembler->kpis($metrics, $cells),
-            $this->assembler->timeSeries($slice, $criteria->timeSeriesGrain, $criteria->period, cells: $cells),
+            $this->assembler->timeSeries(
+                $slice,
+                $criteria->timeSeriesGrain,
+                $criteria->period,
+                cells: $cells,
+                levels: $this->dataLevels->forScope($criteria->scope, $criteria->timeSeriesGrain, $viewer),
+            ),
             $this->assembler->weekdayDayTimeHeatmap($slice, $cells),
             $this->assembler->exploreUrl($criteria),
             true,

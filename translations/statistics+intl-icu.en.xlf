@@ -2249,9 +2249,21 @@
         <source>stats.indication.heatmap.shift_ranges</source>
         <target>Night shift: 22:00–05:59 · Early shift: 06:00–13:59 · Late shift: 14:00–21:59</target>
       </trans-unit>
-      <trans-unit id="statsInd77" resname="stats.indication.chart.moving_average">
-        <source>stats.indication.chart.moving_average</source>
-        <target>Moving average</target>
+      <trans-unit id="statsTimeSeries01" resname="stats.time_series.moving_average_months">
+        <source>stats.time_series.moving_average_months</source>
+        <target>Moving average (3 months)</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeries02" resname="stats.time_series.moving_average_days">
+        <source>stats.time_series.moving_average_days</source>
+        <target>Moving average (7 days)</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeries03" resname="stats.time_series.no_data">
+        <source>stats.time_series.no_data</source>
+        <target>No data</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeries04" resname="stats.time_series.incomplete">
+        <source>stats.time_series.incomplete</source>
+        <target>incomplete</target>
       </trans-unit>
       <trans-unit id="statsInd09" resname="stats.indication.section.heatmap_table">
         <source>stats.indication.section.heatmap_table</source>
