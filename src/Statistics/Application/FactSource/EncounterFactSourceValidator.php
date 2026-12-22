@@ -97,6 +97,9 @@ final class EncounterFactSourceValidator
         if (1 !== preg_match('/^'.preg_quote($pluginKey, '/').'\.'.self::NAME.'$/', $key)) {
             $problems[] = \sprintf('%s: the %s key "%s" must be "%s.<name>" with a lowercase name.', $name, $kind, $key, $pluginKey);
         }
+        if ($key === $pluginKey.'.linkage') {
+            $problems[] = \sprintf('%s: the %s key "%s" is reserved for the linkage dimension the core derives from the plugin record.', $name, $kind, $key);
+        }
         if (isset($keys[$key])) {
             $problems[] = \sprintf('%s: the %s key "%s" is already declared by %s.', $name, $kind, $key, $keys[$key]);
         }

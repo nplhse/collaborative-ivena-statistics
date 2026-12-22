@@ -293,9 +293,10 @@ Changes on `develop` that belong to 1.0.0 until the release.
   templates, tags, routes and deprecation. The fixture API is marked experimental, and the rule for core tables is
   stated.
 - `App\Statistics\Contract\`: encounter fact sources (`EncounterFactSourceProviderInterface`, `EncounterFactSource`,
-  `FactDimension`, `FactBucket`, `FactMeasure`) and `StatisticsPolicy` (ADR 059, #2845). The Analysis Explorer does not
-  read them yet. A fact source returns one row per encounter; a plugin with several
-  records per encounter picks or combines them in its fact source.
+  `FactDimension`, `FactBucket`, `FactMeasure`) and `StatisticsPolicy` (ADR 059, #2845). The analysis queries read
+  their dimensions, but the Analysis Explorer does not offer them yet. A fact source returns one row per encounter; a
+  plugin with several records per encounter picks or combines them in its fact source. The key `<plugin key>.linkage` is
+  reserved for the linkage dimension that the core derives from the plugin record.
 
 ### 1.0.0
 

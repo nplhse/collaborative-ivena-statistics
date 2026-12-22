@@ -6,6 +6,11 @@ namespace App\Tests\Statistics\Unit\GenericAnalysis\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
+use App\Statistics\Contract\FactSource\EncounterFactSource;
+use App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface;
+use App\Statistics\Contract\FactSource\FactBucket;
+use App\Statistics\Contract\FactSource\FactDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
@@ -15,6 +20,7 @@ use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlF
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
 
 final class AllocationPopulationSqlBuilderTest extends TestCase
 {
@@ -97,6 +103,63 @@ final class AllocationPopulationSqlBuilderTest extends TestCase
 
         self::assertSame(['under_10', '10_20'], $population->params['filter_transport_time_bucket']);
         self::assertSame(ArrayParameterType::STRING, $population->types['filter_transport_time_bucket']);
+    }
+
+    public function testAPluginAxisJoinsTheAssignedEncounterOfTheSameHospitalAndItsFactSource(): void
+    {
+        $population = $this->pluginBuilder()->build($this->query('stay.linkage'));
+
+        self::assertSame(
+            "allocation_stats_projection a\n"
+            ."LEFT JOIN encounter enc ON enc.allocation_id = a.id AND enc.hospital_id = a.hospital_id\n"
+            .'LEFT JOIN stay_facts fs1 ON fs1.encounter_id = enc.id',
+            $population->from,
+        );
+        self::assertSame("CASE WHEN fs1.encounter_id IS NULL THEN 'not_linked' ELSE 'linked' END", $population->bucketExpression());
+    }
+
+    public function testAPluginFilterJoinsItsFactSourceOnce(): void
+    {
+        $population = $this->pluginBuilder()->build($this->query('stay.linkage', filters: [
+            new AnalysisFilter('stay.class', AnalysisFilterOperator::In, ['short']),
+        ]));
+
+        self::assertSame(1, substr_count($population->from, 'LEFT JOIN stay_facts fs1'));
+        self::assertSame(1, substr_count($population->from, 'LEFT JOIN encounter enc'));
+        self::assertContains("CASE WHEN fs1.class IN ('short', 'long') THEN fs1.class END IN (:filter_stay_class)", $population->conditions);
+    }
+
+    public function testCoreAxesJoinNoEncounter(): void
+    {
+        $population = $this->pluginBuilder()->build($this->query('urgency', series: 'month'));
+
+        self::assertSame('allocation_stats_projection a', $population->from);
+    }
+
+    private function pluginBuilder(): AllocationPopulationSqlBuilder
+    {
+        $provider = new class implements EncounterFactSourceProviderInterface {
+            #[\Override]
+            public static function factSources(): array
+            {
+                return [new EncounterFactSource(
+                    pluginKey: 'stay',
+                    key: 'stay.stay',
+                    table: 'stay_facts',
+                    label: new TranslatableMessage('stay'),
+                    dimensions: [new FactDimension('stay.class', 'class', new TranslatableMessage('class'), [
+                        new FactBucket('short', new TranslatableMessage('short')),
+                        new FactBucket('long', new TranslatableMessage('long')),
+                    ])],
+                    pluginRecord: true,
+                )];
+            }
+        };
+
+        return new AllocationPopulationSqlBuilder(
+            new DimensionRegistry(new EncounterFactSourceRegistry([$provider])),
+            new GenericAnalysisScopeSqlFilter(),
+        );
     }
 
     /**

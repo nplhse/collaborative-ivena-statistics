@@ -771,7 +771,7 @@ the plugin API: only the application implements it.
 `src/Statistics/Contract/FactSource/`)
 
 **Consumers:** `EncounterFactSourcePass` (validation in `Kernel::build()`), `EncounterFactSourceRegistry`,
-`EncounterFactSourceDatabaseCheck`
+`EncounterFactSourceDatabaseCheck`, `DimensionRegistry` through `PluginDimensions` (#2845)
 
 **Implementations:** `InpatientStayFactSources` (test bundle)
 
@@ -783,6 +783,13 @@ built: keys `<plugin key>.<name>`, a registered plugin key, plain table and colu
 and are not `missing` or `unavailable`, the policy `OwnHospitals`, and at most one fact source per plugin marked as the
 plugin record. A table needs a primary or unique key on `encounter_id` alone, which `app:plugin:status --strict` checks;
 for a view the database cannot prove it, so it rests on the view's construction, its review and a contract test.
+
+Every dimension of a fact source becomes an analysis dimension with the same key. An allocation has a value when its
+assigned encounter belongs to the same hospital, the fact source has a row for that encounter and the row holds one of
+the dimension's bucket keys; otherwise the value is missing, and an analysis by that dimension leaves the allocation
+out. The fact source marked as the plugin record also gives the plugin its linkage dimension `<plugin key>.linkage`
+with the buckets "linked" and "not linked". It counts every allocation of the population, so the key is reserved and
+no fact source may use it.
 
 One case is one IVENA allocation to one hospital, and clinical records add to it. As a rule a case has one record of a
 plugin, but the core does not rely on that: a plugin may store several records for one encounter. Statistics still

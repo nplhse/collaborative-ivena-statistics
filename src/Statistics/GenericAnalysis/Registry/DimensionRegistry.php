@@ -8,6 +8,7 @@ use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
+use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
 use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsShiftBucketProjectionCode;
@@ -30,9 +31,12 @@ final class DimensionRegistry
     /** @var array<string, AnalysisDimension> */
     private array $dimensions = [];
 
-    public function __construct()
+    public function __construct(?EncounterFactSourceRegistry $factSources = null)
     {
         $this->registerDefaults();
+        foreach (PluginDimensions::from($factSources?->all() ?? []) as $dimension) {
+            $this->register($dimension);
+        }
     }
 
     public function get(string $key): AnalysisDimension

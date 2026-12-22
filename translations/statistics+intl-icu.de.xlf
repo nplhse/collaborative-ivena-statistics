@@ -7774,6 +7774,18 @@
         <source>stats.closure.description</source>
         <target>Wann und wie lange Fachbereiche bei IVENA abgemeldet waren.</target>
       </trans-unit>
+      <trans-unit id="statsAexPlgLnk1" resname="stats.analysis_explorer.plugin_linkage.dimension">
+        <source>stats.analysis_explorer.plugin_linkage.dimension</source>
+        <target>Verknüpft mit: {record}</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk2" resname="stats.analysis_explorer.plugin_linkage.linked">
+        <source>stats.analysis_explorer.plugin_linkage.linked</source>
+        <target>Verknüpft</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk3" resname="stats.analysis_explorer.plugin_linkage.not_linked">
+        <source>stats.analysis_explorer.plugin_linkage.not_linked</source>
+        <target>Nicht verknüpft</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
