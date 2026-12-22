@@ -33,8 +33,9 @@ final readonly class PluginStatus
 
     /**
      * What `app:plugin:status --strict` refuses: an incompatible plugin, migrations of a plugin that have not run,
-     * executed migrations of an installed plugin whose class is gone, and a plugin key recorded for another package
-     * (ADR 059). Data without an installed plugin is an expected state after a removal, so it is not a problem.
+     * executed migrations of an installed plugin whose class is gone, a plugin package whose bundle is not registered
+     * (an unfinished removal, ADR 057, #2906) and a plugin key recorded for another package (ADR 059). Data without an
+     * installed plugin is an expected state after a removal, so it is not a problem.
      *
      * @return list<string>
      */
@@ -42,6 +43,9 @@ final readonly class PluginStatus
     {
         $problems = [];
         foreach ($this->plugins as $plugin) {
+            if (!$plugin->isRegistered()) {
+                $problems[] = \sprintf('%s is installed, but its bundle is not registered in config/bundles.php.', $plugin->name);
+            }
             if (!$plugin->compatible) {
                 $problems[] = \sprintf('%s requires the plugin API %s, but the application provides %s.', $plugin->name, $plugin->apiRange, $this->apiVersion);
             }

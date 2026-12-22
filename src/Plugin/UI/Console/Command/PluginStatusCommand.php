@@ -16,7 +16,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The data of the page "Plugins" on the console (ADR 057, "Plugin operations"): installed plugins, their API range,
  * migrations and components, and data whose plugin is not installed. With --strict it exits with 1 when a plugin is
- * incompatible, has new migrations, has executed migrations whose class is gone or declares a plugin key recorded for
+ * incompatible, has new migrations, has executed migrations whose class is gone, has no registered bundle or declares a plugin key recorded for
  * another package, so a deploy can stop. It records plugin keys it sees for the first time with their package
  * (ADR 059), with or without --strict.
  */
@@ -35,7 +35,7 @@ final readonly class PluginStatusCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Exit with 1 when a plugin is incompatible, has new migrations, executed migrations whose class is gone or a plugin key of another package')]
+        #[Option(description: 'Exit with 1 when a plugin is incompatible, has new migrations, executed migrations whose class is gone, no registered bundle or a plugin key of another package')]
         bool $strict = false,
     ): int {
         $status = $this->reader->read();
@@ -55,7 +55,7 @@ final readonly class PluginStatusCommand
 
         foreach ($status->plugins as $plugin) {
             $rows = [
-                ['Plugin key', null === $plugin->key ? '-' : $plugin->key->key],
+                ['Plugin key', null === $plugin->key ? 'bundle not registered' : $plugin->key->key],
                 ['Version', $plugin->version],
                 ['Plugin API', \sprintf('%s (%s)', $plugin->apiRange, $plugin->compatible ? 'compatible' : 'incompatible')],
                 ['Migrations', \sprintf('%d executed, %d new, %d executed unavailable', $plugin->migrations->executed, $plugin->migrations->new, $plugin->migrations->executedUnavailable)],

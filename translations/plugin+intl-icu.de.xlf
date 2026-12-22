@@ -109,6 +109,10 @@
         <source>plugins.column.key</source>
         <target>Plugin-Schlüssel</target>
       </trans-unit>
+      <trans-unit id="PlgBEAA9F42" resname="plugins.key.not_registered">
+        <source>plugins.key.not_registered</source>
+        <target>Bundle nicht registriert</target>
+      </trans-unit>
       <trans-unit id="Plg2332B533" resname="plugins.key.taken">
         <source>plugins.key.taken</source>
         <target>Gehört zu {package}</target>

@@ -55,7 +55,7 @@
                                         <twig:ea:Badge color="danger">{{ 'plugins.key.taken'|trans({package: plugin.key.recordedPackage}, 'plugin') }}</twig:ea:Badge>
                                     {% endif %}
                                 {% else %}
-                                    -
+                                    <twig:ea:Badge color="warning">{{ 'plugins.key.not_registered'|trans({}, 'plugin') }}</twig:ea:Badge>
                                 {% endif %}
                             </td>
                             <td class="text-nowrap">{{ plugin.version }}</td>

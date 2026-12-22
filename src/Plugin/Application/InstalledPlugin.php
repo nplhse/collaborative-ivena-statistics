@@ -26,4 +26,13 @@ final readonly class InstalledPlugin
         public ?PluginKey $key,
     ) {
     }
+
+    /**
+     * Every plugin has a plugin bundle (ADR 059): a package without a registered one counts as removed (ADR 057), its
+     * routes, services and migrations are not loaded (#2906).
+     */
+    public function isRegistered(): bool
+    {
+        return $this->key instanceof PluginKey;
+    }
 }
