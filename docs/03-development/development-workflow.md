@@ -179,6 +179,20 @@ It is not part of `make check`. The job "Without the ED visit plugin" of the wor
 pull request that changes code (#2890); run it locally before such a pull request when you change what the core needs
 from the plugin.
 
+### Definition of done for user interface changes
+
+The rules are in the [design guidelines](design-guidelines.md). A change to the user interface is done when:
+
+1. The plan named the task of the page and the reference, or the new pattern is explained.
+2. The rendered result was checked in the scope that the [checklist](ui-review-checklist.md#how-to-use-it) defines for this
+   kind of change.
+3. The states that can occur exist: loading, empty, error, and each [data state](design-guidelines.md#data-states).
+4. The changed parts break no MUST rule, and add no new deviation. Each deviation from a SHOULD rule has a reason. Older
+   deviations on the same page are corrected in issues of their own.
+5. New or changed components and their contracts are documented in [twig-components.md](twig-components.md), with a plugin
+   API entry if needed.
+6. `make check` passes.
+
 ### Translations
 
 ```bash

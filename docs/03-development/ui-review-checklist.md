@@ -1,7 +1,5 @@
 # UI review checklist (Top 30)
 
-**Status:** Draft (#2984).
-
 **Audience:** Authors and reviewers of changes to the user interface, people and agents.
 
 The checklist asks whether a page follows the [design guidelines](design-guidelines.md). The guidelines hold the rules and
@@ -25,7 +23,7 @@ same type.
 
 Answer with *yes*, *no* or *not applicable*. Rate each *no*:
 
-- **Error:** a MUST rule is broken, or the page is misleading or not usable for some people. Fix it before the merge.
+- **Error:** a MUST rule is broken, or the page is misleading or not usable for some people. In the changed parts, it MUST be fixed before the merge.
 - **Inconsistency:** a SHOULD rule is not followed. Fix it, or give the reason in the pull request.
 - **Polish:** small improvement. Fix or note it.
 

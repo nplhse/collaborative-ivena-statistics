@@ -1,7 +1,5 @@
 # Design guidelines
 
-**Status:** Draft (#2984). The rules become binding when the maintainer approves them.
-
 **Audience:** Everyone who changes the user interface of the core application or of a plugin.
 
 This document is the only binding source for design decisions. It says **when** and **why** to use a pattern.
@@ -501,7 +499,7 @@ A point of a time series has one of three levels of data:
 | Data in the period of the point | Shown as |
 |---|---|
 | Complete | the value, also if it is zero |
-| Partly available | the value, marked as incomplete |
+| Partly available | the value, marked as incomplete for users who may see this (see below) |
 | Not available | no value. The line has a gap |
 
 - A zero is observed if data exists for the period and no case matches the selection. A period without data MUST NOT be drawn as zero.
@@ -509,6 +507,7 @@ A point of a time series has one of three levels of data:
 - A moving average MUST use a fixed calendar window, for example three months, and the label MUST name it. The window MUST NOT stretch over a gap to collect enough values. If a month of the window has no value, the average has no value there. If a month is only partly available, the average is incomplete too.
 - If the reason for a gap may not be shown, the point still has no value, with a neutral text: "keine Fälle oder keine Daten". If even that would disclose protected information, the chart MUST be withheld. It MUST NOT show a zero, or a value that looks complete.
 - A result of several hospitals changes when hospitals join or miss a month. If this may not be shown per month, the chart SHOULD NOT carry a general note about it, because the note distracts on every chart. If a hint is needed, it belongs in the data quality drawer. It MUST NOT show which month or which hospital is affected.
+- The mark for a partly available point MUST be shown only to users who may see the data of every hospital of the scope: administrators, and users whose scope contains only their own hospitals. For all others the point keeps its value and has no mark.
 - A running period, for example the current month, MUST be left out or marked as incomplete.
 
 **Chronological or seasonal:** these are two different questions, and the choice and the title MUST name which one is shown.
@@ -556,8 +555,8 @@ The goal is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. Beyond the rules
 
 Plugins MUST follow the same rules and use the shared components and Tabler classes. Domain colours of plugins:
 [domain-colours.md](domain-colours.md#plugins). Shared Twig components are part of the
-[plugin API](../02-architecture/plugin-api.md). A new optional property raises the minor version, a removed or renamed one the
-major version. Own CSS in a plugin MUST use a prefix with the plugin name and SHOULD use Tabler variables.
+[plugin API](../02-architecture/plugin-api.md). A new, changed or removed property follows its
+[rules for changes](../02-architecture/plugin-api.md#change-the-api). Own CSS in a plugin MUST use a prefix with the plugin name and SHOULD use Tabler variables.
 
 ## Using the review areas as references
 
