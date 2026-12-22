@@ -485,6 +485,19 @@ Rounding MUST NOT turn a positive share into zero, or an incomplete share into a
 - Rounded shares can add up to 99.9 or 100.1 %. They MUST NOT be corrected.
 - More decimals MAY be used where the domain needs them. One table column SHOULD have the same number of decimals.
 
+How to apply these rules on the statistics pages (#2998):
+
+| Where | Share | Count | Factor |
+|---|---|---|---|
+| Twig | `value\|format_share`, short form `value\|format_share(short: true)` | `value\|format_count` | `value\|format_factor` |
+| PHP | `ShareFormatter::format()` | `LocaleNumberFormat::count()` | `LocaleNumberFormat::factor()` |
+| JavaScript (charts) | `formatShare()` in `assets/lib/format-number.js` | `formatCount()` | `formatFactor()` |
+
+- A translated sentence MUST get a share as formatted text, for example `{percent}`, not `{percent, number}%`. Only the
+  formatter knows the rounding limits.
+- The short form is for table cells, chart axes and tooltips; text and tiles use the long form.
+- PHP and JavaScript pass the same cases in `tests/Fixtures/NumberFormat/cases.json`.
+
 ### Charts
 
 - Every chart MUST have a title that names the measure. The population MUST be clear. Axis titles MUST name the unit, if there is one.
