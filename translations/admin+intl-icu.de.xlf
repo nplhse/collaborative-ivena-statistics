@@ -3709,6 +3709,86 @@
         <source>sign_in_security.daily.flagged</source>
         <target>Auffällig</target>
       </trans-unit>
+      <trans-unit id="sisFD286604" resname="sign_in_security.daily.as_table">
+        <source>sign_in_security.daily.as_table</source>
+        <target>Tageswerte als Tabelle</target>
+      </trans-unit>
+      <trans-unit id="sisDE8CCA7E" resname="sign_in_security.incident.title">
+        <source>sign_in_security.incident.title</source>
+        <target>Vorfälle der letzten {days} Tage</target>
+      </trans-unit>
+      <trans-unit id="sis4AB48907" resname="sign_in_security.incident.help">
+        <source>sign_in_security.incident.help</source>
+        <target>Ein Vorfall fasst Fehlversuche zusammen, zwischen denen höchstens {minutes} Minuten liegen. Aufgeführt sind Vorfälle ab {attempts} Versuchen oder mit einer Konto-Sperre.</target>
+      </trans-unit>
+      <trans-unit id="sis608DC14C" resname="sign_in_security.incident.small">
+        <source>sign_in_security.incident.small</source>
+        <target>{count, plural, =0 {Kein kleinerer Vorfall.} one {# kleinerer Vorfall ist nicht aufgeführt.} other {# kleinere Vorfälle sind nicht aufgeführt.}}</target>
+      </trans-unit>
+      <trans-unit id="sis9CF87247" resname="sign_in_security.incident.none">
+        <source>sign_in_security.incident.none</source>
+        <target>Kein Vorfall in diesem Zeitraum.</target>
+      </trans-unit>
+      <trans-unit id="sis20791DAB" resname="sign_in_security.incident.started">
+        <source>sign_in_security.incident.started</source>
+        <target>Beginn</target>
+      </trans-unit>
+      <trans-unit id="sisEF6B4CBF" resname="sign_in_security.incident.ended">
+        <source>sign_in_security.incident.ended</source>
+        <target>Ende</target>
+      </trans-unit>
+      <trans-unit id="sis7630E559" resname="sign_in_security.incident.show">
+        <source>sign_in_security.incident.show</source>
+        <target>Anzeigen</target>
+      </trans-unit>
+      <trans-unit id="sis8B32E319" resname="sign_in_security.incident.detail_title">
+        <source>sign_in_security.incident.detail_title</source>
+        <target>Vorfall vom {date}</target>
+      </trans-unit>
+      <trans-unit id="sis9D508B6F" resname="sign_in_security.incident.back">
+        <source>sign_in_security.incident.back</source>
+        <target>Zurück zur Anmeldesicherheit</target>
+      </trans-unit>
+      <trans-unit id="sis6AA505F0" resname="sign_in_security.incident.accounts">
+        <source>sign_in_security.incident.accounts</source>
+        <target>Betroffene Konten</target>
+      </trans-unit>
+      <trans-unit id="sisBBDEFE47" resname="sign_in_security.incident.accounts_help">
+        <source>sign_in_security.incident.accounts_help</source>
+        <target>Bestehende Konten, deren Benutzername oder E-Mail-Adresse versucht wurde. Ein Konto kann auch aufgeführt sein, weil sich die Person selbst während des Vorfalls vertippt hat.</target>
+      </trans-unit>
+      <trans-unit id="sis8D4B17B9" resname="sign_in_security.incident.unknown">
+        <source>sign_in_security.incident.unknown</source>
+        <target>{count, plural, =0 {Jeder versuchte Benutzername gehört zu einem Konto.} one {# versuchter Benutzername gehört zu keinem Konto.} other {# versuchte Benutzernamen gehören zu keinem Konto.}}</target>
+      </trans-unit>
+      <trans-unit id="sis21D6F998" resname="sign_in_security.incident.no_accounts">
+        <source>sign_in_security.incident.no_accounts</source>
+        <target>Es wurde kein bestehendes Konto versucht.</target>
+      </trans-unit>
+      <trans-unit id="sis66BBCF7E" resname="sign_in_security.incident.attempts">
+        <source>sign_in_security.incident.attempts</source>
+        <target>Versuche</target>
+      </trans-unit>
+      <trans-unit id="sis235F3FAC" resname="sign_in_security.incident.lock">
+        <source>sign_in_security.incident.lock</source>
+        <target>Sperre</target>
+      </trans-unit>
+      <trans-unit id="sisA3679CA7" resname="sign_in_security.incident.locked">
+        <source>sign_in_security.incident.locked</source>
+        <target>Gesperrt</target>
+      </trans-unit>
+      <trans-unit id="sis43DA77E9" resname="sign_in_security.incident.threshold">
+        <source>sign_in_security.incident.threshold</source>
+        <target>Schwelle erreicht</target>
+      </trans-unit>
+      <trans-unit id="sisDF383273" resname="sign_in_security.incident.ips">
+        <source>sign_in_security.incident.ips</source>
+        <target>Verteilung auf IPs</target>
+      </trans-unit>
+      <trans-unit id="sis38105EAA" resname="sign_in_security.incident.ips_help">
+        <source>sign_in_security.incident.ips_help</source>
+        <target>IP-Adressen werden nicht gespeichert. Die Nummern folgen der Reihenfolge, in der die IPs in diesem Vorfall auftraten. Angezeigt werden {shown} von {total}, die meisten Versuche zuerst.</target>
+      </trans-unit>
       <trans-unit id="sis52FEF4DF" resname="sign_in_security.flash.unlocked">
         <source>sign_in_security.flash.unlocked</source>
         <target>Die Sperre von {username} wurde aufgehoben.</target>

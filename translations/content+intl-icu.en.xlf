@@ -167,7 +167,7 @@
       </trans-unit>
       <trans-unit id="aJrjagd" resname="public.home.about.p2">
         <source>public.home.about.p2</source>
-        <target>For every allocation, a pseudonymized dataset without patient names or identifiers is created and stored, including variables such as age, sex, coded suspected diagnosis, urgency, assignment pathway, physician accompaniment, CPR, ventilation, infection status, pregnancy, and requested resources like resuscitation room or cath lab.</target>
+        <target>For every allocation, a pseudonymized dataset without patient names or identifiers is created and stored, including variables such as age, gender, coded suspected diagnosis, urgency, assignment pathway, physician accompaniment, CPR, ventilation, infection status, pregnancy, and requested resources like resuscitation room or cath lab.</target>
       </trans-unit>
       <trans-unit id="DF5.wOi" resname="public.home.about.p3">
         <source>public.home.about.p3</source>
@@ -211,7 +211,7 @@
       </trans-unit>
       <trans-unit id="mr0cgLL" resname="public.home.features.detail.data_exploration.text">
         <source>public.home.features.detail.data_exploration.text</source>
-        <target>Analyze age, sex, coded suspected diagnosis, priority, assignment pathway, and other operational characteristics across large cohorts.</target>
+        <target>Analyze age, gender, coded suspected diagnosis, priority, assignment pathway, and other operational characteristics across large cohorts.</target>
       </trans-unit>
       <trans-unit id="H9s9kYv" resname="public.home.features.detail.data_exploration.title">
         <source>public.home.features.detail.data_exploration.title</source>
@@ -1000,6 +1000,10 @@
       <trans-unit id="media016c3" resname="help.media.image_layout.mobile">
         <source>help.media.image_layout.mobile</source>
         <target>On small screens, floated images automatically span the full width.</target>
+      </trans-unit>
+      <trans-unit id="HlpMedCapEn" resname="help.media.snippet_caption">
+        <source>help.media.snippet_caption</source>
+        <target>Copied with the snippet and shown below the image. Prefilled with the title; clear the field for an image without a caption. The text is not saved with the file. To change it later, replace the image in the editor with a new snippet.</target>
       </trans-unit>
       <trans-unit id="media017" resname="help.page.media_library">
         <source>help.page.media_library</source>

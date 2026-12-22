@@ -9,6 +9,10 @@ declare(strict_types=1);
  * test kernels without bundles (#1300 step 5) and the demo kernel of DemoEnvironmentConfigTest. Each one takes a
  * minute or more under coverage and blocks a ParaTest worker.
  *
+ * Warming the regular test kernel also loads the routes once, which is the only moment EasyAdmin stores its list of
+ * dashboards. Tests that build admin URLs without a request depend on that list; without it they fail with
+ * `setDashboard(null)` on a cold cache (#2619).
+ *
  * `make test-database` (and so CI) runs it first, without coverage (php -d pcov.enabled=0). The prod header check
  * that used to need a prod container here runs in the CI job "Prod kernel smoke" (bin/check-prod-csp).
  */

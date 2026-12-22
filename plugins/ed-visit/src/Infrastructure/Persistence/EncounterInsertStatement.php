@@ -4,23 +4,20 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Infrastructure\Persistence;
 
-use App\Encounter\Domain\Entity\Encounter;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * The two inserts of a new ED visit, built from the entities' Doctrine mapping so that columns and
- * conversions always follow the entities (no second column list to keep in sync):
+ * Insert and update of an ED visit, built from the entity's Doctrine mapping so that columns and conversions always
+ * follow the entity (no second column list to keep in sync). The insert uses the id of the visit's encounter, which
+ * the core writer created (#2885), and does nothing on a conflict with its identity
+ * `(hospital_id, key_generation, visit_fingerprint)` (ADR 029). Under READ COMMITTED a second inserter of the same
+ * visit waits for the first transaction and then inserts nothing.
  *
- * - the encounter (`INSERT … RETURNING id`);
- * - the visit with that encounter id, `ON CONFLICT DO NOTHING` on its identity
- *   `(hospital_id, key_generation, visit_fingerprint)` (ADR 029). Under READ COMMITTED a second inserter of
- *   the same visit waits for the first transaction and then inserts nothing.
- *
- * EncounterRepository runs both in one savepoint and rolls it back for a duplicate, so no encounter stays
- * without its visit.
+ * EncounterRepository creates the encounter and inserts the visit in one savepoint and rolls it back for a duplicate,
+ * so no encounter stays without its visit.
  */
 final readonly class EncounterInsertStatement
 {
@@ -35,17 +32,6 @@ final readonly class EncounterInsertStatement
         public array $params,
         public array $types,
     ) {
-    }
-
-    public static function forEncounter(EntityManagerInterface $em, Encounter $encounter): self
-    {
-        [$columns, $params, $types] = self::columns($em, Encounter::class, $encounter);
-
-        return new self(
-            sprintf('INSERT INTO encounter (%s) VALUES (%s) RETURNING id', implode(', ', $columns), implode(', ', array_fill(0, \count($columns), '?'))),
-            $params,
-            $types,
-        );
     }
 
     public static function forVisit(EntityManagerInterface $em, EdVisit $visit, int $encounterId): self

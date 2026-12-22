@@ -16,14 +16,7 @@
                 <span class="text-secondary">{{ 'sign_in_security.card.attempts'|trans({}, 'admin') }}</span>
             </div>
 
-            {% set peak = ops_sign_in.peak %}
-            <div class="ea-sign-in-bars mb-2" role="img" aria-label="{{ 'sign_in_security.card.bars_label'|trans({}, 'admin') }}">
-                {% for day in ops_sign_in.days %}
-                    <span class="ea-sign-in-bar{{ day.flagged ? ' is-flagged' : '' }}{{ day.attempts is null ? ' is-uncounted' : '' }}"
-                          style="height: {{ day.attempts is null ? 0 : (day.attempts / peak * 100)|round }}%;"
-                          title="{{ day.date|format_date('medium') }}{{ day.until != day.date ? ' – ' ~ day.until|format_date('medium') : '' }}: {{ day.attempts is null ? 'sign_in_security.not_counted'|trans({}, 'admin') : day.attempts|format_number }}"></span>
-                {% endfor %}
-            </div>
+            {{ include('@Admin/operations/sign_in_security/_bars.html.twig', {trend: ops_sign_in}) }}
 
             <div class="small d-flex flex-wrap gap-3">
                 <span class="{{ ops_sign_in.flaggedDays > 0 ? 'text-danger fw-semibold' : 'text-secondary' }}">
