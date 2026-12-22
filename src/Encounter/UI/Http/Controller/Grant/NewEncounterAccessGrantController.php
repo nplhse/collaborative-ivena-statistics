@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Encounter\UI\Http\Controller\Grant;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Application\Contract\HospitalMembershipReaderInterface;
 use App\Encounter\Application\Grant\EncounterGrantException;
 use App\Encounter\Application\Grant\EncounterGrantInput;
 use App\Encounter\Application\Grant\EncounterGrantManager;
 use App\Encounter\Application\Security\EncounterAttribute;
-use App\Encounter\Domain\Entity\EncounterAccessGrant;
 use App\Encounter\UI\Form\EncounterAccessGrantType;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,7 +23,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 final class NewEncounterAccessGrantController extends AbstractController
 {
     public function __construct(
-        private readonly EncounterAccessGrantRepositoryInterface $grantRepository,
         private readonly HospitalMembershipReaderInterface $membershipReader,
         private readonly EncounterGrantManager $grantManager,
     ) {
@@ -50,7 +47,7 @@ final class NewEncounterAccessGrantController extends AbstractController
         if ($form->isSubmitted() && $form->isValid() && $input->user instanceof User) {
             $actor = $this->getUser();
             try {
-                $this->grantManager->grant($hospital, $input->user, $input->actions, $actor instanceof User ? $actor : null);
+                $this->grantManager->grant($hospital, $input->user, $input->actions, $actor instanceof User ? $actor : null, $input->pluginKey);
             } catch (EncounterGrantException $exception) {
                 $this->addFlash('error', new TranslatableMessage($exception->translationKey(), domain: 'encounter'));
 
@@ -69,20 +66,13 @@ final class NewEncounterAccessGrantController extends AbstractController
     }
 
     /**
-     * Owner and users with a hospital access grant who hold no encounter grant yet.
+     * Owner and users with a hospital access grant. A user may hold a grant for all plugins and grants for single
+     * plugins (#2900); the manager refuses a second grant for the same plugins.
      *
      * @return list<User>
      */
     private function eligibleUsers(Hospital $hospital): array
     {
-        $grantedUserIds = array_map(
-            static fn (EncounterAccessGrant $grant): ?int => $grant->getUser()->getId(),
-            $this->grantRepository->findForHospital($hospital),
-        );
-
-        return array_values(array_filter(
-            $this->membershipReader->findMembers($hospital),
-            static fn (User $user): bool => !\in_array($user->getId(), $grantedUserIds, true),
-        ));
+        return $this->membershipReader->findMembers($hospital);
     }
 }

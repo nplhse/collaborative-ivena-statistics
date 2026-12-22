@@ -15,7 +15,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * Two database sessions insert the same visit at the same time (ADR 029) with the production statements of
- * EncounterRepository::insertIfNew() (EncounterInsertStatement).
+ * EncounterRepository::insertIfNew() (core encounter writer and EncounterInsertStatement).
  *
  * Session 1 inserts inside an open transaction. Session 2 sends the same insert asynchronously, so it really runs
  * while session 1 holds the uncommitted row and has to wait for it. After session 1 commits, session 2 inserts
@@ -86,8 +86,8 @@ final class ConcurrentEncounterInsertTest extends KernelTestCase
     {
         $em = $this->twoSessionEntityManager();
         $this->setup->beginTransaction();
-        $hub = EncounterInsertStatement::forEncounter($em, $this->raceVisit()->getEncounter());
-        $firstEncounter = (int) $this->setup->executeQuery($hub->sql, $hub->params, $hub->types)->fetchOne();
+        [$encounterSql, $encounterValues] = $this->raceEncounterInsert();
+        $firstEncounter = (int) $this->setup->fetchOne($encounterSql, $encounterValues);
         $visit = EncounterInsertStatement::forVisit($em, $this->raceVisit(), $firstEncounter);
         self::assertNotFalse($this->setup->executeQuery($visit->sql, $visit->params, $visit->types)->fetchOne());
 
@@ -95,7 +95,7 @@ final class ConcurrentEncounterInsertTest extends KernelTestCase
         $this->second = $second;
         pg_query($second, 'BEGIN');
         pg_query($second, 'SAVEPOINT ed_visit_insert');
-        $secondEncounter = (int) pg_fetch_result($this->runOn($second, $hub), 0, 0);
+        $secondEncounter = (int) pg_fetch_result(pg_query_params($second, $this->numberedPlaceholders($encounterSql), $encounterValues), 0, 0);
         $this->sendWithoutWaiting($second, EncounterInsertStatement::forVisit($em, $this->raceVisit(), $secondEncounter));
 
         $this->waitUntilBackendWaitsForALock(pg_get_pid($second), 'Session 2 does not wait for the uncommitted visit of session 1.');

@@ -364,7 +364,8 @@ Failed sign-ins are also counted in the database (#1487), so operators can see a
   (`LoginFailureSubscriber`) and for the account lock (`AccountLock`). The kind is `failure` (wrong credentials, unknown
   identifier and other refusals), `refused` (stopped by `login_throttling` or a locked account before the password was
   checked), `lock_threshold` (threshold reached while the lock is off) or `account_locked`. Identifier (trimmed, lower
-  case) and IP are stored only as HMAC-SHA256 with `kernel.secret`: equal values can be counted, but not read back.
+  case) and IP are stored only as HMAC-SHA256 with `kernel.secret`: equal values can be counted, but not read back. The
+  application can check whether a known username or email matches a hash (affected accounts, below).
   They stay on `APP_SECRET` (not `APP_HASH_KEY`, ADR 048), because they are kept only 30 days.
   The user agent is not stored. A failed write is logged as `security.login.failure_record_failed` and does not change
   the answer of the sign-in.
@@ -386,8 +387,20 @@ Failed sign-ins are also counted in the database (#1487), so operators can see a
   days is flagged, days without a daily row are not counted), the number of flagged days in it and of
   accounts locked right now (`LoginFailureTrend`, #2656). It links to *System → Sign-in security* (`/admin/operations/sign-in-security`,
   `SignInSecurityController`): whether the lock is on, today's counts read live from the single failures, the accounts
-  locked right now with *Lift lock* (POST with CSRF), and the daily rows of the last 30 days with the flagged maxima.
+  locked right now with *Lift lock* (POST with CSRF), the daily rows of the last 30, 90 or 365 days (`?period=`) as the
+  bars of the dashboard card and as a table with the flagged maxima, and the incidents (below).
   The column *Locks* adds locks and thresholds reached while the lock is off.
+- **Incidents (#2861):** `LoginFailureIncidentQuery` groups the single failures by time when the page is opened. An
+  incident ends when nothing is recorded for more than 15 minutes (`LoginFailureIncident::GAP_MINUTES`). The page lists
+  incidents with at least 5 attempts (`MIN_ATTEMPTS`), a reached lock threshold or a lock, newest first; smaller ones
+  are only counted, because most of them are typing errors. An incident is flagged by the thresholds of a day. Nothing
+  is stored, so incidents cover only the days for which single failures are kept (30).
+- **Affected accounts:** the page of an incident computes the hashes of the current username and email of every account
+  and compares them with the stored ones. Accounts that match are listed with their attempts, IPs and lock; other
+  identifiers appear only as a number. IPs are numbered in the order in which they appeared, without address or hash. The
+  grouping looks only at the time: an account can be listed because its owner mistyped the password during an attack,
+  slow attempts more than 15 minutes apart are separate incidents, and a username or email changed since then no longer
+  matches. A wrong two-factor code is not told apart from a wrong password.
 - **Admin notification:** for every flagged day the job writes, it sends `admin.login_failure_pattern` to the
   administrators (in-app and email; each admin can switch the email off in the settings). The deduplication key is
   the day, and the key is kept 40 days, so a day written again is not announced twice.
@@ -402,6 +415,6 @@ confirmation page, single use, invalidation, consent); `TwoFactorLoginTest`, `Tw
 password reset lifts the lock) and `AccountLockListenerTest` (which sign-ins are refused and which failures count) cover
 the account lock; `LoginFailureDayQueryTest` (SQL of the daily counts), `LoginFailureDailyTest` (patterns, which days a
 run writes), `LoginFailureAggregationTest` (one run with retention) and the contract tests of
-`LoginFailureRecorderInterface` and `AccountLockWriterInterface` (fakes in `tests/User/Doubles/`) cover the counters; `LoginFailureTrendTest`, `LoginFailureOverviewQueryTest` and `SignInSecurityControllerTest` (Admin) cover the admin view; `RegistrationControllerTest` covers the registration answers for new and existing addresses; `RememberMeLoginTest` covers
+`LoginFailureRecorderInterface` and `AccountLockWriterInterface` (fakes in `tests/User/Doubles/`) cover the counters; `LoginFailureTrendTest`, `LoginFailureOverviewQueryTest`, `LoginFailureIncidentTest`, `LoginFailureIncidentQueryTest` and `SignInSecurityControllerTest` (Admin) cover the admin view; `RegistrationControllerTest` covers the registration answers for new and existing addresses; `RememberMeLoginTest` covers
 sessions; `ReAuthenticationTest` and `LoginFormAuthenticatorTest` cover the re-authentication, `TwoFactorLoginTest` the
 code after it. The functional tests of the controllers check the tier of their actions.

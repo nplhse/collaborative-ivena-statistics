@@ -49,6 +49,11 @@
     stroke: var(--app-chart-surface);
 }
 
+/* Box plots draw the box border, the median line and the whiskers with one stroke (#2937). */
+.apexcharts-canvas .apexcharts-boxPlot-area {
+    stroke: var(--app-chart-text);
+}
+
 /* Two classes, so these win over the tooltip defaults ApexCharts injects at runtime. */
 .apexcharts-canvas .apexcharts-tooltip {
     --apx-tt-bg: var(--tblr-bg-surface, var(--bs-body-bg));

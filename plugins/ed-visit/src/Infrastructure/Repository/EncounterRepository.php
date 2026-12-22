@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Infrastructure\Repository;
 
+use App\Encounter\Contract\Assignment\EncounterBaseData;
+use App\Encounter\Contract\Import\EncounterWriterInterface;
 use App\Encounter\Domain\Entity\Encounter;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Enum\EncounterInsertOutcome;
@@ -19,8 +21,10 @@ final class EncounterRepository extends ServiceEntityRepository
 {
     private const string SAVEPOINT = 'ed_visit_insert';
 
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly EncounterWriterInterface $encounters,
+    ) {
         parent::__construct($registry, Encounter::class);
     }
 
@@ -52,8 +56,7 @@ final class EncounterRepository extends ServiceEntityRepository
 
         try {
             $connection->createSavepoint(self::SAVEPOINT);
-            $encounter = EncounterInsertStatement::forEncounter($em, $visit->getEncounter());
-            $encounterId = (int) $connection->executeQuery($encounter->sql, $encounter->params, $encounter->types)->fetchOne();
+            $encounterId = $this->encounters->create($this->baseData($visit));
             $statement = EncounterInsertStatement::forVisit($em, $visit, $encounterId);
             $inserted = false !== $connection->executeQuery($statement->sql, $statement->params, $statement->types)->fetchOne();
             if ($inserted) {
@@ -88,12 +91,7 @@ final class EncounterRepository extends ServiceEntityRepository
         $statement = EncounterInsertStatement::forVisitUpdate($em, $visit, $encounterId);
         $connection->executeStatement($statement->sql, $statement->params, $statement->types);
 
-        $encounter = $visit->getEncounter();
-        $connection->executeStatement(
-            'UPDATE encounter SET case_key = ?, anchor_at = ?, age = ?, gender = ? WHERE id = ?',
-            [$encounter->getCaseKey(), $encounter->getAnchorAt(), $encounter->getAge(), $encounter->getGender()->value, $encounterId],
-            [Types::STRING, Types::DATETIME_IMMUTABLE, Types::SMALLINT, Types::STRING, Types::INTEGER],
-        );
+        $this->encounters->update($encounterId, $this->baseData($visit));
     }
 
     /**
@@ -136,6 +134,20 @@ SQL,
             'SELECT COUNT(*) FROM ed_visit WHERE import_id = ?',
             [$importId],
             [Types::INTEGER],
+        );
+    }
+
+    private function baseData(EdVisit $visit): EncounterBaseData
+    {
+        $encounter = $visit->getEncounter();
+
+        return new EncounterBaseData(
+            (int) $encounter->getHospital()->getId(),
+            $encounter->getKeyGeneration(),
+            $encounter->getCaseKey(),
+            $encounter->getAnchorAt(),
+            $encounter->getAge(),
+            $encounter->getGender()->value,
         );
     }
 }

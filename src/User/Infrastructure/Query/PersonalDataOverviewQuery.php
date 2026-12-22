@@ -85,7 +85,8 @@ final readonly class PersonalDataOverviewQuery
                 'roles' => $roles,
                 'responsible_for' => $this->hospitalNames('SELECT name FROM hospital WHERE owner_id = :id ORDER BY name', $userId),
                 'hospital_access' => $this->hospitalNames('SELECT h.name FROM hospital_access_grant g JOIN hospital h ON h.id = g.hospital_id WHERE g.user_id = :id ORDER BY h.name', $userId),
-                'encounter_access' => $this->hospitalNames('SELECT h.name FROM encounter_access_grant g JOIN hospital h ON h.id = g.hospital_id WHERE g.user_id = :id ORDER BY h.name', $userId),
+                // A grant for one plugin names its plugin key (#2900); a grant for all plugins the hospital alone.
+                'encounter_access' => $this->hospitalNames("SELECT h.name || COALESCE(' (' || g.plugin_key || ')', '') FROM encounter_access_grant g JOIN hospital h ON h.id = g.hospital_id WHERE g.user_id = :id ORDER BY h.name, g.plugin_key NULLS FIRST", $userId),
             ],
             'consents' => [
                 'terms' => $this->termsAcceptances($userId),
