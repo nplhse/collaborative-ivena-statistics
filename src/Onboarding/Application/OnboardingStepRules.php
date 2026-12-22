@@ -126,13 +126,7 @@ final class OnboardingStepRules
      */
     private static function isLaterStepPersisted(OnboardingStepKey $stepKey, array $persistedCompleted): bool
     {
-        foreach (OnboardingStepKey::orderedCases() as $laterStepKey) {
-            if ($laterStepKey->position() > $stepKey->position() && self::isPersistedCompleted($laterStepKey, $persistedCompleted)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(OnboardingStepKey::orderedCases(), fn (OnboardingStepKey $laterStepKey): bool => $laterStepKey->position() > $stepKey->position() && self::isPersistedCompleted($laterStepKey, $persistedCompleted));
     }
 
     /**

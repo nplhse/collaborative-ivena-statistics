@@ -58,7 +58,7 @@ final class OnboardingStepRulesTest extends TestCase
 
     /**
      * @param array{bool, bool, bool, SubmissionRhythmStatus} $access
-     * @param array<string, bool>                            $persisted
+     * @param array<string, bool>                             $persisted
      */
     #[DataProvider('availability')]
     public function testIsAvailable(OnboardingStepKey $step, array $access, array $persisted, bool $expected): void
