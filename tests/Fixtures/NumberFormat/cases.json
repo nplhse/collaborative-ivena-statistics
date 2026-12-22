@@ -1,0 +1,81 @@
+{
+    "_comment": "Shared cases of LocaleNumberFormat/ShareFormatter (PHP) and format-number.js (JavaScript), #2998. Shares in percent. \"share\" holds the same text in the long and the short form; \"shareShort\" holds the rounding limits in the short form.",
+    "share": [
+        {
+            "value": 55.55,
+            "de": "55,6 %",
+            "en": "55.6%"
+        },
+        {
+            "value": 0,
+            "de": "0,0 %",
+            "en": "0.0%"
+        },
+        {
+            "value": 0.05,
+            "de": "0,1 %",
+            "en": "0.1%"
+        },
+        {
+            "value": 99.94,
+            "de": "99,9 %",
+            "en": "99.9%"
+        },
+        {
+            "value": 100,
+            "de": "100,0 %",
+            "en": "100.0%"
+        },
+        {
+            "value": 1234.5,
+            "de": "1.234,5 %",
+            "en": "1,234.5%"
+        }
+    ],
+    "shareShort": [
+        {
+            "value": 0.04,
+            "de": "< 0,1 %",
+            "en": "< 0.1%"
+        },
+        {
+            "value": 99.96,
+            "de": "> 99,9 %",
+            "en": "> 99.9%"
+        }
+    ],
+    "count": [
+        {
+            "value": 1240,
+            "de": "1.240",
+            "en": "1,240"
+        },
+        {
+            "value": 20000,
+            "de": "20.000",
+            "en": "20,000"
+        },
+        {
+            "value": 0,
+            "de": "0",
+            "en": "0"
+        }
+    ],
+    "factor": [
+        {
+            "value": 1.84,
+            "de": "1,8×",
+            "en": "1.8×"
+        },
+        {
+            "value": 0.93958866969248,
+            "de": "0,9×",
+            "en": "0.9×"
+        },
+        {
+            "value": 12.25,
+            "de": "12,3×",
+            "en": "12.3×"
+        }
+    ]
+}

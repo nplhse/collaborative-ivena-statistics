@@ -215,7 +215,8 @@ final readonly class TransportTimeProfileAssembler
                     if (null !== $cell->suppressionLabel) {
                         continue;
                     }
-                    $percents[$bucket] = $cell->percent ?? 0.0;
+                    // #2998: the insights compare the shares as they are shown.
+                    $percents[$bucket] = round($cell->percent ?? 0.0, 1);
                 }
 
                 return $percents;
@@ -266,7 +267,7 @@ final readonly class TransportTimeProfileAssembler
         return [
             'id' => (string) ($cell->entityId ?? $label),
             'label' => $label,
-            'percent' => $percent,
+            'percent' => round($percent, 1),
             'rank' => $rank,
         ];
     }

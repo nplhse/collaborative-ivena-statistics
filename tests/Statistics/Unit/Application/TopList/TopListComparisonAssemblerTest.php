@@ -51,6 +51,18 @@ final class TopListComparisonAssemblerTest extends TestCase
         self::assertNull($delta->rankA);
     }
 
+    public function testTheShareDeltaUsesTheRoundedShares(): void
+    {
+        // #2998: the shares stay unrounded; 12.26 and 12.34 are both shown as 12.3, so the delta is 0.0 as before.
+        $comparison = new TopListComparisonAssembler()->assemble(
+            new TopListRanking([new TopListRankedRow('1', 'Alpha', 613, 12.26, 1, 1)], 5000),
+            new TopListRanking([new TopListRankedRow('1', 'Alpha', 617, 12.34, 1, 1)], 5000),
+        );
+
+        self::assertSame(0.0, $comparison->rowsB[0]->deltaShare);
+        self::assertSame(12.34, $comparison->rowsB[0]->shareB);
+    }
+
     public function testMergedRowsKeepAOrderThenOnlyInB(): void
     {
         $rankingA = new TopListRanking([

@@ -99,7 +99,8 @@ final readonly class TopListExportBuilder
                 $row->rank,
                 $row->label,
                 $this->countCell($row->count, $row->suppression),
-                null === $row->suppression ? $row->share : null,
+                // #2998: the export keeps the share with one decimal, as before.
+                null === $row->suppression ? round($row->share, 1) : null,
             ];
         }
 
@@ -142,10 +143,10 @@ final readonly class TopListExportBuilder
                 $row->label,
                 $row->rankA,
                 $this->countCell($row->countA, $row->suppressionA),
-                $row->shareA,
+                null === $row->shareA ? null : round($row->shareA, 1),
                 $row->rankB,
                 $this->countCell($row->countB, $row->suppressionB),
-                $row->shareB,
+                null === $row->shareB ? null : round($row->shareB, 1),
                 $row->deltaCount,
                 $row->deltaShare,
                 $this->relativeDelta($row->countA, $row->countB),

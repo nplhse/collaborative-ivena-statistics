@@ -71,9 +71,9 @@ final class CaseFlowInsightEngine
             'predominantly_regional',
             CaseFlowInsightSeverity::Info,
             'stats.case_flow.insight.predominantly_regional',
-            ['share' => round($share, 1)],
+            ['share' => $share],
             (int) round($share),
-            sprintf('%.0f%%', round($share, 0)),
+            badgeShare: $share,
         );
     }
 
@@ -95,9 +95,9 @@ final class CaseFlowInsightEngine
             'significant_inflow',
             CaseFlowInsightSeverity::Info,
             'stats.case_flow.insight.significant_inflow',
-            ['share' => round($share, 1)],
+            ['share' => $share],
             (int) round($share + 10.0),
-            sprintf('%.0f%%', round($share, 0)),
+            badgeShare: $share,
         );
     }
 
@@ -122,9 +122,9 @@ final class CaseFlowInsightEngine
             'high_centralization',
             CaseFlowInsightSeverity::Elevated,
             'stats.case_flow.insight.high_centralization',
-            ['share' => round($share, 1)],
+            ['share' => $share],
             (int) round($share * 1.5),
-            sprintf('%.0f%%', round($share, 0)),
+            badgeShare: $share,
         );
     }
 
@@ -156,7 +156,7 @@ final class CaseFlowInsightEngine
                 'baselineMean' => round($baselineMean, 1),
             ],
             (int) round($ratio * 50.0),
-            sprintf('%.1f×', round($ratio, 1)),
+            badgeFactor: $ratio,
         );
     }
 
@@ -185,11 +185,11 @@ final class CaseFlowInsightEngine
                 CaseFlowInsightSeverity::Elevated,
                 'stats.case_flow.insight.urgency_concentration_origin',
                 [
-                    'share' => round($share, 1),
+                    'share' => $share,
                     'origin' => $row->originName,
                 ],
                 (int) round($share * 1.2),
-                sprintf('%.0f%%', round($share, 0)),
+                badgeShare: $share,
             );
 
             break;

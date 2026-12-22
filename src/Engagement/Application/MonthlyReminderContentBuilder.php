@@ -227,6 +227,9 @@ final readonly class MonthlyReminderContentBuilder
             'unit' => $unit,
         ], $locale);
 
+        // #2998: the email keeps the share with one decimal, as before.
+        $closedDepartmentShare = ClosedDepartmentShareMath::percent($closedDepartmentMetrics->closedCount, $closedDepartmentMetrics->totalCount);
+
         return new MonthlyReminderContent(
             hospitalName: (string) $hospital->getName(),
             periodUnit: $unit,
@@ -275,10 +278,7 @@ final readonly class MonthlyReminderContentBuilder
             benchmarkingUrl: $benchmarkingUrl,
             reportUrl: $reportUrl,
             closedDepartmentCount: $closedDepartmentMetrics->closedCount,
-            closedDepartmentSharePercent: ClosedDepartmentShareMath::percent(
-                $closedDepartmentMetrics->closedCount,
-                $closedDepartmentMetrics->totalCount,
-            ),
+            closedDepartmentSharePercent: null === $closedDepartmentShare ? null : round($closedDepartmentShare, 1),
             closedDepartmentMomPercent: OverviewPeriodComparisonService::relativePercentChange(
                 $closedDepartmentMetrics->closedCount,
                 $previousClosedDepartmentMetrics->closedCount,

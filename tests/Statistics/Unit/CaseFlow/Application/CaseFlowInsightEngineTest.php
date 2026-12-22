@@ -32,6 +32,9 @@ final class CaseFlowInsightEngineTest extends TestCase
 
         self::assertNotEmpty($insights);
         self::assertSame('predominantly_regional', $insights[0]->id);
+        // #2998: 150 of 200; the badge and the sentence get the share, the template formats it.
+        self::assertSame(75.0, $insights[0]->badgeShare);
+        self::assertSame(['share' => 75.0], $insights[0]->translationParams);
     }
 
     public function testBuildAddsInflowInsightWhenShareIsHigh(): void

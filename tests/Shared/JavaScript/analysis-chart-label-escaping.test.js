@@ -46,7 +46,7 @@ describe('analysis explorer charts: label escaping', () => {
             percentScale: true,
         });
 
-        assert.equal(options.tooltip.y.formatter(40), '40%');
+        assert.equal(options.tooltip.y.formatter(40), '40.0%');
         assert.equal(options.tooltip.y.title.formatter(NAME), `${ESCAPED}: `);
     });
 

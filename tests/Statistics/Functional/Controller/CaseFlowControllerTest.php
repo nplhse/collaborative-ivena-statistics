@@ -86,7 +86,7 @@ final class CaseFlowControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '15');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '100 %');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '100%');
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '17.3');
 
         $payloadJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
@@ -605,7 +605,8 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $pins = [];
         foreach ($this->mapPayload($crawler)['destinationHospitals'] as $pin) {
-            $pins[$pin['name']] = [$pin['caseCount'], $pin['sharePercent']];
+            // #2998: the map gets the unrounded share; its script formats it.
+            $pins[$pin['name']] = [$pin['caseCount'], null === $pin['sharePercent'] ? null : round($pin['sharePercent'], 1)];
         }
         ksort($pins);
         // 10 / 33 = 30.3 %.

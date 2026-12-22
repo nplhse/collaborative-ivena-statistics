@@ -98,8 +98,8 @@ final readonly class InsightCompareInsightEngine
             return;
         }
 
-        $percentA = round(100.0 * $rateA, 1);
-        $percentB = round(100.0 * $rateB, 1);
+        $percentA = 100.0 * $rateA;
+        $percentB = 100.0 * $rateB;
         $ratio = $rateA / $rateB;
 
         if ($ratio >= self::NEUTRAL_RATIO_LOW && $ratio <= self::NEUTRAL_RATIO_HIGH) {

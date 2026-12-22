@@ -52,6 +52,27 @@ final class KpiCardComponentTest extends KernelTestCase
         self::assertSame('12.3 %', $this->text($crawler, '.h1'));
     }
 
+    /**
+     * @return iterable<string, array{float, string, string}>
+     */
+    public static function shares(): iterable
+    {
+        yield 'German' => [12.25, 'de', "12,3\u{00A0}%"];
+        yield 'English' => [12.25, 'en', '12.3%'];
+        yield 'A share above 0' => [0.02, 'de', "unter 0,1\u{00A0}%"];
+        yield 'A whole share has no decimal' => [100.0, 'en', '100%'];
+        yield 'A share rounded to a whole number has no decimal' => [24.96, 'de', "25\u{00A0}%"];
+    }
+
+    #[DataProvider('shares')]
+    public function testAShareFollowsTheShareRules(float $value, string $locale, string $expected): void
+    {
+        // #2998: the card formats the share with its percent sign and without a zero decimal; a unit given as well is not added.
+        $crawler = $this->render(['label' => 'Share', 'value' => $value, 'format' => 'share', 'unit' => '%'], $locale);
+
+        self::assertSame($expected, trim($crawler->filter('.h1')->text(null, false)));
+    }
+
     public function testMissingValueShowsPlaceholderAndHiddenText(): void
     {
         $crawler = $this->render(['label' => 'Allocations', 'value' => null], 'en');

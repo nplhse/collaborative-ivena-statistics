@@ -33,8 +33,8 @@
                             <td class="text-end text-nowrap">—</td>
                             <td class="stats-top-lists-share-col"></td>
                         {% else %}
-                            <td class="text-end text-nowrap">{{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
-                            <td class="text-end text-nowrap">{{ row.segmentPercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}&nbsp;%</td>
+                            <td class="text-end text-nowrap">{{ row.count|format_count }}</td>
+                            <td class="text-end text-nowrap">{{ row.segmentPercent|format_share(short: true) }}</td>
                             <td class="stats-top-lists-share-col">
                                 {{ include('@Statistics/top_lists/_share_bar.html.twig', {
                                     share: row.segmentPercent,
@@ -50,7 +50,7 @@
                                 {% elseif row.referencePercent is null %}
                                     —
                                 {% else %}
-                                    {{ row.referencePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}&nbsp;%
+                                    {{ row.referencePercent|format_share(short: true) }}
                                 {% endif %}
                             </td>
                             <td class="text-end text-nowrap">

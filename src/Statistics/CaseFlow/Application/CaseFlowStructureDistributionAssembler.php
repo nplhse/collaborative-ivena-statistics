@@ -47,7 +47,7 @@ final class CaseFlowStructureDistributionAssembler
                 $definition['barClass'],
                 $definition['labelKey'],
                 $count,
-                $total > 0 ? round(((float) $count / (float) $total) * 100.0, 1) : 0.0,
+                $total > 0 ? ((float) $count / (float) $total) * 100.0 : 0.0,
             );
         }
 

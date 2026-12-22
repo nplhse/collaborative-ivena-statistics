@@ -96,7 +96,7 @@ final class CaseFlowPrivacySuppressor
                 $row->originName,
                 $geoKeyResolver($row->dispatchAreaId, $row->originName),
                 $row->caseCount,
-                round(((float) $row->caseCount / (float) $totalCases) * 100.0, 1),
+                ((float) $row->caseCount / (float) $totalCases) * 100.0,
                 false,
             );
         }
@@ -140,7 +140,7 @@ final class CaseFlowPrivacySuppressor
 
         return new CaseFlowUnshapedOrigins(
             $caseCount,
-            round(((float) $caseCount / (float) $totalCases) * 100.0, 1),
+            ((float) $caseCount / (float) $totalCases) * 100.0,
         );
     }
 
@@ -265,7 +265,7 @@ final class CaseFlowPrivacySuppressor
                 $lat,
                 $lng,
                 $row->caseCount,
-                round(((float) $row->caseCount / (float) $totalCases) * 100.0, 1),
+                ((float) $row->caseCount / (float) $totalCases) * 100.0,
                 $row->tierCode,
                 $row->locationCode,
                 false,
