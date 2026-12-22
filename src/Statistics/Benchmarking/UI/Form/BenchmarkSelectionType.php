@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Benchmarking\UI\Form;
 
+use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Statistics\Benchmarking\UI\Form\Data\BenchmarkSelectionFormData;
 use App\Statistics\UI\Application\StatisticsFilterSide;
 use Symfony\Component\Form\AbstractType;
@@ -26,11 +27,13 @@ final class BenchmarkSelectionType extends AbstractType
                 'label' => 'stats.benchmark.primary.label',
                 'side' => StatisticsFilterSide::Primary,
                 'locale' => $locale,
+                'hospital_permission' => HospitalPermission::Benchmarking,
             ])
             ->add('comparison', BenchmarkSelectionSideType::class, [
                 'label' => 'stats.benchmark.comparison.label',
                 'side' => StatisticsFilterSide::Comparison,
                 'locale' => $locale,
+                'hospital_permission' => HospitalPermission::Benchmarking,
             ])
         ;
     }
