@@ -4497,6 +4497,10 @@
         <source>stats.analysis_explorer.library.card.updated_at</source>
         <target>Last saved</target>
       </trans-unit>
+      <trans-unit id="statsAexSv02" resname="stats.analysis_explorer.saved_view.unavailable">
+        <source>stats.analysis_explorer.saved_view.unavailable</source>
+        <target>This view uses a dimension or metric that is currently not available. Showing the default analysis instead. The saved view stays unchanged.</target>
+      </trans-unit>
       <trans-unit id="statsAex59" resname="stats.analysis_explorer.saved_view.invalid_config">
         <source>stats.analysis_explorer.saved_view.invalid_config</source>
         <target>The saved view configuration is invalid. Showing the default analysis instead.</target>

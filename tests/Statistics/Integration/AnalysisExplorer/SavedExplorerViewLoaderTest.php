@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\AnalysisExplorer;
 
+use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewLoader;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -12,13 +13,16 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use App\Tests\Statistics\Support\SeedsExplorerSystemViewsTrait;
+use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 #[ResetDatabase]
 final class SavedExplorerViewLoaderTest extends KernelTestCase
 {
+    use EncounterTestFixtures;
     use SeedsExplorerSystemViewsTrait;
 
     private SavedExplorerViewLoader $loader;
@@ -294,6 +298,57 @@ final class SavedExplorerViewLoaderTest extends KernelTestCase
         self::assertSame($view, $result->view);
         self::assertSame('time', $result->state['query']['rows']['dimension'] ?? null, 'the default analysis, not the stored urgency view');
         self::assertSame([], $result->state['query']['filters'] ?? []);
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     */
+    #[DataProvider('pluginQueries')]
+    public function testAViewWithAPluginDimensionOrMeasureNeedsTheGrantAndStaysStored(array $query): void
+    {
+        $viewer = $this->user();
+        $hospital = $this->hospital($viewer);
+        $config = [
+            'schemaVersion' => 5,
+            'dataSource' => 'allocations',
+            'query' => [
+                'scope' => ['group' => 'my_hospitals', 'detail' => (string) $hospital->getId()],
+                'period' => ['type' => 'last_12_months', 'year' => null, 'quarter' => null, 'month' => null],
+                'metrics' => ['allocation_count'],
+                'visualMetric' => 'allocation_count',
+                'rows' => ['dimension' => 'urgency', 'grain' => 'total'],
+                ...$query,
+            ],
+            'presentation' => ['chartType' => 'bar'],
+            'title' => 'Plugin view',
+        ];
+        $view = new SavedExplorerView(slug: 'plugin-view', title: 'Plugin view', category: 'Test', configJson: $config);
+        $view->setCreatedBy($viewer);
+        $this->repository->save($view);
+
+        $result = $this->loader->load('plugin-view', $this->publicFilter(), $viewer);
+        self::assertTrue($result->usedFallback);
+        self::assertSame(['stats.analysis_explorer.saved_view.unavailable'], $result->warnings);
+        self::assertSame('time', $result->state['query']['rows']['dimension']);
+        self::assertSame($config, $view->getConfigJson());
+
+        $this->encounterGrant($hospital, $viewer, [EncounterGrantAction::ViewCases], 'inpatient_stay');
+        $result = $this->loader->load('plugin-view', $this->publicFilter(), $viewer);
+        self::assertFalse($result->usedFallback);
+        self::assertSame([], $result->warnings);
+        foreach ($query as $key => $value) {
+            self::assertSame($value, $result->state['query'][$key]);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function pluginQueries(): iterable
+    {
+        yield 'rows' => [['rows' => ['dimension' => 'inpatient_stay.linkage', 'grain' => 'total']]];
+        yield 'columns' => [['columns' => ['dimension' => 'inpatient_stay.linkage', 'grain' => 'total']]];
+        yield 'measure' => [['metrics' => ['measure_distribution'], 'visualMetric' => 'measure_distribution', 'measure' => 'inpatient_stay.length_of_stay']];
     }
 
     private function publicFilter(): StatisticsFilter

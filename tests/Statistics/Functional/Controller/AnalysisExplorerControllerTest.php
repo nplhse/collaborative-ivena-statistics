@@ -370,6 +370,9 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $lock = $crawler->filter('[data-testid="stats-analysis-explorer-private-lock"]');
         self::assertCount(1, $lock);
         self::assertSame('Private view that only its owner can see.', $lock->attr('title'));
+        // The stored configuration is invalid: the owner can edit the details, but not save over it.
+        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-edit-metadata-open"]');
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-save"]');
         self::assertCount(
             1,
             $crawler->filter('h2.page-title > span.d-inline-flex.align-items-center [data-testid="stats-analysis-explorer-private-lock"]'),
