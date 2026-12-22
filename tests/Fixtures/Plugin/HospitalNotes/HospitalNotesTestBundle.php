@@ -9,6 +9,8 @@ use App\Plugin\Contract\PluginDataTable;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * A plugin without encounter schema that stores hospital and personal data (#2894): one table of notes per hospital,
@@ -21,6 +23,12 @@ final class HospitalNotesTestBundle extends AbstractBundle implements PluginBund
     public static function pluginKey(): string
     {
         return 'hospital_notes_test';
+    }
+
+    #[\Override]
+    public static function displayName(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_notes_test.plugin.name', domain: 'hospital_notes_test');
     }
 
     #[\Override]
