@@ -840,6 +840,8 @@ deptrac:
             - Plugin_Application
             - Plugin_Contract
             - Plugin_Domain
+            # Health check of a plugin removed with its data kept (#2873): HealthCheckContributorInterface.
+            - Shared_Application
         Plugin_UI:
             - Plugin_Application
             - Plugin_Contract

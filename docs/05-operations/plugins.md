@@ -44,6 +44,26 @@ when the plugin is removed, so another package can never take over the key and w
 plugin. A wrong record can only be corrected in the database. The plugin operations of ADR 057 run it with `--strict`
 after the migrations (#2758).
 
+## Removing a plugin
+
+The recommended way removes the data first ([ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md#removal-of-a-plugin)):
+
+1. Let the worker handle the messages of the plugin, so its queue is empty (**Admin → System → Monitoring →
+   Messenger**, [messenger-monitoring.md](messenger-monitoring.md)).
+2. Purge the data of the plugin (#2752).
+3. Remove the package with Composer and deploy.
+
+Removing the package with its data kept is a shortcut for a temporary deactivation, for example after a security
+problem or with an incompatible dependency. It is not the intended way, and it has consequences:
+
+- The health check `plugins` is `degraded` until the plugin is reinstalled or its data is purged
+  ([health check](health-check.md#checks)). The page "Plugins" lists the data under **Data without installed plugin**.
+- A backup with migrations of the removed plugin can be restored. The plan warns and names the plugin
+  ([backup and restore](backup-restore.md#restore-command), #2873).
+- Messages of the plugin that were still waiting have no handler any more. They end up in the `failed` transport;
+  remove them there by hand (`php bin/console messenger:failed:remove`).
+- Audit entries of the plugin's classes stay in the audit log with their class name.
+
 ## Read-only mode
 
 Plugin operations start in the read-only maintenance mode: administrators can read the backend, but no change goes

@@ -77,6 +77,12 @@ final class RestoreBackupCommandTest extends KernelTestCase
             {
                 return ['DoctrineMigrations\Version20260101000000', 'DoctrineMigrations\Version20261119220659'];
             }
+
+            #[\Override]
+            public function namespaces(): array
+            {
+                return ['DoctrineMigrations'];
+            }
         });
 
         return new CommandTester(new Application($kernel)->find('app:backup:restore'));
