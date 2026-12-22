@@ -132,6 +132,24 @@ boundaries, and comparison groups. Definitions:
   [projection-and-materialized-views.md](docs/04-features/statistics/projection-and-materialized-views.md)
   for refresh rules and the test trait; MV tests run with `make test SUITE=materialized-view`.
 
+## Changes to the user interface
+
+The [design guidelines](docs/03-development/design-guidelines.md) are binding for the core and for plugins. Use them to
+decide, not only to check. A MUST rule has no exception in a pull request; a different SHOULD decision needs a reason.
+
+- **Plan:** answer the questions in [Planning a page](docs/03-development/design-guidelines.md#planning-a-page): task of the
+  page, order of the information, reference page, components, interaction, states. For a small change, one sentence is enough.
+- **Implement:** shared Twig component, then Tabler pattern, then Bootstrap utility, then own CSS. Before you colour a
+  clinical category, read [domain-colours.md](docs/03-development/domain-colours.md).
+- **Check:** look at the rendered page. The scope depends on the change, see the table in the
+  [UI review checklist](docs/03-development/ui-review-checklist.md#how-to-use-it). The change is done when the
+  [definition of done](docs/03-development/development-workflow.md#definition-of-done-for-user-interface-changes) is met.
+- **Report:** in the pull request, name the reference page, the deviations with their reasons, and what you did not check.
+  Refer to the areas as UI-01 to UI-30. Screenshots contain synthetic data only.
+- **Existing pages:** a small change does not oblige you to migrate the page. Do not add new deviations, and do not copy
+  existing ones: where a reference page differs from the guidelines, the guidelines apply.
+- If no rule fits, decide with the principles of the guidelines and mention the gap. Do not add a rule on your own.
+
 ## Checks
 
 | Command | Effect |
