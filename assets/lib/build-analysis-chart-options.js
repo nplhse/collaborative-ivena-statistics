@@ -541,7 +541,8 @@ export function buildAnalysisChartExportOptions(data, chartTitle, buildOptions =
         typeof options.chart?.height === 'number'
             ? options.chart.height
             : getAnalysisChartHeight(false, 1, resolveChartHeightProfile(buildOptions));
-    const exportHeight = baseHeight + (hasTitle ? 52 : 0);
+    const exportNote = buildOptions.exportNote ?? '';
+    const exportHeight = baseHeight + (hasTitle ? 52 : 0) + (exportNote ? 22 : 0);
     const basePadding = options.grid?.padding ?? {};
     const exportLeftPadding = Math.max(basePadding.left ?? 12, 36);
 
@@ -572,12 +573,27 @@ export function buildAnalysisChartExportOptions(data, chartTitle, buildOptions =
                       show: true,
                       text: trimmedTitle,
                       align: 'center',
-                      margin: 18,
+                      margin: exportNote ? 6 : 18,
                       style: {
                           fontFamily: resolveAnalysisChartFontFamily(),
                           fontSize: '16px',
                           fontWeight: 600,
                           color: '#1e293b',
+                      },
+                  },
+              }
+            : {}),
+        ...(exportNote
+            ? {
+                  subtitle: {
+                      text: exportNote,
+                      align: 'center',
+                      margin: 14,
+                      style: {
+                          fontFamily: resolveAnalysisChartFontFamily(),
+                          fontSize: '12px',
+                          fontWeight: 400,
+                          color: '#475569',
                       },
                   },
               }

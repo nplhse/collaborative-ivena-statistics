@@ -37,6 +37,7 @@
             <p class="text-secondary small mb-0">{{ 'stats.closed_department.empty_section'|trans({}, 'statistics') }}</p>
         {% else %}
             <div class="chart-lg" data-closed-department-assignments-charts-target="heatmapChart"></div>
+            {{ include('@Statistics/_heatmap_legend.html.twig') }}
         {% endif %}
     </div>
 </div>

@@ -1,10 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { wrapAxisLabel } from '../lib/wrap-axis-label.js';
-import {
-    buildHeatmapColorScale,
-    HEATMAP_SINGLE_HUE_COLORS,
-} from '../lib/build-analysis-heatmap-options.js';
+import { buildHeatmapColorScale, HEATMAP_COLORS } from '../lib/build-analysis-heatmap-options.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import {
@@ -144,12 +141,7 @@ export default class extends Controller {
     async renderHeatmap(ApexCharts, payload) {
         const labels = payload.columnLabels ?? [];
         const matrix = payload.matrix ?? [];
-        // #1022: one hue from light to dark; traffic-light colours read as a rating.
-        const colorScale = buildHeatmapColorScale(
-            matrix,
-            chartColors(this.element).emptyCell,
-            HEATMAP_SINGLE_HUE_COLORS,
-        );
+        const colorScale = buildHeatmapColorScale(matrix, chartColors(this.element).emptyCell);
         const chart = new ApexCharts(this.heatmapChartTarget, {
             chart: {
                 type: 'heatmap',
@@ -158,7 +150,7 @@ export default class extends Controller {
                 fontFamily: 'inherit',
             },
             series: buildHeatmapSeries(labels, payload.rowLabels ?? [], matrix),
-            colors: [HEATMAP_SINGLE_HUE_COLORS[0]],
+            colors: [HEATMAP_COLORS[0]],
             plotOptions: {
                 heatmap: {
                     radius: 2,

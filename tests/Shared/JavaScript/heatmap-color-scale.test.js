@@ -2,21 +2,23 @@
 //
 // Cells with 0 cases get the empty colour. The non-zero values are sorted; the breaks are the minimum,
 // the values at the 20/40/60/80 % positions (index = round(p × (n − 1))) and the maximum, without
-// duplicates. Each interval gets the next colour from green to red.
+// duplicates. Each interval gets the next colour from light to dark blue (#3011).
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import { URL } from 'node:url';
 
 import {
     buildHeatmapColorScale,
-    HEATMAP_SINGLE_HUE_COLORS,
+    HEATMAP_COLORS,
 } from '../../../assets/lib/build-analysis-heatmap-options.js';
 
 const EMPTY = '#f1f5f9';
-const GREEN = '#2fb344';
-const LIME = '#74b816';
-const YELLOW = '#f59f00';
-const ORANGE = '#f76707';
-const RED = '#d63939';
+const LIGHTEST = '#abd0fd';
+const LIGHT = '#79aeef';
+const MIDDLE = '#468ee1';
+const DARK = '#1a71cb';
+const DARKEST = '#17589e';
 
 describe('buildHeatmapColorScale', () => {
     it('has only the empty range when no cell has cases', () => {
@@ -33,7 +35,7 @@ describe('buildHeatmapColorScale', () => {
             max: 5,
             ranges: [
                 { from: 0, to: 0, color: EMPTY },
-                { from: 5, to: 5, color: YELLOW },
+                { from: 5, to: 5, color: MIDDLE },
             ],
         });
     });
@@ -52,11 +54,11 @@ describe('buildHeatmapColorScale', () => {
             max: 10,
             ranges: [
                 { from: 0, to: 0, color: EMPTY },
-                { from: 1, to: 3, color: GREEN },
-                { from: 3, to: 5, color: LIME },
-                { from: 5, to: 6, color: YELLOW },
-                { from: 6, to: 8, color: ORANGE },
-                { from: 8, to: 10, color: RED },
+                { from: 1, to: 3, color: LIGHTEST },
+                { from: 3, to: 5, color: LIGHT },
+                { from: 5, to: 6, color: MIDDLE },
+                { from: 6, to: 8, color: DARK },
+                { from: 8, to: 10, color: DARKEST },
             ],
         });
     });
@@ -68,7 +70,7 @@ describe('buildHeatmapColorScale', () => {
             max: 9,
             ranges: [
                 { from: 0, to: 0, color: EMPTY },
-                { from: 1, to: 9, color: GREEN },
+                { from: 1, to: 9, color: LIGHTEST },
             ],
         });
     });
@@ -79,13 +81,15 @@ describe('buildHeatmapColorScale', () => {
         assert.deepEqual(scale.ranges[0], { from: 0, to: 0, color: '#333333' });
     });
 
-    it('uses a given palette instead of the traffic-light colours (#1022)', () => {
-        // Values 1..5: five intervals, from the lightest to the darkest blue.
-        const scale = buildHeatmapColorScale([[1, 2, 3, 4, 5]], EMPTY, HEATMAP_SINGLE_HUE_COLORS);
-
-        assert.deepEqual(
-            scale.ranges.map((range) => range.color),
-            [EMPTY, ...HEATMAP_SINGLE_HUE_COLORS.slice(0, 4)],
+    it('has a legend with the same colours', () => {
+        const legend = readFileSync(
+            new URL(
+                '../../../src/Statistics/UI/Twig/templates/_heatmap_legend.html.twig',
+                import.meta.url,
+            ),
+            'utf8',
         );
+
+        assert.deepEqual(legend.match(/#[0-9a-f]{6}/g), HEATMAP_COLORS);
     });
 });
