@@ -393,6 +393,106 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         self::assertSame(0, $clinical[4]->count);
     }
 
+    /**
+     * #2869: 30 closed assignments from hospitals 1 to 3, but only 8 with a valid transport time, so the mean is hidden
+     * with the values text. The count itself passes and stays.
+     */
+    public function testKpisHideTheMeanTransportFromTooFewValues(): void
+    {
+        $metrics = ClosedDepartmentMetricsRow::fromKpis(60, 30, 2, 5, 18.4, closedTransportValid: 8);
+        $hospitals = ['total' => [1, 2, 3], 'closed' => [1, 2, 3], 'closed.transport_valid' => [1, 2, 3]];
+
+        $kpis = $this->assembler()->kpis($metrics, new CellSuppressionContext([9], $hospitals));
+
+        self::assertSame(30, $kpis->closedCount);
+        self::assertNull($kpis->meanTransportMinutes);
+        self::assertSame('stats.cell_suppression.observations.cases', $kpis->meanTransportSuppressionLabel);
+        self::assertNull($kpis->meanTransportObservations);
+    }
+
+    public function testKpisShowTheMeanTransportWithItsNumberOfValues(): void
+    {
+        $metrics = ClosedDepartmentMetricsRow::fromKpis(60, 30, 2, 5, 18.4, closedTransportValid: 12);
+        $hospitals = ['total' => [1, 2, 3], 'closed' => [1, 2, 3], 'closed.transport_valid' => [1, 2, 3]];
+
+        $kpis = $this->assembler()->kpis($metrics, new CellSuppressionContext([9], $hospitals));
+
+        self::assertSame(18.4, $kpis->meanTransportMinutes);
+        self::assertNull($kpis->meanTransportSuppressionLabel);
+        self::assertSame(12, $kpis->meanTransportObservations);
+    }
+
+    /**
+     * #2869: the closed side has 12 valid transport times from hospitals 1 and 2 only, so its mean is hidden for its
+     * hospitals and the difference is left out; the regular side has 40 values from 3 hospitals and keeps its mean.
+     */
+    public function testTransportHidesTheMeanOfASideWithTooFewHospitals(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 20, regularCount: 50, closedValid: 12, regularValid: 40);
+        $hospitals = [
+            'closed' => [1, 2, 3],
+            'regular' => [1, 2, 3],
+            'closed.transport_valid' => [1, 2],
+            'regular.transport_valid' => [1, 2, 3],
+        ];
+
+        $transport = $this->assembler()->transport($metrics, $this->emptySlice(), new CellSuppressionContext([9], $hospitals));
+
+        self::assertNull($transport->closedMeanMinutes);
+        self::assertSame('stats.cell_suppression.observations.hospitals', $transport->closedMeanSuppressionLabel);
+        self::assertSame(15.0, $transport->regularMeanMinutes);
+        self::assertSame(40, $transport->regularMeanObservations);
+        self::assertNull($transport->meanDeltaMinutes);
+    }
+
+    public function testTransportKeepsTheCountTextWhenTheSideCountIsHidden(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 6, regularCount: 50, closedValid: 6, regularValid: 40);
+        $hospitals = [
+            'closed' => [1, 2, 3],
+            'regular' => [1, 2, 3],
+            'closed.transport_valid' => [1, 2, 3],
+            'regular.transport_valid' => [1, 2, 3],
+        ];
+
+        $transport = $this->assembler()->transport($metrics, $this->emptySlice(), new CellSuppressionContext([9], $hospitals));
+
+        self::assertNull($transport->closedMeanMinutes);
+        self::assertSame('stats.cell_suppression.cases', $transport->closedMeanSuppressionLabel);
+    }
+
+    public function testTransportShowsBothMeansAndTheirDifferenceWithoutTheRule(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 6, regularCount: 50, closedValid: 4, regularValid: 40);
+
+        $transport = $this->assembler()->transport($metrics, $this->emptySlice());
+
+        self::assertSame(20.0, $transport->closedMeanMinutes);
+        self::assertSame(15.0, $transport->regularMeanMinutes);
+        self::assertSame(5.0, $transport->meanDeltaMinutes);
+        self::assertSame(4, $transport->closedMeanObservations);
+        self::assertNull($transport->closedMeanSuppressionLabel);
+    }
+
+    private function transportMetrics(int $closedCount, int $regularCount, int $closedValid, int $regularValid): ClosedDepartmentMetricsRow
+    {
+        return new ClosedDepartmentMetricsRow(
+            $closedCount + $regularCount, $closedCount, $regularCount, 1, 2,
+            0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            20.0,
+            15.0,
+            $closedValid,
+            $regularValid,
+        );
+    }
+
+    private function emptySlice(): ClosedDepartmentSliceData
+    {
+        return new ClosedDepartmentSliceData([], [], [], [], [], [], [], [], [], [], []);
+    }
+
     private function assembler(): ClosedDepartmentAssignmentsAssembler
     {
         $router = $this->createStub(UrlGeneratorInterface::class);

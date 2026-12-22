@@ -43,18 +43,22 @@ final readonly class GeographicSegmentMetricsQuery
         $medianTransport = StatisticsTransportTimeSql::medianPreciseMinutes('asp');
         $segmentCasesSql = 'COUNT(*)::int';
         $medianSql = $medianTransport;
+        $validTransport = StatisticsTransportTimeSql::validCondition('asp');
+        $transportValidSql = "COUNT(*) FILTER (WHERE {$validTransport})::int";
         if ($segment instanceof GeographicSegment) {
             [$segmentPredicate, $segmentParams] = $segment->sqlPredicate('asp');
             $params = [...$params, ...$segmentParams];
             $segmentCasesSql = "COUNT(*) FILTER (WHERE {$segmentPredicate})::int";
             $medianSql = "{$medianTransport} FILTER (WHERE {$segmentPredicate})";
+            $transportValidSql = "COUNT(*) FILTER (WHERE {$validTransport} AND {$segmentPredicate})::int";
         }
 
         $sql = <<<SQL
 SELECT
     COUNT(*)::int AS population_cases,
     {$segmentCasesSql} AS segment_cases,
-    {$medianSql} AS median_transport_minutes
+    {$medianSql} AS median_transport_minutes,
+    {$transportValidSql} AS segment_transport_valid
 FROM allocation_stats_projection asp
 WHERE {$where}
 SQL;
@@ -68,6 +72,7 @@ SQL;
             (int) $row['population_cases'],
             (int) $row['segment_cases'],
             null !== $row['median_transport_minutes'] ? (float) $row['median_transport_minutes'] : null,
+            (int) $row['segment_transport_valid'],
         );
     }
 }

@@ -40,6 +40,9 @@ final readonly class ClosedDepartmentMetricsRow
         public int $regularPregnant,
         public ?float $closedMeanTransportMinutes,
         public ?float $regularMeanTransportMinutes,
+        /** Assignments with a valid transport time per side: the values of the means (#2869). */
+        public int $closedTransportValid = 0,
+        public int $regularTransportValid = 0,
     ) {
     }
 
@@ -60,6 +63,7 @@ final readonly class ClosedDepartmentMetricsRow
         int $closedDepartmentCount,
         int $totalDepartmentCount,
         ?float $closedMeanTransportMinutes,
+        int $closedTransportValid = 0,
     ): self {
         return new self(
             $totalCount,
@@ -72,6 +76,7 @@ final readonly class ClosedDepartmentMetricsRow
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             $closedMeanTransportMinutes,
             null,
+            $closedTransportValid,
         );
     }
 }
