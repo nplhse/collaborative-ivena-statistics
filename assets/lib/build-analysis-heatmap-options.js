@@ -22,9 +22,10 @@ function resolveAnalysisChartFontFamily() {
 
 /**
  * One hue from light to dark (Tabler primary): the colour shows "more or less", not a rating (#1022, #3011).
+ * Neighbouring levels differ by the same contrast (1.45:1), and so does the lowest level from an empty cell in light mode.
  * The legend (@Statistics/_heatmap_legend.html.twig) shows the same colours.
  */
-export const HEATMAP_COLORS = ['#d2e1f3', '#a6c4e7', '#6f9fd8', '#3d7cc9', '#1a569d'];
+export const HEATMAP_COLORS = ['#abd0fd', '#79aeef', '#468ee1', '#1a71cb', '#17589e'];
 
 /**
  * @param {number[][]} matrix

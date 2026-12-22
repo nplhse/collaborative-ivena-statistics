@@ -14,11 +14,11 @@ import {
 } from '../../../assets/lib/build-analysis-heatmap-options.js';
 
 const EMPTY = '#f1f5f9';
-const LIGHTEST = '#d2e1f3';
-const LIGHT = '#a6c4e7';
-const MIDDLE = '#6f9fd8';
-const DARK = '#3d7cc9';
-const DARKEST = '#1a569d';
+const LIGHTEST = '#abd0fd';
+const LIGHT = '#79aeef';
+const MIDDLE = '#468ee1';
+const DARK = '#1a71cb';
+const DARKEST = '#17589e';
 
 describe('buildHeatmapColorScale', () => {
     it('has only the empty range when no cell has cases', () => {
