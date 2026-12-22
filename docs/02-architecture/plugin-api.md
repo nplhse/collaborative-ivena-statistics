@@ -169,6 +169,29 @@ them, without a compatibility promise. `PluginApiSurface::FIXTURES`.
 - `App\DataFixtures\Generator\Infrastructure\Random\RandomStreams`
 - `App\DataFixtures\Purger\FixturePurgeParticipantInterface`
 
+### Test support
+
+What a plugin's tests may use of the application besides the lists above (#2897). Experimental, like the fixture
+API: listed so that the plugin's tests may use it, without a compatibility promise. `PluginApiSurface::TEST_SUPPORT`.
+
+The plugin's tests run in a checkout of the application ([ADR 057](decisions/057-plugins-as-separate-packages.md),
+"Versions, CI and release order"), so these classes are there. A change of the application can break them; the plugin
+CI against `develop` shows it first. `PluginBoundaryTest` checks that the plugin's tests import only the plugin API, the
+fixture API, this list and the test bundles under `tests/Fixtures/Plugin`.
+
+- `App\Allocation\Infrastructure\Factory\` – the Foundry factories of Allocation
+- `App\User\Domain\Factory\UserFactory`
+- `App\Tests\Support\DataFixtures\LoadsFixtureGroups`
+- `App\Tests\Support\Encounter\` – encounter fixtures, file builders and the import runner
+- `App\Tests\Support\Foundry\DatabaseKernelTestCase`
+- `App\Tests\Support\Translation\AssertsNoMissingTranslations`
+- Core classes the plugin's integration tests check: `EncounterCleanupInterface`,
+  `EncounterKeyChangeSummaryReaderInterface`, `EncounterRecordCountRegistry`, `EncounterSchemaHandlerRegistry`,
+  `EncounterKeyState`, `EncounterHospitalDataRemovalParticipant`, `DataPrepToolRenderer` and
+  `UnassignEncounterController` (all in `App\Encounter\`).
+
+A new use is added to the list first.
+
 ## Integration surface
 
 What a plugin may use in its templates and controllers. A plugin's own templates, components, routes and parameters
@@ -262,7 +285,7 @@ migrations, so a deploy stops when one is broken (#2893):
 - Classes, templates, Twig components of other contexts, functions, routes and parameters that are not on a list.
 - Classes marked `@internal`, also in a released layer. `PluginBoundaryTest` fails when a plugin imports one.
 - Texts of the application a plugin does not use.
-- The test helpers in `tests/Support/`. A plugin may use them in its tests, without a promise that they stay.
+- The test helpers in `tests/Support/` that are not on the [test support](#test-support) list.
 - The database schema of the core, except as the application promise of
   [ADR 057](decisions/057-plugins-as-separate-packages.md) describes it. A plugin reads core tables with SQL only in its
   query classes (`Infrastructure/Query/`, ADR 009) and writes them only through services of the application.
@@ -366,6 +389,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   hooks (plugin API), the application (released layers of Allocation, Import, Statistics and Shared; Encounter and User
   in part) and the fixture API. Newly released: `Statistics\Domain\`, `Statistics\Application\` and
   `Shared\Domain\`. Of User only `User` and `UserRole` stay. Classes marked `@internal` are not part of the API.
+- Test support for plugin tests (#2897): the list `PluginApiSurface::TEST_SUPPORT` names the test helpers, factories and
+  core classes a plugin's tests may use, without a compatibility promise. `PluginBoundaryTest` also checks the plugin's
+  tests.
 
 ### 1.0.0
 

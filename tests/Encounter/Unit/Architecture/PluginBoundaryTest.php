@@ -54,6 +54,9 @@ final class PluginBoundaryTest extends TestCase
     /** Test bundles and the source of the shipped plugins. */
     private const array PLUGINS = ['/tests/Fixtures/Plugin', '/plugins/ed-visit/src'];
 
+    /** The tests of the ED visit plugin. */
+    private const string PLUGIN_TESTS = '/plugins/ed-visit/tests';
+
     /** The test bundles may import their own classes. */
     private const string TEST_BUNDLES = 'App\\Tests\\Fixtures\\Plugin\\';
 
@@ -76,13 +79,33 @@ final class PluginBoundaryTest extends TestCase
         self::assertSame([], $violations);
     }
 
+    /**
+     * The plugin's tests use only the plugin API, the fixture API and the test support of the application (#2897), so
+     * a new use of a core test helper or core class is listed in PluginApiSurface::TEST_SUPPORT first.
+     */
+    public function testPluginTestsImportOnlyThePluginApiAndTheTestSupport(): void
+    {
+        $violations = [];
+        foreach ($this->phpFiles(self::PLUGIN_TESTS) as $file) {
+            preg_match_all(self::APP_IMPORT, (string) file_get_contents($file), $matches);
+            foreach ($matches[1] as $import) {
+                if (!$this->allowed($import) && !$this->listed($import, PluginApiSurface::TEST_SUPPORT)) {
+                    $violations[] = substr($file, \strlen($this->root())).': '.$import;
+                }
+            }
+        }
+
+        self::assertNotEmpty($this->phpFiles(self::PLUGIN_TESTS));
+        self::assertSame([], $violations);
+    }
+
     public function testEveryDocumentedClassAndNamespaceExists(): void
     {
         $missing = [];
-        foreach (PluginApiSurface::phpEntries() as $entry) {
+        foreach ([...PluginApiSurface::phpEntries(), ...PluginApiSurface::TEST_SUPPORT] as $entry) {
             $exists = str_ends_with($entry, '\\')
-                ? is_dir($this->root().'/src/'.str_replace('\\', '/', substr($entry, \strlen('App\\'))))
-                : class_exists($entry) || interface_exists($entry) || enum_exists($entry);
+                ? is_dir($this->root().'/'.(str_starts_with($entry, 'App\\Tests\\') ? 'tests/'.str_replace('\\', '/', substr($entry, \strlen('App\\Tests\\'))) : 'src/'.str_replace('\\', '/', substr($entry, \strlen('App\\')))))
+                : class_exists($entry) || interface_exists($entry) || enum_exists($entry) || trait_exists($entry);
             if (!$exists) {
                 $missing[] = $entry;
             }
@@ -303,11 +326,15 @@ final class PluginBoundaryTest extends TestCase
 
     private function allowed(string $import): bool
     {
-        $allowed = [...PluginApiSurface::phpEntries(), self::TEST_BUNDLES];
+        return $this->listed($import, [...PluginApiSurface::phpEntries(), self::TEST_BUNDLES]) && !$this->isInternal($import);
+    }
 
-        $listed = array_any($allowed, static fn (string $entry): bool => str_ends_with($entry, '\\') ? str_starts_with($import, $entry) : $import === $entry);
-
-        return $listed && !$this->isInternal($import);
+    /**
+     * @param list<string> $entries
+     */
+    private function listed(string $import, array $entries): bool
+    {
+        return array_any($entries, static fn (string $entry): bool => str_ends_with($entry, '\\') ? str_starts_with($import, $entry) : $import === $entry);
     }
 
     /** A class marked `@internal` is not part of the plugin API, even in a listed namespace (#2882). */
