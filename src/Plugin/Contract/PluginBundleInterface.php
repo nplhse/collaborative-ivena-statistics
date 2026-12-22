@@ -21,4 +21,13 @@ interface PluginBundleInterface
      * plugin was removed.
      */
     public static function pluginKey(): string;
+
+    /**
+     * The plugin's tables with hospital or personal data, in the order they are deleted: a table before its parent
+     * (#2888). A plugin without such tables returns an empty list. `app:plugin:status --strict` checks the list
+     * against the database, and every deploy stores it with the plugin key.
+     *
+     * @return list<PluginDataTable>
+     */
+    public static function dataTables(): array;
 }

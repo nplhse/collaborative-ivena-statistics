@@ -85,6 +85,11 @@ final class PluginKeyCheckTest extends TestCase
             {
                 return 'core';
             }
+
+            public static function dataTables(): array
+            {
+                return [];
+            }
         };
 
         $this->expectExceptionMessageIsOrContains(\sprintf('The plugin key "core" of %s is reserved.', $plugin::class));

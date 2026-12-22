@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Fixtures\Plugin\InpatientStay;
 
 use App\Encounter\Contract\Plugin\EncounterPluginBundleInterface;
+use App\Plugin\Contract\PluginDataTable;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
@@ -21,6 +22,15 @@ final class InpatientStayTestBundle extends AbstractBundle implements EncounterP
     public static function pluginKey(): string
     {
         return 'inpatient_stay';
+    }
+
+    #[\Override]
+    public static function dataTables(): array
+    {
+        return [
+            PluginDataTable::withHospital('test_inpatient_stay'),
+            PluginDataTable::withHospital('test_visit', personColumns: ['decided_by_id' => 'encounter_decisions']),
+        ];
     }
 
     #[\Override]

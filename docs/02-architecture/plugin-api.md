@@ -64,8 +64,9 @@ A plugin keeps these obligations (#2892):
   plugin's own key (`EncounterGrantSubject`), as the [permission model](permission-model.md) describes.
 - **Privacy of statistics.** Own statistics pages follow the comparison rule and the rules for small numbers of
   [ADR 059](decisions/059-plugin-contributions-to-statistics.md).
-- **Removal of data.** The plugin takes part in the removal of hospital data and lists every column that refers to
-  user accounts ([Operations contract](#operations-contract); `app:plugin:status --strict` checks both, #2893).
+- **Removal of data.** The plugin takes part in the removal of hospital data and lists its tables with hospital or
+  personal data, with every column that refers to user accounts ([Data tables](#data-tables),
+  [Operations contract](#operations-contract); `app:plugin:status --strict` checks both, #2893, #2888).
 - **Core tables.** The plugin reads core tables only in its query classes and writes them only through services of
   the application ([Not part of the API](#not-part-of-the-api), #2882).
 - **Audit.** Changes of the plugin's own data are recorded in the audit log with the audit attributes of the
@@ -91,9 +92,31 @@ plugin uses `ed_visit`, the test bundle `inpatient_stay`. Permissions per plugin
 
 The first two rules are checked when the container is built (`PluginKeyCheck`); a violation stops the build. For the
 third, `app:plugin:status` records each key with the Composer package of its bundle when it sees the key for the first
-time (table `plugin_key`). The record stays when the plugin is removed. A bundle whose key is recorded for another
+time (table `plugin`). The record stays when the plugin is removed. A bundle whose key is recorded for another
 package is a problem: `app:plugin:status --strict` fails, and the page "Plugins" marks the key. A bundle outside every
 installed package, such as the test bundle, belongs to the application package.
+
+## Data tables
+
+Every plugin bundle lists its tables with hospital or personal data with the static method
+`PluginBundleInterface::dataTables()`, as `App\Plugin\Contract\PluginDataTable` (#2888). The application keeps the
+list with the plugin key, so that it knows the plugin's data also after the plugin's code was removed. A plugin without
+such tables returns an empty list.
+
+- The list is in the order the tables are deleted: a table before its parent.
+- A table has its own hospital column (`PluginDataTable::withHospital()`, by default `hospital_id`), or hangs on a
+  parent by a foreign key with `ON DELETE CASCADE` (`PluginDataTable::onParent()`). The parent is a table of the plugin
+  later in the list, or one of the core tables `import` and `encounter` (`PluginDataTable::CORE_PARENTS`), which the
+  application removes for a hospital itself.
+- `personColumns` names the columns with a foreign key to `user` and the kind of record of the personal data catalog
+  for each. The personal data overview counts them (#1576).
+- `auditedEntity` names the plugin's audited entity of the table, so that the application can empty the audit changes
+  of removed rows (ADR 052, section 9).
+
+Every deploy stores the list: `app:plugin:status` writes it with the plugin key (table `plugin`, column `data_tables`),
+and the row of a removed plugin keeps its last list. `app:plugin:status --strict` checks the list against the database:
+the tables and columns exist with the foreign keys the list names, and every table of the plugin's entities that refers
+to `hospital`, `user`, `import` or `encounter` is listed.
 
 ## Extension contracts
 
@@ -140,7 +163,6 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Import\Application\Contracts\ImportRerunParticipantInterface`
 - `App\Import\Application\Contracts\ImportDetailSectionProviderInterface`
 - `App\Import\Application\DTO\ImportDetailSection`
-- `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface`
 - `App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface`
 - `App\Shared\Application\DataTable\DataTablePreferenceSchema`
 - `App\Shared\Infrastructure\Audit\Attribute\`
@@ -295,8 +317,8 @@ In return a plugin keeps these obligations. `app:plugin:status --strict` checks 
 migrations, so a deploy stops when one is broken (#2893):
 
 - An encounter plugin provides an `EncounterHospitalDataRemoverInterface`.
-- Every column of a plugin table that refers to user accounts is listed by the plugin's
-  `PersonalDataReferenceProviderInterface`.
+- Every column of a plugin table that refers to user accounts is a person column of the plugin's `dataTables()`.
+- The plugin's `dataTables()` match the database ([Data tables](#data-tables)).
 - A route name of the plugin is not used by the application or by another plugin.
 
 - Registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type
@@ -402,6 +424,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
   files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
 - Every plugin controller checks access with `#[IsGranted]` on its class or method (#2907).
+- Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal
+  data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key. The person
+  columns replace `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface`, which is removed.
 - The trust model, the obligations of a plugin and the parts of the application its security depends on are stated
   (#2892). This adds no new rule; it collects the existing ones.
 - Plugin obligations are checked in every installation by `app:plugin:status --strict` (#2893): hospital data remover

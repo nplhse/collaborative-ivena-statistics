@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Integration\Infrastructure\Obligation;
 
 use App\Encounter\Infrastructure\Plugin\EncounterHospitalDataRemoverCheck;
+use App\Plugin\Infrastructure\Obligation\PluginDataTableCheck;
 use App\Plugin\Infrastructure\Obligation\RouteNameCheck;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Infrastructure\PersonalData\PersonalDataReferenceCheck;
@@ -21,7 +22,8 @@ final class PluginObligationChecksTest extends DatabaseKernelTestCase
         $container = self::getContainer();
 
         self::assertSame([], $container->get(EncounterHospitalDataRemoverCheck::class)->problems());
-        self::assertSame([], $container->get(PersonalDataReferenceCheck::class)->problems(), 'Add the reference to PersonalDataCatalog::REFERENCES and the personal data inventory, or to the PersonalDataReferenceProviderInterface of the plugin.');
+        self::assertSame([], $container->get(PersonalDataReferenceCheck::class)->problems(), 'Add the reference to PersonalDataCatalog::REFERENCES and the personal data inventory, or to the dataTables() of the plugin bundle.');
         self::assertSame([], $container->get(RouteNameCheck::class)->problems());
+        self::assertSame([], $container->get(PluginDataTableCheck::class)->problems());
     }
 }

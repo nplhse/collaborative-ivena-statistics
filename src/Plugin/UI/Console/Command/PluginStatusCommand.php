@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Plugin\UI\Console\Command;
 
 use App\Plugin\Application\PluginStatus;
+use App\Plugin\Infrastructure\PluginDataTables;
 use App\Plugin\Infrastructure\PluginStatusReader;
-use App\Plugin\Infrastructure\Repository\RegisteredPluginKeyRepository;
+use App\Plugin\Infrastructure\Repository\RegisteredPluginRepository;
 use App\Shared\Application\Plugin\PluginObligationCheckInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -31,7 +32,8 @@ final readonly class PluginStatusCommand
 {
     public function __construct(
         private PluginStatusReader $reader,
-        private RegisteredPluginKeyRepository $registeredKeys,
+        private RegisteredPluginRepository $registeredPlugins,
+        private PluginDataTables $dataTables,
         private TranslatorInterface $translator,
         /** @var iterable<PluginObligationCheckInterface> */
         #[AutowireIterator(PluginObligationCheckInterface::TAG)]
@@ -45,7 +47,7 @@ final readonly class PluginStatusCommand
         bool $strict = false,
     ): int {
         $status = $this->reader->read();
-        $this->registeredKeys->recordNew($status->unrecordedKeys());
+        $this->registeredPlugins->record($status->keys, $this->dataTables->normalized());
 
         $obligations = [];
         foreach ($this->obligationChecks as $check) {

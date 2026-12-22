@@ -11,7 +11,7 @@ use App\Plugin\Application\PluginComponentProviderInterface;
 use App\Plugin\Application\PluginKey;
 use App\Plugin\Application\PluginStatus;
 use App\Plugin\Contract\PluginBundleInterface;
-use App\Plugin\Infrastructure\Repository\RegisteredPluginKeyRepository;
+use App\Plugin\Infrastructure\Repository\RegisteredPluginRepository;
 use Composer\InstalledVersions;
 use Composer\Semver\Semver;
 use Doctrine\Migrations\DependencyFactory;
@@ -43,7 +43,7 @@ final readonly class PluginStatusReader
         private array $bundles,
         #[Autowire(param: 'kernel.bundles_metadata')]
         private array $bundlesMetadata,
-        private RegisteredPluginKeyRepository $registeredKeys,
+        private RegisteredPluginRepository $registeredKeys,
     ) {
     }
 

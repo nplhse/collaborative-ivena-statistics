@@ -65,14 +65,4 @@ final readonly class PluginStatus
 
         return $problems;
     }
-
-    /**
-     * Keys of registered plugin bundles that are not recorded yet.
-     *
-     * @return list<PluginKey>
-     */
-    public function unrecordedKeys(): array
-    {
-        return array_values(array_filter($this->keys, static fn (PluginKey $key): bool => null === $key->recordedPackage));
-    }
 }
