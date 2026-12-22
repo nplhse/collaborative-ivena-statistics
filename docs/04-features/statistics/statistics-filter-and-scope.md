@@ -253,7 +253,8 @@ Pages that apply it so far:
 - Benchmarking, Insights compare and the self-benchmark frame of the overview (`BenchmarkCellSuppressor`, applied to
   the finished report, side by side): the case count of each side, the KPI tiles (total and cases per day, the rates
   of physician, resuscitation bay, cath lab, 80+, night and weekend as single cells; the median age and the mean and
-  median transport time follow the case count of their side, and so do the insights built from them, #2790),
+  median transport time follow the case count of their side, and so do the insights built from them, #2790; they
+  are also judged by their values, see [Means, medians and their values](#means-medians-and-their-values)),
   distributions and heatmaps as partitions of each side (shares, not counts, are shown, but a share and the
   shown total give the count away), the indication mix (single cells, the list is cut by thresholds), resources and
   clinical features (single cells). Differences, ratios and the heatmap delta of a hidden cell are left out, and so
@@ -341,6 +342,25 @@ Cases per day divide by the days of each side, so a running period is not dilute
 The insights card needs at least 100 allocations in the period **and** in the comparison period; the general
 benchmark minimum of 500 comparison cases does not apply here. The tiles keep their own minimum of 20 cases for
 ratios. A caption under the tiles names the comparison period.
+
+## Means, medians and their values
+
+A mean, median or percentile rests on the cases that have a value for its field, not on all cases of its cell (#2869,
+the rule of ADR 059). A cell of 50 cases of which only 4 have a valid transport time gives a mean of 4 values, which
+can describe a single hospital.
+
+- **Values:** a case has an age when `age IS NOT NULL`, and a valid transport time when it arrived at or after it
+  was created (`StatisticsTransportTimeSql::validCondition()`, see [Transport time](#transport-time-1787)). The
+  queries count these cases (`age_valid`, `transport_valid`) and, for restricted viewers, the hospitals behind them.
+- **Rule:** for restricted viewers the statistic is shown only when its case count passes the cell rule and its
+  values pass it as well: at least 10 values from at least 3 hospitals with values, 2 of them foreign. Values only
+  from the viewer's own hospitals pass. Administrators and viewers who see every cell see every statistic.
+- **Text:** a statistic hidden by its values shows "< 10 values" or "< 3 hospitals with values", not the case text,
+  because the case count next to it can be shown. A statistic of a hidden case count shows the case text.
+- **n:** a shown mean or median gives the number of its values ("from 37 values"). Insights built from a mean or
+  median are left out when its values are hidden on either side.
+- **Where:** Benchmarking, Insights compare and the self-benchmark frame of the overview so far. The monthly report,
+  the indication dashboard, Case Flow, closed departments and the Explorer follow in further steps of #2869.
 
 ## Transport time (#1787)
 
