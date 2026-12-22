@@ -17,7 +17,7 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Counts of the overview page. They are read per hospital and added up here, so the hospitals behind each count are
- * known for the small-cell rule (#1858) at no extra scan; median age and mean transport time need their own scan.
+ * known for the small-cell rule (#1858) at no extra scan; the mean transport time of the monthly report needs its own scan.
  */
 final readonly class GetOverviewDashboardMetricsQuery
 {
@@ -38,7 +38,8 @@ final readonly class GetOverviewDashboardMetricsQuery
         }
 
         return $this->cache->get(
-            'overview_dashboard_metrics',
+            // v2: the result no longer holds a median age (#2961).
+            'overview_dashboard_metrics.v2',
             [
                 $this->cache->periodKey($criteria->from, $criteria->toExclusive),
                 $criteria->hospitalIds,
@@ -64,8 +65,7 @@ final readonly class GetOverviewDashboardMetricsQuery
 
         $fetched = $this->connection->fetchAssociative(
             sprintf(
-                'SELECT %s AS median_age, %s AS mean_transport_minutes %s',
-                'PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY age) FILTER (WHERE age IS NOT NULL)',
+                'SELECT %s AS mean_transport_minutes %s',
                 StatisticsTransportTimeSql::meanPreciseMinutes().' FILTER (WHERE arrival_at IS NOT NULL AND created_at IS NOT NULL)',
                 $fromWhere,
             ),
@@ -102,7 +102,6 @@ final readonly class GetOverviewDashboardMetricsQuery
             ],
             $count('night_daytime'),
             $count('weekend'),
-            $this->toFloatOrNull($averages['median_age'] ?? null),
             $this->toFloatOrNull($averages['mean_transport_minutes'] ?? null),
             $ageGroupCounts,
             HospitalBreakdown::hospitalIds($casesByHospital),
