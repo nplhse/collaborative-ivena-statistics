@@ -27,6 +27,7 @@ final readonly class ExplorerAnalysisSummaryFactory
     private const string MARKER_SUFFIX = "\u{E001}";
 
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private TranslatorInterface $translator,
         private ExplorerAnalysisSummaryLabelResolverInterface $labelResolver,
         private ExplorerAnalysisSummaryFilterLabelsInterface $filterBadgePresenter,
@@ -529,12 +530,7 @@ final readonly class ExplorerAnalysisSummaryFactory
 
     private function dimensionLabel(string $dimensionKey, ?string $locale): string
     {
-        return $this->translator->trans(
-            'stats.analysis_explorer.dimension.'.$dimensionKey,
-            [],
-            'statistics',
-            $locale,
-        );
+        return $this->dimensionLabels->label($dimensionKey, $locale);
     }
 
     private function axisNarrativeLabel(AnalysisAxisRef $axis, ?string $locale): string

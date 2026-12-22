@@ -60,12 +60,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 trait AnalysisExplorerTestSupport
 {
+    use ExplorerDimensionLabelTestSupport;
+
     protected function createAllocationsCapabilitiesProvider(): AllocationsCapabilitiesProvider
     {
         return new AllocationsCapabilitiesProvider(
             $this->createDimensionPolicy(),
             $this->createExplorerMetricCatalog(),
             $this->createExplorerMetricCapabilityPolicy(),
+            $this->explorerPluginDimensions(),
         );
     }
 
@@ -182,6 +185,7 @@ trait AnalysisExplorerTestSupport
         );
 
         return new ExplorerChartPresenter(
+            $this->explorerDimensionLabels($translator),
             $this->createExplorerMetricKeyMapper(),
             $metricRegistry,
             new ChartPrimaryBucketLimiter($translator),
@@ -225,6 +229,7 @@ trait AnalysisExplorerTestSupport
         $metricValueFormatter = new MetricValueFormatter($metricRegistry, new Translator('de'));
 
         return new ExplorerResultsTablePresenter(
+            $this->explorerDimensionLabels($translator),
             $translator,
             $this->createExplorerMetricKeyMapper(),
             $metricRegistry,

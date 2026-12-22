@@ -27,12 +27,15 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\GenericAnalysis\Application\Export\CsvTabularExporter;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\Translator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerResultsTableExportBuilderTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testFlatLayoutExportsRawValuesAndFooter(): void
     {
         $builder = $this->createBuilder();
@@ -503,6 +506,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         $metricValueFormatter = new MetricValueFormatter($metricRegistry, new Translator('de'));
 
         return new ExplorerResultsTableExportBuilder(
+            $this->explorerDimensionLabels($translator),
             $translator,
             new ExplorerTablePercentHelper($metricRegistry, $metricValueFormatter),
             new ExplorerMetricSummabilityPolicy(),

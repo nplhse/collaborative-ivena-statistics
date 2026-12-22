@@ -10,11 +10,14 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerDescriptionFactoryTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testDescriptionForGenderTotal(): void
     {
         $factory = $this->factory([
@@ -147,6 +150,6 @@ final class ExplorerDescriptionFactoryTest extends TestCase
             },
         );
 
-        return new ExplorerDescriptionFactory($translator);
+        return new ExplorerDescriptionFactory($this->explorerDimensionLabels($translator), $translator);
     }
 }

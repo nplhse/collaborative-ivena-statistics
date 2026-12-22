@@ -14,6 +14,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class ExplorerDescriptionFactory
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private TranslatorInterface $translator,
     ) {
     }
@@ -69,7 +70,7 @@ final readonly class ExplorerDescriptionFactory
 
     private function dimensionLabel(string $dimensionKey): string
     {
-        return $this->translator->trans('stats.analysis_explorer.dimension_inline.'.$dimensionKey, [], 'statistics');
+        return $this->dimensionLabels->inlineLabel($dimensionKey);
     }
 
     private function grainLabel(AnalysisDimensionGrain $grain): string

@@ -11,6 +11,8 @@ use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 
 final readonly class AnalysisAxisRef
 {
+    private const string PLUGIN_KEY_PATTERN = '/^[a-z][a-z0-9_]{0,62}\.[a-z][a-z0-9_]{0,62}$/';
+
     /**
      * @param string $dimensionKey a key of the data source capabilities; core keys are listed in {@see AnalysisDimensionKey}
      */
@@ -84,7 +86,7 @@ final readonly class AnalysisAxisRef
             throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.unsupported_dimension');
         }
 
-        if (!AnalysisDimensionKey::tryFrom($dimensionValue) instanceof AnalysisDimensionKey) {
+        if (!self::isDimensionKey($dimensionValue)) {
             throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.unsupported_dimension', ['rows' => $dimensionValue]);
         }
 
@@ -101,6 +103,16 @@ final readonly class AnalysisAxisRef
             dimensionKey: $dimensionValue,
             grain: $grain,
         );
+    }
+
+    /**
+     * A core key or a plugin key `<plugin key>.<name>` (ADR 059). Whether the dimension is offered decides the data
+     * source capabilities.
+     */
+    public static function isDimensionKey(string $key): bool
+    {
+        return AnalysisDimensionKey::tryFrom($key) instanceof AnalysisDimensionKey
+            || 1 === preg_match(self::PLUGIN_KEY_PATTERN, $key);
     }
 
     public static function time(AnalysisDimensionGrain $grain): self

@@ -22,11 +22,14 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerAssistantConfigFactoryTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testTimeSeriesUsesLineChartAndMonthlyGrainByDefault(): void
     {
         $config = $this->factory()->create($this->query(
@@ -352,7 +355,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
         $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
 
         return new ExplorerAssistantConfigFactory(
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new ExplorerTableLayoutResolver(),
             new ExplorerAnalysisFilterMapper(),
         );

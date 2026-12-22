@@ -772,7 +772,7 @@ the plugin API: only the application implements it.
 `src/Statistics/Contract/FactSource/`)
 
 **Consumers:** `EncounterFactSourcePass` (validation in `Kernel::build()`), `EncounterFactSourceRegistry`,
-`EncounterFactSourceDatabaseCheck`, `DimensionRegistry` through `PluginDimensions` (#2845)
+`EncounterFactSourceDatabaseCheck`, `DimensionRegistry` through `PluginDimensions`, `ExplorerPluginDimensions` (#2845)
 
 **Implementations:** `InpatientStayFactSources` (test bundle)
 
@@ -791,6 +791,15 @@ the dimension's bucket keys; otherwise the value is missing, and an analysis by 
 out. The fact source marked as the plugin record also gives the plugin its linkage dimension `<plugin key>.linkage`
 with the buckets "linked" and "not linked". It counts every allocation of the population, so the key is reserved and
 no fact source may use it.
+
+The Analysis Explorer offers the dimensions of a plugin only for a scope of the user's own hospitals ("my hospitals" or
+one hospital) and only when the user holds `ENCOUNTER_VIEW_AGGREGATES` for that plugin at every hospital of the scope
+(policy `OwnHospitals`). Statistics asks `PluginAggregateAccessInterface`, which the Encounter context answers with its
+voter. For any other scope or user the dimensions are not in the choice lists. A saved view with such a row
+dimension runs over time instead, and a column by such a dimension is dropped, as for any dimension the user may not
+use. The dimensions of a plugin form a group of their
+own, named after the label of its plugin record; their buckets keep the order the plugin gives them. The assistant
+offers core dimensions only.
 
 One case is one IVENA allocation to one hospital, and clinical records add to it. As a rule a case has one record of a
 plugin, but the core does not rely on that: a plugin may store several records for one encounter. Statistics still

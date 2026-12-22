@@ -13,12 +13,14 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisShape;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerDimensionCategory;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerHospitalPopulationMode;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 final readonly class DataSourceCapabilities
 {
     /**
      * @param list<string>                             $dimensions          dimension keys, in the order of the catalog
-     * @param array<string, ExplorerDimensionCategory> $dimensionCategories the group of each dimension in the choice lists
+     * @param array<string, ExplorerDimensionCategory> $dimensionCategories the group of each core dimension in the choice lists
+     * @param array<string, TranslatableInterface>     $pluginGroups        the group of each plugin dimension, named after its plugin record (ADR 059)
      * @param list<AnalysisMetricKey>                  $primaryMetrics
      * @param list<AnalysisMetricKey>                  $metrics
      * @param list<AnalysisDimensionGrain>             $timeGrains
@@ -36,7 +38,28 @@ final readonly class DataSourceCapabilities
         public AnalysisDimensionGrain $defaultTimeGrain,
         public ChartPresentationType $defaultChartType,
         public array $dimensionCategories,
+        public array $pluginGroups = [],
     ) {
+    }
+
+    /**
+     * The capabilities with core dimensions only, for the assistant (#2845).
+     */
+    public function withoutPluginDimensions(): self
+    {
+        return new self(
+            dataSourceKey: $this->dataSourceKey,
+            dimensions: array_values(array_filter($this->dimensions, fn (string $dimension): bool => !isset($this->pluginGroups[$dimension]))),
+            primaryMetrics: $this->primaryMetrics,
+            metrics: $this->metrics,
+            timeGrains: $this->timeGrains,
+            chartTypes: $this->chartTypes,
+            defaultDimension: $this->defaultDimension,
+            defaultMetric: $this->defaultMetric,
+            defaultTimeGrain: $this->defaultTimeGrain,
+            defaultChartType: $this->defaultChartType,
+            dimensionCategories: $this->dimensionCategories,
+        );
     }
 
     public function categoryOf(string $dimension): ExplorerDimensionCategory

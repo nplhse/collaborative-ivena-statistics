@@ -933,6 +933,8 @@ deptrac:
             - Shared_Domain
             - Shared_Infrastructure
             - Shared_UI
+            # Per-plugin grants for the statistics of plugin data (PluginAggregateAccessInterface, ADR 059).
+            - Statistics_Application
             - User_Application
             - User_Domain
         Encounter_UI:

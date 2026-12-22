@@ -19,6 +19,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class ExplorerChartPresenter
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private ExplorerMetricKeyMapper $metricKeyMapper,
         private MetricRegistry $metricRegistry,
         private ChartPrimaryBucketLimiter $primaryBucketLimiter,
@@ -479,7 +480,7 @@ final readonly class ExplorerChartPresenter
             return $this->temporalDimensionLabel($axis->resolvedGrain());
         }
 
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey, [], 'statistics');
+        return $this->dimensionLabels->label($axis->dimensionKey);
     }
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string

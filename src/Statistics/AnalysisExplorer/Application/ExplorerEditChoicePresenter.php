@@ -12,6 +12,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class ExplorerEditChoicePresenter
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private ExplorerChoiceGrouper $choiceGrouper,
         private ExplorerDimensionCatalog $dimensionCatalog,
         private ExplorerMetricCatalog $metricCatalog,
@@ -33,12 +34,10 @@ final readonly class ExplorerEditChoicePresenter
         return $this->choiceGrouper->groupChoices(
             $dimensions,
             $this->dimensionCatalog->categoryGroupOrderFor($capabilities->dataSourceKey),
-            static fn (string $dimension): string => $capabilities->categoryOf($dimension)->labelTranslationKey(),
-            fn (string $dimension): string => $this->translator->trans(
-                'stats.analysis_explorer.dimension.'.$dimension,
-                [],
-                'statistics',
-            ),
+            fn (string $dimension): string => isset($capabilities->pluginGroups[$dimension])
+                ? $capabilities->pluginGroups[$dimension]->trans($this->translator, $locale)
+                : $capabilities->categoryOf($dimension)->labelTranslationKey(),
+            fn (string $dimension): string => $this->dimensionLabels->label($dimension, $locale),
             static fn (string $dimension): string => $dimension,
             $locale,
         );
