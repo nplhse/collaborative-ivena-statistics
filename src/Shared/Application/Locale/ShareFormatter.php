@@ -22,7 +22,7 @@ final readonly class ShareFormatter
     }
 
     /**
-     * @param float $percent the share in percent, 0 to 100
+     * @param float $percent          the share in percent, 0 to 100
      * @param bool  $short            "< 0,1 %" instead of "unter 0,1 %", for table cells, chart axes and tooltips
      * @param bool  $dropZeroFraction "25 %" instead of "25,0 %", for KPI cards; tables keep the decimal so the column lines up
      */
