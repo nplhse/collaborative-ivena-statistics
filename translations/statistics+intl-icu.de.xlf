@@ -4541,6 +4541,10 @@
         <source>stats.indication.insight.physician</source>
         <target>Arztbegleitung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
       </trans-unit>
+      <trans-unit id="De310b8c29n" resname="stats.indication.insight.physician_neutral">
+        <source>stats.indication.insight.physician_neutral</source>
+        <target>Die Arztbegleitung tritt ähnlich häufig auf wie bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+      </trans-unit>
       <trans-unit id="De29bcf84a" resname="stats.indication.insight.resus">
         <source>stats.indication.insight.resus</source>
         <target>Schockraumanforderung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
