@@ -74,6 +74,9 @@ The participants run in this order ([extension points](../02-architecture/extens
 | `user` | confirmations of the upload authority for the hospital |
 | `kpi` | recomputes the daily KPIs of every day the hospital had KPIs, platform totals included |
 
+An installed plugin without encounter schema adds a step of its own, named with its plugin key, in the place its
+priority gives it (#2894).
+
 The audit entries stay. Those about every audited row deleted with the hospital lose their `changes`; action,
 entity, time, actor and outcome stay (ADR 052, section 9). These are:
 
