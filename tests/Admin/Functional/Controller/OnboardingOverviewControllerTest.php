@@ -69,7 +69,7 @@ final class OnboardingOverviewControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-kpi-card="onboarding_completed"] [data-kpi-detail]', 'of 2 participants · 50 %');
         self::assertSelectorTextContains('[data-onboarding-step="request_clinic_access"] [data-onboarding-step-count]', '2 of 2 · 100 %');
         self::assertSelectorTextContains('[data-onboarding-step="verify_own_clinic"] [data-onboarding-step-count]', '1 of 2 · 50 %');
-        self::assertSelectorTextContains(\sprintf('[data-onboarding-participant="%d"] [data-onboarding-progress]', $owner->getId()), '5/5');
+        self::assertSelectorTextContains(\sprintf('[data-onboarding-participant="%d"] [data-onboarding-progress]', $owner->getId()), '6/6');
         self::assertSelectorExists(\sprintf('[data-onboarding-participant="%d"] a[href$="/admin/users/onboarding/%d"]', $owner->getId(), $owner->getId()));
 
         $crawler = $client->request(Request::METHOD_GET, self::URL.'?status=in_progress');
@@ -137,10 +137,10 @@ final class OnboardingOverviewControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            ['auto_done', 'done', 'done', 'done', 'done'],
+            ['auto_done', 'done', 'done', 'done', 'done', 'done'],
             $crawler->filter('[data-onboarding-step-state]')->each(static fn ($row): string => (string) $row->attr('data-onboarding-step-state')),
         );
-        self::assertSelectorTextContains('[data-testid="onboarding-detail-progress"]', '5/5');
+        self::assertSelectorTextContains('[data-testid="onboarding-detail-progress"]', '6/6');
         self::assertSelectorTextContains('[data-whats-new-release="v0.3"] [data-whats-new-item="my_hospitals"] [data-whats-new-opened-at]', 'not recorded');
     }
 

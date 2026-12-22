@@ -8,6 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalAssignmentRequest;
 use App\Allocation\Domain\Enum\HospitalAssignmentReason;
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
@@ -83,10 +84,61 @@ final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
         self::assertSame([
             'request_clinic_access' => null,
             'verify_own_clinic' => '/hospitals',
+            'choose_submission_rhythm' => sprintf('/hospitals/%d/edit/participation', $this->firstHospitalId($owner)),
             'start_first_import' => '/import/new',
             'view_explore_data' => '/explore/allocation?hospitalFilter=my_hospitals',
             'view_overview_statistics' => '/statistics/',
         ], $this->actionUrls($steps));
+    }
+
+    public function testOwnerWithoutRhythmIsAskedToChooseOneOnTheParticipationPage(): void
+    {
+        $owner = $this->ownerWithHospital();
+
+        $step = $this->step($this->catalog->buildStepsForUser($owner, [OnboardingStepKey::VerifyOwnClinic->value => true]), OnboardingStepKey::ChooseSubmissionRhythm);
+
+        self::assertSame(3, $step->position);
+        self::assertTrue($step->isActionable);
+        self::assertFalse($step->isCompleted);
+        self::assertTrue($step->canMarkComplete, 'the rhythm is optional, so the step can be marked done by hand');
+        self::assertSame(sprintf('/hospitals/%d/edit/participation', $this->firstHospitalId($owner)), $step->actionUrl);
+    }
+
+    public function testTheRhythmStepCompletesOnceTheHospitalHasARhythm(): void
+    {
+        $owner = $this->ownerWithHospital();
+        $owner->getHospitals()->first()?->setSubmissionRhythm(SubmissionRhythm::Monthly);
+
+        $step = $this->step($this->catalog->buildStepsForUser($owner, [OnboardingStepKey::VerifyOwnClinic->value => true]), OnboardingStepKey::ChooseSubmissionRhythm);
+
+        self::assertTrue($step->isCompleted);
+        self::assertTrue($step->isAutoCompleted);
+    }
+
+    public function testOwnerOfSeveralHospitalsChoosesTheRhythmUnderMyHospitals(): void
+    {
+        $owner = $this->ownerWithHospital();
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => SubmissionRhythm::Yearly]);
+
+        $step = $this->step($this->catalog->buildStepsForUser($owner, [OnboardingStepKey::VerifyOwnClinic->value => true]), OnboardingStepKey::ChooseSubmissionRhythm);
+
+        self::assertFalse($step->isCompleted, 'one hospital still has no rhythm');
+        self::assertSame('/hospitals', $step->actionUrl);
+    }
+
+    public function testGranteeWithoutOwnHospitalGetsNoRhythmStep(): void
+    {
+        $grantee = $this->participant();
+        HospitalAccessGrantFactory::createOne([
+            'hospital' => $this->otherHospital('Granted Hospital'),
+            'user' => $grantee,
+            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
+        ]);
+
+        $steps = $this->catalog->buildStepsForUser($grantee, []);
+
+        self::assertSame(['request_clinic_access', 'verify_own_clinic', 'start_first_import', 'view_explore_data', 'view_overview_statistics'], array_keys($this->actionable($steps)));
+        self::assertSame([1, 2, 3, 4, 5], array_map(static fn (OnboardingStepView $step): int => $step->position, $steps));
     }
 
     public function testGranteeWithViewOnlyMayVerifyTheHospitalButNotImport(): void
@@ -227,6 +279,25 @@ final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
         ]);
 
         return $owner;
+    }
+
+    /**
+     * @param list<OnboardingStepView> $steps
+     */
+    private function step(array $steps, OnboardingStepKey $key): OnboardingStepView
+    {
+        foreach ($steps as $step) {
+            if ($step->key === $key) {
+                return $step;
+            }
+        }
+
+        self::fail(sprintf('No step "%s".', $key->value));
+    }
+
+    private function firstHospitalId(User $owner): int
+    {
+        return (int) $owner->getHospitals()->first()?->getId();
     }
 
     private function requestStep(User $user): OnboardingStepView

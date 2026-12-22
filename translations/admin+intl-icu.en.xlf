@@ -4415,7 +4415,11 @@
       </trans-unit>
       <trans-unit id="onbOverviewV222" resname="onboarding_overview.detail.state.auto_done">
         <source>onboarding_overview.detail.state.auto_done</source>
-        <target>Done through clinic access</target>
+        <target>Done automatically</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV222b" resname="onboarding_overview.detail.state.not_applicable">
+        <source>onboarding_overview.detail.state.not_applicable</source>
+        <target>Not applicable (owns no hospital)</target>
       </trans-unit>
       <trans-unit id="onbOverviewV223" resname="onboarding_overview.detail.state.open">
         <source>onboarding_overview.detail.state.open</source>

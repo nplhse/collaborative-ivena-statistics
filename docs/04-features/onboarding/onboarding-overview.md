@@ -17,8 +17,11 @@ too.
 
 **Steps:** the steps of `OnboardingStepKey::orderedCases()`; a new step is counted without a change to the page. A step
 counts as done by the card's rules (`OnboardingStepRules::isCompleted()`): step 1 through clinic access (owner or
-access grant with `VIEW`; administrators see every hospital), every other step through its stored completion in
-`user_onboarding_step`. A stored step 1 from before #1483 is ignored while the participant has no access.
+access grant with `VIEW`; administrators see every hospital), step 3 through a chosen submission rhythm on every owned
+hospital, a stored completion or a later stored step (#2204), every other step through its stored completion in
+`user_onboarding_step`. A stored step 1 from before #1483 is ignored while the participant has no access. Step 3 does
+not apply to participants who own no hospital: the funnel counts it as passed for them, so it does not dip, and their
+progress *x*/*n* counts only the other five steps.
 
 | Element | Content |
 |---|---|
@@ -31,7 +34,8 @@ neither sort nor filter by values that are not columns. It uses the same markup 
 
 ### Detail page
 
-Every step with its state and the stored completion time: *done*, *done through clinic access* (step 1), *open*,
+Every step with its state and the stored completion time: *done*, *done automatically* (step 1 through clinic access,
+step 3 through a chosen submission rhythm), *not applicable* (step 3 without an owned hospital), *open*,
 *locked: an earlier step is open* or *locked: permission missing* (all earlier steps are done, but the participant lacks
 the clinic access, the allocation import or the statistics permission the step needs). A stored step 1 from before
 #1483 shows its time but stays open while the participant has no access. An account without the participant role has no

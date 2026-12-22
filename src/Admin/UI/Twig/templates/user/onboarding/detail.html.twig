@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block main %}
-    {% set state_colors = {done: 'success', auto_done: 'success', open: 'primary', locked_earlier_step: 'secondary', locked_permission: 'warning'} %}
+    {% set state_colors = {done: 'success', auto_done: 'success', not_applicable: 'secondary', open: 'primary', locked_earlier_step: 'secondary', locked_permission: 'warning'} %}
 
     {% set account_data = {
         ('onboarding_overview.detail.username'|trans({}, 'admin')): detail.username,
