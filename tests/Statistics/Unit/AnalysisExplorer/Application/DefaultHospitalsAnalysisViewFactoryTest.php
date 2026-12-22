@@ -14,11 +14,14 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerHospitalPopulationMode;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class DefaultHospitalsAnalysisViewFactoryTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testCreateDefaultReturnsParticipatingCohortByHospitalCount(): void
     {
         $translator = $this->createStub(TranslatorInterface::class);
@@ -31,7 +34,7 @@ final class DefaultHospitalsAnalysisViewFactoryTest extends TestCase
             period: StatisticsFilterPeriod::Last12Months,
         );
 
-        $factory = new DefaultHospitalsAnalysisViewFactory(new ExplorerTitleFactory($translator));
+        $factory = new DefaultHospitalsAnalysisViewFactory(new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator));
         $config = $factory->createDefault($filter);
 
         self::assertSame(AnalysisDataSourceKey::Hospitals, $config->dataSourceKey);

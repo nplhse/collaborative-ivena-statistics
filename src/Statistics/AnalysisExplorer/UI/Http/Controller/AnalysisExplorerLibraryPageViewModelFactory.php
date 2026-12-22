@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\UI\Http\Controller;
 
+use App\Statistics\AnalysisExplorer\Application\ExplorerDimensionLabel;
 use App\Statistics\AnalysisExplorer\Application\ExplorerViewActivityPresenter;
 use App\Statistics\AnalysisExplorer\Application\ExplorerViewAuthorPresenter;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewFavoriteService;
@@ -37,6 +38,7 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
     private const int PAGE_SIZE = 10;
 
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private SavedExplorerViewRepository $repository,
         private SavedExplorerViewFavoriteService $favoriteService,
         private SavedExplorerViewLabelResolver $labelResolver,
@@ -811,9 +813,7 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
             return '';
         }
 
-        $key = 'stats.analysis_explorer.dimension.'.$dimension;
-
-        return $this->translator->trans($key, [], 'statistics');
+        return $this->dimensionLabels->label($dimension);
     }
 
     private function grainLabel(string $grain): string

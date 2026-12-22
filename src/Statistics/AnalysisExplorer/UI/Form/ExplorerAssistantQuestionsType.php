@@ -352,7 +352,7 @@ final class ExplorerAssistantQuestionsType extends AbstractType
                 $this->filterInputFactory->fromSideFormData($draft->scopePeriod),
                 $user instanceof User ? $user : null,
             ),
-        );
+        )->withoutPluginDimensions();
     }
 
     private function alignDraftWithCapabilities(ExplorerAssistantDraft $draft, DataSourceCapabilities $capabilities): void

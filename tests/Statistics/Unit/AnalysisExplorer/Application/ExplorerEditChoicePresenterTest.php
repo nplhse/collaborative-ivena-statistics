@@ -17,11 +17,14 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerDimensionCategory;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerEditChoicePresenterTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testGroupedDimensionChoicesUseCategoryOrderAndAlphabeticalLabels(): void
     {
         $presenter = $this->presenter();
@@ -152,6 +155,7 @@ final class ExplorerEditChoicePresenterTest extends TestCase
         );
 
         return new ExplorerEditChoicePresenter(
+            $this->explorerDimensionLabels($translator),
             new ExplorerChoiceGrouper($translator),
             new ExplorerDimensionCatalog(),
             new ExplorerMetricCatalog(new MetricRegistry()),

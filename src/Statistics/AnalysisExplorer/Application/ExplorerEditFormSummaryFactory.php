@@ -19,6 +19,7 @@ final readonly class ExplorerEditFormSummaryFactory
     private const string NONE_COLUMN = '';
 
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private TranslatorInterface $translator,
         private DataSourceCapabilitiesRegistry $capabilitiesRegistry,
         private ExplorerStatisticsFilterInputFactory $filterInputFactory,
@@ -96,7 +97,7 @@ final readonly class ExplorerEditFormSummaryFactory
     {
         $dimensionLabel = $axis->isTemporalPrimary()
             ? $this->translator->trans('stats.analysis_explorer.dimension.time', [], 'statistics')
-            : $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey, [], 'statistics');
+            : $this->dimensionLabels->label($axis->dimensionKey);
 
         $grain = $axis->resolvedGrain();
         if (AnalysisDimensionKey::Time->value !== $axis->dimensionKey && AnalysisDimensionGrain::Total === $grain) {

@@ -23,11 +23,14 @@ use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerAnalysisSummaryFactoryTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testDefaultTemporalAllocationsSummary(): void
     {
         $summary = $this->factory()->create($this->baseConfig());
@@ -471,7 +474,7 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
         $filterPresenter = $this->createStub(ExplorerAnalysisSummaryFilterLabelsInterface::class);
         $filterPresenter->method('present')->willReturn($filterBadges);
 
-        return new ExplorerAnalysisSummaryFactory($translator, $labelResolver, $filterPresenter);
+        return new ExplorerAnalysisSummaryFactory($this->explorerDimensionLabels($translator), $translator, $labelResolver, $filterPresenter);
     }
 
     /**

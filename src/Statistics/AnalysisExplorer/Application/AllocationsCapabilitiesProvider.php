@@ -15,6 +15,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\GenericAnalysis\Application\GenericAnalysisDimensionPolicy;
 use App\User\Domain\Entity\User;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesProviderInterface
 {
@@ -24,6 +25,7 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
         private readonly GenericAnalysisDimensionPolicy $dimensionPolicy,
         private readonly ExplorerMetricCatalog $metricCatalog,
         private readonly ExplorerMetricCapabilityPolicy $metricCapabilityPolicy,
+        private readonly ExplorerPluginDimensions $pluginDimensions,
     ) {
     }
 
@@ -33,11 +35,27 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
         return AnalysisDataSourceKey::Allocations === $dataSourceKey;
     }
 
+    /**
+     * Every dimension this data source can run, the registered plugin dimensions included. Which of them a user gets
+     * decides {@see self::capabilitiesFor()}.
+     */
     public function capabilities(): DataSourceCapabilities
     {
-        return $this->defaultCapabilities ??= $this->buildCapabilities(
-            array_map(static fn (AnalysisDimensionKey $dimension): string => $dimension->value, AnalysisDimensionKey::allocationsCatalog()),
-        );
+        if ($this->defaultCapabilities instanceof DataSourceCapabilities) {
+            return $this->defaultCapabilities;
+        }
+
+        $dimensions = array_map(static fn (AnalysisDimensionKey $dimension): string => $dimension->value, AnalysisDimensionKey::allocationsCatalog());
+        $pluginGroups = [];
+        foreach ($this->pluginDimensions->all() as $dimension) {
+            $group = $this->pluginDimensions->groupLabel($dimension->key);
+            if ($group instanceof TranslatableInterface) {
+                $dimensions[] = $dimension->key;
+                $pluginGroups[$dimension->key] = $group;
+            }
+        }
+
+        return $this->defaultCapabilities = $this->buildCapabilities($dimensions, $pluginGroups);
     }
 
     #[\Override]
@@ -55,7 +73,16 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
             }
         }
 
-        return $this->buildCapabilities($dimensions);
+        $pluginGroups = [];
+        foreach ($this->pluginDimensions->allowedFor($user, $filter) as $dimension) {
+            $group = $this->pluginDimensions->groupLabel($dimension->key);
+            if ($group instanceof TranslatableInterface) {
+                $dimensions[] = $dimension->key;
+                $pluginGroups[$dimension->key] = $group;
+            }
+        }
+
+        return $this->buildCapabilities($dimensions, $pluginGroups);
     }
 
     /**
@@ -67,9 +94,10 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
     }
 
     /**
-     * @param list<string> $dimensions
+     * @param list<string>                         $dimensions
+     * @param array<string, TranslatableInterface> $pluginGroups
      */
-    private function buildCapabilities(array $dimensions): DataSourceCapabilities
+    private function buildCapabilities(array $dimensions, array $pluginGroups = []): DataSourceCapabilities
     {
         $enabledMetrics = $this->metricCatalog->enabledKeysForDataSource(AnalysisDataSourceKey::Allocations);
 
@@ -97,6 +125,7 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
             defaultTimeGrain: AnalysisDimensionGrain::Month,
             defaultChartType: ChartPresentationType::Bar,
             dimensionCategories: AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Allocations),
+            pluginGroups: $pluginGroups,
         );
     }
 }

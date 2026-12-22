@@ -21,6 +21,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class ExplorerResultsTableExportBuilder
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private TranslatorInterface $translator,
         private ExplorerTablePercentHelper $percentHelper,
         private ExplorerMetricSummabilityPolicy $summabilityPolicy,
@@ -358,7 +359,7 @@ final readonly class ExplorerResultsTableExportBuilder
             return $this->temporalDimensionLabel($axis->resolvedGrain());
         }
 
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey, [], 'statistics');
+        return $this->dimensionLabels->label($axis->dimensionKey);
     }
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string

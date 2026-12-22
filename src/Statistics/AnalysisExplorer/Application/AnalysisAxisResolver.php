@@ -34,7 +34,7 @@ final readonly class AnalysisAxisResolver
     ): AnalysisAxisRef {
         if ('' === $dimension) {
             $dimension = AnalysisDimensionKey::Time->value;
-        } elseif (!AnalysisDimensionKey::tryFrom($dimension) instanceof AnalysisDimensionKey) {
+        } elseif (!AnalysisAxisRef::isDimensionKey($dimension)) {
             throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.unsupported_dimension', ['rows' => $dimension]);
         }
 

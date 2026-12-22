@@ -22,11 +22,14 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AnalysisViewConfigNormalizerTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     use AnalysisExplorerTestSupport;
 
     public function testNormalizesTimeRowsWithGenderColumnsBarToGroupedBar(): void
@@ -36,7 +39,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -74,7 +77,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -110,7 +113,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -149,7 +152,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -189,7 +192,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),

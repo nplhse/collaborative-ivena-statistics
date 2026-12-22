@@ -4,17 +4,28 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\AnalysisExplorer\Application;
 
+use App\Statistics\AnalysisExplorer\Application\AllocationsCapabilitiesProvider;
 use App\Statistics\AnalysisExplorer\Domain\DataSourceCapabilities;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
+use App\Statistics\Application\Contract\HospitalAccessInterface;
+use App\Statistics\Application\Contract\PluginAggregateAccessInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
+use App\Statistics\Contract\FactSource\EncounterFactSource;
+use App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface;
+use App\Statistics\Contract\FactSource\FactBucket;
+use App\Statistics\Contract\FactSource\FactDimension;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
+use App\User\Domain\Entity\User;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
 
 final class AllocationsCapabilitiesProviderTest extends TestCase
 {
@@ -79,8 +90,8 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
         $capabilities = $this->createAllocationsCapabilitiesProvider()->capabilities();
         $config = $this->createConfig($capabilities, AnalysisDimensionKey::Time, AnalysisDimensionGrain::Month)
             ->withAxes(
-                \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+                AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             );
 
         self::assertSame(
@@ -128,7 +139,7 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::PrevalenceRate],
             visualMetricKey: AnalysisMetricKey::PrevalenceRate,
-            rowAxis: \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
             columnAxis: null,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
@@ -142,8 +153,8 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
             title: 'Clinical resources overview',
         );
         $groupedConfig = $singleSeriesConfig->withAxes(
-            \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
-            \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
         )->withPresentation(new \App\Statistics\AnalysisExplorer\Domain\PresentationConfig(
             chartType: ChartPresentationType::GroupedBar,
         ));
@@ -181,5 +192,74 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
         self::assertNotContains(AnalysisDimensionKey::State->value, $scoped->dimensions);
         self::assertNotContains(AnalysisDimensionKey::DispatchArea->value, $scoped->dimensions);
         self::assertContains(AnalysisDimensionKey::Gender->value, $scoped->dimensions);
+    }
+
+    public function testOwnHospitalsWithTheGrantGetThePluginDimensionsInTheirGroup(): void
+    {
+        $capabilities = $this->pluginProvider(granted: true)->capabilitiesFor(new User(), $this->myHospitals());
+
+        self::assertContains('stay.linkage', $capabilities->dimensions);
+        self::assertContains('stay.class', $capabilities->dimensions);
+        self::assertEquals(new TranslatableMessage('Stay record'), $capabilities->pluginGroups['stay.linkage']);
+        self::assertTrue($capabilities->supportsAxis(new AnalysisAxisRef('stay.linkage', AnalysisDimensionGrain::Total)));
+    }
+
+    public function testWithoutTheGrantThePluginDimensionsAreNotOffered(): void
+    {
+        $capabilities = $this->pluginProvider(granted: false)->capabilitiesFor(new User(), $this->myHospitals());
+
+        self::assertNotContains('stay.linkage', $capabilities->dimensions);
+        self::assertSame([], $capabilities->pluginGroups);
+        self::assertFalse($capabilities->supportsAxis(new AnalysisAxisRef('stay.linkage', AnalysisDimensionGrain::Total)));
+    }
+
+    public function testTheAssistantGetsCoreDimensionsOnly(): void
+    {
+        $capabilities = $this->pluginProvider(granted: true)->capabilitiesFor(new User(), $this->myHospitals())->withoutPluginDimensions();
+
+        self::assertNotContains('stay.linkage', $capabilities->dimensions);
+        self::assertContains(AnalysisDimensionKey::Gender->value, $capabilities->dimensions);
+    }
+
+    public function testTheRunnerKnowsEveryPluginDimension(): void
+    {
+        self::assertContains('stay.linkage', $this->pluginProvider(granted: false)->capabilities()->dimensions);
+    }
+
+    private function pluginProvider(bool $granted): AllocationsCapabilitiesProvider
+    {
+        $provider = new class implements EncounterFactSourceProviderInterface {
+            #[\Override]
+            public static function factSources(): array
+            {
+                return [new EncounterFactSource(
+                    pluginKey: 'stay',
+                    key: 'stay.stay',
+                    table: 'stay_facts',
+                    label: new TranslatableMessage('Stay record'),
+                    dimensions: [new FactDimension('stay.class', 'class', new TranslatableMessage('Length of stay'), [
+                        new FactBucket('short', new TranslatableMessage('short')),
+                    ])],
+                    pluginRecord: true,
+                )];
+            }
+        };
+        $access = $this->createStub(PluginAggregateAccessInterface::class);
+        $access->method('canViewAggregates')->willReturn($granted);
+        $hospitalAccess = $this->createStub(HospitalAccessInterface::class);
+        $hospitalAccess->method('canUseMyHospitalsScope')->willReturn(true);
+        $hospitalAccess->method('accessibleHospitalIds')->willReturn([3]);
+
+        return new AllocationsCapabilitiesProvider(
+            $this->createDimensionPolicy(),
+            $this->createExplorerMetricCatalog(),
+            $this->createExplorerMetricCapabilityPolicy(),
+            $this->explorerPluginDimensions(new EncounterFactSourceRegistry([$provider]), $access, $hospitalAccess),
+        );
+    }
+
+    private function myHospitals(): StatisticsFilter
+    {
+        return new StatisticsFilter(StatisticsFilterScope::MyHospitals, null, null, StatisticsFilterPeriod::Last12Months);
     }
 }
