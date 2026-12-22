@@ -113,7 +113,7 @@ Checks never change source code (they may write caches, compiled containers and 
 | `make audit` | `make audit-composer` (`composer audit --locked`, abandoned packages only reported) and `make audit-importmap` (`importmap:audit`); runs weekly in the Security Scan workflow, pull requests run only `audit-composer` | no | network |
 | `make security` | Psalm taint analysis (`SARIF=results.sarif` writes a report) | no | — |
 | `make ci-full` | `ci`, `audit` and `security` | no | test database, network |
-| `make check-without-ed-visit` | Installs a temporary copy without the ED visit plugin and smoke-tests it (see below) | no | database server |
+| `make check-without-ed-visit` | Installs a temporary copy without the ED visit plugin and smoke-tests it (see below); CI runs it on every pull request | no | database server |
 
 Console-based targets run `symfony console` when the Symfony CLI is installed and `php bin/console` otherwise (CI, cloud environments); set `CONSOLE='…'` to choose yourself (#2276). When you run a command yourself outside `make`, use `symfony console …` and `symfony php …` too if the CLI is installed: they expose the environment variables of the services that `compose.yaml` runs (database, Mailpit), which `php bin/console` does not see.
 
@@ -175,8 +175,9 @@ without the package `nplhse/cois-ed-visit`. It copies the checkout (tracked and 
 
 The directory and the database are removed at the end; `bin/check-without-ed-visit --keep` leaves both for
 inspection (drop the database with `php bin/console doctrine:database:drop --env=test --force` in that directory).
-Run it before a pull request that changes what the core needs from the plugin, and before the release. It is not
-part of `make check` or CI.
+It is not part of `make check`. The job "Without the ED visit plugin" of the workflow `tests.yml` runs it on every
+pull request that changes code (#2890); run it locally before such a pull request when you change what the core needs
+from the plugin.
 
 ### Translations
 
