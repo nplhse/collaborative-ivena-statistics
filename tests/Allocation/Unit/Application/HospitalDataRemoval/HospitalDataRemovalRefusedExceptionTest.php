@@ -21,4 +21,13 @@ final class HospitalDataRemovalRefusedExceptionTest extends TestCase
         self::assertSame('hospital_data_removal.refused.already_running', $refusal->message()->getMessage());
         self::assertSame('allocation', $refusal->message()->getDomain());
     }
+
+    public function testARemovedPluginIsTheReasonAndIsNamed(): void
+    {
+        $refusal = HospitalDataRemovalRefusedException::pluginRemoved(['Cois\\Plugin\\Away\\Migrations', 'Cois\\Plugin\\Gone\\Migrations']);
+
+        self::assertSame(HospitalDataRemovalRefusedException::PLUGIN_REMOVED, $refusal->reason);
+        self::assertSame('hospital_data_removal.refused.plugin_removed', $refusal->message()->getMessage());
+        self::assertSame(['plugins' => 'Cois\\Plugin\\Away\\Migrations, Cois\\Plugin\\Gone\\Migrations'], $refusal->message()->getParameters());
+    }
 }
