@@ -45,6 +45,7 @@ final class PluginStatusCommandTest extends KernelTestCase
         self::assertSame([
             'ed_visit' => 'nplhse/cois-ed-visit',
             'inpatient_stay' => 'nplhse/collaborative-ivena-statistics',
+            'minimal_test' => 'nplhse/collaborative-ivena-statistics',
         ], $this->sorted($keys->packagesByKey()));
         self::assertNotNull($firstSeen);
         self::assertEquals($firstSeen, $keys->find('ed_visit')?->getFirstSeenAt(), 'a recorded key is not written again');

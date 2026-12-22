@@ -15,6 +15,7 @@ use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsAssembler;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentExploreUrlFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsCriteria;
+use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentDistributionRow;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentNamedRow;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentMetricsRow;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentSliceData;
@@ -472,6 +473,45 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         self::assertSame(5.0, $transport->meanDeltaMinutes);
         self::assertSame(4, $transport->closedMeanObservations);
         self::assertNull($transport->closedMeanSuppressionLabel);
+    }
+
+    /**
+     * #2966: 30 closed of 70 assignments. Closed buckets: under 10 minutes 4 (hidden, fewer than 10), 10-20 minutes 12
+     * (the smallest shown bucket, hidden as well so the 4 cannot be worked out), 20-30 minutes 14. All assignments:
+     * 20, 25 and 25, every bucket from hospitals 1 to 3, so all are shown.
+     */
+    public function testTransportHidesSmallBucketsAndTheirComplement(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 30, regularCount: 40, closedValid: 30, regularValid: 40);
+        $slice = new ClosedDepartmentSliceData([], [], [], [], [], [], [], [], ['under_10' => 4, '10_20' => 12, '20_30' => 14], ['under_10' => 16, '10_20' => 13, '20_30' => 11], []);
+        $hospitals = ['closed' => [1, 2, 3], 'regular' => [1, 2, 3], 'total' => [1, 2, 3], 'closed.transport_valid' => [1, 2, 3], 'regular.transport_valid' => [1, 2, 3]];
+        foreach (['under_10', '10_20', '20_30', '30_40', '40_50', '50_60', 'over_60'] as $bucket) {
+            $hospitals['closed.transport.'.$bucket] = [1, 2, 3];
+            $hospitals['all.transport.'.$bucket] = [1, 2, 3];
+        }
+
+        $transport = $this->assembler()->transport($metrics, $slice, new CellSuppressionContext([9], $hospitals));
+
+        self::assertSame(
+            [['stats.cell_suppression.cases', null], ['stats.cell_suppression.complementary', null], [null, 46.7]],
+            array_map(static fn (ClosedDepartmentDistributionRow $row): array => [$row->suppressionLabel, $row->percent], \array_slice($transport->closedBuckets, 0, 3)),
+        );
+        self::assertSame(
+            [[null, 28.6], [null, 35.7], [null, 35.7]],
+            array_map(static fn (ClosedDepartmentDistributionRow $row): array => [$row->suppressionLabel, $row->percent], \array_slice($transport->totalBuckets, 0, 3)),
+        );
+    }
+
+    public function testTransportHidesEveryClosedBucketWhenTheClosedCountIsHidden(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 6, regularCount: 40, closedValid: 6, regularValid: 40);
+        $slice = new ClosedDepartmentSliceData([], [], [], [], [], [], [], [], ['under_10' => 6], ['under_10' => 40], []);
+        $hospitals = ['closed' => [1, 2, 3], 'total' => [1, 2, 3], 'all.transport.under_10' => [1, 2, 3]];
+
+        $transport = $this->assembler()->transport($metrics, $slice, new CellSuppressionContext([9], $hospitals));
+
+        self::assertSame(['stats.cell_suppression.cases'], array_unique(array_map(static fn (ClosedDepartmentDistributionRow $row): ?string => $row->suppressionLabel, $transport->closedBuckets)));
+        self::assertNull($transport->totalBuckets[0]->suppressionLabel);
     }
 
     private function transportMetrics(int $closedCount, int $regularCount, int $closedValid, int $regularValid): ClosedDepartmentMetricsRow

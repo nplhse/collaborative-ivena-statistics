@@ -39,8 +39,8 @@ final class ClosedDepartmentChartPayloadFactoryTest extends TestCase
     }
 
     /**
-     * Labels come from the closed buckets; a bucket without a percent (hidden or empty) is drawn as 0. The regular
-     * buckets are not part of the chart.
+     * Labels come from the closed buckets; an empty bucket is drawn as 0, a hidden one carries null and its text
+     * (#2966). The regular buckets are not part of the chart.
      */
     public function testTransportComparesClosedAndTotalShares(): void
     {
@@ -49,7 +49,7 @@ final class ClosedDepartmentChartPayloadFactoryTest extends TestCase
             18.0,
             6.0,
             [
-                new ClosedDepartmentDistributionRow('statistics.distribution.transport_time_bucket.10_20', 1, 25.0),
+                new ClosedDepartmentDistributionRow('statistics.distribution.transport_time_bucket.10_20', 1, null),
                 new ClosedDepartmentDistributionRow('statistics.distribution.transport_time_bucket.20_30', 3, null, suppressionLabel: '< 3'),
             ],
             [new ClosedDepartmentDistributionRow('statistics.distribution.transport_time_bucket.10_20', 6, 100.0)],
@@ -62,8 +62,10 @@ final class ClosedDepartmentChartPayloadFactoryTest extends TestCase
         self::assertSame([
             'transport' => [
                 'labels' => ['10–20 min', '20–30 min'],
-                'closedShares' => [25.0, 0.0],
+                'closedShares' => [0.0, null],
                 'totalShares' => [70.0, 30.0],
+                'closedSuppressedLabels' => [null, '< 3'],
+                'totalSuppressedLabels' => [null, null],
                 'closedLabel' => 'Geschlossen',
                 'totalLabel' => 'Gesamt',
             ],
