@@ -19,8 +19,6 @@ final readonly class OverviewChartsViewModel
         public array $ageGroupDistribution,
         public array $transportDistribution,
         public array $transportTimeDistribution,
-        public ?float $medianAge,
-        public ?float $meanTransportMinutes,
     ) {
     }
 }

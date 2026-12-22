@@ -34,8 +34,6 @@ final readonly class OverviewChartsFactory
     ): OverviewChartsViewModel {
         $slice = ($this->sliceQuery)($criteria, $cells?->isActive() ?? false);
         $total = $metrics->scopedTotal;
-        // #2790: means and medians follow the scope's case count.
-        $totalHidden = $cells?->with($metrics->hospitalsByCell)->reason('scoped_total', $total) instanceof CellSuppressionReason;
         $cells = $cells?->with($slice->hospitalsByCell);
 
         $dayTimeHeatmap = $this->indicationDashboardAssembler->buildDayTimeHeatmap($slice->dayTimeHeatmapCells, $cells);
@@ -60,8 +58,6 @@ final readonly class OverviewChartsFactory
             $this->indicationDashboardAssembler->buildAgeGroupDistribution($metrics->ageGroupCounts, $cells),
             $this->buildTransportDistribution($slice, $total, $cells),
             $this->indicationDashboardAssembler->buildTransportTimeDistribution($slice->transportTimeBucketCounts, $total, $cells),
-            $totalHidden ? null : $metrics->medianAge,
-            $totalHidden ? null : $metrics->meanTransportMinutes,
         );
     }
 

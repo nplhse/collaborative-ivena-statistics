@@ -82,8 +82,7 @@ final class GetOverviewDashboardMetricsQueryTest extends KernelTestCase
             ['40_49' => 1, '60_69' => 1, '70_79' => 1],
             array_filter($result->ageGroupCounts, static fn (int $count): bool => $count > 0),
         );
-        // Median of 40, 60, 70; mean of 30, 10 and 20 minutes.
-        self::assertSame(60.0, $result->medianAge);
+        // Mean of 30, 10 and 20 minutes.
         self::assertSame(20.0, $result->meanTransportMinutes);
         self::assertSame([$hospitalA->getId()], $result->hospitalsByCell['scoped_total']);
     }

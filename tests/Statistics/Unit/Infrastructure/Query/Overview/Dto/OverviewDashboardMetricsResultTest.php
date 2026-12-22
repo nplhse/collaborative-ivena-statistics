@@ -14,7 +14,7 @@ final class OverviewDashboardMetricsResultTest extends TestCase
         $empty = OverviewDashboardMetricsResult::empty();
 
         self::assertSame(
-            [0, 0, 0, 0, 0, [], [], null, null, []],
+            [0, 0, 0, 0, 0, [], [], null, []],
             [
                 $empty->scopedTotal,
                 $empty->withPhysician,
@@ -23,7 +23,6 @@ final class OverviewDashboardMetricsResultTest extends TestCase
                 $empty->weekend,
                 $empty->genderCounts,
                 $empty->urgencyCounts,
-                $empty->medianAge,
                 $empty->meanTransportMinutes,
                 $empty->ageGroupCounts,
             ],
