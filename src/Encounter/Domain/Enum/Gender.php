@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Encounter\Domain\Enum;
 
 /**
- * `gender` of the `ed_visit` exchange format (#1047).
+ * `gender` of an encounter in the exchange format (#1047, #2934).
  */
 enum Gender: string
 {

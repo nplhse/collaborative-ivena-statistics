@@ -19,7 +19,7 @@ enum EncounterFieldType: string
     case Code = 'code';
     /** Comma-separated values of a fixed code list. */
     case CodeSet = 'code_set';
-    /** Code of an external catalog (MTS, department reference catalog); checked by the import. */
+    /** Code of an external catalog (for example the department reference catalog); checked by the import. */
     case CatalogCode = 'catalog_code';
     /** `1` or empty (unknown). */
     case Flag = 'flag';

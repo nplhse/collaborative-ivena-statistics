@@ -27,6 +27,7 @@ Entry point for project documentation.
 | Fixtures | [03-development/fixtures.md](03-development/fixtures.md) |
 | Synthetic data generator | [03-development/synthetic-data-generator.md](03-development/synthetic-data-generator.md) |
 | Testing | [03-development/testing.md](03-development/testing.md) |
+| Write a plugin | [03-development/write-a-plugin.md](03-development/write-a-plugin.md) |
 | Deployment | [05-operations/deployment.md](05-operations/deployment.md) |
 | Upgrading an installation | [05-operations/upgrading.md](05-operations/upgrading.md) |
 | Backups | [05-operations/backup-restore.md](05-operations/backup-restore.md) |

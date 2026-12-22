@@ -146,7 +146,7 @@ Encounter data (hospital ED visits) is not covered by the hospital bitmask:
   rates in a snapshot report cover only hospitals on which the viewer holds the grant action `REVIEW`
   (`ROLE_ADMIN`: all, plus the sum over all hospitals); the number of eligible pairs over all hospitals is never
   shown to a reviewer. The reviewer role gives no encounter grant action. Its tool pages under
-  `/tools/encounter-plausibility` (`src/Encounter/UI/Http/Controller/Plausibility/`) check both roles in the
+  `/tools/encounter-plausibility` (`plugins/ed-visit/src/UI/Http/Controller/Plausibility/`) check both roles in the
   controllers, since `^/tools` in `access_control` only requires `ROLE_USER`; the tool entry is listed only with both.
 
 Implementation:
