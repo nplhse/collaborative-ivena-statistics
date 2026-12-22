@@ -4189,9 +4189,21 @@
         <source>stats.indication.age_group.90_99</source>
         <target>90–99</target>
       </trans-unit>
-      <trans-unit id="De89239aa5" resname="stats.indication.chart.moving_average">
-        <source>stats.indication.chart.moving_average</source>
-        <target>Gleitender Mittelwert</target>
+      <trans-unit id="statsTimeSeries01" resname="stats.time_series.moving_average_months">
+        <source>stats.time_series.moving_average_months</source>
+        <target>Gleitender Mittelwert (3 Monate)</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeries02" resname="stats.time_series.moving_average_days">
+        <source>stats.time_series.moving_average_days</source>
+        <target>Gleitender Mittelwert (7 Tage)</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeries03" resname="stats.time_series.no_data">
+        <source>stats.time_series.no_data</source>
+        <target>Keine Daten</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeries04" resname="stats.time_series.incomplete">
+        <source>stats.time_series.incomplete</source>
+        <target>unvollständig</target>
       </trans-unit>
       <trans-unit id="Deaffdf9cd" resname="stats.indication.clinical.infectious">
         <source>stats.indication.clinical.infectious</source>

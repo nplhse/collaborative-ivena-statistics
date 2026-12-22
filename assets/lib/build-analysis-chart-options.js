@@ -446,7 +446,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         ...(isLine ? { markers: lineMarkers(labels.length) } : {}),
         stroke: isLine
             ? {
-                  curve: 'smooth',
+                  curve: 'straight',
                   width: 3,
                   lineCap: 'round',
               }
