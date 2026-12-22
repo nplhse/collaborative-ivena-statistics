@@ -5657,6 +5657,14 @@
         <source>stats.analysis_explorer.system_view.allocations-per-hospital-location.description</source>
         <target>How many allocations participating hospitals handle per location.</target>
       </trans-unit>
+      <trans-unit id="statsAexBasis1" resname="stats.analysis_explorer.data_basis.label">
+        <source>stats.analysis_explorer.data_basis.label</source>
+        <target>Data basis:</target>
+      </trans-unit>
+      <trans-unit id="statsAexBasis2" resname="stats.analysis_explorer.data_basis.text">
+        <source>stats.analysis_explorer.data_basis.text</source>
+        <target>{included, number} of {total, plural, one {# allocation} other {# allocations}} ({bound, select, below {less than } above {more than } other {}}{share, number, ::.0}%) {included, plural, one {was} other {were}} included in this analysis.</target>
+      </trans-unit>
       <trans-unit id="statsAexSum01" resname="stats.analysis_explorer.summary.temporal">
         <source>stats.analysis_explorer.summary.temporal</source>
         <target>{subject} for {scope} in {period}, shown {grouping}.</target>

@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Application\AnalysisViewConfigNormalizer;
 use App\Statistics\AnalysisExplorer\Application\AnalysisViewConfigValidator;
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisSummaryViewModel;
+use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerDataBasis;
 use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerResultsTableViewModel;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisSummaryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisSummaryLabelResolverInterface;
@@ -235,6 +236,8 @@ final class AnalysisExplorerShell
     public ?ExplorerResultsTableViewModel $table = null;
 
     public ?AnalysisSummaryViewModel $analysisSummary = null;
+
+    public ?ExplorerDataBasis $dataBasis = null;
 
     public ?string $emptyReason = null;
 
@@ -1066,6 +1069,7 @@ final class AnalysisExplorerShell
 
         $this->emptyReason = $execution->emptyReason;
         $this->result = $execution->result;
+        $this->dataBasis = $execution->dataBasis;
         $this->canImport = $this->sourceDataProbe->canImport($this->resolveUser());
 
         $this->chartSpecs = $execution->chartSpecs;
@@ -1335,5 +1339,6 @@ final class AnalysisExplorerShell
         $this->chartRowLimit = ExplorerChartRowLimit::All->value;
         $this->table = null;
         $this->analysisSummary = null;
+        $this->dataBasis = null;
     }
 }

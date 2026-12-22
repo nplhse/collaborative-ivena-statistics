@@ -96,6 +96,17 @@
         {{ form_widget(form.chartRowLimit) }}
     </div>
     <div class="card-body" data-live-id="analysis-explorer-chart-{{ analysisRevision }}">
+        {% if dataBasis %}
+            <p class="text-secondary small mb-2" data-testid="stats-analysis-explorer-data-basis">
+                <span class="fw-semibold text-body">{{ 'stats.analysis_explorer.data_basis.label'|trans({}, 'statistics') }}</span>
+                {{ 'stats.analysis_explorer.data_basis.text'|trans({
+                    included: dataBasis.included,
+                    total: dataBasis.total,
+                    bound: dataBasis.shareBound,
+                    share: dataBasis.sharePercent,
+                }, 'statistics') }}
+            </p>
+        {% endif %}
         {% if hasChart %}
             <div class="chart-lg"
                  data-generic-analysis-chart-target="chart"

@@ -122,6 +122,12 @@ final class ExplorerComparisonGateTest extends TestCase
             {
                 throw new \LogicException('The cells were read.');
             }
+
+            #[\Override]
+            public function dataBasis(AnalysisQuery $query, bool $withAllAssignments): array
+            {
+                throw new \LogicException('The data basis was read.');
+            }
         };
 
         $access = self::createStub(HospitalAccessInterface::class);

@@ -59,19 +59,20 @@ final readonly class AllocationPopulationSqlBuilder
             $types['excluded_hospital_ids'] = ArrayParameterType::INTEGER;
         }
 
+        $validConditions = [];
         if ($query->validTransportTimeOnly) {
-            $conditions[] = StatisticsTransportTimeSql::validCondition(AllocationProjection::ALIAS);
+            $validConditions[] = StatisticsTransportTimeSql::validCondition(AllocationProjection::ALIAS);
         }
 
         $measure = null !== $query->measureKey ? $this->measureRegistry->get($query->measureKey) : null;
         if ($measure instanceof AnalysisMeasure) {
-            $conditions[] = $measure->validCondition();
+            $validConditions[] = $measure->validCondition();
         }
 
         if (!$query->includeNullBuckets) {
-            $this->appendExcludeNullConditions($conditions, $params, $types, $primary);
+            $this->appendExcludeNullConditions($validConditions, $params, $types, $primary);
             if ($series instanceof AnalysisDimension) {
-                $this->appendExcludeNullConditions($conditions, $params, $types, $series);
+                $this->appendExcludeNullConditions($validConditions, $params, $types, $series);
             }
         }
 
@@ -86,13 +87,17 @@ final readonly class AllocationPopulationSqlBuilder
             $types = array_merge($types, $filterTypes);
         }
 
+        $source = $this->buildSource($joined);
+
         return new AllocationPopulationSql(
             primary: $primary,
             series: $series,
             primaryIsUnpivot: $primaryIsUnpivot,
             seriesIsUnpivot: $seriesIsUnpivot,
-            from: $this->buildFromClause($primary, $series, $primaryIsUnpivot, $seriesIsUnpivot, $joined),
-            conditions: $conditions,
+            source: $source,
+            from: $this->withUnpivot($source, $primary, $series, $primaryIsUnpivot, $seriesIsUnpivot),
+            scopeConditions: $conditions,
+            validConditions: $validConditions,
             params: $params,
             types: $types,
             measure: $measure,
@@ -102,17 +107,22 @@ final readonly class AllocationPopulationSqlBuilder
     /**
      * @param list<FactSourceJoin|null> $joined the fact sources of the axes, the filters and the measure
      */
-    private function buildFromClause(
+    private function buildSource(array $joined): string
+    {
+        return implode("\n", [
+            sprintf('%s %s', AllocationProjection::TABLE, AllocationProjection::ALIAS),
+            ...$this->factSourceJoins($joined),
+        ]);
+    }
+
+    private function withUnpivot(
+        string $source,
         AnalysisDimension $primary,
         ?AnalysisDimension $series,
         bool $primaryIsUnpivot,
         bool $seriesIsUnpivot,
-        array $joined,
     ): string {
-        $parts = [
-            sprintf('%s %s', AllocationProjection::TABLE, AllocationProjection::ALIAS),
-            ...$this->factSourceJoins($joined),
-        ];
+        $parts = [$source];
 
         if ($primaryIsUnpivot) {
             $parts[] = 'CROSS JOIN '.ClinicalIndicatorDefinitions::crossJoinValuesSql(

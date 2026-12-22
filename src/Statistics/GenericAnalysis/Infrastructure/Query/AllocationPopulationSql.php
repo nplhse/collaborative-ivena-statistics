@@ -20,7 +20,9 @@ final readonly class AllocationPopulationSql
     public const string SERIES_UNPIVOT_ALIAS = 'j';
 
     /**
-     * @param list<string>         $conditions
+     * @param string               $source          FROM clause without the indicator unpivot: one row per allocation
+     * @param list<string>         $scopeConditions scope, period, excluded hospitals and filters
+     * @param list<string>         $validConditions a valid value on every axis and, for a box plot, a valid measurement
      * @param array<string, mixed> $params
      * @param array<string, mixed> $types
      */
@@ -29,8 +31,10 @@ final readonly class AllocationPopulationSql
         public ?AnalysisDimension $series,
         public bool $primaryIsUnpivot,
         public bool $seriesIsUnpivot,
+        public string $source,
         public string $from,
-        public array $conditions,
+        public array $scopeConditions,
+        public array $validConditions,
         public array $params,
         public array $types,
         public ?AnalysisMeasure $measure = null,
@@ -62,9 +66,17 @@ final readonly class AllocationPopulationSql
         };
     }
 
+    /**
+     * @return list<string>
+     */
+    public function conditions(): array
+    {
+        return [...$this->scopeConditions, ...$this->validConditions];
+    }
+
     public function where(): string
     {
-        return implode(' AND ', $this->conditions);
+        return implode(' AND ', $this->conditions());
     }
 
     /**
