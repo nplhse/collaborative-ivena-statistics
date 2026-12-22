@@ -365,7 +365,7 @@ inventory and, where it holds personal data, a participant (raise `AccountRemove
 **Interface:** `PersonalDataReferenceProviderInterface` (`src/Shared/Application/PersonalData/`)
 
 **Consumer:** `PersonalDataReferences` (`src/User/Application/PersonalData/`), used by `PersonalDataOverviewQuery`
-and `PersonalDataCatalogTest`
+and `PersonalDataReferenceCheck`, which `app:plugin:status --strict` runs in every installation (#2893)
 
 **Implementations:** `EdVisitPersonalDataReferences` of the ED visit plugin; in the `test` environment
 `TestVisitPersonalDataReferences` of the test bundle
@@ -419,7 +419,8 @@ samples, matches, carry-overs, visits); a plugin without such data returns an em
 `clearAuditChangesForHospital()` empties the audit `changes` of the plugin's audited rows of the hospital (ED visit:
 matches, validation samples and items), before deleting the imports and allocations takes some of them; a plugin
 without audited entities does nothing.
-`HospitalDataRemovalPluginTest` fails for an installed plugin without one.
+`app:plugin:status --strict` (`EncounterHospitalDataRemoverCheck`, #2893) fails for an installed encounter plugin
+without one, in every installation.
 
 ## Import rerun participants
 
@@ -757,8 +758,8 @@ without a registered component, each with a short description (for encounter sch
 
 **Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`), which extends `PluginBundleInterface`
 
-**Consumers:** `PluginRouteLoader` through the general marker; `HospitalDataRemovalPluginTest` checks that every
-encounter plugin removes its data of a hospital. `TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`,
+**Consumers:** `PluginRouteLoader` through the general marker; `EncounterHospitalDataRemoverCheck` checks in
+`app:plugin:status --strict` that every encounter plugin removes its data of a hospital (#2893). `TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`,
 registered in `doctrine_migrations.yaml`) orders the migrations of every bundle with the core ones.
 
 **Implementations:** `EdVisitBundle` (`plugins/ed-visit/`, schema `ed_visit`, #1300); in the `test` environment

@@ -7,17 +7,20 @@ namespace App\Plugin\UI\Console\Command;
 use App\Plugin\Application\PluginStatus;
 use App\Plugin\Infrastructure\PluginStatusReader;
 use App\Plugin\Infrastructure\Repository\RegisteredPluginKeyRepository;
+use App\Shared\Application\Plugin\PluginObligationCheckInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The data of the page "Plugins" on the console (ADR 057, "Plugin operations"): installed plugins, their API range,
  * migrations and components, and data whose plugin is not installed. With --strict it exits with 1 when a plugin is
- * incompatible, has new migrations, has executed migrations whose class is gone, has no registered bundle or declares a plugin key recorded for
- * another package, so a deploy can stop. It records plugin keys it sees for the first time with their package
+ * incompatible, has new migrations, has executed migrations whose class is gone, has no registered bundle or declares a
+ * plugin key recorded for another package, or when a plugin obligation check reports a problem (#2893), so a deploy
+ * can stop. It records plugin keys it sees for the first time with their package
  * (ADR 059), with or without --strict.
  */
 #[AsCommand(
@@ -30,22 +33,34 @@ final readonly class PluginStatusCommand
         private PluginStatusReader $reader,
         private RegisteredPluginKeyRepository $registeredKeys,
         private TranslatorInterface $translator,
+        /** @var iterable<PluginObligationCheckInterface> */
+        #[AutowireIterator(PluginObligationCheckInterface::TAG)]
+        private iterable $obligationChecks = [],
     ) {
     }
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Exit with 1 when a plugin is incompatible, has new migrations, executed migrations whose class is gone, no registered bundle or a plugin key of another package')]
+        #[Option(description: 'Exit with 1 when a plugin is incompatible, has new migrations, executed migrations whose class is gone, no registered bundle, a plugin key of another package or a broken plugin obligation')]
         bool $strict = false,
     ): int {
         $status = $this->reader->read();
         $this->registeredKeys->recordNew($status->unrecordedKeys());
 
-        return $this->render($io, $status, $strict);
+        $obligations = [];
+        foreach ($this->obligationChecks as $check) {
+            $obligations = [...$obligations, ...$check->problems()];
+        }
+
+        return $this->render($io, $status, $strict, $obligations);
     }
 
-    /** The output for a given status, apart from reading it, so that every state can be tested. */
-    public function render(SymfonyStyle $io, PluginStatus $status, bool $strict): int
+    /**
+     * The output for a given status, apart from reading it, so that every state can be tested.
+     *
+     * @param list<string> $obligations problems of the plugin obligation checks (#2893)
+     */
+    public function render(SymfonyStyle $io, PluginStatus $status, bool $strict, array $obligations = []): int
     {
         $io->title(\sprintf('Plugins (plugin API %s)', $status->apiVersion));
 
@@ -84,7 +99,7 @@ final readonly class PluginStatusCommand
             ));
         }
 
-        $problems = $status->problems();
+        $problems = [...$status->problems(), ...$obligations];
         if ([] === $problems) {
             return Command::SUCCESS;
         }

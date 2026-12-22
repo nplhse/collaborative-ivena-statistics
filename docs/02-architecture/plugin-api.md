@@ -235,7 +235,15 @@ admin navigation groups (`Menu::ADMIN_GROUP_ENCOUNTER_DATA`, `Menu::ADMIN_GROUP_
 ## Operations contract
 
 What the application provides for running a plugin. The plugin CI checks it (`lint:container`, `asset-map:compile`,
-migrations on an empty and on a migrated database).
+migrations on an empty and on a migrated database, `app:plugin:status --strict`).
+
+In return a plugin keeps these obligations. `app:plugin:status --strict` checks them in every installation after the
+migrations, so a deploy stops when one is broken (#2893):
+
+- An encounter plugin provides an `EncounterHospitalDataRemoverInterface`.
+- Every column of a plugin table that refers to user accounts is listed by the plugin's
+  `PersonalDataReferenceProviderInterface`.
+- A route name of the plugin is not used by the application or by another plugin.
 
 - Registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type
   `plugins`.
@@ -340,6 +348,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
   files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
 - Every plugin controller checks access with `#[IsGranted]` on its class or method (#2907).
+- Plugin obligations are checked in every installation by `app:plugin:status --strict` (#2893): hospital data remover
+  of an encounter plugin, personal data references for every column that refers to user accounts, and unique route
+  names. The rules are the same as before; only the place of the check changes.
 - `App\Encounter\Contract\Import\EncounterWriterInterface` (#2885): creates (`create()`) and changes (`update()`) the
   encounters of a schema's records from `EncounterBaseData`. Plugins write the table `encounter` only through it.
 - Removed from the list before 1.0.0: the enums `AnchorSource`, `CaseStatus` and `EncounterInsertOutcome`, which only the

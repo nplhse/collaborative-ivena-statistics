@@ -847,6 +847,8 @@ deptrac:
             - Plugin_Contract
             - Plugin_Domain
             - Plugin_Infrastructure
+            # app:plugin:status collects the plugin obligation checks of the contexts (#2893).
+            - Shared_Application
         # Plugins (ADR 037, #1300): the contract, the Encounter plugin API, the entities and enums of other contexts and
         # their documented extension points (PluginBoundaryTest::ALLOWED is the exact list and fails CI).
         # Same dependencies as Encounter_Application, which the plugin API classes belong to by folder.
