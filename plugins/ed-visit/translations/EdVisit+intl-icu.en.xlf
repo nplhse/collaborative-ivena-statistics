@@ -3441,6 +3441,10 @@
         <source>menu.data.mts_catalog.indicators</source>
         <target>MTS indicators</target>
       </trans-unit>
+      <trans-unit id="EdVPluginName" resname="ed_visit.plugin.name">
+        <source>ed_visit.plugin.name</source>
+        <target>ED visits (MTS)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

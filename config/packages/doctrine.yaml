@@ -39,6 +39,14 @@ doctrine:
             - App\Statistics\Infrastructure\Entity\ProjectionStateHospitalCount
             - App\Statistics\Infrastructure\Entity\ProjectionDispatchAreaHospitalCount
             - App\Statistics\Infrastructure\Entity\ProjectionHospitalDimension
+            # Closure analysis tables written with DBAL (#2867); the classes only describe their columns.
+            - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureAnalysisCareLevel
+            - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureAnalysisInterval
+            - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureAnalysisSource
+            - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureEvent
+            - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureRelationCandidate
+            - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureVolumeHour
+            - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureVolumePopulationHour
 
 when@test:
     doctrine:

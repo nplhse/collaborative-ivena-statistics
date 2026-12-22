@@ -31,6 +31,15 @@ several members. Totals across events drop overlapping hour pieces of the same
 population. An average aligned to the event start, when a chart shows one, is
 labelled as such.
 
+## Tables
+
+The closure projections write and read their tables with DBAL (ADR 015, #1372). A read-only Doctrine entity in
+`src/Statistics/ClosureAnalytics/Infrastructure/Entity/` describes the columns of each analysis table and of the view
+`closure_volume_hour` (#2867). The entities are only a description: no code reads or writes through them, and
+`doctrine.orm.schema_ignore_classes` keeps them out of the schema diff. `ClosureTableClassesTest` compares every
+entity with the columns that the migrations create. `closure_rebuild_request` is an operational queue and has no
+entity.
+
 ## Analysis intervals
 
 `closure_analysis_interval` is one row per matching key: hospital, speciality,

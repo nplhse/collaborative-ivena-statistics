@@ -175,7 +175,7 @@ Implementation:
 - Grant management: `/hospitals/{id}/edit/encounter-access` (list, add, edit, remove), linked in the
   sidebar of the hospital edit pages. Only the owner and users with a hospital access grant appear as
   candidates; the server rejects anyone else. The plugin is chosen when the grant is added ("All plugins" or one
-  installed encounter plugin, named by the labels of its schemas) and cannot be changed later; a second grant for
+  installed encounter plugin, named by its display name) and cannot be changed later; a second grant for
   the same user, hospital and plugin is refused. The list shows the plugin of each grant, a removed plugin by its key
   as "not installed". The audit context records the plugin key. Administrators need no stored grant. Changes run under the audit intents
   `encounter.access_grant.created`, `.updated` and `.deleted`.

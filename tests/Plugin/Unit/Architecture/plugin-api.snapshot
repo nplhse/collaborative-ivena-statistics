@@ -320,6 +320,7 @@ App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface::removeForHo
 App\Encounter\Contract\Plugin\EncounterPluginBundleInterface: implements App\Plugin\Contract\PluginBundleInterface
 App\Encounter\Contract\Plugin\EncounterPluginBundleInterface: interface
 App\Encounter\Contract\Plugin\EncounterPluginBundleInterface::static dataTables(): array
+App\Encounter\Contract\Plugin\EncounterPluginBundleInterface::static displayName(): Symfony\Contracts\Translation\TranslatableInterface
 App\Encounter\Contract\Plugin\EncounterPluginBundleInterface::static pluginKey(): string
 App\Encounter\Contract\Schema\EncounterDimensionInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.dimension')]
 App\Encounter\Contract\Schema\EncounterDimensionInterface: interface
@@ -490,6 +491,7 @@ App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'user_display_nam
 App\Plugin\Contract\PluginApiSurface::static phpEntries(): array
 App\Plugin\Contract\PluginBundleInterface: interface
 App\Plugin\Contract\PluginBundleInterface::static dataTables(): array
+App\Plugin\Contract\PluginBundleInterface::static displayName(): Symfony\Contracts\Translation\TranslatableInterface
 App\Plugin\Contract\PluginBundleInterface::static pluginKey(): string
 App\Plugin\Contract\PluginDataTable: final readonly class
 App\Plugin\Contract\PluginDataTable::$auditedEntity: public readonly ?string

@@ -157,6 +157,10 @@
         <source>data_catalog.variable.test_inpatient_stay.discharge_diagnosis.description</source>
         <target>Diagnosis at discharge.</target>
       </trans-unit>
+      <trans-unit id="IstPluginName" resname="inpatient_stay_test.plugin.name">
+        <source>inpatient_stay_test.plugin.name</source>
+        <target>Inpatient stays (test)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

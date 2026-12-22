@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Contract;
 
+use Symfony\Contracts\Translation\TranslatableInterface;
+
 /**
  * Marks the Symfony bundle of a plugin (ADR 057). The application imports the bundle's `config/routes.php` (if it has
  * one), so enabling the bundle in `config/bundles.php` needs no route file in the application. The bundle registers
@@ -30,4 +32,11 @@ interface PluginBundleInterface
      * @return list<PluginDataTable>
      */
     public static function dataTables(): array;
+
+    /**
+     * The name of the plugin shown to users (#2845), for example "ED visits (MTS)": in the encounter grants and as the
+     * group of the plugin's dimensions and measures in the Analysis Explorer. A message in the plugin's own
+     * translation domain.
+     */
+    public static function displayName(): TranslatableInterface;
 }

@@ -1,4 +1,4 @@
-{#- The plugin a grant applies to (#2900): all plugins, an installed plugin by the names of its schemas, or the key of a removed plugin. Needs plugin_labels. -#}
+{#- The plugin a grant applies to (#2900): all plugins, an installed plugin by its display name, or the key of a removed plugin. Needs plugin_labels. -#}
 {% if grant.pluginKey is null %}
     {{ 'encounter.grant.plugin.all'|trans({}, 'encounter') }}
 {% elseif plugin_labels[grant.pluginKey] is defined %}
