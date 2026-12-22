@@ -11,18 +11,21 @@ use App\Statistics\GenericAnalysis\Domain\AllocationProjection;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
+use App\Statistics\GenericAnalysis\Domain\DTO\FactSourceJoin;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\Statistics\GenericAnalysis\Domain\Exception\UnknownAnalysisDimensionException;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use Doctrine\DBAL\ArrayParameterType;
 
 /**
- * Builds the population shared by all allocation analysis queries: the projection under its alias, the indicator
- * unpivot, scope and period, reference parameters, excluded hospitals, the valid-transport-time condition, the axes'
+ * Builds the population shared by all allocation analysis queries: the projection under its alias, the joins of
+ * plugin fact sources, the indicator unpivot, scope and period, reference parameters, excluded hospitals, the valid-transport-time condition, the axes'
  * null conditions and the filters.
  */
 final readonly class AllocationPopulationSqlBuilder
 {
+    private const string ENCOUNTER_ALIAS = 'enc';
+
     public function __construct(
         private DimensionRegistry $dimensionRegistry,
         private GenericAnalysisScopeSqlFilter $scopeSqlFilter,
@@ -64,7 +67,11 @@ final readonly class AllocationPopulationSqlBuilder
             }
         }
 
+        $joined = [$primary, $series];
         foreach ($query->filters as $filter) {
+            if ($this->dimensionRegistry->has($filter->dimensionKey)) {
+                $joined[] = $this->dimensionRegistry->get($filter->dimensionKey);
+            }
             [$filterSql, $filterParams, $filterTypes] = $this->buildFilter($filter);
             $conditions[] = $filterSql;
             $params = array_merge($params, $filterParams);
@@ -76,21 +83,26 @@ final readonly class AllocationPopulationSqlBuilder
             series: $series,
             primaryIsUnpivot: $primaryIsUnpivot,
             seriesIsUnpivot: $seriesIsUnpivot,
-            from: $this->buildFromClause($primary, $series, $primaryIsUnpivot, $seriesIsUnpivot),
+            from: $this->buildFromClause($primary, $series, $primaryIsUnpivot, $seriesIsUnpivot, $joined),
             conditions: $conditions,
             params: $params,
             types: $types,
         );
     }
 
+    /**
+     * @param list<AnalysisDimension|null> $joined the axes and filter dimensions
+     */
     private function buildFromClause(
         AnalysisDimension $primary,
         ?AnalysisDimension $series,
         bool $primaryIsUnpivot,
         bool $seriesIsUnpivot,
+        array $joined,
     ): string {
         $parts = [
             sprintf('%s %s', AllocationProjection::TABLE, AllocationProjection::ALIAS),
+            ...$this->factSourceJoins($joined),
         ];
 
         if ($primaryIsUnpivot) {
@@ -108,6 +120,42 @@ final readonly class AllocationPopulationSqlBuilder
         }
 
         return implode("\n", $parts);
+    }
+
+    /**
+     * The joins of the plugin fact sources that the axes and filters read (ADR 059): one join of the allocation's
+     * assigned encounter of the same hospital, and one left join per fact source, so allocations without an encounter
+     * or without a fact row stay in the population.
+     *
+     * @param list<AnalysisDimension|null> $dimensions
+     *
+     * @return list<string>
+     */
+    private function factSourceJoins(array $dimensions): array
+    {
+        $joins = [];
+        foreach ($dimensions as $dimension) {
+            $join = $dimension?->factSource;
+            if ($join instanceof FactSourceJoin) {
+                $joins[$join->alias] = sprintf('LEFT JOIN %s %s ON %s.encounter_id = %s.id', $join->table, $join->alias, $join->alias, self::ENCOUNTER_ALIAS);
+            }
+        }
+        if ([] === $joins) {
+            return [];
+        }
+        ksort($joins);
+
+        return [
+            sprintf(
+                'LEFT JOIN encounter %s ON %s.allocation_id = %s AND %s.hospital_id = %s',
+                self::ENCOUNTER_ALIAS,
+                self::ENCOUNTER_ALIAS,
+                AllocationProjection::column('id'),
+                self::ENCOUNTER_ALIAS,
+                AllocationProjection::column('hospital_id'),
+            ),
+            ...array_values($joins),
+        ];
     }
 
     /**

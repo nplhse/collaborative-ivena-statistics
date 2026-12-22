@@ -6,6 +6,7 @@ namespace App\Statistics\GenericAnalysis\Domain\DTO;
 
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDataSource;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDimensionType;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Whitelisted dimension metadata (column/expression comes only from the registry). Column and expression are
@@ -17,9 +18,10 @@ final readonly class AnalysisDimension
     public const string ALLOCATION_TOTAL_KEY = 'allocation_total';
 
     /**
-     * @param array<int|string, string> $valueLabels
-     * @param array<int|string, string> $valueLabelTranslationKeys
-     * @param list<string>              $nullBucketKeys            Bucket keys representing missing source data (e.g. age_group "unknown")
+     * @param array<int|string, string>            $valueLabels
+     * @param array<int|string, string>            $valueLabelTranslationKeys
+     * @param list<string>                         $nullBucketKeys            Bucket keys representing missing source data (e.g. age_group "unknown")
+     * @param array<string, TranslatableInterface> $valueLabelTranslatables   bucket labels of a plugin dimension, in display order
      */
     public function __construct(
         public string $key,
@@ -34,6 +36,9 @@ final readonly class AnalysisDimension
         public array $nullBucketKeys = [],
         public ?string $requiresNonNullSourceColumn = null,
         public AnalysisDataSource $dataSource = AnalysisDataSource::Allocations,
+        public ?FactSourceJoin $factSource = null,
+        public ?TranslatableInterface $label = null,
+        public array $valueLabelTranslatables = [],
     ) {
     }
 

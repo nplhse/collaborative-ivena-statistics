@@ -7774,6 +7774,18 @@
         <source>stats.closure.description</source>
         <target>When and for how long departments were closed in IVENA.</target>
       </trans-unit>
+      <trans-unit id="statsAexPlgLnk1" resname="stats.analysis_explorer.plugin_linkage.dimension">
+        <source>stats.analysis_explorer.plugin_linkage.dimension</source>
+        <target>Linked with: {record}</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk2" resname="stats.analysis_explorer.plugin_linkage.linked">
+        <source>stats.analysis_explorer.plugin_linkage.linked</source>
+        <target>Linked</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk3" resname="stats.analysis_explorer.plugin_linkage.not_linked">
+        <source>stats.analysis_explorer.plugin_linkage.not_linked</source>
+        <target>Not linked</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

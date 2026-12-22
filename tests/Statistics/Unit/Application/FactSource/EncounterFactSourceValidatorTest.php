@@ -53,6 +53,14 @@ final class EncounterFactSourceValidatorTest extends TestCase
         );
     }
 
+    public function testTheLinkageKeyIsReservedForTheCore(): void
+    {
+        self::assertSame(
+            [self::NAME.': the dimension key "stay.linkage" is reserved for the linkage dimension the core derives from the plugin record.'],
+            $this->problems($this->source(dimensions: [$this->dimension(key: 'stay.linkage')])),
+        );
+    }
+
     public function testTableAndColumnsArePlainIdentifiersAndNoColumnIsTheJoinColumn(): void
     {
         $source = $this->source(table: 'stay; DROP', dimensions: [$this->dimension(column: 'encounter_id')], measures: [new FactMeasure('stay.time', 'Minutes', $this->label())]);
