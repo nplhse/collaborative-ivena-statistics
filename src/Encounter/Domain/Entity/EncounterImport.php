@@ -39,7 +39,7 @@ class EncounterImport
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Import $import;
 
-    /** Schema chosen at upload (`ed_visit`); the manifest must name the same schema. */
+    /** Schema chosen at upload; the manifest must name the same schema. */
     #[ORM\Column(name: 'exchange_schema', length: 32)]
     private string $schema;
 
@@ -100,7 +100,7 @@ class EncounterImport
     #[ORM\Column(options: ['default' => 0])]
     private int $suspectedDuplicates = 0;
 
-    /** Inserted records attached to an encounter; null for schemas that do not assign (ed_visit, ADR 037). */
+    /** Inserted records attached to an encounter; null for schemas that create encounters (ADR 037). */
     #[ORM\Column(nullable: true)]
     private ?int $assigned = null;
 

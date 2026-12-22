@@ -25,7 +25,7 @@ interface EncounterSchemaHandlerInterface
     public function schema(): string;
 
     /**
-     * Whether the schema creates encounters (`ed_visit`) instead of attaching its records to existing
+     * Whether the schema creates encounters instead of attaching its records to existing
      * ones. Imports of attaching schemas are deleted first when all imports of a hospital are deleted.
      */
     public function createsEncounters(): bool;

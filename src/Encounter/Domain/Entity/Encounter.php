@@ -14,14 +14,13 @@ use Symfony\Component\Clock\Clock;
 
 /**
  * One treatment case of a hospital (ADR 037, #1300): the base data that clinical records of every schema
- * share, and the effective assignment to an IVENA allocation. Clinical records (an ED visit, an inpatient
- * stay, …) reference it through `encounter_id`; the database refuses to remove an encounter that a record
+ * share, and the effective assignment to an IVENA allocation. Clinical records of the plugins (for example a visit or an
+ * inpatient stay) reference it through `encounter_id`; the database refuses to remove an encounter that a record
  * still references. An encounter can be left without records for a while (after an import deletion); the
  * cleanup of encounters without records removes it.
  *
  * The case key (pseudonym of the administrative case number) helps to find candidates; it is not the
- * identity of an encounter. The anchor is the time a schema created the encounter from (for `ed_visit` the
- * fingerprint anchor of ADR 029).
+ * identity of an encounter. The anchor is the time a schema created the encounter from (ADR 029).
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'encounter')]
@@ -63,8 +62,8 @@ class Encounter
 
     /**
      * Effective assignment to an IVENA allocation (#1300, ADR 037), at most one encounter per allocation. Set
-     * and removed only through EncounterAllocationAssignments; the ED matching keeps its candidates and
-     * decisions in its own history (`encounter_match`).
+     * and removed only through EncounterAllocationAssignments; a schema with its own matching keeps its candidates
+     * and decisions in its own history.
      */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]

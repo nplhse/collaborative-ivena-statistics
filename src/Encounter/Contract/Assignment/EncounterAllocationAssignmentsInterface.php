@@ -7,8 +7,8 @@ namespace App\Encounter\Contract\Assignment;
 /**
  * The effective assignment of encounters to IVENA allocations (#1300, ADR 037): `encounter.allocation_id`, at
  * most one encounter per allocation. It is the authoritative source; the case file, the assignment service and
- * the check whether an allocation is taken read it there. A schema that keeps its own matching history (the ED
- * matching in `encounter_match`) writes that history and calls this service in the same transaction.
+ * the check whether an allocation is taken read it there. A schema that keeps its own matching history writes that
+ * history and calls this service in the same transaction.
  *
  * Call inside a transaction that holds the encounter hospital lock (EncounterHospitalLockInterface).
  */

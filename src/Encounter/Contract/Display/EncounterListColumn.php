@@ -6,7 +6,7 @@ namespace App\Encounter\Contract\Display;
 
 /**
  * A column of a schema in the Explore allocation list. The key is unique across schemas (lowercase letters and
- * underscores, prefixed with the schema, for example `ed_visit_triage_category`); the label is a translation key of
+ * underscores, prefixed with the schema, for example `<schema>_category`); the label is a translation key of
  * `domain`.
  */
 final readonly class EncounterListColumn

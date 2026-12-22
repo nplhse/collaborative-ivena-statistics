@@ -8,7 +8,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
  * The course of an encounter in the hospital course card of the allocation case file (ADR 037, #1300), from
- * the schema whose records decide the encounter's IVENA assignment (`ed_visit` with its match review). While a
+ * the schema whose records decide the encounter's IVENA assignment, for example through its own match review. While a
  * schema returns a course, the card offers no manual "Remove assignment"; the schema's own review decides.
  * The core has checked `VIEW_CASES` on the encounter's hospital before it asks; the first course wins.
  */

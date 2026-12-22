@@ -1,7 +1,8 @@
 # Plugin API
 
 The plugin API is everything of the application a plugin may use. This page lists it, says what is not part of it,
-how a plugin connects to the application and how the API changes. The reasons are in
+how a plugin connects to the application and how the API changes. [Write a plugin](../03-development/write-a-plugin.md)
+walks through the steps for a new plugin. The reasons are in
 [ADR 057](decisions/057-plugins-as-separate-packages.md#plugin-api); how each hook works is in
 [extension-points.md](extension-points.md).
 

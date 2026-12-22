@@ -2,7 +2,14 @@
 
 The application uses Symfony tagged service registries for extensibility. Implement the interface, add the tag in `config/services.yaml` (or via `#[AutoconfigureTag]`), and the registry picks up the implementation automatically.
 
+Each section names its scope. **Plugin API:** a hook of `PluginApiSurface::HOOKS` that a plugin may implement, under the
+compatibility rules of [plugin-api.md](plugin-api.md). **Internal:** only the application adds to it; it is not part of the
+plugin API. **Fixture API:** experimental, for synthetic data. [Write a plugin](../03-development/write-a-plugin.md) shows
+how a plugin uses the hooks.
+
 ## Import row processors
+
+**Scope:** internal
 
 **Tag:** `import.allocation_row_processor`
 
@@ -18,6 +25,8 @@ Closure lists are a separate `ImportType`, not another row type in the allocatio
 
 ## Import resolvers
 
+**Scope:** internal
+
 **Tag:** `allocation.import_resolver`
 
 **Interface:** `AllocationEntityResolverInterface`
@@ -27,6 +36,8 @@ Closure lists are a separate `ImportType`, not another row type in the allocatio
 **Implementations:** indication, speciality, dispatch area, infection, occasion, secondary transport, assignment resolvers under `src/Import/Infrastructure/Resolver/`.
 
 ## Statistics top lists
+
+**Scope:** internal
 
 **Tag:** `app.statistics.top_list_definition`
 
@@ -41,6 +52,8 @@ Definitions expose `icon()` for the hub catalog (same Tabler names as Explore), 
 `TopListCatalogCrossReference` maps catalogue dimensions to top-list keys and row destinations (Explore show pages for diagnoses, secondary diagnoses, departments, specialities, assignments, occasions, infections, and secondary transports, plus Insight dashboards for the same entity dimensions). Secondary diagnoses share the indication catalogue; the catalogue action opens `top_diagnoses`. There is no top list for indication groups, hospitals, states, dispatch areas, glossary terms, users, or cases.
 
 ## Statistics pages
+
+**Scope:** plugin API (page API below)
 
 **Not a registry:** a page of another context or a plugin that looks and behaves like a statistics page (#1300).
 
@@ -70,6 +83,8 @@ Texts are in the page's own translation domain.
 
 ## Encounter data preparation contributions
 
+**Scope:** plugin API
+
 **Tag:** `encounter.data_prep_contribution`
 
 **Interface:** `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), value objects `DataPrepCatalog`,
@@ -90,6 +105,8 @@ one the tool is hidden. Details:
 
 ## DBAL-managed tables
 
+**Scope:** internal
+
 **Tag:** `app.dbal_managed_tables`
 
 **Interface:** `DbalManagedTablesInterface` (`src/Shared/Application/Database/`)
@@ -106,6 +123,8 @@ sequences from `doctrine:migrations:diff` and `doctrine:schema:update`, so a gen
 
 ## Fixture purge participants
 
+**Scope:** fixture API (experimental)
+
 **Tag:** `app.fixtures.purge_participant` (tag the service yourself: `src/DataFixtures` is no autoconfigured resource)
 
 **Interface:** `FixturePurgeParticipantInterface` (`src/DataFixtures/Purger/`)
@@ -120,6 +139,8 @@ installed again). See [fixtures](../03-development/fixtures.md#purging-in-develo
 
 ## Statistics Insights
 
+**Scope:** internal
+
 **Tag:** `app.statistics.insight_dimension`
 
 **Interface:** `InsightDimensionProviderInterface`
@@ -131,6 +152,8 @@ installed again). See [fixtures](../03-development/fixtures.md#purging-in-develo
 To add a dimension, follow [../04-features/statistics/insights.md](../04-features/statistics/insights.md). Do not invent grouping models; nested groups require existing domain membership.
 
 ## Statistics summarized reports
+
+**Scope:** internal
 
 **Tag:** `app.statistics.report_type`
 
@@ -146,6 +169,8 @@ To add another predefined report (e.g. quarterly), implement `ReportTypeInterfac
 
 ## Analysis Explorer query mappers
 
+**Scope:** internal
+
 **Tag:** `app.analysis_explorer.query_mapper`
 
 **Interface:** `ExplorerAnalysisQueryMapperInterface`
@@ -158,6 +183,8 @@ To add a new data source, also implement `DataSourceCapabilitiesProviderInterfac
 
 ## Tabular exporters
 
+**Scope:** internal
+
 **Tag:** `statistics.tabular_exporter`
 
 **Registry:** `TabularExporterRegistry`
@@ -165,6 +192,8 @@ To add a new data source, also implement `DataSourceCapabilitiesProviderInterfac
 **Implementations:** `CsvTabularExporter`
 
 ## Notification types
+
+**Scope:** internal
 
 **Attribute:** `#[NotificationDefinition]` on a subclass of `AppNotification`
 
@@ -178,6 +207,8 @@ email call it before they translate (example: the storage types format byte size
 See [../04-features/notification/README.md](../04-features/notification/README.md).
 
 ## Hospital edit sections
+
+**Scope:** internal
 
 **Tag:** `allocation.hospital_edit_section`
 
@@ -195,6 +226,8 @@ edit shell.
 
 ## Explore glossary entries
 
+**Scope:** plugin API
+
 **Tag:** `allocation.catalog_glossary_entry`
 
 **Interface:** `CatalogGlossaryEntryProviderInterface` (`src/Allocation/Application/Explore/Catalog/`)
@@ -210,6 +243,8 @@ navigation tree ([ADR 042](decisions/042-glossary-and-data-catalog-in-help.md)).
 [explore-glossary.md](../04-features/allocation/explore-glossary.md).
 
 ## Explore data catalog
+
+**Scope:** plugin API
 
 **Tag:** `allocation.data_catalog_object`
 
@@ -233,6 +268,8 @@ reference targets come from the Doctrine mapping. Rules and translation keys:
 
 ## Explore overview tiles
 
+**Scope:** plugin API
+
 **Tag:** `allocation.explore_entry`
 
 **Interface:** `ExploreEntryProviderInterface` (`src/Allocation/Application/Explore/Overview/`)
@@ -253,6 +290,8 @@ routes `app_explore_…`, so that the Explore entry of the navigation is active.
 
 ## Allocation case file sections
 
+**Scope:** internal
+
 **Tag:** `allocation.case_section`
 
 **Interface:** `AllocationCaseSectionProviderInterface` (`src/Allocation/Application/CaseFile/`)
@@ -270,6 +309,8 @@ database queries for ordinary participants (check roles before grants): the case
 budget (`ShowAllocationControllerTest`).
 
 ## Allocation list filters and columns
+
+**Scope:** internal
 
 **Tag:** `allocation.list_extension`
 
@@ -303,6 +344,8 @@ The export of the own hospital's allocations does not apply extension filters.
 
 ## Import data removers
 
+**Scope:** plugin API
+
 **Tag:** `import.data_remover`
 
 **Interface:** `ImportDataRemoverInterface` (`src/Import/Application/Contracts/`)
@@ -332,6 +375,8 @@ rolled-back transaction closes it.
 
 ## Account removal participants
 
+**Scope:** internal
+
 **Tag:** `app.account_removal_participant`
 
 **Interface:** `AccountRemovalParticipantInterface` (`src/Shared/Application/AccountRemoval/`)
@@ -360,6 +405,8 @@ inventory and, where it holds personal data, a participant (raise `AccountRemove
 
 ## Plugin data tables
 
+**Scope:** plugin API
+
 **Method:** `PluginBundleInterface::dataTables()` (`src/Plugin/Contract/`), a list of `PluginDataTable`
 
 **Consumers:** `PluginDataTables` (`src/Plugin/Infrastructure/`), behind `PluginDataTablesInterface`
@@ -380,6 +427,8 @@ treatment on account removal in a personal data section of its own docs; the
 application.
 
 ## Hospital data removal participants
+
+**Scope:** internal (the subsection "Encounter plugins" is plugin API)
 
 **Tag:** `app.hospital_data_removal_participant`
 
@@ -424,6 +473,8 @@ without one, in every installation.
 
 ## Import rerun participants
 
+**Scope:** plugin API
+
 **Tag:** `import.rerun_participant`
 
 **Interface:** `ImportRerunParticipantInterface` (`src/Import/Application/Contracts/`)
@@ -449,6 +500,8 @@ when the import is not its concern.
 
 ## Import detail sections
 
+**Scope:** plugin API
+
 **Tag:** `import.detail_section`
 
 **Interface:** `ImportDetailSectionProviderInterface` (`src/Import/Application/Contracts/`), returns an
@@ -467,6 +520,8 @@ the import's own type (encounter imports) stays with [import type extensions](#i
 
 ## Import workflow dispatchers
 
+**Scope:** internal
+
 **Tag:** `import.workflow_dispatcher`
 
 **Interface:** `ImportTypeWorkflowDispatcherInterface` (`src/Import/Application/Contracts/`), keyed by
@@ -481,6 +536,8 @@ Lets a context that processes its own import type register and queue runs of it 
 case of `ImportType`; the processing context owns message, handler, pages and access checks.
 
 ## Import type extensions
+
+**Scope:** internal
 
 **Tag:** `import.type_extension`
 
@@ -502,6 +559,8 @@ also needs a workflow dispatcher (above) for its runs.
 
 ## Plugin API version
 
+**Scope:** plugin API
+
 **Version:** `Kernel::PLUGIN_API_VERSION` (`src/Kernel.php`), the same version as the virtual package
 `nplhse/cois-plugin-api` in `provide` of the root `composer.json`
 
@@ -517,6 +576,8 @@ minor version. `PluginApiCheckTest` keeps the constant and `composer.json` equal
 Composer resolve a plugin against the provided version.
 
 ## Encounter schemas
+
+**Scope:** plugin API
 
 **Tag:** `encounter.dimension`
 
@@ -536,6 +597,8 @@ server extensions; they are source profiles of the data preparation tool. See
 [ADR 026](decisions/026-encounter-data-context-and-exchange-format.md).
 
 ## Encounter assignments
+
+**Scope:** plugin API
 
 **Service:** `EncounterAssignmentsInterface` (`src/Encounter/Contract/Assignment/`), implemented by
 `EncounterAssignments`; injected by schema handlers of attaching schemas
@@ -571,6 +634,8 @@ references it; removing an import removes only its records.
 
 ## Encounter record sections
 
+**Scope:** plugin API
+
 **Tag:** `encounter.record_section`
 
 **Interface:** `RecordSectionProviderInterface` (`src/Encounter/Contract/Display/`)
@@ -595,6 +660,8 @@ the card offers no "Remove assignment", and `UnassignEncounterController` refuse
 
 ## Encounter pending record details
 
+**Scope:** plugin API
+
 **Tag:** `encounter.pending_record_details`
 
 **Interface:** `PendingRecordDetailsProviderInterface` (`src/Encounter/Contract/Display/`), with
@@ -617,6 +684,8 @@ details for this kind of data. The candidates' other values come from the existi
 
 ## Encounter key change figures
 
+**Scope:** plugin API
+
 **Tag:** `encounter.key_change_figures`
 
 **Interface:** `KeyChangeFiguresProviderInterface` (`src/Encounter/Contract/KeyChange/`)
@@ -631,6 +700,8 @@ IVENA links, review decisions). The core adds the figures of all providers up; w
 page text leaves them out (#1375).
 
 ## Encounter record page links
+
+**Scope:** plugin API
 
 **Tag:** `encounter.link`
 
@@ -648,6 +719,8 @@ URL for the encounters it has a page for, in one query, and the first link wins.
 page shows the encounters' anchor without a link; they can still be assigned.
 
 ## Encounter record counts
+
+**Scope:** plugin API
 
 **Tag:** `encounter.record_count`
 
@@ -667,6 +740,8 @@ The filter "Without records" does not use this hook: it reads the foreign keys t
 (`NoRecordCondition`), so it also finds records of schemas without a provider.
 
 ## Encounter list columns
+
+**Scope:** plugin API
 
 **Tag:** `encounter.list_column`
 
@@ -692,6 +767,8 @@ placeholder is removed and the cell stays empty.
 
 ## Encounter import record links
 
+**Scope:** plugin API
+
 **Tag:** `encounter.import_records_link`
 
 **Interface:** `ImportRecordsLinkProviderInterface` (`src/Encounter/Contract/Display/`)
@@ -709,6 +786,8 @@ wins. Imports of a schema without a provider show no button.
 
 ## Encounter Explore tiles
 
+**Scope:** plugin API
+
 **Tag:** `encounter.explore_entry`
 
 **Interface:** `ExploreEntryProviderInterface` (`src/Encounter/Contract/Display/`)
@@ -725,6 +804,8 @@ action `VIEW_CASES` or `REVIEW` somewhere, or `ROLE_ADMIN`); the target page che
 
 ## Plugin bundles
 
+**Scope:** plugin API
+
 **Marker:** `PluginBundleInterface` (`src/Plugin/Contract/`) on a Symfony bundle
 
 **Consumer:** `PluginRouteLoader` (`src/Plugin/Infrastructure/Routing/`, route type `plugins`,
@@ -739,6 +820,8 @@ directly. The marker's only method, the static `pluginKey()`, returns the perman
 ([Plugin key](plugin-api.md#plugin-key)); `PluginKeyCheck` validates the keys in `Kernel::build()`.
 
 ## Plugin components
+
+**Scope:** internal
 
 **Tag:** `app.plugin_component_provider` (`PluginComponentProviderInterface`, `src/Plugin/Application/`)
 
@@ -755,6 +838,8 @@ without a registered component, each with a short description (for encounter sch
 `App\Plugin\Application`, not in the plugin contract.
 
 ## Encounter schema bundles
+
+**Scope:** plugin API
 
 **Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`), which extends `PluginBundleInterface`
 
@@ -808,6 +893,8 @@ the migrations is all a deployment needs:
 
 ## Encounter schema handlers
 
+**Scope:** plugin API
+
 **Tag:** `encounter.schema_handler`
 
 **Interface:** `EncounterSchemaHandlerInterface` (`src/Encounter/Contract/Import/`)
@@ -846,6 +933,8 @@ was removed) is rejected as `schema_unsupported`. Plugins only use the types und
 
 ## Tools
 
+**Scope:** plugin API
+
 **Tag:** `shared.tool`
 
 **Interface:** `ToolProviderInterface` (`src/Shared/Application/Navigation/Tool/`)
@@ -877,6 +966,8 @@ Path `access_control` on `/tools` only requires `ROLE_USER`; every tool route ne
 
 ## My requests
 
+**Scope:** internal
+
 **Tag:** `shared.my_requests`
 
 **Interface:** `MyRequestsProviderInterface` (`src/Shared/Application/MyRequests/`)
@@ -894,6 +985,8 @@ may not make that kind of request. The page is the only caller, so providers may
 as withdrawing stay on the context's own pages.
 
 ## Navigation tree
+
+**Scope:** plugin API
 
 **Tag:** `shared.navigation`
 
@@ -985,6 +1078,8 @@ deploy does (#1343).
 
 ## My Hospitals actions
 
+**Scope:** plugin API
+
 **Tag:** `allocation.my_hospital_action`
 
 **Interface:** `MyHospitalActionProviderInterface` (`src/Allocation/Application/Hospital/MyHospitals/Action/`)
@@ -1001,6 +1096,8 @@ Details: [my-hospitals.md](../04-features/allocation/my-hospitals.md#page).
 
 ## Explore detail pages: open by ID
 
+**Scope:** internal
+
 **Not a registry:** an attribute on the controller method (#1354).
 
 **Attribute:** `App\Shared\UI\Http\Routing\OpensById(entity)`
@@ -1014,6 +1111,8 @@ Administrators can open these pages by the internal numeric ID, for example `/ex
 `OpensByIdTargets` reads the routes once and keeps the type map in the config cache file `opens_by_id_targets.php` in the cache directory, because loading the route collection on every request is slow (#1601). Like the compiled router, the file is rebuilt in debug mode when a route resource changes, for example when a controller gains or loses the attribute. In prod it is rebuilt after `cache:clear`.
 
 ## Reaction targets
+
+**Scope:** internal
 
 **Tag:** `app.content.reaction_target` (set by `#[AutoconfigureTag]` on the interface)
 
