@@ -479,7 +479,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
 
         $hidden = [];
         foreach ($cells->partition($cases) as $cellKey => $reason) {
-            $hidden[substr((string) $cellKey, \strlen($side.'.transport.'))] = (string) $this->label($reason);
+            $hidden[substr($cellKey, \strlen($side.'.transport.'))] = (string) $this->label($reason);
         }
 
         return $hidden;
