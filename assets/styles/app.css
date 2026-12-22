@@ -165,6 +165,14 @@
 }
 
 /*
+ * Badges without a colour (#3011): Tabler's grey reaches only 4.39:1 on the badge background; same mix as
+ * above. `:root` is needed because Tabler's stylesheet loads after this file.
+ */
+:root .badge {
+    --tblr-badge-color: color-mix(in oklab, var(--tblr-secondary) 65%, var(--app-badge-lt-mix));
+}
+
+/*
  * User cell in lists (#462): the avatar keeps the same distance to the name as to the card edge,
  * 1.25rem in the table and the 1rem inline padding of a DataTable card on small screens.
  */
@@ -1754,6 +1762,16 @@
     background: var(--tblr-bg-surface-secondary, #f8f9fa);
 }
 
+/* Leaflet's attribution is always light with a fixed blue, which mixes with the dark theme (#3011). */
+.leaflet-container .leaflet-control-attribution.leaflet-control {
+    color: var(--tblr-body-color);
+    background: color-mix(in srgb, var(--tblr-bg-surface) 85%, transparent);
+}
+
+.leaflet-container .leaflet-control-attribution.leaflet-control a {
+    color: var(--tblr-link-color);
+}
+
 .case-flow-map-container .leaflet-pane {
     z-index: 1;
 }
@@ -1846,16 +1864,13 @@
     text-align: center;
     color: var(--catalog-cell-fg);
     text-decoration: none;
+    /* At most 60 %, so that the normal text colour stays readable on every level in both themes (#3011). */
     background: color-mix(
         in srgb,
-        var(--tblr-primary, #206bc4) calc(var(--catalog-heat) * 85%),
+        var(--tblr-primary, #206bc4) calc(var(--catalog-heat) * 60%),
         var(--tblr-bg-surface-secondary, #f1f5f9)
     );
     border: 1px solid var(--tblr-border-color, rgba(0, 0, 0, 0.08));
-}
-
-.catalog-year-heatmap-cell.is-hot {
-    --catalog-cell-fg: #fff;
 }
 
 a.catalog-year-heatmap-cell:any-link,
@@ -1896,7 +1911,6 @@ a.catalog-year-heatmap-cell:focus-visible {
 .catalog-year-heatmap-count {
     margin-top: 0.15rem;
     font-size: 0.8125rem;
-    opacity: 0.9;
 }
 
 /* Import detail: daily data coverage, GitHub-style (weeks as columns, Monday to Sunday) */
