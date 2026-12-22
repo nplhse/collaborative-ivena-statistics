@@ -208,6 +208,54 @@ jobs:
                   disable_search: true
                   fail_ci_if_error: false
 
+    # ADR 057: the application installs and runs without the ED visit plugin package (#2890).
+    # Same command as locally; it works in a temporary copy with its own test database.
+    without-ed-visit:
+        name: Without the ED visit plugin
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
+        runs-on: ubuntu-latest
+        env:
+            APP_SECRET: ci-test-placeholder-not-for-production
+            DATABASE_URL: postgres://app:password@127.0.0.1:5432/app
+        services:
+            postgres:
+                image: postgres:18
+                ports:
+                    - 5432:5432
+                env:
+                    POSTGRES_DB: app
+                    POSTGRES_USER: app
+                    POSTGRES_PASSWORD: password
+                options: >-
+                    --health-cmd pg_isready
+                    --health-interval 10s
+                    --health-timeout 5s
+                    --health-retries 5
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Install PHP with extensions
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+              with:
+                  extensions: "intl, mbstring, pdo_pgsql, pgsql, zip"
+                  php-version: '8.5'
+                  tools: composer:v2
+
+            # No Composer scripts: the check builds its own caches in the copy.
+            - name: Install dependencies
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+              with:
+                  composer-options: --no-scripts
+
+            # The copy takes assets/vendor/ along for the asset map compile.
+            - name: Install the importmap packages
+              run: php bin/console importmap:install
+
+            - name: Check the application without the ED visit plugin
+              run: make -s check-without-ed-visit
+
     # Single unflagged coverage upload (unit + integration clovers).
     # Dual per-job flagged uploads since #346 stayed stuck in Codecov "started".
     coverage:
