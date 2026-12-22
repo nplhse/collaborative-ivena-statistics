@@ -817,6 +817,10 @@
         <source>stats.analysis_explorer.config_normalized</source>
         <target>Einige Analyse-Einstellungen wurden auf unterstützte Werte angepasst.</target>
       </trans-unit>
+      <trans-unit id="statsAexBpRows01" resname="stats.analysis_explorer.box_plot_rows_switched">
+        <source>stats.analysis_explorer.box_plot_rows_switched</source>
+        <target>Box-Plots sind mit Zeit in den Zeilen nicht möglich. Die Zeilen zeigen jetzt: {dimension}.</target>
+      </trans-unit>
       <trans-unit id="statsAexDs02" resname="stats.analysis_explorer.data_source.allocations">
         <source>stats.analysis_explorer.data_source.allocations</source>
         <target>Zuweisungen</target>

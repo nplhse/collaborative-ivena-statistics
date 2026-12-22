@@ -4217,6 +4217,10 @@
         <source>stats.analysis_explorer.config_normalized</source>
         <target>Some analysis settings were adjusted to supported values.</target>
       </trans-unit>
+      <trans-unit id="statsAexBpRows01" resname="stats.analysis_explorer.box_plot_rows_switched">
+        <source>stats.analysis_explorer.box_plot_rows_switched</source>
+        <target>A box plot cannot have time in the rows. The rows now show: {dimension}.</target>
+      </trans-unit>
       <trans-unit id="statsAex29" resname="stats.analysis_explorer.unsupported_config">
         <source>stats.analysis_explorer.unsupported_config</source>
         <target>This analysis configuration is not supported.</target>

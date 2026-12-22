@@ -12,9 +12,11 @@ use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisSummaryViewModel;
 use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerResultsTableViewModel;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisSummaryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisSummaryLabelResolverInterface;
+use App\Statistics\AnalysisExplorer\Application\ExplorerBoxPlotRowSwitcher;
 use App\Statistics\AnalysisExplorer\Application\ExplorerChartPresenter;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDescriptionFactory;
+use App\Statistics\AnalysisExplorer\Application\ExplorerDimensionLabel;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditAxisSwapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormFilterFieldMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormNormalizer;
@@ -257,6 +259,8 @@ final class AnalysisExplorerShell
         private readonly ExplorerDescriptionFactory $descriptionFactory,
         private readonly ExplorerEditFormSummaryFactory $editFormSummaryFactory,
         private readonly ExplorerEditAxisSwapper $editAxisSwapper,
+        private readonly ExplorerBoxPlotRowSwitcher $boxPlotRowSwitcher,
+        private readonly ExplorerDimensionLabel $dimensionLabel,
         private readonly ExplorerAnalysisSummaryFactory $analysisSummaryFactory,
         private readonly ExplorerAnalysisSummaryLabelResolverInterface $summaryLabelResolver,
         private readonly ExplorerFilterBadgePresenter $filterBadgePresenter,
@@ -618,6 +622,11 @@ final class AnalysisExplorerShell
             return;
         }
 
+        $switchedRows = $this->boxPlotRowSwitcher->switchRows($this->formValues, $currentConfig, $this->resolveUser());
+        if (null !== $switchedRows) {
+            $this->formValues = $switchedRows;
+        }
+
         $this->submitForm(false);
 
         $formData = $this->editFormNormalizer->normalize($this->syncFormDataFromForm());
@@ -652,6 +661,11 @@ final class AnalysisExplorerShell
         }
         $this->resetForm();
         $this->refreshAfterCommit($previousState);
+        if (null !== $switchedRows) {
+            $this->configWarning = $this->translator->trans('stats.analysis_explorer.box_plot_rows_switched', [
+                'dimension' => $this->dimensionLabel->label($normalizedConfig->rowAxis->dimensionKey),
+            ], 'statistics');
+        }
         $this->syncUnsavedChangeState();
     }
 
