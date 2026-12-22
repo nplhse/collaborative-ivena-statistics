@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\TopList;
 
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
-use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -25,6 +25,7 @@ abstract readonly class AbstractTopNTableReport implements TopListDefinitionInte
         private TranslatorInterface $translator,
         private TopListCatalogCrossReference $catalogCrossReference,
         private CellSuppressionLabel $cellSuppressionLabel,
+        private ShareFormatter $shareFormatter,
     ) {
     }
 
@@ -91,7 +92,7 @@ abstract readonly class AbstractTopNTableReport implements TopListDefinitionInte
                 (string) $row->rank,
                 $row->label,
                 null !== $row->suppression ? $this->cellSuppressionLabel->label($row->suppression) : (string) $row->count,
-                $hidden ? '—' : LocaleNumberFormat::percent($row->share, 1, $this->translator->getLocale()),
+                $hidden ? '—' : $this->shareFormatter->format($row->share, $this->translator->getLocale(), short: true),
             ];
             $labelRowTargets[] = $this->catalogCrossReference->labelRowTarget(
                 $this->key(),

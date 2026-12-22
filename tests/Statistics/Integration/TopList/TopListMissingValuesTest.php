@@ -62,7 +62,7 @@ final class TopListMissingValuesTest extends KernelTestCase
         self::assertSame($expectedTotal, $ranking->totalAllocations);
         self::assertSame(
             $expectedRows,
-            array_map(static fn (TopListRankedRow $row): array => [$row->label, $row->count, $row->share], $ranking->rows),
+            array_map(static fn (TopListRankedRow $row): array => [$row->label, $row->count, round($row->share, 1)], $ranking->rows),
         );
     }
 

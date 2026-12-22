@@ -9,7 +9,7 @@ use App\Allocation\Domain\Entity\Occasion;
 use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Kpi\Infrastructure\Repository\KpiDailyRepository;
-use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
@@ -84,6 +84,7 @@ final readonly class MonthlyReportBuilder
         private UrlGeneratorInterface $urlGenerator,
         private StatisticsSourceDataProbe $sourceDataProbe,
         private CellSuppressionLabel $cellSuppressionLabel,
+        private ShareFormatter $shareFormatter,
     ) {
     }
 
@@ -171,11 +172,12 @@ final readonly class MonthlyReportBuilder
         $resusHidden = $current?->reason('resus', $overviewMetrics->resus);
 
         // #1788: a month without allocations has no share, not 0 %.
+        // #2998: shares stay unrounded for the formatter; changes are taken between the rounded shares, as shown.
         $withPhysicianPercent = $hasData
-            ? round(100 * $overviewMetrics->withPhysician / $allocationCount, 1)
+            ? (float) (100 * $overviewMetrics->withPhysician / $allocationCount)
             : null;
         $resusPercent = $hasData
-            ? round(100 * $overviewMetrics->resus / $allocationCount, 1)
+            ? (float) (100 * $overviewMetrics->resus / $allocationCount)
             : null;
 
         $topDiagnoses = $hasData ? $this->mapTopRows(
@@ -268,10 +270,10 @@ final readonly class MonthlyReportBuilder
                     1,
                 );
                 $withPhysicianMomPercent = !$physicianHidden instanceof CellSuppressionReason && !$previous?->reason('with_physician', $previousOverviewMetrics->withPhysician) instanceof CellSuppressionReason
-                    ? round($withPhysicianPercent - $previousWithPhysicianPercent, 1)
+                    ? round(round($withPhysicianPercent, 1) - $previousWithPhysicianPercent, 1)
                     : null;
                 $resusMomPercent = !$resusHidden instanceof CellSuppressionReason && !$previous?->reason('resus', $previousOverviewMetrics->resus) instanceof CellSuppressionReason
-                    ? round($resusPercent - $previousResusPercent, 1)
+                    ? round(round($resusPercent, 1) - $previousResusPercent, 1)
                     : null;
             }
 
@@ -739,14 +741,14 @@ final readonly class MonthlyReportBuilder
         $rank = 1;
         foreach ($rows as $index => $row) {
             $reason = $hidden['row.'.$index] ?? null;
-            $share = $total > 0 ? round(100 * $row['count'] / $total, 1) : 0.0;
+            $share = $total > 0 ? (float) (100 * $row['count'] / $total) : 0.0;
             $mapped[] = $reason instanceof CellSuppressionReason
                 ? new MonthlyReportTopRow($rank, $row['label'], 0, '—', $this->label($reason))
                 : new MonthlyReportTopRow(
                     $rank,
                     $row['label'],
                     $row['count'],
-                    LocaleNumberFormat::percent($share, 1, $locale),
+                    $this->shareFormatter->format($share, $locale, short: true),
                 );
             ++$rank;
         }
@@ -860,7 +862,7 @@ final readonly class MonthlyReportBuilder
             return new MonthlyReportSegment($label, 0, 0.0, $barClass, null, $this->label($hidden));
         }
 
-        $percent = $total > 0 ? round(100 * $count / $total, 1) : 0.0;
+        $percent = $total > 0 ? (float) (100 * $count / $total) : 0.0;
         $previousPercent = $previousTotal > 0 && !$previousHidden
             ? round(100 * $previousCount / $previousTotal, 1)
             : null;
@@ -870,7 +872,7 @@ final readonly class MonthlyReportBuilder
             $count,
             $percent,
             $barClass,
-            null !== $previousPercent ? round($percent - $previousPercent, 1) : null,
+            null !== $previousPercent ? round(round($percent, 1) - $previousPercent, 1) : null,
         );
     }
 

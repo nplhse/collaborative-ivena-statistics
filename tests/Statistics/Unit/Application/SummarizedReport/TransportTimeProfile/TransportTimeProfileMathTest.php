@@ -22,6 +22,14 @@ final class TransportTimeProfileMathTest extends TestCase
         self::assertSame(-3.3, TransportTimeProfileMath::deltaPp(8.2, 11.5));
     }
 
+    public function testASmallShareStaysUnroundedButTheDeltaUsesTheRoundedShares(): void
+    {
+        // #2998: 1 of 5,000 is 0.02 %, which the formatter shows as "< 0.1 %", not "0.0 %".
+        self::assertSame(0.02, TransportTimeProfileMath::percent(1, 5000));
+        // 12.34 and 12.26 are both shown as 12.3, so the difference stays 0.0 as before, not 0.1.
+        self::assertSame(0.0, TransportTimeProfileMath::deltaPp(12.34, 12.26));
+    }
+
     public function testSmallSampleThreshold(): void
     {
         self::assertTrue(TransportTimeProfileMath::isSmallSample(9));

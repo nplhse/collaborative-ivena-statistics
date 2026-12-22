@@ -110,7 +110,8 @@ final class IndicationDashboardAssemblerTest extends TestCase
         self::assertCount(7, $rows);
         self::assertSame('statistics.distribution.transport_time_bucket.under_10', $rows[0]->labelTranslationKey);
         self::assertSame(5, $rows[0]->count);
-        self::assertSame(16.7, $rows[0]->percent);
+        // #2998: the share stays unrounded; the formatter rounds it.
+        self::assertSame(16.7, round($rows[0]->percent, 1));
         self::assertSame('statistics.distribution.transport_time_bucket.over_60', $rows[6]->labelTranslationKey);
         self::assertSame(0, $rows[6]->count);
     }
@@ -189,7 +190,7 @@ final class IndicationDashboardAssemblerTest extends TestCase
         // #1795: 10 cases, 1 without age (not in the age buckets); 3 of the 9 with an age are 80–89 → 33.3 %.
         $groups = $this->assembler->buildAgeGroupDistribution(['50_59' => 6, '80_89' => 3, 'unknown' => 1]);
 
-        self::assertSame([33.3, 66.7], [$groups[7]->percent, $groups[4]->percent]);
+        self::assertSame([33.3, 66.7], [round($groups[7]->percent, 1), round($groups[4]->percent, 1)]);
     }
 
     public function testBuildDistributionSections(): void
