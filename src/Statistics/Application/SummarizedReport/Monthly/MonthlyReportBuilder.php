@@ -132,6 +132,7 @@ final readonly class MonthlyReportBuilder
         );
         $previous = $cells?->with($previousOverviewMetrics->hospitalsByCell);
         $totalHidden = $current?->reason('scoped_total', $allocationCount);
+        $transportValuesHidden = $current?->reason('transport_valid', $overviewMetrics->transportValid);
         $previousTotalHidden = $previous?->reason('scoped_total', $previousOverviewMetrics->scopedTotal);
         $yearAgoTotalHidden = null;
         if ($cells instanceof CellSuppressionContext && $hasData) {
@@ -274,12 +275,15 @@ final readonly class MonthlyReportBuilder
                     : null;
             }
 
-            // #2790: the mean follows the month's case count, so a hidden count hides the mean and its change.
+            // #2790: the mean follows the month's case count, so a hidden count hides the mean and its change. #2869:
+            // it also needs enough values, in both months for the change.
             if (
                 null !== $overviewMetrics->meanTransportMinutes
                 && null !== $previousOverviewMetrics->meanTransportMinutes
                 && !$totalHidden instanceof CellSuppressionReason
                 && !$previousTotalHidden instanceof CellSuppressionReason
+                && !$transportValuesHidden instanceof CellSuppressionReason
+                && !$previous?->reason('transport_valid', $previousOverviewMetrics->transportValid) instanceof CellSuppressionReason
             ) {
                 $meanTransportMomMinutes = round(
                     $overviewMetrics->meanTransportMinutes - $previousOverviewMetrics->meanTransportMinutes,
@@ -320,7 +324,7 @@ final readonly class MonthlyReportBuilder
             allocationCount: $allocationCount,
             withPhysicianPercent: $withPhysicianPercent,
             withPhysicianMomPercent: $withPhysicianMomPercent,
-            meanTransportMinutes: $hasData && !$totalHidden instanceof CellSuppressionReason ? $overviewMetrics->meanTransportMinutes : null,
+            meanTransportMinutes: $hasData && !$totalHidden instanceof CellSuppressionReason && !$transportValuesHidden instanceof CellSuppressionReason ? $overviewMetrics->meanTransportMinutes : null,
             meanTransportMomMinutes: $meanTransportMomMinutes,
             resusPercent: $resusPercent,
             resusMomPercent: $resusMomPercent,
@@ -360,6 +364,8 @@ final readonly class MonthlyReportBuilder
             allocationCountSuppressionLabel: $this->label($totalHidden),
             withPhysicianSuppressionLabel: $this->label($physicianHidden),
             resusSuppressionLabel: $this->label($resusHidden),
+            meanTransportSuppressionLabel: $this->label($totalHidden) ?? $this->observationsLabel($transportValuesHidden),
+            meanTransportObservations: $hasData && !$totalHidden instanceof CellSuppressionReason && !$transportValuesHidden instanceof CellSuppressionReason && null !== $overviewMetrics->meanTransportMinutes ? $overviewMetrics->transportValid : null,
         );
     }
 
@@ -871,6 +877,11 @@ final readonly class MonthlyReportBuilder
     private function label(?CellSuppressionReason $reason): ?string
     {
         return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($reason) : null;
+    }
+
+    private function observationsLabel(?CellSuppressionReason $reason): ?string
+    {
+        return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($reason) : null;
     }
 
     /**

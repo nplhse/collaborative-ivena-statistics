@@ -108,6 +108,22 @@ final class CaseFlowInsightEngineTest extends TestCase
         self::assertContains('elevated_transport_time', $ids);
     }
 
+    /** #2869: a mean whose values fail the cell rule is not compared with the baseline. */
+    public function testTransportInsightIsLeftOutWhenTheMeanIsHidden(): void
+    {
+        $metrics = new CaseFlowRegionalMetricsRow(200, 100, 50, 40, 48.0, 45.0);
+        $insights = $this->engine->build(
+            CaseFlowMode::SystemFlow,
+            $metrics,
+            [],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 20.0],
+            transportShown: false,
+        );
+
+        $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
+        self::assertNotContains('elevated_transport_time', $ids);
+    }
+
     public function testTransportInsightFormatsMinutesToOneDecimal(): void
     {
         $metrics = new CaseFlowRegionalMetricsRow(200, 100, 50, 40, 17.34, 16.0);

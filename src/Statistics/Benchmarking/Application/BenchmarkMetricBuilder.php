@@ -45,11 +45,11 @@ final readonly class BenchmarkMetricBuilder
             $this->rateMetric(BenchmarkMetricKey::WithPhysician, $primary->withPhysician, $primary->total, $comparison->withPhysician, $comparison->total),
             $this->rateMetric(BenchmarkMetricKey::Resus, $primary->resus, $primary->total, $comparison->resus, $comparison->total),
             $this->rateMetric(BenchmarkMetricKey::Cathlab, $primary->cathlab, $primary->total, $comparison->cathlab, $comparison->total),
-            $this->absoluteMetric(BenchmarkMetricKey::MedianAge, $primary->medianAge, $comparison->medianAge, BenchmarkMetricFormat::Years),
+            $this->absoluteMetric(BenchmarkMetricKey::MedianAge, $primary->medianAge, $comparison->medianAge, BenchmarkMetricFormat::Years, $primary->ageValid, $comparison->ageValid),
             $this->rateMetric(BenchmarkMetricKey::Age80Plus, $primary->age80Plus, $primary->total, $comparison->age80Plus, $comparison->total),
             $this->rateMetric(BenchmarkMetricKey::NightDaytime, $primary->nightDaytime, $primary->total, $comparison->nightDaytime, $comparison->total),
             $this->rateMetric(BenchmarkMetricKey::Weekend, $primary->weekend, $primary->total, $comparison->weekend, $comparison->total),
-            $this->absoluteMetric(BenchmarkMetricKey::MeanTransport, $primary->meanTransportMinutes, $comparison->meanTransportMinutes, BenchmarkMetricFormat::Minutes),
+            $this->absoluteMetric(BenchmarkMetricKey::MeanTransport, $primary->meanTransportMinutes, $comparison->meanTransportMinutes, BenchmarkMetricFormat::Minutes, $primary->transportValid, $comparison->transportValid),
         ];
     }
 
@@ -456,13 +456,30 @@ final readonly class BenchmarkMetricBuilder
     /**
      * #1788: a missing median or mean (no cases with a value) stays missing instead of becoming 0.
      */
+    /**
+     * A mean or median, with the number of values it rests on per side (#2869).
+     */
     private function absoluteMetric(
         BenchmarkMetricKey $key,
         ?float $primary,
         ?float $comparison,
         BenchmarkMetricFormat $format,
+        int $primaryObservations,
+        int $comparisonObservations,
     ): BenchmarkMetric {
-        return $this->comparedMetric($key, $primary, $comparison, $format);
+        $metric = $this->comparedMetric($key, $primary, $comparison, $format);
+
+        return new BenchmarkMetric(
+            $metric->key,
+            $metric->primaryValue,
+            $metric->comparisonValue,
+            $metric->absoluteDelta,
+            $metric->relativeDelta,
+            $metric->ratio,
+            $metric->format,
+            primaryObservations: $primaryObservations,
+            comparisonObservations: $comparisonObservations,
+        );
     }
 
     /**

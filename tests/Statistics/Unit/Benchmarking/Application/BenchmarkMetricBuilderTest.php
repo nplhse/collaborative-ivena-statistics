@@ -124,6 +124,27 @@ final class BenchmarkMetricBuilderTest extends TestCase
         self::assertSame([0.0, 40.0, -40.0, 0.0], [$physician->primaryValue, $physician->comparisonValue, $physician->absoluteDelta, $physician->ratio]);
     }
 
+    public function testMeansAndMediansCarryTheNumberOfTheirValues(): void
+    {
+        // 12 cases each; 9 and 11 of them have an age, 7 and 12 a valid transport time (#2869).
+        $result = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70.0, 20.0, 21.0, 9, 7),
+            new BenchmarkSideCounts(12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60.0, 15.0, 16.0, 11, 12),
+            [],
+        );
+        $metrics = $this->builder->buildKpiMetrics($result);
+
+        $age = $this->findMetric($metrics, BenchmarkMetricKey::MedianAge);
+        $transport = $this->findMetric($metrics, BenchmarkMetricKey::MeanTransport);
+        $total = $this->findMetric($metrics, BenchmarkMetricKey::Total);
+        self::assertNotNull($age);
+        self::assertNotNull($transport);
+        self::assertNotNull($total);
+        self::assertSame([9, 11], [$age->primaryObservations, $age->comparisonObservations]);
+        self::assertSame([7, 12], [$transport->primaryObservations, $transport->comparisonObservations]);
+        self::assertSame([null, null], [$total->primaryObservations, $total->comparisonObservations]);
+    }
+
     public function testDistributionBucketRatioIsUndefinedWhenTheComparisonShareIsZero(): void
     {
         // Female: 30 of 90 against 0 of 500: share 33.3 % against 0 %, no ratio (#1252).

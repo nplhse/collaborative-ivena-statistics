@@ -230,6 +230,9 @@ SQL;
             'male' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Male->value),
             'female' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Female->value),
             'gender_other' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Other->value),
+            // The values the median age and the mean transport time rest on (#2869).
+            'age_valid' => 'age IS NOT NULL',
+            'transport_valid' => StatisticsTransportTimeSql::validCondition(),
         ];
     }
 
@@ -262,6 +265,8 @@ SQL;
             (int) ($row[$prefix.'gender_other'] ?? 0),
             $this->toFloatOrNull($row[$prefix.'median_age'] ?? null),
             $this->toFloatOrNull($row[$prefix.'mean_transport'] ?? null),
+            (int) ($row[$prefix.'age_valid'] ?? 0),
+            (int) ($row[$prefix.'transport_valid'] ?? 0),
         );
     }
 

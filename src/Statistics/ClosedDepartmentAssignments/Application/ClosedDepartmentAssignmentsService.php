@@ -136,7 +136,7 @@ final readonly class ClosedDepartmentAssignmentsService
             $this->assembler->urgency($metrics, $criteria, $cells),
             $this->assembler->resources($metrics, $criteria, $cells),
             $this->assembler->clinicalFeatures($metrics, $criteria, $cells),
-            $this->assembler->transport($metrics, $slice),
+            $this->assembler->transport($metrics, $slice, $cells),
             [],
             $this->assembler->exploreUrl($criteria),
             $metrics->closedCount > 0,

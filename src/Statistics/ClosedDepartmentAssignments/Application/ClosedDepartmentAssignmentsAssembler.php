@@ -70,15 +70,21 @@ final readonly class ClosedDepartmentAssignmentsAssembler
             );
         }
 
+        // #2869: the mean rests on the closed assignments with a valid transport time.
+        $meanHidden = $cells?->reason('closed.transport_valid', $metrics->closedTransportValid);
+        $mean = $meanHidden instanceof CellSuppressionReason ? null : $metrics->closedMeanTransportMinutes;
+
         return new ClosedDepartmentKpiSet(
             $metrics->closedCount,
             $metrics->totalCount,
             ClosedDepartmentShareMath::percent($metrics->closedCount, $metrics->totalCount),
             $metrics->closedDepartmentCount,
             $metrics->totalDepartmentCount,
-            $metrics->closedMeanTransportMinutes,
+            $mean,
             null,
             $this->label($cells?->reason('total', $metrics->totalCount)),
+            $this->observationsLabel($meanHidden),
+            null === $mean ? null : $metrics->closedTransportValid,
         );
     }
 
@@ -404,6 +410,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
     public function transport(
         ClosedDepartmentMetricsRow $metrics,
         ClosedDepartmentSliceData $slice,
+        ?CellSuppressionContext $cells = null,
     ): ClosedDepartmentTransportStats {
         [$closedBuckets, $regularBuckets, $totalBuckets] = $this->alignedTransportBuckets(
             $slice->closedTransportBuckets,
@@ -413,17 +420,45 @@ final readonly class ClosedDepartmentAssignmentsAssembler
             $metrics->totalCount,
         );
 
+        // #2869: each mean must pass on its side's count and on its values; the difference needs both means.
+        $closedHidden = $cells?->reason('closed', $metrics->closedCount)
+            ?? $cells?->reason('closed.transport_valid', $metrics->closedTransportValid);
+        $regularHidden = $cells?->reason('regular', $metrics->regularCount)
+            ?? $cells?->reason('regular.transport_valid', $metrics->regularTransportValid);
+        $closedMean = $closedHidden instanceof CellSuppressionReason ? null : $metrics->closedMeanTransportMinutes;
+        $regularMean = $regularHidden instanceof CellSuppressionReason ? null : $metrics->regularMeanTransportMinutes;
+
         return new ClosedDepartmentTransportStats(
-            $this->roundMinutes($metrics->closedMeanTransportMinutes),
-            $this->roundMinutes($metrics->regularMeanTransportMinutes),
-            ClosedDepartmentShareMath::deltaMinutes(
-                $metrics->closedMeanTransportMinutes,
-                $metrics->regularMeanTransportMinutes,
-            ),
+            $this->roundMinutes($closedMean),
+            $this->roundMinutes($regularMean),
+            ClosedDepartmentShareMath::deltaMinutes($closedMean, $regularMean),
             $closedBuckets,
             $regularBuckets,
             $totalBuckets,
+            $this->transportHiddenLabel($cells, 'closed', $metrics->closedCount, $closedHidden),
+            $this->transportHiddenLabel($cells, 'regular', $metrics->regularCount, $regularHidden),
+            null === $closedMean ? null : $metrics->closedTransportValid,
+            null === $regularMean ? null : $metrics->regularTransportValid,
         );
+    }
+
+    private function observationsLabel(?CellSuppressionReason $reason): ?string
+    {
+        return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($reason) : null;
+    }
+
+    /**
+     * A hidden side count keeps its own text (#1858); a mean hidden only for its values gets the values text.
+     */
+    private function transportHiddenLabel(?CellSuppressionContext $cells, string $side, int $count, ?CellSuppressionReason $hidden): ?string
+    {
+        if (!$hidden instanceof CellSuppressionReason) {
+            return null;
+        }
+
+        $countHidden = $cells?->reason($side, $count);
+
+        return $countHidden instanceof CellSuppressionReason ? $this->label($countHidden) : $this->observationsLabel($hidden);
     }
 
     public function weekdayDayTimeHeatmap(ClosedDepartmentSliceData $slice, ?CellSuppressionContext $cells = null): ClosedDepartmentHeatmapData

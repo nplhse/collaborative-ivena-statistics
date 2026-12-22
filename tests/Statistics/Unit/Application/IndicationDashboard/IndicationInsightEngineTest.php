@@ -218,6 +218,47 @@ final class IndicationInsightEngineTest extends TestCase
         return array_map(static fn (IndicationInsight $insight): string => $insight->id, $insights);
     }
 
+    /**
+     * Median age 72 against 55 and mean transport 20 against 40 minutes, from 100 and 500 cases of hospitals 1–3
+     * (#2869). With 8 subject ages, or baseline transport times from 2 hospitals, the insight is left out.
+     */
+    public function testAgeAndTransportInsightsNeedEnoughValues(): void
+    {
+        $metrics = $this->metricsRow(
+            medianAgeIndication: 72.0,
+            medianAgeBaseline: 55.0,
+            meanTransportMinutesIndication: 20.0,
+            meanTransportMinutesBaseline: 40.0,
+            ageValidIndication: 8,
+            ageValidBaseline: 480,
+            transportValidIndication: 90,
+            transportValidBaseline: 450,
+        );
+        $subject = new CellSuppressionContext([9], ['total' => [1, 2, 3], 'age_valid' => [1, 2, 3], 'transport_valid' => [1, 2, 3]]);
+        $baseline = new CellSuppressionContext([9], ['total' => [1, 2, 3], 'age_valid' => [1, 2, 3], 'transport_valid' => [1, 2]]);
+
+        self::assertSame(
+            [['age_old', 'transport_time_short'], []],
+            [
+                $this->insightIds($this->engine->build($metrics)),
+                $this->insightIds($this->engine->build($metrics, [], $subject, $baseline)),
+            ],
+        );
+    }
+
+    public function testAgeAndTransportInsightsAreLeftOutWithAHiddenTotal(): void
+    {
+        $metrics = $this->metricsRow(
+            medianAgeIndication: 72.0,
+            medianAgeBaseline: 55.0,
+            ageValidIndication: 100,
+            ageValidBaseline: 500,
+        );
+        $cells = new CellSuppressionContext([9], ['total' => [1], 'age_valid' => [1, 2, 3]]);
+
+        self::assertSame([], $this->insightIds($this->engine->build($metrics, [], $cells, $cells)));
+    }
+
     private function metricsRow(
         int $totalIndication = 100,
         int $totalBaseline = 500,
@@ -263,6 +304,10 @@ final class IndicationInsightEngineTest extends TestCase
         int $urgencyInpatientBaseline = 0,
         int $urgencyOutpatientIndication = 0,
         int $urgencyOutpatientBaseline = 0,
+        int $ageValidIndication = 0,
+        int $ageValidBaseline = 0,
+        int $transportValidIndication = 0,
+        int $transportValidBaseline = 0,
     ): IndicationDashboardMetricsRow {
         return new IndicationDashboardMetricsRow(
             totalIndication: $totalIndication,
@@ -309,6 +354,10 @@ final class IndicationInsightEngineTest extends TestCase
             urgencyInpatientBaseline: $urgencyInpatientBaseline,
             urgencyOutpatientIndication: $urgencyOutpatientIndication,
             urgencyOutpatientBaseline: $urgencyOutpatientBaseline,
+            ageValidIndication: $ageValidIndication,
+            ageValidBaseline: $ageValidBaseline,
+            transportValidIndication: $transportValidIndication,
+            transportValidBaseline: $transportValidBaseline,
         );
     }
 }

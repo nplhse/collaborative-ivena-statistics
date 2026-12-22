@@ -191,6 +191,30 @@ final class KpiCompareTilesTest extends KernelTestCase
         return new BenchmarkMetric(BenchmarkMetricKey::WithPhysician, 25.0, 20.0, 5.0, 25.0, 1.25, BenchmarkMetricFormat::Percent);
     }
 
+    public function testAMedianShowsTheNumberOfItsValues(): void
+    {
+        // Median age 71 from 37 values against 62 from 1 value (#2869).
+        $html = $this->render('de', [
+            new BenchmarkMetric(BenchmarkMetricKey::MedianAge, 71.0, 62.0, 9.0, 14.5, 1.15, BenchmarkMetricFormat::Years, primaryObservations: 37, comparisonObservations: 1),
+        ]);
+        $crawler = new Crawler($html);
+
+        self::assertSame('· aus 37 Werten', trim($crawler->filter('[data-testid="test-median_age-primary-observations"]')->text()));
+        self::assertSame('· aus 1 Wert', trim($crawler->filter('[data-testid="test-median_age-comparison-observations"]')->text()));
+    }
+
+    public function testAHiddenMedianShowsTheValuesTextAndNoNumberOfValues(): void
+    {
+        $html = $this->render('en', [
+            new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 62.0, null, null, null, BenchmarkMetricFormat::Years, primarySuppressionLabel: '< 10 values', comparisonObservations: 37),
+        ]);
+        $crawler = new Crawler($html);
+
+        self::assertStringContainsString('&lt; 10 values', $html);
+        self::assertCount(0, $crawler->filter('[data-testid="test-median_age-primary-observations"]'));
+        self::assertSame('· from 37 values', trim($crawler->filter('[data-testid="test-median_age-comparison-observations"]')->text()));
+    }
+
     /**
      * @param list<BenchmarkMetric> $metrics
      */

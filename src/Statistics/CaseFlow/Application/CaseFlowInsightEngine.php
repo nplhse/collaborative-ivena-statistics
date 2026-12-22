@@ -25,6 +25,7 @@ final class CaseFlowInsightEngine
         CaseFlowRegionalMetricsRow $metrics,
         array $originRows,
         ?array $baseline,
+        bool $transportShown = true,
     ): array {
         $minCases = CaseFlowMode::HospitalOrigin === $mode
             ? CaseFlowPrivacyPolicy::MIN_HOSPITAL_INSIGHT_CASES
@@ -40,7 +41,10 @@ final class CaseFlowInsightEngine
         $this->addInflowInsight($candidates, $metrics);
         if (null !== $baseline) {
             $this->addCentralizationInsight($candidates, $metrics, $baseline);
-            $this->addTransportInsight($candidates, $metrics, $baseline);
+            // #2869: the mean transport time is compared only when its values pass the cell rule.
+            if ($transportShown) {
+                $this->addTransportInsight($candidates, $metrics, $baseline);
+            }
         }
         $this->addUrgencyConcentrationInsight($candidates, $metrics, $originRows);
 
