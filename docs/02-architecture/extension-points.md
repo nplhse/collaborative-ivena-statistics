@@ -315,7 +315,7 @@ import, their pending assignments and decisions, #1047, #1274, #1307; encounters
 for an encounter import, the encounters left without records go with their assignment, #1644),
 `EncounterMatchDataRemover` (links, proposals and decisions of the import's allocations or
 visits, then a matcher rerun for the freed hospital-days, #1053; priority 10, so it runs while the visits
-still exist; before a rerun of an allocation import it queues no rerun, the restore of ADR 050 does)
+still exist; before a rerun of an allocation import it queues no rerun, the restore of ADR 050 does); in the `test` environment `InpatientStayImportDataRemover` of the test bundle (#2891)
 
 Lets a context that stores rows per import remove them together with the import's own rows, in the same
 transaction, without a dependency from `Import` on that context. `key()` names the count in the cleanup
@@ -437,7 +437,7 @@ that the new import replaces), in the deleting transaction. Deletion calls neith
 validation items of an allocation import's allocations, or of the duplicates about to be deleted, under their
 carry-over key (`AllocationIdentityKey`); `RestoreMatchDecisionsListener` writes them for the new or kept allocations
 on `ImportCompleted`
-([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108); in the `test` environment `InpatientStayRerunParticipant` of the test bundle (#2891)
 
 Lets a context keep what it needs from an import's earlier run before the [data removers](#import-data-removers)
 remove it, without a dependency from `Import` on that context. `beforeRerun(int $importId)` runs for every import
@@ -457,7 +457,7 @@ when the import is not its concern.
 
 **Implementations:** `MatchCarryOverImportSection` (ED visit plugin): on an allocation import, the match decisions its
 last reprocess restored, dropped or found ambiguous (link decisions and validation items), for people with `EncounterAttribute::REVIEW` on the hospital
-([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108); in the `test` environment `InpatientStayImportSection` of the test bundle (#2891)
 
 Lets a context show something about an import it did not create, without a dependency from `Import` on that
 context. The page only checks that the user may view the import; the provider returns null when its section is
@@ -578,7 +578,7 @@ references it; removing an import removes only its records.
 (`ShowVisitController`, section "Further clinical data", #1401) reads the tagged providers through the contract
 
 **Course:** `EncounterCourseProviderInterface` (tag `encounter.course`, same directory), implemented by
-`EdVisitCourseProvider` of the ED visit plugin
+`EdVisitCourseProvider` of the ED visit plugin; in the `test` environment `InpatientStayCourse` of the test bundle (#2891)
 
 **Implementations:** in the `test` environment `InpatientStayRecordSections` of the test bundle
 (`tests/Fixtures/Plugin/InpatientStay/`)
@@ -622,7 +622,7 @@ details for this kind of data. The candidates' other values come from the existi
 
 **Consumer:** `EncounterKeyChangeSummaryQuery` (the key change page, ADR 027)
 
-**Implementations:** `KeyChangeFiguresQuery` of the ED visit plugin (links and decisions of the match review)
+**Implementations:** `KeyChangeFiguresQuery` of the ED visit plugin (links and decisions of the match review); in the `test` environment `InpatientStayKeyChangeFigures` of the test bundle (#2891)
 
 The key change page tells what a key change with "delete" removes. The core counts the hospital's encounters
 (table `encounter`) and encounter imports; a schema adds what it keeps of its own, as `KeyChangeFigures` (effective
@@ -675,7 +675,7 @@ The filter "Without records" does not use this hook: it reads the foreign keys t
 `EncounterListCellsController` (`GET /explore/allocation/encounter-cells`)
 
 **Implementations:** `EdVisitListColumnProvider` of the ED visit plugin: "Triage category" (MTS colour badge with its
-name), "MTS diagram", "MTS indicator"
+name), "MTS diagram", "MTS indicator"; in the `test` environment `InpatientStayEncounterListColumn` of the test bundle (#2891)
 
 Lets an encounter schema add picker columns to the Explore allocation list (#1203). `columns()` declares
 `EncounterListColumn`s (key unique across schemas and prefixed with the schema, label, translation domain); the
