@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\User\Unit\Application\PersonalData;
 
-use App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface;
+use App\Shared\Application\Plugin\PluginDataTablesInterface;
 use App\User\Application\PersonalData\PersonalDataCatalog;
 use App\User\Application\PersonalData\PersonalDataReferences;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -14,14 +14,14 @@ final class PersonalDataReferencesTest extends TestCase
 {
     public function testWithoutPluginsTheCoreReferencesAreAll(): void
     {
-        $references = new PersonalDataReferences([]);
+        $references = new PersonalDataReferences($this->plugin([]));
 
         self::assertSame(PersonalDataCatalog::REFERENCES, $references->all());
     }
 
     public function testAPluginAddsTheReferencesOfItsTables(): void
     {
-        $references = new PersonalDataReferences([$this->provider(['plugin_decision.decided_by_id' => 'encounter_decisions'])]);
+        $references = new PersonalDataReferences($this->plugin(['plugin_decision.decided_by_id' => 'encounter_decisions']));
 
         $all = $references->all();
 
@@ -35,7 +35,7 @@ final class PersonalDataReferencesTest extends TestCase
     #[DataProvider('refusedReferences')]
     public function testARefusedReferenceFails(array $contributed, string $message): void
     {
-        $references = new PersonalDataReferences([$this->provider($contributed)]);
+        $references = new PersonalDataReferences($this->plugin($contributed));
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessageIsOrContains($message);
@@ -55,21 +55,11 @@ final class PersonalDataReferencesTest extends TestCase
     /**
      * @param array<string, string> $references
      */
-    private function provider(array $references): PersonalDataReferenceProviderInterface
+    private function plugin(array $references): PluginDataTablesInterface
     {
-        return new readonly class($references) implements PersonalDataReferenceProviderInterface {
-            /**
-             * @param array<string, string> $references
-             */
-            public function __construct(private array $references)
-            {
-            }
+        $tables = $this->createStub(PluginDataTablesInterface::class);
+        $tables->method('personalDataReferences')->willReturn([] === $references ? [] : ['acme' => $references]);
 
-            #[\Override]
-            public function personalDataReferences(): array
-            {
-                return $this->references;
-            }
-        };
+        return $tables;
     }
 }

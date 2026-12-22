@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Integration\UI;
 
-use App\Plugin\Domain\Entity\RegisteredPluginKey;
-use App\Plugin\Infrastructure\Repository\RegisteredPluginKeyRepository;
+use App\Plugin\Domain\Entity\RegisteredPlugin;
+use App\Plugin\Infrastructure\Repository\RegisteredPluginRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -36,7 +36,7 @@ final class PluginStatusCommandTest extends KernelTestCase
     public function testRecordsEachKeyWithItsPackageOnce(): void
     {
         $tester = new CommandTester(new Application(self::bootKernel())->find('app:plugin:status'));
-        $keys = self::getContainer()->get(RegisteredPluginKeyRepository::class);
+        $keys = self::getContainer()->get(RegisteredPluginRepository::class);
 
         $tester->execute([]);
         $firstSeen = $keys->find('ed_visit')?->getFirstSeenAt();
@@ -51,11 +51,30 @@ final class PluginStatusCommandTest extends KernelTestCase
         self::assertEquals($firstSeen, $keys->find('ed_visit')?->getFirstSeenAt(), 'a recorded key is not written again');
     }
 
+    public function testStoresTheDataTablesOfEachPluginAndUpdatesThem(): void
+    {
+        $tester = new CommandTester(new Application(self::bootKernel())->find('app:plugin:status'));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $stale = new RegisteredPlugin('inpatient_stay', 'nplhse/collaborative-ivena-statistics');
+        $stale->recordDataTables([['table' => 'test_old']]);
+        $entityManager->persist($stale);
+        $entityManager->flush();
+
+        $tester->execute([]);
+        $entityManager->clear();
+
+        $plugins = self::getContainer()->get(RegisteredPluginRepository::class);
+        self::assertSame(['test_inpatient_stay', 'test_visit'], array_column($plugins->find('inpatient_stay')?->getDataTables() ?? [], 'table'));
+        self::assertContains('ed_visit', array_column($plugins->find('ed_visit')?->getDataTables() ?? [], 'table'));
+    }
+
     public function testStrictRefusesAKeyRecordedForAnotherPackageAndKeepsTheRecord(): void
     {
         $tester = new CommandTester(new Application(self::bootKernel())->find('app:plugin:status'));
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist(new RegisteredPluginKey('ed_visit', 'acme/old-ed-plugin'));
+        $old = new RegisteredPlugin('ed_visit', 'acme/old-ed-plugin');
+        $old->recordDataTables([['table' => 'acme_visit']]);
+        $entityManager->persist($old);
         $entityManager->flush();
 
         $exit = $tester->execute(['--strict' => true]);
@@ -65,7 +84,9 @@ final class PluginStatusCommandTest extends KernelTestCase
             'The plugin key "ed_visit" of nplhse/cois-ed-visit belongs to acme/old-ed-plugin.',
             (string) preg_replace('/\s+/', ' ', $tester->getDisplay()),
         );
-        self::assertSame('acme/old-ed-plugin', self::getContainer()->get(RegisteredPluginKeyRepository::class)->packagesByKey()['ed_visit']);
+        self::assertSame('acme/old-ed-plugin', self::getContainer()->get(RegisteredPluginRepository::class)->packagesByKey()['ed_visit']);
+        $entityManager->clear();
+        self::assertSame([['table' => 'acme_visit']], self::getContainer()->get(RegisteredPluginRepository::class)->find('ed_visit')?->getDataTables(), 'the record of the other package keeps its list');
     }
 
     /**

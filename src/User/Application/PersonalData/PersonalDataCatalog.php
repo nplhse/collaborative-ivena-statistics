@@ -7,9 +7,10 @@ namespace App\User\Application\PersonalData;
 /**
  * What the platform stores about an account, by category, and what the account removal does with it (#1576, ADR 052).
  * The categories follow docs/04-features/user/personal-data-inventory.md. `PersonalDataCatalogTest` compares the lists
- * below with the database: a new column of `user` or a new foreign key to `user` fails it until it is listed here (and
- * in the inventory). Plugins list the foreign keys of their own tables through PersonalDataReferenceProviderInterface
- * (#2464); PersonalDataReferences combines both.
+ * below with the database: a new column of `user` fails it until it is listed here (and in the inventory), and
+ * PersonalDataReferenceCheck reports a foreign key to `user` that no reference lists (#2893). Plugins declare the
+ * foreign keys of their own tables as person columns of their dataTables() (#2464, #2888); PersonalDataReferences
+ * combines both.
  */
 final class PersonalDataCatalog
 {

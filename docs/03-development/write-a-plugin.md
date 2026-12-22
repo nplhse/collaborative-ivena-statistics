@@ -54,8 +54,15 @@ installed later runs its old migrations against the current schema of the core. 
 to core tables and columns that the application promise of ADR 057 covers, so they also work when the plugin is
 installed late in 1.x. What happens at 2.0 is decided with the migration baseline (#2755).
 
-Foreign keys to core tables follow ADR 057 ("Foreign keys and database objects on core tables"); a reference to
-`encounter` is `ON DELETE RESTRICT`. The plugin reads core tables with SQL only in its query classes
+The bundle lists its tables with hospital or personal data with the static method `dataTables()`, in the order
+they are deleted: a table before its parent ([Data tables](../02-architecture/plugin-api.md#data-tables)). A table has
+its own hospital column (`PluginDataTable::withHospital()`) or hangs on a parent by a foreign key with
+`ON DELETE CASCADE` (`PluginDataTable::onParent()`). Its `personColumns` name every column with a foreign key to
+`user`. A plugin without such tables returns an empty list. `app:plugin:status --strict` checks the list against the
+database, and every deploy stores it, so the application knows the plugin's data also after its code was removed.
+
+Foreign keys to core tables follow ADR 057 ("Foreign keys and database objects on core tables"; #2991 aligns this
+rule with the plugin migrations). The plugin reads core tables with SQL only in its query classes
 (`Infrastructure/Query/`) and writes them only through services of the application, for encounters through
 `EncounterWriterInterface`.
 
@@ -103,9 +110,9 @@ A plugin has the same trust as the application. The list of its obligations is i
 - Every controller checks access with `#[IsGranted]`; hospital data with the voters of the application, encounter
   data with the plugin's own key.
 - Own statistics follow the comparison rule and the rules for small numbers of ADR 059.
-- An encounter plugin removes its data of a hospital, and every column that refers to user accounts is listed as a
-  personal data reference. `app:plugin:status --strict` checks both, and that the route names of the plugin are not
-  used by the application or by another plugin.
+- The plugin takes part in the removal of hospital data, and its `dataTables()` list every table with hospital or
+  personal data and every column that refers to user accounts. `app:plugin:status --strict` checks this, and that
+  the route names of the plugin are not used by the application or by another plugin.
 - Changes of the plugin's own data are recorded with the audit attributes of the application.
 
 ## 7. Tests and CI
@@ -128,7 +135,7 @@ A plugin for inpatient or intensive care stays shows how the steps fit together.
 encounters. It attaches its records to existing ones: its schema handler finds the encounter through
 `EncounterAssignmentsInterface` ([Encounter assignments](../02-architecture/extension-points.md#encounter-assignments)).
 
-Its own table holds the stays with a foreign key to `encounter` (`RESTRICT`). It adds a record section to the case file, record counts to the encounter list, a tile in Explore and entries in the data
-catalog. It removes its data when the data of a hospital is removed. A statistics page for lengths of stay follows the
+Its own table holds the stays with a foreign key to `encounter`. It adds a record section to the case file, record counts to the encounter list, a tile in Explore and entries in the data
+catalog. It lists its table in `dataTables()` and removes its data when the data of a hospital is removed. A statistics page for lengths of stay follows the
 rules of ADR 059. Nothing in the application changes for this, as long as the hooks exist. The test bundle
 `InpatientStay` is a small version of exactly this plugin.
