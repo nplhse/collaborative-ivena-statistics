@@ -38,7 +38,10 @@ describe('analysis explorer charts: hidden cells', () => {
             options.tooltip.y.formatter(null, { seriesIndex: 0, dataPointIndex: 1 }),
             '< 3 hospitals',
         );
-        assert.equal(options.tooltip.y.formatter(40, { seriesIndex: 0, dataPointIndex: 0 }), '40%');
+        assert.equal(
+            options.tooltip.y.formatter(40, { seriesIndex: 0, dataPointIndex: 0 }),
+            '40.0%',
+        );
     });
 
     it('names a hidden heatmap cell in the tooltip', () => {

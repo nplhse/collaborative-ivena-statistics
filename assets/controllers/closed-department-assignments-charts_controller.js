@@ -9,6 +9,7 @@ import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
+import { formatCount, formatShare } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { pointTooltip } from '../lib/suppressed-cells.js';
 import { levelTooltip, partialPointMarkers } from '../lib/time-series-levels.js';
@@ -166,7 +167,7 @@ export default class extends Controller {
                         const text = empty
                             ? ''
                             : isShare
-                              ? `${Number(value).toFixed(1)}%`
+                              ? formatShare(Number(value))
                               : pointTooltip(value, null);
 
                         return levelTooltip(text, levels[dataPointIndex], levelTexts);
@@ -187,7 +188,9 @@ export default class extends Controller {
                 decimalsInFloat: isShare ? 1 : 0,
                 labels: {
                     formatter: (value) =>
-                        isShare ? `${Number(value).toFixed(1)}%` : Math.round(value).toString(),
+                        isShare
+                            ? formatShare(Number(value), undefined, { dropZeroFraction: true })
+                            : formatCount(value),
                 },
             },
             legend: { show: false },
@@ -218,7 +221,9 @@ export default class extends Controller {
             return;
         }
 
-        const formatPercent = (value) => `${Number(value).toFixed(1)}%`;
+        const formatPercent = (value) => formatShare(Number(value));
+        const axisFormatter = (value) =>
+            formatShare(Number(value), undefined, { dropZeroFraction: true });
 
         const chart = new ApexCharts(this.transportChartTarget, {
             chart: {
@@ -244,7 +249,7 @@ export default class extends Controller {
             xaxis: {
                 categories: labels,
                 labels: {
-                    formatter: formatPercent,
+                    formatter: axisFormatter,
                 },
             },
             tooltip: {

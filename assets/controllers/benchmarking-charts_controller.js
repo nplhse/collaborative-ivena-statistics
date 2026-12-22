@@ -11,6 +11,7 @@ import {
     unregisterExportableChart,
 } from '../lib/chart-export-registry.js';
 import { groupedBarPlotOptions } from '../lib/grouped-bar-plot-options.js';
+import { formatShare, formatShareChange } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 
 /* stimulusFetch: 'lazy' */
@@ -224,22 +225,11 @@ export default class extends Controller {
     }
 
     formatPercent(value) {
-        const rounded = Math.round(value * 10) / 10;
-
-        return rounded.toFixed(1).replace('.', ',');
+        return formatShare(value);
     }
 
     formatDelta(value) {
-        const rounded = Math.round(value * 10) / 10;
-        const formatted = Math.abs(rounded).toFixed(1).replace('.', ',');
-        if (rounded > 0) {
-            return `+${formatted}`;
-        }
-        if (rounded < 0) {
-            return `-${formatted}`;
-        }
-
-        return formatted;
+        return formatShareChange(value);
     }
 
     renderDeltaHeatmap(ApexCharts, heatmap, generation) {
@@ -354,7 +344,8 @@ export default class extends Controller {
         }
 
         const horizontal = options.horizontal ?? false;
-        const percentFormatter = (value) => `${Math.round(value * 10) / 10}%`;
+        const percentFormatter = (value) => formatShare(value);
+        const axisFormatter = (value) => formatShare(value, undefined, { dropZeroFraction: true });
 
         const chart = new ApexCharts(element, {
             chart: {
@@ -371,10 +362,10 @@ export default class extends Controller {
             series,
             xaxis: {
                 categories,
-                labels: horizontal ? { formatter: percentFormatter } : { trim: true },
+                labels: horizontal ? { formatter: axisFormatter } : { trim: true },
             },
             yaxis: {
-                labels: horizontal ? { trim: true } : { formatter: percentFormatter },
+                labels: horizontal ? { trim: true } : { formatter: axisFormatter },
             },
             tooltip: {
                 y: {
