@@ -23,6 +23,7 @@ Entry point for project documentation.
 | Configuration | [06-reference/configuration.md](06-reference/configuration.md) |
 | Import | [04-features/import/import-pipeline.md](04-features/import/import-pipeline.md) |
 | Development | [03-development/development-workflow.md](03-development/development-workflow.md) |
+| User interface (design guidelines) | [03-development/design-guidelines.md](03-development/design-guidelines.md) |
 | Console commands | [06-reference/console-commands.md](06-reference/console-commands.md) |
 | Fixtures | [03-development/fixtures.md](03-development/fixtures.md) |
 | Synthetic data generator | [03-development/synthetic-data-generator.md](03-development/synthetic-data-generator.md) |

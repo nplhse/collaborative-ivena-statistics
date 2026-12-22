@@ -26,9 +26,15 @@ describe('chartColors', () => {
     it('keeps the light colours the charts used before', () => {
         assert.deepEqual(LIGHT_CHART_COLORS, {
             emptyCell: '#f1f5f9',
+            hiddenCell: '#bfc5cb',
             neutralSeries: '#495057',
             surface: '#ffffff',
         });
+    });
+
+    it('gives a hidden cell another colour than a cell with 0 cases in both schemes', () => {
+        assert.notEqual(LIGHT_CHART_COLORS.hiddenCell, LIGHT_CHART_COLORS.emptyCell);
+        assert.notEqual(DARK_CHART_COLORS.hiddenCell, DARK_CHART_COLORS.emptyCell);
     });
 
     it('defines the same keys for both schemes', () => {

@@ -14,7 +14,7 @@
             <twig:Placeholder shape="table" :rows="5" :columns="4" class="py-1" data-testid="stats-executive-indications-withheld" />
             <span class="visually-hidden">{{ 'label.data_table.withheld'|trans({}, 'shared') }}</span>
         {% elseif executiveDashboard.indication.rows is empty %}
-            <p class="text-secondary mb-0">{{ 'stats.overview.table.placeholder'|trans({}, 'statistics') }}</p>
+            <p class="text-secondary mb-0">{{ 'stats.data_state.empty'|trans({}, 'statistics') }}</p>
         {% else %}
             <div class="table-responsive">
                 <table class="table table-vcenter card-table mb-0">

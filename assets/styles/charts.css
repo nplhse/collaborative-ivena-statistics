@@ -73,3 +73,11 @@
     --apx-axt-border: var(--tblr-border-color, var(--bs-border-color));
     --apx-axt-color: var(--tblr-body-color, var(--bs-body-color));
 }
+
+/* Heatmap cells without a value that may be shown (#2996): `hiddenCell` in assets/lib/chart-colors.js. */
+.heatmap-hidden-swatch {
+    display: inline-block;
+    width: 1.5rem;
+    height: 0.75rem;
+    background: light-dark(#bfc5cb, #6b6b6b);
+}

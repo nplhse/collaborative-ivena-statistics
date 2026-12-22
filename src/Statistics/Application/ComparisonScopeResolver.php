@@ -37,7 +37,7 @@ final readonly class ComparisonScopeResolver
             $this->defaultComparisonCohort($primaryFilter, $user, $hospitalPermission),
         );
 
-        return $this->statisticsFilterFactory->createFromInput($input, $user);
+        return $this->statisticsFilterFactory->createFromInput($input, $user, $hospitalPermission);
     }
 
     private function defaultComparisonCohort(
@@ -88,22 +88,10 @@ final readonly class ComparisonScopeResolver
      */
     private function accessibleHospitalIds(?User $user, HospitalPermission $hospitalPermission): array
     {
-        if (!$user instanceof User) {
+        if (!$user instanceof User || !$this->hospitalAccess->canUseMyHospitalsScope($user, $hospitalPermission)) {
             return [];
         }
 
-        if (HospitalPermission::Benchmarking === $hospitalPermission) {
-            if (!$this->hospitalAccess->canUseBenchmarkingScope($user)) {
-                return [];
-            }
-
-            return $this->hospitalAccess->benchmarkingHospitalIds($user);
-        }
-
-        if (!$this->hospitalAccess->canUseMyHospitalsScope($user)) {
-            return [];
-        }
-
-        return $this->hospitalAccess->accessibleHospitalIds($user);
+        return $this->hospitalAccess->accessibleHospitalIds($user, $hospitalPermission);
     }
 }

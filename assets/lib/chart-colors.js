@@ -8,12 +8,16 @@ import { isDarkTheme } from './chart-theme.js';
  * values in its options (heatmap ranges, series colours, bar strokes), where CSS variables and
  * light-dark() do not work. Light values are the ones the charts used before.
  *
- * @typedef {{ emptyCell: string, neutralSeries: string, surface: string }} ChartColors
+ * `emptyCell` is a heatmap cell with the value 0, `hiddenCell` a cell without a value that may be shown (#2996).
+ * `.heatmap-hidden-swatch` in charts.css shows `hiddenCell` in the legend.
+ *
+ * @typedef {{ emptyCell: string, hiddenCell: string, neutralSeries: string, surface: string }} ChartColors
  */
 
 /** @type {Readonly<ChartColors>} */
 export const LIGHT_CHART_COLORS = Object.freeze({
     emptyCell: '#f1f5f9',
+    hiddenCell: '#bfc5cb',
     neutralSeries: '#495057',
     surface: '#ffffff',
 });
@@ -21,6 +25,7 @@ export const LIGHT_CHART_COLORS = Object.freeze({
 /** @type {Readonly<ChartColors>} */
 export const DARK_CHART_COLORS = Object.freeze({
     emptyCell: '#333333',
+    hiddenCell: '#6b6b6b',
     neutralSeries: '#adb5bd',
     surface: '#262626',
 });

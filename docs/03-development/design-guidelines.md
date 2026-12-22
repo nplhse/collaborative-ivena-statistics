@@ -1,7 +1,5 @@
 # Design guidelines
 
-**Status:** Draft (#2984). The rules become binding when the maintainer approves them.
-
 **Audience:** Everyone who changes the user interface of the core application or of a plugin.
 
 This document is the only binding source for design decisions. It says **when** and **why** to use a pattern.
@@ -84,7 +82,7 @@ without a key word explain.
 - **Rules:** Scope, period and filters MUST survive a change of the analysis. Links back to a list SHOULD keep its filters and sorting.
 - **Good:** the statistics side navigation carries `scope` and `period`.
 - **Bad:** the breadcrumb of an allocation leads to the unfiltered list.
-- **Exception:** a page that cannot apply a filter MUST say so. It MUST NOT drop the filter silently.
+- **Exception:** a page that cannot apply a filter MUST say so. An invalid filter value, or a filter the user may not use, is different: it is left out without a notice ([rules](../04-features/statistics/statistics-filter-and-scope.md)), and MUST NOT appear as an active filter.
 - **Met when:** the [flow questions](ui-review-checklist.md#flows) are answered with yes.
 
 ### 7. Reuse before reinvention
@@ -133,6 +131,9 @@ Pages of the same type SHOULD have this order:
 - A page MUST have exactly one `h1`, the page title. `PageHeader` provides it. A page that has a reason not to use `PageHeader`, such as the home page, MUST write its own `h1`.
 - The name of the application in the navigation bar MUST NOT be a heading.
 - The page content MUST be inside one `<main>` element. A skip link MUST lead to it.
+
+The shared components and the base layout do not support these three rules yet: `PageHeader` writes an `h2`, and `<main>` and the
+skip link are missing. Until #2999 is merged, a page that uses them as they are meets the rules.
 
 Reference pages show the structure of a page type. They still have deviations that the open issues correct:
 
@@ -251,7 +252,8 @@ A heading without a class takes its look from its level.
 
 The components have a fixed level today. The target is one property `headingLevel` with the values 2, 3 and 4 on `Card`,
 `ChartCard` and `DataTable` (#2999). It changes the
-element only, never the look.
+element only, never the look. Until then, a skipped level that comes from the fixed level of a shared component is not a
+deviation.
 
 `text-secondary` is the class for supporting text. New code SHOULD NOT use `text-muted` or `text-body-secondary`.
 
@@ -309,8 +311,10 @@ There are four kinds of colour. Decide first which kind you need:
 - CSS SHOULD use Tabler variables (`var(--tblr-…)`). `--bs-*` variables have no effect outside the administration.
 - In the comparison tiles, colours MUST follow [directional-indicators.md](../04-features/statistics/directional-indicators.md). This is a product decision.
 
-The names of categories MUST come from the [i18n glossary](../06-reference/glossary-i18n-de.md). A page MAY add the code
-("Notfallversorgung (SK1)"). It SHOULD NOT replace the name by the code.
+The names of categories MUST come from the [i18n glossary](../06-reference/glossary-i18n-de.md). The urgency levels are an
+exception: their main label SHOULD be the code, SK1 to SK3 in German and SC1 to SC3 in English, because the meaning of the names
+differs between federal states. The name is added after the code ("SK1 (Notfallversorgung)") or as a tooltip that screen readers
+can read too. The glossary and the existing pages change with #3003.
 
 ## Actions
 
@@ -428,8 +432,9 @@ A figure has one of these states. They MUST look different:
 | Withheld | there is a result that may not be shown | the existing withheld state | text of the notice |
 
 **Incomplete is an additional property, not a fifth state.** It says that the data behind the figure is incomplete. A shown
-value can be incomplete, also an observed zero. Then the value stays visible and MUST have a hint on the data quality, if
-this hint may be shown.
+value can be incomplete, also an observed zero. Then the value stays visible. The hint on the data quality MUST stand at the
+central figure of the page, and SHOULD NOT be repeated at the figures below it. It MUST be shown only to administrators and to
+users whose scope contains only their own hospitals. Time series mark single points, see [Time series](#time-series).
 
 - **Withheld** has two forms today, and new code MUST use them: a placeholder with a notice for a whole result, and the texts "verborgen", "< 10" or "< 3 Krankenhäuser" for a single value. A chart whose values are all withheld MUST show the placeholder.
 - A share with the denominator zero MUST NOT be shown as 0 %. It is not applicable.
@@ -501,7 +506,7 @@ A point of a time series has one of three levels of data:
 | Data in the period of the point | Shown as |
 |---|---|
 | Complete | the value, also if it is zero |
-| Partly available | the value, marked as incomplete |
+| Partly available | the value, marked as incomplete for users who may see this (see below) |
 | Not available | no value. The line has a gap |
 
 - A zero is observed if data exists for the period and no case matches the selection. A period without data MUST NOT be drawn as zero.
@@ -509,6 +514,7 @@ A point of a time series has one of three levels of data:
 - A moving average MUST use a fixed calendar window, for example three months, and the label MUST name it. The window MUST NOT stretch over a gap to collect enough values. If a month of the window has no value, the average has no value there. If a month is only partly available, the average is incomplete too.
 - If the reason for a gap may not be shown, the point still has no value, with a neutral text: "keine Fälle oder keine Daten". If even that would disclose protected information, the chart MUST be withheld. It MUST NOT show a zero, or a value that looks complete.
 - A result of several hospitals changes when hospitals join or miss a month. If this may not be shown per month, the chart SHOULD NOT carry a general note about it, because the note distracts on every chart. If a hint is needed, it belongs in the data quality drawer. It MUST NOT show which month or which hospital is affected.
+- The mark for a partly available point MUST be shown only to users who may see the data of every hospital of the scope: administrators, and users whose scope contains only their own hospitals. For all others the point keeps its value and has no mark.
 - A running period, for example the current month, MUST be left out or marked as incomplete.
 
 **Chronological or seasonal:** these are two different questions, and the choice and the title MUST name which one is shown.
@@ -556,8 +562,8 @@ The goal is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. Beyond the rules
 
 Plugins MUST follow the same rules and use the shared components and Tabler classes. Domain colours of plugins:
 [domain-colours.md](domain-colours.md#plugins). Shared Twig components are part of the
-[plugin API](../02-architecture/plugin-api.md). A new optional property raises the minor version, a removed or renamed one the
-major version. Own CSS in a plugin MUST use a prefix with the plugin name and SHOULD use Tabler variables.
+[plugin API](../02-architecture/plugin-api.md). A new, changed or removed property follows its
+[rules for changes](../02-architecture/plugin-api.md#change-the-api). Own CSS in a plugin MUST use a prefix with the plugin name and SHOULD use Tabler variables.
 
 ## Using the review areas as references
 

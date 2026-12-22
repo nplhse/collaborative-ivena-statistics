@@ -119,11 +119,15 @@ final readonly class BenchmarkingCacheWarmer
     }
 
     /**
-     * The filter of the request as {@see \App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver} reads it.
+     * The filter of the request as {@see \App\Statistics\Benchmarking\UI\Http\Controller\BenchmarkingFilterValueResolver} reads it.
      */
     private function filter(Request $request, ?User $user): StatisticsFilter
     {
-        return $this->filterFactory->createFromInput($this->filterInputFactory->fromQuery($request->query, $user), $user);
+        return $this->filterFactory->createFromInput(
+            $this->filterInputFactory->fromQuery($request->query, $user),
+            $user,
+            HospitalPermission::Benchmarking,
+        );
     }
 
     /**

@@ -188,7 +188,7 @@ Implementation:
 
 ## Benchmarking vs. statistics
 
-Benchmarking pages require `HospitalPermission::Benchmarking` (or admin/owner). Other statistics pages require `HospitalPermission::Statistics`.
+The benchmarking page (`/statistics/benchmarking`) requires `HospitalPermission::Benchmarking` (or admin/owner) for a single hospital and for "My hospitals", on both sides (#3029). Without it the page falls back to the hospitals the user may benchmark, or to all allocations. Other statistics pages require `HospitalPermission::Statistics`, also for their comparisons: Top Lists, Insights Compare and the overview self-benchmark.
 
 Benchmarking also unlocks the reference hospital comparison in the Analysis Explorer (#1346): only hospitals with Benchmarking for the viewer (admins: any) can be references, checked per viewer on every request, for saved and public views and the CSV export (`ExplorerReferenceComparisonPolicy`). See [analysis-explorer.md](../04-features/statistics/analysis-explorer.md#reference-hospital-comparison-1346).
 

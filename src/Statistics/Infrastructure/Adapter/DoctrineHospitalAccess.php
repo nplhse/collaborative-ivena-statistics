@@ -36,7 +36,7 @@ final readonly class DoctrineHospitalAccess implements HospitalAccessInterface
     }
 
     #[\Override]
-    public function canUseMyHospitalsScope(User $user): bool
+    public function canUseMyHospitalsScope(User $user, HospitalPermission $permission = HospitalPermission::Statistics): bool
     {
         if ($this->isAdminHospitalScopeUser($user)) {
             return true;
@@ -46,27 +46,19 @@ final readonly class DoctrineHospitalAccess implements HospitalAccessInterface
             return false;
         }
 
-        return $this->countAccessibleHospitals($user) > 0;
+        return [] !== $this->accessibleHospitalIds($user, $permission);
     }
 
     #[\Override]
     public function canUseBenchmarkingScope(User $user): bool
     {
-        if ($this->isAdminHospitalScopeUser($user)) {
-            return true;
-        }
-
-        if (!$this->isParticipant($user)) {
-            return false;
-        }
-
-        return \count($this->benchmarkingHospitalIds($user)) > 0;
+        return $this->canUseMyHospitalsScope($user, HospitalPermission::Benchmarking);
     }
 
     #[\Override]
-    public function canSelectHospitalScope(User $user, int $hospitalId): bool
+    public function canSelectHospitalScope(User $user, int $hospitalId, HospitalPermission $permission = HospitalPermission::Statistics): bool
     {
-        return \in_array($hospitalId, $this->accessibleHospitalIds($user), true);
+        return \in_array($hospitalId, $this->accessibleHospitalIds($user, $permission), true);
     }
 
     #[\Override]
@@ -80,15 +72,15 @@ final readonly class DoctrineHospitalAccess implements HospitalAccessInterface
     }
 
     #[\Override]
-    public function accessibleHospitalIds(User $user): array
+    public function accessibleHospitalIds(User $user, HospitalPermission $permission = HospitalPermission::Statistics): array
     {
-        return $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission($user, HospitalPermission::Statistics);
+        return $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission($user, $permission);
     }
 
     #[\Override]
     public function benchmarkingHospitalIds(User $user): array
     {
-        return $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission($user, HospitalPermission::Benchmarking);
+        return $this->accessibleHospitalIds($user, HospitalPermission::Benchmarking);
     }
 
     private function hasRole(User $user, string $role): bool
