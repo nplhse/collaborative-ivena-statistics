@@ -469,7 +469,9 @@ today.
 - "Removed, data kept" stays possible as a temporary deactivation, for example for a security problem or an
   incompatible dependency. It is documented as a shortcut, not as the intended way, with its consequences: a restore
   of a backup that holds data of a removed plugin needs special handling (#2873); the removal of a hospital's data is
-  blocked with a notice in the personal data overview until it works without the plugin code (#2752); the health
+  blocked with a notice in the personal data overview until it works without the plugin code (#2752);
+  *amended 2026-12-22 (#2888): it works without the plugin code, from the data tables the plugin declared and the
+  application stored;* the health
   status is `degraded` while a plugin is removed but not purged (#2873).
 
 ### Corrections

@@ -15,6 +15,8 @@ final class PluginDataTableCheckTest extends TestCase
         'acme_item' => ['id', 'case_id', 'decided_by_id'],
         'acme_note' => ['id', 'import_id'],
         'acme_lookup' => ['id', 'code'],
+        'acme_keyless' => ['code', 'hospital_id'],
+        'acme_keyless_item' => ['id', 'keyless_code'],
     ];
 
     private const array FOREIGN_KEYS = [
@@ -23,6 +25,8 @@ final class PluginDataTableCheckTest extends TestCase
         ['table_name' => 'acme_item', 'column_name' => 'case_id', 'referenced_table' => 'acme_case', 'on_delete' => 'c'],
         ['table_name' => 'acme_item', 'column_name' => 'decided_by_id', 'referenced_table' => 'user', 'on_delete' => 'n'],
         ['table_name' => 'acme_note', 'column_name' => 'import_id', 'referenced_table' => 'import', 'on_delete' => 'c'],
+        ['table_name' => 'acme_keyless', 'column_name' => 'hospital_id', 'referenced_table' => 'hospital', 'on_delete' => 'c'],
+        ['table_name' => 'acme_keyless_item', 'column_name' => 'keyless_code', 'referenced_table' => 'acme_keyless', 'on_delete' => 'c'],
     ];
 
     private const array MAPPED = ['acme' => [
@@ -57,6 +61,17 @@ final class PluginDataTableCheckTest extends TestCase
             PluginDataTable::onParent('acme_item', 'acme_case', 'case_id', ['case_id' => 'encounter_decisions'], 'Acme\Entity\AcmeCase'),
             PluginDataTable::onParent('acme_note', 'encounter', 'import_id'),
         ]));
+    }
+
+    public function testAParentWithoutIdColumnIsAProblem(): void
+    {
+        self::assertSame(
+            ['The plugin acme lists acme_keyless_item on acme_keyless, which has no column id to join it by.'],
+            PluginDataTableCheck::check(['acme' => [
+                PluginDataTable::onParent('acme_keyless_item', 'acme_keyless', 'keyless_code'),
+                PluginDataTable::withHospital('acme_keyless'),
+            ]], self::COLUMNS, self::FOREIGN_KEYS, []),
+        );
     }
 
     public function testAnUnlistedTableWithHospitalOrPersonalDataIsAProblem(): void

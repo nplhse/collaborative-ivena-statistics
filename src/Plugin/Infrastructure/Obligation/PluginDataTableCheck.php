@@ -14,7 +14,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The `dataTables()` of every plugin match the database (#2888): the listed tables and columns exist with the foreign
- * keys the list names, and every table of the plugin's entities that refers to a hospital, an account, an import or
+ * keys the list names, a parent has the key column `id` (the removal of a removed plugin joins by it), and every table of the plugin's entities that refers to a hospital, an account, an import or
  * an encounter is listed. A table that refers to none of them is not found.
  */
 final readonly class PluginDataTableCheck implements PluginObligationCheckInterface
@@ -91,6 +91,9 @@ final readonly class PluginDataTableCheck implements PluginObligationCheckInterf
                     }
                     if (!\in_array($table->parentTable, PluginDataTable::CORE_PARENTS, true) && !array_any(\array_slice($tables, $position + 1), static fn (PluginDataTable $later): bool => $later->table === $table->parentTable)) {
                         $problems[] = \sprintf('The plugin %s lists %s on %s, which is neither a core parent nor listed after it.', $plugin, $table->table, $table->parentTable);
+                    }
+                    if (isset($columns[$table->parentTable]) && !\in_array('id', $columns[$table->parentTable], true)) {
+                        $problems[] = \sprintf('The plugin %s lists %s on %s, which has no column id to join it by.', $plugin, $table->table, $table->parentTable);
                     }
                 }
 

@@ -11,6 +11,9 @@ namespace App\Shared\Application\Plugin;
 interface PluginDataTablesInterface
 {
     /**
+     * The person columns of the installed plugins and of the plugins removed with their data kept, whose tables still
+     * exist.
+     *
      * @return array<string, array<string, string>> plugin key => (`table.column` of a foreign key to `user` => kind of
      *                                              record of the personal data catalog)
      */

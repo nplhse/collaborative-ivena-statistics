@@ -224,6 +224,9 @@ it needs no action:
 - data stored by plugins (for example the ED visit plugin): every plugin must provide a remover for its data through
   the existing extension points (import data removers, the encounter remover of this section); a plugin without
   hospital data provides one that removes nothing. A test fails for an installed plugin without a remover.
+  *Amended 2026-12-22 (#2888): every plugin also declares its tables with hospital or personal data, and the application
+  stores the list. For a plugin removed with its data kept, the removal deletes the hospital's rows of those tables in
+  batches and empties their audit changes, without the plugin's code.*
 
 Audit entries stay, but entries whose entity was removed with the hospital lose their `changes`; action, entity,
 time, actor and outcome stay. The action sits in a danger zone on the hospital page, with a preview of the

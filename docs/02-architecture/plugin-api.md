@@ -108,7 +108,8 @@ such tables returns an empty list.
 - A table has its own hospital column (`PluginDataTable::withHospital()`, by default `hospital_id`), or hangs on a
   parent by a foreign key with `ON DELETE CASCADE` (`PluginDataTable::onParent()`). The parent is a table of the plugin
   later in the list, or one of the core tables `import` and `encounter` (`PluginDataTable::CORE_PARENTS`), which the
-  application removes for a hospital itself.
+  application removes for a hospital itself. A parent of the plugin has the key column `id`, by which the application
+  joins it.
 - `personColumns` names the columns with a foreign key to `user` and the kind of record of the personal data catalog
   for each. The personal data overview counts them (#1576).
 - `auditedEntity` names the plugin's audited entity of the table, so that the application can empty the audit changes
@@ -116,8 +117,13 @@ such tables returns an empty list.
 
 Every deploy stores the list: `app:plugin:status` writes it with the plugin key (table `plugin`, column `data_tables`),
 and the row of a removed plugin keeps its last list. `app:plugin:status --strict` checks the list against the database:
-the tables and columns exist with the foreign keys the list names, and every table of the plugin's entities that refers
-to `hospital`, `user`, `import` or `encounter` is listed.
+the tables and columns exist with the foreign keys the list names, a parent has the column `id`, and every table of the
+plugin's entities that refers to `hospital`, `user`, `import` or `encounter` is listed.
+
+The application uses the stored list for a plugin that was removed with its data kept: the removal of a hospital's data
+deletes the hospital's rows of the listed tables in batches and empties their audit changes, and the personal data
+overview counts the person columns ([hospital data removal](../05-operations/hospital-data-removal.md), #2888). An
+installed plugin keeps removing its data itself.
 
 ## Extension contracts
 
@@ -426,7 +432,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
 - Every plugin controller checks access with `#[IsGranted]` on its class or method (#2907).
 - Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal
-  data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key. The person
+  data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key and uses it
+  for removed plugins. A parent of the plugin needs the key column `id`. The person
   columns replace `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface`, which is removed.
 - The trust model, the obligations of a plugin and the parts of the application its security depends on are stated
   (#2892). This adds no new rule; it collects the existing ones.

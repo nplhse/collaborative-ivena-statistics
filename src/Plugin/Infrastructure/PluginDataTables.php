@@ -11,7 +11,8 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * The `dataTables()` of the registered plugin bundles (#2888).
+ * The `dataTables()` of the registered plugin bundles, and for the personal data references also the stored tables of
+ * removed plugins (#2888).
  */
 #[AsAlias(PluginDataTablesInterface::class)]
 final readonly class PluginDataTables implements PluginDataTablesInterface
@@ -22,6 +23,7 @@ final readonly class PluginDataTables implements PluginDataTablesInterface
     public function __construct(
         #[Autowire(param: 'kernel.bundles')]
         private array $bundles,
+        private RemovedPluginDataTables $removed,
     ) {
     }
 
@@ -54,10 +56,20 @@ final readonly class PluginDataTables implements PluginDataTablesInterface
     #[\Override]
     public function personalDataReferences(): array
     {
+        return self::references($this->declared()) + self::references($this->removed->all());
+    }
+
+    /**
+     * @param array<string, list<PluginDataTable>> $tables by plugin key
+     *
+     * @return array<string, array<string, string>> plugin key => (`table.column` => kind of record)
+     */
+    public static function references(array $tables): array
+    {
         $references = [];
-        foreach ($this->declared() as $key => $tables) {
+        foreach ($tables as $key => $pluginTables) {
             $references[$key] = [];
-            foreach ($tables as $table) {
+            foreach ($pluginTables as $table) {
                 foreach ($table->personColumns as $column => $kind) {
                     $references[$key][$table->table.'.'.$column] = $kind;
                 }

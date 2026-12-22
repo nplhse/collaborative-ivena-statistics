@@ -34,8 +34,8 @@ with its tables and their treatment on account removal. Because the plugin decla
 `dataTables()`, users see its records in the overview of stored data once it is installed. Before installing a
 plugin, an operator has to read that section of the plugin to know what it stores.
 
-A plugin that was removed with its data kept no longer reports its tables. Until #2888 lists them without the plugin's
-code, *Settings → Privacy* shows a notice that this data is not included (#2873).
+A plugin that was removed with its data kept no longer declares its tables. The overview then reads the person columns
+that the last deploy with the plugin stored, for every table that still exists (#2888).
 
 Copies outside foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 

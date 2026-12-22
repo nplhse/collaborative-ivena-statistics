@@ -79,12 +79,11 @@ problem or with an incompatible dependency. It is not the intended way, and it h
 - Messages of the plugin that were still waiting have no handler any more. They end up in the `failed` transport;
   remove them there by hand (`php bin/console messenger:failed:remove`).
 - Audit entries of the plugin's classes stay in the audit log with their class name.
-- No hospital data removal can start, neither on the page nor with `app:hospital:remove-data --apply`: the removal
-  has no step for the plugin's tables, so the plugin's data of the hospital would stay
-  ([hospital data removal](hospital-data-removal.md#starting-it), #2873).
-- *Settings → Privacy* (`/settings/personal-data`) says that the data of the removed plugin is not included.
-
-Both last points are interim rules until the core keeps a list of the plugin tables (#2888).
+- The removal of a hospital's data and *Settings → Privacy* (`/settings/personal-data`) use the plugin's data tables
+  that the last deploy with the plugin stored ([hospital data removal](hospital-data-removal.md#starting-it),
+  [Data tables](../02-architecture/plugin-api.md#data-tables), #2888). Remove a plugin only after a deploy of
+  version 0.5 or later with the plugin installed: an earlier deploy stored no list, and the plugin's data would then be
+  left out of both.
 
 ## Read-only mode
 

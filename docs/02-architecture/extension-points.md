@@ -437,8 +437,8 @@ application.
 **Consumer:** `RemoveHospitalDataMessageHandler` and `HospitalDataRemover::preview()`
 (`src/Allocation/`), started by `app:hospital:remove-data` (#1539)
 
-**Implementations, in order:** Encounter (`200`: encounter imports, plugin data, encounters, key state, encounter
-grants), Import (`100`: every remaining import with its allocations, closures, projection rows, rejects and files),
+**Implementations, in order:** Plugin (`300`: the stored data tables of plugins removed with their data kept, #2888),
+Encounter (`200`: encounter imports, plugin data, encounters, key state, encounter grants), Import (`100`: every remaining import with its allocations, closures, projection rows, rejects and files),
 Allocation (`50`: leftover allocations, MCI cases and closures, hospital grants, assignment requests), Engagement,
 Notification, Statistics (projection and closure rows, then the overview views are refreshed), User (upload
 authority confirmations), KPI (`-100`: recomputes the affected days)

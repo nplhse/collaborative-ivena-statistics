@@ -3189,10 +3189,6 @@
         <source>hospital_data_removal.refused.already_running</source>
         <target>A removal of this hospital's data is already running.</target>
       </trans-unit>
-      <trans-unit id="allocationHospitalDataRemovalPluginRemoved" resname="hospital_data_removal.refused.plugin_removed">
-        <source>hospital_data_removal.refused.plugin_removed</source>
-        <target>No removal can start while a plugin is removed with its data kept ({plugins}). Otherwise the plugin's data of this hospital would not be removed. Ask an administrator to reinstall the plugin or to purge its data.</target>
-      </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval02" resname="hospital_data_removal.nav">
         <source>hospital_data_removal.nav</source>
         <target>Data deletion</target>
@@ -3344,6 +3340,10 @@
       <trans-unit id="allocationHospitalDataRemoval38" resname="hospital_data_removal.step.encounters">
         <source>hospital_data_removal.step.encounters</source>
         <target>Encounter data</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemovalStepRemovedPlugins" resname="hospital_data_removal.step.removed_plugins">
+        <source>hospital_data_removal.step.removed_plugins</source>
+        <target>Data of removed plugins</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval39" resname="hospital_data_removal.step.imports">
         <source>hospital_data_removal.step.imports</source>
