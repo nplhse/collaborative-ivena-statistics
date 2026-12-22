@@ -65,7 +65,10 @@
         >
             <twig:block name="actions">
                 {% if dashboard.medianAge is not null %}
-                    <span class="text-secondary small">{{ 'stats.indication.median_age'|trans(({age: dashboard.medianAge|round(0)}), 'statistics') }}</span>
+                    <span class="text-secondary small" data-testid="stats-indication-median-age">{{ 'stats.indication.median_age'|trans(({age: dashboard.medianAge|round(0)}), 'statistics') }}{% if (dashboard.medianAgeObservations ?? null) is not null %} · {{ 'stats.benchmark.kpi.observations'|trans({count: dashboard.medianAgeObservations}, 'statistics') }}{% endif %}</span>
+                {% elseif (dashboard.medianAgeSuppressionLabel ?? null) is not null %}
+                    {# #2869: a median from too few values shows its text. #}
+                    <span class="text-secondary small" data-testid="stats-indication-median-age">{{ 'stats.indication.median_age_hidden'|trans({label: dashboard.medianAgeSuppressionLabel}, 'statistics') }}</span>
                 {% endif %}
             </twig:block>
             <div class="chart-sm"
@@ -125,7 +128,9 @@
         >
             <twig:block name="actions">
                 {% if dashboard.meanTransportMinutes is not null %}
-                    <span class="text-secondary small">{{ 'stats.indication.mean_transport'|trans(({minutes: dashboard.meanTransportMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'})}), 'statistics') }}</span>
+                    <span class="text-secondary small" data-testid="stats-indication-mean-transport">{{ 'stats.indication.mean_transport'|trans(({minutes: dashboard.meanTransportMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'})}), 'statistics') }}{% if (dashboard.meanTransportObservations ?? null) is not null %} · {{ 'stats.benchmark.kpi.observations'|trans({count: dashboard.meanTransportObservations}, 'statistics') }}{% endif %}</span>
+                {% elseif (dashboard.meanTransportSuppressionLabel ?? null) is not null %}
+                    <span class="text-secondary small" data-testid="stats-indication-mean-transport">{{ 'stats.indication.mean_transport_hidden'|trans({label: dashboard.meanTransportSuppressionLabel}, 'statistics') }}</span>
                 {% endif %}
             </twig:block>
             <div class="chart-sm"

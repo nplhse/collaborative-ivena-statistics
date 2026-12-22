@@ -6,6 +6,9 @@ namespace App\Statistics\CaseFlow\Application;
 
 use App\Allocation\Application\Contracts\DispatchAreaGeoIndexInterface;
 use App\Allocation\Application\Geo\DTO\DispatchAreaGeoSnapshot;
+use App\Statistics\Application\CellSuppression\CellSuppression;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\IsochroneOriginMap\IsochroneOriginHeatmapAssembler;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowCriteria;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowDashboardResult;
@@ -13,6 +16,7 @@ use App\Statistics\CaseFlow\Application\DTO\CaseFlowDispatchAreaFlow;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowKpiSet;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMode;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowBaselineQuery;
+use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowCasesPerHospitalQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDestinationStructureQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowOriginDistributionQuery;
@@ -40,6 +44,8 @@ final readonly class CaseFlowDashboardService
         private GeographicDestinationHospitalQuery $destinationHospitalQuery,
         private IsochroneOriginHeatmapAssembler $isochroneAssembler,
         private GeographicDestinationCandidateQuery $destinationCandidateQuery,
+        private CaseFlowCasesPerHospitalQuery $casesPerHospitalQuery,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -141,7 +147,14 @@ final readonly class CaseFlowDashboardService
             );
         }
 
-        $kpis = $this->buildKpis($criteria->mode, $metrics);
+        // #2869: the page passes the comparison rule as a whole, but the mean rests only on the cases with a valid
+        // transport time. For restricted viewers these and their hospitals must pass the cell rule.
+        $transportHidden = null;
+        if (null !== $ownHospitalIds) {
+            $validByHospital = $this->casesPerHospitalQuery->fetch($from, $toExclusive, $scope, $originStateId, $drawerFilter, CaseFlowDispatchAreaMatch::Related, validTransportOnly: true);
+            $transportHidden = CellSuppression::reason(array_sum($validByHospital), array_keys($validByHospital), $ownHospitalIds);
+        }
+        $kpis = $this->buildKpis($criteria->mode, $metrics, $transportHidden);
         $dispatchAreaFlow = $criteria->isDispatchAreaScope()
             ? $this->buildAssignmentFlow($metrics, showDestinationSplit: true)
             : null;
@@ -152,7 +165,7 @@ final readonly class CaseFlowDashboardService
         return new CaseFlowDashboardResult(
             $criteria->mode,
             $kpis,
-            $this->insightEngine->build($criteria->mode, $metrics, $originRows, $baseline),
+            $this->insightEngine->build($criteria->mode, $metrics, $originRows, $baseline, !$transportHidden instanceof CellSuppressionReason),
             $originSlices,
             $destinationTierSlices,
             $destinationLocationSlices,
@@ -191,9 +204,12 @@ final readonly class CaseFlowDashboardService
         return $criteria->scope->hospitalIds;
     }
 
-    private function buildKpis(CaseFlowMode $mode, CaseFlowRegionalMetricsRow $metrics): CaseFlowKpiSet
+    private function buildKpis(CaseFlowMode $mode, CaseFlowRegionalMetricsRow $metrics, ?CellSuppressionReason $transportHidden): CaseFlowKpiSet
     {
         $total = $metrics->totalCases;
+        $meanTransport = $transportHidden instanceof CellSuppressionReason ? null : $metrics->meanTransportMinutes;
+        $transportLabel = $transportHidden instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($transportHidden) : null;
+        $transportObservations = null === $meanTransport ? null : $metrics->transportValidCases;
         $regionalShare = $total > 0 ? round(((float) $metrics->regionalCases / (float) $total) * 100.0, 1) : null;
         $inflowShare = $total > 0 ? round(((float) $metrics->inflowCases / (float) $total) * 100.0, 1) : null;
         $outflowShare = $total > 0 ? round(((float) $metrics->outflowCases / (float) $total) * 100.0, 1) : null;
@@ -202,16 +218,20 @@ final readonly class CaseFlowDashboardService
             return new CaseFlowKpiSet(
                 $total,
                 $regionalShare,
-                $metrics->meanTransportMinutes,
+                $meanTransport,
+                meanTransportSuppressionLabel: $transportLabel,
+                meanTransportObservations: $transportObservations,
             );
         }
 
         return new CaseFlowKpiSet(
             $total,
             $regionalShare,
-            $metrics->meanTransportMinutes,
+            $meanTransport,
             $inflowShare,
             $outflowShare,
+            $transportLabel,
+            $transportObservations,
         );
     }
 

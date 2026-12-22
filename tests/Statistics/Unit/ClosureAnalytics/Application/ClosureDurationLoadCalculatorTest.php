@@ -34,6 +34,23 @@ final class ClosureDurationLoadCalculatorTest extends TestCase
         self::assertSame($load->evaluableSeconds, $load->noneSeconds + $load->singleDepartmentSeconds + $load->multipleDepartmentsSeconds);
     }
 
+    public function testItReadsTheIntervalsFromAStream(): void
+    {
+        // The query yields the intervals row by row (#2960): event 1 lasts 100 s, event 2 lasts 50 s.
+        $stream = (function (): \Generator {
+            yield $this->interval(1, 10, 'A', 'capacity', 'event-1', 0, 100);
+            yield $this->interval(1, 11, 'B', 'capacity', 'event-2', 200, 250);
+        })();
+
+        $load = $this->calculator()->calculate($stream, [$this->observed(1, 0, 300)]);
+
+        self::assertSame(2, $load->eventCount);
+        self::assertSame(100, $load->maximumSeconds);
+        self::assertSame(50, $load->minimumSeconds);
+        self::assertSame(2, $load->phaseCount);
+        self::assertSame(150, $load->singleDepartmentSeconds);
+    }
+
     public function testAGapInsideCoverageIsAPauseAndEdgesAreNot(): void
     {
         $load = $this->calculator()->calculate([

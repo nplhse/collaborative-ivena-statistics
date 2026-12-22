@@ -97,6 +97,7 @@ final class HealthCheckItemMapperTest extends TestCase
         yield 'two-factor key has no page' => ['two_factor', 'missing', ['two_factor' => HealthCheckStatus::Unhealthy], 'danger', 'fas fa-triangle-exclamation', null];
         yield 'research export has no page' => ['research_export', 'ok', [], 'success', 'fas fa-file-export', null];
         yield 'maintenance mode left on' => ['maintenance', 'on', ['maintenance' => HealthCheckStatus::Degraded], 'warning', 'fas fa-triangle-exclamation', null];
+        yield 'a removed plugin links to the plugins page' => ['plugins', 'removed, data not purged: Cois\\Plugin\\Gone\\Migrations', ['plugins' => HealthCheckStatus::Degraded], 'warning', 'fas fa-triangle-exclamation', '/plugins'];
         yield 'an unknown check is shown as it is' => ['something_new', 'fine', [], 'success', 'fas fa-circle-check', null];
     }
 
@@ -135,7 +136,7 @@ final class HealthCheckItemMapperTest extends TestCase
 
     private function links(): HealthCheckItemLinks
     {
-        return new HealthCheckItemLinks(messenger: '/messenger', failedMessages: '/failed-messages', media: '/media', scheduledJobs: '/job-runs');
+        return new HealthCheckItemLinks(messenger: '/messenger', failedMessages: '/failed-messages', media: '/media', scheduledJobs: '/job-runs', plugins: '/plugins');
     }
 
     /**

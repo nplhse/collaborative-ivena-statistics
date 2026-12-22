@@ -3189,6 +3189,10 @@
         <source>hospital_data_removal.refused.already_running</source>
         <target>Die Löschung der Daten dieses Krankenhauses läuft bereits.</target>
       </trans-unit>
+      <trans-unit id="allocationHospitalDataRemovalPluginRemovedDe" resname="hospital_data_removal.refused.plugin_removed">
+        <source>hospital_data_removal.refused.plugin_removed</source>
+        <target>Solange ein Plugin entfernt ist und seine Daten noch vorhanden sind ({plugins}), kann keine Löschung starten. Die Daten des Plugins zu diesem Krankenhaus würden sonst nicht gelöscht. Bitten Sie ein:e Administrator:in, das Plugin wieder zu installieren oder seine Daten zu bereinigen.</target>
+      </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval02De" resname="hospital_data_removal.nav">
         <source>hospital_data_removal.nav</source>
         <target>Datenlöschung</target>

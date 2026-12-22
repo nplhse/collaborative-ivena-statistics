@@ -134,7 +134,7 @@ Explorer queries reuse **Generic Analysis** aggregation via a thin bridge layer.
 | Count | `allocation_count` | `count` | Primary default; charts use `visualMetric` |
 | Distribution | `percent_of_total` | `percent_of_total` | Optional table column via checkbox; applies to all summable table metrics (count, sum beds, …), not avg/min/max |
 | Rate | `*_rate` | same | SQL aggregate per bucket |
-| Statistical | `mean_transport_time`, … | same | Registered, not enabled yet |
+| Statistical | `mean_transport_time`, … | same | Registered, not enabled yet. Enabling them needs the rule of #2869: each value judged by its valid transport times and their hospitals, and the number of values shown |
 | Distribution profile | `transport_time_distribution` | — | Allocations: per-allocation transport minutes, box plot |
 
 Multi-metric tables: `metricKeys[]` in config; charts use a single `visualMetric`. Boolean breakdown counts (e.g. CPR cases) use dimension + `allocation_count`, not a separate metric.

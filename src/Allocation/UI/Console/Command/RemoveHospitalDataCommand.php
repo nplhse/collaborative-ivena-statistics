@@ -61,6 +61,13 @@ final readonly class RemoveHospitalDataCommand
         }[] === $rows ? $io->text('The hospital has no data to remove.') : $io->table(['Step', 'Item', 'Rows'], $rows);
         $io->text('The hospital stays, no longer participates and loses its responsible person. This cannot be undone.');
 
+        $blocking = $this->remover->blockingPlugins();
+        if ([] !== $blocking) {
+            $io->error(\sprintf('No removal can start while a plugin is removed with its data kept (%s). Reinstall the plugin or purge its data first.', implode(', ', $blocking)));
+
+            return Command::FAILURE;
+        }
+
         if (!$apply) {
             $io->note('Dry run: nothing was changed. Re-run with --apply to remove the data.');
 

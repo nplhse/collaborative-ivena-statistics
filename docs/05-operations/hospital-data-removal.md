@@ -31,6 +31,11 @@ Starting it changes the hospital at once:
 The request locks the hospital row until it is stored, so parallel requests start one removal only; the others are
 refused as already running (#2690).
 
+While a plugin is removed with its data kept ([plugins.md](plugins.md#removing-a-plugin)), no removal starts: the page
+shows a notice with the plugin's migration namespace instead of the form, and the console command fails with the same
+reason. The removal has no step for the plugin's tables, so its data of the hospital would stay. Reinstall the plugin
+or purge its data first. This is an interim rule until #2888 (#2873).
+
 The data is removed by a worker (`RemoveHospitalDataMessage` on `async_priority_low`). A run
 (`hospital_data_removal_run`) records who started it and the state of each step (pending, running, waiting,
 completed with the rows removed, failed), so that person and the administrators can follow it like an import: the

@@ -114,6 +114,8 @@ final readonly class InsightCompareBenchmarkAdapter
             $side->medianAge,
             null,
             $side->meanTransportMinutes,
+            $side->ageValid,
+            $side->transportValid,
         );
     }
 }

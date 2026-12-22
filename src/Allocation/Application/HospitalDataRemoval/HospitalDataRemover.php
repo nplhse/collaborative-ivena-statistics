@@ -7,6 +7,7 @@ namespace App\Allocation\Application\HospitalDataRemoval;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalDataRemovalRun;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
+use App\Shared\Application\Plugin\RemovedPluginsInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\LockMode;
@@ -21,6 +22,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * Requesting it marks the hospital at once: it no longer participates, has no responsible person, and uploads are
  * refused. A run records the progress per step for the person who started it. The data itself is removed in the
  * background (RemoveHospitalDataMessageHandler); the hospital row stays.
+ *
+ * While a plugin is removed with its data kept, no removal starts: its participant is missing, so its data of the
+ * hospital would stay (ADR 057, #2873). #2888 lifts this with a table list of the plugin tables.
  */
 final readonly class HospitalDataRemover
 {
@@ -37,7 +41,18 @@ final readonly class HospitalDataRemover
         private ClockInterface $clock,
         #[AutowireIterator(HospitalDataRemovalParticipantInterface::TAG)]
         private iterable $participants,
+        private RemovedPluginsInterface $removedPlugins,
     ) {
+    }
+
+    /**
+     * Migration namespaces of the removed plugins that block a removal; empty when it may start.
+     *
+     * @return list<string>
+     */
+    public function blockingPlugins(): array
+    {
+        return $this->removedPlugins->namespaces();
     }
 
     /**
@@ -62,11 +77,17 @@ final readonly class HospitalDataRemover
     /**
      * @return HospitalDataRemovalRun the run, which the person who started it can follow
      *
-     * @throws HospitalDataRemovalRefusedException when a removal of the hospital is already running
+     * @throws HospitalDataRemovalRefusedException when a removal of the hospital is already running or a plugin is
+     *                                             removed with its data kept
      */
     public function request(Hospital $hospital, ?User $requestedBy): HospitalDataRemovalRun
     {
         $hospitalId = $hospital->getId() ?? throw new \LogicException('Only a stored hospital has data.');
+
+        $blocking = $this->blockingPlugins();
+        if ([] !== $blocking) {
+            throw HospitalDataRemovalRefusedException::pluginRemoved($blocking);
+        }
 
         // The row lock makes a parallel request wait and then see the pending removal (#2690). The refusal leaves the
         // callback without an exception, because wrapInTransaction() closes the entity manager on one.

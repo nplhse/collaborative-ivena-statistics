@@ -31,7 +31,8 @@ final class EdVisitRecordCountsTest extends KernelTestCase
         self::assertInstanceOf(EncounterRecordCountRegistry::class, $registry);
         $counts = $registry->forEncounters([$first, $second, $second + 1000]);
 
-        self::assertSame([$first, $second], array_keys($counts));
+        // Keyed by encounter id; the query has no order and callers read by key (#2866).
+        self::assertEqualsCanonicalizing([$first, $second], array_keys($counts));
         self::assertSame('ed_visit', $counts[$first][0]->schema);
         self::assertSame(1, $counts[$first][0]->count);
         self::assertSame(1, $counts[$second][0]->count);

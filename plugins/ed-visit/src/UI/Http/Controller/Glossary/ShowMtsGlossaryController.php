@@ -9,6 +9,7 @@ use Cois\Plugin\EdVisit\UI\Glossary\MtsGlossaryFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * MTS glossary in the help (#1056): categories, presentation diagrams and indicators. Definitions for
@@ -16,6 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * their hospitals (ADR 028). Each section links to the catalog variables that store its codes, if the user may
  * open the data catalog and see them (#1507).
  */
+#[IsGranted('ROLE_USER')]
 final class ShowMtsGlossaryController extends AbstractController
 {
     public function __construct(

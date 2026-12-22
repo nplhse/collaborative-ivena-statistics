@@ -201,7 +201,7 @@ edit shell.
 
 **Registry:** `CatalogGlossaryEntryRegistry`, rendered on the glossary hub `@Allocation/glossary/index.html.twig`
 
-**Implementations:** `EncounterGlossaryEntryProvider` (MTS glossary, #1056)
+**Implementations:** `EncounterGlossaryEntryProvider` (MTS glossary, #1056); in the `test` environment `InpatientStayGlossaryEntries` of the test bundle (#2891)
 
 Lets other contexts add a card to the glossary hub in the help that links to a glossary page on their own
 route, without a dependency from `Allocation` on them. Route names start with `app_help_glossary_` and
@@ -222,7 +222,7 @@ visible objects for `/help/data-catalog`
 reference objects),
 `EncounterDataCatalogContributor` (encounter base data), `EdVisitDataCatalogContributor` (ed-visit plugin), both
 gated by `ENCOUNTER_VIEW_CASES_IN_ANY_HOSPITAL`, #1415; contributors live in
-`Application/DataCatalog/` (tag-only wiring)
+`Application/DataCatalog/` (tag-only wiring); in the `test` environment `InpatientStayDataCatalog` of the test bundle (#2891)
 
 Each context documents the stored fields of its data objects through the same interface, the core
 included. A `DataObjectDefinition` names the entity, translation domain, icon, groups of
@@ -242,7 +242,7 @@ reference targets come from the Doctrine mapping. Rules and translation keys:
 (`_explore_contributed_tiles.html.twig`)
 
 **Implementations:** `EncounterExploreEntryProvider` of the ED visit plugin (ED visit list, #1178) and
-`SchemaExploreEntryForwarder` of Encounter (the tiles of encounter schemas, ADR 037, #1274)
+`SchemaExploreEntryForwarder` of Encounter (the tiles of encounter schemas, ADR 037, #1274); in the `test` environment `InpatientStayOverviewEntries` of the test bundle (#2891)
 
 Lets other contexts add a tile (title, description, Tabler icon, route, beta badge) to the groups `cases`,
 `organisation`, `structure` or `features` of the Explore overview without a dependency from `Allocation` on them.
@@ -365,7 +365,7 @@ inventory and, where it holds personal data, a participant (raise `AccountRemove
 **Interface:** `PersonalDataReferenceProviderInterface` (`src/Shared/Application/PersonalData/`)
 
 **Consumer:** `PersonalDataReferences` (`src/User/Application/PersonalData/`), used by `PersonalDataOverviewQuery`
-and `PersonalDataCatalogTest`
+and `PersonalDataReferenceCheck`, which `app:plugin:status --strict` runs in every installation (#2893)
 
 **Implementations:** `EdVisitPersonalDataReferences` of the ED visit plugin; in the `test` environment
 `TestVisitPersonalDataReferences` of the test bundle
@@ -419,7 +419,8 @@ samples, matches, carry-overs, visits); a plugin without such data returns an em
 `clearAuditChangesForHospital()` empties the audit `changes` of the plugin's audited rows of the hospital (ED visit:
 matches, validation samples and items), before deleting the imports and allocations takes some of them; a plugin
 without audited entities does nothing.
-`HospitalDataRemovalPluginTest` fails for an installed plugin without one.
+`app:plugin:status --strict` (`EncounterHospitalDataRemoverCheck`, #2893) fails for an installed encounter plugin
+without one, in every installation.
 
 ## Import rerun participants
 
@@ -803,8 +804,8 @@ encounter, like the ED visit plugin, has one record per encounter by constructio
 
 **Marker:** `EncounterPluginBundleInterface` (`src/Encounter/Contract/Plugin/`), which extends `PluginBundleInterface`
 
-**Consumers:** `PluginRouteLoader` through the general marker; `HospitalDataRemovalPluginTest` checks that every
-encounter plugin removes its data of a hospital. `TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`,
+**Consumers:** `PluginRouteLoader` through the general marker; `EncounterHospitalDataRemoverCheck` checks in
+`app:plugin:status --strict` that every encounter plugin removes its data of a hospital (#2893). `TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`,
 registered in `doctrine_migrations.yaml`) orders the migrations of every bundle with the core ones.
 
 **Implementations:** `EdVisitBundle` (`plugins/ed-visit/`, schema `ed_visit`, #1300); in the `test` environment
@@ -903,7 +904,7 @@ on the entry pages of the encounter tools (`relatedTools()`, `@Shared/tools/_rel
 `AllocationExportToolProvider` (Allocation, export of the own hospitals' allocations, #1633),
 `EncounterToolProvider` (ED visit plugin: match review, match validation, plausibility table; beta),
 `AssignmentConflictToolProvider` and `DataPrepToolProvider` (Encounter: assignment conflicts, data preparation tool;
-beta)
+beta); in the `test` environment `InpatientStayTools` of the test bundle (#2891)
 
 Lets a context add an interactive workflow (review, validation, data preparation) to the Tools section
 without a dependency from `Shared` on it ([ADR 031](decisions/031-tools-section-and-tool-registry.md)).
@@ -1037,7 +1038,7 @@ deploy does (#1343).
 **Registry:** `MyHospitalActionRegistry`, called once by `ListOwnedHospitalsController` with the ids of all listed
 hospitals; `_my_hospitals_card.html.twig` renders the actions between *View statistics* and *View imports*
 
-**Implementations:** `EncounterMyHospitalActionProvider` ("Encounter data", link to the encounter analysis, #1128; "ED visits", link to the visit list, #1178)
+**Implementations:** `EncounterMyHospitalActionProvider` ("Encounter data", link to the encounter analysis, #1128; "ED visits", link to the visit list, #1178); in the `test` environment `InpatientStayHospitalActions` of the test bundle (#2891)
 
 Lets other contexts add a quick action per hospital to the My Hospitals cards without a dependency from
 `Allocation` on them. Providers receive all hospital ids of the page at once, check access themselves and

@@ -33,6 +33,9 @@ with its tables and their treatment on account removal. Because the plugin repor
 interface above, users see its records in the overview of stored data once it is installed. Before installing a
 plugin, an operator has to read that section of the plugin to know what it stores.
 
+A plugin that was removed with its data kept no longer reports its tables. Until #2888 lists them without the plugin's
+code, *Settings → Privacy* shows a notice that this data is not included (#2873).
+
 Copies outside foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 
 Checked on `develop` at 7c079c8f against the Doctrine mapping and the migrated schema (all foreign keys to `user`,

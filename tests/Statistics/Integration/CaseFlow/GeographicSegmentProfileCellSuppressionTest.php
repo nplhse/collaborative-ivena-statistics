@@ -162,6 +162,40 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
         self::assertNull($segmentO->groups[0]->rows[1]->deltaPp);
     }
 
+    /** #2869: the whole area has 43 valid transport times of 15 minutes from 3 hospitals. */
+    public function testMedianTransportIsShownWithItsNumberOfValues(): void
+    {
+        $profile = $this->build(null, GeographicSegmentProfileDimension::Overview, new CellSuppressionContext([]));
+
+        self::assertSame(15.0, $profile->medianTransportMinutes);
+        self::assertSame(43, $profile->medianTransportObservations);
+        self::assertNull($profile->medianTransportSuppressionLabel);
+    }
+
+    /**
+     * #2869: origin Q sends 4 emergency cases to each of H1, H2 and H3 (12 cases, 3 hospitals: the segment passes), but
+     * only 2 cases per hospital have a valid transport time: 6 values, so the median is hidden with the values text.
+     */
+    public function testMedianTransportFromTooFewValuesIsHidden(): void
+    {
+        $originQ = DispatchAreaFactory::createOne(['name' => 'GeoCellQ', 'state' => self::entity(State::class, self::$stateId)]);
+        foreach (['H1', 'H2', 'H3'] as $name) {
+            self::allocate($name, 2, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false, $originQ);
+            self::allocate($name, 2, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false, $originQ, validTransport: false);
+        }
+        $segment = GeographicSegment::originArea((int) $originQ->getId());
+
+        $restricted = $this->build($segment, GeographicSegmentProfileDimension::Overview, new CellSuppressionContext([]));
+        self::assertFalse($restricted->suppressed);
+        self::assertSame(12, $restricted->segmentCases);
+        self::assertNull($restricted->medianTransportMinutes);
+        self::assertSame('< 10 values', $restricted->medianTransportSuppressionLabel);
+
+        $administrator = $this->build($segment, GeographicSegmentProfileDimension::Overview, CellSuppressionContext::none());
+        self::assertSame(15.0, $administrator->medianTransportMinutes);
+        self::assertSame(6, $administrator->medianTransportObservations);
+    }
+
     public function testAgeAndFeatureCellsCarryTheirHospitals(): void
     {
         $query = self::getContainer()->get(GeographicSegmentDistributionQuery::class);
@@ -269,6 +303,7 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
         AllocationGender $gender,
         bool $resus,
         ?DispatchArea $origin = null,
+        bool $validTransport = true,
     ): void {
         $hospitalEntity = self::entity(Hospital::class, self::$hospitalIds[$hospital]);
         $import = ImportFactory::createOne([
@@ -289,7 +324,8 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
             'isCPR' => $resus,
             'requiresCathlab' => false,
             'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:15:00'),
+            // An invalid transport time arrives before the allocation was created (#2869).
+            'arrivalAt' => new \DateTimeImmutable($validTransport ? '2026-04-01 09:15:00' : '2026-04-01 08:55:00'),
         ]);
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
     }

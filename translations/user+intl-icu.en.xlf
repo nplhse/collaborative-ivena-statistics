@@ -1209,6 +1209,10 @@
         <source>personal_data.intro</source>
         <target>What is stored about your account and what happens to it when you delete it.</target>
       </trans-unit>
+      <trans-unit id="userPersonalDataPluginRemoved" resname="personal_data.plugin_removed">
+        <source>personal_data.plugin_removed</source>
+        <target>An extension was removed and its data is still stored ({plugins}). This overview does not include that data yet. Ask an administrator if you need it.</target>
+      </trans-unit>
       <trans-unit id="userPersonalData04" resname="personal_data.download">
         <source>personal_data.download</source>
         <target>Overview as JSON</target>

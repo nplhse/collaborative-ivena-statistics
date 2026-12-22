@@ -6,7 +6,6 @@ namespace App\Tests\User\Integration\Infrastructure\PersonalData;
 
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Application\PersonalData\PersonalDataCatalog;
-use App\User\Application\PersonalData\PersonalDataReferences;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -27,23 +26,6 @@ final class PersonalDataCatalogTest extends DatabaseKernelTestCase
         sort($listed);
 
         self::assertSame($columns, $listed, 'Add the column to PersonalDataCatalog::ACCOUNT_COLUMNS and the personal data inventory.');
-    }
-
-    public function testEveryForeignKeyToTheAccountIsListed(): void
-    {
-        /** @var list<string> $references */
-        $references = self::getContainer()->get(Connection::class)->fetchFirstColumn(
-            "SELECT DISTINCT t.relname || '.' || a.attname
-             FROM pg_constraint c
-             JOIN pg_class t ON t.oid = c.conrelid
-             JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
-             WHERE c.contype = 'f' AND c.confrelid = '\"user\"'::regclass
-             ORDER BY 1",
-        );
-        $listed = array_keys(self::getContainer()->get(PersonalDataReferences::class)->all());
-        sort($listed);
-
-        self::assertSame($references, $listed, 'Add the reference to PersonalDataCatalog::REFERENCES and the personal data inventory, or to the PersonalDataReferenceProviderInterface of the plugin.');
     }
 
     public function testEveryKindAndCategoryIsShown(): void

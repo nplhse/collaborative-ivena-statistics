@@ -22,6 +22,9 @@ final readonly class GeographicSegmentProfileView
         public bool $showMedianTransport,
         public GeographicSegmentProfileDimension $dimension,
         public array $groups,
+        /** The median's text when its values fail the cell rule, and its number of values (#2869). */
+        public ?string $medianTransportSuppressionLabel = null,
+        public ?int $medianTransportObservations = null,
     ) {
     }
 

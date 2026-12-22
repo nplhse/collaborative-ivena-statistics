@@ -64,6 +64,22 @@ final class PluginStatusCommandTest extends TestCase
         self::assertMatchesRegularExpression('/Encounter schemas\s+-/', $this->output->fetch());
     }
 
+    public function testAPackageWithoutRegisteredBundleSaysSo(): void
+    {
+        $plugin = new InstalledPlugin('acme/plugin', '1.2.0', '^1.0', true, new MigrationCounts(0, 0, 0), [], null);
+
+        self::assertSame(Command::FAILURE, $this->render(new PluginStatus('1.0.0', [$plugin], [], []), strict: true));
+        self::assertMatchesRegularExpression('/Plugin key\s+bundle not registered/', $this->output->fetch());
+    }
+
+    public function testObligationProblemsFailWithStrict(): void
+    {
+        $status = new PluginStatus('1.0.0', [$this->plugin(new MigrationCounts(1, 0, 0), [])], [], []);
+
+        self::assertSame(Command::FAILURE, $this->render($status, strict: true, obligations: ['The route name "x" is defined in core file a and plugin B.']));
+        self::assertStringContainsString('[ERROR] The route name "x" is defined in core file a and plugin B.', $this->output->fetch());
+    }
+
     public function testProblemsAreAWarningWithoutStrictAndAFailureWithStrict(): void
     {
         $status = new PluginStatus('1.0.0', [$this->plugin(new MigrationCounts(1, 2, 0), [])], [], []);
@@ -75,7 +91,10 @@ final class PluginStatusCommandTest extends TestCase
         self::assertStringContainsString('[ERROR] acme/plugin has 2 new migration(s).', $this->output->fetch());
     }
 
-    private function render(PluginStatus $status, bool $strict): int
+    /**
+     * @param list<string> $obligations
+     */
+    private function render(PluginStatus $status, bool $strict, array $obligations = []): int
     {
         $keys = new RegisteredPluginKeyRepository($this->createStub(ManagerRegistry::class));
         $command = new PluginStatusCommand(
@@ -84,7 +103,7 @@ final class PluginStatusCommandTest extends TestCase
             new IdentityTranslator(),
         );
 
-        return $command->render(new SymfonyStyle(new ArrayInput([]), $this->output), $status, $strict);
+        return $command->render(new SymfonyStyle(new ArrayInput([]), $this->output), $status, $strict, $obligations);
     }
 
     /**

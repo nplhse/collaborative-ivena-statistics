@@ -61,6 +61,7 @@ final readonly class CaseFlowRegionalMetricsQuery
         $fullTier = AllocationStatsHospitalTierProjectionCode::Full->value;
         $meanTransport = StatisticsTransportTimeSql::meanPreciseMinutes('asp');
         $medianTransport = StatisticsTransportTimeSql::medianPreciseMinutes('asp');
+        $validTransport = StatisticsTransportTimeSql::validCondition('asp');
         $inflowSelect = '0';
         $outflowSelect = '0';
         if (null !== $scope->dispatchAreaId) {
@@ -76,6 +77,7 @@ SELECT
     COUNT(*) FILTER (WHERE asp.urgency_code = 1) AS emergency_cases,
     {$meanTransport} AS mean_transport_minutes,
     {$medianTransport} AS median_transport_minutes,
+    COUNT(*) FILTER (WHERE {$validTransport}) AS transport_valid_cases,
     {$inflowSelect} AS inflow_cases,
     {$outflowSelect} AS outflow_cases
 FROM allocation_stats_projection asp
@@ -97,6 +99,7 @@ SQL;
             null !== $row['median_transport_minutes'] ? (float) $row['median_transport_minutes'] : null,
             (int) $row['inflow_cases'],
             (int) $row['outflow_cases'],
+            (int) $row['transport_valid_cases'],
         );
     }
 }

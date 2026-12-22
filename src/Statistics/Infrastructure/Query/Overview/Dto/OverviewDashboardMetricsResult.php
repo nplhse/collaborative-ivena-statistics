@@ -27,16 +27,19 @@ final readonly class OverviewDashboardMetricsResult
         public array $urgencyCounts,
         public int $nightDaytime,
         public int $weekend,
-        public ?float $medianAge,
         public ?float $meanTransportMinutes,
         public array $ageGroupCounts,
         public array $hospitalsByCell = [],
+        /** Cases with an age: the values of the median age (#2869). */
+        public int $ageValid = 0,
+        /** Cases with a valid transport time: the values of the mean transport time (#2869). */
+        public int $transportValid = 0,
     ) {
     }
 
     public static function empty(): self
     {
-        return new self(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, [], [], 0, 0, null, null, []);
+        return new self(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, [], [], 0, 0, null, []);
     }
 
     public function toSummaryResult(): OverviewSummaryResult

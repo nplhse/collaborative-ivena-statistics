@@ -209,7 +209,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
         $conditions = array_intersect_key(
             $this->coreMetricConditions(),
-            array_flip(['total', 'with_physician', 'resus', 'night_daytime', 'weekend', 'age_80_plus']),
+            array_flip(['total', 'with_physician', 'resus', 'night_daytime', 'weekend', 'age_80_plus', 'age_valid', 'transport_valid']),
         );
         [$primaryCore, $comparisonCore] = $this->fetchCoreHospitals($conditions, $primaryPred, $comparisonPred, $params, $types);
         [$primaryRows, $comparisonRows] = $this->fetchIndicationHospitals($primaryPred, $comparisonPred, $params, $types);
@@ -327,6 +327,10 @@ SQL;
             sprintf('COUNT(*) FILTER (WHERE created_weekday IN (6, 7) AND %s)::int AS comparison_weekend', $comparisonPred),
             sprintf('COUNT(*) FILTER (WHERE age >= 80 AND %s)::int AS primary_age_80_plus', $primaryPred),
             sprintf('COUNT(*) FILTER (WHERE age >= 80 AND %s)::int AS comparison_age_80_plus', $comparisonPred),
+            sprintf('COUNT(*) FILTER (WHERE age IS NOT NULL AND %s)::int AS primary_age_valid', $primaryPred),
+            sprintf('COUNT(*) FILTER (WHERE age IS NOT NULL AND %s)::int AS comparison_age_valid', $comparisonPred),
+            sprintf('COUNT(*) FILTER (WHERE %s AND %s)::int AS primary_transport_valid', StatisticsTransportTimeSql::validCondition(), $primaryPred),
+            sprintf('COUNT(*) FILTER (WHERE %s AND %s)::int AS comparison_transport_valid', StatisticsTransportTimeSql::validCondition(), $comparisonPred),
         ]);
 
         $sql = <<<SQL
@@ -606,6 +610,9 @@ SQL;
             'male' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Male->value),
             'female' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Female->value),
             'gender_other' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Other->value),
+            // The values the median age and the mean transport time rest on (#2869).
+            'age_valid' => 'age IS NOT NULL',
+            'transport_valid' => StatisticsTransportTimeSql::validCondition(),
         ];
     }
 
@@ -666,6 +673,8 @@ SQL;
             $this->toFloatOrNull($row[sprintf('%s_median_age', $side)] ?? null),
             $this->toFloatOrNull($row[sprintf('%s_median_transport', $side)] ?? null),
             $this->toFloatOrNull($row[sprintf('%s_mean_transport', $side)] ?? null),
+            (int) ($row[sprintf('%s_age_valid', $side)] ?? 0),
+            (int) ($row[sprintf('%s_transport_valid', $side)] ?? 0),
         );
     }
 

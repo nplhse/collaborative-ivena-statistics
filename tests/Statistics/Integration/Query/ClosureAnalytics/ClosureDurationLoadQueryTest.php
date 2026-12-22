@@ -53,18 +53,19 @@ final class ClosureDurationLoadQueryTest extends KernelTestCase
 
         $criteria = $this->criteria([$hospital->getId()], new \DateTimeImmutable('2026-01-02 00:00:00'), new \DateTimeImmutable('2026-01-02 03:00:00'));
         $snapshot = self::getContainer()->get(ClosureTemporalQuery::class)->fetchDurationLoad($criteria);
+        $intervals = [...$snapshot->intervals];
 
-        self::assertCount(1, $snapshot->intervals);
-        self::assertSame($hospital->getId(), $snapshot->intervals[0]->hospitalId);
-        self::assertSame('Duration Department', $snapshot->intervals[0]->departmentName);
-        self::assertSame('Duration Speciality', $snapshot->intervals[0]->specialityName);
-        self::assertSame(10_800, $snapshot->intervals[0]->end->getTimestamp() - $snapshot->intervals[0]->start->getTimestamp());
+        self::assertCount(1, $intervals);
+        self::assertSame($hospital->getId(), $intervals[0]->hospitalId);
+        self::assertSame('Duration Department', $intervals[0]->departmentName);
+        self::assertSame('Duration Speciality', $intervals[0]->specialityName);
+        self::assertSame(10_800, $intervals[0]->end->getTimestamp() - $intervals[0]->start->getTimestamp());
         self::assertNotEmpty($snapshot->observed);
 
         $empty = self::getContainer()->get(ClosureTemporalQuery::class)->fetchDurationLoad(
             $this->criteria([], new \DateTimeImmutable('2026-01-02 00:00:00'), new \DateTimeImmutable('2026-01-02 03:00:00')),
         );
-        self::assertSame([], $empty->intervals);
+        self::assertSame([], [...$empty->intervals]);
         self::assertSame([], $empty->observed);
     }
 
@@ -134,7 +135,7 @@ final class ClosureDurationLoadQueryTest extends KernelTestCase
         $bounds = StatisticsPeriodResolver::resolve(new StatisticsFilter(StatisticsFilterScope::Hospital, $hospital->getId(), null, $filterPeriod, 2026, $month, $quarter));
         $snapshot = self::getContainer()->get(ClosureTemporalQuery::class)->fetchDurationLoad($this->criteria([$hospital->getId()], $bounds->from, $bounds->toExclusive));
 
-        $seconds = array_map(static fn ($interval): int => $interval->end->getTimestamp() - $interval->start->getTimestamp(), $snapshot->intervals);
+        $seconds = array_map(static fn ($interval): int => $interval->end->getTimestamp() - $interval->start->getTimestamp(), [...$snapshot->intervals]);
         sort($seconds);
         self::assertSame($expectedSeconds, $seconds);
     }

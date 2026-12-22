@@ -477,7 +477,8 @@ today.
 - The table in [Plugin API](#plugin-api) says that the test bundle uses every hook. This is not true today; #2891
   closes the gap.
 - [Versions, CI and release order](#versions-ci-and-release-order) says that `make check-without-ed-visit` stays a
-  required check. It is a make target, not a job of the GitHub workflows; #2890 adds it to CI.
+  required check. It was a make target, not a job of the GitHub workflows. Since #2890 the job "Without the ED
+  visit plugin" of `tests.yml` runs it on every pull request that changes code.
 
 ## Risks
 

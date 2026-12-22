@@ -31,4 +31,10 @@ final readonly class DoctrineMigrationCatalog implements MigrationCatalogInterfa
 
         return $versions;
     }
+
+    #[\Override]
+    public function namespaces(): array
+    {
+        return array_keys($this->dependencyFactory->getConfiguration()->getMigrationDirectories());
+    }
 }

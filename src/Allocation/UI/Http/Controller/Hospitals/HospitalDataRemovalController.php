@@ -74,6 +74,7 @@ final class HospitalDataRemovalController extends AbstractController
         return $this->render('@Allocation/hospitals/data_removal/index.html.twig', [
             'hospital' => $hospital,
             'preview' => $hospital->isDataRemovalPending() ? [] : $this->remover->preview($hospital),
+            'blockingPlugins' => $this->remover->blockingPlugins(),
             'lastRun' => $this->entityManager->getRepository(HospitalDataRemovalRun::class)->findOneBy(['hospital' => $hospital], ['id' => 'DESC']),
             'form' => $form,
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

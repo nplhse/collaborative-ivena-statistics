@@ -101,6 +101,9 @@ final readonly class GeographicSegmentProfileService
             ? round(100.0 * (float) $metrics->segmentCases / (float) $metrics->populationCases, 1)
             : null;
         $showMedianTransport = $entireArea || !$segment->isTravelTimeBand();
+        // #2869: the median rests on the segment's cases with a valid transport time.
+        $medianHidden = $cells->reason('segment.transport_valid', $metrics->segmentTransportValid);
+        $medianTransport = $showMedianTransport && !$medianHidden instanceof CellSuppressionReason ? $metrics->medianTransportMinutes : null;
 
         if ($suppressed) {
             return new GeographicSegmentProfileView(
@@ -139,10 +142,12 @@ final readonly class GeographicSegmentProfileService
             $metrics->segmentCases,
             $metrics->populationCases,
             $share,
-            $showMedianTransport ? $metrics->medianTransportMinutes : null,
+            $medianTransport,
             $showMedianTransport,
             $dimension,
             $groups,
+            $showMedianTransport && $medianHidden instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($medianHidden) : null,
+            null === $medianTransport ? null : $metrics->segmentTransportValid,
         );
     }
 

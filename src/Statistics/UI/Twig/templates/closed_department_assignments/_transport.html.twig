@@ -18,6 +18,9 @@
                                 {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
                             </span>
                         {% endif %}
+                        {{ _self.observations(dashboard.transport.closedMeanObservations ?? null) }}
+                    {% elseif (dashboard.transport.closedMeanSuppressionLabel ?? null) is not null %}
+                        <span data-testid="stats-closed-department-transport-closed-hidden">{{ dashboard.transport.closedMeanSuppressionLabel }}</span>
                     {% else %}
                         —
                     {% endif %}
@@ -29,6 +32,9 @@
                     {% if dashboard.transport.regularMeanMinutes is not null %}
                         {{ dashboard.transport.regularMeanMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
                         {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
+                        {{ _self.observations(dashboard.transport.regularMeanObservations ?? null) }}
+                    {% elseif (dashboard.transport.regularMeanSuppressionLabel ?? null) is not null %}
+                        <span data-testid="stats-closed-department-transport-regular-hidden">{{ dashboard.transport.regularMeanSuppressionLabel }}</span>
                     {% else %}
                         —
                     {% endif %}
@@ -40,3 +46,10 @@
 </div>
 
 {{ include('@Statistics/isochrone_origin_map/_embed.html.twig') }}
+
+{# #2869: the number of values behind a shown mean. #}
+{% macro observations(count) %}
+    {%- if count is not null -%}
+        <div class="small text-secondary">{{ 'stats.benchmark.kpi.observations'|trans({count: count}, 'statistics') }}</div>
+    {%- endif -%}
+{% endmacro %}

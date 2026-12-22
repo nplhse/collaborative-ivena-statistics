@@ -5,14 +5,17 @@
 A plugin is a Composer package that requires `nplhse/cois-plugin-api` and ships a Symfony bundle
 ([ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md)). Installing, updating and removing a
 plugin is a deployment with a changed `composer.json` and `composer.lock`; the web interface has no actions for it.
-Removing a plugin never deletes its data.
+Removing a plugin never deletes its data. To remove a plugin, take its bundle out of `config/bundles.php` and remove
+its package with Composer: a package whose bundle is not registered counts as removed, but `app:plugin:status
+--strict` reports it as an unfinished removal.
 
 ## Page "Plugins"
 
 Admin, **System → Plugins** (`/admin/operations/plugins`, administrators only). Read-only.
 
 - **Header:** number of installed plugins and the plugin API version of the application.
-- **Installed plugins:** package, plugin key (marked when the key is recorded for another package), installed version, the plugin API range the plugin requires and whether it is
+- **Installed plugins:** package, plugin key (marked when the key is recorded for another package; "Bundle not
+  registered" when the package has no registered plugin bundle), installed version, the plugin API range the plugin requires and whether it is
   compatible, its components (for example encounter schemas; none for a plugin without one), and its migrations:
   executed, new, and executed with the class no longer available.
 - **Data without installed plugin:** encounter schemas with imports whose plugin is not installed (with the number
@@ -33,8 +36,14 @@ The same data on the console. Without `--strict` it always exits with 0 and prin
 
 - requires a plugin API range that does not include the version of the application,
 - has migrations that have not run, or
-- has executed migrations whose class is not available, or
-- declares a plugin key that is recorded for another package.
+- has executed migrations whose class is not available,
+- has no registered plugin bundle (package present, bundle not in `config/bundles.php`, #2906),
+- declares a plugin key that is recorded for another package, or
+- breaks a plugin obligation (#2893): an encounter plugin has no hospital data remover, a column of a mapped table
+  refers to user accounts but no personal data reference lists it, or a route name is defined in more than one
+  routing source (core routing files and the routes of each plugin bundle).
+
+Tables of a removed plugin do not count for the personal data check: they stay without code after a removal.
 
 Data without an installed plugin does not make it fail.
 
@@ -43,6 +52,32 @@ without `--strict` (table `plugin_key`, [Plugin key](../02-architecture/plugin-a
 when the plugin is removed, so another package can never take over the key and with it the permissions of the old
 plugin. A wrong record can only be corrected in the database. The plugin operations of ADR 057 run it with `--strict`
 after the migrations (#2758).
+
+## Removing a plugin
+
+The recommended way removes the data first ([ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md#removal-of-a-plugin)):
+
+1. Let the worker handle the messages of the plugin, so its queue is empty (**Admin → System → Monitoring →
+   Messenger**, [messenger-monitoring.md](messenger-monitoring.md)).
+2. Purge the data of the plugin (#2752).
+3. Remove the package with Composer and deploy.
+
+Removing the package with its data kept is a shortcut for a temporary deactivation, for example after a security
+problem or with an incompatible dependency. It is not the intended way, and it has consequences:
+
+- The health check `plugins` is `degraded` until the plugin is reinstalled or its data is purged
+  ([health check](health-check.md#checks)). The page "Plugins" lists the data under **Data without installed plugin**.
+- A backup with migrations of the removed plugin can be restored. The plan warns and names the plugin
+  ([backup and restore](backup-restore.md#restore-command), #2873).
+- Messages of the plugin that were still waiting have no handler any more. They end up in the `failed` transport;
+  remove them there by hand (`php bin/console messenger:failed:remove`).
+- Audit entries of the plugin's classes stay in the audit log with their class name.
+- No hospital data removal can start, neither on the page nor with `app:hospital:remove-data --apply`: the removal
+  has no step for the plugin's tables, so the plugin's data of the hospital would stay
+  ([hospital data removal](hospital-data-removal.md#starting-it), #2873).
+- *Settings → Privacy* (`/settings/personal-data`) says that the data of the removed plugin is not included.
+
+Both last points are interim rules until the core keeps a list of the plugin tables (#2888).
 
 ## Read-only mode
 

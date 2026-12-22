@@ -71,45 +71,41 @@ SQL, $params, $types);
         );
     }
 
+    /**
+     * The intervals are read row by row while the calculator walks them (#2960): one JSON array of every interval,
+     * decoded and turned into objects at once, needed several hundred MB for a wide scope. The observed segments are
+     * a few rows per hospital and are read at once.
+     */
     public function fetchDurationLoad(ClosureAnalyticsCriteria $criteria): ClosureDurationLoadSnapshot
     {
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
-        $row = $this->fetchAssociativeWithoutJit(<<<SQL
+        $observed = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT
-    COALESCE((
-        SELECT json_agg(json_build_object(
-            'hospitalId', v.hospital_id,
-            'departmentId', v.department_id,
-            'departmentName', d.name,
-            'specialityId', v.speciality_id,
-            'specialityName', s.name,
-            'reason', v.reason,
-            'eventKey', v.event_key,
-            'start', to_char(v.clipped_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'),
-            'end', to_char(v.clipped_end AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')
-        ))
-        FROM valid_closures v
-        JOIN department d ON d.id = v.department_id
-        JOIN speciality s ON s.id = v.speciality_id
-    )::text, '[]') AS intervals,
-    COALESCE((
-        SELECT json_agg(json_build_object(
-            'hospitalId', hospital_id,
-            'start', to_char(segment_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'),
-            'end', to_char(segment_end AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')
-        ))
-        FROM observed_segments
-    )::text, '[]') AS observed
+    hospital_id,
+    to_char(segment_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS segment_start,
+    to_char(segment_end AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS segment_end
+FROM observed_segments
 SQL, $params, $types);
 
-        if (false === $row) {
-            return new ClosureDurationLoadSnapshot([], []);
-        }
-
         return new ClosureDurationLoadSnapshot(
-            $this->durationIntervals($row['intervals'] ?? '[]'),
-            $this->observedSegments($row['observed'] ?? '[]'),
+            $this->durationIntervals(<<<SQL
+WITH {$base}
+SELECT
+    v.hospital_id,
+    v.department_id,
+    d.name AS department_name,
+    v.speciality_id,
+    s.name AS speciality_name,
+    v.reason,
+    v.event_key,
+    to_char(v.clipped_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS clipped_start,
+    to_char(v.clipped_end AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS clipped_end
+FROM valid_closures v
+JOIN department d ON d.id = v.department_id
+JOIN speciality s ON s.id = v.speciality_id
+SQL, $params, $types),
+            $this->observedSegments($observed),
         );
     }
 
@@ -729,76 +725,63 @@ SQL, $params, $types);
     }
 
     /**
-     * @return list<ClosureDurationInterval>
+     * Runs without JIT like {@see withoutJit()}. The transaction stays open until the generator is used up; a
+     * generator dropped early or a failed query rolls it back.
+     *
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $types
+     *
+     * @return \Generator<int, ClosureDurationInterval>
      */
-    private function durationIntervals(mixed $json): array
+    private function durationIntervals(string $sql, array $params, array $types): \Generator
     {
-        $intervals = [];
-        foreach ($this->jsonRows($json) as $row) {
-            $start = $this->utcTimestamp($row['start'] ?? null);
-            $end = $this->utcTimestamp($row['end'] ?? null);
-            if (!$start instanceof \DateTimeImmutable || !$end instanceof \DateTimeImmutable || $end <= $start) {
-                continue;
+        $this->connection->beginTransaction();
+        $completed = false;
+        try {
+            $this->connection->executeStatement('SET LOCAL jit = off');
+            foreach ($this->connection->iterateAssociative($sql, $params, $types) as $row) {
+                $start = $this->utcTimestamp($row['clipped_start'] ?? null);
+                $end = $this->utcTimestamp($row['clipped_end'] ?? null);
+                if (!$start instanceof \DateTimeImmutable || !$end instanceof \DateTimeImmutable || $end <= $start) {
+                    continue;
+                }
+                $reason = $row['reason'] ?? null;
+                yield new ClosureDurationInterval(
+                    (int) ($row['hospital_id'] ?? 0),
+                    (int) ($row['department_id'] ?? 0),
+                    (string) ($row['department_name'] ?? ''),
+                    \is_string($reason) && '' !== $reason ? $reason : null,
+                    (string) ($row['event_key'] ?? ''),
+                    $start,
+                    $end,
+                    (int) ($row['speciality_id'] ?? 0),
+                    (string) ($row['speciality_name'] ?? ''),
+                );
             }
-            $reason = $row['reason'] ?? null;
-            $intervals[] = new ClosureDurationInterval(
-                (int) ($row['hospitalId'] ?? 0),
-                (int) ($row['departmentId'] ?? 0),
-                (string) ($row['departmentName'] ?? ''),
-                \is_string($reason) && '' !== $reason ? $reason : null,
-                (string) ($row['eventKey'] ?? ''),
-                $start,
-                $end,
-                (int) ($row['specialityId'] ?? 0),
-                (string) ($row['specialityName'] ?? ''),
-            );
+            $completed = true;
+        } finally {
+            $completed ? $this->connection->commit() : $this->connection->rollBack();
         }
-
-        return $intervals;
     }
 
     /**
+     * @param list<array<string, mixed>> $rows
+     *
      * @return list<ClosureObservedSegment>
      */
-    private function observedSegments(mixed $json): array
+    private function observedSegments(array $rows): array
     {
         $segments = [];
-        foreach ($this->jsonRows($json) as $row) {
-            $start = $this->utcTimestamp($row['start'] ?? null);
-            $end = $this->utcTimestamp($row['end'] ?? null);
+        foreach ($rows as $row) {
+            $start = $this->utcTimestamp($row['segment_start'] ?? null);
+            $end = $this->utcTimestamp($row['segment_end'] ?? null);
             if (!$start instanceof \DateTimeImmutable || !$end instanceof \DateTimeImmutable || $end <= $start) {
                 continue;
             }
-            $segments[] = new ClosureObservedSegment((int) ($row['hospitalId'] ?? 0), $start, $end);
+            $segments[] = new ClosureObservedSegment((int) ($row['hospital_id'] ?? 0), $start, $end);
         }
 
         return $segments;
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function jsonRows(mixed $json): array
-    {
-        if (\is_string($json)) {
-            $decoded = json_decode($json, true);
-        } elseif (\is_array($json)) {
-            $decoded = $json;
-        } else {
-            return [];
-        }
-        if (!\is_array($decoded)) {
-            return [];
-        }
-
-        $rows = [];
-        foreach ($decoded as $row) {
-            if (\is_array($row)) {
-                $rows[] = $row;
-            }
-        }
-
-        return $rows;
     }
 
     private function utcTimestamp(mixed $value): ?\DateTimeImmutable

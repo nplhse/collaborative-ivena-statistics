@@ -113,7 +113,7 @@ Checks never change source code (they may write caches, compiled containers and 
 | `make audit` | `make audit-composer` (`composer audit --locked`, abandoned packages only reported) and `make audit-importmap` (`importmap:audit`); runs weekly in the Security Scan workflow, pull requests run only `audit-composer` | no | network |
 | `make security` | Psalm taint analysis (`SARIF=results.sarif` writes a report) | no | — |
 | `make ci-full` | `ci`, `audit` and `security` | no | test database, network |
-| `make check-without-ed-visit` | Installs a temporary copy without the ED visit plugin and smoke-tests it (see below) | no | database server |
+| `make check-without-ed-visit` | Installs a temporary copy without the ED visit plugin and smoke-tests it (see below); CI runs it on every pull request | no | database server |
 
 Console-based targets run `symfony console` when the Symfony CLI is installed and `php bin/console` otherwise (CI, cloud environments); set `CONSOLE='…'` to choose yourself (#2276). When you run a command yourself outside `make`, use `symfony console …` and `symfony php …` too if the CLI is installed: they expose the environment variables of the services that `compose.yaml` runs (database, Mailpit), which `php bin/console` does not see.
 
@@ -175,8 +175,9 @@ without the package `nplhse/cois-ed-visit`. It copies the checkout (tracked and 
 
 The directory and the database are removed at the end; `bin/check-without-ed-visit --keep` leaves both for
 inspection (drop the database with `php bin/console doctrine:database:drop --env=test --force` in that directory).
-Run it before a pull request that changes what the core needs from the plugin, and before the release. It is not
-part of `make check` or CI.
+It is not part of `make check`. The job "Without the ED visit plugin" of the workflow `tests.yml` runs it on every
+pull request that changes code (#2890); run it locally before such a pull request when you change what the core needs
+from the plugin.
 
 ### Translations
 
@@ -377,7 +378,7 @@ Release `0.3-beta` as an example. Every step on the release branch is a pull req
    ["What's new for you" card](../04-features/onboarding/whats-new.md#adding-a-release) lists the release's
    user-facing features and its migration records the installation, or that the release deliberately has no card.
 2. **Branch:** create `release/0.3-beta` from `origin/develop` and push it.
-3. **Version:** set `APP_VERSION` in `src/Kernel.php` to the new version and `version` in `composer.json` to the same version without the `v`, with three numbers, for example `v0.5.0` and `0.5.0` (`PluginApiCheckTest` checks both, [plugin-api.md](../02-architecture/plugin-api.md#version)). Refresh the content hash of `composer.lock` (`composer update --lock`) and set the application range in `plugins/ed-visit/composer.json` to the new version, for example `~0.5.0`. The version feeds the footer, the health check, the Sentry release and the version check of plugins.
+3. **Version:** set `APP_VERSION` in `src/Kernel.php` to the new version and `version` in `composer.json` to the same version without the `v`, with three numbers, for example `v0.5.0` and `0.5.0` (`PluginApiCheckTest` checks both, [plugin-api.md](../02-architecture/plugin-api.md#version)). Refresh the content hash of `composer.lock` (`composer update --lock`) and set the application range in `plugins/ed-visit/composer.json` to the new version, for example `~0.5.0`. The version feeds the footer, the health check, the Sentry release and the version check of plugins. **Plugin API:** compare the signature snapshot with the last release (`git diff <tag> -- tests/Plugin/Unit/Architecture/plugin-api.snapshot`), check that every change has an entry under "Unreleased" in [plugin-api.md](../02-architecture/plugin-api.md#changelog), and raise `Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` once if there are entries: major if one of them is incompatible, minor otherwise. Rename "Unreleased" to the new version.
 4. **Changelog:** write the `## [0.3-beta] - <date>` section ([Changelog](#changelog)), with a short summary and, if needed, a link to the upgrade guide.
 5. **Upgrade guide:** add a section for the new version to [upgrading.md](../05-operations/upgrading.md) (configuration changes, preconditions, one-time commands), or state that none are needed. Test the upgrade on a copy of the production data with `bin/ops/upgrade-test.sh` ([upgrade test](../05-operations/backup-restore.md#upgrade-test-on-a-copy-of-production)) and fix what it finds on the release branch.
 6. **Security policy:** update the supported versions in [SECURITY.md](../../SECURITY.md).

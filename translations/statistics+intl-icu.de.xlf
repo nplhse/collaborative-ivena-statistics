@@ -2441,6 +2441,10 @@
         <source>stats.benchmark.kpi.ratio_unavailable</source>
         <target>Verhältnis nicht berechenbar: Vergleichswert ist 0</target>
       </trans-unit>
+      <trans-unit id="statsBmObsDe" resname="stats.benchmark.kpi.observations">
+        <source>stats.benchmark.kpi.observations</source>
+        <target>aus {count, plural, one {# Wert} other {# Werten}}</target>
+      </trans-unit>
       <trans-unit id="De24d32e35" resname="stats.benchmark.metric.age_80_plus">
         <source>stats.benchmark.metric.age_80_plus</source>
         <target>Anteil ab 80 Jahren</target>
@@ -4600,6 +4604,14 @@
       <trans-unit id="statsIndMeanTransport" resname="stats.indication.mean_transport">
         <source>stats.indication.mean_transport</source>
         <target>Mittelwert: {minutes, number} Min.</target>
+      </trans-unit>
+      <trans-unit id="statsIndMedianHiddenDe" resname="stats.indication.median_age_hidden">
+        <source>stats.indication.median_age_hidden</source>
+        <target>Medianalter: {label}</target>
+      </trans-unit>
+      <trans-unit id="statsIndMeanHiddenDe" resname="stats.indication.mean_transport_hidden">
+        <source>stats.indication.mean_transport_hidden</source>
+        <target>Mittelwert: {label}</target>
       </trans-unit>
       <trans-unit id="De29d67982" resname="stats.indication.nav.profile">
         <source>stats.indication.nav.profile</source>
@@ -7588,7 +7600,15 @@
       </trans-unit>
       <trans-unit id="DstatsCellSup04" resname="stats.cell_suppression.note">
         <source>stats.cell_suppression.note</source>
-        <target>Zum Schutz einzelner Krankenhäuser werden Werte aus weniger als {min_cases} Fällen oder weniger als {min_hospitals} Krankenhäusern nicht angezeigt. Wo sich ein einzelner Wert aus der Summe errechnen ließe, wird ein zweiter Wert ebenfalls verborgen.</target>
+        <target>Zum Schutz einzelner Krankenhäuser werden Werte aus weniger als {min_cases} Fällen oder weniger als {min_hospitals} Krankenhäusern nicht angezeigt. Ein Mittelwert oder Median braucht zusätzlich {min_cases} Werte aus {min_hospitals} Krankenhäusern. Wo sich ein einzelner Wert aus der Summe errechnen ließe, wird ein zweiter Wert ebenfalls verborgen.</target>
+      </trans-unit>
+      <trans-unit id="DstatsCellSup05" resname="stats.cell_suppression.observations.cases">
+        <source>stats.cell_suppression.observations.cases</source>
+        <target>&lt; {min_cases} Werte</target>
+      </trans-unit>
+      <trans-unit id="DstatsCellSup06" resname="stats.cell_suppression.observations.hospitals">
+        <source>stats.cell_suppression.observations.hospitals</source>
+        <target>&lt; {min_hospitals} Krankenhäuser mit Werten</target>
       </trans-unit>
       <trans-unit id="statsAexInline1" resname="stats.analysis_explorer.dimension_inline.time">
         <source>stats.analysis_explorer.dimension_inline.time</source>

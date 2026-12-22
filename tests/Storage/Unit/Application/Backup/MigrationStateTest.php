@@ -10,15 +10,19 @@ use PHPUnit\Framework\TestCase;
 
 final class MigrationStateTest extends TestCase
 {
+    private const array NAMESPACES = ['DoctrineMigrations', 'Cois\\Plugin\\Kept\\Migrations'];
+
     /**
      * @return iterable<string, array{list<string>, list<string>, list<string>, list<string>, bool, bool}>
      */
     public static function migrationStates(): iterable
     {
-        yield 'same migrations' => [['V1', 'V2'], ['V1', 'V2'], [], [], false, false];
-        yield 'older backup' => [['V1'], ['V1', 'V2', 'V3'], ['V2', 'V3'], [], true, false];
+        yield 'same migrations' => [['DoctrineMigrations\\V1', 'DoctrineMigrations\\V2'], ['DoctrineMigrations\\V1', 'DoctrineMigrations\\V2'], [], [], false, false];
+        yield 'older backup' => [['DoctrineMigrations\\V1'], ['DoctrineMigrations\\V1', 'DoctrineMigrations\\V2', 'DoctrineMigrations\\V3'], ['DoctrineMigrations\\V2', 'DoctrineMigrations\\V3'], [], true, false];
         // A backup of another branch can be both: it misses V2 and holds V9 the code does not know.
-        yield 'older and newer backup' => [['V1', 'V9'], ['V1', 'V2'], ['V2'], ['V9'], true, true];
+        yield 'older and newer backup' => [['DoctrineMigrations\\V1', 'DoctrineMigrations\\V9'], ['DoctrineMigrations\\V1', 'DoctrineMigrations\\V2'], ['DoctrineMigrations\\V2'], ['DoctrineMigrations\\V9'], true, true];
+        // An installed plugin with a newer migration in the backup: the plugin code is older than the backup.
+        yield 'newer migration of an installed plugin' => [['DoctrineMigrations\\V1', 'Cois\\Plugin\\Kept\\Migrations\\V2'], ['DoctrineMigrations\\V1'], [], ['Cois\\Plugin\\Kept\\Migrations\\V2'], false, true];
     }
 
     /**
@@ -30,11 +34,25 @@ final class MigrationStateTest extends TestCase
     #[DataProvider('migrationStates')]
     public function testTellsAnOlderFromANewerBackup(array $executed, array $available, array $pending, array $unknown, bool $older, bool $newer): void
     {
-        $state = MigrationState::compare($executed, $available);
+        $state = MigrationState::compare($executed, $available, self::NAMESPACES);
 
         self::assertSame($pending, $state->pending);
         self::assertSame($unknown, $state->unknown);
+        self::assertSame([], $state->removedPlugin);
         self::assertSame($older, $state->isOlder());
         self::assertSame($newer, $state->isNewer());
+    }
+
+    public function testMigrationsOfARemovedPluginDoNotMakeTheBackupNewer(): void
+    {
+        $state = MigrationState::compare(
+            ['DoctrineMigrations\\V1', 'Cois\\Plugin\\Gone\\Migrations\\V1', 'Cois\\Plugin\\Gone\\Migrations\\V2'],
+            ['DoctrineMigrations\\V1'],
+            self::NAMESPACES,
+        );
+
+        self::assertFalse($state->isNewer());
+        self::assertSame(['Cois\\Plugin\\Gone\\Migrations\\V1', 'Cois\\Plugin\\Gone\\Migrations\\V2'], $state->removedPlugin);
+        self::assertSame(['Cois\\Plugin\\Gone\\Migrations'], $state->removedPluginNamespaces());
     }
 }

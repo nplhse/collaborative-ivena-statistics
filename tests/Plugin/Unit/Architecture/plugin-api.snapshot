@@ -1,0 +1,863 @@
+App\Allocation\Application\DTO\DataCatalog\ValueRange: final readonly class
+App\Allocation\Application\DTO\DataCatalog\ValueRange::$max: public readonly int|float|null
+App\Allocation\Application\DTO\DataCatalog\ValueRange::$min: public readonly int|float|null
+App\Allocation\Application\DTO\DataCatalog\ValueRange::$unitKey: public readonly ?string
+App\Allocation\Application\DTO\DataCatalog\ValueRange::__construct(int|float|null $min, int|float|null $max, ?string $unitKey = NULL)
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry: final readonly class
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry::$detailRoutes: public readonly array
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry::$icon: public readonly string
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry::$introKey: public readonly string
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry::$key: public readonly string
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry::$route: public readonly string
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry::$routeParameters: public readonly array
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry::$titleKey: public readonly string
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry::$translationDomain: public readonly string
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry::__construct(string $key, string $titleKey, string $introKey, string $translationDomain, string $icon, string $route, array $routeParameters = [], array $detailRoutes = [])
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntryProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('allocation.catalog_glossary_entry')]
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntryProviderInterface: interface
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntryProviderInterface::const TAG = 'allocation.catalog_glossary_entry'
+App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntryProviderInterface::glossaryEntries(): array
+App\Allocation\Application\Explore\DataCatalog\CodeLabels: final readonly class
+App\Allocation\Application\Explore\DataCatalog\CodeLabels::$domain: public readonly string
+App\Allocation\Application\Explore\DataCatalog\CodeLabels::$prefix: public readonly ?string
+App\Allocation\Application\Explore\DataCatalog\CodeLabels::$suffix: public readonly string
+App\Allocation\Application\Explore\DataCatalog\CodeLabels::static fromEnumLabel(string $domain): App\Allocation\Application\Explore\DataCatalog\CodeLabels
+App\Allocation\Application\Explore\DataCatalog\CodeLabels::static prefixed(string $prefix, string $domain, string $suffix = ''): App\Allocation\Application\Explore\DataCatalog\CodeLabels
+App\Allocation\Application\Explore\DataCatalog\DataCatalogContributorInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('allocation.data_catalog_object')]
+App\Allocation\Application\Explore\DataCatalog\DataCatalogContributorInterface: interface
+App\Allocation\Application\Explore\DataCatalog\DataCatalogContributorInterface::const TAG = 'allocation.data_catalog_object'
+App\Allocation\Application\Explore\DataCatalog\DataCatalogContributorInterface::dataObjects(): array
+App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition: final readonly class
+App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition::$contributedByPlugin: public readonly bool
+App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition::$entityClass: public readonly string
+App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition::$grantedAttribute: public readonly ?string
+App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition::$groups: public readonly array
+App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition::$icon: public readonly string
+App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition::$key: public readonly string
+App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition::$translationDomain: public readonly string
+App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition::__construct(string $key, string $entityClass, string $translationDomain, string $icon, array $groups, bool $contributedByPlugin = false, ?string $grantedAttribute = NULL)
+App\Allocation\Application\Explore\DataCatalog\GlossaryReference: final readonly class
+App\Allocation\Application\Explore\DataCatalog\GlossaryReference::$parameters: public readonly array
+App\Allocation\Application\Explore\DataCatalog\GlossaryReference::$route: public readonly string
+App\Allocation\Application\Explore\DataCatalog\GlossaryReference::$section: public readonly ?string
+App\Allocation\Application\Explore\DataCatalog\GlossaryReference::__construct(string $route, array $parameters = [], ?string $section = NULL)
+App\Allocation\Application\Explore\DataCatalog\GlossaryReference::isFor(string $route, array $parameters): bool
+App\Allocation\Application\Explore\DataCatalog\VariableDefinition: final readonly class
+App\Allocation\Application\Explore\DataCatalog\VariableDefinition::$codeLabels: public readonly ?App\Allocation\Application\Explore\DataCatalog\CodeLabels
+App\Allocation\Application\Explore\DataCatalog\VariableDefinition::$codeSetEnum: public readonly ?string
+App\Allocation\Application\Explore\DataCatalog\VariableDefinition::$glossary: public readonly ?App\Allocation\Application\Explore\DataCatalog\GlossaryReference
+App\Allocation\Application\Explore\DataCatalog\VariableDefinition::$key: public readonly string
+App\Allocation\Application\Explore\DataCatalog\VariableDefinition::$property: public readonly string
+App\Allocation\Application\Explore\DataCatalog\VariableDefinition::$range: public readonly ?App\Allocation\Application\DTO\DataCatalog\ValueRange
+App\Allocation\Application\Explore\DataCatalog\VariableDefinition::__construct(string $key, string $property, ?App\Allocation\Application\DTO\DataCatalog\ValueRange $range = NULL, ?App\Allocation\Application\Explore\DataCatalog\CodeLabels $codeLabels = NULL, ?string $codeSetEnum = NULL, ?App\Allocation\Application\Explore\DataCatalog\GlossaryReference $glossary = NULL)
+App\Allocation\Application\Explore\DataCatalog\VariableGroupDefinition: final readonly class
+App\Allocation\Application\Explore\DataCatalog\VariableGroupDefinition::$key: public readonly string
+App\Allocation\Application\Explore\DataCatalog\VariableGroupDefinition::$variables: public readonly array
+App\Allocation\Application\Explore\DataCatalog\VariableGroupDefinition::__construct(string $key, array $variables)
+App\Allocation\Application\Explore\Overview\ExploreEntry: final readonly class
+App\Allocation\Application\Explore\Overview\ExploreEntry::$beta: public readonly bool
+App\Allocation\Application\Explore\Overview\ExploreEntry::$description: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Allocation\Application\Explore\Overview\ExploreEntry::$grantedAttribute: public readonly ?string
+App\Allocation\Application\Explore\Overview\ExploreEntry::$group: public readonly App\Allocation\Application\Explore\Overview\ExploreGroup
+App\Allocation\Application\Explore\Overview\ExploreEntry::$icon: public readonly string
+App\Allocation\Application\Explore\Overview\ExploreEntry::$key: public readonly string
+App\Allocation\Application\Explore\Overview\ExploreEntry::$route: public readonly string
+App\Allocation\Application\Explore\Overview\ExploreEntry::$routeParameters: public readonly array
+App\Allocation\Application\Explore\Overview\ExploreEntry::$title: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Allocation\Application\Explore\Overview\ExploreEntry::$weight: public readonly int
+App\Allocation\Application\Explore\Overview\ExploreEntry::__construct(string $key, App\Allocation\Application\Explore\Overview\ExploreGroup $group, Symfony\Contracts\Translation\TranslatableInterface $title, Symfony\Contracts\Translation\TranslatableInterface $description, string $icon, string $route, ?string $grantedAttribute, array $routeParameters = [], bool $beta = false, int $weight = 0)
+App\Allocation\Application\Explore\Overview\ExploreEntryProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('allocation.explore_entry')]
+App\Allocation\Application\Explore\Overview\ExploreEntryProviderInterface: interface
+App\Allocation\Application\Explore\Overview\ExploreEntryProviderInterface::const TAG = 'allocation.explore_entry'
+App\Allocation\Application\Explore\Overview\ExploreEntryProviderInterface::exploreEntries(): array
+App\Allocation\Application\Explore\Overview\ExploreGroup: enum: string
+App\Allocation\Application\Explore\Overview\ExploreGroup::case Cases = 'cases'
+App\Allocation\Application\Explore\Overview\ExploreGroup::case Features = 'features'
+App\Allocation\Application\Explore\Overview\ExploreGroup::case Organisation = 'organisation'
+App\Allocation\Application\Explore\Overview\ExploreGroup::case Structure = 'structure'
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction: final readonly class
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction::$icon: public readonly string
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction::$key: public readonly string
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction::$labelKey: public readonly string
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction::$position: public readonly int
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction::$route: public readonly string
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction::$routeParameters: public readonly array
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction::$translationDomain: public readonly string
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction::__construct(string $key, string $labelKey, string $translationDomain, string $icon, string $route, array $routeParameters = [], int $position = 0)
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalActionProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('allocation.my_hospital_action')]
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalActionProviderInterface: interface
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalActionProviderInterface::actionsFor(array $hospitalIds): array
+App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalActionProviderInterface::const TAG = 'allocation.my_hospital_action'
+App\Encounter\Contract\Access\EncounterAccessInterface: interface
+App\Encounter\Contract\Access\EncounterAccessInterface::canViewCases(int $hospitalId, string $pluginKey): bool
+App\Encounter\Contract\Access\EncounterAccessInterface::hospitalsWithViewCases(string $pluginKey): array
+App\Encounter\Contract\Assignment\AssignmentCandidate: final readonly class
+App\Encounter\Contract\Assignment\AssignmentCandidate::$encounterId: public readonly int
+App\Encounter\Contract\Assignment\AssignmentCandidate::$reason: public readonly App\Encounter\Contract\Assignment\CandidateReason
+App\Encounter\Contract\Assignment\AssignmentCandidate::__construct(int $encounterId, App\Encounter\Contract\Assignment\CandidateReason $reason)
+App\Encounter\Contract\Assignment\AssignmentCounts: final readonly class
+App\Encounter\Contract\Assignment\AssignmentCounts::$assigned: public readonly int
+App\Encounter\Contract\Assignment\AssignmentCounts::$conflicts: public readonly int
+App\Encounter\Contract\Assignment\AssignmentCounts::$unassigned: public readonly int
+App\Encounter\Contract\Assignment\AssignmentCounts::__construct(int $assigned = 0, int $unassigned = 0, int $conflicts = 0)
+App\Encounter\Contract\Assignment\AssignmentCounts::with(App\Encounter\Contract\Assignment\AssignmentResult $result): App\Encounter\Contract\Assignment\AssignmentCounts
+App\Encounter\Contract\Assignment\AssignmentKind: enum: string
+App\Encounter\Contract\Assignment\AssignmentKind::case Ambiguous = 'ambiguous'
+App\Encounter\Contract\Assignment\AssignmentKind::case Assigned = 'assigned'
+App\Encounter\Contract\Assignment\AssignmentKind::case Contradictory = 'contradictory'
+App\Encounter\Contract\Assignment\AssignmentKind::case NoCandidate = 'no_candidate'
+App\Encounter\Contract\Assignment\AssignmentRequest: final readonly class
+App\Encounter\Contract\Assignment\AssignmentRequest::$allocationId: public readonly ?int
+App\Encounter\Contract\Assignment\AssignmentRequest::$at: public readonly ?DateTimeImmutable
+App\Encounter\Contract\Assignment\AssignmentRequest::$caseKey: public readonly ?string
+App\Encounter\Contract\Assignment\AssignmentRequest::$hospitalId: public readonly int
+App\Encounter\Contract\Assignment\AssignmentRequest::$keyGeneration: public readonly int
+App\Encounter\Contract\Assignment\AssignmentRequest::__construct(int $hospitalId, int $keyGeneration, ?int $allocationId = NULL, ?string $caseKey = NULL, ?DateTimeImmutable $at = NULL)
+App\Encounter\Contract\Assignment\AssignmentResult: final readonly class
+App\Encounter\Contract\Assignment\AssignmentResult::$candidates: public readonly array
+App\Encounter\Contract\Assignment\AssignmentResult::$encounterId: public readonly ?int
+App\Encounter\Contract\Assignment\AssignmentResult::$kind: public readonly App\Encounter\Contract\Assignment\AssignmentKind
+App\Encounter\Contract\Assignment\AssignmentResult::static ambiguous(array $candidates): App\Encounter\Contract\Assignment\AssignmentResult
+App\Encounter\Contract\Assignment\AssignmentResult::static assigned(App\Encounter\Contract\Assignment\AssignmentCandidate $candidate): App\Encounter\Contract\Assignment\AssignmentResult
+App\Encounter\Contract\Assignment\AssignmentResult::static contradictory(array $candidates): App\Encounter\Contract\Assignment\AssignmentResult
+App\Encounter\Contract\Assignment\AssignmentResult::static noCandidate(): App\Encounter\Contract\Assignment\AssignmentResult
+App\Encounter\Contract\Assignment\CandidateReason: enum: string
+App\Encounter\Contract\Assignment\CandidateReason::case Allocation = 'allocation'
+App\Encounter\Contract\Assignment\CandidateReason::case CaseKey = 'case_key'
+App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface: interface
+App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface::apply(array $allocationByEncounter, ?int $userId): void
+App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface::encounterForAllocation(int $allocationId, App\Encounter\Contract\Assignment\EncounterBaseData $base): int
+App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface::encounterOfAllocation(int $allocationId): ?int
+App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface::releaseAllocationsOfImport(int $importId): void
+App\Encounter\Contract\Assignment\EncounterAssignmentsInterface: interface
+App\Encounter\Contract\Assignment\EncounterAssignmentsInterface::find(App\Encounter\Contract\Assignment\AssignmentRequest $request): App\Encounter\Contract\Assignment\AssignmentResult
+App\Encounter\Contract\Assignment\EncounterAssignmentsInterface::recordPending(App\Encounter\Contract\Import\SchemaWriteContext $context, string $schema, string $recordId, App\Encounter\Contract\Assignment\AssignmentRequest $request, App\Encounter\Contract\Assignment\AssignmentResult $result): void
+App\Encounter\Contract\Assignment\EncounterBaseData: final readonly class
+App\Encounter\Contract\Assignment\EncounterBaseData::$age: public readonly int
+App\Encounter\Contract\Assignment\EncounterBaseData::$anchorAt: public readonly DateTimeImmutable
+App\Encounter\Contract\Assignment\EncounterBaseData::$caseKey: public readonly string
+App\Encounter\Contract\Assignment\EncounterBaseData::$gender: public readonly string
+App\Encounter\Contract\Assignment\EncounterBaseData::$hospitalId: public readonly int
+App\Encounter\Contract\Assignment\EncounterBaseData::$keyGeneration: public readonly int
+App\Encounter\Contract\Assignment\EncounterBaseData::__construct(int $hospitalId, int $keyGeneration, string $caseKey, DateTimeImmutable $anchorAt, int $age, string $gender)
+App\Encounter\Contract\Assignment\EncounterHospitalLockInterface: interface
+App\Encounter\Contract\Assignment\EncounterHospitalLockInterface::lock(int $hospitalId): void
+App\Encounter\Contract\DataPrep\DataPrepCatalog: final readonly class
+App\Encounter\Contract\DataPrep\DataPrepCatalog::$id: public readonly string
+App\Encounter\Contract\DataPrep\DataPrepCatalog::$payload: public readonly array
+App\Encounter\Contract\DataPrep\DataPrepCatalog::$route: public readonly ?string
+App\Encounter\Contract\DataPrep\DataPrepCatalog::__construct(string $id, array $payload, ?string $route = NULL)
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.data_prep_contribution')]
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface: interface
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface::catalogs(): array
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface::const TAG = 'encounter.data_prep_contribution'
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface::localMap(): ?App\Encounter\Contract\DataPrep\DataPrepLocalMap
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface::messages(): array
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface::profileFiles(): array
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface::review(): ?App\Encounter\Contract\DataPrep\DataPrepReview
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface::schema(): string
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface::schemaFile(): string
+App\Encounter\Contract\DataPrep\DataPrepContributionInterface::scriptFile(): ?string
+App\Encounter\Contract\DataPrep\DataPrepLocalMap: final readonly class
+App\Encounter\Contract\DataPrep\DataPrepLocalMap::$exampleFile: public readonly string
+App\Encounter\Contract\DataPrep\DataPrepLocalMap::$helpRoute: public readonly string
+App\Encounter\Contract\DataPrep\DataPrepLocalMap::$templateFile: public readonly string
+App\Encounter\Contract\DataPrep\DataPrepLocalMap::__construct(string $templateFile, string $exampleFile, string $helpRoute)
+App\Encounter\Contract\DataPrep\DataPrepReview: final readonly class
+App\Encounter\Contract\DataPrep\DataPrepReview::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Encounter\Contract\DataPrep\DataPrepReview::$route: public readonly string
+App\Encounter\Contract\DataPrep\DataPrepReview::__construct(string $route, Symfony\Contracts\Translation\TranslatableInterface $label)
+App\Encounter\Contract\Display\EncounterCourse: final readonly class
+App\Encounter\Contract\Display\EncounterCourse::$context: public readonly array
+App\Encounter\Contract\Display\EncounterCourse::$template: public readonly ?string
+App\Encounter\Contract\Display\EncounterCourse::__construct(?string $template = NULL, array $context = [])
+App\Encounter\Contract\Display\EncounterCourseProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.course')]
+App\Encounter\Contract\Display\EncounterCourseProviderInterface: interface
+App\Encounter\Contract\Display\EncounterCourseProviderInterface::const TAG = 'encounter.course'
+App\Encounter\Contract\Display\EncounterCourseProviderInterface::courseForEncounter(int $encounterId): ?App\Encounter\Contract\Display\EncounterCourse
+App\Encounter\Contract\Display\EncounterLinkProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.link')]
+App\Encounter\Contract\Display\EncounterLinkProviderInterface: interface
+App\Encounter\Contract\Display\EncounterLinkProviderInterface::const TAG = 'encounter.link'
+App\Encounter\Contract\Display\EncounterLinkProviderInterface::linksForEncounters(array $encounterIds): array
+App\Encounter\Contract\Display\EncounterListCell: final readonly class
+App\Encounter\Contract\Display\EncounterListCell::$context: public readonly array
+App\Encounter\Contract\Display\EncounterListCell::$template: public readonly string
+App\Encounter\Contract\Display\EncounterListCell::__construct(string $template, array $context = [])
+App\Encounter\Contract\Display\EncounterListColumn: final readonly class
+App\Encounter\Contract\Display\EncounterListColumn::$domain: public readonly string
+App\Encounter\Contract\Display\EncounterListColumn::$key: public readonly string
+App\Encounter\Contract\Display\EncounterListColumn::$label: public readonly string
+App\Encounter\Contract\Display\EncounterListColumn::__construct(string $key, string $label, string $domain)
+App\Encounter\Contract\Display\EncounterListColumnProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.list_column')]
+App\Encounter\Contract\Display\EncounterListColumnProviderInterface: interface
+App\Encounter\Contract\Display\EncounterListColumnProviderInterface::cellsForEncounters(array $encounterIds, array $columns): array
+App\Encounter\Contract\Display\EncounterListColumnProviderInterface::columns(): array
+App\Encounter\Contract\Display\EncounterListColumnProviderInterface::const TAG = 'encounter.list_column'
+App\Encounter\Contract\Display\EncounterRecordCountProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.record_count')]
+App\Encounter\Contract\Display\EncounterRecordCountProviderInterface: interface
+App\Encounter\Contract\Display\EncounterRecordCountProviderInterface::const TAG = 'encounter.record_count'
+App\Encounter\Contract\Display\EncounterRecordCountProviderInterface::recordCounts(array $encounterIds): array
+App\Encounter\Contract\Display\EncounterRecordCountProviderInterface::schema(): string
+App\Encounter\Contract\Display\ExploreEntry: final readonly class
+App\Encounter\Contract\Display\ExploreEntry::$beta: public readonly bool
+App\Encounter\Contract\Display\ExploreEntry::$description: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Encounter\Contract\Display\ExploreEntry::$icon: public readonly string
+App\Encounter\Contract\Display\ExploreEntry::$key: public readonly string
+App\Encounter\Contract\Display\ExploreEntry::$route: public readonly string
+App\Encounter\Contract\Display\ExploreEntry::$routeParameters: public readonly array
+App\Encounter\Contract\Display\ExploreEntry::$title: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Encounter\Contract\Display\ExploreEntry::$weight: public readonly int
+App\Encounter\Contract\Display\ExploreEntry::__construct(string $key, Symfony\Contracts\Translation\TranslatableInterface $title, Symfony\Contracts\Translation\TranslatableInterface $description, string $icon, string $route, array $routeParameters = [], bool $beta = true, int $weight = 0)
+App\Encounter\Contract\Display\ExploreEntryProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.explore_entry')]
+App\Encounter\Contract\Display\ExploreEntryProviderInterface: interface
+App\Encounter\Contract\Display\ExploreEntryProviderInterface::const TAG = 'encounter.explore_entry'
+App\Encounter\Contract\Display\ExploreEntryProviderInterface::exploreEntries(): array
+App\Encounter\Contract\Display\ImportRecordsLink: final readonly class
+App\Encounter\Contract\Display\ImportRecordsLink::$icon: public readonly string
+App\Encounter\Contract\Display\ImportRecordsLink::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Encounter\Contract\Display\ImportRecordsLink::$url: public readonly string
+App\Encounter\Contract\Display\ImportRecordsLink::__construct(Symfony\Contracts\Translation\TranslatableInterface $label, string $url, string $icon)
+App\Encounter\Contract\Display\ImportRecordsLinkProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.import_records_link')]
+App\Encounter\Contract\Display\ImportRecordsLinkProviderInterface: interface
+App\Encounter\Contract\Display\ImportRecordsLinkProviderInterface::const TAG = 'encounter.import_records_link'
+App\Encounter\Contract\Display\ImportRecordsLinkProviderInterface::linkForImport(string $schema, int $importId, string $hospitalPublicId): ?App\Encounter\Contract\Display\ImportRecordsLink
+App\Encounter\Contract\Display\PendingRecordDetails: final readonly class
+App\Encounter\Contract\Display\PendingRecordDetails::$age: public readonly ?int
+App\Encounter\Contract\Display\PendingRecordDetails::$at: public readonly ?DateTimeImmutable
+App\Encounter\Contract\Display\PendingRecordDetails::$fields: public readonly array
+App\Encounter\Contract\Display\PendingRecordDetails::$gender: public readonly ?string
+App\Encounter\Contract\Display\PendingRecordDetails::__construct(?DateTimeImmutable $at = NULL, ?int $age = NULL, ?string $gender = NULL, array $fields = [])
+App\Encounter\Contract\Display\PendingRecordDetailsProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.pending_record_details')]
+App\Encounter\Contract\Display\PendingRecordDetailsProviderInterface: interface
+App\Encounter\Contract\Display\PendingRecordDetailsProviderInterface::const TAG = 'encounter.pending_record_details'
+App\Encounter\Contract\Display\PendingRecordDetailsProviderInterface::detailsFor(string $schema, string $recordId): ?App\Encounter\Contract\Display\PendingRecordDetails
+App\Encounter\Contract\Display\PendingRecordDetailsProviderInterface::supports(string $schema): bool
+App\Encounter\Contract\Display\PendingRecordField: final readonly class
+App\Encounter\Contract\Display\PendingRecordField::$domain: public readonly string
+App\Encounter\Contract\Display\PendingRecordField::$label: public readonly string
+App\Encounter\Contract\Display\PendingRecordField::$value: public readonly ?string
+App\Encounter\Contract\Display\PendingRecordField::__construct(string $label, string $domain, ?string $value)
+App\Encounter\Contract\Display\RecordSection: final readonly class
+App\Encounter\Contract\Display\RecordSection::$context: public readonly array
+App\Encounter\Contract\Display\RecordSection::$key: public readonly string
+App\Encounter\Contract\Display\RecordSection::$template: public readonly string
+App\Encounter\Contract\Display\RecordSection::__construct(string $key, string $template, array $context = [])
+App\Encounter\Contract\Display\RecordSectionProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.record_section')]
+App\Encounter\Contract\Display\RecordSectionProviderInterface: interface
+App\Encounter\Contract\Display\RecordSectionProviderInterface::const TAG = 'encounter.record_section'
+App\Encounter\Contract\Display\RecordSectionProviderInterface::sectionsForEncounter(int $encounterId): array
+App\Encounter\Contract\Display\RecordSectionReaderInterface: interface
+App\Encounter\Contract\Display\RecordSectionReaderInterface::visibleSections(int $encounterId, int $hospitalId): array
+App\Encounter\Contract\Import\EncounterRecordRow: interface
+App\Encounter\Contract\Import\EncounterRecordRow::coverageAt(): ?DateTimeImmutable
+App\Encounter\Contract\Import\EncounterRowError: enum: string
+App\Encounter\Contract\Import\EncounterRowError::case ColumnCount = 'column_count'
+App\Encounter\Contract\Import\EncounterRowError::case Inconsistent = 'inconsistent'
+App\Encounter\Contract\Import\EncounterRowError::case InvalidCode = 'invalid_code'
+App\Encounter\Contract\Import\EncounterRowError::case InvalidFormat = 'invalid_format'
+App\Encounter\Contract\Import\EncounterRowError::case OutOfRange = 'out_of_range'
+App\Encounter\Contract\Import\EncounterRowError::case Required = 'required'
+App\Encounter\Contract\Import\EncounterSchemaHandlerInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.schema_handler')]
+App\Encounter\Contract\Import\EncounterSchemaHandlerInterface: interface
+App\Encounter\Contract\Import\EncounterSchemaHandlerInterface::attach(string $recordId, int $encounterId): bool
+App\Encounter\Contract\Import\EncounterSchemaHandlerInterface::const TAG = 'encounter.schema_handler'
+App\Encounter\Contract\Import\EncounterSchemaHandlerInterface::createsEncounters(): bool
+App\Encounter\Contract\Import\EncounterSchemaHandlerInterface::mapRow(int $line, array $fields, array $cells): App\Encounter\Contract\Import\RowMappingResult
+App\Encounter\Contract\Import\EncounterSchemaHandlerInterface::removeForImport(int $importId): int
+App\Encounter\Contract\Import\EncounterSchemaHandlerInterface::schema(): string
+App\Encounter\Contract\Import\EncounterSchemaHandlerInterface::write(App\Encounter\Contract\Import\SchemaWriteContext $context, array $rows): App\Encounter\Contract\Import\SchemaWriteResult
+App\Encounter\Contract\Import\EncounterWriterInterface: interface
+App\Encounter\Contract\Import\EncounterWriterInterface::create(App\Encounter\Contract\Assignment\EncounterBaseData $base): int
+App\Encounter\Contract\Import\EncounterWriterInterface::update(int $encounterId, App\Encounter\Contract\Assignment\EncounterBaseData $base): void
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface: implements App\Encounter\Contract\Import\EncounterSchemaHandlerInterface
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface: interface
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface::attach(string $recordId, int $encounterId): bool
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface::const TAG = 'encounter.schema_handler'
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface::createsEncounters(): bool
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface::mapRow(int $line, array $fields, array $cells): App\Encounter\Contract\Import\RowMappingResult
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface::removeForImport(int $importId): int
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface::reprocess(App\Encounter\Contract\Import\SchemaWriteContext $context, array $rows): App\Encounter\Contract\Import\SchemaWriteResult
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface::schema(): string
+App\Encounter\Contract\Import\ReprocessingSchemaHandlerInterface::write(App\Encounter\Contract\Import\SchemaWriteContext $context, array $rows): App\Encounter\Contract\Import\SchemaWriteResult
+App\Encounter\Contract\Import\RowError: final readonly class
+App\Encounter\Contract\Import\RowError::$error: public readonly App\Encounter\Contract\Import\EncounterRowError
+App\Encounter\Contract\Import\RowError::$field: public readonly string
+App\Encounter\Contract\Import\RowError::__construct(string $field, App\Encounter\Contract\Import\EncounterRowError $error)
+App\Encounter\Contract\Import\RowError::describe(): string
+App\Encounter\Contract\Import\RowMappingResult: final readonly class
+App\Encounter\Contract\Import\RowMappingResult::$errors: public readonly array
+App\Encounter\Contract\Import\RowMappingResult::$row: public readonly ?App\Encounter\Contract\Import\EncounterRecordRow
+App\Encounter\Contract\Import\RowMappingResult::isSkipped(): bool
+App\Encounter\Contract\Import\RowMappingResult::static rejected(array $errors): App\Encounter\Contract\Import\RowMappingResult
+App\Encounter\Contract\Import\RowMappingResult::static skipped(): App\Encounter\Contract\Import\RowMappingResult
+App\Encounter\Contract\Import\RowMappingResult::static valid(App\Encounter\Contract\Import\EncounterRecordRow $row): App\Encounter\Contract\Import\RowMappingResult
+App\Encounter\Contract\Import\SchemaWriteContext: final readonly class
+App\Encounter\Contract\Import\SchemaWriteContext::$hospitalId: public readonly int
+App\Encounter\Contract\Import\SchemaWriteContext::$importId: public readonly int
+App\Encounter\Contract\Import\SchemaWriteContext::$keyGeneration: public readonly int
+App\Encounter\Contract\Import\SchemaWriteContext::__construct(int $hospitalId, int $importId, int $keyGeneration)
+App\Encounter\Contract\Import\SchemaWriteResult: final readonly class
+App\Encounter\Contract\Import\SchemaWriteResult::$assignments: public readonly ?App\Encounter\Contract\Assignment\AssignmentCounts
+App\Encounter\Contract\Import\SchemaWriteResult::$inserted: public readonly int
+App\Encounter\Contract\Import\SchemaWriteResult::$insertedDays: public readonly array
+App\Encounter\Contract\Import\SchemaWriteResult::$suspectedDuplicates: public readonly int
+App\Encounter\Contract\Import\SchemaWriteResult::__construct(int $inserted, array $insertedDays = [], ?App\Encounter\Contract\Assignment\AssignmentCounts $assignments = NULL, int $suspectedDuplicates = 0)
+App\Encounter\Contract\KeyChange\KeyChangeFigures: final readonly class
+App\Encounter\Contract\KeyChange\KeyChangeFigures::$decisions: public readonly int
+App\Encounter\Contract\KeyChange\KeyChangeFigures::$links: public readonly int
+App\Encounter\Contract\KeyChange\KeyChangeFigures::__construct(int $links = 0, int $decisions = 0)
+App\Encounter\Contract\KeyChange\KeyChangeFiguresProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.key_change_figures')]
+App\Encounter\Contract\KeyChange\KeyChangeFiguresProviderInterface: interface
+App\Encounter\Contract\KeyChange\KeyChangeFiguresProviderInterface::const TAG = 'encounter.key_change_figures'
+App\Encounter\Contract\KeyChange\KeyChangeFiguresProviderInterface::figuresForHospital(int $hospitalId): App\Encounter\Contract\KeyChange\KeyChangeFigures
+App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.hospital_data_remover')]
+App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface: interface
+App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface::clearAuditChangesForHospital(int $hospitalId): void
+App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface::const TAG = 'encounter.hospital_data_remover'
+App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface::countForHospital(int $hospitalId): array
+App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface::key(): string
+App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface::removeForHospital(int $hospitalId): array
+App\Encounter\Contract\Plugin\EncounterPluginBundleInterface: implements App\Plugin\Contract\PluginBundleInterface
+App\Encounter\Contract\Plugin\EncounterPluginBundleInterface: interface
+App\Encounter\Contract\Plugin\EncounterPluginBundleInterface::static pluginKey(): string
+App\Encounter\Contract\Schema\EncounterDimensionInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('encounter.dimension')]
+App\Encounter\Contract\Schema\EncounterDimensionInterface: interface
+App\Encounter\Contract\Schema\EncounterDimensionInterface::const TAG = 'encounter.dimension'
+App\Encounter\Contract\Schema\EncounterDimensionInterface::fields(int $version): array
+App\Encounter\Contract\Schema\EncounterDimensionInterface::fingerprintRules(int $version): array
+App\Encounter\Contract\Schema\EncounterDimensionInterface::keyRules(int $version): App\Encounter\Contract\Schema\EncounterKeyRules
+App\Encounter\Contract\Schema\EncounterDimensionInterface::label(): Symfony\Contracts\Translation\TranslatableInterface
+App\Encounter\Contract\Schema\EncounterDimensionInterface::schema(): string
+App\Encounter\Contract\Schema\EncounterDimensionInterface::versions(): array
+App\Encounter\Contract\Schema\EncounterField: final readonly class
+App\Encounter\Contract\Schema\EncounterField::$allowedValues: public readonly array
+App\Encounter\Contract\Schema\EncounterField::$max: public readonly int|float|null
+App\Encounter\Contract\Schema\EncounterField::$min: public readonly int|float|null
+App\Encounter\Contract\Schema\EncounterField::$name: public readonly string
+App\Encounter\Contract\Schema\EncounterField::$required: public readonly bool
+App\Encounter\Contract\Schema\EncounterField::$type: public readonly App\Encounter\Contract\Schema\EncounterFieldType
+App\Encounter\Contract\Schema\EncounterField::__construct(string $name, App\Encounter\Contract\Schema\EncounterFieldType $type, bool $required = false, array $allowedValues = [], int|float|null $min = NULL, int|float|null $max = NULL)
+App\Encounter\Contract\Schema\EncounterField::static code(string $name, string $enum, bool $required = false): App\Encounter\Contract\Schema\EncounterField
+App\Encounter\Contract\Schema\EncounterField::static codeSet(string $name, string $enum): App\Encounter\Contract\Schema\EncounterField
+App\Encounter\Contract\Schema\EncounterFieldType: enum: string
+App\Encounter\Contract\Schema\EncounterFieldType::case CatalogCode = 'catalog_code'
+App\Encounter\Contract\Schema\EncounterFieldType::case Code = 'code'
+App\Encounter\Contract\Schema\EncounterFieldType::case CodeSet = 'code_set'
+App\Encounter\Contract\Schema\EncounterFieldType::case Decimal = 'decimal'
+App\Encounter\Contract\Schema\EncounterFieldType::case Flag = 'flag'
+App\Encounter\Contract\Schema\EncounterFieldType::case Hmac = 'hmac'
+App\Encounter\Contract\Schema\EncounterFieldType::case Integer = 'integer'
+App\Encounter\Contract\Schema\EncounterFieldType::case Timestamp = 'timestamp'
+App\Encounter\Contract\Schema\EncounterKeyRules: final readonly class
+App\Encounter\Contract\Schema\EncounterKeyRules::$caseKeyField: public readonly string
+App\Encounter\Contract\Schema\EncounterKeyRules::$caseKeyParts: public readonly array
+App\Encounter\Contract\Schema\EncounterKeyRules::$caseKeyPrefix: public readonly string
+App\Encounter\Contract\Schema\EncounterKeyRules::$fingerprintField: public readonly string
+App\Encounter\Contract\Schema\EncounterKeyRules::$fingerprintParts: public readonly array
+App\Encounter\Contract\Schema\EncounterKeyRules::$fingerprintRule: public readonly string
+App\Encounter\Contract\Schema\EncounterKeyRules::__construct(string $fingerprintField, string $fingerprintRule, array $fingerprintParts, string $caseKeyField, string $caseKeyPrefix, array $caseKeyParts = ['case_number'])
+App\Encounter\Contract\Schema\EncounterKeyRules::caseKeyInput(string $caseNumber): string
+App\Encounter\Contract\Schema\EncounterKeyRules::const PART_ANCHOR = 'anchor'
+App\Encounter\Contract\Schema\EncounterKeyRules::const PART_ANCHOR_SOURCE = 'anchor_source'
+App\Encounter\Contract\Schema\EncounterKeyRules::const PART_CASE_NUMBER = 'case_number'
+App\Encounter\Contract\Schema\EncounterKeyRules::fingerprintInput(string $caseNumber, ?string $anchorSource, ?DateTimeImmutable $anchor): string
+App\Encounter\Contract\Schema\EncounterKeyRules::static caseNumber(string $source): string
+App\Encounter\Contract\Schema\EncounterKeyRules::toArray(): array
+App\Import\Application\Contracts\ImportDataRemoverInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('import.data_remover')]
+App\Import\Application\Contracts\ImportDataRemoverInterface: interface
+App\Import\Application\Contracts\ImportDataRemoverInterface::const TAG = 'import.data_remover'
+App\Import\Application\Contracts\ImportDataRemoverInterface::key(): string
+App\Import\Application\Contracts\ImportDataRemoverInterface::removeForImport(int $importId): int
+App\Import\Application\Contracts\ImportDetailSectionProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('import.detail_section')]
+App\Import\Application\Contracts\ImportDetailSectionProviderInterface: interface
+App\Import\Application\Contracts\ImportDetailSectionProviderInterface::const TAG = 'import.detail_section'
+App\Import\Application\Contracts\ImportDetailSectionProviderInterface::section(App\Import\Domain\Entity\Import $import): ?App\Import\Application\DTO\ImportDetailSection
+App\Import\Application\Contracts\ImportRerunParticipantInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('import.rerun_participant')]
+App\Import\Application\Contracts\ImportRerunParticipantInterface: interface
+App\Import\Application\Contracts\ImportRerunParticipantInterface::beforeDuplicatesRemoved(int $importId, array $allocationIds): void
+App\Import\Application\Contracts\ImportRerunParticipantInterface::beforeRerun(int $importId): void
+App\Import\Application\Contracts\ImportRerunParticipantInterface::const TAG = 'import.rerun_participant'
+App\Import\Application\DTO\ImportDetailSection: final readonly class
+App\Import\Application\DTO\ImportDetailSection::$context: public readonly array
+App\Import\Application\DTO\ImportDetailSection::$template: public readonly string
+App\Import\Application\DTO\ImportDetailSection::__construct(string $template, array $context = [])
+App\Plugin\Contract\PluginApiSurface: final class
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Allocation\\Application\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Allocation\\Domain\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Application\\Contract\\DepartmentCatalogInterface'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Application\\Contract\\EncounterAccessGrantRepositoryInterface'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Application\\Event\\EncountersImported'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Application\\Security\\EncounterAttribute'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Application\\Security\\EncounterGrantSubject'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Domain\\Entity\\Encounter'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Domain\\Entity\\EncounterAccessGrant'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Domain\\Entity\\EncounterImport'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Domain\\Enum\\EncounterGrantAction'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Encounter\\Domain\\Enum\\Gender'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Import\\Application\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Import\\Domain\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Shared\\Application\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Shared\\Domain\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Shared\\Infrastructure\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Shared\\UI\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\Application\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\Domain\\'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI\\Http\\Controller\\AnalysisContextScopeMode'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI\\Http\\Controller\\AnalysisContextViewModelFactory'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI\\Http\\Controller\\OverviewPeriodViewModelFactory'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI\\Http\\Controller\\StatisticsFilterValueResolver'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\User\\Domain\\Entity\\User'
+App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\User\\Domain\\Security\\UserRole'
+App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\FixtureHospitals'
+App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\PatternAllocationFixture'
+App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\FixtureVolumeResolver'
+App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Generator\\Application\\ImportBatchPlanner'
+App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Generator\\Infrastructure\\Random\\RandomStreams'
+App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Purger\\FixturePurgeParticipantInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\DTO\\DataCatalog\\ValueRange'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\Catalog\\CatalogGlossaryEntry'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\Catalog\\CatalogGlossaryEntryProviderInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\DataCatalog\\CodeLabels'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\DataCatalog\\DataCatalogContributorInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\DataCatalog\\DataObjectDefinition'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\DataCatalog\\GlossaryReference'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\DataCatalog\\VariableDefinition'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\DataCatalog\\VariableGroupDefinition'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\Overview\\ExploreEntry'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\Overview\\ExploreEntryProviderInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\Overview\\ExploreGroup'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Hospital\\MyHospitals\\Action\\MyHospitalAction'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Hospital\\MyHospitals\\Action\\MyHospitalActionProviderInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Encounter\\Contract\\'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Import\\Application\\Contracts\\ImportDataRemoverInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Import\\Application\\Contracts\\ImportDetailSectionProviderInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Import\\Application\\Contracts\\ImportRerunParticipantInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Import\\Application\\DTO\\ImportDetailSection'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Plugin\\Contract\\'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\DataTable\\DataTablePreferenceDefinitionInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\DataTable\\DataTablePreferenceSchema'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Menu\\Menu'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Menu\\NavBadge'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Menu\\NavBadgeColor'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Menu\\NavGroup'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Menu\\NavItem'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Menu\\NavigationProviderInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\Tool'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\ToolCategory'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\ToolProviderInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\ToolTopic'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\PersonalData\\PersonalDataReferenceProviderInterface'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Infrastructure\\Audit\\Attribute\\'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Infrastructure\\Audit\\AuditContext'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Statistics\\Contract\\'
+App\Plugin\Contract\PluginApiSurface::const PARAMETERS[] = 'app.encounter.data_prep.version'
+App\Plugin\Contract\PluginApiSurface::const PARAMETERS[] = 'app.version'
+App\Plugin\Contract\PluginApiSurface::const ROUTES[] = 'app_data_table_preferences_save'
+App\Plugin\Contract\PluginApiSurface::const ROUTES[] = 'app_explore_allocation_show'
+App\Plugin\Contract\PluginApiSurface::const ROUTES[] = 'app_explore_index'
+App\Plugin\Contract\PluginApiSurface::const ROUTES[] = 'app_help_glossary_index'
+App\Plugin\Contract\PluginApiSurface::const ROUTES[] = 'app_stats_dashboard'
+App\Plugin\Contract\PluginApiSurface::const ROUTES[] = 'app_tools_data_prep'
+App\Plugin\Contract\PluginApiSurface::const ROUTES[] = 'app_tools_data_prep_local_map'
+App\Plugin\Contract\PluginApiSurface::const ROUTES[] = 'app_tools_index'
+App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Allocation/glossary/_catalog_usages.html.twig'
+App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Shared/_embeds/*'
+App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Shared/_layout_*.html.twig'
+App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Shared/_macros/*'
+App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Shared/components/*'
+App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Shared/tools/*'
+App\Plugin\Contract\PluginApiSurface::const TEMPLATES[] = '@Statistics/_header_*.html.twig'
+App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'data_table_view_query'
+App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'explore_entity_link'
+App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'help_breadcrumbs'
+App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'user_display_name'
+App\Plugin\Contract\PluginApiSurface::static phpEntries(): array
+App\Plugin\Contract\PluginBundleInterface: interface
+App\Plugin\Contract\PluginBundleInterface::static pluginKey(): string
+App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.data_table_preference_definition')]
+App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface: interface
+App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface::preferenceSchema(): App\Shared\Application\DataTable\DataTablePreferenceSchema
+App\Shared\Application\DataTable\DataTablePreferenceSchema: final readonly class
+App\Shared\Application\DataTable\DataTablePreferenceSchema::$columnOrder: public readonly array
+App\Shared\Application\DataTable\DataTablePreferenceSchema::$defaultOrderBy: public readonly string
+App\Shared\Application\DataTable\DataTablePreferenceSchema::$defaultPageSize: public readonly int
+App\Shared\Application\DataTable\DataTablePreferenceSchema::$defaultSortBy: public readonly ?string
+App\Shared\Application\DataTable\DataTablePreferenceSchema::$defaultVisibleColumns: public readonly array
+App\Shared\Application\DataTable\DataTablePreferenceSchema::$key: public readonly string
+App\Shared\Application\DataTable\DataTablePreferenceSchema::$pageSizes: public readonly array
+App\Shared\Application\DataTable\DataTablePreferenceSchema::$requiredColumns: public readonly array
+App\Shared\Application\DataTable\DataTablePreferenceSchema::$sortKeys: public readonly array
+App\Shared\Application\DataTable\DataTablePreferenceSchema::__construct(string $key, array $columnOrder, array $defaultVisibleColumns, array $requiredColumns, array $pageSizes = [25, 50, 100], int $defaultPageSize = 25, array $sortKeys = [], ?string $defaultSortBy = NULL, string $defaultOrderBy = 'desc')
+App\Shared\Application\DataTable\DataTablePreferenceSchema::defaults(): App\Shared\Application\DataTable\DataTablePreferenceState
+App\Shared\Application\DataTable\DataTablePreferenceSchema::static fromColumns(string $key, array $columns, array $sortKeys = [], ?string $defaultSortBy = NULL, string $defaultOrderBy = 'desc', int $defaultPageSize = 25): App\Shared\Application\DataTable\DataTablePreferenceSchema
+App\Shared\Application\Navigation\Menu\Menu: enum: string
+App\Shared\Application\Navigation\Menu\Menu::carriedQueryKeys(): array
+App\Shared\Application\Navigation\Menu\Menu::case Admin = 'admin'
+App\Shared\Application\Navigation\Menu\Menu::case Explore = 'explore'
+App\Shared\Application\Navigation\Menu\Menu::case Footer = 'footer'
+App\Shared\Application\Navigation\Menu\Menu::case Primary = 'primary'
+App\Shared\Application\Navigation\Menu\Menu::case Statistics = 'statistics'
+App\Shared\Application\Navigation\Menu\Menu::const ADMIN_GROUP_DATA = 'data'
+App\Shared\Application\Navigation\Menu\Menu::const ADMIN_GROUP_ENCOUNTER_DATA = 'encounter_data'
+App\Shared\Application\Navigation\Menu\Menu::const EXPLORE_GROUP_CASES = 'cases'
+App\Shared\Application\Navigation\Menu\Menu::const EXPLORE_GROUP_ORGANISATION = 'organisation'
+App\Shared\Application\Navigation\Menu\Menu::const FOOTER_GROUP_HELP = 'help'
+App\Shared\Application\Navigation\Menu\Menu::const FOOTER_GROUP_LEGAL = 'legal'
+App\Shared\Application\Navigation\Menu\Menu::const FOOTER_GROUP_MORE = 'more'
+App\Shared\Application\Navigation\Menu\Menu::const FOOTER_GROUP_PROJECT = 'project'
+App\Shared\Application\Navigation\Menu\Menu::const PRIMARY_GROUP = 'primary'
+App\Shared\Application\Navigation\Menu\Menu::const STATISTICS_GROUP_CLINICAL = 'clinical'
+App\Shared\Application\Navigation\Menu\Menu::primaryEntryId(): ?string
+App\Shared\Application\Navigation\Menu\NavBadge: final readonly class
+App\Shared\Application\Navigation\Menu\NavBadge::$color: public readonly App\Shared\Application\Navigation\Menu\NavBadgeColor
+App\Shared\Application\Navigation\Menu\NavBadge::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Shared\Application\Navigation\Menu\NavBadge::__construct(Symfony\Contracts\Translation\TranslatableInterface $label, App\Shared\Application\Navigation\Menu\NavBadgeColor $color = App\Shared\Application\Navigation\Menu\NavBadgeColor::Azure)
+App\Shared\Application\Navigation\Menu\NavBadgeColor: enum: string
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Azure = 'azure'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Blue = 'blue'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Cyan = 'cyan'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Green = 'green'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Indigo = 'indigo'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Lime = 'lime'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Orange = 'orange'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Pink = 'pink'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Purple = 'purple'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Red = 'red'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Secondary = 'secondary'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Teal = 'teal'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::case Yellow = 'yellow'
+App\Shared\Application\Navigation\Menu\NavBadgeColor::cssClass(): string
+App\Shared\Application\Navigation\Menu\NavGroup: final readonly class
+App\Shared\Application\Navigation\Menu\NavGroup::$icon: public readonly ?string
+App\Shared\Application\Navigation\Menu\NavGroup::$id: public readonly string
+App\Shared\Application\Navigation\Menu\NavGroup::$label: public readonly ?Symfony\Contracts\Translation\TranslatableInterface
+App\Shared\Application\Navigation\Menu\NavGroup::$weight: public readonly int
+App\Shared\Application\Navigation\Menu\NavGroup::__construct(string $id, ?Symfony\Contracts\Translation\TranslatableInterface $label = NULL, int $weight = 0, ?string $icon = NULL)
+App\Shared\Application\Navigation\Menu\NavItem: final readonly class
+App\Shared\Application\Navigation\Menu\NavItem::$areaRoutePrefix: public readonly ?string
+App\Shared\Application\Navigation\Menu\NavItem::$badge: public readonly ?App\Shared\Application\Navigation\Menu\NavBadge
+App\Shared\Application\Navigation\Menu\NavItem::$detailRoutes: public readonly array
+App\Shared\Application\Navigation\Menu\NavItem::$grantedAttribute: public readonly ?string
+App\Shared\Application\Navigation\Menu\NavItem::$icon: public readonly ?string
+App\Shared\Application\Navigation\Menu\NavItem::$id: public readonly string
+App\Shared\Application\Navigation\Menu\NavItem::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Shared\Application\Navigation\Menu\NavItem::$parentId: public readonly string
+App\Shared\Application\Navigation\Menu\NavItem::$route: public readonly ?string
+App\Shared\Application\Navigation\Menu\NavItem::$routeParameters: public readonly array
+App\Shared\Application\Navigation\Menu\NavItem::$sharedFilterState: public readonly bool
+App\Shared\Application\Navigation\Menu\NavItem::$url: public readonly ?string
+App\Shared\Application\Navigation\Menu\NavItem::$weight: public readonly int
+App\Shared\Application\Navigation\Menu\NavItem::__construct(string $id, string $parentId, Symfony\Contracts\Translation\TranslatableInterface $label, ?string $route = NULL, array $routeParameters = [], ?string $icon = NULL, ?App\Shared\Application\Navigation\Menu\NavBadge $badge = NULL, ?string $grantedAttribute = NULL, array $detailRoutes = [], int $weight = 0, ?string $url = NULL, ?string $areaRoutePrefix = NULL, bool $sharedFilterState = false)
+App\Shared\Application\Navigation\Menu\NavItem::claimedRoutes(): array
+App\Shared\Application\Navigation\Menu\NavItem::isLink(): bool
+App\Shared\Application\Navigation\Menu\NavItem::matches(string $route, array $currentRouteParameters): bool
+App\Shared\Application\Navigation\Menu\NavigationProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('shared.navigation')]
+App\Shared\Application\Navigation\Menu\NavigationProviderInterface: interface
+App\Shared\Application\Navigation\Menu\NavigationProviderInterface::const TAG = 'shared.navigation'
+App\Shared\Application\Navigation\Menu\NavigationProviderInterface::groups(App\Shared\Application\Navigation\Menu\Menu $menu): array
+App\Shared\Application\Navigation\Menu\NavigationProviderInterface::items(App\Shared\Application\Navigation\Menu\Menu $menu): array
+App\Shared\Application\Navigation\Tool\Tool: final readonly class
+App\Shared\Application\Navigation\Tool\Tool::$beta: public readonly bool
+App\Shared\Application\Navigation\Tool\Tool::$category: public readonly App\Shared\Application\Navigation\Tool\ToolCategory
+App\Shared\Application\Navigation\Tool\Tool::$descriptionKey: public readonly string
+App\Shared\Application\Navigation\Tool\Tool::$icon: public readonly string
+App\Shared\Application\Navigation\Tool\Tool::$key: public readonly string
+App\Shared\Application\Navigation\Tool\Tool::$route: public readonly string
+App\Shared\Application\Navigation\Tool\Tool::$routeParameters: public readonly array
+App\Shared\Application\Navigation\Tool\Tool::$titleKey: public readonly string
+App\Shared\Application\Navigation\Tool\Tool::$topics: public readonly array
+App\Shared\Application\Navigation\Tool\Tool::$translationDomain: public readonly string
+App\Shared\Application\Navigation\Tool\Tool::__construct(string $key, string $titleKey, string $descriptionKey, string $translationDomain, string $route, string $icon, App\Shared\Application\Navigation\Tool\ToolCategory $category, bool $beta = false, array $routeParameters = [], array $topics = [])
+App\Shared\Application\Navigation\Tool\Tool::hasTopic(App\Shared\Application\Navigation\Tool\ToolTopic $topic): bool
+App\Shared\Application\Navigation\Tool\ToolCategory: enum: string
+App\Shared\Application\Navigation\Tool\ToolCategory::case DataExport = 'data_export'
+App\Shared\Application\Navigation\Tool\ToolCategory::case DataPreparation = 'data_preparation'
+App\Shared\Application\Navigation\Tool\ToolCategory::case Matching = 'matching'
+App\Shared\Application\Navigation\Tool\ToolCategory::labelKey(): string
+App\Shared\Application\Navigation\Tool\ToolCategory::position(): int
+App\Shared\Application\Navigation\Tool\ToolProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('shared.tool')]
+App\Shared\Application\Navigation\Tool\ToolProviderInterface: interface
+App\Shared\Application\Navigation\Tool\ToolProviderInterface::const TAG = 'shared.tool'
+App\Shared\Application\Navigation\Tool\ToolProviderInterface::tools(): array
+App\Shared\Application\Navigation\Tool\ToolTopic: enum: string
+App\Shared\Application\Navigation\Tool\ToolTopic::case Allocations = 'allocations'
+App\Shared\Application\Navigation\Tool\ToolTopic::case Encounters = 'encounters'
+App\Shared\Application\Navigation\Tool\ToolTopic::case Imports = 'imports'
+App\Shared\Application\Navigation\Tool\ToolTopic::case Indications = 'indications'
+App\Shared\Application\Navigation\Tool\ToolTopic::labelKey(): string
+App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.personal_data_reference_provider')]
+App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface: interface
+App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface::const TAG = 'app.personal_data_reference_provider'
+App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface::personalDataReferences(): array
+App\Shared\Infrastructure\Audit\Attribute\AuditIgnore: #[Attribute(8)]
+App\Shared\Infrastructure\Audit\Attribute\AuditIgnore: final class
+App\Shared\Infrastructure\Audit\Attribute\AuditSensitive: #[Attribute(8)]
+App\Shared\Infrastructure\Audit\Attribute\AuditSensitive: final class
+App\Shared\Infrastructure\Audit\Attribute\Audited: #[Attribute(1)]
+App\Shared\Infrastructure\Audit\Attribute\Audited: final class
+App\Shared\Infrastructure\Audit\AuditContext: final class
+App\Shared\Infrastructure\Audit\AuditContext::applySecurityUser(Symfony\Bundle\SecurityBundle\Security $security): void
+App\Shared\Infrastructure\Audit\AuditContext::beginIntent(string $name, array $metadata = []): void
+App\Shared\Infrastructure\Audit\AuditContext::const ORIGIN_CLI = 'cli'
+App\Shared\Infrastructure\Audit\AuditContext::const ORIGIN_HTTP = 'http'
+App\Shared\Infrastructure\Audit\AuditContext::const ORIGIN_MESSENGER = 'messenger'
+App\Shared\Infrastructure\Audit\AuditContext::endIntent(): void
+App\Shared\Infrastructure\Audit\AuditContext::ensureRequestId(callable $generator): string
+App\Shared\Infrastructure\Audit\AuditContext::getActorUserId(): ?int
+App\Shared\Infrastructure\Audit\AuditContext::getCurrentIntent(): ?array
+App\Shared\Infrastructure\Audit\AuditContext::getOrigin(): ?string
+App\Shared\Infrastructure\Audit\AuditContext::getRequestId(): ?string
+App\Shared\Infrastructure\Audit\AuditContext::getSessionRef(): ?string
+App\Shared\Infrastructure\Audit\AuditContext::getUpstreamRequestId(): ?string
+App\Shared\Infrastructure\Audit\AuditContext::isEntityAuditSuppressed(string $entityClass): bool
+App\Shared\Infrastructure\Audit\AuditContext::popSuppressedEntityAudit(): void
+App\Shared\Infrastructure\Audit\AuditContext::pushSuppressedEntityAudit(array $entityClasses): void
+App\Shared\Infrastructure\Audit\AuditContext::requestMetadata(): array
+App\Shared\Infrastructure\Audit\AuditContext::reset(): void
+App\Shared\Infrastructure\Audit\AuditContext::setActorUserId(?int $actorUserId): void
+App\Shared\Infrastructure\Audit\AuditContext::setClientIp(?string $clientIp): void
+App\Shared\Infrastructure\Audit\AuditContext::setOrigin(?string $origin): void
+App\Shared\Infrastructure\Audit\AuditContext::setRequestId(?string $requestId): void
+App\Shared\Infrastructure\Audit\AuditContext::setSessionRef(?string $sessionRef): void
+App\Shared\Infrastructure\Audit\AuditContext::setUpstreamRequestId(?string $upstreamRequestId): void
+App\Shared\Infrastructure\Audit\AuditContext::setUserAgent(?string $userAgent): void
+App\Shared\Infrastructure\Audit\AuditContext::static userIdFromInterface(?Symfony\Component\Security\Core\User\UserInterface $user): ?int
+App\Statistics\Contract\FactSource\EncounterFactSource: final readonly class
+App\Statistics\Contract\FactSource\EncounterFactSource::$dimensions: public readonly array
+App\Statistics\Contract\FactSource\EncounterFactSource::$key: public readonly string
+App\Statistics\Contract\FactSource\EncounterFactSource::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\FactSource\EncounterFactSource::$measures: public readonly array
+App\Statistics\Contract\FactSource\EncounterFactSource::$pluginKey: public readonly string
+App\Statistics\Contract\FactSource\EncounterFactSource::$pluginRecord: public readonly bool
+App\Statistics\Contract\FactSource\EncounterFactSource::$policy: public readonly App\Statistics\Contract\StatisticsPolicy
+App\Statistics\Contract\FactSource\EncounterFactSource::$table: public readonly string
+App\Statistics\Contract\FactSource\EncounterFactSource::__construct(string $pluginKey, string $key, string $table, Symfony\Contracts\Translation\TranslatableInterface $label, array $dimensions, array $measures = [], bool $pluginRecord = false, App\Statistics\Contract\StatisticsPolicy $policy = App\Statistics\Contract\StatisticsPolicy::OwnHospitals)
+App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.statistics.encounter_fact_source_provider')]
+App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface: interface
+App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface::const TAG = 'app.statistics.encounter_fact_source_provider'
+App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface::static factSources(): array
+App\Statistics\Contract\FactSource\FactBucket: final readonly class
+App\Statistics\Contract\FactSource\FactBucket::$key: public readonly string
+App\Statistics\Contract\FactSource\FactBucket::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\FactSource\FactBucket::__construct(string $key, Symfony\Contracts\Translation\TranslatableInterface $label)
+App\Statistics\Contract\FactSource\FactDimension: final readonly class
+App\Statistics\Contract\FactSource\FactDimension::$buckets: public readonly array
+App\Statistics\Contract\FactSource\FactDimension::$column: public readonly string
+App\Statistics\Contract\FactSource\FactDimension::$key: public readonly string
+App\Statistics\Contract\FactSource\FactDimension::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\FactSource\FactDimension::__construct(string $key, string $column, Symfony\Contracts\Translation\TranslatableInterface $label, array $buckets)
+App\Statistics\Contract\FactSource\FactMeasure: final readonly class
+App\Statistics\Contract\FactSource\FactMeasure::$column: public readonly string
+App\Statistics\Contract\FactSource\FactMeasure::$key: public readonly string
+App\Statistics\Contract\FactSource\FactMeasure::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\FactSource\FactMeasure::__construct(string $key, string $column, Symfony\Contracts\Translation\TranslatableInterface $label)
+App\Statistics\Contract\StatisticsPolicy: enum: string
+App\Statistics\Contract\StatisticsPolicy::case OwnHospitals = 'own_hospitals'
+App\Statistics\Contract\StatisticsPolicy::case Shared = 'shared'
+App\Shared\UI\Twig\Components\ActiveFilters: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ActiveFilters', template: '@Shared/components/ActiveFilters.html.twig')]
+App\Shared\UI\Twig\Components\ActiveFilters::$badges: public array = []
+App\Shared\UI\Twig\Components\AdminObjectId: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'AdminObjectId', template: '@Shared/components/AdminObjectId.html.twig')]
+App\Shared\UI\Twig\Components\AdminObjectId::$id: public ?int = NULL
+App\Shared\UI\Twig\Components\Alert: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Alert', template: '@Shared/components/Alert.html.twig')]
+App\Shared\UI\Twig\Components\Alert::$dismissible: public bool = false
+App\Shared\UI\Twig\Components\Alert::$icon: public string = 'auto'
+App\Shared\UI\Twig\Components\Alert::$important: public bool = false
+App\Shared\UI\Twig\Components\Alert::$message: public string = ''
+App\Shared\UI\Twig\Components\Alert::$title: public ?string = NULL
+App\Shared\UI\Twig\Components\Alert::$type: public string = 'info'
+App\Shared\UI\Twig\Components\Badge: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Badge', template: '@Shared/components/Badge.html.twig')]
+App\Shared\UI\Twig\Components\Badge::$label: public string = ''
+App\Shared\UI\Twig\Components\Badge::$variant: public string = 'secondary'
+App\Shared\UI\Twig\Components\Breadcrumbs: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Breadcrumbs', template: '@Shared/components/Breadcrumbs.html.twig')]
+App\Shared\UI\Twig\Components\Breadcrumbs::$items: public array = []
+App\Shared\UI\Twig\Components\Card: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Card', template: '@Shared/components/Card.html.twig')]
+App\Shared\UI\Twig\Components\Card::$body: public bool = true
+App\Shared\UI\Twig\Components\Card::$bodyClass: public ?string = NULL
+App\Shared\UI\Twig\Components\Card::$class: public ?string = NULL
+App\Shared\UI\Twig\Components\Card::$footerClass: public ?string = NULL
+App\Shared\UI\Twig\Components\Card::$headerClass: public ?string = NULL
+App\Shared\UI\Twig\Components\Card::$href: public ?string = NULL
+App\Shared\UI\Twig\Components\Card::$padding: public string = 'default'
+App\Shared\UI\Twig\Components\Card::$size: public ?string = NULL
+App\Shared\UI\Twig\Components\Card::$status: public ?string = NULL
+App\Shared\UI\Twig\Components\Card::$title: public ?string = NULL
+App\Shared\UI\Twig\Components\ChartCard: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ChartCard', template: '@Shared/components/ChartCard.html.twig')]
+App\Shared\UI\Twig\Components\ChartCard::$bodyClass: public ?string = NULL
+App\Shared\UI\Twig\Components\ChartCard::$chart: public string = 'bar'
+App\Shared\UI\Twig\Components\ChartCard::$columns: public int = 12
+App\Shared\UI\Twig\Components\ChartCard::$download: public bool = false
+App\Shared\UI\Twig\Components\ChartCard::$downloadContext: public ?string = NULL
+App\Shared\UI\Twig\Components\ChartCard::$downloadTitle: public ?string = NULL
+App\Shared\UI\Twig\Components\ChartCard::$headerClass: public ?string = 'py-2'
+App\Shared\UI\Twig\Components\ChartCard::$rows: public int = 6
+App\Shared\UI\Twig\Components\ChartCard::$size: public string = 'lg'
+App\Shared\UI\Twig\Components\ChartCard::$title: public ?string = NULL
+App\Shared\UI\Twig\Components\ChartCard::$withheld: public bool = false
+App\Shared\UI\Twig\Components\ConfirmModal: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ConfirmModal', template: '@Shared/components/ConfirmModal.html.twig')]
+App\Shared\UI\Twig\Components\ConfirmModal::$action: public string
+App\Shared\UI\Twig\Components\ConfirmModal::$cancelLabel: public string
+App\Shared\UI\Twig\Components\ConfirmModal::$confirmLabel: public string
+App\Shared\UI\Twig\Components\ConfirmModal::$confirmVariant: public string = 'danger'
+App\Shared\UI\Twig\Components\ConfirmModal::$csrfToken: public string
+App\Shared\UI\Twig\Components\ConfirmModal::$id: public string
+App\Shared\UI\Twig\Components\ConfirmModal::$message: public string
+App\Shared\UI\Twig\Components\ConfirmModal::$size: public string = 'sm'
+App\Shared\UI\Twig\Components\ConfirmModal::$title: public string
+App\Shared\UI\Twig\Components\DataTable: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'DataTable', template: '@Shared/components/DataTable.html.twig')]
+App\Shared\UI\Twig\Components\DataTable::$bulkActions: public array = []
+App\Shared\UI\Twig\Components\DataTable::$bulkCsrfToken: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$bulkFormAction: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$bulkId: public string = 'data-table-bulk'
+App\Shared\UI\Twig\Components\DataTable::$bulkIdProperty: public string = 'id'
+App\Shared\UI\Twig\Components\DataTable::$bulkSelectableIds: public ?array = NULL
+App\Shared\UI\Twig\Components\DataTable::$bulkSelectableProperty: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$cellContext: public array = []
+App\Shared\UI\Twig\Components\DataTable::$columnOrder: public ?array = NULL
+App\Shared\UI\Twig\Components\DataTable::$columnOrderParam: public string = 'columnOrder'
+App\Shared\UI\Twig\Components\DataTable::$columnOrderingEnabled: public bool = false
+App\Shared\UI\Twig\Components\DataTable::$columnVisibilityEnabled: public bool = false
+App\Shared\UI\Twig\Components\DataTable::$columnVisibilityParam: public string = 'columns'
+App\Shared\UI\Twig\Components\DataTable::$columns: public ?array = NULL
+App\Shared\UI\Twig\Components\DataTable::$cursorParam: public string = 'cursor'
+App\Shared\UI\Twig\Components\DataTable::$emptyDescription: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$emptyIcon: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$emptyTitle: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$limitParam: public string = 'limit'
+App\Shared\UI\Twig\Components\DataTable::$loading: public bool = false
+App\Shared\UI\Twig\Components\DataTable::$mobileBreakpoint: public string = 'md'
+App\Shared\UI\Twig\Components\DataTable::$mobileColumnOrder: public array = []
+App\Shared\UI\Twig\Components\DataTable::$mobileLayout: public string = 'scroll'
+App\Shared\UI\Twig\Components\DataTable::$mobilePrimaryColumn: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$mobileTitleColumns: public array = []
+App\Shared\UI\Twig\Components\DataTable::$orderBy: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$orderByParam: public string = 'orderBy'
+App\Shared\UI\Twig\Components\DataTable::$pageParam: public string = 'page'
+App\Shared\UI\Twig\Components\DataTable::$paginationRoute: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$paginator: public ?Symfony\UX\Pagination\PaginationInterface = NULL
+App\Shared\UI\Twig\Components\DataTable::$persistSort: public bool = false
+App\Shared\UI\Twig\Components\DataTable::$preferenceCsrfToken: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$preferenceKey: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$preferenceReturnUrl: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$preferenceSaveUrl: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$rowClass: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$rowClassProperty: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$rowTestId: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$rows: public mixed = NULL
+App\Shared\UI\Twig\Components\DataTable::$showPaginationFooter: public bool = true
+App\Shared\UI\Twig\Components\DataTable::$sortBy: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$sortByParam: public string = 'sortBy'
+App\Shared\UI\Twig\Components\DataTable::$tabs: public ?array = NULL
+App\Shared\UI\Twig\Components\DataTable::$title: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$turboFrame: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$visibleColumnKeys: public ?array = NULL
+App\Shared\UI\Twig\Components\DataTable::$withheld: public bool = false
+App\Shared\UI\Twig\Components\EmptyState: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'EmptyState', template: '@Shared/components/EmptyState.html.twig')]
+App\Shared\UI\Twig\Components\EmptyState::$description: public ?string = NULL
+App\Shared\UI\Twig\Components\EmptyState::$icon: public string = 'tabler:mood-sad'
+App\Shared\UI\Twig\Components\EmptyState::$title: public ?string = NULL
+App\Shared\UI\Twig\Components\FilterDrawer: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'FilterDrawer', template: '@Shared/components/FilterDrawer.html.twig')]
+App\Shared\UI\Twig\Components\FilterDrawer::$applyTestId: public ?string = 'filter-drawer-apply'
+App\Shared\UI\Twig\Components\FilterDrawer::$cancelTestId: public ?string = 'filter-drawer-cancel'
+App\Shared\UI\Twig\Components\FilterDrawer::$formAction: public string
+App\Shared\UI\Twig\Components\FilterDrawer::$formId: public string
+App\Shared\UI\Twig\Components\FilterDrawer::$formTestId: public ?string = NULL
+App\Shared\UI\Twig\Components\FilterDrawer::$id: public string
+App\Shared\UI\Twig\Components\FilterDrawer::$keepQueryKeys: public array = []
+App\Shared\UI\Twig\Components\FilterDrawer::$keepViewState: public bool = false
+App\Shared\UI\Twig\Components\FilterDrawer::$omitQueryKeys: public array = []
+App\Shared\UI\Twig\Components\FilterDrawer::$preserveQuery: public bool = false
+App\Shared\UI\Twig\Components\FilterDrawer::$resetBtnClass: public string = ' btn-outline-secondary'
+App\Shared\UI\Twig\Components\FilterDrawer::$resetTestId: public ?string = 'filter-drawer-reset'
+App\Shared\UI\Twig\Components\FilterDrawer::$resetUrl: public ?string = NULL
+App\Shared\UI\Twig\Components\FilterDrawer::$showReset: public bool = true
+App\Shared\UI\Twig\Components\FilterDrawer::$testId: public ?string = NULL
+App\Shared\UI\Twig\Components\FilterDrawer::$title: public ?string = NULL
+App\Shared\UI\Twig\Components\FilterDrawerTrigger: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'FilterDrawerTrigger', template: '@Shared/components/FilterDrawerTrigger.html.twig')]
+App\Shared\UI\Twig\Components\FilterDrawerTrigger::$activeCount: public int = 0
+App\Shared\UI\Twig\Components\FilterDrawerTrigger::$clearTestId: public ?string = NULL
+App\Shared\UI\Twig\Components\FilterDrawerTrigger::$countTestId: public ?string = NULL
+App\Shared\UI\Twig\Components\FilterDrawerTrigger::$drawerId: public string
+App\Shared\UI\Twig\Components\FilterDrawerTrigger::$keepViewState: public bool = false
+App\Shared\UI\Twig\Components\FilterDrawerTrigger::$openTestId: public ?string = NULL
+App\Shared\UI\Twig\Components\FilterDrawerTrigger::$resetUrl: public ?string = NULL
+App\Shared\UI\Twig\Components\KpiCard: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'KpiCard', template: '@Shared/components/KpiCard.html.twig')]
+App\Shared\UI\Twig\Components\KpiCard::$colorizeTrend: public bool = false
+App\Shared\UI\Twig\Components\KpiCard::$comparisonLabel: public ?string = NULL
+App\Shared\UI\Twig\Components\KpiCard::$delta: public int|float|null = NULL
+App\Shared\UI\Twig\Components\KpiCard::$deltaUnit: public ?string = NULL
+App\Shared\UI\Twig\Components\KpiCard::$description: public ?string = NULL
+App\Shared\UI\Twig\Components\KpiCard::$fractionDigits: public int = 0
+App\Shared\UI\Twig\Components\KpiCard::$href: public ?string = NULL
+App\Shared\UI\Twig\Components\KpiCard::$icon: public ?string = NULL
+App\Shared\UI\Twig\Components\KpiCard::$invertTrend: public bool = false
+App\Shared\UI\Twig\Components\KpiCard::$label: public string
+App\Shared\UI\Twig\Components\KpiCard::$sparkline: public array = []
+App\Shared\UI\Twig\Components\KpiCard::$unit: public ?string = NULL
+App\Shared\UI\Twig\Components\KpiCard::$value: public string|int|float|null = NULL
+App\Shared\UI\Twig\Components\KpiCard::$withheld: public bool = false
+App\Shared\UI\Twig\Components\KpiCard::mount(string $label): void
+App\Shared\UI\Twig\Components\LazyFrame: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'LazyFrame', template: '@Shared/components/LazyFrame.html.twig')]
+App\Shared\UI\Twig\Components\LazyFrame::$id: public string
+App\Shared\UI\Twig\Components\LazyFrame::$src: public string
+App\Shared\UI\Twig\Components\LazyFrame::$target: public ?string = '_top'
+App\Shared\UI\Twig\Components\LocaleSwitcher: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'LocaleSwitcher', template: '@Shared/components/LocaleSwitcher.html.twig')]
+App\Shared\UI\Twig\Components\LocaleSwitcher::$supportedLocales: public array = ['en', 'de']
+App\Shared\UI\Twig\Components\LocaleSwitcher::$variant: public string = 'toolbar'
+App\Shared\UI\Twig\Components\Modal: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Modal', template: '@Shared/components/Modal.html.twig')]
+App\Shared\UI\Twig\Components\Modal::$id: public string
+App\Shared\UI\Twig\Components\Modal::$scrollable: public bool = true
+App\Shared\UI\Twig\Components\Modal::$size: public string = ''
+App\Shared\UI\Twig\Components\Modal::$title: public string
+App\Shared\UI\Twig\Components\Navigation\Footer: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Navigation:Footer', template: '@Shared/components/Navigation/Footer.html.twig')]
+App\Shared\UI\Twig\Components\Navigation\Primary: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Navigation:Primary', template: '@Shared/components/Navigation/Primary.html.twig')]
+App\Shared\UI\Twig\Components\Navigation\Primary::$area: public ?string = NULL
+App\Shared\UI\Twig\Components\Navigation\Sidebar: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Navigation:Sidebar', template: '@Shared/components/Navigation/Sidebar.html.twig')]
+App\Shared\UI\Twig\Components\Navigation\Sidebar::$menu: public string
+App\Shared\UI\Twig\Components\PageHeader: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'PageHeader', template: '@Shared/components/PageHeader.html.twig')]
+App\Shared\UI\Twig\Components\PageHeader::$actionsClass: public string = 'btn-list'
+App\Shared\UI\Twig\Components\PageHeader::$actionsTestId: public ?string = NULL
+App\Shared\UI\Twig\Components\PageHeader::$class: public ?string = NULL
+App\Shared\UI\Twig\Components\PageHeader::$description: public ?string = NULL
+App\Shared\UI\Twig\Components\PageHeader::$pretitle: public ?string = NULL
+App\Shared\UI\Twig\Components\PageHeader::$pretitleTestId: public ?string = NULL
+App\Shared\UI\Twig\Components\PageHeader::$title: public ?string = NULL
+App\Shared\UI\Twig\Components\PageHeader::$titleTestId: public ?string = NULL
+App\Shared\UI\Twig\Components\Placeholder: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Placeholder', template: '@Shared/components/Placeholder.html.twig')]
+App\Shared\UI\Twig\Components\Placeholder::$chart: public string = 'bar'
+App\Shared\UI\Twig\Components\Placeholder::$columns: public int = 4
+App\Shared\UI\Twig\Components\Placeholder::$rows: public int = 5
+App\Shared\UI\Twig\Components\Placeholder::$shape: public string = 'chart'
+App\Shared\UI\Twig\Components\Placeholder::$size: public string = 'lg'
+App\Shared\UI\Twig\Components\RelativeTimestamp: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'RelativeTimestamp', template: '@Shared/components/RelativeTimestamp.html.twig')]
+App\Shared\UI\Twig\Components\RelativeTimestamp::$class: public string = 'text-secondary small'
+App\Shared\UI\Twig\Components\RelativeTimestamp::$datetime: public DateTimeInterface
+App\Shared\UI\Twig\Components\ReviewActionBar: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ReviewActionBar', template: '@Shared/components/ReviewActionBar.html.twig')]
+App\Shared\UI\Twig\Components\ReviewActionBar::$skipLabel: public string = ''
+App\Shared\UI\Twig\Components\ReviewActionBar::$skipTestId: public ?string = NULL
+App\Shared\UI\Twig\Components\ReviewActionBar::$skipUrl: public string = ''
+App\Shared\UI\Twig\Components\ReviewSkipLink: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ReviewSkipLink', template: '@Shared/components/ReviewSkipLink.html.twig')]
+App\Shared\UI\Twig\Components\ReviewSkipLink::$href: public string = ''
+App\Shared\UI\Twig\Components\ReviewSkipLink::$label: public string = ''
+App\Shared\UI\Twig\Components\SectionNav: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'SectionNav', template: '@Shared/components/SectionNav.html.twig')]
+App\Shared\UI\Twig\Components\SectionNav::$breakpoint: public string = 'md'
+App\Shared\UI\Twig\Components\SectionNav::$caption: public ?string = NULL
+App\Shared\UI\Twig\Components\SectionNav::$card: public bool = false
+App\Shared\UI\Twig\Components\SectionNav::$items: public array = []
+App\Shared\UI\Twig\Components\SectionNav::$label: public string = ''
+App\Shared\UI\Twig\Components\SectionNav::$navClass: public ?string = NULL
+App\Shared\UI\Twig\Components\SectionNav::$testId: public ?string = NULL
+App\Shared\UI\Twig\Components\SectionNav::$variant: public string = 'tabs'
+App\Shared\UI\Twig\Components\Timeline: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Timeline', template: '@Shared/components/Timeline.html.twig')]
+App\Shared\UI\Twig\Components\Timeline::$label: public ?string = NULL
+App\Shared\UI\Twig\Components\Timeline::$nested: public bool = false
+App\Shared\UI\Twig\Components\TimelineItem: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'TimelineItem', template: '@Shared/components/TimelineItem.html.twig')]
+App\Shared\UI\Twig\Components\TimelineItem::$category: public ?string = NULL
+App\Shared\UI\Twig\Components\TimelineItem::$detailsErrorLabel: public string = 'The details could not be loaded.'
+App\Shared\UI\Twig\Components\TimelineItem::$detailsLabel: public string = 'Details'
+App\Shared\UI\Twig\Components\TimelineItem::$detailsUrl: public ?string = NULL
+App\Shared\UI\Twig\Components\TimelineItem::$icon: public string = 'tabler:circle'
+App\Shared\UI\Twig\Components\TimelineItem::$open: public bool = false
+App\Shared\UI\Twig\Components\TimelineItem::$time: public ?DateTimeInterface = NULL
+App\Shared\UI\Twig\Components\TimelineItem::$timeFormat: public string = 'd.m.Y H:i:s'
+App\Shared\UI\Twig\Components\TimelineItem::$timezone: public string = 'Europe/Berlin'
+App\Shared\UI\Twig\Components\TimelineItem::$tone: public string = 'default'

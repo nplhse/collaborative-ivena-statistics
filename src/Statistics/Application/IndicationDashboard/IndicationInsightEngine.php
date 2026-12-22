@@ -53,8 +53,14 @@ final readonly class IndicationInsightEngine
             && $this->comparable('female', $metrics->femaleIndication, $metrics->femaleBaseline, $subjectCells, $baselineCells)) {
             $this->addGenderDominanceInsight($candidates, $metrics);
         }
-        $this->addMedianAgeInsights($candidates, $metrics);
-        $this->addTransportTimeInsights($candidates, $metrics);
+        // #2869: a median or mean is compared only when its case count and its values are shown on both sides.
+        $totalsShown = $this->comparable('total', $metrics->totalIndication, $metrics->totalBaseline, $subjectCells, $baselineCells);
+        if ($totalsShown && $this->comparable('age_valid', $metrics->ageValidIndication, $metrics->ageValidBaseline, $subjectCells, $baselineCells)) {
+            $this->addMedianAgeInsights($candidates, $metrics);
+        }
+        if ($totalsShown && $this->comparable('transport_valid', $metrics->transportValidIndication, $metrics->transportValidBaseline, $subjectCells, $baselineCells)) {
+            $this->addTransportTimeInsights($candidates, $metrics);
+        }
 
         if ([] !== $disabledInsightIds) {
             $disabled = array_fill_keys($disabledInsightIds, true);
