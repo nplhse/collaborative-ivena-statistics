@@ -5,14 +5,13 @@
     {% for bucket in distribution.buckets %}
         {% if labelPrefix is defined %}
             {% set labelKey = labelPrefix ~ bucket.key %}
-            {% set label = labelKey|trans({}, statistics_label_domain(labelKey)) %}
         {% else %}
-            {% set label = bucket.label|trans({}, statistics_label_domain(bucket.label)) %}
+            {% set labelKey = bucket.label %}
         {% endif %}
         {% set segmentClass = barClassMap is defined ? (barClassMap[bucket.key]|default(null)) : null %}
         <div>
             <div class="d-flex justify-content-between small mb-1">
-                <span>{{ label }}</span>
+                <span>{{ include('@Statistics/_category_label.html.twig', {labelKey: labelKey}, with_context: false) }}</span>
                 {# #1858: a hidden side shows its text instead of the share; #1788: a side without cases shows a dash. #}
                 <span class="text-secondary">{{ bucket.primarySuppressionLabel ?? (bucket.primaryShare is null ? '—' : bucket.primaryShare|format_share(short: true)) }} / {{ bucket.comparisonSuppressionLabel ?? (bucket.comparisonShare is null ? '—' : bucket.comparisonShare|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%') }}</span>
             </div>

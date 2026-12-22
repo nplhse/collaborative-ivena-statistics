@@ -59,6 +59,15 @@ final class BadgePaletteTest extends TestCase
         self::assertSame('bg-red text-red-fg', $view->cssClass);
     }
 
+    public function testUrgencyCodeBadgeCarriesTheNameAsFullLabel(): void
+    {
+        $view = new BadgePalette()->resolve('allocation_urgency_code', 2);
+
+        self::assertEquals(new TranslatableMessage('label.urgency.code.inpatient', domain: 'messages'), $view->label);
+        self::assertEquals(new TranslatableMessage('label.urgency.inpatient', domain: 'messages'), $view->fullLabel);
+        self::assertSame('bg-yellow text-yellow-fg', $view->cssClass);
+    }
+
     #[DataProvider('closureCareLevelProvider')]
     public function testClosureCareLevelUsesAllocationUrgencyColors(string $careLevel, string $expectedClass): void
     {

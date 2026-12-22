@@ -118,7 +118,7 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
 
         self::assertTrue($content->isPersonalized);
         self::assertSame([20, 0.0], [$content->allocationCount, $content->allocationMomPercent]);
-        self::assertSame('Emergency Care share: 100.0% (+50.0 pp vs. your last 12 months)', $content->urgencyBenchmarkNote);
+        self::assertSame('SC1 (Emergency care) share: 100.0% (+50.0 pp vs. your last 12 months)', $content->urgencyBenchmarkNote);
         self::assertSame([1, 12, 8], [$content->submissionPeriodsCompleted, $content->submissionPeriodsTotal, $content->submissionProgressPercent]);
         self::assertCount(12, $content->chartBars);
         self::assertNull($content->platformAllocationCount);

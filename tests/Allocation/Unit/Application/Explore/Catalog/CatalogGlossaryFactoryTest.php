@@ -20,7 +20,7 @@ final class CatalogGlossaryFactoryTest extends TestCase
         self::assertCount(3, $page->sections[0]->terms);
 
         $emergency = $page->sections[0]->terms[0];
-        self::assertSame('SK1', $emergency->code);
+        self::assertSame('1', $emergency->code);
         self::assertSame('app_explore_allocation_list', $emergency->filterRoute);
         self::assertSame(['urgency' => '1'], $emergency->filterParams);
     }

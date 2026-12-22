@@ -39,13 +39,6 @@ final readonly class HospitalSummaryProvider
         3 => 'bg-green',
     ];
 
-    /** @var array<int, string> translation keys for U1–U3 style labels */
-    private const array URGENCY_SHORT_LABEL_KEYS = [
-        1 => 'stats.overview.hospital_summary.urgency_u1',
-        2 => 'stats.overview.hospital_summary.urgency_u2',
-        3 => 'stats.overview.hospital_summary.urgency_u3',
-    ];
-
     public function __construct(
         private HospitalSummaryQuery $hospitalSummaryQuery,
         private WidgetPayloadNormalizer $widgetPayloadNormalizer,
@@ -97,7 +90,7 @@ final readonly class HospitalSummaryProvider
         foreach (AllocationUrgency::cases() as $case) {
             $urgencySegments[] = $this->segment(
                 self::URGENCY_BAR_CLASSES[$case->value] ?? 'bg-secondary',
-                self::URGENCY_SHORT_LABEL_KEYS[$case->value] ?? $case->label(),
+                $case->label(),
                 $data->urgencyCounts[$case->value] ?? 0,
                 $user,
                 $urgencyHidden['urgency.'.$case->value] ?? null,

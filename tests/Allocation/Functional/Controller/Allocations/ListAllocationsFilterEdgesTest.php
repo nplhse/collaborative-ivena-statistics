@@ -32,8 +32,11 @@ final class ListAllocationsFilterEdgesTest extends ListAllocationsControllerTest
 
         self::assertResponseIsSuccessful();
         $filterAlert = $crawler->filter('.alert.alert-info')->text();
-        self::assertStringContainsString('Dringlichkeit: Notfallversorgung', $filterAlert);
+        self::assertStringContainsString('Dringlichkeit: SK1 (Notfallversorgung)', $filterAlert);
         self::assertStringNotContainsString('allocation.urgency.', $filterAlert);
+
+        $badge = $crawler->filter('tbody .badge [title="SK1 (Notfallversorgung)"]');
+        self::assertSame('SK1', $badge->filter('[aria-hidden]')->text());
     }
 
     public function testSecondaryIndicationSelectKeepsSelectedCatalogIdThatIsNotInOccurrenceList(): void

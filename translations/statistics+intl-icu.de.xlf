@@ -2617,18 +2617,6 @@
         <source>stats.benchmark.title</source>
         <target>Benchmarking</target>
       </trans-unit>
-      <trans-unit id="De45af3743" resname="stats.benchmark.urgency.emergency">
-        <source>stats.benchmark.urgency.emergency</source>
-        <target>Notfallversorgung</target>
-      </trans-unit>
-      <trans-unit id="De376cbf13" resname="stats.benchmark.urgency.inpatient">
-        <source>stats.benchmark.urgency.inpatient</source>
-        <target>Stationäre Versorgung</target>
-      </trans-unit>
-      <trans-unit id="De5a4e283b" resname="stats.benchmark.urgency.outpatient">
-        <source>stats.benchmark.urgency.outpatient</source>
-        <target>Ambulante Versorgung</target>
-      </trans-unit>
       <trans-unit id="De9efa39e6" resname="stats.benchmark.weekday.friday">
         <source>stats.benchmark.weekday.friday</source>
         <target>Freitag</target>
@@ -2988,18 +2976,6 @@
       <trans-unit id="CdaDe39" resname="stats.closed_department.section.dispatch_areas">
         <source>stats.closed_department.section.dispatch_areas</source>
         <target>Herkunft nach Leitstelle</target>
-      </trans-unit>
-      <trans-unit id="CdaDe41" resname="stats.closed_department.urgency.sk1">
-        <source>stats.closed_department.urgency.sk1</source>
-        <target>Notfallversorgung (SK1)</target>
-      </trans-unit>
-      <trans-unit id="CdaDe42" resname="stats.closed_department.urgency.sk2">
-        <source>stats.closed_department.urgency.sk2</source>
-        <target>Stationäre Versorgung (SK2)</target>
-      </trans-unit>
-      <trans-unit id="CdaDe43" resname="stats.closed_department.urgency.sk3">
-        <source>stats.closed_department.urgency.sk3</source>
-        <target>Ambulante Versorgung (SK3)</target>
       </trans-unit>
       <trans-unit id="CdaDe44" resname="stats.closed_department.label.unknown">
         <source>stats.closed_department.label.unknown</source>
@@ -4859,23 +4835,11 @@
       </trans-unit>
       <trans-unit id="Dee5f83bf9" resname="stats.overview.hospital_summary.urgency_card_title">
         <source>stats.overview.hospital_summary.urgency_card_title</source>
-        <target>Notfall / Stationär / Ambulant</target>
+        <target>Dringlichkeit</target>
       </trans-unit>
       <trans-unit id="De1a5c02b6" resname="stats.overview.hospital_summary.urgency_title">
         <source>stats.overview.hospital_summary.urgency_title</source>
         <target>Versorgungsart / Dringlichkeit (Ihre Krankenhäuser)</target>
-      </trans-unit>
-      <trans-unit id="De39889e4a" resname="stats.overview.hospital_summary.urgency_u1">
-        <source>stats.overview.hospital_summary.urgency_u1</source>
-        <target>U1</target>
-      </trans-unit>
-      <trans-unit id="Dea081cff0" resname="stats.overview.hospital_summary.urgency_u2">
-        <source>stats.overview.hospital_summary.urgency_u2</source>
-        <target>U2</target>
-      </trans-unit>
-      <trans-unit id="Ded786ff66" resname="stats.overview.hospital_summary.urgency_u3">
-        <source>stats.overview.hospital_summary.urgency_u3</source>
-        <target>U3</target>
       </trans-unit>
       <trans-unit id="De035e4972" resname="stats.overview.indication.link">
         <source>stats.overview.indication.link</source>
@@ -7095,9 +7059,9 @@
       <trans-unit id="statsClosure23" resname="stats.closure.interval.end"><source>stats.closure.interval.end</source><target>Ende</target></trans-unit>
       <trans-unit id="statsClosure24" resname="stats.closure.interval.group_id"><source>stats.closure.interval.group_id</source><target>IVENA-Gruppen-ID</target></trans-unit>
       <trans-unit id="statsClosure25" resname="stats.closure.interval.back"><source>stats.closure.interval.back</source><target>Zurück zur Analyse</target></trans-unit>
-      <trans-unit id="statsClosure26" resname="stats.closure.care_level.emergency"><source>stats.closure.care_level.emergency</source><target>Notfallversorgung (SK1)</target></trans-unit>
-      <trans-unit id="statsClosure27" resname="stats.closure.care_level.inpatient"><source>stats.closure.care_level.inpatient</source><target>Stationäre Versorgung (SK2)</target></trans-unit>
-      <trans-unit id="statsClosure28" resname="stats.closure.care_level.outpatient"><source>stats.closure.care_level.outpatient</source><target>Ambulante Versorgung (SK3)</target></trans-unit>
+      <trans-unit id="statsClosure26" resname="stats.closure.care_level.emergency"><source>stats.closure.care_level.emergency</source><target>SK1 (Notfallversorgung)</target></trans-unit>
+      <trans-unit id="statsClosure27" resname="stats.closure.care_level.inpatient"><source>stats.closure.care_level.inpatient</source><target>SK2 (Stationäre Versorgung)</target></trans-unit>
+      <trans-unit id="statsClosure28" resname="stats.closure.care_level.outpatient"><source>stats.closure.care_level.outpatient</source><target>SK3 (Ambulante Versorgung)</target></trans-unit>
       <trans-unit id="statsClosure29" resname="stats.closure.care_level.other"><source>stats.closure.care_level.other</source><target>Sonstige</target></trans-unit>
       <trans-unit id="statsClosureCareLevelShortEmergencyDe" resname="stats.closure.care_level_short.emergency"><source>stats.closure.care_level_short.emergency</source><target>SK1</target></trans-unit>
       <trans-unit id="statsClosureCareLevelShortInpatientDe" resname="stats.closure.care_level_short.inpatient"><source>stats.closure.care_level_short.inpatient</source><target>SK2</target></trans-unit>
@@ -7405,9 +7369,9 @@
       <trans-unit id="statsClosureVolumeDeviationRelAriaDe" resname="stats.closure.volume.deviation.relative.aria"><source>stats.closure.volume.deviation.relative.aria</source><target>{delta} relative Abweichung</target></trans-unit>
       <trans-unit id="statsClosureVolume31" resname="stats.closure.volume.column.quality"><source>stats.closure.volume.column.quality</source><target>Qualität</target></trans-unit>
       <trans-unit id="statsClosureVolume32" resname="stats.closure.volume.stratum.all"><source>stats.closure.volume.stratum.all</source><target>Alle</target></trans-unit>
-      <trans-unit id="statsClosureVolume33" resname="stats.closure.volume.stratum.sk1"><source>stats.closure.volume.stratum.sk1</source><target>Notfallversorgung (SK1)</target></trans-unit>
-      <trans-unit id="statsClosureVolume34" resname="stats.closure.volume.stratum.sk2"><source>stats.closure.volume.stratum.sk2</source><target>Stationäre Versorgung (SK2)</target></trans-unit>
-      <trans-unit id="statsClosureVolume35" resname="stats.closure.volume.stratum.sk3"><source>stats.closure.volume.stratum.sk3</source><target>Ambulante Versorgung (SK3)</target></trans-unit>
+      <trans-unit id="statsClosureVolume33" resname="stats.closure.volume.stratum.sk1"><source>stats.closure.volume.stratum.sk1</source><target>SK1 (Notfallversorgung)</target></trans-unit>
+      <trans-unit id="statsClosureVolume34" resname="stats.closure.volume.stratum.sk2"><source>stats.closure.volume.stratum.sk2</source><target>SK2 (Stationäre Versorgung)</target></trans-unit>
+      <trans-unit id="statsClosureVolume35" resname="stats.closure.volume.stratum.sk3"><source>stats.closure.volume.stratum.sk3</source><target>SK3 (Ambulante Versorgung)</target></trans-unit>
       <trans-unit id="statsClosureVolume36" resname="stats.closure.volume.stratum.resus"><source>stats.closure.volume.stratum.resus</source><target>Schockraum</target></trans-unit>
       <trans-unit id="statsClosureVolume37" resname="stats.closure.volume.stratum.cathlab"><source>stats.closure.volume.stratum.cathlab</source><target>Herzkatheter</target></trans-unit>
       <trans-unit id="statsClosureVolume40" resname="stats.closure.volume.window.pre_1"><source>stats.closure.volume.window.pre_1</source><target>1 Stunde davor</target></trans-unit>

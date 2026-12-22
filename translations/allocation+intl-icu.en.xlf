@@ -27,15 +27,15 @@
       </trans-unit>
       <trans-unit id="45h1fK3" resname="allocation.urgency.1">
         <source>allocation.urgency.1</source>
-        <target>Emergency Care</target>
+        <target>SC1 (Emergency care)</target>
       </trans-unit>
       <trans-unit id="jbrRozU" resname="allocation.urgency.2">
         <source>allocation.urgency.2</source>
-        <target>Inpatient Care</target>
+        <target>SC2 (Inpatient care)</target>
       </trans-unit>
       <trans-unit id="ndIvw1v" resname="allocation.urgency.3">
         <source>allocation.urgency.3</source>
-        <target>Outpatient Care</target>
+        <target>SC3 (Outpatient care)</target>
       </trans-unit>
       <trans-unit id="H1OgFhe" resname="allocations.field.isPregnant">
         <source>allocations.field.isPregnant</source>
@@ -835,7 +835,7 @@
       </trans-unit>
       <trans-unit id="CatGlUrInEn" resname="catalog.glossary.urgency.intro">
         <source>catalog.glossary.urgency.intro</source>
-        <target>Urgency (SK1–SK3) describes the care level of an allocation according to IVENA.</target>
+        <target>Urgency (SC1–SC3) describes the care level of an allocation according to IVENA.</target>
       </trans-unit>
       <trans-unit id="CatGlTtInEn" resname="catalog.glossary.transport_type.intro">
         <source>catalog.glossary.transport_type.intro</source>
@@ -903,15 +903,15 @@
       </trans-unit>
       <trans-unit id="CatGlUrEmEn" resname="catalog.glossary.urgency.emergency.description">
         <source>catalog.glossary.urgency.emergency.description</source>
-        <target>SK1 – emergency care / highest urgency.</target>
+        <target>Emergency care / highest urgency.</target>
       </trans-unit>
       <trans-unit id="CatGlUrInDEn" resname="catalog.glossary.urgency.inpatient.description">
         <source>catalog.glossary.urgency.inpatient.description</source>
-        <target>SK2 – inpatient care.</target>
+        <target>Inpatient care.</target>
       </trans-unit>
       <trans-unit id="CatGlUrOuEn" resname="catalog.glossary.urgency.outpatient.description">
         <source>catalog.glossary.urgency.outpatient.description</source>
-        <target>SK3 – outpatient care.</target>
+        <target>Outpatient care.</target>
       </trans-unit>
       <trans-unit id="CatGlTtGrEn" resname="catalog.glossary.transport_type.ground.description">
         <source>catalog.glossary.transport_type.ground.description</source>
@@ -1843,7 +1843,7 @@
       </trans-unit>
       <trans-unit id="dcEn048" resname="data_catalog.variable.allocation.urgency.description">
         <source>data_catalog.variable.allocation.urgency.description</source>
-        <target>Triage category SK1 to SK3.</target>
+        <target>Triage category SC1 to SC3.</target>
       </trans-unit>
       <trans-unit id="dcEn049" resname="data_catalog.variable.allocation.indication_raw.label">
         <source>data_catalog.variable.allocation.indication_raw.label</source>
@@ -2143,7 +2143,7 @@
       </trans-unit>
       <trans-unit id="dcEn123" resname="data_catalog.variable.mci_case.urgency.description">
         <source>data_catalog.variable.mci_case.urgency.description</source>
-        <target>Triage category SK1 to SK3.</target>
+        <target>Triage category SC1 to SC3.</target>
       </trans-unit>
       <trans-unit id="dcEn124" resname="data_catalog.variable.mci_case.indication_raw.label">
         <source>data_catalog.variable.mci_case.indication_raw.label</source>
