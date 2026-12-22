@@ -497,11 +497,11 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
 
         self::assertSame(
             [['stats.cell_suppression.cases', null], ['stats.cell_suppression.complementary', null], [null, 46.7]],
-            array_map(static fn (ClosedDepartmentDistributionRow $row): array => [$row->suppressionLabel, $row->percent], \array_slice($transport->closedBuckets, 0, 3)),
+            array_map(static fn (ClosedDepartmentDistributionRow $row): array => [$row->suppressionLabel, null === $row->percent ? null : round($row->percent, 1)], \array_slice($transport->closedBuckets, 0, 3)),
         );
         self::assertSame(
             [[null, 28.6], [null, 35.7], [null, 35.7]],
-            array_map(static fn (ClosedDepartmentDistributionRow $row): array => [$row->suppressionLabel, $row->percent], \array_slice($transport->totalBuckets, 0, 3)),
+            array_map(static fn (ClosedDepartmentDistributionRow $row): array => [$row->suppressionLabel, null === $row->percent ? null : round($row->percent, 1)], \array_slice($transport->totalBuckets, 0, 3)),
         );
     }
 

@@ -77,7 +77,7 @@ final readonly class CaseFlowChartPayloadFactory
                 : $slice->originName;
             $labels[] = $label;
             $values[] = $slice->caseCount;
-            $percents[] = $denominator > 0 ? round(((float) $slice->caseCount / (float) $denominator) * 100.0, 1) : 0.0;
+            $percents[] = $denominator > 0 ? ((float) $slice->caseCount / (float) $denominator) * 100.0 : 0.0;
         }
 
         return ['labels' => $labels, 'values' => $values, 'percents' => $percents];

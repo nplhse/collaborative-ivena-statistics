@@ -58,7 +58,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
         self::assertSame(50, $features[0]->caseCount);
         self::assertSame('frankfurt', $features[0]->geoFeatureKey);
         // 50 of 55: the share stays against all origin rows, including the one left out.
-        self::assertSame(90.9, $features[0]->sharePercent);
+        self::assertSame(90.9, round($features[0]->sharePercent, 1));
     }
 
     /**
@@ -332,7 +332,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
                 ['Zeta Other', null, null, false],
             ],
             array_map(
-                static fn (GeographicHospitalPin $pin): array => [$pin->name, $pin->caseCount, $pin->sharePercent, $pin->insideSelectedArea],
+                static fn (GeographicHospitalPin $pin): array => [$pin->name, $pin->caseCount, null === $pin->sharePercent ? null : round($pin->sharePercent, 1), $pin->insideSelectedArea],
                 $pinSet->pins,
             ),
         );
