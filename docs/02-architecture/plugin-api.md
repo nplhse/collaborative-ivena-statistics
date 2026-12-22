@@ -101,7 +101,8 @@ installed package, such as the test bundle, belongs to the application package.
 
 Every plugin bundle names itself for users with the static method `PluginBundleInterface::displayName()`, a message
 in the plugin's own translation domain (#2845). The ED visit plugin is "ED visits (MTS)", the test bundle "Inpatient
-stays (test)". The encounter grants show this name for the plugin; unlike the key it may change.
+stays (test)". The encounter grants and the plugin groups of the Analysis Explorer show this name for the plugin;
+unlike the key it may change.
 
 ## Data tables
 

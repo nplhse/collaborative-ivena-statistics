@@ -10,13 +10,16 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerMetricProfileRegistry;
 use App\Statistics\AnalysisExplorer\Application\ExplorerPluginDimensions;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\Contract\PluginAggregateAccessInterface;
+use App\Statistics\Application\Contract\PluginDisplayNamesInterface;
 use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Dimension and metric labels, plugin dimensions and measures for unit tests of the Analysis Explorer. Without fact sources every label is
+ * Dimension and metric labels, plugin dimensions and measures for unit tests of the Analysis Explorer. A plugin's
+ * display name is "Plugin <key>". Without fact sources every label is
  * the translation `stats.analysis_explorer.dimension.<key>` of the given translator.
  */
 trait ExplorerDimensionLabelTestSupport
@@ -40,7 +43,13 @@ trait ExplorerDimensionLabelTestSupport
 
         return new ExplorerPluginDimensions(
             new DimensionRegistry($factSources),
-            $factSources,
+            new class implements PluginDisplayNamesInterface {
+                #[\Override]
+                public function displayName(string $pluginKey): TranslatableMessage
+                {
+                    return new TranslatableMessage('Plugin '.$pluginKey);
+                }
+            },
             $hospitalAccess ?? $this->createStub(HospitalAccessInterface::class),
             $aggregateAccess ?? $this->createStub(PluginAggregateAccessInterface::class),
             new MeasureRegistry($factSources),

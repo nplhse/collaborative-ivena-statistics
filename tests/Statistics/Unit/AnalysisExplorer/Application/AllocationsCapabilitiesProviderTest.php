@@ -201,7 +201,7 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
 
         self::assertContains('stay.linkage', $capabilities->dimensions);
         self::assertContains('stay.class', $capabilities->dimensions);
-        self::assertEquals(new TranslatableMessage('Stay record'), $capabilities->pluginGroups['stay.linkage']);
+        self::assertEquals(new TranslatableMessage('Plugin stay'), $capabilities->pluginGroups['stay.linkage']);
         self::assertTrue($capabilities->supportsAxis(new AnalysisAxisRef('stay.linkage', AnalysisDimensionGrain::Total)));
     }
 
@@ -227,7 +227,7 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
         $capabilities = $this->pluginProvider(granted: true)->capabilitiesFor(new User(), $this->myHospitals());
 
         self::assertContains(AnalysisMetricKey::MeasureDistribution, $capabilities->primaryMetrics);
-        self::assertEquals(['stay.minutes' => new TranslatableMessage('Stay record')], $capabilities->measureGroups);
+        self::assertEquals(['stay.minutes' => new TranslatableMessage('Plugin stay')], $capabilities->measureGroups);
         self::assertSame(AnalysisMetricKey::MeasureDistribution, $capabilities->metricForChoice('stay.minutes'));
         self::assertSame(AnalysisMetricKey::AllocationCount, $capabilities->metricForChoice('allocation_count'));
         self::assertNull($capabilities->metricForChoice('measure_distribution'));

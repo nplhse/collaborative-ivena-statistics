@@ -881,7 +881,7 @@ one hospital) and only when the user holds `ENCOUNTER_VIEW_AGGREGATES` for that 
 voter. For any other scope or user the dimensions are not in the choice lists. A saved view with such a row
 dimension runs over time instead, and a column by such a dimension is dropped, as for any dimension the user may not
 use. The dimensions of a plugin form a group of their
-own, named after the label of its plugin record; their buckets keep the order the plugin gives them. The assistant
+own, named by the plugin's display name (`PluginBundleInterface::displayName()`); their buckets keep the order the plugin gives them. The assistant
 offers core dimensions only.
 
 The measures of a plugin follow the same rule. Each measure is a choice of its own in the metric list, in the group of
