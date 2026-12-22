@@ -75,9 +75,9 @@ final readonly class RouteNameCheck implements PluginObligationCheckInterface
     {
         $config = $this->projectDir.'/config';
         $files = [
-            ...glob($config.'/routes/'.$this->environment.'/*.{php,yaml}', \GLOB_BRACE) ?: [],
-            ...glob($config.'/routes/*.{php,yaml}', \GLOB_BRACE) ?: [],
-            ...glob($config.'/routes.yaml') ?: [],
+            ...self::glob($config.'/routes/'.$this->environment.'/*.{php,yaml}'),
+            ...self::glob($config.'/routes/*.{php,yaml}'),
+            ...self::glob($config.'/routes.yaml'),
         ];
 
         $sources = [];
@@ -96,6 +96,16 @@ final readonly class RouteNameCheck implements PluginObligationCheckInterface
         }
 
         return $sources;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function glob(string $pattern): array
+    {
+        $files = glob($pattern, \GLOB_BRACE);
+
+        return false === $files ? [] : $files;
     }
 
     private function load(string $file): RouteCollection
