@@ -12,8 +12,8 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 /**
  * Test-only encounter schema plugin `inpatient_stay` (ADR 037, #1274), enabled in `config/bundles.php` for the
  * `test` environment only. It contributes everything a schema bundle can, through the bundle alone: services,
- * Doctrine mapping, migrations path, routes (`config/routes.php`), templates (`@InpatientStayTest`) and
- * translations (domain `inpatient_stay_test`). It uses the plugin API in `docs/02-architecture/plugin-api.md`.
+ * Doctrine mapping, migrations path, routes (`config/routes.php`), templates (`@InpatientStayTest`), translations
+ * (domain `inpatient_stay_test`), AssetMapper path and Stimulus controllers (`assets/`). It uses the plugin API in `docs/02-architecture/plugin-api.md`.
  */
 final class InpatientStayTestBundle extends AbstractBundle implements EncounterPluginBundleInterface
 {
@@ -40,6 +40,12 @@ final class InpatientStayTestBundle extends AbstractBundle implements EncounterP
         ]]]]);
         $builder->prependExtensionConfig('doctrine_migrations', ['migrations_paths' => [
             __NAMESPACE__.'\Migrations' => $this->getPath().'/Migrations',
+        ]]);
+        $builder->prependExtensionConfig('framework', ['asset_mapper' => ['paths' => [
+            $this->getPath().'/assets',
+        ]]]);
+        $builder->prependExtensionConfig('stimulus', ['controller_paths' => [
+            $this->getPath().'/assets/controllers',
         ]]);
     }
 

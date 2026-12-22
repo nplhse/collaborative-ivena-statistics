@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Fixtures\Plugin\InpatientStay\Entity;
 
+use App\Shared\Infrastructure\Audit\Attribute\Audited;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
  * One synthetic inpatient stay. InpatientStayHandler writes stays with SQL (insert-if-new, so that a
  * known stay is a duplicate without a race), the pages read them through the ORM. References hospital, import (cascade) and its encounter (RESTRICT, ADR 037) by id only: the plugin uses
- * no entity of the application. Constraints are in the bundle's migration.
+ * no entity of the application. Constraints are in the bundle's migration. Audited like a plugin entity (#2891); the
+ * handler's SQL writes are not, the audit log follows the ORM.
  */
+#[Audited]
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'test_inpatient_stay')]
 #[ORM\Index(name: 'idx_test_inpatient_stay_encounter', columns: ['encounter_id'])]
