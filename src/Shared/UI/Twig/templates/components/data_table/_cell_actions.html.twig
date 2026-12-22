@@ -7,7 +7,11 @@
             {% if column.options.actionLabel is defined and column.options.actionLabel %}
                 {{ column.options.actionLabel|trans({}, column.labelDomain) }}
             {% else %}
+                {% set recordName = this.actionRecordName(row, column) %}
                 <twig:ux:icon name="tabler:eye" class="w-4 h-4" />
+                <span class="visually-hidden">{{ recordName is null
+                    ? 'label.data_table.row_show'|trans({}, 'shared')
+                    : 'label.data_table.show_details_of'|trans({name: recordName}, 'shared') }}</span>
             {% endif %}
         </a>
     </div>

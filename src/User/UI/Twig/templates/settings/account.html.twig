@@ -75,12 +75,12 @@
                                 </div>
 
                                 <div class="card-body" data-testid="settings-section-language">
-                                    <h3 class="card-title">{{ 'label.settings.language'|trans({}, 'user') }}</h3>
+                                    <h3 class="card-title" id="settings-language-title">{{ 'label.settings.language'|trans({}, 'user') }}</h3>
                                     <p class="card-subtitle">{{ 'help.settings.language'|trans({}, 'user') }}</p>
                                     {{ form_start(localeForm, {attr: {id: 'settings-locale-form'}}) }}
                                         <div class="row g-3 align-items-end">
                                             <div class="col-md-8">
-                                                {{ form_row(localeForm.locale) }}
+                                                {{ form_row(localeForm.locale, {attr: {'aria-labelledby': 'settings-language-title'}}) }}
                                             </div>
                                             <div class="col-md-4 d-grid">
                                                 <button class="btn btn-primary" type="submit">{{ 'label.btn.save'|trans({}, 'messages') }}</button>

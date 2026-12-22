@@ -34,7 +34,8 @@
             <form method="post" action="{{ path('app_blog_comment_create', {slug: post.slug}) }}" class="mt-2">
                 <input type="hidden" name="_token" value="{{ csrf_token('comment_' ~ post.id) }}">
                 <input type="hidden" name="parent_id" value="{{ comment.id }}">
-                <textarea name="content" class="form-control mb-2" rows="3" required placeholder="{{ 'blog.comments.reply.placeholder'|trans({}, 'content') }}"></textarea>
+                <label class="form-label" for="blog-reply-content-{{ comment.id }}">{{ 'blog.comments.reply.label'|trans({}, 'content') }}</label>
+                <textarea id="blog-reply-content-{{ comment.id }}" name="content" class="form-control mb-2" rows="3" required placeholder="{{ 'blog.comments.reply.placeholder'|trans({}, 'content') }}"></textarea>
                 <button type="submit" class="btn btn-sm btn-primary">{{ 'blog.comments.reply.submit'|trans({}, 'content') }}</button>
             </form>
         </details>

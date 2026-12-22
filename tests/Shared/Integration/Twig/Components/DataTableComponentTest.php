@@ -701,6 +701,32 @@ final class DataTableComponentTest extends KernelTestCase
         self::assertCount(1, $crawler->filter('[data-testid="data-table-sort"]'), 'Cards bring the sort menu without the column picker.');
     }
 
+    public function testBooleanCellsNameTheirValueForScreenReaders(): void
+    {
+        $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', [
+            'rows' => [['participating' => true], ['participating' => false]],
+            'columns' => [['key' => 'participating', 'label' => 'label.name', 'type' => 'boolean']],
+        ]));
+
+        self::assertSame(['Yes', 'No'], $crawler->filter('tbody td .visually-hidden')->each(static fn (Crawler $text): string => trim($text->text())));
+    }
+
+    public function testTheIconLinkIsNamedAfterTheRecordWhenAColumnNamesIt(): void
+    {
+        $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', [
+            'rows' => [['publicId' => '0193f5e2-7c4a-7d1b-9a2e-3f4b5c6d7e8f', 'name' => 'Kiel']],
+            'columns' => [
+                ['key' => 'named', 'label' => '', 'type' => 'actions', 'route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId'], 'actionNameProperty' => 'name'],
+                ['key' => 'plain', 'label' => '', 'type' => 'actions', 'route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId']],
+            ],
+        ]));
+
+        self::assertSame(
+            ['Show details of Kiel', 'Show details'],
+            $crawler->filter('tbody a.btn-action .visually-hidden')->each(static fn (Crawler $text): string => trim($text->text())),
+        );
+    }
+
     public function testCardsMenuCollectsEveryActionColumn(): void
     {
         $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', [
