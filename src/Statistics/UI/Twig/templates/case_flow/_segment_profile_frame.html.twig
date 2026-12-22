@@ -30,6 +30,13 @@
                     · {{ 'stats.case_flow.kpi.median_transport'|trans({}, 'statistics') }}
                     <span data-testid="stats-case-flow-segment-median">{{ profile.medianTransportMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}</span>
                     {{ 'stats.case_flow.kpi.minutes'|trans({}, 'statistics') }}
+                    {% if (profile.medianTransportObservations ?? null) is not null %}
+                        ({{ 'stats.benchmark.kpi.observations'|trans({count: profile.medianTransportObservations}, 'statistics') }})
+                    {% endif %}
+                {% elseif profile.showMedianTransport and (profile.medianTransportSuppressionLabel ?? null) is not null %}
+                    {# #2869: a median from too few values shows its text. #}
+                    · {{ 'stats.case_flow.kpi.median_transport'|trans({}, 'statistics') }}
+                    <span data-testid="stats-case-flow-segment-median">{{ profile.medianTransportSuppressionLabel }}</span>
                 {% endif %}
             </div>
         </div>

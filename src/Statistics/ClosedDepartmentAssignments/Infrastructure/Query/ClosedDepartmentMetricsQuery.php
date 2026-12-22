@@ -37,6 +37,7 @@ final readonly class ClosedDepartmentMetricsQuery
         [$where, $params, $types] = $this->scopePeriodWhere($from, $toExclusive, $scope, $drawerFilter);
         $closed = DepartmentWasClosedSql::closed();
         $mean = StatisticsTransportTimeSql::meanPreciseMinutes();
+        $validTransport = StatisticsTransportTimeSql::validCondition();
 
         $sql = <<<SQL
 SELECT
@@ -44,7 +45,8 @@ SELECT
     COUNT(*) FILTER (WHERE {$closed})::int AS closed_count,
     COUNT(DISTINCT department_id) FILTER (WHERE {$closed})::int AS closed_department_count,
     COUNT(DISTINCT department_id)::int AS total_department_count,
-    {$mean} FILTER (WHERE {$closed}) AS closed_mean_transport
+    {$mean} FILTER (WHERE {$closed}) AS closed_mean_transport,
+    COUNT(*) FILTER (WHERE {$closed} AND {$validTransport})::int AS closed_transport_valid
 FROM allocation_stats_projection
 WHERE {$where}
 SQL;
@@ -60,13 +62,14 @@ SQL;
             (int) ($row['closed_department_count'] ?? 0),
             (int) ($row['total_department_count'] ?? 0),
             $this->toFloatOrNull($row['closed_mean_transport'] ?? null),
+            (int) ($row['closed_transport_valid'] ?? 0),
         );
     }
 
     /**
      * The hospitals behind the counts of {@see self::fetch()} (#1858): "total", "closed", "regular" and
      * "closed.<cell>" / "regular.<cell>" for "urgency.<code>", "gender.male|female|other", "with_physician", "resus",
-     * "cathlab", "cpr", "ventilated", "shock" and "pregnant".
+     * "cathlab", "cpr", "ventilated", "shock", "pregnant" and "transport_valid".
      *
      * @return array<string, list<int>>
      */
@@ -95,6 +98,8 @@ SQL;
             'ventilated' => 'is_ventilated = true',
             'shock' => 'is_shock = true',
             'pregnant' => 'is_pregnant = true',
+            // The values of the mean transport time of each side (#2869).
+            'transport_valid' => StatisticsTransportTimeSql::validCondition(),
         ];
         $expressions = [
             'total' => 'COUNT(*)',
@@ -137,6 +142,7 @@ SQL;
         $female = AllocationStatsGenderProjectionCode::Female->value;
         $other = AllocationStatsGenderProjectionCode::Other->value;
         $mean = StatisticsTransportTimeSql::meanPreciseMinutes();
+        $validTransport = StatisticsTransportTimeSql::validCondition();
 
         $sql = <<<SQL
 SELECT
@@ -172,7 +178,9 @@ SELECT
     COUNT(*) FILTER (WHERE {$closed} AND is_pregnant = true)::int AS closed_pregnant,
     COUNT(*) FILTER (WHERE {$regular} AND is_pregnant = true)::int AS regular_pregnant,
     {$mean} FILTER (WHERE {$closed}) AS closed_mean_transport,
-    {$mean} FILTER (WHERE {$regular}) AS regular_mean_transport
+    {$mean} FILTER (WHERE {$regular}) AS regular_mean_transport,
+    COUNT(*) FILTER (WHERE {$closed} AND {$validTransport})::int AS closed_transport_valid,
+    COUNT(*) FILTER (WHERE {$regular} AND {$validTransport})::int AS regular_transport_valid
 FROM allocation_stats_projection
 WHERE {$where}
 SQL;
@@ -216,6 +224,8 @@ SQL;
             (int) ($row['regular_pregnant'] ?? 0),
             $this->toFloatOrNull($row['closed_mean_transport'] ?? null),
             $this->toFloatOrNull($row['regular_mean_transport'] ?? null),
+            (int) ($row['closed_transport_valid'] ?? 0),
+            (int) ($row['regular_transport_valid'] ?? 0),
         );
     }
 

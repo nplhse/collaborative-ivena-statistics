@@ -11,6 +11,7 @@ use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\ClinicalIndicatorDefinition;
 use App\Statistics\Application\Mapping\ClinicalIndicatorDefinitions;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
+use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCategoryCount;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
@@ -237,7 +238,8 @@ SQL;
 
         [$where, $params, $types, $segmentPredicate] = $context;
         $expressions = [];
-        foreach (['total' => 'TRUE', ...$this->cellConditions($dimension)] as $cell => $condition) {
+        // "transport_valid": the values of the segment's median transport time (#2869).
+        foreach (['total' => 'TRUE', 'transport_valid' => StatisticsTransportTimeSql::validCondition('asp'), ...$this->cellConditions($dimension)] as $cell => $condition) {
             $expressions['reference.'.$cell] = sprintf('COUNT(*) FILTER (WHERE %s)', $condition);
             $expressions['segment.'.$cell] = null === $segmentPredicate
                 ? $expressions['reference.'.$cell]

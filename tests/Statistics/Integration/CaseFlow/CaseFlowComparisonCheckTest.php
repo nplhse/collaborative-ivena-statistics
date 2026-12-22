@@ -213,6 +213,33 @@ final class CaseFlowComparisonCheckTest extends KernelTestCase
     }
 
     /**
+     * #2869: June 2026, 10 cases at each of the five hospitals, but only B1 and B2 have a valid transport time (20
+     * minutes); the other cases arrive before they were created. The page passes, the mean rests on 20 values from 2
+     * hospitals: hidden for a restricted viewer, shown with its 20 values to administrators.
+     */
+    public function testMeanTransportIsHiddenWhenItsValuesComeFromTwoHospitals(): void
+    {
+        foreach (['A1', 'A2', 'B3'] as $name) {
+            self::addCases($this->hospital($name), 10, createdAt: '2026-06-10 09:00:00', transportMinutes: -5);
+        }
+        foreach (['B1', 'B2'] as $name) {
+            self::addCases($this->hospital($name), 10, createdAt: '2026-06-10 09:00:00');
+        }
+        $service = self::getContainer()->get(CaseFlowDashboardService::class);
+        $criteria = $this->publicCriteria($this->june());
+
+        $restricted = $service->build($criteria, [])->kpis;
+        self::assertSame(50, $restricted->totalCases);
+        self::assertNull($restricted->meanTransportMinutes);
+        self::assertSame('< 3 hospitals with values', $restricted->meanTransportSuppressionLabel);
+
+        $administrator = $service->build($criteria, null)->kpis;
+        self::assertSame(20.0, $administrator->meanTransportMinutes);
+        self::assertSame(20, $administrator->meanTransportObservations);
+        self::assertNull($administrator->meanTransportSuppressionLabel);
+    }
+
+    /**
      * The public mean shown on the page of A1 for June 2026, null without the insight.
      *
      * @param list<int>|null $ownHospitalIds

@@ -15,6 +15,8 @@ final readonly class CaseFlowRegionalMetricsRow
         public ?float $medianTransportMinutes,
         public int $inflowCases = 0,
         public int $outflowCases = 0,
+        /** Cases with a valid transport time: the values of the mean and the median (#2869). */
+        public int $transportValidCases = 0,
     ) {
     }
 }

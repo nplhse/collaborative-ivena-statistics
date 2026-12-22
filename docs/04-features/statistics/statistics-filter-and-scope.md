@@ -362,8 +362,12 @@ can describe a single hospital.
   median are left out when its values are hidden on either side.
 - **Where:** Benchmarking, Insights compare and the self-benchmark frame of the overview; the mean transport time of
   the monthly report and its change (both months need enough values); the median age and the mean transport time of
-  the indication dashboard and its age and transport-time insights (subject and baseline need enough values). Case
-  Flow, closed departments and the Explorer follow in further steps of #2869.
+  the indication dashboard and its age and transport-time insights (subject and baseline need enough values); the
+  mean transport time of Case Flow and its transport-time insight, read per hospital with the Case Flow conditions
+  (`CaseFlowCasesPerHospitalQuery` with `validTransportOnly`), and the median transport time of the Case Flow segment
+  profile (cell `segment.transport_valid`); the mean transport time of the closed-department assignments (summary)
+  and the means of both sides in the details, where a hidden side count keeps its own text and the difference needs
+  both means. The Explorer follows in a further step of #2869.
 
 ## Transport time (#1787)
 
