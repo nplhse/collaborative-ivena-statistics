@@ -102,7 +102,16 @@ Checks whether enough participants exist in relevant hospital **profile cells**:
 
 A cell is **supported** when participant count ≥ `min(5, population in cell)` (adaptive minimum).
 
-The dimension rating uses a population-weighted share of supported hospitals by default. For **narrow scopes** with fewer than five populated cells, rating switches to the share of supported **cells** instead (so small scopes are not unfairly penalised).
+Each hospital of the population is assigned to two cells: one for its size and one for its urbanity, each combined with its care level. A missing care level belongs to the `unknown` cells. The rating uses the share of supported **assignments**:
+
+| Part | Definition |
+|---|---|
+| Numerator | Hospitals of the population in supported cells, added up over all cells. A hospital counts once for each of its cells that is supported |
+| Denominator | All assignments, which is twice the number of hospitals in the population |
+
+The value lies between 0 and 100 %. Large cells have more weight than small ones. Example: 10 hospitals have 20 assignments. 6 of them are large, urban and have full care, and 5 of these 6 participate. Both cells of these 6 hospitals are supported, all other cells are not. The share is 12 of 20 = 60 %, so the level is MEDIUM.
+
+For **narrow scopes** with fewer than five populated cells, rating switches to the share of supported **cells** instead (so small scopes are not unfairly penalised). The drawer always shows the share that the level is based on.
 
 | Level | Supported share |
 |---|---|
