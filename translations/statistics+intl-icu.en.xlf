@@ -2429,6 +2429,10 @@
         <source>stats.indication.insight.physician</source>
         <target>Physician escort occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
       </trans-unit>
+      <trans-unit id="statsInd39n" resname="stats.indication.insight.physician_neutral">
+        <source>stats.indication.insight.physician_neutral</source>
+        <target>Physician escort occurs about as often as for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+      </trans-unit>
       <trans-unit id="statsInd40" resname="stats.indication.insight.resus">
         <source>stats.indication.insight.resus</source>
         <target>Resuscitation room admission occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
