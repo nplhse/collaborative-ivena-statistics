@@ -63,7 +63,7 @@ final class RemoveHospitalDataMessageHandlerTest extends TestCase
         self::assertSame('completed', $this->runStatus);
         self::assertCount(1, $this->auditEntries);
         self::assertSame(
-            ['routine_version' => 2, 'outcome' => 'success', 'steps' => ['encounters' => ['encounters' => 2], 'imports' => ['imports' => 1]]],
+            ['routine_version' => 3, 'outcome' => 'success', 'steps' => ['encounters' => ['encounters' => 2], 'imports' => ['imports' => 1]]],
             self::intentMetadata($this->auditEntries[0]),
         );
         self::assertCount(1, $this->finishedEvents);

@@ -33,6 +33,19 @@ final class RegisteredPluginRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return array<string, list<array<string, mixed>>> the stored data tables by plugin key (#2888)
+     */
+    public function dataTablesByKey(): array
+    {
+        $tables = [];
+        foreach ($this->findAll() as $registered) {
+            $tables[$registered->getKey()] = $registered->getDataTables();
+        }
+
+        return $tables;
+    }
+
+    /**
      * Records the keys that are not recorded yet, and the current data table list of each plugin (#2888). A recorded key
      * keeps its package, also when another package declares it now; PluginStatus reports that as a problem, and the row
      * keeps its data table list. The row of a removed plugin is not touched.

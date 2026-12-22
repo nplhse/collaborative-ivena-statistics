@@ -9,7 +9,6 @@ use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Command\Command;
@@ -73,19 +72,6 @@ final class RemoveHospitalDataCommandTest extends DatabaseKernelTestCase
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
         self::assertStringContainsString('already running', $tester->getDisplay());
-    }
-
-    public function testARemovedPluginWithDataStopsTheRemoval(): void
-    {
-        $hospital = $this->hospital();
-        self::getContainer()->get(Connection::class)->insert('doctrine_migration_versions', ['version' => 'Cois\\Plugin\\Gone\\Migrations\\Version20261201000000', 'executed_at' => '2026-12-01 10:00:00', 'execution_time' => 1]);
-
-        $tester = $this->tester();
-        $tester->execute(['hospital' => (string) $hospital->getId(), '--apply' => true], ['interactive' => false]);
-
-        self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('Cois\\Plugin\\Gone\\Migrations', $tester->getDisplay());
-        self::assertNull($this->reload($hospital)->getDataRemovalRequestedAt());
     }
 
     public function testWithoutInteractionApplyCountsAsTheConfirmation(): void

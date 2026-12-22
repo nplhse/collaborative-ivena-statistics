@@ -1209,10 +1209,6 @@
         <source>personal_data.intro</source>
         <target>Was über Ihr Konto gespeichert wird und was beim Löschen damit geschieht.</target>
       </trans-unit>
-      <trans-unit id="userPersonalDataPluginRemovedDe" resname="personal_data.plugin_removed">
-        <source>personal_data.plugin_removed</source>
-        <target>Eine Erweiterung wurde entfernt, ihre Daten sind aber noch gespeichert ({plugins}). Diese Übersicht enthält diese Daten noch nicht. Wenden Sie sich an ein:e Administrator:in, wenn Sie sie benötigen.</target>
-      </trans-unit>
       <trans-unit id="userPersonalData04De" resname="personal_data.download">
         <source>personal_data.download</source>
         <target>Übersicht als JSON</target>

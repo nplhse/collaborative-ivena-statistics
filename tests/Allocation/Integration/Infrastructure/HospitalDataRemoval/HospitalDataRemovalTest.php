@@ -37,7 +37,6 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
-use App\Shared\Application\Plugin\RemovedPluginsInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
@@ -131,7 +130,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertSame(HospitalDataRemovalStatus::Completed, $stored->getStatus());
         self::assertNotNull($stored->getFinishedAt());
         self::assertSame($admin->getId(), $stored->getRequestedBy()?->getId());
-        self::assertSame(['encounters', 'imports', 'allocation'], \array_slice(array_keys($stored->getSteps()), 0, 3), 'the steps in the order they run');
+        self::assertSame(['removed_plugins', 'encounters', 'imports', 'allocation'], \array_slice(array_keys($stored->getSteps()), 0, 4), 'the steps in the order they run');
         self::assertSame(['completed'], array_values(array_unique(array_column($stored->getSteps(), 'status'))));
         self::assertSame(2, $stored->getSteps()['imports']['counts']['imports'] ?? null);
 
@@ -260,22 +259,6 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
     }
 
-    public function testARemovedPluginWithDataRefusesTheRequestAndChangesNothing(): void
-    {
-        [$a, , , $admin] = $this->twoHospitals();
-        $this->connection->insert('doctrine_migration_versions', ['version' => 'Cois\\Plugin\\Gone\\Migrations\\Version20261201000000', 'executed_at' => '2026-12-01 10:00:00', 'execution_time' => 1]);
-
-        try {
-            self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
-            self::fail('The request must be refused while a plugin is removed.');
-        } catch (HospitalDataRemovalRefusedException $refused) {
-            self::assertSame(HospitalDataRemovalRefusedException::PLUGIN_REMOVED, $refused->reason);
-        }
-
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM hospital_data_removal_run WHERE hospital_id = :id', ['id' => $a->getId()]));
-        self::assertFalse($this->reload((int) $a->getId())->isDataRemovalPending());
-    }
-
     public function testARemovalThatStartedMeanwhileRefusesTheRequest(): void
     {
         [$a, , , $admin] = $this->twoHospitals();
@@ -297,7 +280,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
             }
         };
         $container = self::getContainer();
-        $remover = new HospitalDataRemover($entityManager, $container->get(AuditContext::class), $bus, $container->get(ClockInterface::class), [], $container->get(RemovedPluginsInterface::class));
+        $remover = new HospitalDataRemover($entityManager, $container->get(AuditContext::class), $bus, $container->get(ClockInterface::class), []);
 
         try {
             $remover->request($hospital, $admin);
@@ -340,7 +323,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertEquals(new \DateTimeImmutable('2026-12-10 12:00:00'), $failed->getFinishedAt());
         self::assertTrue($this->reload((int) $a->getId())->isDataRemovalPending(), 'the hospital stays blocked until the removal succeeds');
         $metadata = json_decode((string) $this->connection->fetchOne("SELECT metadata FROM audit_log WHERE intent = 'hospital.data_removed'"), true);
-        self::assertSame(['routine_version' => 2, 'outcome' => 'failed', 'failed_step' => 'imports'], $metadata['intent_metadata']);
+        self::assertSame(['routine_version' => 3, 'outcome' => 'failed', 'failed_step' => 'imports'], $metadata['intent_metadata']);
         self::assertSame(
             [['recipient_id' => $admin->getId(), 'parameters' => '{"hospitalName":"'.$a->getName().'","outcome":"failed"}']],
             $this->connection->fetchAllAssociative("SELECT recipient_id, parameters FROM notification WHERE type = 'hospital_data_removal.finished'"),

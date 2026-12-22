@@ -31,10 +31,12 @@ Starting it changes the hospital at once:
 The request locks the hospital row until it is stored, so parallel requests start one removal only; the others are
 refused as already running (#2690).
 
-While a plugin is removed with its data kept ([plugins.md](plugins.md#removing-a-plugin)), no removal starts: the page
-shows a notice with the plugin's migration namespace instead of the form, and the console command fails with the same
-reason. The removal has no step for the plugin's tables, so its data of the hospital would stay. Reinstall the plugin
-or purge its data first. This is an interim rule until #2888 (#2873).
+The removal also covers plugins that were removed with their data kept
+([plugins.md](plugins.md#removing-a-plugin)). The step "Data of removed plugins" runs first. It reads the plugin's
+tables from the list that the last deploy with the plugin stored ([Data tables](../02-architecture/plugin-api.md#data-tables)),
+empties the audit changes of the plugin's audited rows of the hospital, and deletes the rows of the hospital table by
+table, in batches of 10,000 rows (#2888). A table that no longer exists is left out. An installed plugin removes its
+data itself, as before.
 
 The data is removed by a worker (`RemoveHospitalDataMessage` on `async_priority_low`). A run
 (`hospital_data_removal_run`) records who started it and the state of each step (pending, running, waiting,
@@ -62,6 +64,7 @@ The participants run in this order ([extension points](../02-architecture/extens
 
 | Step | Removes |
 |------|---------|
+| `removed_plugins` | the hospital's rows in the stored data tables of plugins removed with their data kept, in batches, after emptying their audit changes (#2888) |
 | `encounters` | encounter imports (attaching schemas first, as the key change), plugin data (ED visit: validation samples, matches, carry-overs, visits), encounters, pending assignments, decisions, key state, encounter grants |
 | `imports` | every other import with its allocations, MCI cases, closures, projection rows, rejects, source and reject files, batch run items |
 | `allocation` | allocations with their assessments, MCI cases and closures left after the `imports` step (in imports of other hospitals, for example from fixtures), hospital access grants, hospital assignment requests, the counts of IVENA short names found in the hospital's files (the short names assigned to the hospital stay, like its name) |
