@@ -17,9 +17,9 @@
                         {% if row.suppressionLabel ?? null %}
                             {{ row.suppressionLabel }}
                         {% else %}
-                            {{ row.total|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
+                            {{ row.total|format_count }}
                             <span class="text-secondary">·</span>
-                            {{ row.shareWithinGroup|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%
+                            {{ row.shareWithinGroup|format_share(short: true) }}
                         {% endif %}
                     </span>
                 {% endif %}

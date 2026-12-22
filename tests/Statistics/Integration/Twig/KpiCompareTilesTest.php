@@ -41,9 +41,9 @@ final class KpiCompareTilesTest extends KernelTestCase
     {
         $html = $this->render('de', [$this->physicianShare()]);
 
-        // German separators (#2003): 25,0 % vs. 20,0 %, +5,0 percentage points, ratio 1,3 (1.25 rounded half up).
-        self::assertStringContainsString('25,0%', $html);
-        self::assertStringContainsString('20,0%', $html);
+        // German separators (#2003, #2998): 25,0 % vs. 20,0 % with a non-breaking space, +5,0 percentage points, ratio 1,3 (1.25 rounded half up).
+        self::assertStringContainsString("25,0\u{00A0}%", $html);
+        self::assertStringContainsString("20,0\u{00A0}%", $html);
         self::assertMatchesRegularExpression('/\+5,0\s+<span title="Prozentpunkte/', $html);
         self::assertStringContainsString('1,3×', $html);
         self::assertStringContainsString('<span aria-hidden="true">%-Punkte</span>', $html);

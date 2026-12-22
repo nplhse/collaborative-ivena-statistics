@@ -78,7 +78,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
         $this->assertTile($crawler, 'stats-monthly-report-mean-transport', '18,4 Min.', 'down', '-3 Min.', 'text-green');
         $this->assertTile($crawler, 'stats-monthly-report-closed-department-count', '1.234', 'up', '+12,5 %', 'text-red');
         self::assertSame(
-            '30% aller Zuweisungen',
+            '30,0 % aller Zuweisungen', // the crawler turns the non-breaking space into a space
             $this->text($crawler, '[data-testid="stats-monthly-report-closed-department-count"] .h1 + .small'),
         );
     }
