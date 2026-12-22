@@ -18,6 +18,7 @@ import {
     partialPointMarkers,
     partialWindows,
 } from '../lib/time-series-levels.js';
+import { categoryTooltipTitle } from '../lib/chart-tooltip-title.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -220,7 +221,7 @@ export default class extends Controller {
             },
             tooltip: {
                 x: {
-                    formatter: (value) => formatChartMonthLabel(value),
+                    formatter: categoryTooltipTitle(labels, formatChartMonthLabel),
                 },
                 y: {
                     formatter: (value, { seriesIndex, dataPointIndex } = {}) => {

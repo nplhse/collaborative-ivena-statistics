@@ -7,6 +7,7 @@ import {
     escapeTooltipSeriesName,
     escapeTooltipTitle,
 } from './escaped-chart-labels.js';
+import { categoryTooltipTitle } from './chart-tooltip-title.js';
 
 /**
  * Tabler default sans stack — used when ApexCharts cannot resolve `inherit` (e.g. PNG export).
@@ -488,7 +489,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         tooltip: {
             shared: true,
             intersect: false,
-            x: { formatter: escapeTooltipTitle },
+            x: { formatter: categoryTooltipTitle(labels, escapeTooltipTitle) },
             y: {
                 title: { formatter: escapeTooltipSeriesName },
                 ...(hasSuppressedPoints
