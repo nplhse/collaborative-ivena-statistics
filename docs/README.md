@@ -38,6 +38,21 @@ Entry point for project documentation.
 | Glossary | [06-reference/glossary.md](06-reference/glossary.md) |
 | i18n glossary (DE) | [06-reference/glossary-i18n-de.md](06-reference/glossary-i18n-de.md) |
 
+## Key words in rules
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in these documents
+are to be interpreted as described in BCP 14 ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119),
+[RFC 8174](https://www.rfc-editor.org/rfc/rfc8174)) when, and only when, they appear in all capitals, as shown here.
+
+| Key word | In this project |
+|---|---|
+| MUST, MUST NOT | No deviation, except where the rule itself names an exception. A reason in a pull request is not enough. If a MUST rule does not fit, the rule is changed first, with the approval of the maintainer |
+| SHOULD, SHOULD NOT | The normal case. A deviation is allowed with a reason that fits the concrete case. The pull request names it |
+| MAY | A free choice |
+
+New rules use these words. Existing documents adopt them step by step. **A rule without key words in an older document stays as
+binding as before.** Guides and descriptions do not need the words.
+
 ## Reading paths
 
 Role-based reading orders live in each section's README:
