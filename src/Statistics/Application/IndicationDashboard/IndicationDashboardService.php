@@ -7,6 +7,7 @@ namespace App\Statistics\Application\IndicationDashboard;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
@@ -29,6 +30,7 @@ final readonly class IndicationDashboardService
         private IndicationDashboardSliceQuery $sliceQuery,
         private IndicationInsightEngine $insightEngine,
         private IndicationDashboardAssembler $assembler,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -112,8 +114,13 @@ final readonly class IndicationDashboardService
             $cells = $cells->with($hospitals['subject'])->with($slice->hospitalsByCell);
         }
 
-        // #2790: means and medians follow the subject's case count.
+        // #2790: means and medians follow the subject's case count and are left out with it. #2869: they also need
+        // enough values; then they show the text for values.
         $totalHidden = $cells?->reason('total', $total) instanceof CellSuppressionReason;
+        $ageLabel = $totalHidden ? null : $this->observationsLabel($cells?->reason('age_valid', $metrics->ageValidIndication));
+        $transportLabel = $totalHidden ? null : $this->observationsLabel($cells?->reason('transport_valid', $metrics->transportValidIndication));
+        $medianAge = $totalHidden || null !== $ageLabel ? null : $metrics->medianAgeIndication;
+        $meanTransport = $totalHidden || null !== $transportLabel ? null : $metrics->meanTransportMinutesIndication;
 
         return new IndicationDashboardResult(
             new IndicationDashboardHeader(
@@ -134,9 +141,18 @@ final readonly class IndicationDashboardService
             $this->assembler->buildTransportTimeDistribution($slice->transportTimeBucketCounts, $total, $cells),
             $this->assembler->buildClinicalFeatures($metrics, $cells),
             $this->assembler->buildAgeGroupDistribution($slice->ageGroupCounts, $cells),
-            $totalHidden ? null : $metrics->medianAgeIndication,
+            $medianAge,
             $metrics,
-            $totalHidden ? null : $metrics->meanTransportMinutesIndication,
+            $meanTransport,
+            $ageLabel,
+            $transportLabel,
+            null === $medianAge ? null : $metrics->ageValidIndication,
+            null === $meanTransport ? null : $metrics->transportValidIndication,
         );
+    }
+
+    private function observationsLabel(?CellSuppressionReason $reason): ?string
+    {
+        return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($reason) : null;
     }
 }

@@ -54,6 +54,11 @@ final readonly class IndicationDashboardMetricsRow
         public int $urgencyInpatientBaseline,
         public int $urgencyOutpatientIndication,
         public int $urgencyOutpatientBaseline,
+        /** Cases with an age and with a valid transport time: the values of the median and the mean (#2869). */
+        public int $ageValidIndication = 0,
+        public int $ageValidBaseline = 0,
+        public int $transportValidIndication = 0,
+        public int $transportValidBaseline = 0,
     ) {
     }
 

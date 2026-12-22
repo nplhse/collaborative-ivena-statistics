@@ -4605,6 +4605,14 @@
         <source>stats.indication.mean_transport</source>
         <target>Mittelwert: {minutes, number} Min.</target>
       </trans-unit>
+      <trans-unit id="statsIndMedianHiddenDe" resname="stats.indication.median_age_hidden">
+        <source>stats.indication.median_age_hidden</source>
+        <target>Medianalter: {label}</target>
+      </trans-unit>
+      <trans-unit id="statsIndMeanHiddenDe" resname="stats.indication.mean_transport_hidden">
+        <source>stats.indication.mean_transport_hidden</source>
+        <target>Mittelwert: {label}</target>
+      </trans-unit>
       <trans-unit id="De29d67982" resname="stats.indication.nav.profile">
         <source>stats.indication.nav.profile</source>
         <target>Profil ansehen</target>

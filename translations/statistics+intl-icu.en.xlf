@@ -2289,6 +2289,14 @@
         <source>stats.indication.mean_transport</source>
         <target>Mean: {minutes, number} min</target>
       </trans-unit>
+      <trans-unit id="statsIndMedianHidden" resname="stats.indication.median_age_hidden">
+        <source>stats.indication.median_age_hidden</source>
+        <target>Median age: {label}</target>
+      </trans-unit>
+      <trans-unit id="statsIndMeanHidden" resname="stats.indication.mean_transport_hidden">
+        <source>stats.indication.mean_transport_hidden</source>
+        <target>Mean: {label}</target>
+      </trans-unit>
       <trans-unit id="statsInd17" resname="stats.indication.distribution.empty">
         <source>stats.indication.distribution.empty</source>
         <target>No data</target>

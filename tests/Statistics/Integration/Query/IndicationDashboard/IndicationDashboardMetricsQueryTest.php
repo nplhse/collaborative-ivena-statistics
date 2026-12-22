@@ -125,6 +125,58 @@ final class IndicationDashboardMetricsQueryTest extends KernelTestCase
         self::assertSame((string) AllocationStatsDayTimeBucketProjectionCode::Night->value, (string) $nightBucket);
     }
 
+    /**
+     * Subject: 4 cases, 1 of them arrived before it was created. Baseline: 6 cases, 2 of them so (#2869). So the
+     * subject has 3 valid transport times and the baseline 4; every case has an age.
+     */
+    public function testCountsTheValuesOfMeansAndMediansWithTheirHospitals(): void
+    {
+        self::mockTime('2026-05-15 10:00:00');
+        self::bootKernel();
+
+        $user = UserFactory::createOne(['username' => 'indication-valid-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'IndicationValidState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'IndicationValidDispatch', 'state' => $state]);
+        $hospital = HospitalFactory::createOne([
+            'name' => 'IndicationValidHospital',
+            'state' => $state,
+            'dispatchArea' => $dispatchArea,
+            'tier' => HospitalTier::FULL,
+            'location' => HospitalLocation::URBAN,
+        ]);
+        SpecialityFactory::createOne(['name' => 'IndicationValidSpec']);
+        DepartmentFactory::createOne(['name' => 'IndicationValidDept']);
+        AssignmentFactory::createOne(['name' => 'IndicationValidAssign']);
+        IndicationRawFactory::createOne(['name' => 'IndicationValidRaw', 'code' => 912_350]);
+        $subject = IndicationNormalizedFactory::createOne(['name' => 'Valid Subject']);
+        $other = IndicationNormalizedFactory::createOne(['name' => 'Valid Other']);
+        $import = ImportFactory::createOne(['name' => 'IndicationValidImport', 'hospital' => $hospital, 'createdBy' => $user]);
+
+        $created = new \DateTimeImmutable('2026-03-01 10:00:00');
+        foreach ([[$subject, 3, '+20 minutes'], [$subject, 1, '-5 minutes'], [$other, 4, '+30 minutes'], [$other, 2, '-5 minutes']] as [$indication, $count, $arrival]) {
+            AllocationFactory::createMany($count, [
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'age' => 60,
+                'indicationNormalized' => $indication,
+                'createdAt' => $created,
+                'arrivalAt' => $created->modify($arrival),
+            ]);
+        }
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+
+        $query = self::getContainer()->get(IndicationDashboardMetricsQuery::class);
+        $scope = new StatisticsScopeCriteria([$hospital->getId()]);
+        $from = new \DateTimeImmutable('2026-01-01 00:00:00');
+        $row = $query->fetch([$subject->getId()], $from, null, $scope);
+        $hospitals = $query->hospitalsByCell([$subject->getId()], $from, null, $scope);
+
+        self::assertSame([4, 6, 4, 6, 3, 4], [$row->totalIndication, $row->totalBaseline, $row->ageValidIndication, $row->ageValidBaseline, $row->transportValidIndication, $row->transportValidBaseline]);
+        self::assertSame([[$hospital->getId()], [$hospital->getId()]], [$hospitals['subject']['transport_valid'] ?? null, $hospitals['baseline']['transport_valid'] ?? null]);
+    }
+
     public function testFiltersByLocationAndTierScope(): void
     {
         self::bootKernel();

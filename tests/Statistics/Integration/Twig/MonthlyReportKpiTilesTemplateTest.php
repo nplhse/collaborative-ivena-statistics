@@ -83,6 +83,22 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
         );
     }
 
+    public function testTheMeanTransportTimeGivesTheNumberOfItsValues(): void
+    {
+        $crawler = $this->render(null, null, null, null, 'de', meanTransportObservations: 37);
+
+        self::assertStringContainsString('aus 37 Werten', $this->text($crawler, '[data-testid="stats-monthly-report-mean-transport"]'));
+    }
+
+    public function testAMeanTransportTimeOfTooFewValuesShowsItsText(): void
+    {
+        $crawler = $this->render(null, null, null, null, 'en', meanTransportSuppressionLabel: '< 10 values');
+
+        $tile = $this->text($crawler, '[data-testid="stats-monthly-report-mean-transport"]');
+        self::assertStringContainsString('< 10 values', $tile);
+        self::assertStringNotContainsString('18.4', $tile);
+    }
+
     private function assertTile(Crawler $crawler, string $testId, string $value, string $direction, string $delta, string $iconClass): void
     {
         $tile = $crawler->filter(\sprintf('[data-testid="%s"]', $testId));
@@ -97,7 +113,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
         self::assertStringContainsString('text-secondary', (string) $trend->filter('.lh-1')->attr('class'), $testId);
     }
 
-    private function render(?float $physicianDelta, ?float $transportDelta, ?float $resusDelta, ?float $closedDelta, string $locale): Crawler
+    private function render(?float $physicianDelta, ?float $transportDelta, ?float $resusDelta, ?float $closedDelta, string $locale, ?string $meanTransportSuppressionLabel = null, ?int $meanTransportObservations = null): Crawler
     {
         self::bootKernel();
         self::getContainer()->get(LocaleSwitcher::class)->setLocale($locale);
@@ -105,7 +121,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
         /** @var Environment $twig */
         $twig = self::getContainer()->get('twig');
         $html = $twig->render('@Statistics/reports/types/monthly.html.twig', [
-            'report' => $this->view($physicianDelta, $transportDelta, $resusDelta, $closedDelta),
+            'report' => $this->view($physicianDelta, $transportDelta, $resusDelta, $closedDelta, $meanTransportSuppressionLabel, $meanTransportObservations),
         ]);
 
         return new Crawler('<!DOCTYPE html><html><body>'.$html.'</body></html>');
@@ -116,7 +132,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
         return trim((string) preg_replace('/\s+/u', ' ', $crawler->filter($selector)->text()));
     }
 
-    private function view(?float $physicianDelta, ?float $transportDelta, ?float $resusDelta, ?float $closedDelta): MonthlyReportView
+    private function view(?float $physicianDelta, ?float $transportDelta, ?float $resusDelta, ?float $closedDelta, ?string $meanTransportSuppressionLabel = null, ?int $meanTransportObservations = null): MonthlyReportView
     {
         return new MonthlyReportView(
             periodLabel: 'March 2024',
@@ -160,6 +176,8 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
             nextYear: 2024,
             nextMonth: 4,
             nextEnabled: true,
+            meanTransportSuppressionLabel: $meanTransportSuppressionLabel,
+            meanTransportObservations: $meanTransportObservations,
         );
     }
 }

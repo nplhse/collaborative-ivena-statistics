@@ -264,7 +264,8 @@ Pages that apply it so far:
 - The indication group member list: the members add up to the group total, so they are one partition; the compare
   presets "largest" and "smallest member" skip hidden members, which would otherwise be ranked.
 - The monthly report: allocation count, gender and urgency (partitions), the physician and resuscitation-bay rates
-  (single cells), the mean transport time and its change (they follow the allocation count of their month, #2790),
+  (single cells), the mean transport time and its change (they follow the allocation count of their month, #2790,
+  and need enough values, see [Means, medians and their values](#means-medians-and-their-values)),
   the top 5 lists (a partition when they list every value), the daily chart (a partition, hidden
   days are gaps), the closed-department section (a hidden count hides its share, its change and the number of
   departments; its urgency segments are a partition) and the insights. A change against the previous month or the
@@ -359,8 +360,10 @@ can describe a single hospital.
   because the case count next to it can be shown. A statistic of a hidden case count shows the case text.
 - **n:** a shown mean or median gives the number of its values ("from 37 values"). Insights built from a mean or
   median are left out when its values are hidden on either side.
-- **Where:** Benchmarking, Insights compare and the self-benchmark frame of the overview so far. The monthly report,
-  the indication dashboard, Case Flow, closed departments and the Explorer follow in further steps of #2869.
+- **Where:** Benchmarking, Insights compare and the self-benchmark frame of the overview; the mean transport time of
+  the monthly report and its change (both months need enough values); the median age and the mean transport time of
+  the indication dashboard and its age and transport-time insights (subject and baseline need enough values). Case
+  Flow, closed departments and the Explorer follow in further steps of #2869.
 
 ## Transport time (#1787)
 
