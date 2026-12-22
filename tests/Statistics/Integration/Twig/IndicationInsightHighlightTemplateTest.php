@@ -13,6 +13,7 @@ use Twig\Environment;
 
 /**
  * #3031: the neutral physician hint of the insight pages shows a sentence, not its translation key.
+ * #2998: factors are rounded; a neutral hint shows no factor.
  */
 final class IndicationInsightHighlightTemplateTest extends KernelTestCase
 {
@@ -45,5 +46,21 @@ final class IndicationInsightHighlightTemplateTest extends KernelTestCase
 
         self::assertStringContainsString($sentence, $html);
         self::assertStringNotContainsString('stats.indication.insight', $html);
+    }
+
+    public function testOnlyAHintWithADifferenceShowsItsFactor(): void
+    {
+        self::getContainer()->get(LocaleSwitcher::class)->setLocale('de');
+        $html = self::getContainer()->get(Environment::class)->render('@Statistics/indication_dashboard/_insight_highlight.html.twig', [
+            'dashboard' => ['insights' => [
+                new IndicationInsight('cathlab', IndicationInsightSeverity::Elevated, 'stats.indication.insight.cathlab', 1.84, 12.4, 6.9, 90),
+                new IndicationInsight('physician_neutral', IndicationInsightSeverity::Neutral, 'stats.indication.insight.physician_neutral', 0.93958866969248, 20.5, 21.8, 50),
+            ]],
+        ]);
+
+        // #2998: the factor is rounded, and a neutral hint has no factor badge.
+        self::assertStringContainsString('1,8×', $html);
+        self::assertStringNotContainsString('stats-indication-insight-physician_neutral', $html);
+        self::assertStringNotContainsString('0,9', $html);
     }
 }

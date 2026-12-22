@@ -11,9 +11,12 @@
                      data-testid="stats-benchmark-insight-{{ insight.id }}">
                     <span class="status-dot {{ dotClass }} d-block mt-1"></span>
                     <div class="min-w-0">
-                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                            <span class="badge {{ badgeClass }}">{{ insight.ratio|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}×</span>
-                        </div>
+                        {# A neutral hint says "about as often"; a factor badge would add nothing (#2998). #}
+                        {% if insight.severity.value != 'neutral' %}
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="badge {{ badgeClass }}">{{ insight.ratio|format_factor }}</span>
+                            </div>
+                        {% endif %}
                         <p class="mb-0 text-secondary small">
                             {{ insight.translationKey|trans({
                                 ratio: insight.ratio,
