@@ -993,6 +993,10 @@
         <source>stats.filter.hospital.named_line</source>
         <target>Hospital: {name}</target>
       </trans-unit>
+      <trans-unit id="statsFlt12a" resname="stats.filter.hospital.unnamed">
+        <source>stats.filter.hospital.unnamed</source>
+        <target>Hospital</target>
+      </trans-unit>
       <trans-unit id="statsFlt13" resname="stats.filter.scope.cohort_too_small">
         <source>stats.filter.scope.cohort_too_small</source>
         <target>The selected cohort has fewer than 3 participating hospitals. Showing all assignments instead.</target>

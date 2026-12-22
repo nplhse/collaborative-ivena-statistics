@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Benchmarking\Application;
 
+use App\Allocation\Application\Contracts\HospitalLookupInterface;
 use App\Allocation\Infrastructure\Repository\DispatchAreaRepository;
 use App\Allocation\Infrastructure\Repository\StateRepository;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
@@ -28,6 +29,7 @@ final readonly class BenchmarkCriteriaFactory
         private TranslatorInterface $translator,
         private StatisticsHospitalScopeLabelResolver $hospitalScopeLabelResolver,
         private HospitalCohortLabelResolver $hospitalCohortLabelResolver,
+        private HospitalLookupInterface $hospitalLookup,
         private StateRepository $stateRepository,
         private DispatchAreaRepository $dispatchAreaRepository,
         private ClockInterface $clock,
@@ -103,15 +105,23 @@ final readonly class BenchmarkCriteriaFactory
         return match ($filter->scope) {
             StatisticsFilterScope::Public => $this->translator->trans('stats.filter.scope.public', [], 'statistics'),
             StatisticsFilterScope::MyHospitals => $this->hospitalScopeLabelResolver->groupLabel($user),
-            StatisticsFilterScope::Hospital => null !== $filter->hospitalId
-                ? sprintf('Hospital %d', $filter->hospitalId)
-                : $this->translator->trans('stats.filter.hospital.choose', [], 'statistics'),
+            StatisticsFilterScope::Hospital => $this->hospitalLabel($filter->hospitalId),
             StatisticsFilterScope::HospitalCohort => $filter->cohortType instanceof HospitalCohortKey
                 ? $this->hospitalCohortLabelResolver->label($filter->cohortType)
                 : $this->translator->trans('stats.filter.scope.hospital_cohort', [], 'statistics'),
             StatisticsFilterScope::State => $this->stateLabel($filter->stateId),
             StatisticsFilterScope::DispatchArea => $this->dispatchAreaLabel($filter->dispatchAreaId),
         };
+    }
+
+    private function hospitalLabel(?int $hospitalId): string
+    {
+        if (null === $hospitalId) {
+            return $this->translator->trans('stats.filter.hospital.choose', [], 'statistics');
+        }
+        $name = $this->hospitalLookup->findById($hospitalId)?->getName() ?? '';
+
+        return '' !== $name ? $name : $this->translator->trans('stats.filter.hospital.unnamed', [], 'statistics');
     }
 
     private function stateLabel(?int $stateId): string

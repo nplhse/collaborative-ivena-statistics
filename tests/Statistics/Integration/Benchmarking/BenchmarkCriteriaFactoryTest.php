@@ -75,7 +75,7 @@ final class BenchmarkCriteriaFactoryTest extends KernelTestCase
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
-        $hospital = HospitalFactory::createOne(['owner' => $user]);
+        $hospital = HospitalFactory::createOne(['name' => 'Criteria Hospital', 'owner' => $user]);
         $cohortKey = HospitalCohortKey::all()[0];
 
         $primaryFilter = new StatisticsFilter(
@@ -96,10 +96,32 @@ final class BenchmarkCriteriaFactoryTest extends KernelTestCase
             $comparisonFilter,
         );
 
-        self::assertSame(sprintf('Hospital %d', $hospital->getId()), $criteria->primaryScopeLabel);
+        self::assertSame('Criteria Hospital', $criteria->primaryScopeLabel);
         self::assertNotSame('', $criteria->comparisonScopeLabel);
         self::assertSame('All time', $criteria->primaryPeriodLabel);
         self::assertSame('Last 12 months', $criteria->comparisonPeriodLabel);
+    }
+
+    public function testNamesTheComparedHospital(): void
+    {
+        $hospital = HospitalFactory::createOne(['name' => 'Compared Hospital']);
+
+        $criteria = $this->factory->create(
+            new StatisticsContext(null, new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::AllTime)),
+            new StatisticsFilter(StatisticsFilterScope::Hospital, $hospital->getId(), null, StatisticsFilterPeriod::AllTime),
+        );
+
+        self::assertSame('Compared Hospital', $criteria->comparisonScopeLabel);
+    }
+
+    public function testAHospitalWithoutANameShowsNoId(): void
+    {
+        $filter = new StatisticsFilter(StatisticsFilterScope::Hospital, 999_999, null, StatisticsFilterPeriod::AllTime);
+
+        $criteria = $this->factory->create(new StatisticsContext(null, $filter), $filter);
+
+        self::assertSame('Hospital', $criteria->primaryScopeLabel);
+        self::assertSame('Hospital', $criteria->comparisonScopeLabel);
     }
 
     public function testUsesFallbackLabelsForUnknownRegionIds(): void

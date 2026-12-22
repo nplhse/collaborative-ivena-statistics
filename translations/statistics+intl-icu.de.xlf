@@ -3337,6 +3337,10 @@
         <source>stats.filter.hospital.named_line</source>
         <target>Krankenhaus: {name}</target>
       </trans-unit>
+      <trans-unit id="statsFlt12a" resname="stats.filter.hospital.unnamed">
+        <source>stats.filter.hospital.unnamed</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
       <trans-unit id="De1e37dc31" resname="stats.filter.hospital_label">
         <source>stats.filter.hospital_label</source>
         <target>Krankenhaus</target>
