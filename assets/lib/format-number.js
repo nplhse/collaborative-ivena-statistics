@@ -20,10 +20,10 @@ function roundOneDecimal(value) {
     return Math.round((value + Number.EPSILON) * 10) / 10 + 0;
 }
 
-function plainShare(percent, locale) {
+function plainShare(percent, locale, dropZeroFraction = false) {
     return new Intl.NumberFormat(pageLocale(locale), {
         style: 'percent',
-        minimumFractionDigits: 1,
+        minimumFractionDigits: dropZeroFraction ? 0 : 1,
         maximumFractionDigits: 1,
     }).format(roundOneDecimal(percent) / 100);
 }
@@ -31,9 +31,10 @@ function plainShare(percent, locale) {
 /**
  * @param {number} percent the share in percent, 0 to 100
  * @param {string} [locale] defaults to the language of the page
+ * @param {{dropZeroFraction?: boolean}} [options] dropZeroFraction: "25 %" instead of "25,0 %", for axis ticks
  * @returns {string} for example "55,6 %", "< 0,1 %" or "> 99,9 %"
  */
-export function formatShare(percent, locale) {
+export function formatShare(percent, locale, { dropZeroFraction = false } = {}) {
     if (percent > 0 && percent < LOWER_LIMIT) {
         return `<\u00a0${plainShare(0.1, locale)}`;
     }
@@ -42,7 +43,23 @@ export function formatShare(percent, locale) {
         return `>\u00a0${plainShare(99.9, locale)}`;
     }
 
-    return plainShare(percent, locale);
+    return plainShare(percent, locale, dropZeroFraction);
+}
+
+/**
+ * A difference between two shares in percentage points; the rounding limits do not apply.
+ *
+ * @param {number} points
+ * @param {string} [locale]
+ * @returns {string} for example "+1,2 %", "-0,4 %" or "0,0 %"
+ */
+export function formatShareChange(points, locale) {
+    return new Intl.NumberFormat(pageLocale(locale), {
+        style: 'percent',
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+        signDisplay: 'exceptZero',
+    }).format(roundOneDecimal(points) / 100);
 }
 
 /**

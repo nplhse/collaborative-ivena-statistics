@@ -501,6 +501,10 @@ How to apply these rules on the statistics pages (#2998):
   Tables keep it, so a column lines up.
 - A message that shows a share and, in other variants, a plain number (years, minutes) gets two parameters: the
   formatted share (`percentA`) and the number (`valueA`).
+- Chart axis ticks drop a zero decimal too (`formatShare(value, undefined, { dropZeroFraction: true })`); tooltips keep
+  it, like tables.
+- A difference of two shares in percentage points uses `formatShareChange()` (`+1,2 %`); the rounding limits do not
+  apply to it.
 - PHP and JavaScript pass the same cases in `tests/Fixtures/NumberFormat/cases.json`.
 
 ### Charts

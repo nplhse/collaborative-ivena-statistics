@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import { escapeHtml } from './escapeHtml.js';
+import { formatCount, formatShare } from '../../lib/format-number.js';
 
 /** Sequential blues (ColorBrewer) — keep in sync with the Twig legend swatches. */
 export const CHOROPLETH_COLOR_STOPS = ['#deebf7', '#9ecae1', '#4292c6', '#2171b5', '#08306b'];
@@ -102,7 +103,7 @@ export function choroplethTooltip(feature, valueByKey, casesLabel, shareLabel, f
     }
 
     const count = formatCaseCount(entry.caseCount) || String(entry.caseCount);
-    const share = formatSharePercent(entry.sharePercent) || `${entry.sharePercent}%`;
+    const share = formatSharePercent(entry.sharePercent) || formatShare(0);
     const countLine = `${escapeHtml(casesLabel)}: ${count}`;
     const shareLine = `${escapeHtml(shareLabel)}: ${share}`;
 
@@ -119,12 +120,7 @@ export function formatSharePercent(sharePercent) {
         return '';
     }
 
-    const rounded = Math.round(percent * 10) / 10;
-    if (rounded <= 0) {
-        return '';
-    }
-
-    return Number.isInteger(rounded) ? `${rounded.toFixed(0)}%` : `${rounded.toFixed(1)}%`;
+    return formatShare(percent);
 }
 
 export function formatCaseCount(caseCount) {
@@ -133,9 +129,7 @@ export function formatCaseCount(caseCount) {
         return '';
     }
 
-    const locale = document.documentElement?.lang || 'de';
-
-    return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(count);
+    return formatCount(count);
 }
 
 export function choroplethLabelText(entry) {

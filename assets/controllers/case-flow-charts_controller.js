@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
+import { formatShare } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 
 /* stimulusFetch: 'lazy' */
@@ -92,7 +93,9 @@ export default class extends Controller {
         }
 
         const percents = Array.isArray(data.percents) ? data.percents : [];
-        const percentFormatter = (value) => `${Math.round(Number(value) * 10) / 10}%`;
+        const percentFormatter = (value) => formatShare(Number(value));
+        const axisFormatter = (value) =>
+            formatShare(Number(value), undefined, { dropZeroFraction: true });
 
         const chart = new ApexCharts(element, {
             chart: {
@@ -108,7 +111,7 @@ export default class extends Controller {
                 min: 0,
                 max: 100,
                 tickAmount: 4,
-                labels: { formatter: percentFormatter },
+                labels: { formatter: axisFormatter },
             },
             plotOptions: {
                 bar: { horizontal: true, barHeight: '70%' },

@@ -20,6 +20,7 @@ import {
     volumeAssignmentTooltip,
 } from '../lib/build-closure-course-chart-options.js';
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
+import { formatShare } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 
 function formatWholeHours(value, suffix) {
@@ -440,11 +441,11 @@ export default class extends Controller {
                 if (point.suppressed) {
                     return `<div class="p-2">${course.suppressedLabel ?? ''} · ${point.events ?? 0}</div>`;
                 }
-                const share = Math.round(Number(point.reliableShare ?? 0) * 100);
-                const closureShare = Math.round(Number(point.closureShare ?? 0) * 100);
+                const share = formatShare(Number(point.reliableShare ?? 0) * 100);
+                const closureShare = Number(point.closureShare ?? 0) * 100;
                 const closureLine =
                     closureShare > 0
-                        ? `<br>${course.closureShareLabel ?? 'In Schließung'}: ${closureShare}%`
+                        ? `<br>${course.closureShareLabel ?? 'In Schließung'}: ${formatShare(closureShare)}`
                         : '';
                 const spread =
                     point.q1 === null || point.q1 === undefined
@@ -463,7 +464,7 @@ export default class extends Controller {
                     })
                     .join('');
 
-                return `<div class="p-2"><strong>${closureBucketLabel(course, dataPointIndex)}</strong><br>${course.eventsLabel ?? ''}: ${point.events ?? 0}<br>${course.qualityLabel ?? ''}: ${share}%${closureLine}${spread}${barLines}</div>`;
+                return `<div class="p-2"><strong>${closureBucketLabel(course, dataPointIndex)}</strong><br>${course.eventsLabel ?? ''}: ${point.events ?? 0}<br>${course.qualityLabel ?? ''}: ${share}${closureLine}${spread}${barLines}</div>`;
             },
         });
         const chart = new ApexCharts(element, options);

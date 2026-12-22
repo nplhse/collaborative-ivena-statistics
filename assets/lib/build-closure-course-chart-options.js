@@ -6,7 +6,13 @@ export function formatClosureChartCount(value) {
         return '';
     }
 
-    return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(number);
+    // The language of the page, like the other statistics numbers (#2998).
+    return new Intl.NumberFormat(
+        (typeof document !== 'undefined' && document.documentElement?.lang) || undefined,
+        {
+            maximumFractionDigits: 1,
+        },
+    ).format(number);
 }
 
 export const BAR_SERIES_KEYS = ['sk1', 'sk2', 'sk3', 'resus', 'cathlab'];
