@@ -13,7 +13,6 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -61,8 +60,7 @@ final class ExplorerPluginFiltersType extends AbstractType
         $capabilities = $options['capabilities'];
         if ($capabilities instanceof DataSourceCapabilities) {
             foreach ($capabilities->pluginGroups as $key => $label) {
-                /** @var TranslatableInterface $label */
-                $plugin = strstr($key, '.', true);
+                $plugin = explode('.', $key, 2)[0];
                 $groups[$plugin]['label'] = $label->trans($this->translator, $options['locale']);
                 $groups[$plugin]['fields'][] = ExplorerEditFormFilterFieldMapper::pluginFieldName($key);
             }
