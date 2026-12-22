@@ -66,7 +66,7 @@ final readonly class ExplorerEditChoicePresenter
                 continue;
             }
             foreach (array_keys($measureGroups) as $measureKey) {
-                $items[] = (string) $measureKey;
+                $items[] = $measureKey;
             }
         }
 
