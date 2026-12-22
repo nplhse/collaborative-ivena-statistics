@@ -705,7 +705,7 @@ final class AnalysisExplorerShell
                 'indication' => $formData->filterIndicationId = null,
                 'secondary_indication' => $formData->filterSecondaryIndicationId = null,
                 'indication_group' => $formData->filterIndicationGroupId = null,
-                default => null,
+                default => $formData->pluginFilters[$dimension] = null,
             };
         });
     }
@@ -1278,6 +1278,7 @@ final class AnalysisExplorerShell
             filterIndicationId: $formData->filterIndicationId,
             filterSecondaryIndicationId: $formData->filterSecondaryIndicationId,
             filterIndicationGroupId: $formData->filterIndicationGroupId,
+            pluginFilters: $formData->pluginFilters,
         );
 
         return $this->editFormFilterFieldMapper->mergeSubmittedFilters($base, $submitted);

@@ -118,4 +118,13 @@ final class ExplorerFilterBadgePresenterIntegrationTest extends KernelTestCase
             filters: $filters,
         );
     }
+
+    public function testAPluginFilterShowsTheLabelsOfItsDimensionAndBucket(): void
+    {
+        $badges = $this->presenter->present($this->viewConfig([
+            new AnalysisFilter('inpatient_stay.length_of_stay_class', AnalysisFilterOperator::Equals, 'under_3_days'),
+        ]), 'en');
+
+        self::assertSame([['key' => 'inpatient_stay.length_of_stay_class', 'label' => 'Length of stay class (test)', 'value' => 'Under 3 days']], $badges);
+    }
 }

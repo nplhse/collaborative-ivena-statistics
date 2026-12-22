@@ -14,6 +14,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\GenericAnalysis\Application\GenericAnalysisDimensionPolicy;
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisMeasure;
 use App\User\Domain\Entity\User;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -56,7 +57,7 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
             }
         }
 
-        return $this->defaultCapabilities = $this->buildCapabilities($dimensions, $pluginGroups, $this->measureGroups($this->pluginDimensions->allMeasures()));
+        return $this->defaultCapabilities = $this->buildCapabilities($dimensions, $pluginGroups, $this->measureGroups($this->pluginDimensions->allMeasures()), $this->buckets($this->pluginDimensions->all()));
     }
 
     #[\Override]
@@ -75,7 +76,8 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
         }
 
         $pluginGroups = [];
-        foreach ($this->pluginDimensions->allowedFor($user, $filter) as $dimension) {
+        $allowedDimensions = $this->pluginDimensions->allowedFor($user, $filter);
+        foreach ($allowedDimensions as $dimension) {
             $group = $this->pluginDimensions->groupLabel($dimension->key);
             if ($group instanceof TranslatableInterface) {
                 $dimensions[] = $dimension->key;
@@ -83,7 +85,7 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
             }
         }
 
-        return $this->buildCapabilities($dimensions, $pluginGroups, $this->measureGroups($this->pluginDimensions->allowedMeasuresFor($user, $filter)));
+        return $this->buildCapabilities($dimensions, $pluginGroups, $this->measureGroups($this->pluginDimensions->allowedMeasuresFor($user, $filter)), $this->buckets($allowedDimensions));
     }
 
     /**
@@ -92,6 +94,21 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
     public function metricsForConfig(AnalysisViewConfig $config): array
     {
         return $this->metricCapabilityPolicy->metricsForConfig($config);
+    }
+
+    /**
+     * @param list<AnalysisDimension> $dimensions
+     *
+     * @return array<string, array<string, TranslatableInterface>>
+     */
+    private function buckets(array $dimensions): array
+    {
+        $buckets = [];
+        foreach ($dimensions as $dimension) {
+            $buckets[$dimension->key] = $dimension->valueLabelTranslatables;
+        }
+
+        return $buckets;
     }
 
     /**
@@ -113,11 +130,12 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
     }
 
     /**
-     * @param list<string>                         $dimensions
-     * @param array<string, TranslatableInterface> $pluginGroups
-     * @param array<string, TranslatableInterface> $measureGroups
+     * @param list<string>                                        $dimensions
+     * @param array<string, TranslatableInterface>                $pluginGroups
+     * @param array<string, TranslatableInterface>                $measureGroups
+     * @param array<string, array<string, TranslatableInterface>> $pluginBuckets
      */
-    private function buildCapabilities(array $dimensions, array $pluginGroups = [], array $measureGroups = []): DataSourceCapabilities
+    private function buildCapabilities(array $dimensions, array $pluginGroups, array $measureGroups, array $pluginBuckets): DataSourceCapabilities
     {
         $enabledMetrics = $this->metricCatalog->enabledKeysForDataSource(AnalysisDataSourceKey::Allocations);
         $primaryMetrics = AnalysisMetricKey::primaryMetricChoices();
@@ -151,6 +169,7 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
             dimensionCategories: AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Allocations),
             pluginGroups: $pluginGroups,
             measureGroups: $measureGroups,
+            pluginBuckets: $pluginBuckets,
         );
     }
 }

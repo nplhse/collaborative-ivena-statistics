@@ -120,6 +120,7 @@ final class ExplorerEditFormType extends AbstractType
             ->add('filterIndicationId', PreTranslatedChoiceType::class, $this->messagesField(['label' => 'label.indication', 'choices' => [], 'required' => false, 'placeholder' => 'label.all_indications']))
             ->add('filterSecondaryIndicationId', PreTranslatedChoiceType::class, $this->messagesField(['label' => 'label.secondary_indication', 'choices' => [], 'required' => false, 'placeholder' => 'label.all_secondary_indications']))
             ->add('filterIndicationGroupId', PreTranslatedChoiceType::class, $this->messagesField(['label' => 'label.indication_group', 'choices' => [], 'required' => false, 'placeholder' => 'label.all_indication_groups']))
+            ->add('pluginFilters', ExplorerPluginFiltersType::class)
         ;
 
         $scopePeriodField = $builder->get('scopePeriod');
@@ -257,6 +258,7 @@ final class ExplorerEditFormType extends AbstractType
             filterIndicationId: $current->filterIndicationId,
             filterSecondaryIndicationId: $current->filterSecondaryIndicationId,
             filterIndicationGroupId: $current->filterIndicationGroupId,
+            pluginFilters: $current->pluginFilters,
         );
 
         return $this->filterFieldMapper->mergeSubmittedFilters($base, $submitted);
@@ -495,6 +497,11 @@ final class ExplorerEditFormType extends AbstractType
         ]);
 
         $this->configureFilterFields($form, $rowAxis, $columnAxis, $dataSourceKey);
+        $form->add('pluginFilters', ExplorerPluginFiltersType::class, [
+            'capabilities' => $capabilities,
+            'axis_keys' => array_values(array_filter([$rowAxis->toRegistryKey(), $columnAxis?->toRegistryKey()])),
+            'locale' => $locale,
+        ]);
 
         return $formData;
     }
@@ -912,6 +919,7 @@ final class ExplorerEditFormType extends AbstractType
             filterIndicationId: $source->filterIndicationId,
             filterSecondaryIndicationId: $source->filterSecondaryIndicationId,
             filterIndicationGroupId: $source->filterIndicationGroupId,
+            pluginFilters: $source->pluginFilters,
         );
     }
 }

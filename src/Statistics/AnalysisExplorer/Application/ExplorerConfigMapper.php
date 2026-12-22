@@ -129,6 +129,7 @@ final readonly class ExplorerConfigMapper
         return $config->withFilters($this->analysisFilterPolicy->sanitizeForConfig(
             $config,
             $this->analysisFilterMapper->fromFormData($formData),
+            $capabilities,
         ));
     }
 

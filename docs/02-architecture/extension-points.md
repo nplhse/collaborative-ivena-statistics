@@ -897,9 +897,13 @@ one hospital) and only when the user holds `ENCOUNTER_VIEW_AGGREGATES` for that 
 (policy `OwnHospitals`). Statistics asks `PluginAggregateAccessInterface`, which the Encounter context answers with its
 voter. For any other scope or user the dimensions are not in the choice lists. A saved view with such a row
 dimension runs over time instead, and a column by such a dimension is dropped, as for any dimension the user may not
-use. The dimensions of a plugin form a group of their
+use. A filter by such a dimension is left out without a notice. The dimensions of a plugin form a group of their
 own, named by the plugin's display name (`PluginBundleInterface::displayName()`); their buckets keep the order the plugin gives them. The assistant
 offers core dimensions only.
+
+Every dimension of a plugin, its linkage dimension included, is also a filter with one value in the filter drawer, in a
+group named by the plugin. The filter keeps the allocations whose value is the chosen bucket; allocations without a value
+are left out. Result, cases per hospital and box plots use the same filtered population.
 
 The measures of a plugin follow the same rule. Each measure is a choice of its own in the metric list, in the group of
 its plugin, and shows the distribution of its minutes as a box plot like the transport time. The box plot counts an

@@ -9,6 +9,20 @@ use App\Statistics\AnalysisExplorer\UI\Form\Data\ExplorerEditFormData;
 final class ExplorerEditFormFilterFieldMapper
 {
     /**
+     * The name of a plugin dimension's form field: a form name must not contain the dot of the key, and a key never
+     * contains a hyphen.
+     */
+    public static function pluginFieldName(string $dimensionKey): string
+    {
+        return str_replace('.', '-', $dimensionKey);
+    }
+
+    private static function pluginDimensionKey(string $fieldName): string
+    {
+        return str_replace('-', '.', $fieldName);
+    }
+
+    /**
      * @param array<string, mixed> $submitted
      */
     public function mergeSubmittedFilters(ExplorerEditFormData $data, array $submitted): ExplorerEditFormData
@@ -41,7 +55,27 @@ final class ExplorerEditFormFilterFieldMapper
             filterIndicationId: $this->nullableIntFromSubmitted($submitted, 'filterIndicationId', $data->filterIndicationId),
             filterSecondaryIndicationId: $this->nullableIntFromSubmitted($submitted, 'filterSecondaryIndicationId', $data->filterSecondaryIndicationId),
             filterIndicationGroupId: $this->nullableIntFromSubmitted($submitted, 'filterIndicationGroupId', $data->filterIndicationGroupId),
+            pluginFilters: $this->pluginFiltersFromSubmitted($submitted, $data->pluginFilters),
         );
+    }
+
+    /**
+     * @param array<string, mixed>       $submitted
+     * @param array<string, string|null> $current
+     *
+     * @return array<string, string|null>
+     */
+    private function pluginFiltersFromSubmitted(array $submitted, array $current): array
+    {
+        if (!\is_array($submitted['pluginFilters'] ?? null)) {
+            return $current;
+        }
+
+        foreach ($submitted['pluginFilters'] as $field => $value) {
+            $current[self::pluginDimensionKey((string) $field)] = \is_string($value) && '' !== $value ? $value : null;
+        }
+
+        return $current;
     }
 
     /**

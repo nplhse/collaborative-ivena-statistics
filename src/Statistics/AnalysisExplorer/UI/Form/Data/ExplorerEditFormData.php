@@ -38,6 +38,8 @@ final class ExplorerEditFormData
         public ?int $filterIndicationId = null,
         public ?int $filterSecondaryIndicationId = null,
         public ?int $filterIndicationGroupId = null,
+        /** @var array<string, string|null> bucket by plugin dimension key (ADR 059) */
+        public array $pluginFilters = [],
     ) {
     }
 

@@ -99,6 +99,7 @@ final readonly class ExplorerEditAxisSwapper
                 filterIndicationId: $formData->filterIndicationId,
                 filterSecondaryIndicationId: $formData->filterSecondaryIndicationId,
                 filterIndicationGroupId: $formData->filterIndicationGroupId,
+                pluginFilters: $formData->pluginFilters,
             ));
         }
 
@@ -134,6 +135,7 @@ final readonly class ExplorerEditAxisSwapper
             filterIndicationId: $formData->filterIndicationId,
             filterSecondaryIndicationId: $formData->filterSecondaryIndicationId,
             filterIndicationGroupId: $formData->filterIndicationGroupId,
+            pluginFilters: $formData->pluginFilters,
         ));
     }
 

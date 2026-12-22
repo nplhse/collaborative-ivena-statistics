@@ -1249,6 +1249,10 @@
         <source>stats.analysis_explorer.edit.section.filters_help</source>
         <target>Schränkt die Einsatzmenge ein, bevor nach Zeilen und Spalten gruppiert wird.</target>
       </trans-unit>
+      <trans-unit id="statsAexFltPl01" resname="stats.analysis_explorer.edit.section.plugin_filters_help">
+        <source>stats.analysis_explorer.edit.section.plugin_filters_help</source>
+        <target>Ein Filter zählt nur Zuweisungen mit dem gewählten Wert. Zuweisungen ohne Angabe werden nicht berücksichtigt.</target>
+      </trans-unit>
       <trans-unit id="statsAexHp06" resname="stats.analysis_explorer.edit.section.hospital_population">
         <source>stats.analysis_explorer.edit.section.hospital_population</source>
         <target>Population</target>

@@ -18,14 +18,15 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 final readonly class DataSourceCapabilities
 {
     /**
-     * @param list<string>                             $dimensions          dimension keys, in the order of the catalog
-     * @param array<string, ExplorerDimensionCategory> $dimensionCategories the group of each core dimension in the choice lists
-     * @param array<string, TranslatableInterface>     $pluginGroups        the group of each plugin dimension, named after its plugin record (ADR 059)
-     * @param array<string, TranslatableInterface>     $measureGroups       the plugin measures for the box plot, each with the group of its plugin
-     * @param list<AnalysisMetricKey>                  $primaryMetrics
-     * @param list<AnalysisMetricKey>                  $metrics
-     * @param list<AnalysisDimensionGrain>             $timeGrains
-     * @param list<ChartPresentationType>              $chartTypes
+     * @param list<string>                                        $dimensions          dimension keys, in the order of the catalog
+     * @param array<string, ExplorerDimensionCategory>            $dimensionCategories the group of each core dimension in the choice lists
+     * @param array<string, TranslatableInterface>                $pluginGroups        the group of each plugin dimension, named after its plugin record (ADR 059)
+     * @param array<string, TranslatableInterface>                $measureGroups       the plugin measures for the box plot, each with the group of its plugin
+     * @param array<string, array<string, TranslatableInterface>> $pluginBuckets       the filter values of each plugin dimension, bucket key to label
+     * @param list<AnalysisMetricKey>                             $primaryMetrics
+     * @param list<AnalysisMetricKey>                             $metrics
+     * @param list<AnalysisDimensionGrain>                        $timeGrains
+     * @param list<ChartPresentationType>                         $chartTypes
      */
     public function __construct(
         public AnalysisDataSourceKey $dataSourceKey,
@@ -41,6 +42,7 @@ final readonly class DataSourceCapabilities
         public array $dimensionCategories,
         public array $pluginGroups = [],
         public array $measureGroups = [],
+        public array $pluginBuckets = [],
     ) {
     }
 

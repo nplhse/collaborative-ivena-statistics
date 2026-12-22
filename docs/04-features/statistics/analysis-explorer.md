@@ -340,16 +340,19 @@ Analysis filters narrow the allocation set **before** row/column grouping. They 
 | `age_group` | `filterAgeGroup` | `equals` | Aggregate buckets `under_18`, `adults` (18 and over), `over_80` plus the age buckets `0_17`, `18_29` … `90_99`; cases without age are excluded, see [Age group filter](statistics-filter-and-scope.md#age-group-filter) |
 | `resus` / `cpr` / `ventilation` | boolean fields | `equals` | `0` / `1` |
 | `assignment` | `filterAssignmentId` | `equals` | |
+| `<plugin key>.<name>` | `pluginFilters` (dimension key to bucket key) | `equals` | Single-select per plugin dimension, one group per plugin; own hospitals only (ADR 059, [extension points](../../02-architecture/extension-points.md)) |
 
 **Legacy saved views:** Older configs may still store `department` / `speciality` / `indication` filters with operator `in` and an array value. On load, only the first ID is applied to the dropdown.
 
 **Axis conflict:** A filter is disabled (and removed from config) when its dimension is already used as a row or column axis. `indication_group` is also disabled when `indication` is an axis (it resolves to the same column).
 
+**Plugin filters:** A plugin filter counts only allocations whose assigned encounter has the chosen value. `ExplorerAnalysisFilterPolicy` leaves out a filter whose dimension or bucket is not in the capabilities of the viewer and the scope, for example in a public view opened without the grant. The filter then appears neither in the drawer nor in the active filters, and page and CSV export show the unfiltered figures. No notice is shown.
+
 **Hospitals data source:** All analysis filters are disabled; only allocation analyses support drawer filters.
 
 **Combined filters:** Multiple filters are combined with AND logic. Selecting both specific indications and an indication group restricts to the intersection.
 
-**Filter state is not URL input (#2047):** Analysis filters never come from URL query parameters, so the rule of [invalid filter values (#1796)](statistics-filter-and-scope.md#invalid-filter-values-1796) does not apply to them. An unknown filter dimension or operator makes `ExplorerAnalysisFilterMapper::fromStateArray()` throw `InvalidExplorerConfigException`, and each way into it handles that: a saved view falls back to the default analysis with the invalid-configuration notice (`SavedExplorerViewLoader`); the Live Component state `appliedConfigState` is a non-writable `#[LiveProp]` protected by the Live Component checksum; the CSV export answers 422 without naming the value (`AnalysisExplorerExportController`).
+**Filter state is not URL input (#2047):** Analysis filters never come from URL query parameters, so the rule of [invalid filter values (#1796)](statistics-filter-and-scope.md#invalid-filter-values-1796) does not apply to them. A filter key that is neither a core filter nor of the form `<plugin key>.<name>`, or an unknown operator, makes `ExplorerAnalysisFilterMapper::fromStateArray()` throw `InvalidExplorerConfigException`, and each way into it handles that: a saved view falls back to the default analysis with the invalid-configuration notice (`SavedExplorerViewLoader`); the Live Component state `appliedConfigState` is a non-writable `#[LiveProp]` protected by the Live Component checksum; the CSV export answers 422 without naming the value (`AnalysisExplorerExportController`).
 
 **Reference data cache:** Entity-backed dropdown choices (department, speciality, assignment, indication, indication group) are loaded through [`ExploreFilterOptionsProvider`](../allocation/explore-filter-reference-cache.md) (`cache.allocation.reference_data`, TTL 1 hour). After cache warmup, opening or refreshing the edit drawer does not re-query those tables. Manual invalidation: `bin/console cache:pool:clear cache.allocation.reference_data`.
 

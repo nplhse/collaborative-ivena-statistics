@@ -175,6 +175,7 @@ final readonly class ExplorerEditFormNormalizer
             filterIndicationId: $formData->filterIndicationId,
             filterSecondaryIndicationId: $formData->filterSecondaryIndicationId,
             filterIndicationGroupId: $formData->filterIndicationGroupId,
+            pluginFilters: $formData->pluginFilters,
         );
     }
 
