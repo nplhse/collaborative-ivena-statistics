@@ -70,12 +70,17 @@ Overview (`GET /statistics/`) is the exception: `OverviewDefaultPeriodResolver` 
 
 - Anonymous users → `public`
 - Missing hospital ID → `my_hospitals`
-- No hospital access → `my_hospitals` or `public`
+- No access to the hospital → `my_hospitals`, or `public` without any accessible hospital
 - Cohort with fewer than 3 hospitals → `public`
 - Unknown state/dispatch area, or one with fewer than 3 hospitals → `public`
 
 These fallbacks redirect silently (#1796): no notice tells the viewer that a state, dispatch area or cohort exists but
 is too small. `StatisticsFilter::$notice` still records the reason for tests and code, it is not shown.
+
+Access means the permission in `StatisticsFilter::$hospitalPermission`: `HospitalPermission::Statistics` by default,
+`HospitalPermission::Benchmarking` on the benchmarking page (#3029). The filter carries it, so `my_hospitals` resolves to
+the hospitals with that permission everywhere the filter is read (`StatisticsScopeResolver`, data quality, headings). The
+same user can therefore see fewer cases for "My hospitals" on the benchmarking page than on the overview.
 
 The minimum of 3 hospitals is `ScopePrivacyPolicy::MIN_HOSPITALS`. With two hospitals, a participant who knows the figures of their own hospital could subtract them from the scope total and get those of the other one (#934). The scope choices in the filter only offer states, dispatch areas and cohorts that reach the minimum, and Case Flow uses the same minimum for destination pools.
 
@@ -350,7 +355,9 @@ values between the points.
 
 Insights Compare does **not** use that default cohort. Side A uses the header/primary filter (`scope`, `period`, …). Side B uses existing `comparison_*` query keys when present and otherwise copies the primary filter. After the compare dialog is applied, `comparison_*` is stored explicitly.
 
-Permission checks use `HospitalPermission::Statistics` or `HospitalPermission::Benchmarking` depending on the page.
+The benchmarking page requires `HospitalPermission::Benchmarking` for a single hospital and for "My hospitals", on both
+sides, in the selection form and when the page is opened by its address (#3029). Top Lists comparison, Insights Compare
+and the overview self-benchmark require `HospitalPermission::Statistics`.
 
 ### Overview comparison period (#1071)
 
@@ -532,7 +539,7 @@ whole filter state except comparison parameters and the page number stays
 ## Entry points
 
 - `StatisticsFilterValueResolver` — controller argument resolver
-- Benchmarking controllers
+- `BenchmarkingFilterValueResolver` — the same for the benchmarking page, with the benchmarking permission
 - Analysis Explorer
 - Case Flow dashboard
 
