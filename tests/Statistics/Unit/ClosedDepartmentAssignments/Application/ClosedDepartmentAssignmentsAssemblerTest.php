@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\ClosedDepartmentAssignments\Application;
 
+use App\Allocation\Application\DTO\MyHospitals\CoveredPeriod;
+use App\Allocation\Application\DTO\MyHospitals\HospitalDataSnapshot;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -11,6 +13,7 @@ use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevelMap;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsAssembler;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentExploreUrlFactory;
@@ -531,6 +534,33 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
     private function emptySlice(): ClosedDepartmentSliceData
     {
         return new ClosedDepartmentSliceData([], [], [], [], [], [], [], [], [], [], []);
+    }
+
+    public function testTimeSeriesLeavesAMonthWithoutDataAsAGap(): void
+    {
+        // Imports cover January and March 2026, not February.
+        $levels = TimeSeriesDataLevelMap::fromSnapshots(TimeSeriesGrain::Month, [
+            new HospitalDataSnapshot(1, 30, null, null, ['2026-01' => 20, '2026-03' => 10], [
+                new CoveredPeriod(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-01-31')),
+                new CoveredPeriod(new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-03-31')),
+            ], 2, 0, 0, 0, 0, null, [], []),
+        ], true);
+        $slice = new ClosedDepartmentSliceData([
+            ['year' => 2026, 'month' => 1, 'closed' => 5, 'total' => 20],
+            ['year' => 2026, 'month' => 3, 'closed' => 1, 'total' => 10],
+        ], [], [], [], [], [], [], [], [], [], []);
+
+        $series = $this->assembler()->timeSeries(
+            $slice,
+            TimeSeriesGrain::Month,
+            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-04-01')),
+            levels: $levels,
+        );
+
+        // 5 of 20 = 25.0 %, 1 of 10 = 10.0 %; February has neither a count nor a share.
+        self::assertSame([5, null, 1], $series->counts);
+        self::assertSame([25.0, null, 10.0], $series->shares);
+        self::assertSame(['complete', 'missing', 'complete'], $series->levels);
     }
 
     private function assembler(): ClosedDepartmentAssignmentsAssembler

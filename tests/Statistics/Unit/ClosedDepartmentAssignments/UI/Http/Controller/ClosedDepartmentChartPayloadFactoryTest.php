@@ -28,6 +28,7 @@ final class ClosedDepartmentChartPayloadFactoryTest extends TestCase
                 'counts' => [4, null],
                 'shares' => [40.0, null],
                 'suppressedLabels' => [null, '< 3'],
+                'levels' => [],
             ],
             'heatmap' => [
                 'rowLabels' => ['Mon'],

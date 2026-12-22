@@ -18,6 +18,7 @@ use App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardResult
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\Insights\InsightSubject;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardSliceQuery;
@@ -31,6 +32,7 @@ final readonly class IndicationDashboardService
         private IndicationInsightEngine $insightEngine,
         private IndicationDashboardAssembler $assembler,
         private CellSuppressionLabel $cellSuppressionLabel,
+        private TimeSeriesDataLevels $dataLevels,
     ) {
     }
 
@@ -133,7 +135,13 @@ final readonly class IndicationDashboardService
             ),
             $this->assembler->buildSummaryDeck($slice->genderCounts, $metrics, $cells),
             $this->insightEngine->build($metrics, $disabledInsightIds, $cells, $baselineCells),
-            $this->assembler->buildTimeSeries($slice->monthlyRows, $timeSeriesGrain, $period, cells: $cells),
+            $this->assembler->buildTimeSeries(
+                $slice->monthlyRows,
+                $timeSeriesGrain,
+                $period,
+                cells: $cells,
+                levels: $this->dataLevels->forScope($scope, $timeSeriesGrain, $cells),
+            ),
             $this->assembler->buildDayTimeHeatmap($slice->dayTimeHeatmapCells, $cells),
             $this->assembler->buildShiftHeatmap($slice->shiftHeatmapCells, $cells),
             $this->assembler->buildResourcesDistribution($metrics, $cells),

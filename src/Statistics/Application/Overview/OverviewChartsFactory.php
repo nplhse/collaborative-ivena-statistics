@@ -8,11 +8,13 @@ use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationDistributionRow;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationHeatmapData;
 use App\Statistics\Application\IndicationDashboard\IndicationDashboardAssembler;
 use App\Statistics\Application\Mapping\AllocationStatsTransportTypeProjectionCode;
 use App\Statistics\Application\Overview\Dto\OverviewChartsViewModel;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\Infrastructure\Query\Overview\Dto\OverviewDashboardMetricsResult;
 use App\Statistics\Infrastructure\Query\Overview\Dto\OverviewSliceData;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
@@ -24,6 +26,7 @@ final readonly class OverviewChartsFactory
         private OverviewSliceQuery $sliceQuery,
         private IndicationDashboardAssembler $indicationDashboardAssembler,
         private CellSuppressionLabel $cellSuppressionLabel,
+        private TimeSeriesDataLevels $dataLevels,
     ) {
     }
 
@@ -43,6 +46,11 @@ final readonly class OverviewChartsFactory
             $criteria->timeSeriesGrain,
             new StatisticsPeriodBounds($criteria->from, $criteria->toExclusive),
             cells: $cells,
+            levels: $this->dataLevels->forScope(
+                new StatisticsScopeCriteria($criteria->hospitalIds, dispatchAreaId: $criteria->dispatchAreaId),
+                $criteria->timeSeriesGrain,
+                $cells,
+            ),
         );
 
         return new OverviewChartsViewModel(
@@ -51,6 +59,7 @@ final readonly class OverviewChartsFactory
                     'labels' => $timeSeries->labels,
                     'values' => $timeSeries->values,
                     'suppressedLabels' => $timeSeries->suppressedLabels,
+                    'levels' => $timeSeries->levels,
                 ],
                 'heatmapDayTime' => $this->heatmapPayload($dayTimeHeatmap),
                 'heatmapShift' => $this->heatmapPayload($shiftHeatmap),

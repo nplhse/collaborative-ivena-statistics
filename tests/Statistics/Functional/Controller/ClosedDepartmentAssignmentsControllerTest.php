@@ -135,7 +135,9 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         self::assertStringNotContainsString('percentile_cont', $sqlBlob);
         self::assertStringNotContainsString('gender_code', $sqlBlob);
         self::assertStringContainsString('grouping sets', $sqlBlob);
-        self::assertStringNotContainsString('select distinct hospital_id', $sqlBlob);
+        // The data levels of the time series (#2997) read the hospitals of the scope with one indexed
+        // `SELECT DISTINCT hospital_id`; the per-hospital queries of the detail cards stay out of the summary.
+        self::assertSame(1, substr_count($sqlBlob, 'select distinct hospital_id'));
         self::assertStringNotContainsString('group by hospital_id', $sqlBlob);
         $this->assertSelectorExists('[data-controller="data-quality-indicator"]');
         $this->assertSelectorExists('[data-testid="stats-data-quality-indicator-badge"]');
