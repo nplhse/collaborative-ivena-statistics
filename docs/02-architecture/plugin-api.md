@@ -5,10 +5,10 @@ how a plugin connects to the application and how the API changes. The reasons ar
 [ADR 057](decisions/057-plugins-as-separate-packages.md#plugin-api); how each hook works is in
 [extension-points.md](extension-points.md).
 
-The lists on this page are checked: `PluginBoundaryTest` reads the [PHP classes and namespaces](#php-classes-and-namespaces),
-`PluginIntegrationSurfaceTest` reads the lists of the [integration surface](#integration-surface). A plugin that uses
-something of the application that is not on a list fails these tests. Keep the format of the list entries: one entry
-per line, starting with `` - `name` ``.
+The source of the lists on this page is the class `App\Plugin\Contract\PluginApiSurface`. The architecture tests
+check the plugins against that class (`PluginBoundaryTest`, `PluginIntegrationSurfaceTest`) and check that
+`deptrac.yaml` allows the same parts (`DeptracPluginApiTest`). A plugin that uses something of the application that
+is not listed fails these tests. Change the class and this page together ([Change the API](#change-the-api)).
 
 ## Version
 
@@ -68,58 +68,99 @@ describes the hooks among them. Beyond the PHP code, the extension contracts inc
 preparation tool: the JavaScript hooks a schema module registers (rule types, report lines, catalog summaries, local
 map editors) and the texts from `messages()` ([Encounter data preparation contributions](extension-points.md#encounter-data-preparation-contributions)).
 
-### PHP classes and namespaces
+### Hooks
+
+The plugin API in the strict sense: the hooks a plugin uses to add itself to the application, and the parts it passes
+through them ([extension-points.md](extension-points.md) describes how each hook works). Semantic Versioning of the
+plugin API from 1.0.0 and the [compatibility rules](#compatibility-rules) apply. `PluginApiSurface::HOOKS`.
 
 An entry that ends with `\` covers every class in that namespace.
 
-- `App\Plugin\Contract\` – the marker of plugin bundles
-- `App\Encounter\Contract\` – the encounter contract (schemas, handlers, hooks of the encounter pages)
-- `App\Encounter\Domain\Entity\Encounter` – for the Doctrine relation of a schema
+- `App\Plugin\Contract\`
+- `App\Encounter\Contract\`
+- `App\Statistics\Contract\` – encounter fact sources for the Analysis Explorer and the statistics policy (ADR 059)
+- `App\Shared\Application\Navigation\Menu\NavigationProviderInterface`
+- `App\Shared\Application\Navigation\Menu\Menu`
+- `App\Shared\Application\Navigation\Menu\NavGroup`
+- `App\Shared\Application\Navigation\Menu\NavItem`
+- `App\Shared\Application\Navigation\Menu\NavBadge`
+- `App\Shared\Application\Navigation\Menu\NavBadgeColor`
+- `App\Shared\Application\Navigation\Tool\ToolProviderInterface`
+- `App\Shared\Application\Navigation\Tool\Tool`
+- `App\Shared\Application\Navigation\Tool\ToolCategory`
+- `App\Shared\Application\Navigation\Tool\ToolTopic`
+- `App\Allocation\Application\Explore\Overview\ExploreEntryProviderInterface`
+- `App\Allocation\Application\Explore\Overview\ExploreEntry`
+- `App\Allocation\Application\Explore\Overview\ExploreGroup`
+- `App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntryProviderInterface`
+- `App\Allocation\Application\Explore\Catalog\CatalogGlossaryEntry`
+- `App\Allocation\Application\Explore\DataCatalog\DataCatalogContributorInterface`
+- `App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition`
+- `App\Allocation\Application\Explore\DataCatalog\VariableGroupDefinition`
+- `App\Allocation\Application\Explore\DataCatalog\VariableDefinition`
+- `App\Allocation\Application\Explore\DataCatalog\GlossaryReference`
+- `App\Allocation\Application\Explore\DataCatalog\CodeLabels`
+- `App\Allocation\Application\DTO\DataCatalog\ValueRange`
+- `App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalActionProviderInterface`
+- `App\Allocation\Application\Hospital\MyHospitals\Action\MyHospitalAction`
+- `App\Import\Application\Contracts\ImportDataRemoverInterface`
+- `App\Import\Application\Contracts\ImportRerunParticipantInterface`
+- `App\Import\Application\Contracts\ImportDetailSectionProviderInterface`
+- `App\Import\Application\DTO\ImportDetailSection`
+- `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface`
+- `App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface`
+- `App\Shared\Application\DataTable\DataTablePreferenceSchema`
+- `App\Shared\Infrastructure\Audit\Attribute\`
+- `App\Shared\Infrastructure\Audit\AuditContext`
+
+### Application
+
+What a plugin may use without adding itself: entities, enums, events and services of the application. The
+application promise of [ADR 057](decisions/057-plugins-as-separate-packages.md) applies from application 1.0, not the
+plugin API version. `PluginApiSurface::APPLICATION`.
+
+The rule: a plugin may use the layers `Domain` and `Application` of Allocation, Import and Statistics, and every layer
+of Shared. Statistics adds the classes of its page API in `UI`. Two contexts are released only in part:
+
+- **Encounter**: only the classes listed below. Keys, assignments and grants change only through the core (ADR 028,
+  ADR 029); the hooks of the encounter pages are in `App\Encounter\Contract\` above.
+- **User**: only `User` and `UserRole`. The rest of the context is sign-in and security.
+
+Other contexts are not released. A class marked `@internal` is not part of the API, also in a released layer.
+
+- `App\Allocation\Domain\`
+- `App\Allocation\Application\`
+- `App\Import\Domain\`
+- `App\Import\Application\`
+- `App\Statistics\Domain\`
+- `App\Statistics\Application\`
+- `App\Statistics\UI\Http\Controller\AnalysisContextScopeMode`
+- `App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory`
+- `App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory`
+- `App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver`
+- `App\Shared\Domain\`
+- `App\Shared\Application\`
+- `App\Shared\Infrastructure\`
+- `App\Shared\UI\`
+- `App\Encounter\Domain\Entity\Encounter`
 - `App\Encounter\Domain\Entity\EncounterAccessGrant`
 - `App\Encounter\Domain\Entity\EncounterImport`
-- `App\Encounter\Application\Security\EncounterAttribute` – voter attributes
-- `App\Encounter\Application\Security\EncounterGrantSubject` – voter subject for the data of one plugin (#2900)
+- `App\Encounter\Application\Security\EncounterAttribute`
+- `App\Encounter\Application\Security\EncounterGrantSubject`
 - `App\Encounter\Domain\Enum\EncounterGrantAction`
 - `App\Encounter\Domain\Enum\Gender`
 - `App\Encounter\Application\Contract\DepartmentCatalogInterface`
 - `App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface`
 - `App\Encounter\Application\Event\EncountersImported`
-- `App\Allocation\Domain\Entity\`
-- `App\Allocation\Domain\Enum\`
-- `App\Allocation\Application\Explore\` – Explore tiles, glossary and data catalog
-- `App\Allocation\Application\DTO\DataCatalog\ValueRange` – range of a documented variable in the Explore data catalog (#1415)
-- `App\Allocation\Application\Hospital\MyHospitals\Action\`
-- `App\Allocation\Application\Identity\AllocationIdentityKey`
-- `App\Allocation\Application\Contracts\HospitalLookupInterface`
-- `App\Import\Domain\Entity\`
-- `App\Import\Domain\Enum\`
-- `App\Import\Domain\ValueObject\ImportDataCoverage`
-- `App\Import\Application\Event\ImportCompleted`
-- `App\Import\Application\Contracts\ImportDataRemoverInterface`
-- `App\Import\Application\Contracts\ImportRerunParticipantInterface` – carry-over of match decisions on reprocess (ADR 050, #2108)
-- `App\Import\Application\Contracts\ImportDetailSectionProviderInterface`
-- `App\Import\Application\DTO\ImportDetailSection`
-- `App\User\Domain\Entity\`
+- `App\User\Domain\Entity\User`
 - `App\User\Domain\Security\UserRole`
-- `App\Shared\Application\Navigation\` – the navigation tree
-- `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface` – foreign keys to `user` in the plugin's tables, for the personal data overview (ADR 052)
-- `App\Shared\Application\DataTable\`
-- `App\Shared\UI\Twig\DataTable\`
-- `App\Shared\UI\Http\DataTablePreferenceQueryState`
-- `App\Shared\UI\Console\Input\DayRange` – one rule for `--from`, `--to` and `--days` in every console command (#953)
-- `App\Shared\Infrastructure\Audit\`
-- `App\Statistics\Application\DTO\StatisticsFilter` – Statistics page API: filter, period and analysis context, time series, query keys
-- `App\Statistics\Application\DTO\StatisticsFilterScope`
-- `App\Statistics\Application\StatisticsPeriodResolver`
-- `App\Statistics\Application\StatisticsQueryKeys`
-- `App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller`
-- `App\Statistics\Application\TimeSeries\TimeSeriesGrainResolver`
-- `App\Statistics\UI\Http\Controller\AnalysisContextScopeMode`
-- `App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory`
-- `App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory`
-- `App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver`
-- `App\Statistics\Contract\` – encounter fact sources for the Analysis Explorer and the statistics policy (ADR 059)
-- `App\DataFixtures\Allocation\FixtureHospitals` – fixture API for a plugin's synthetic data (dev, test and demo only, #1300). The fixture API is experimental: it is listed so that a plugin may use it, without a compatibility promise.
+
+### Fixture API
+
+Classes for a plugin's synthetic data (dev, test and demo only, #1300). Experimental: listed so that a plugin may use
+them, without a compatibility promise. `PluginApiSurface::FIXTURES`.
+
+- `App\DataFixtures\Allocation\FixtureHospitals`
 - `App\DataFixtures\Allocation\PatternAllocationFixture`
 - `App\DataFixtures\FixtureVolumeResolver`
 - `App\DataFixtures\Generator\Application\ImportBatchPlanner`
@@ -146,8 +187,8 @@ A `*` stands for any part of the path.
 ### Twig components
 
 Every Twig component of the Shared context (`src/Shared/UI/Twig/Components`, for example `Card`, `KpiCard`,
-`DataTable`, `Navigation:Sidebar`) is part of the API. Components of other contexts are part of it only when they are
-listed here; there are none so far.
+`DataTable`, `Navigation:Sidebar`) is part of the API. Components of other contexts are not; a component that becomes
+part of the API gets a list in `PluginApiSurface` and here.
 
 ### Twig functions and filters
 
@@ -209,6 +250,7 @@ migrations on an empty and on a migrated database).
 ## Not part of the API
 
 - Classes, templates, Twig components of other contexts, functions, routes and parameters that are not on a list.
+- Classes marked `@internal`, also in a released layer. `PluginBoundaryTest` fails when a plugin imports one.
 - Texts of the application a plugin does not use.
 - The test helpers in `tests/Support/`. A plugin may use them in its tests, without a promise that they stay.
 - The database schema of the core, except as the application promise of
@@ -257,7 +299,8 @@ When a change touches a part on this page:
 1. Decide whether it is incompatible (major), a compatible addition (minor) or neither.
 2. Raise `Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` to the new version. `PluginApiCheckTest` keeps
    both equal.
-3. Add an entry to the [changelog](#changelog) below and update the lists on this page.
+3. Change `PluginApiSurface` and the lists on this page together, and add an entry to the [changelog](#changelog)
+   below. The tests read the class, not this page, so nothing checks the page.
 4. A new hook is used by the test bundle first, then by a plugin.
 
 Until application 0.5.0 is released, the API is still being built and stays at 1.0.0.
@@ -297,6 +340,10 @@ Changes on `develop` that belong to 1.0.0 until the release.
   their dimensions, but the Analysis Explorer does not offer them yet. A fact source returns one row per encounter; a
   plugin with several records per encounter picks or combines them in its fact source. The key `<plugin key>.linkage` is
   reserved for the linkage dimension that the core derives from the plugin record.
+- The lists move into the class `App\Plugin\Contract\PluginApiSurface` (#2882). The PHP classes are split into the
+  hooks (plugin API), the application (released layers of Allocation, Import, Statistics and Shared; Encounter and User
+  in part) and the fixture API. Newly released: `Statistics\Domain\`, `Statistics\Application\` and
+  `Shared\Domain\`. Of User only `User` and `UserRole` stay. Classes marked `@internal` are not part of the API.
 
 ### 1.0.0
 

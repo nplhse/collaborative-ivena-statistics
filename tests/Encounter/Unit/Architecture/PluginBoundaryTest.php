@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Encounter\Unit\Architecture;
 
-use App\Tests\Support\Plugin\PluginApiList;
+use App\Plugin\Contract\PluginApiSurface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Encounter schema plugins use only the plugin API of the application (ADR 057, the classes listed in plugin-api.md), and the
+ * Encounter schema plugins use only the plugin API of the application (ADR 057, the classes listed in PluginApiSurface), and the
  * application knows no plugin (test bundles and `plugins/`). Deptrac reports the same rule (layer Encounter_Plugin)
  * but does not fail CI, this test does.
  */
@@ -79,7 +79,7 @@ final class PluginBoundaryTest extends TestCase
     public function testEveryDocumentedClassAndNamespaceExists(): void
     {
         $missing = [];
-        foreach (PluginApiList::entries('PHP classes and namespaces') as $entry) {
+        foreach (PluginApiSurface::phpEntries() as $entry) {
             $exists = str_ends_with($entry, '\\')
                 ? is_dir($this->root().'/src/'.str_replace('\\', '/', substr($entry, \strlen('App\\'))))
                 : class_exists($entry) || interface_exists($entry) || enum_exists($entry);
@@ -246,6 +246,7 @@ final class PluginBoundaryTest extends TestCase
         yield 'allowed exact name' => [\App\Encounter\Domain\Entity\Encounter::class, true];
         yield 'class sharing the start of an exact name' => [\App\Encounter\Domain\Entity\EncounterKeyState::class, false];
         yield 'class outside the allow list' => [\App\Encounter\Infrastructure\Assignment\EncounterAssignments::class, false];
+        yield 'internal class under an allowed prefix' => [\App\Allocation\Application\ReferenceCatalog\Import\ImportPlanBuilder::class, false];
     }
 
     /**
@@ -302,9 +303,21 @@ final class PluginBoundaryTest extends TestCase
 
     private function allowed(string $import): bool
     {
-        $allowed = [...PluginApiList::entries('PHP classes and namespaces'), self::TEST_BUNDLES];
+        $allowed = [...PluginApiSurface::phpEntries(), self::TEST_BUNDLES];
 
-        return array_any($allowed, static fn (string $entry): bool => str_ends_with($entry, '\\') ? str_starts_with($import, $entry) : $import === $entry);
+        $listed = array_any($allowed, static fn (string $entry): bool => str_ends_with($entry, '\\') ? str_starts_with($import, $entry) : $import === $entry);
+
+        return $listed && !$this->isInternal($import);
+    }
+
+    /** A class marked `@internal` is not part of the plugin API, even in a listed namespace (#2882). */
+    private function isInternal(string $import): bool
+    {
+        if (!class_exists($import) && !interface_exists($import) && !enum_exists($import) && !trait_exists($import)) {
+            return false;
+        }
+
+        return str_contains((string) new \ReflectionClass($import)->getDocComment(), '@internal');
     }
 
     /**

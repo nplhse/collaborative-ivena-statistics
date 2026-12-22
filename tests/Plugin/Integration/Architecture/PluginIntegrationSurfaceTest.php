@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Integration\Architecture;
 
-use App\Tests\Support\Plugin\PluginApiList;
+use App\Plugin\Contract\PluginApiSurface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\RouterInterface;
 use Twig\Environment;
 use Twig\Extension\AttributeExtension;
 
 /**
- * Plugins use only the integration surface listed in docs/02-architecture/plugin-api.md (ADR 057): templates, Twig
+ * Plugins use only the integration surface listed in PluginApiSurface (ADR 057): templates, Twig
  * components, Twig functions and filters, routes and container parameters of the application. Only literal names
  * are found; a name composed at runtime is not checked.
  */
@@ -29,7 +29,7 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
     public function testPluginsUseOnlyListedTemplatesOfTheApplication(): void
     {
         $contexts = array_map(static fn (string $dir): string => basename(\dirname($dir, 3)), glob($this->root().'/src/*/UI/Twig/templates', \GLOB_ONLYDIR) ?: []);
-        $listed = PluginApiList::entries('Templates');
+        $listed = PluginApiSurface::TEMPLATES;
 
         $violations = [];
         foreach ($this->references('/\'(@([A-Z][A-Za-z]+)\/[^\']+)\'/', ['twig', 'php']) as [$file, $match]) {
@@ -42,15 +42,13 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
         self::assertSame([], array_values(array_unique($violations)));
     }
 
-    public function testPluginsUseOnlySharedOrListedTwigComponents(): void
+    public function testPluginsUseOnlySharedTwigComponents(): void
     {
-        $listed = PluginApiList::entries('Twig components');
-
         $violations = [];
         foreach ($this->references('/<twig:([A-Z][A-Za-z:]*)|component\(\s*\'([A-Z][A-Za-z:]*)\'/', ['twig']) as [$file, $match]) {
             $name = '' !== $match[1] ? $match[1] : $match[2];
             $shared = is_file($this->root().'/src/Shared/UI/Twig/Components/'.str_replace(':', '/', $name).'.php');
-            if (!$shared && !\in_array($name, $listed, true)) {
+            if (!$shared) {
                 $violations[] = $file.': '.$name;
             }
         }
@@ -61,7 +59,7 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
     public function testPluginsUseOnlyListedTwigFunctionsAndFiltersOfTheApplication(): void
     {
         $application = $this->applicationTwigNames();
-        $listed = PluginApiList::entries('Twig functions and filters');
+        $listed = PluginApiSurface::TWIG_FUNCTIONS;
 
         $violations = [];
         foreach ($this->references('/(?<![\w.])([a-z_][a-z0-9_]*)\s*\(|\|\s*([a-z_][a-z0-9_]*)/', ['twig']) as [$file, $match]) {
@@ -78,7 +76,7 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
     public function testPluginsUseOnlyListedRoutesOfTheApplication(): void
     {
         $routes = self::getContainer()->get(RouterInterface::class)->getRouteCollection();
-        $listed = PluginApiList::entries('Routes');
+        $listed = PluginApiSurface::ROUTES;
         $pattern = '/(?:path|url|redirectToRoute|generateUrl|->generate)\(\s*\'([a-z][a-z0-9_.]*)\'|\'route\'\s*=>\s*\'([a-z][a-z0-9_.]*)\'|route:\s*\'([a-z][a-z0-9_.]*)\'/';
 
         $violations = [];
@@ -101,7 +99,7 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
     public function testPluginsUseOnlyListedParametersOfTheApplication(): void
     {
         $container = self::getContainer();
-        $listed = PluginApiList::entries('Container parameters');
+        $listed = PluginApiSurface::PARAMETERS;
         $pattern = '/param:\s*\'([a-z][a-z0-9_.]*)\'|getParameter\(\s*\'([a-z][a-z0-9_.]*)\'|%([a-z][a-z0-9_]*\.[a-z0-9_.]+)%/';
 
         $violations = [];
