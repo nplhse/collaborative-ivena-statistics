@@ -91,12 +91,12 @@ final class ExplorerPluginDimensionsTest extends TestCase
         self::assertSame([], $this->dimensions($access)->allowedFor(null, $this->filter(StatisticsFilterScope::MyHospitals)));
     }
 
-    public function testTheGroupIsNamedAfterThePluginRecord(): void
+    public function testTheGroupIsNamedByThePluginsDisplayName(): void
     {
         $dimensions = $this->dimensions($this->createStub(PluginAggregateAccessInterface::class));
 
-        self::assertEquals(new TranslatableMessage('Stay record'), $dimensions->groupLabel('stay.class'));
-        self::assertEquals(new TranslatableMessage('Stay record'), $dimensions->groupLabel('stay.linkage'));
+        self::assertEquals(new TranslatableMessage('Plugin stay'), $dimensions->groupLabel('stay.class'));
+        self::assertEquals(new TranslatableMessage('Plugin stay'), $dimensions->groupLabel('stay.linkage'));
         self::assertNull($dimensions->groupLabel('gender'));
         self::assertNull($dimensions->label('gender'));
         self::assertEquals(new TranslatableMessage('Length of stay'), $dimensions->label('stay.class'));
@@ -123,7 +123,7 @@ final class ExplorerPluginDimensionsTest extends TestCase
         $dimensions = $this->dimensions($this->createStub(PluginAggregateAccessInterface::class));
 
         self::assertEquals(new TranslatableMessage('Minutes in hospital'), $dimensions->measureLabel('stay.minutes'));
-        self::assertEquals(new TranslatableMessage('Stay record'), $dimensions->measureGroupLabel('stay.minutes'));
+        self::assertEquals(new TranslatableMessage('Plugin stay'), $dimensions->measureGroupLabel('stay.minutes'));
         self::assertNull($dimensions->measureLabel('stay.unknown'));
         self::assertNull($dimensions->measureGroupLabel('stay.unknown'));
     }

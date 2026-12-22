@@ -6,9 +6,9 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\Contract\PluginAggregateAccessInterface;
+use App\Statistics\Application\Contract\PluginDisplayNamesInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
-use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisMeasure;
 use App\Statistics\GenericAnalysis\Domain\DTO\FactSourceJoin;
@@ -20,19 +20,16 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 /**
  * The plugin dimensions and measures the Analysis Explorer offers (ADR 059, policy `OwnHospitals`): only for a scope of
  * the user's own hospitals, "my hospitals" or one hospital, and only when the user may see the plugin's aggregates for
- * every hospital of that scope. Each plugin is a group of its own, named after its plugin record.
+ * every hospital of that scope. Each plugin is a group of its own, named by the plugin's display name.
  */
-final class ExplorerPluginDimensions
+final readonly class ExplorerPluginDimensions
 {
-    /** @var array<string, TranslatableInterface>|null */
-    private ?array $groupLabels = null;
-
     public function __construct(
-        private readonly DimensionRegistry $dimensionRegistry,
-        private readonly EncounterFactSourceRegistry $factSources,
-        private readonly HospitalAccessInterface $hospitalAccess,
-        private readonly PluginAggregateAccessInterface $aggregateAccess,
-        private readonly MeasureRegistry $measureRegistry,
+        private DimensionRegistry $dimensionRegistry,
+        private PluginDisplayNamesInterface $displayNames,
+        private HospitalAccessInterface $hospitalAccess,
+        private PluginAggregateAccessInterface $aggregateAccess,
+        private MeasureRegistry $measureRegistry,
     ) {
     }
 
@@ -99,7 +96,7 @@ final class ExplorerPluginDimensions
     public function measureGroupLabel(string $key): ?TranslatableInterface
     {
         return $this->measureRegistry->has($key)
-            ? ($this->groupLabels()[$this->measureRegistry->get($key)->factSource->pluginKey] ?? null)
+            ? $this->displayNames->displayName($this->measureRegistry->get($key)->factSource->pluginKey)
             : null;
     }
 
@@ -121,7 +118,7 @@ final class ExplorerPluginDimensions
 
         $pluginKey = $this->dimensionRegistry->get($key)->factSource?->pluginKey;
 
-        return null === $pluginKey ? null : ($this->groupLabels()[$pluginKey] ?? null);
+        return null === $pluginKey ? null : $this->displayNames->displayName($pluginKey);
     }
 
     /**
@@ -153,22 +150,5 @@ final class ExplorerPluginDimensions
                 : [],
             default => [],
         };
-    }
-
-    /**
-     * @return array<string, TranslatableInterface>
-     */
-    private function groupLabels(): array
-    {
-        if (null === $this->groupLabels) {
-            $this->groupLabels = [];
-            foreach ($this->factSources->all() as $source) {
-                if ($source->pluginRecord || !isset($this->groupLabels[$source->pluginKey])) {
-                    $this->groupLabels[$source->pluginKey] = $source->label;
-                }
-            }
-        }
-
-        return $this->groupLabels;
     }
 }
