@@ -73,7 +73,7 @@ identifiers do not ([rule](design-guidelines.md#using-the-review-areas-as-refere
 | UI-16 | Tables and lists | Are numbers right-aligned with a unit? Are sorting, paging and row links the shared ones? Do headers have a scope? |
 | UI-17 | Charts and legends | Are title, axis, unit, legend and tooltip complete? Are ticks round, and whole numbers for counts? Do domain categories have their colours? Do compared charts share scale, order and unit, or say that they differ? Is there an alternative without sight and mouse? |
 | UI-18 | Key figures | Does the figure have a unit and a period? Is its population clear, from the central figure or next to it, if it may be shown? Is a small share not rounded to 0 %? Is it a `KpiCard`? |
-| UI-19 | Statistical integrity | Do bars start at zero? Are zero, missing, not applicable and withheld different, and is an incomplete value marked, also a zero? Is a period without data a gap, and a period with partial data marked? Does a moving average have a fixed calendar window? Is a seasonal view named as one? Is the palette neutral when nothing is rated? Do the shown totals and `n` follow the privacy rules, without a new avoidable leak (ADR 058)? |
+| UI-19 | Statistical integrity | Do bars start at zero? Are zero, missing, not applicable and withheld different, and is incomplete data marked at the central figure, also at a zero, for the users who may see this? Is a period without data a gap, and a period with partial data marked? Does a moving average have a fixed calendar window? Is a seasonal view named as one? Is the palette neutral when nothing is rated? Do the shown totals and `n` follow the privacy rules, without a new avoidable leak (ADR 058)? |
 
 ## Interaction and accessibility
 
