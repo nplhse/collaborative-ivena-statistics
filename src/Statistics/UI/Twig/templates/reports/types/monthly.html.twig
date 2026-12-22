@@ -187,7 +187,7 @@
                         :label="'stats.reports.monthly.closed_department.count'|trans({}, 'statistics')"
                         :value="closedValue"
                         :description="report.closedDepartment.sharePercent is not null
-                            ? report.closedDepartment.sharePercent|format_share ~ ' ' ~ 'stats.reports.monthly.closed_department.share_hint'|trans({}, 'statistics')
+                            ? report.closedDepartment.sharePercent|format_share(dropZeroFraction: true) ~ ' ' ~ 'stats.reports.monthly.closed_department.share_hint'|trans({}, 'statistics')
                             : null"
                         :delta="report.closedDepartment.closedMomPercent"
                         deltaUnit="%"

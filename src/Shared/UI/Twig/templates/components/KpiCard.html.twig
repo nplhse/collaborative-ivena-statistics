@@ -17,7 +17,7 @@
                 {%- if value is null -%}
                     <span aria-hidden="true">—</span><span class="visually-hidden">{{ 'kpi.value.unavailable'|trans({}, 'shared') }}</span>
                 {%- elseif kpi.numericValue and format == 'share' -%}
-                    {{ value|format_share }}
+                    {{ value|format_share(dropZeroFraction: true) }}
                 {%- elseif kpi.numericValue -%}
                     {{ value|format_number({max_fraction_digit: fractionDigits, rounding_mode: 'halfup'}) }}
                 {%- else -%}

@@ -497,6 +497,8 @@ How to apply these rules on the statistics pages (#2998):
 - A translated sentence MUST get a share as formatted text, for example `{percent}`, not `{percent, number}%`. Only the
   formatter knows the rounding limits.
 - The short form is for table cells, chart axes and tooltips; text and tiles use the long form.
+- KPI cards drop a zero decimal (`25 %`, `100 %`, but `12,3 %`), with `format_share(dropZeroFraction: true)`. Tables keep it, so a
+  column lines up.
 - PHP and JavaScript pass the same cases in `tests/Fixtures/NumberFormat/cases.json`.
 
 ### Charts

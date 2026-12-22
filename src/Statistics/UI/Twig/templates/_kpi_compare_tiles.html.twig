@@ -26,8 +26,8 @@
             {% set withComparison = showComparison ?? true %}
 
             {% if metric.format.value == 'percent' %}
-                {% set primaryLabel = primaryNumber|format_share %}
-                {% set comparisonLabel = comparisonNumber|format_share %}
+                {% set primaryLabel = primaryNumber|format_share(dropZeroFraction: true) %}
+                {% set comparisonLabel = comparisonNumber|format_share(dropZeroFraction: true) %}
                 {# absoluteDelta of two shares is a difference in percentage points, not a relative change. #}
                 {% set deltaLabel = (deltaNumber >= 0 ? '+' : '') ~ (deltaNumber|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) %}
             {% elseif metric.format.value == 'count' %}

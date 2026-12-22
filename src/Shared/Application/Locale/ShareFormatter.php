@@ -23,9 +23,10 @@ final readonly class ShareFormatter
 
     /**
      * @param float $percent the share in percent, 0 to 100
-     * @param bool  $short   "< 0,1 %" instead of "unter 0,1 %", for table cells, chart axes and tooltips
+     * @param bool  $short            "< 0,1 %" instead of "unter 0,1 %", for table cells, chart axes and tooltips
+     * @param bool  $dropZeroFraction "25 %" instead of "25,0 %", for KPI cards; tables keep the decimal so the column lines up
      */
-    public function format(float $percent, string $locale, bool $short = false): string
+    public function format(float $percent, string $locale, bool $short = false, bool $dropZeroFraction = false): string
     {
         if ($percent > 0.0 && $percent < self::LOWER_LIMIT) {
             return $this->limit('<', 'number.share.below', 0.1, $locale, $short);
@@ -35,7 +36,7 @@ final readonly class ShareFormatter
             return $this->limit('>', 'number.share.above', 99.9, $locale, $short);
         }
 
-        return LocaleNumberFormat::share($percent, $locale);
+        return LocaleNumberFormat::share($percent, $locale, $dropZeroFraction);
     }
 
     private function limit(string $sign, string $key, float $limit, string $locale, bool $short): string

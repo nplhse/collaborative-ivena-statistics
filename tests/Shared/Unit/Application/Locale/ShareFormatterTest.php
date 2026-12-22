@@ -50,6 +50,16 @@ final class ShareFormatterTest extends TestCase
         self::assertSame('number.share.above 99.9%', $this->formatter()->format(99.96, 'en'));
     }
 
+    public function testAWholeShareCanDropItsZeroDecimal(): void
+    {
+        // KPI cards (#2998): "25 %" instead of "25,0 %"; a share with a decimal and the limits stay as they are.
+        self::assertSame("25\u{00A0}%", $this->formatter()->format(25.0, 'de', dropZeroFraction: true));
+        self::assertSame('100%', $this->formatter()->format(100.0, 'en', dropZeroFraction: true));
+        self::assertSame("12,3\u{00A0}%", $this->formatter()->format(12.25, 'de', dropZeroFraction: true));
+        self::assertSame("number.share.below 0,1\u{00A0}%", $this->formatter()->format(0.04, 'de', dropZeroFraction: true));
+        self::assertSame("25,0\u{00A0}%", $this->formatter()->format(25.0, 'de'));
+    }
+
     public function testAnExactShareIsTheSameInTheLongForm(): void
     {
         self::assertSame("0,0\u{00A0}%", $this->formatter()->format(0.0, 'de'));

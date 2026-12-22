@@ -37,7 +37,7 @@
                 {% if volume is null or not volume.built or volume.share is null %}
                     —
                 {% else %}
-                    {{ (volume.share * 100)|format_share }}
+                    {{ (volume.share * 100)|format_share(dropZeroFraction: true) }}
                 {% endif %}
             </div>
             <div class="text-muted small">

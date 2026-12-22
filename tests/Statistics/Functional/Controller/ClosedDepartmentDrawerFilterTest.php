@@ -40,7 +40,7 @@ final class ClosedDepartmentDrawerFilterTest extends DashboardControllerTestCase
         self::assertSelectorNotExists('[data-testid="statistics-filter-department-was-closed"]');
         self::assertSelectorTextContains('[data-testid="statistics-filters-drawer-trigger"]', '1');
         self::assertSelectorExists('[data-testid="statistics-filters-active"]');
-        self::assertSelectorTextContains('[data-testid="stats-closed-department-kpi-share"]', '100.0%');
+        self::assertSelectorTextContains('[data-testid="stats-closed-department-kpi-share"]', '100%');
         self::assertStringContainsString(
             'urgency=1',
             (string) $crawler->filter('[data-testid="stats-closed-department-rankings-frame"]')->attr('src'),
