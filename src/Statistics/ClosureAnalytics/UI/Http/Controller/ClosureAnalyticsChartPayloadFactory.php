@@ -28,7 +28,7 @@ final readonly class ClosureAnalyticsChartPayloadFactory
      */
     public function dashboard(array $timeSeries, array $heatmap): array
     {
-        $matrix = array_fill(0, 7, array_fill(0, 12, null));
+        $matrix = array_fill(0, 7, array_fill(0, 12, 0));
         foreach ($heatmap as $cell) {
             $matrix[$cell->weekday - 1][$cell->twoHourSlot] = round($cell->closedMinutes / 60, 2);
         }

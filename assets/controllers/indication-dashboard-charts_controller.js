@@ -1,8 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
-import { buildHeatmapColorScale, HEATMAP_COLORS } from '../lib/build-analysis-heatmap-options.js';
+import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
     heatmapColumnIndexFromSeriesIndex,
+    toggleHiddenCellLegend,
 } from '../lib/build-heatmap-series.js';
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { chartColors } from '../lib/chart-colors.js';
@@ -342,7 +343,9 @@ export default class extends Controller {
         const columnLabels = heatmap.columnLabels ?? [];
         const matrix = heatmap.matrix ?? [];
         const suppressedLabels = heatmap.suppressedLabels ?? [];
-        const colorScale = buildHeatmapColorScale(matrix, chartColors(this.element).emptyCell);
+        const colors = chartColors(this.element);
+        const colorScale = buildHeatmapColorScale(matrix, colors.emptyCell);
+        toggleHiddenCellLegend(this.heatmapChartTarget, matrix);
 
         const series = buildHeatmapSeries(columnLabels, rowLabels, matrix);
 
@@ -353,7 +356,7 @@ export default class extends Controller {
                 toolbar: { show: false },
                 fontFamily: 'inherit',
             },
-            colors: [HEATMAP_COLORS[0]],
+            colors: [colors.hiddenCell],
             plotOptions: {
                 heatmap: {
                     radius: 2,
@@ -371,7 +374,7 @@ export default class extends Controller {
             xaxis: { type: 'category' },
             tooltip: {
                 y: {
-                    // #1858: a hidden cell is drawn empty and its tooltip shows the text.
+                    // #1858: a hidden cell is grey and its tooltip shows the text.
                     formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
                         const columnIndex = heatmapColumnIndexFromSeriesIndex(
                             seriesIndex,

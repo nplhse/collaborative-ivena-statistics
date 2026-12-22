@@ -76,8 +76,9 @@ final class StatisticsFilterFormChoiceProvider
         ?User $user,
         string $locale,
         StatisticsFilterScopeChoicePolicy $policy = StatisticsFilterScopeChoicePolicy::RegisteredHospitals,
+        HospitalPermission $hospitalPermission = HospitalPermission::Statistics,
     ): array {
-        $cacheKey = sprintf('%s|%s|%s', $user?->getId() ?? 'anon', $locale, $policy->value);
+        $cacheKey = sprintf('%s|%s|%s|%s', $user?->getId() ?? 'anon', $locale, $policy->value, $hospitalPermission->name);
         if (isset($this->scopePrimaryChoicesByKey[$cacheKey])) {
             return $this->scopePrimaryChoicesByKey[$cacheKey];
         }
@@ -98,7 +99,7 @@ final class StatisticsFilterFormChoiceProvider
             $choices['hospital_cohort'] = $this->translator->trans('stats.filter.scope.hospital_cohort', [], 'statistics', $locale);
         }
 
-        if ($user instanceof User && $this->hospitalAccess->canUseMyHospitalsScope($user)) {
+        if ($user instanceof User && $this->hospitalAccess->canUseMyHospitalsScope($user, $hospitalPermission)) {
             $choices['my_hospitals'] = $this->hospitalScopeLabelResolver->groupLabel($user, $locale);
         }
 
@@ -205,7 +206,7 @@ final class StatisticsFilterFormChoiceProvider
         StatisticsFilterScopeChoicePolicy $policy,
         ?HospitalPermission $hospitalPermission = null,
     ): array {
-        $primaryChoices = $this->scopePrimaryChoices($user, $locale, $policy);
+        $primaryChoices = $this->scopePrimaryChoices($user, $locale, $policy, $this->resolveHospitalPermission($side, $hospitalPermission));
         if (!isset($primaryChoices[$scopeGroup])) {
             return ['public', null];
         }

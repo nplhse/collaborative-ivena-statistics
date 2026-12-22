@@ -1513,9 +1513,9 @@
         <source>stats.overview.hospital_summary.urgency_u3</source>
         <target>U3</target>
       </trans-unit>
-      <trans-unit id="statsOvTbl01" resname="stats.overview.table.placeholder">
-        <source>stats.overview.table.placeholder</source>
-        <target>Table widgets will be available here later.</target>
+      <trans-unit id="statsOvTbl01" resname="stats.data_state.empty">
+        <source>stats.data_state.empty</source>
+        <target>No cases or no data for this selection.</target>
       </trans-unit>
       <trans-unit id="statsOvPr01" resname="stats.overview.pretitle">
         <source>stats.overview.pretitle</source>
@@ -7120,6 +7120,9 @@
       <trans-unit id="statsHeatmapLegendLess" resname="stats.heatmap.legend.less"><source>stats.heatmap.legend.less</source><target>less</target></trans-unit>
       <trans-unit id="statsHeatmapLegendMore" resname="stats.heatmap.legend.more"><source>stats.heatmap.legend.more</source><target>more</target></trans-unit>
       <trans-unit id="statsHeatmapLegendExportNote" resname="stats.heatmap.legend.export_note"><source>stats.heatmap.legend.export_note</source><target>lighter = less, darker = more</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendHidden" resname="stats.heatmap.legend.hidden"><source>stats.heatmap.legend.hidden</source><target>not shown</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendNoComparison" resname="stats.heatmap.legend.no_comparison"><source>stats.heatmap.legend.no_comparison</source><target>no comparison possible</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendHiddenNote" resname="stats.heatmap.legend.hidden_export_note"><source>stats.heatmap.legend.hidden_export_note</source><target>grey = {label}</target></trans-unit>
       <trans-unit id="statsClosure46" resname="stats.closure.heatmap.weekday.1"><source>stats.closure.heatmap.weekday.1</source><target>Mon</target></trans-unit>
       <trans-unit id="statsClosure47" resname="stats.closure.heatmap.weekday.2"><source>stats.closure.heatmap.weekday.2</source><target>Tue</target></trans-unit>
       <trans-unit id="statsClosure48" resname="stats.closure.heatmap.weekday.3"><source>stats.closure.heatmap.weekday.3</source><target>Wed</target></trans-unit>

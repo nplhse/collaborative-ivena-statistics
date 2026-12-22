@@ -41,6 +41,7 @@
         {% else %}
             <div class="chart-lg" data-closed-department-assignments-charts-target="heatmapChart"></div>
             {{ include('@Statistics/_heatmap_legend.html.twig') }}
+            {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden'|trans({}, 'statistics')}) }}
         {% endif %}
     </div>
 </div>

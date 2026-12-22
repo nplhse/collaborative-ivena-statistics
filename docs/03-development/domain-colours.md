@@ -1,7 +1,5 @@
 # Domain colours
 
-**Status:** Draft (#2984). The technical part describes the target of the domain colour issue, it does not exist yet.
-
 **Audience:** Everyone who shows a clinical or organisational category in colour, in the core or in a plugin.
 
 This page is the only reference for colours with a fixed meaning in the domain. Look here before you give a category a
@@ -83,6 +81,9 @@ Consequences:
 - For gender, brightness is a criterion for the choice of the tones. Cyan and indigo fail it, so at least one of them needs a lighter or darker value.
 
 ## Technical target
+
+**Planned with #2995, not implemented yet.** Until then, the existing definitions of the urgency colours stay in place, and no
+new one is added.
 
 **One stylesheet** defines the tokens, based on the Tabler colours, so that light and dark mode work without extra rules:
 

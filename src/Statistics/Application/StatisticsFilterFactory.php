@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application;
 
+use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Statistics\Application\Cohort\HospitalCohortEligibilityChecker;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
 use App\Statistics\Application\Cohort\HospitalCohortResolver;
@@ -31,8 +32,11 @@ final readonly class StatisticsFilterFactory
     ) {
     }
 
-    public function createFromInput(StatisticsFilterInput $input, ?User $user): StatisticsFilter
-    {
+    public function createFromInput(
+        StatisticsFilterInput $input,
+        ?User $user,
+        HospitalPermission $hospitalPermission = HospitalPermission::Statistics,
+    ): StatisticsFilter {
         $normalized = $this->normalizeScopeInput(
             $input->scope,
             $input->hospital,
@@ -60,8 +64,8 @@ final readonly class StatisticsFilterFactory
             $hospitalId = null;
         }
 
-        if (StatisticsFilterScope::Hospital === $scope && $user instanceof User && null !== $hospitalId && !$this->hospitalAccess->canSelectHospitalScope($user, $hospitalId)) {
-            if ($this->hospitalAccess->canUseMyHospitalsScope($user)) {
+        if (StatisticsFilterScope::Hospital === $scope && $user instanceof User && null !== $hospitalId && !$this->hospitalAccess->canSelectHospitalScope($user, $hospitalId, $hospitalPermission)) {
+            if ($this->hospitalAccess->canUseMyHospitalsScope($user, $hospitalPermission)) {
                 $scope = StatisticsFilterScope::MyHospitals;
             } else {
                 $scope = StatisticsFilterScope::Public;
@@ -83,7 +87,7 @@ final readonly class StatisticsFilterFactory
         if (StatisticsFilterScope::HospitalCohort !== $scope) {
             $cohortType = null;
         } elseif (!$cohortType instanceof HospitalCohortKey) {
-            $scope = $user instanceof User && $this->hospitalAccess->canUseMyHospitalsScope($user)
+            $scope = $user instanceof User && $this->hospitalAccess->canUseMyHospitalsScope($user, $hospitalPermission)
                 ? StatisticsFilterScope::MyHospitals
                 : StatisticsFilterScope::Public;
         } else {
@@ -145,14 +149,14 @@ final readonly class StatisticsFilterFactory
             $referenceQuarter = null;
         }
 
-        if (StatisticsFilterScope::MyHospitals === $scope && (!$user instanceof User || !$this->hospitalAccess->canUseMyHospitalsScope($user))) {
+        if (StatisticsFilterScope::MyHospitals === $scope && (!$user instanceof User || !$this->hospitalAccess->canUseMyHospitalsScope($user, $hospitalPermission))) {
             $scope = StatisticsFilterScope::Public;
             if ($explicitMyHospitalsInUrl) {
                 $requiresPublicRedirect = true;
             }
         }
 
-        if (StatisticsFilterScope::Hospital === $scope && $user instanceof User && null !== $hospitalId && !$this->hospitalAccess->canSelectHospitalScope($user, $hospitalId)) {
+        if (StatisticsFilterScope::Hospital === $scope && $user instanceof User && null !== $hospitalId && !$this->hospitalAccess->canSelectHospitalScope($user, $hospitalId, $hospitalPermission)) {
             $scope = StatisticsFilterScope::Public;
             $hospitalId = null;
             $requiresPublicRedirect = true;
@@ -175,6 +179,7 @@ final readonly class StatisticsFilterFactory
             $requiresPublicRedirect,
             $stateId,
             $dispatchAreaId,
+            $hospitalPermission,
         );
     }
 

@@ -123,16 +123,17 @@ export function buildChartExportOptions(
 }
 
 /**
- * The note of a legend inside the card (@Statistics/_heatmap_legend.html.twig): the image has no HTML legend.
+ * The notes of the visible legends inside the card (@Statistics/_heatmap_legend.html.twig): the image has no HTML
+ * legend.
  *
  * @param {ParentNode} element the chart card
  * @returns {string}
  */
 export function exportNoteIn(element) {
-    return (
-        element.querySelector('[data-chart-export-note]')?.getAttribute('data-chart-export-note') ??
-        ''
-    );
+    return [...element.querySelectorAll('[data-chart-export-note]')]
+        .filter((legend) => !legend.hidden)
+        .map((legend) => legend.getAttribute('data-chart-export-note'))
+        .join(', ');
 }
 
 /**

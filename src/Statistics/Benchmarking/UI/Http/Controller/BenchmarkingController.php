@@ -13,7 +13,6 @@ use App\Statistics\Benchmarking\UI\Form\BenchmarkSelectionFormDataFactory;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsDataQualityReportFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterDrawerViewModelFactory;
-use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPageViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
@@ -48,7 +47,7 @@ final class BenchmarkingController extends AbstractController
     public function __invoke(
         Request $request,
         #[CurrentUser] ?User $user,
-        #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(BenchmarkingFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
         $defaultRedirect = $this->benchmarkDefaultResolver->maybeRedirectPayload($request, $user);
         if (null !== $defaultRedirect) {

@@ -13,7 +13,7 @@ final readonly class ClosureProfileView
      * @param list<ClosureProfileDepartment>   $departments
      * @param list<ClosureProfileCourseSeries> $startCourse
      * @param list<ClosureProfileCourseSeries> $endCourse
-     * @param list<list<int|null>>             $heatmapMatrix
+     * @param list<list<int>>                  $heatmapMatrix
      */
     public function __construct(
         public ClosureProfileRef $ref,
