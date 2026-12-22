@@ -16,7 +16,12 @@
                             </div>
                         {% endif %}
                         <p class="mb-0 text-secondary small">
-                            {{ insight.translationKey|trans(insight.translationParams, 'statistics') }}
+                            {# #2998: a share reaches the sentence as formatted text. #}
+                            {% set params = insight.translationParams %}
+                            {% if params.share is defined %}
+                                {% set params = params|merge({share: params.share|format_share(dropZeroFraction: true)}) %}
+                            {% endif %}
+                            {{ insight.translationKey|trans(params, 'statistics') }}
                         </p>
                     </div>
                 </div>

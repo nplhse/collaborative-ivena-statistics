@@ -91,7 +91,7 @@
                         {% if unshapedOrigins.suppressed %}
                             {{ 'stats.case_flow.map.chip.unshaped_suppressed'|trans({min: constant('App\\Statistics\\CaseFlow\\Application\\CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL')}, 'statistics') }}
                         {% else %}
-                            {{ 'stats.case_flow.map.chip.unshaped'|trans({count: unshapedOrigins.caseCount, share: unshapedOrigins.sharePercent}, 'statistics') }}
+                            {{ 'stats.case_flow.map.chip.unshaped'|trans({count: unshapedOrigins.caseCount, share: unshapedOrigins.sharePercent|format_share(dropZeroFraction: true)}, 'statistics') }}
                         {% endif %}
                     </span>
                 {% endif %}
