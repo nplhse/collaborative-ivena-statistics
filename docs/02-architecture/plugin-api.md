@@ -453,6 +453,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Plugins without an encounter schema take part in the removal of data (#2894): `HospitalDataRemovalParticipantInterface`,
   `AccountRemovalParticipantInterface` and `RemovedAccount` are hooks. `app:plugin:status --strict` reports a plugin
   without an encounter schema whose `dataTables()` is not empty and that has no hospital data removal participant.
+- `DataTable` (#3001): an `actions` column takes the optional `actionNameProperty`, the row value that names the record
+  in the accessible name of the icon link. Icon links and `boolean` cells have a visually hidden text.
 - Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal
   data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key and uses it
   for removed plugins. A parent of the plugin needs the key column `id`. The person

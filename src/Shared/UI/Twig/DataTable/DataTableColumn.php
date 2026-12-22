@@ -71,6 +71,7 @@ final readonly class DataTableColumn
             'numberProperty',
             'cellTemplate',
             'actionLabel',
+            'actionNameProperty',
             'actionClass',
             'emptyValue',
             'timezone',
