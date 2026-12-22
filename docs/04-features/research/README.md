@@ -85,6 +85,11 @@ A Board member or an administrator who is neither the applicant nor excluded che
 export scope unambiguous, answerable with the data. "Accept and open the vote" opens the first round; "Return" needs a
 message and hands the request back. The next version of a returned request goes to the formal check again.
 
+The check also considers whether figures of single hospitals could be reconstructed from the extract together with the
+applicant's earlier extracts or the statistics of the platform
+([ADR 058](../../02-architecture/decisions/058-differencing-between-published-results.md#organisational-measures-2816)).
+The list of requests shows the applicant of each request.
+
 ## Voting rounds
 
 `DataRequestRound` records the version voted on, the kind (`initial`, `after_revision`, `restart`), the deadline and the
