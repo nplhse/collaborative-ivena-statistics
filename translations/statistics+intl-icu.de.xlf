@@ -1849,6 +1849,10 @@
         <source>stats.analysis_explorer.saved_view.data_source_mismatch</source>
         <target>Diese gespeicherte Ansicht gehört zu einer anderen Datenquelle. Stattdessen wird die Standardanalyse für die gewählte Quelle angezeigt.</target>
       </trans-unit>
+      <trans-unit id="statsAexSv02" resname="stats.analysis_explorer.saved_view.unavailable">
+        <source>stats.analysis_explorer.saved_view.unavailable</source>
+        <target>Diese Ansicht nutzt eine Dimension oder Metrik, die derzeit nicht verfügbar ist. Stattdessen wird die Standardanalyse angezeigt. Die gespeicherte Ansicht bleibt unverändert.</target>
+      </trans-unit>
       <trans-unit id="statsAex59" resname="stats.analysis_explorer.saved_view.invalid_config">
         <source>stats.analysis_explorer.saved_view.invalid_config</source>
         <target>Die gespeicherte Ansicht ist ungültig. Es wird stattdessen die Standardanalyse angezeigt.</target>

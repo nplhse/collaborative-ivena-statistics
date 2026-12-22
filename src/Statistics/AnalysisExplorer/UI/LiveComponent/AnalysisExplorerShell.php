@@ -884,25 +884,18 @@ final class AnalysisExplorerShell
 
         $description = '' !== trim($this->editMetadataDescription) ? trim($this->editMetadataDescription) : null;
         $visibility = AnalysisViewVisibility::tryFrom($this->editMetadataVisibility) ?? AnalysisViewVisibility::Private;
-        $state = [] !== $this->baselineConfigState ? $this->baselineConfigState : $this->appliedConfigState;
 
         try {
-            $this->savedViewService->update(
+            $this->savedViewService->updateDetails(
                 $view,
                 $user,
                 $title,
-                $state,
                 $description,
                 $visibility,
             );
         } catch (SavedExplorerViewForbiddenException) {
             $this->saveNotice = null;
             $this->configWarning = $this->translator->trans('stats.analysis_explorer.save.forbidden', [], 'statistics');
-
-            return;
-        } catch (InvalidExplorerConfigException $exception) {
-            $this->saveNotice = null;
-            $this->configWarning = $this->translator->trans($exception->translationKey, $exception->parameters, 'statistics');
 
             return;
         }

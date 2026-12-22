@@ -69,6 +69,13 @@ AnalysisExplorerController (saved view route)
 ```
 
 Invalid saved config falls back to the default analysis and shows `stats.analysis_explorer.saved_view.invalid_config`.
+A view whose row, column or plugin measure is not available to the viewer (plugin removed, missing right, other scope)
+falls back in the same way with `stats.analysis_explorer.saved_view.unavailable`. The stored configuration stays
+unchanged, and the view works again when the dimension or measure is back (ADR 059, section 8).
+
+Whenever the page shows a fallback, the view cannot be saved; "save as" creates a new view. Editing title, description
+and visibility (`SavedExplorerViewService::updateDetails()`) never changes the stored analysis of a view. An
+inadmissible filter is no fallback: it is left out, and saving a changed analysis stores it without the filter.
 
 Links from statistics pages into a saved view keep the page's scope and period (#1875): every
 `StatisticWidgetNavigationTarget` to `app_stats_analysis_explorer_view` gets `usePageScope=1` in
