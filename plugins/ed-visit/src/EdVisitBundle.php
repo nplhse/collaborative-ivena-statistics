@@ -16,6 +16,8 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Encounter schema plugin `ed_visit`: ED visits with MTS (ADR 037, #1300). It contributes everything through
@@ -50,6 +52,12 @@ final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundl
             PluginDataTable::onParent('encounter_suspected_duplicate', 'import', 'import_id'),
             PluginDataTable::withHospital('ed_visit'),
         ];
+    }
+
+    #[\Override]
+    public static function displayName(): TranslatableInterface
+    {
+        return new TranslatableMessage('ed_visit.plugin.name', domain: 'EdVisit');
     }
 
     #[\Override]

@@ -97,6 +97,12 @@ time (table `plugin`). The record stays when the plugin is removed. A bundle who
 package is a problem: `app:plugin:status --strict` fails, and the page "Plugins" marks the key. A bundle outside every
 installed package, such as the test bundle, belongs to the application package.
 
+## Display name
+
+Every plugin bundle names itself for users with the static method `PluginBundleInterface::displayName()`, a message
+in the plugin's own translation domain (#2845). The ED visit plugin is "ED visits (MTS)", the test bundle "Inpatient
+stays (test)". The encounter grants show this name for the plugin; unlike the key it may change.
+
 ## Data tables
 
 Every plugin bundle lists its tables with hospital or personal data with the static method
@@ -411,6 +417,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
 
 - `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
   with its package by `app:plugin:status` (#2899).
+- `PluginBundleInterface::displayName()`: the name of a plugin shown to users, a message in the plugin's translation
+  domain (#2845). The encounter grants show it; before, they named a plugin by its schemas. Every plugin bundle
+  implements it (major).
 - Encounter grants per plugin (#2900): `EncounterAccessGrant` has an optional plugin key (`getPluginKey()`,
   `coversAllPlugins()`, `appliesTo()`; null means all plugins), `EncounterAccessGrantRepositoryInterface::
   findForUserAndHospital()` returns a list, and the new voter subject `EncounterGrantSubject` limits a check to one
