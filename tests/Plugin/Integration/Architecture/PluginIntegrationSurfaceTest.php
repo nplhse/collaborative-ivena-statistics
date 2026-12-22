@@ -40,6 +40,7 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
 
         self::assertContains('Shared', $contexts);
         self::assertSame([], array_values(array_unique($violations)));
+        self::assertSame([], array_values(array_filter($listed, fn (string $entry): bool => [] === $this->templatesMatching($entry))), 'Listed templates that do not exist.');
     }
 
     public function testPluginsUseOnlySharedTwigComponents(): void
@@ -71,6 +72,7 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
 
         self::assertNotEmpty($application);
         self::assertSame([], array_values(array_unique($violations)));
+        self::assertSame([], array_values(array_diff($listed, $application)), 'Listed Twig functions and filters that do not exist.');
     }
 
     public function testPluginsUseOnlyListedRoutesOfTheApplication(): void
@@ -175,6 +177,27 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
             'yaml' => (string) preg_replace('/(^|\s)#.*$/m', '$1', $source),
             default => $source,
         };
+    }
+
+    /**
+     * The template files of the application that a list entry such as `@Shared/_macros/*` covers.
+     *
+     * @return list<string>
+     */
+    private function templatesMatching(string $entry): array
+    {
+        [$context, $path] = explode('/', substr($entry, 1), 2);
+        $base = $this->root().'/src/'.$context.'/UI/Twig/templates/';
+        $files = [];
+        if (is_dir($base)) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                if ($file instanceof \SplFileInfo && fnmatch($path, substr($file->getPathname(), \strlen($base)))) {
+                    $files[] = $file->getPathname();
+                }
+            }
+        }
+
+        return $files;
     }
 
     /**
