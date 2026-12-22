@@ -874,7 +874,7 @@ the plugin API: only the application implements it.
 **Consumers:** `EncounterFactSourcePass` (validation in `Kernel::build()`), `EncounterFactSourceRegistry`,
 `EncounterFactSourceDatabaseCheck`, `DimensionRegistry` through `PluginDimensions`, `ExplorerPluginDimensions` (#2845)
 
-**Implementations:** `InpatientStayFactSources` (test bundle)
+**Implementations:** `EdVisitFactSources` (`plugins/ed-visit/`), `InpatientStayFactSources` (test bundle)
 
 A plugin describes a table or view with at most one row per encounter (ADR 059, "Fact sources and matching"): its
 column `encounter_id`, its dimensions (a column with one bucket key per row, the buckets in display order) and its
