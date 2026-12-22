@@ -296,11 +296,22 @@ Only the plugin API follows these rules; the rest of the application follows the
 When a change touches a part on this page:
 
 1. Decide whether it is incompatible (major), a compatible addition (minor) or neither.
-2. Raise `Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` to the new version. `PluginApiCheckTest` keeps
-   both equal.
-3. Change `PluginApiSurface` and the lists on this page together, and add an entry to the [changelog](#changelog)
-   below. The tests read the class, not this page, so nothing checks the page.
+2. Change `PluginApiSurface` and the lists on this page together, and add an entry to the [changelog](#changelog)
+   below under "Unreleased", stating whether it is minor or major. The tests read the class, not this page, so
+   nothing checks the page.
+3. Write the signature snapshot again: `PLUGIN_API_SNAPSHOT_UPDATE=1 make test PATH_ARG=tests/Plugin/Unit/Architecture`.
+   `PluginApiSnapshotTest` compares the signatures of the hooks and of the Shared Twig components with
+   `tests/Plugin/Unit/Architecture/plugin-api.snapshot` and fails on every difference, also on an addition. The
+   snapshot does not decide whether a change is compatible: the same added line can be minor (a method in a class
+   only the application implements) or major (a method in an interface plugins implement). It sees the PHP types,
+   not types from PHPDoc such as `list<NavItem>`, and not what a method does.
 4. A new hook is used by the test bundle first, then by a plugin.
+
+The version is raised once per release of the application, on the release branch: to the next major version if an
+entry under "Unreleased" is major, otherwise to the next minor version, and not at all without entries. Raise
+`Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` together; `PluginApiCheckTest` keeps both equal. The
+changes of a release are the diff of the snapshot since the last release tag
+(`git diff <tag> -- tests/Plugin/Unit/Architecture/plugin-api.snapshot`).
 
 Until application 0.5.0 is released, the API is still being built and stays at 1.0.0.
 
@@ -334,6 +345,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Compatibility rules for the plugin API (#2882): implement or use, signatures, parameter names, enums, Twig components,
   templates, tags, routes and deprecation. The fixture API is marked experimental, and the rule for core tables is
   stated.
+- A signature snapshot of the hooks and the Shared Twig components finds changes of the plugin API (#2883). The
+  tests also check that every listed template and Twig function exists.
 - The lists move into the class `App\Plugin\Contract\PluginApiSurface` (#2882). The PHP classes are split into the
   hooks (plugin API), the application (released layers of Allocation, Import, Statistics and Shared; Encounter and User
   in part) and the fixture API. Newly released: `Statistics\Domain\`, `Statistics\Application\` and
