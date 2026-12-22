@@ -90,7 +90,9 @@ what it protects, and leave it out when the answer is only "the code runs".
   `InpatientStayTestBundle` first, and a test under `tests/Plugin/Integration/TestBundle/` checks that the core
   reaches it. Entries that users would see answer only for the role `ROLE_INPATIENT_STAY_TEST`, which no account has,
   so other tests see no change. `MinimalPluginTestBundle` (`tests/Fixtures/Plugin/MinimalPlugin/`) is a plugin with
-  nothing but `PluginBundleInterface`.
+  nothing but `PluginBundleInterface`. `HospitalNotesTestBundle` (`tests/Fixtures/Plugin/HospitalNotes/`) is a plugin
+  without encounter schema that stores hospital and personal data, with a hospital data removal participant and an
+  account removal participant (#2894).
 - **No dependence on the debug kernel.** The database job runs with `APP_DEBUG=0`, so a test must pass without debug: `debug:config` and other container debug commands compile the container again, and the profiler's `db` collector works only because `when@test` enables Doctrine profiling.
 
 ### Time budget

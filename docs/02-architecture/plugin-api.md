@@ -67,7 +67,11 @@ A plugin keeps these obligations (#2892):
   [ADR 059](decisions/059-plugin-contributions-to-statistics.md).
 - **Removal of data.** The plugin takes part in the removal of hospital data and lists its tables with hospital or
   personal data, with every column that refers to user accounts ([Data tables](#data-tables),
-  [Operations contract](#operations-contract); `app:plugin:status --strict` checks both, #2893, #2888).
+  [Operations contract](#operations-contract); `app:plugin:status --strict` checks both, #2893, #2888). An encounter
+  plugin does this with an `EncounterHospitalDataRemoverInterface`, any other plugin with a
+  `HospitalDataRemovalParticipantInterface`; personal values of its own are cleared with an
+  `AccountRemovalParticipantInterface` ([extension points](extension-points.md#hospital-data-removal-participants),
+  #2894).
 - **Core tables.** The plugin reads core tables only in its query classes and writes them only through services of
   the application ([Not part of the API](#not-part-of-the-api), #2882).
 - **Audit.** Changes of the plugin's own data are recorded in the audit log with the audit attributes of the
@@ -178,6 +182,9 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Import\Application\DTO\ImportDetailSection`
 - `App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface`
 - `App\Shared\Application\DataTable\DataTablePreferenceSchema`
+- `App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface`
+- `App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface`
+- `App\Shared\Application\AccountRemoval\RemovedAccount`
 - `App\Shared\Infrastructure\Audit\Attribute\`
 - `App\Shared\Infrastructure\Audit\AuditContext`
 
@@ -443,6 +450,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `Gender` (same values), `EncounterBaseData::$sex` to `$gender`, and the column `encounter.sex` to `gender`. Exchange
   files name the column `gender`; the old name `sex` is still read until v1.0.0-rc.1 (#2935).
 - Every plugin controller checks access with `#[IsGranted]` on its class or method (#2907).
+- Plugins without an encounter schema take part in the removal of data (#2894): `HospitalDataRemovalParticipantInterface`,
+  `AccountRemovalParticipantInterface` and `RemovedAccount` are hooks. `app:plugin:status --strict` reports a plugin
+  without an encounter schema whose `dataTables()` is not empty and that has no hospital data removal participant.
 - Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal
   data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key and uses it
   for removed plugins. A parent of the plugin needs the key column `id`. The person

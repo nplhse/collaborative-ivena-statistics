@@ -21,11 +21,14 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 final class MappingMatchesMigrationsTest extends KernelTestCase
 {
     /**
-     * The test bundle (schemas inpatient_stay and test_visit) references hospital, import, encounter and account by id
-     * only, so that it uses no entity of the application; its foreign keys exist only in its migration. DBAL adds an
-     * implicit index for the hospital key of each table while comparing, which goes with the keys.
+     * The test bundles (schemas inpatient_stay and test_visit, and the notes of HospitalNotesTestBundle, #2894)
+     * reference hospital, import, encounter and account by id only, so that they use no entity of the application;
+     * their foreign keys exist only in their migrations. DBAL adds an implicit index for the hospital key of each table
+     * while comparing, which goes with the keys.
      */
     private const array ACCEPTED = [
+        'ALTER TABLE test_hospital_note DROP CONSTRAINT fk_test_hospital_note_author',
+        'ALTER TABLE test_hospital_note DROP CONSTRAINT fk_test_hospital_note_hospital',
         'ALTER TABLE test_inpatient_stay DROP CONSTRAINT fk_test_inpatient_stay_encounter',
         'ALTER TABLE test_inpatient_stay DROP CONSTRAINT fk_test_inpatient_stay_hospital',
         'ALTER TABLE test_inpatient_stay DROP CONSTRAINT fk_test_inpatient_stay_import',

@@ -375,7 +375,7 @@ rolled-back transaction closes it.
 
 ## Account removal participants
 
-**Scope:** internal
+**Scope:** plugin API (#2894)
 
 **Tag:** `app.account_removal_participant`
 
@@ -403,6 +403,11 @@ removal back; the failed step is recorded. Work that must not happen inside the 
 commit and `discard()` after a rollback (#2504; Research removes the export archives of the withdrawn requests there). A new personal field or reference to `user` needs an entry in the
 inventory and, where it holds personal data, a participant (raise `AccountRemover::ROUTINE_VERSION`).
 
+A plugin implements a participant only for personal values of its own, such as a name or a free text that it copied,
+or rows it must delete. Its foreign keys to `user` need none, because the account row stays (ADR 052). The plugin uses
+its plugin key as `key()` and the default priority, which is above the `audit` step (`HospitalNotesAccountRemover` in
+the test bundle `HospitalNotesTestBundle`).
+
 ## Plugin data tables
 
 **Scope:** plugin API
@@ -414,7 +419,8 @@ inventory and, where it holds personal data, a participant (raise `AccountRemove
 `PersonalDataOverviewQuery` and `PersonalDataReferenceCheck`; `app:plugin:status`, which stores the list with the
 plugin key and checks it with `PluginDataTableCheck` (#2888)
 
-**Implementations:** `EdVisitBundle` of the ED visit plugin; in the `test` environment `InpatientStayTestBundle`
+**Implementations:** `EdVisitBundle` of the ED visit plugin; in the `test` environment `InpatientStayTestBundle` and
+`HospitalNotesTestBundle`
 
 Lets a plugin list its tables with hospital or personal data
 ([plugin-api.md](plugin-api.md#data-tables)). The person columns of the list are the plugin's foreign keys to `user`:
@@ -428,7 +434,7 @@ application.
 
 ## Hospital data removal participants
 
-**Scope:** internal (the subsection "Encounter plugins" is plugin API)
+**Scope:** plugin API (#2894)
 
 **Tag:** `app.hospital_data_removal_participant`
 
@@ -455,6 +461,17 @@ Messenger retries. Once no retry follows, the failed step is recorded in the aud
 that go with others (an import's rows, `ON DELETE CASCADE`). A new table with a hospital id needs a participant (raise
 `RemoveHospitalDataMessageHandler::ROUTINE_VERSION`) and an entry in
 [hospital-data-removal.md](../05-operations/hospital-data-removal.md).
+
+### Plugins without encounter schema
+
+A plugin without encounter schema whose `dataTables()` lists tables removes them with a participant of its own
+(#2894). It uses its plugin key as `key()` and the default priority `0`, or a priority above `200` when its tables
+refer to `import` or `encounter` without `ON DELETE CASCADE`. It empties the audit `changes` of its audited rows
+before it deletes them, and it finds nothing left when it runs again. The removal page names the step with the text
+`hospital_data_removal.step.<key>` of the domain `allocation`; the plugin adds it to an `allocation+intl-icu` file of
+its own `translations/` folder, in English and German, and Symfony merges it with the domain of the application.
+`app:plugin:status --strict` (`EncounterHospitalDataRemoverCheck`) fails for such a plugin without a participant in
+the namespace of its bundle. `HospitalNotesTestBundle` is the example in the test environment.
 
 ### Encounter plugins
 
