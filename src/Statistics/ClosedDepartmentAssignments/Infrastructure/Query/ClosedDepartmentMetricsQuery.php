@@ -9,6 +9,7 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\DepartmentWasClosedSql;
+use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentMetricsRow;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardSqlFilter;
@@ -69,7 +70,8 @@ SQL;
     /**
      * The hospitals behind the counts of {@see self::fetch()} (#1858): "total", "closed", "regular" and
      * "closed.<cell>" / "regular.<cell>" for "urgency.<code>", "gender.male|female|other", "with_physician", "resus",
-     * "cathlab", "cpr", "ventilated", "shock", "pregnant" and "transport_valid".
+     * "cathlab", "cpr", "ventilated", "shock", "pregnant" and "transport_valid", and "closed.transport.<bucket>" /
+     * "all.transport.<bucket>" for the transport-time buckets of the closed and of all assignments (#2966).
      *
      * @return array<string, list<int>>
      */
@@ -110,6 +112,11 @@ SQL;
             foreach ($cells as $key => $condition) {
                 $expressions[$side.'.'.$key] = sprintf('COUNT(*) FILTER (WHERE %s AND %s)', $sideCondition, $condition);
             }
+        }
+        foreach ([...StatisticsTransportTimeBucketSql::DISPLAY_BUCKET_KEYS, 'unknown'] as $bucket) {
+            $condition = sprintf("(%s) = '%s'", StatisticsTransportTimeBucketSql::CASE_EXPRESSION, $bucket);
+            $expressions['closed.transport.'.$bucket] = sprintf('COUNT(*) FILTER (WHERE %s AND %s)', DepartmentWasClosedSql::closed(), $condition);
+            $expressions['all.transport.'.$bucket] = sprintf('COUNT(*) FILTER (WHERE %s)', $condition);
         }
 
         return HospitalBreakdown::hospitalIds(HospitalBreakdown::fetch(

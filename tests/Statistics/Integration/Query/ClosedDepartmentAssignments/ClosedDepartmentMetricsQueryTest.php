@@ -173,6 +173,24 @@ final class ClosedDepartmentMetricsQueryTest extends KernelTestCase
     }
 
     /**
+     * #2966: the hospitals behind the transport-time buckets of the closed (24 minutes) and of all assignments (24 and
+     * 18 minutes). Buckets without allocations have no hospital.
+     */
+    public function testHospitalsByCellCarryTheTransportTimeBuckets(): void
+    {
+        $this->seedClosedAndRegularAllocations();
+        $hospitalId = $this->scope->hospitalIds[0] ?? null;
+
+        $hospitals = $this->metricsQuery()->hospitalsByCell(...$this->period(), scope: $this->scope);
+
+        self::assertSame([$hospitalId], $hospitals['closed.transport.20_30']);
+        self::assertSame([], $hospitals['closed.transport.10_20'] ?? []);
+        self::assertSame([$hospitalId], $hospitals['all.transport.10_20']);
+        self::assertSame([$hospitalId], $hospitals['all.transport.20_30']);
+        self::assertSame([], $hospitals['all.transport.unknown'] ?? []);
+    }
+
+    /**
      * @param \Closure(ClosedDepartmentSliceQuery, \DateTimeImmutable, \DateTimeImmutable, StatisticsScopeCriteria): ClosedDepartmentSliceData $read
      * @param list<string>                                                                                                                     $filledParts
      */
