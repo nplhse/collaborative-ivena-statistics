@@ -181,8 +181,15 @@ export default class extends Controller {
         }
 
         const labels = transport.labels ?? [];
-        const closedShares = (transport.closedShares ?? []).map((value) => value ?? 0);
-        const totalShares = (transport.totalShares ?? []).map((value) => value ?? 0);
+        // #2966: a hidden bucket has no bar; its tooltip shows the text.
+        const suppressedLabels = [
+            transport.closedSuppressedLabels ?? [],
+            transport.totalSuppressedLabels ?? [],
+        ];
+        const shares = (values, labelsOfSeries) =>
+            (values ?? []).map((value, index) => (labelsOfSeries[index] ? null : (value ?? 0)));
+        const closedShares = shares(transport.closedShares, suppressedLabels[0]);
+        const totalShares = shares(transport.totalShares, suppressedLabels[1]);
         if (!labels.length) {
             return;
         }
@@ -217,8 +224,12 @@ export default class extends Controller {
                 },
             },
             tooltip: {
+                // Shared over the category, so a hidden bar without area still shows its text.
+                shared: true,
+                intersect: false,
                 y: {
-                    formatter: formatPercent,
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
+                        suppressedLabels[seriesIndex]?.[dataPointIndex] ?? formatPercent(value),
                 },
             },
             dataLabels: { enabled: false },

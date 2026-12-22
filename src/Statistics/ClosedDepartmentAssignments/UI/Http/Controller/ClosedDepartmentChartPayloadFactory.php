@@ -71,8 +71,10 @@ final readonly class ClosedDepartmentChartPayloadFactory
     /**
      * @return array{
      *     labels: list<string>,
-     *     closedShares: list<float>,
-     *     totalShares: list<float>,
+     *     closedShares: list<float|null>,
+     *     totalShares: list<float|null>,
+     *     closedSuppressedLabels: list<string|null>,
+     *     totalSuppressedLabels: list<string|null>,
      *     closedLabel: string,
      *     totalLabel: string
      * }
@@ -88,12 +90,21 @@ final readonly class ClosedDepartmentChartPayloadFactory
                 ),
                 $transport->closedBuckets,
             ),
+            // #2966: a hidden bucket carries null and, in a parallel list, its text.
             'closedShares' => array_map(
-                static fn (ClosedDepartmentDistributionRow $row): float => $row->percent ?? 0.0,
+                static fn (ClosedDepartmentDistributionRow $row): ?float => null === $row->suppressionLabel ? $row->percent ?? 0.0 : null,
                 $transport->closedBuckets,
             ),
             'totalShares' => array_map(
-                static fn (ClosedDepartmentDistributionRow $row): float => $row->percent ?? 0.0,
+                static fn (ClosedDepartmentDistributionRow $row): ?float => null === $row->suppressionLabel ? $row->percent ?? 0.0 : null,
+                $transport->totalBuckets,
+            ),
+            'closedSuppressedLabels' => array_map(
+                static fn (ClosedDepartmentDistributionRow $row): ?string => $row->suppressionLabel,
+                $transport->closedBuckets,
+            ),
+            'totalSuppressedLabels' => array_map(
+                static fn (ClosedDepartmentDistributionRow $row): ?string => $row->suppressionLabel,
                 $transport->totalBuckets,
             ),
             'closedLabel' => $this->translator->trans('stats.closed_department.compare.closed', [], 'statistics'),
