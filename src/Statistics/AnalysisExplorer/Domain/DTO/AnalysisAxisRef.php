@@ -112,7 +112,12 @@ final readonly class AnalysisAxisRef
     public static function isDimensionKey(string $key): bool
     {
         return AnalysisDimensionKey::tryFrom($key) instanceof AnalysisDimensionKey
-            || 1 === preg_match(self::PLUGIN_KEY_PATTERN, $key);
+            || self::isPluginKey($key);
+    }
+
+    public static function isPluginKey(string $key): bool
+    {
+        return 1 === preg_match(self::PLUGIN_KEY_PATTERN, $key);
     }
 
     public static function time(AnalysisDimensionGrain $grain): self

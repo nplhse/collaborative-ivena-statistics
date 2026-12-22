@@ -110,6 +110,11 @@ final readonly class ExplorerPluginDimensions
         return $this->isPluginDimension($key) ? $this->dimensionRegistry->get($key)->label : null;
     }
 
+    public function bucketLabel(string $key, string $bucket): ?TranslatableInterface
+    {
+        return $this->isPluginDimension($key) ? ($this->dimensionRegistry->get($key)->valueLabelTranslatables[$bucket] ?? null) : null;
+    }
+
     public function groupLabel(string $key): ?TranslatableInterface
     {
         if (!$this->isPluginDimension($key)) {

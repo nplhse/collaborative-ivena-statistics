@@ -164,4 +164,21 @@ final class ExplorerAnalysisFilterMapperTest extends TestCase
         self::assertCount(1, $filters);
         self::assertSame('adults', $filters[0]->value);
     }
+
+    public function testAPluginFilterRoundTripsThroughFormAndState(): void
+    {
+        $filters = $this->mapper->fromFormData(new ExplorerEditFormData(
+            filterUrgency: 1,
+            pluginFilters: ['stay.class' => 'short', 'stay.linkage' => null],
+        ));
+
+        self::assertSame(['urgency', 'stay.class'], array_map(static fn (AnalysisFilter $filter): string => $filter->dimensionKey, $filters));
+        self::assertSame('short', $filters[1]->value);
+
+        $restored = $this->mapper->fromStateArray($this->mapper->toStateArray($filters));
+        self::assertEquals($filters, $restored);
+
+        $formData = $this->mapper->applyToFormData(new ExplorerEditFormData(pluginFilters: ['stay.linkage' => 'linked']), $restored);
+        self::assertSame(['stay.class' => 'short'], $formData->pluginFilters);
+    }
 }

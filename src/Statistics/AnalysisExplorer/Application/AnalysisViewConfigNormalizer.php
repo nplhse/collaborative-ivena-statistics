@@ -112,7 +112,7 @@ final readonly class AnalysisViewConfigNormalizer
             ),
             title: $this->titleFactory->titleForAxes($rowAxis, $columnAxis, $capabilities->dataSourceKey),
             hospitalPopulationMode: $config->hospitalPopulationMode,
-            filters: $this->analysisFilterPolicy->sanitizeForConfig($config, $config->filters),
+            filters: $this->analysisFilterPolicy->sanitizeForConfig($config, $config->filters, $capabilities),
             referenceHospitalIds: $config->referenceHospitalIds,
             measureKey: AnalysisMetricKey::MeasureDistribution === $visualMetricKey ? $config->measureKey : null,
         );

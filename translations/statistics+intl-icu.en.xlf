@@ -5097,6 +5097,10 @@
         <source>stats.analysis_explorer.edit.section.filters_help</source>
         <target>Restrict the allocation set before grouping by rows and columns.</target>
       </trans-unit>
+      <trans-unit id="statsAexFltPl01" resname="stats.analysis_explorer.edit.section.plugin_filters_help">
+        <source>stats.analysis_explorer.edit.section.plugin_filters_help</source>
+        <target>A filter counts only the allocations that have the chosen value. Allocations without a value are left out.</target>
+      </trans-unit>
       <trans-unit id="statsAexHc01" resname="stats.analysis_explorer.metric.hospital_count">
         <source>stats.analysis_explorer.metric.hospital_count</source>
         <target>Hospitals</target>
