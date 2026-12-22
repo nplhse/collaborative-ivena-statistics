@@ -31,10 +31,10 @@ final readonly class ClosureDurationLoadCalculator
     }
 
     /**
-     * @param list<ClosureDurationInterval> $intervals
-     * @param list<ClosureObservedSegment>  $observed
+     * @param iterable<ClosureDurationInterval> $intervals walked once, so a stream of rows works (#2960)
+     * @param list<ClosureObservedSegment>      $observed
      */
-    public function calculate(array $intervals, array $observed): ClosureDurationLoad
+    public function calculate(iterable $intervals, array $observed): ClosureDurationLoad
     {
         $eventRanges = [];
         $specialityRanges = [];
