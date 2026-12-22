@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Encounter\Functional\Controller;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Encounter\Application\Plugin\EncounterPluginLabels;
 use App\Encounter\Domain\Entity\EncounterAccessGrant;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -75,6 +77,57 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/hospitals/'.$hospital->getId().'/edit/encounter-access');
         self::assertSame([EncounterGrantAction::Review, EncounterGrantAction::ViewCases], $this->findEncounterGrant($hospital, $member)?->getActions());
+    }
+
+    public function testOwnerAddsAGrantForOnePluginNextToTheGrantForAllPlugins(): void
+    {
+        // A grant for one plugin stands next to the grant for all plugins; a second one for the same plugin is refused
+        // (#2900). The plugin is fixed on creation: the edit page only shows it.
+        $client = self::createClient();
+        $owner = $this->user();
+        $hospital = $this->hospital($owner);
+        $member = $this->user();
+        $this->hospitalGrant($hospital, $member);
+        $this->encounterGrant($hospital, $member, [EncounterGrantAction::ViewCases]);
+        $edLabel = self::getContainer()->get(EncounterPluginLabels::class)->installed()['ed_visit'];
+        PasswordLogin::loginUser($client, $owner);
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access/new');
+        self::assertSame(['All plugins', $edLabel], \array_slice($crawler->filter('select[name="encounter_access_grant[pluginKey]"] option')->each(static fn ($option): string => trim($option->text())), 0, 2));
+        $form = $crawler->filter('form[name="encounter_access_grant"]')->form();
+        $form['encounter_access_grant[user]'] = (string) $member->getId();
+        $form['encounter_access_grant[pluginKey]'] = 'ed_visit';
+        $this->selectActions($form, [EncounterGrantAction::Review]);
+
+        $client->submit($form);
+        $client->followRedirect();
+        $client->submit($form);
+
+        self::assertResponseRedirects('/hospitals/'.$hospital->getId().'/edit/encounter-access/new', message: 'The second grant for the plugin is refused.');
+        $pluginKeys = self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT plugin_key FROM encounter_access_grant WHERE user_id = ? ORDER BY plugin_key NULLS FIRST', [$member->getId()]);
+        self::assertSame([null, 'ed_visit'], $pluginKeys);
+        $list = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access');
+        self::assertStringContainsString($edLabel, $list->filter('[data-test="encounter-grants-table"]')->text());
+        $grantId = (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM encounter_access_grant WHERE plugin_key = ?', ['ed_visit']);
+        $edit = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access/'.$grantId);
+        self::assertCount(0, $edit->filter('select[name="encounter_access_grant[pluginKey]"]'));
+        self::assertStringContainsString($edLabel, $edit->filter('[data-test="encounter-grant-plugin"]')->text());
+    }
+
+    public function testTheGrantOfARemovedPluginIsListedAsNotInstalled(): void
+    {
+        $client = self::createClient();
+        $owner = $this->user();
+        $hospital = $this->hospital($owner);
+        $member = $this->user();
+        $this->hospitalGrant($hospital, $member);
+        $this->encounterGrant($hospital, $member, [EncounterGrantAction::ViewCases], 'removed_plugin');
+        PasswordLogin::loginUser($client, $owner);
+
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-test="encounter-grant-plugin-not-installed"]'));
+        self::assertStringContainsString('removed_plugin', $crawler->filter('[data-test="encounter-grants-table"]')->text());
     }
 
     public function testUserWithoutHospitalAccessCannotReceiveAGrant(): void

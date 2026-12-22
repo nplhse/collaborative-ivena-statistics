@@ -6371,7 +6371,7 @@
       </trans-unit>
       <trans-unit id="GeoSeg14" resname="stats.case_flow.segment.group.gender">
         <source>stats.case_flow.segment.group.gender</source>
-        <target>Sex</target>
+        <target>Gender</target>
       </trans-unit>
       <trans-unit id="GeoSeg15" resname="stats.case_flow.segment.group.age">
         <source>stats.case_flow.segment.group.age</source>

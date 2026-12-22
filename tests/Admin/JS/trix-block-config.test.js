@@ -95,7 +95,7 @@ const initializedComposition = (blockAttributes) => {
 
 const SNIPPET =
     '<figure class="card page-content-image page-content-image--size-md"><a href="/media/x.jpg" data-fslightbox="content-gallery">' +
-    '<img src="/media/x.jpg" alt="Tom &amp; Jerry" loading="lazy"></a></figure>';
+    '<img src="/media/x.jpg" alt="Tom &amp; Jerry" loading="lazy"></a><figcaption>Age &lt; 18</figcaption></figure>';
 
 // The attachment the script makes of SNIPPET: the snippet as JSON in an attribute, escaped for HTML.
 const SNIPPET_ATTACHMENT =

@@ -27,6 +27,18 @@
     height: auto;
 }
 
+/*
+ * Captions of image blocks and of media snippets in rich text (#2551). The sanitizer allows no classes on figcaption.
+ * Without width of its own, a long caption wraps at the image instead of widening a figure with the size "auto".
+ */
+.page-content-image figcaption {
+    width: 0;
+    min-width: 100%;
+    padding: 0.5rem 1rem;
+    color: var(--tblr-secondary);
+    font-size: 0.875em;
+}
+
 .page-content-image__link {
     cursor: zoom-in;
 }

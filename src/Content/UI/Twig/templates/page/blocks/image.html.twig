@@ -13,8 +13,6 @@
              loading="lazy">
     </a>
     {% if block.data.caption|default('') is not empty %}
-        <figcaption class="card-body py-2">
-            <p class="text-secondary small mb-0">{{ block.data.caption }}</p>
-        </figcaption>
+        <figcaption>{{ block.data.caption }}</figcaption>
     {% endif %}
 </figure>

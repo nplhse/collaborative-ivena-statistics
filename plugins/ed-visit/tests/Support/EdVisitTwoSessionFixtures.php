@@ -46,19 +46,26 @@ trait EdVisitTwoSessionFixtures
     }
 
     /**
+     * The core writer's insert of the race visit's encounter (#2885) for the plain sessions of the race tests.
+     *
+     * @return array{string, list<string>} SQL and its values
+     */
+    private function raceEncounterInsert(): array
+    {
+        $encounter = $this->raceVisit()->getEncounter();
+
+        return [
+            'INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+            [(string) $this->committed()['hospital'], (string) $encounter->getKeyGeneration(), $encounter->getCaseKey(), $encounter->getAnchorAt()->format('Y-m-d H:i:s'), (string) $encounter->getAge(), $encounter->getGender()->value, $encounter->getCreatedAt()->format('Y-m-d H:i:s')],
+        ];
+    }
+
+    /**
      * Sends the statement on the pgsql session without waiting for its result.
      */
     private function sendWithoutWaiting(\PgSql\Connection $session, EncounterInsertStatement $statement): void
     {
         self::assertTrue(pg_send_query_params($session, $this->numberedPlaceholders($statement->sql), $this->databaseValues($statement)));
-    }
-
-    private function runOn(\PgSql\Connection $session, EncounterInsertStatement $statement): \PgSql\Result
-    {
-        $result = pg_query_params($session, $this->numberedPlaceholders($statement->sql), $this->databaseValues($statement));
-        self::assertInstanceOf(\PgSql\Result::class, $result);
-
-        return $result;
     }
 
     private function numberedPlaceholders(string $sql): string

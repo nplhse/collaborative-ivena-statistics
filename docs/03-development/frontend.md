@@ -25,6 +25,8 @@ stored snippets before the editor loads them, and pasted ones in a capture-phase
 library copies the snippet as plain text (#2078). Trix shows such an attachment as a block it does not edit. On save,
 `MediaFigureAttachmentUnwrapper` (Content) puts the snippet back before `PageContentSanitizer` and
 `PostContentSanitizer` sanitize, as a top-level `<figure>` without the empty paragraphs the HTML parser leaves.
+A caption is a plain `<figcaption>` inside the figure, so it travels with the snippet (#2551). The sanitizer allows no
+classes on it; `.page-content-image figcaption` styles it, also in the page image block.
 
 Trix configuration has to run from a classic script in `<head>`: the editors start while the page is parsed, before
 entrypoint modules run, so a `trix-before-initialize` listener in a module comes too late. The Enter handling wraps
@@ -55,7 +57,7 @@ raincloud) need a paid key and show a watermark without one; do not use them.
 
 Chart colours for the two colour schemes are set globally, not per chart (#1278):
 
-- [`assets/styles/charts.css`](../../assets/styles/charts.css), loaded by the `app` and `admin-kpi` entrypoints, styles axis and legend text, grid lines, axis lines and ticks, heatmap cell gaps, marker rings and tooltips for every ApexCharts chart. It uses Tabler variables, with Bootstrap fallbacks for EasyAdmin pages. Tabler's colours are `light-dark()` values, so charts follow the colour scheme and a theme change without re-rendering.
+- [`assets/styles/charts.css`](../../assets/styles/charts.css), loaded by the `app` and `admin-kpi` entrypoints, styles axis and legend text, grid lines, axis lines and ticks, heatmap cell gaps, marker rings, box plot lines (box border, median, whiskers) and tooltips for every ApexCharts chart. It uses Tabler variables, with Bootstrap fallbacks for EasyAdmin pages. Tabler's colours are `light-dark()` values, so charts follow the colour scheme and a theme change without re-rendering.
 - Controllers and option builders do not set `chart.foreColor`, `grid.borderColor`, `theme.mode`, `tooltip.theme` or colours for axis titles. An explicit value would override the global rules in one chart.
 - Data colours that must be plain colour values in the options (empty heatmap cells, neutral series, bar separators) come from [`assets/lib/chart-colors.js`](../../assets/lib/chart-colors.js): `chartColors(element)` returns the light or dark set, based on `isDarkTheme()` in [`chart-theme.js`](../../assets/lib/chart-theme.js). These values are read when the chart renders; after a theme change they apply on the next render.
 - The PNG export of analysis charts always uses the light colours.

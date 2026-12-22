@@ -1,0 +1,116 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{# One incident of failed sign-ins (#2861): its counts, the existing accounts that were tried, and the spread over IPs. #}
+
+{% block content_title %}{{ 'sign_in_security.incident.detail_title'|trans({date: incident.startedAt|format_datetime('medium', 'short')}, 'admin') }}{% endblock %}
+
+{% block page_actions %}
+    <twig:ea:Button htmlElement="a" variant="outline" icon="fas fa-arrow-left" href="{{ path('app_admin_dashboard_operations_sign_in_security_index') }}">{{ 'sign_in_security.incident.back'|trans({}, 'admin') }}</twig:ea:Button>
+{% endblock %}
+
+{% block main %}
+    {% set facts = {
+        started: incident.startedAt|format_datetime('medium', 'medium'),
+        ended: incident.endedAt|format_datetime('medium', 'medium'),
+    } %}
+    {% set counts = {
+        failures: incident.failures,
+        refused: incident.refused,
+        identifiers: incident.distinctIdentifiers,
+        ips: incident.distinctIps,
+        max_ips: incident.maxIpsPerIdentifier,
+        max_identifiers: incident.maxIdentifiersPerIp,
+        locks: incident.accountsLocked + incident.lockThresholdsReached,
+    } %}
+    <div class="card mb-4" data-testid="incident-facts">
+        <table class="table datagrid mb-0">
+            <tbody>
+                {% for key, value in facts %}
+                    <tr>
+                        <th scope="row" class="w-25 text-secondary fw-normal">{{ ('sign_in_security.incident.' ~ key)|trans({}, 'admin') }}</th>
+                        <td>{{ value }}</td>
+                    </tr>
+                {% endfor %}
+                {% for key, value in counts %}
+                    {% set suspicious = (key == 'max_ips' and incident.identifierFromManyIps) or (key == 'max_identifiers' and incident.ipAgainstManyIdentifiers) %}
+                    <tr>
+                        <th scope="row" class="w-25 text-secondary fw-normal">{{ ('sign_in_security.column.' ~ key)|trans({}, 'admin') }}</th>
+                        <td class="{{ suspicious ? 'text-danger fw-semibold' }}">
+                            {{ value|format_number }}
+                            {% if suspicious %}
+                                <twig:ea:Badge color="danger">{{ 'sign_in_security.daily.flagged'|trans({}, 'admin') }}</twig:ea:Badge>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="h5">{{ 'sign_in_security.incident.accounts'|trans({}, 'admin') }}</h2>
+    <p class="text-secondary small">
+        {{ 'sign_in_security.incident.accounts_help'|trans({}, 'admin') }}
+        <span data-testid="unknown-identifiers">{{ 'sign_in_security.incident.unknown'|trans({count: affected.unknownIdentifiers}, 'admin') }}</span>
+    </p>
+    <div class="datagrid-scroll mb-4" data-testid="affected-accounts">
+        <table class="table datagrid{{ affected.accounts is empty ? ' datagrid-empty' }}">
+            {% if affected.accounts is not empty %}
+                <thead>
+                    <tr>
+                        <th><span>{{ 'sign_in_security.locked.username'|trans({}, 'admin') }}</span></th>
+                        <th class="text-end"><span>{{ 'sign_in_security.incident.attempts'|trans({}, 'admin') }}</span></th>
+                        <th class="text-end"><span>{{ 'sign_in_security.column.ips'|trans({}, 'admin') }}</span></th>
+                        <th><span>{{ 'sign_in_security.incident.lock'|trans({}, 'admin') }}</span></th>
+                    </tr>
+                </thead>
+            {% endif %}
+            <tbody>
+                {% for account in affected.accounts %}
+                    <tr>
+                        <td><a href="{{ path('app_admin_dashboard_user_detail', {entityId: account.id}) }}">{{ account.username }}</a></td>
+                        <td class="text-end">{{ account.attempts|format_number }}</td>
+                        <td class="text-end">{{ account.ips|format_number }}</td>
+                        <td>
+                            {% if account.locked %}
+                                <twig:ea:Badge color="danger">{{ 'sign_in_security.incident.locked'|trans({}, 'admin') }}</twig:ea:Badge>
+                            {% elseif account.lockThresholdReached %}
+                                <twig:ea:Badge color="warning">{{ 'sign_in_security.incident.threshold'|trans({}, 'admin') }}</twig:ea:Badge>
+                            {% else %}
+                                –
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="no-results" colspan="4">{{ 'sign_in_security.incident.no_accounts'|trans({}, 'admin') }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if ips is not empty %}
+        <h2 class="h5">{{ 'sign_in_security.incident.ips'|trans({}, 'admin') }}</h2>
+        <p class="text-secondary small">{{ 'sign_in_security.incident.ips_help'|trans({shown: ips|length, total: incident.distinctIps}, 'admin') }}</p>
+        <div class="datagrid-scroll" data-testid="incident-ips">
+            <table class="table datagrid">
+                <thead>
+                    <tr>
+                        <th><span>IP</span></th>
+                        <th class="text-end"><span>{{ 'sign_in_security.incident.attempts'|trans({}, 'admin') }}</span></th>
+                        <th class="text-end"><span>{{ 'sign_in_security.column.identifiers'|trans({}, 'admin') }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ip in ips %}
+                        <tr>
+                            <td>IP {{ ip.number }}</td>
+                            <td class="text-end">{{ ip.attempts|format_number }}</td>
+                            <td class="text-end">{{ ip.identifiers|format_number }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}
