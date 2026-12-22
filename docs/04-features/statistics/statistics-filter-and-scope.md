@@ -367,7 +367,10 @@ can describe a single hospital.
   (`CaseFlowCasesPerHospitalQuery` with `validTransportOnly`), and the median transport time of the Case Flow segment
   profile (cell `segment.transport_valid`); the mean transport time of the closed-department assignments (summary)
   and the means of both sides in the details, where a hidden side count keeps its own text and the difference needs
-  both means. The Explorer follows in a further step of #2869.
+  both means. In the Analysis Explorer the only means and medians are box plots: the transport-time box plot is
+  judged on its valid transport times since #2862 and its table and export give the number of values (`Count`);
+  profiles of one value per hospital follow the hospital rule. Its table metrics for means, medians and
+  percentiles are catalogued but not enabled ([analysis-explorer.md](analysis-explorer.md#metric-model-phase-7)).
 
 ## Transport time (#1787)
 
