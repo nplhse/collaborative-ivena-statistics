@@ -12,13 +12,14 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery as GenericAnalysisQuery;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericHospitalAnalysisQuery;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Maps a count-only copy of the explorer query and reads it grouped by hospital (#1859): profiles and derived metrics
  * do not change who contributes, and every metric maps cleanly. One read per query and request. Transport-time box
  * plots only count allocations with a valid transport time, the values they are drawn from (#2862).
  */
-final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalReaderInterface
+final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalReaderInterface, ResetInterface
 {
     /** @var array<string, list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>> */
     private array $memo = [];
@@ -34,6 +35,15 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
         private readonly GenericAllocationAnalysisQuery $allocationQuery,
         private readonly GenericHospitalAnalysisQuery $hospitalQuery,
     ) {
+    }
+
+    /** A worker keeps the service between messages: the privacy rules must not check an older data state (#1801). */
+    #[\Override]
+    public function reset(): void
+    {
+        $this->memo = [];
+        $this->byHospitalMemo = [];
+        $this->withAllMemo = [];
     }
 
     #[\Override]

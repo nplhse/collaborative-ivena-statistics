@@ -75,6 +75,7 @@ Each ADR includes:
 | [057](057-plugins-as-separate-packages.md) | Plugins as separate Composer packages (amended: ADR 059) | accepted |
 | [058](058-differencing-between-published-results.md) | Differencing between published results | accepted |
 | [059](059-plugin-contributions-to-statistics.md) | Plugin contributions to statistics | accepted |
+| [060](060-saved-explorer-views-on-public-pages.md) | Saved Explorer views on public pages | accepted |
 
 ## Template
 

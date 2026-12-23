@@ -51,6 +51,21 @@ Favorites are stored in `saved_explorer_view_favorite` as a per-user relation to
 
 The analysis library **Overview** lists every analysis the viewer may open: system views, their own saved views, and — for participants — public views from other users. The active tab uses a surface background and a primary underline. A narrow filter column, laid out like the activity timeline, narrows the active tab by data source, origin, dimension, chart, grain, and username. Data source, origin, dimension, chart, and grain are dropdowns. Active filters are summarized above the results. Category filters follow the subject (allocations or hospitals), including user views via their data source. Cards are listed in a single column, 10 per page, with the same previous, numbered, and next links as the blog. The same row shows the visible range on the left, for example 11–20 of 27, and centers the page links. Library cards use the shared Card component. The title is a primary-colored link that opens the explorer and sits with the favorite control in the card header; provenance, description, and badges sit in the body. Data source sits with the dimension, grain, and chart badges; the hospitals source is labeled Krankenhäuser. Clicking any of those badges applies that filter and keeps the other active filters. **Favorites** and **My views** stay personal. Switching among Overview, Favorites, and My views clears the library filters and keeps the statistics scope and period. Save as lets the creator choose private or public, defaulting to private. Visibility of an existing view changes only in the edit dialog. The creator can delete the view, including a public one, from the edit dialog after a confirmation. The viewer's own private views appear in the overview beside public views from other participants. A private view shows a lock beside the title in the library and on the explorer page; hovering the lock explains that only its owner can see it. Public views have no visibility badge; the author line identifies who created them. Cards and the explorer page show provenance on one line (`admin · 33 minutes ago` or `From the system · 2 months ago`). The saved description sits under the explorer title and on the card.
 
+### Saved views on public pages (#1801)
+
+`PublicAnalysisProvider` gives a saved view as a guest may see it, for pages without sign-in
+([ADR 060](../../02-architecture/decisions/060-saved-explorer-views-on-public-pages.md)).
+
+| Item | Behaviour |
+|---|---|
+| Allowed views | `PublicAnalysisPolicy`: public views saved by users, data source `allocations`, scope all allocations, state, dispatch area or cohort. Not allowed: system views, filters, reference hospitals, plugin dimensions and measures, and the dimensions hospital, state and dispatch area. |
+| Viewer | Always a guest without own hospitals, also for administrators. |
+| Nothing is replaced | The Explorer replaces what is not available, for example a scope by all allocations or an unknown period by the last 12 months. Here the analysis that ran is compared with the stored one (scope, period, axes, metrics). When they differ, the view is not shown (`NotAllowed`). |
+| Stored result | Pool `cache.statistics.public_analysis`, one entry per configuration, language and application version, for 8 days. `get()` computes only when there is no entry, `refresh()` replaces it. |
+| Failed computation | Not stored. A result that is already stored stays. |
+
+The page block and the weekly refresh are not part of the application yet.
+
 ### System view labels (i18n)
 
 System views store **translation keys** (not display text) in `title`, `description`, and `config_json.title`, for example `stats.analysis_explorer.system_view.allocations-over-time.title`. At display time, [`SavedExplorerViewLabelResolver`](../../../src/Statistics/AnalysisExplorer/Application/SavedExplorerViewLabelResolver.php) resolves them via the `statistics` translation domain according to the active locale. User-created views keep plain-text titles and descriptions.
