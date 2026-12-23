@@ -1,0 +1,5 @@
+{#- A value that does not exist (#2996). `state` is "missing" (not recorded) or "not_applicable" (not defined, for example a share of zero cases). -#}
+{{- include('@Shared/_includes/short_label.html.twig', {
+    short: state == 'missing' ? '–' : 'stats.data_state.not_applicable.short'|trans({}, 'statistics'),
+    full: ('stats.data_state.' ~ state ~ '.label')|trans({}, 'statistics'),
+}, with_context: false) -}}

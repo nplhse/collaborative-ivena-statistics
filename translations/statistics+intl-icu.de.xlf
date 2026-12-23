@@ -4933,6 +4933,18 @@
         <source>stats.data_state.empty</source>
         <target>Keine Fälle oder keine Daten für diese Auswahl.</target>
       </trans-unit>
+      <trans-unit id="statsDataState1De" resname="stats.data_state.not_applicable.short">
+        <source>stats.data_state.not_applicable.short</source>
+        <target>n. a.</target>
+      </trans-unit>
+      <trans-unit id="statsDataState2De" resname="stats.data_state.not_applicable.label">
+        <source>stats.data_state.not_applicable.label</source>
+        <target>nicht anwendbar</target>
+      </trans-unit>
+      <trans-unit id="statsDataState3De" resname="stats.data_state.missing.label">
+        <source>stats.data_state.missing.label</source>
+        <target>nicht verfügbar</target>
+      </trans-unit>
       <trans-unit id="De2d382f14" resname="stats.period.navigation.back">
         <source>stats.period.navigation.back</source>
         <target>zurück</target>

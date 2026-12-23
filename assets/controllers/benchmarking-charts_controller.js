@@ -21,6 +21,8 @@ export default class extends Controller {
         payload: Object,
         primaryLabel: String,
         comparisonLabel: String,
+        notApplicableLabel: String,
+        hiddenLabel: String,
         heatmapMode: { type: String, default: 'dayTime' },
     };
 
@@ -104,6 +106,8 @@ export default class extends Controller {
         return buildHeatmapTooltipContent(cell, {
             formatPercent: (value) => this.formatPercent(value),
             formatDelta: (value) => this.formatDelta(value),
+            notApplicableLabel: this.notApplicableLabelValue,
+            hiddenLabel: this.hiddenLabelValue,
         });
     }
 

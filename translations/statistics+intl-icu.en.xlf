@@ -1509,6 +1509,18 @@
         <source>stats.data_state.empty</source>
         <target>No cases or no data for this selection.</target>
       </trans-unit>
+      <trans-unit id="statsDataState1En" resname="stats.data_state.not_applicable.short">
+        <source>stats.data_state.not_applicable.short</source>
+        <target>n/a</target>
+      </trans-unit>
+      <trans-unit id="statsDataState2En" resname="stats.data_state.not_applicable.label">
+        <source>stats.data_state.not_applicable.label</source>
+        <target>not applicable</target>
+      </trans-unit>
+      <trans-unit id="statsDataState3En" resname="stats.data_state.missing.label">
+        <source>stats.data_state.missing.label</source>
+        <target>not available</target>
+      </trans-unit>
       <trans-unit id="statsOvPr01" resname="stats.overview.pretitle">
         <source>stats.overview.pretitle</source>
         <target>Statistics</target>

@@ -9,6 +9,8 @@
 <div data-testid="stats-insights-compare"
      {% if not comparisonWithheld %}
      data-controller="benchmarking-charts"
+     data-benchmarking-charts-not-applicable-label-value="{{ 'stats.data_state.not_applicable.short'|trans({}, 'statistics') }}"
+     data-benchmarking-charts-hidden-label-value="{{ 'stats.cell_suppression.complementary'|trans({}, 'statistics') }}"
      data-benchmarking-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}"
      data-benchmarking-charts-primary-label-value="{{ report.header.labelA|e('html_attr') }}"
      data-benchmarking-charts-comparison-label-value="{{ report.header.labelB|e('html_attr') }}"

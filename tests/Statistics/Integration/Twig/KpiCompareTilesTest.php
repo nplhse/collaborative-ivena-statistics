@@ -68,6 +68,7 @@ final class KpiCompareTilesTest extends KernelTestCase
         ]);
 
         self::assertStringContainsString('data-testid="test-total-ratio-unavailable"', $html);
+        self::assertStringContainsString('<span aria-hidden="true">n/a</span>', $html);
         self::assertStringContainsString('<span class="visually-hidden">Ratio not computable: the comparison value is 0</span>', $html);
         self::assertStringNotContainsString('0.0×', $html);
         self::assertStringContainsString('+5', $html);
@@ -82,20 +83,44 @@ final class KpiCompareTilesTest extends KernelTestCase
         self::assertStringContainsString('title="Verhältnis nicht berechenbar: Vergleichswert ist 0"', $html);
     }
 
-    public function testMissingValueIsShownAsDashWithoutDifference(): void
+    /**
+     * @return iterable<string, array{string, bool, string, string}>
+     */
+    public static function sidesWithoutValue(): iterable
     {
-        // #1788: an empty month has no median age; the comparison month has 40. No "0.0 vs 40", no difference.
-        $html = $this->render('en', [
-            new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 40.0, null, null, null, BenchmarkMetricFormat::Years),
-        ]);
-        $tile = new Crawler($html)->filter('[data-testid="test-median_age"]');
+        yield 'no cases, English' => ['en', false, 'n/a', 'not applicable'];
+        yield 'no cases, German' => ['de', false, "n.\u{00A0}a.", 'nicht anwendbar'];
+        yield 'cases without an age, English' => ['en', true, '–', 'not available'];
+        yield 'cases without an age, German' => ['de', true, '–', 'nicht verfügbar'];
+    }
 
-        self::assertSame(['—', '40.0'], [
-            trim($tile->filter('.h3')->eq(0)->text()),
-            trim($tile->filter('.h3')->eq(1)->text()),
+    #[DataProvider('sidesWithoutValue')]
+    public function testASideWithoutValueShowsItsStateAndNoDifference(string $locale, bool $missing, string $short, string $full): void
+    {
+        // #1788, #2996: side A has no median age, side B has 40. No "0.0 vs 40", no difference.
+        $tile = new Crawler($this->render($locale, [
+            new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 40.0, null, null, null, BenchmarkMetricFormat::Years, primaryMissing: $missing),
+        ]))->filter('[data-testid="test-median_age"]');
+
+        self::assertSame([$short, $full], [
+            $tile->filter('.h3')->eq(0)->filter('[aria-hidden="true"]')->text(null, false),
+            $tile->filter('.h3')->eq(0)->filter('.visually-hidden')->text(),
         ]);
+        self::assertStringStartsWith('40', trim($tile->filter('.h3')->eq(1)->text()));
         self::assertStringNotContainsString('0.0', str_replace('40.0', '', $tile->html()));
         self::assertStringNotContainsString('ratio-unavailable', $tile->html());
+    }
+
+    public function testAHiddenSideShowsNoOtherState(): void
+    {
+        // #2996: a hidden median has no value either, but only the hidden text may appear.
+        $tile = new Crawler($this->render('en', [
+            new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 40.0, null, null, null, BenchmarkMetricFormat::Years, primarySuppressionLabel: '< 10'),
+        ]))->filter('[data-testid="test-median_age"]');
+
+        self::assertSame('< 10', trim($tile->filter('.h3')->eq(0)->text()));
+        self::assertStringNotContainsString('n/a', $tile->text());
+        self::assertStringNotContainsString('–', $tile->text());
     }
 
     public function testDefinedRatioIsShown(): void
