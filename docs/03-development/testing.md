@@ -35,8 +35,12 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 - Write the tests together with the code, in the same pull request, mostly as unit tests (see the pyramid
   above).
 - Fix a bug by writing a test that reproduces it first, and check that it fails without the fix.
-- Cover the core of the change: its rules, calculations, branches and edge cases, with expected values
-  that follow from the input by hand. Do not add tests that only execute code to raise the coverage, that
+- Test what matters for the domain: the rules, calculations and decisions of the change, in small steps and mostly as
+  unit tests, with expected values that follow from the input by hand. Not every edge case needs a test. Test an edge
+  case when a wrong result there would matter, for example a wrong number or data shown to the wrong person.
+- Before you write a test, name the wrong behaviour it would find. If you cannot name one, leave the test out.
+- Agents ask the maintainer when it is not clear what to test, or whether a test is worth its cost.
+- Do not add tests that only execute code to raise the coverage, that
   mock everything, or that snapshot the current output.
 - Check the coverage of the changed code locally before you open the pull request:
   `make coverage PATH_ARG=tests/<Context>/…` (needs PCOV or Xdebug) or `COVERAGE=1` with
@@ -52,6 +56,13 @@ what it protects, and leave it out when the answer is only "the code runs".
 - **No loops over every key, page, route, view or role over HTTP** when they run through one code path. Test one
   representative case over HTTP and the rest where the rule lives, for example in the query or the policy. Access
   rules are the exception: each entry point keeps its own access test.
+- **No tests that load, search or loop over the routes of the application** without the maintainer's permission, see
+  [Tests that load the routes](#tests-that-load-the-routes).
+- **No tests that only check that something is declared.** An attribute, a tag or a registration that exists says nothing
+  about whether it is right. Example: a test that looks for `#[IsGranted]` on every controller passes with the wrong
+  role. An access test signs in a user and checks who gets in and who does not.
+- **No safety net for what others are responsible for.** Each context and each plugin tests its own behaviour. No
+  central test checks that all of them did.
 - **No tests of the framework.** EasyAdmin's standard filters, paging, sort links and hidden columns, Symfony's
   method and CSRF handling, "the bundle is enabled", "the service is registered" and "every name in a list exists"
   are tested upstream or fail on their own.
@@ -63,6 +74,21 @@ what it protects, and leave it out when the answer is only "the code runs".
   tests for one-line getters are not written. A red `codecov/patch` check alone is no reason to add a test.
 - **No fixture per test or per data-provider case** when several tests read the same data: load it once per class
   (see [Fast database tests](#fast-database-tests)).
+
+### Tests that load the routes
+
+A test calls exactly the route it is about. It does not load the route collection of the application or of a plugin,
+and it does not go through many routes to check something about them. Such tests have repeatedly caused very long run
+times and rarely protected anything of value.
+
+This covers every way to do it, for example `getRouteCollection()`, the service `routing.loader`, `debug:router`, a data
+provider with many routes, or a command or service that loads the routes itself (`app:plugin:status`,
+`RouteNameCheck`). A small `RouteCollection` that a unit test builds itself is fine.
+
+An exception needs a compelling reason why the behaviour can only be checked this way. **Agents ask the maintainer
+before they write such a test, every single time,** and name the reason, the alternatives and the expected run time.
+They write it only after explicit permission. Permission for one test does not cover the next one, and an existing test
+of this kind is no precedent.
 
 ### Structure
 
@@ -105,7 +131,20 @@ Guide values per test method, measured locally as described below:
 | Integration | under 1 s |
 | Functional | under 2 s |
 
-A test above its budget gets a look before it is merged. A slow test can point at slow application code: profile it before deciding whether the test or the code has to change.
+Acceptance tests have their own budget, see [Acceptance tests](#acceptance-tests-user-stories).
+
+Whoever adds or changes tests checks their run time **before the commit**:
+
+1. Run the new and changed test classes alone, and once together with the other tests of their directory in one process. Some tests become slow only after others (#3103).
+2. Review a test above its budget critically. Is it needed? Does it check the behaviour on the lowest level that can show it? Is the setup too expensive (kernel, container, fixtures, routes)? A slow test can also point at slow application code: profile it before deciding whether the test or the code has to change.
+3. Agents tell the maintainer before the commit when
+   - a new or changed test is still above its budget after the review, or
+   - an existing test class becomes at least 50 % and at least 1 s slower.
+
+   The message names the test, the measured time, the cause and the options.
+4. A single test above 5 s counts as a defect in the test, its setup or the application. It is committed only with the maintainer's explicit agreement.
+
+The pull request names the measured time of every test above its budget. CI does not check these limits, because its times vary too much.
 
 ### How to measure
 

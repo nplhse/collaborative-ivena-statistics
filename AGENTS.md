@@ -34,10 +34,19 @@ The maintainer decides; agents prepare and implement. These rules come first.
   and the ADRs of this project. No clever shortcuts, hidden fallbacks or code for cases nobody asked for.
   If the simple way does not work, explain why before you choose a more complicated one.
 - **Testable code, tested as it is written**, following the test pyramid: many unit tests, few
-  integration and functional tests. Each test protects a behaviour on the lowest level that can check it; no tests
-  that loop over every page or route, test the framework or only raise the coverage. See
+  integration and functional tests. Test the core and domain logic in small steps. Each test protects a behaviour on
+  the lowest level that can check it, and you can name the wrong behaviour it would find. Not every edge case needs a
+  test. No tests that loop over every page or route, only check that something is declared (for example that an
+  attribute exists), test the framework or only raise the coverage. If it is not clear what to test, ask. See
   [Tests for new code](docs/03-development/testing.md#tests-for-new-code) and
   [What a test must not do](docs/03-development/testing.md#what-a-test-must-not-do).
+- **No tests that load or go through routes without permission.** Call exactly the route the test is about. Before you
+  write a test that loads the route collection or tries many routes, ask the maintainer, every single time, and wait for
+  explicit permission. It needs a compelling reason. See
+  [Tests that load the routes](docs/03-development/testing.md#tests-that-load-the-routes).
+- **Check the run time of new and changed tests before you commit.** Review a test above its budget critically, and tell
+  the maintainer before the commit when it stays above the budget or existing tests become much slower. A single test
+  above 5 s needs explicit agreement. Limits and steps: [Time budget](docs/03-development/testing.md#time-budget).
 
 ## Before you change anything
 
