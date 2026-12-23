@@ -98,6 +98,7 @@ upgrade-prod: ## Update deps and schema (prod-like, keeps existing DB data)
 	@$(PROD_ENV) $(CONSOLE) asset-map:compile
 	@$(PROD_ENV) $(CONSOLE) cache:clear
 	@$(PROD_ENV) $(CONSOLE) cache:warmup
+	@$(PROD_ENV) $(CONSOLE) app:plugin:status --strict
 
 upgrade: ## Pick upgrade-dev or upgrade-prod explicitly
 	@echo "Use 'make upgrade-dev' or 'make upgrade-prod'." >&2

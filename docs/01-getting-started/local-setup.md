@@ -47,7 +47,7 @@ Local `install-dev` loads demo users via fixtures. An empty database (`make inst
 | `install-dev` | New machine: dev dependencies (`vendor` + `node_modules`), fresh DB, fixtures, test DB (drops the DB) |
 | `install` | Prod-like local run: `--no-dev`, empty DB, no fixtures (drops the DB) |
 | `upgrade-dev` | Pull/update: keep existing dev DB, recreate test DB (incl. test cache clear), migrate, refresh assets (importmap, bundle assets in `public/bundles/`, asset map), `make node_modules` |
-| `upgrade-prod` | Same as upgrade-dev with prod env and `--no-dev` |
+| `upgrade-prod` | Same as upgrade-dev with prod env and `--no-dev`; ends with `app:plugin:status --strict` |
 | `purge` | Remove assets, uploads, `var/imports`, logs, cache; drop and recreate the DB; no fixtures |
 | `reset` | Like `purge`, then load fixtures |
 | `warmup` | Recompile assets and warm cache only (no DB changes) |

@@ -48,6 +48,9 @@ The same data on the console. Without `--strict` it always exits with 0 and prin
   routing source (core routing files and the routes of each plugin bundle), or the plugin's data tables do not match
   the database (#2888, [Data tables](../02-architecture/plugin-api.md#data-tables)).
 
+Every deploy runs the command with `--strict` after the migrations ([deployment.md](deployment.md#what-happens-on-deploy)),
+and so does `make upgrade-prod`. If you deploy another way, run it yourself after the migrations.
+
 Tables of a removed plugin do not count for the personal data check: they stay without code after a removal.
 
 Data without an installed plugin does not make it fail.
