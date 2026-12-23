@@ -7651,6 +7651,22 @@
         <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
         <target>{measure} – distribution (box plot)</target>
       </trans-unit>
+      <trans-unit id="stat1801en01" resname="stats.public_analysis.whole_period">
+        <source>stats.public_analysis.whole_period</source>
+        <target>The number of participating hospitals changes over the years, and the current year is not complete yet. More or fewer allocations do not have to mean a real change.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en02" resname="stats.public_analysis.computed_at">
+        <source>stats.public_analysis.computed_at</source>
+        <target>As of {date}. Updated weekly.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en03" resname="stats.public_analysis.table">
+        <source>stats.public_analysis.table</source>
+        <target>Show values as a table</target>
+      </trans-unit>
+      <trans-unit id="stat1801en04" resname="stats.public_analysis.open_explorer">
+        <source>stats.public_analysis.open_explorer</source>
+        <target>Open in the analysis explorer</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

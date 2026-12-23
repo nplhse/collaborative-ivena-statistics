@@ -37,6 +37,7 @@ final readonly class PageContentBlockDataNormalizer
         ],
         PageContentBlockType::KeyFigures->value => PageKeyFigure::FIELDS,
         PageContentBlockType::Features->value => ['title', 'text', 'layout', 'mediaPosition', 'items', 'media'],
+        PageContentBlockType::Statistic->value => ['title', 'text', 'viewId'],
     ];
 
     /** @var list<string> */
@@ -110,6 +111,14 @@ final readonly class PageContentBlockDataNormalizer
                     'mediaPosition' => 'left' === ($data['mediaPosition'] ?? null) ? 'left' : 'right',
                     'items' => $this->normalizeTextItems($data['items'] ?? [], self::FEATURE_ITEM_TEXT_FIELDS),
                     'media' => $this->normalizeFeatureMedia($data['media'] ?? []),
+                ];
+            }
+
+            if (PageContentBlockType::Statistic->value === $type) {
+                $viewId = filter_var($data['viewId'] ?? null, \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                $filteredData = [
+                    ...$this->normalizeTextFields(array_intersect_key($data, ['title' => true, 'text' => true])),
+                    ...(false === $viewId ? [] : ['viewId' => $viewId]),
                 ];
             }
 

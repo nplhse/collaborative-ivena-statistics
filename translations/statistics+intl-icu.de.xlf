@@ -7651,6 +7651,22 @@
         <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
         <target>{measure} – Verteilung (Box-Plot)</target>
       </trans-unit>
+      <trans-unit id="stat1801de01" resname="stats.public_analysis.whole_period">
+        <source>stats.public_analysis.whole_period</source>
+        <target>Die Zahl der teilnehmenden Krankenhäuser ändert sich über die Jahre, und das laufende Jahr ist noch nicht vollständig. Mehr oder weniger Zuweisungen bedeuten deshalb nicht unbedingt eine echte Veränderung.</target>
+      </trans-unit>
+      <trans-unit id="stat1801de02" resname="stats.public_analysis.computed_at">
+        <source>stats.public_analysis.computed_at</source>
+        <target>Stand: {date}. Wird wöchentlich aktualisiert.</target>
+      </trans-unit>
+      <trans-unit id="stat1801de03" resname="stats.public_analysis.table">
+        <source>stats.public_analysis.table</source>
+        <target>Werte als Tabelle anzeigen</target>
+      </trans-unit>
+      <trans-unit id="stat1801de04" resname="stats.public_analysis.open_explorer">
+        <source>stats.public_analysis.open_explorer</source>
+        <target>Im Analyse-Explorer öffnen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

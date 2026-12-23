@@ -702,6 +702,7 @@ deptrac:
             - Statistics_Infrastructure
             - Statistics_UI
             - Statistics_PageApiUi
+            - Statistics_PublicAnalysis
             - Storage_Application
             - Storage_Domain
             - Storage_Infrastructure
@@ -774,6 +775,7 @@ deptrac:
             - Shared_Infrastructure
             - Shared_UI
             - Statistics_Infrastructure
+            - Statistics_PublicAnalysis
             - User_Application
             - User_Domain
             - User_Infrastructure
@@ -809,6 +811,7 @@ deptrac:
             - Shared_Domain
             - Shared_Infrastructure
             - Shared_UI
+            - Statistics_PublicAnalysis
             - User_Application
             - User_Domain
             - User_Infrastructure
@@ -1441,6 +1444,7 @@ deptrac:
             - Statistics_Application
             - Statistics_Domain
             - Statistics_Infrastructure
+            - User_Domain
         # Same rules as the Statistics layer each part belongs to by folder.
         Statistics_PageApiApplication:
             - Allocation_Application

@@ -10,8 +10,12 @@ use App\Content\Domain\Enum\MediaType;
 use App\Content\Domain\Enum\PageContentBlockType;
 use App\Content\Domain\Enum\PageKeyFigure;
 use App\Content\Infrastructure\Repository\MediaRepository;
+use App\Statistics\AnalysisExplorer\Application\PublicAnalysis\PublicAnalysisViewChoice;
+use App\Statistics\AnalysisExplorer\Application\PublicAnalysis\PublicAnalysisViewChoices;
+use App\User\Domain\Entity\User;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Type\TextEditorType;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -35,6 +39,7 @@ final readonly class PageContentBlockDataFieldsConfigurator
         'items', 'numbered',
         'secondaryButtonLabel', 'secondaryButtonUrl',
         'layout', 'mediaPosition', 'media',
+        'viewId',
         ...PageKeyFigure::FIELDS,
     ];
 
@@ -42,6 +47,8 @@ final readonly class PageContentBlockDataFieldsConfigurator
         private MediaRepository $mediaRepository,
         private MediaLibraryAdminUrlProviderInterface $mediaLibraryAdminUrlProvider,
         private TranslatorInterface $translator,
+        private PublicAnalysisViewChoices $publicAnalysisViewChoices,
+        private Security $security,
     ) {
     }
 
@@ -69,6 +76,7 @@ final readonly class PageContentBlockDataFieldsConfigurator
             PageContentBlockType::Hero->value => $this->addHeroFields($dataForm),
             PageContentBlockType::KeyFigures->value => $this->addKeyFiguresFields($dataForm),
             PageContentBlockType::Features->value => $this->addFeaturesFields($dataForm),
+            PageContentBlockType::Statistic->value => $this->addStatisticFields($dataForm),
             // Help blocks (#596) and the board members block have no settings; their content comes from the help
             // tree or the user accounts.
             PageContentBlockType::HelpSearch->value, PageContentBlockType::HelpTopics->value,
@@ -514,5 +522,45 @@ final readonly class PageContentBlockDataFieldsConfigurator
                 'help' => 'help.page.features_media',
             ])
         ;
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $dataForm
+     */
+    private function addStatisticFields(FormInterface $dataForm): void
+    {
+        $user = $this->security->getUser();
+        $views = [];
+        foreach ($this->publicAnalysisViewChoices->forEditor($user instanceof User ? $user : null) as $view) {
+            $views[$view->id] = $view;
+        }
+
+        $dataForm
+            ->add('title', TextType::class, [
+                'label' => 'label.statistic_title',
+                'required' => true,
+            ])
+            ->add('text', TextareaType::class, [
+                'label' => 'label.statistic_text',
+                'required' => false,
+                'attr' => ['rows' => 2],
+            ])
+            ->add('viewId', ChoiceType::class, [
+                'label' => 'label.statistic_view',
+                'choices' => array_keys($views),
+                'choice_label' => fn (int $id): string => $this->statisticViewLabel($views[$id]),
+                'group_by' => fn (int $id): string => $this->translator->trans($views[$id]->isOwn ? 'label.statistic_view_own' : 'label.statistic_view_others', [], 'content'),
+                'choice_translation_domain' => false,
+                'required' => true,
+                'placeholder' => 'label.statistic_view_placeholder',
+                'attr' => ['data-ea-widget' => 'ea-autocomplete'],
+                'help' => 'help.page.statistic_view',
+            ])
+        ;
+    }
+
+    private function statisticViewLabel(PublicAnalysisViewChoice $view): string
+    {
+        return sprintf('%s (%s)', $view->title, $view->author ?? $this->translator->trans('label.statistic_view_deleted_user', [], 'content'));
     }
 }

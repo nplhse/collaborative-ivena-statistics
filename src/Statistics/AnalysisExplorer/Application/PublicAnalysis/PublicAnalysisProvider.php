@@ -13,7 +13,6 @@ use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -23,7 +22,6 @@ use Symfony\Contracts\Cache\ItemInterface;
  * Saved explorer views for public pages (#1801, ADR 060). Results are always computed as a guest and stored until the
  * weekly refresh, so every visitor sees the same numbers, administrators included.
  */
-#[Autoconfigure(public: true)] // Only for the tests, until the statistics block uses the service (#1801, step 2).
 final readonly class PublicAnalysisProvider
 {
     /** One day longer than the weekly rhythm: a result does not expire before the refresh replaces it. */
