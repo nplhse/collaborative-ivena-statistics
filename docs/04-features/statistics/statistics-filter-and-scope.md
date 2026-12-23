@@ -345,6 +345,12 @@ least 5 allocations in it (`DataStatusFindingRules::DAY_GAP_MIN_EXPECTED_RECORDS
   carries no note about it, because a note on every chart distracts and the month or hospital must not be shown.
 - **Complete:** every hospital that takes part delivered the whole point.
 
+**Case count (#2996):** the central case count of the overview, of the Insights dashboard and of both sides in benchmarking
+and Insights compare gets the mark "unvollständig" by the same rule (`TimeSeriesDataLevels::isIncomplete()`): at least
+one hospital of the scope lacks imported days of the period between its first and its last day with data. Days after the
+last delivery do not count, because the last 12 months would then almost always be marked. Only the viewers named under
+"Partial" see the mark; in a comparison each side is judged on its own scope.
+
 The moving average uses a fixed window: three months for a month series, seven days for a day series, named in the
 label. A window with a point without value (missing or hidden by the small-cell rule) has no average; a window with a
 partial point is marked incomplete in the tooltip. Lines are drawn straight, so a smoothed curve does not suggest

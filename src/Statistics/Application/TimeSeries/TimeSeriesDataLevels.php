@@ -7,6 +7,7 @@ namespace App\Statistics\Application\TimeSeries;
 use App\Allocation\Application\Contracts\HospitalDataSnapshotReaderInterface;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ScopeHospitalIdsReaderInterface;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 
 /**
@@ -33,5 +34,13 @@ final readonly class TimeSeriesDataLevels
             [] === $hospitalIds ? [] : array_values($this->snapshots->read($hospitalIds)),
             $detailed,
         );
+    }
+
+    /**
+     * Whether the case count of the scope and period gets the mark "incomplete" for this viewer (#2996).
+     */
+    public function isIncomplete(StatisticsScopeCriteria $scope, StatisticsPeriodBounds $period, CellSuppressionContext $cells): bool
+    {
+        return $this->forScope($scope, TimeSeriesGrain::Month, $cells)->isIncomplete($period);
     }
 }

@@ -23,6 +23,9 @@
                 {% else %}
                 <div class="h1 mt-2 mb-0">{{ kpi.value|format_count }}</div>
                 {% endif %}
+                {% if caseCountIncomplete|default(false) %}
+                <div class="mt-2">{{ include('@Statistics/_incomplete_badge.html.twig', {testId: 'stats-overview-incomplete'}, with_context: false) }}</div>
+                {% endif %}
                 {% endif %}
             </div>
         </div>

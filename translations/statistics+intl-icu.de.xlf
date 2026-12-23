@@ -4945,6 +4945,10 @@
         <source>stats.data_state.missing.label</source>
         <target>nicht verfügbar</target>
       </trans-unit>
+      <trans-unit id="statsDataState4De" resname="stats.data_state.incomplete.help">
+        <source>stats.data_state.incomplete.help</source>
+        <target>Für einen Teil des Zeitraums fehlen Importe von mindestens einem Krankenhaus dieser Auswahl. Die tatsächliche Fallzahl kann höher sein.</target>
+      </trans-unit>
       <trans-unit id="De2d382f14" resname="stats.period.navigation.back">
         <source>stats.period.navigation.back</source>
         <target>zurück</target>
