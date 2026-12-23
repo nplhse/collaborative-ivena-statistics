@@ -36,10 +36,14 @@ final readonly class PageContentBlockDataNormalizer
             'title', 'text', 'buttonLabel', 'buttonUrl', 'secondaryButtonLabel', 'secondaryButtonUrl',
         ],
         PageContentBlockType::KeyFigures->value => PageKeyFigure::FIELDS,
+        PageContentBlockType::Features->value => ['title', 'text', 'layout', 'mediaPosition', 'items', 'media'],
     ];
 
     /** @var list<string> */
     private const array CARD_ITEM_TEXT_FIELDS = ['icon', 'title', 'html', 'linkUrl', 'linkLabel'];
+
+    /** @var list<string> */
+    private const array FEATURE_ITEM_TEXT_FIELDS = ['icon', 'title', 'text', 'linkUrl', 'linkLabel'];
 
     /** @var list<string> */
     private const array READ_MORE_ITEM_TEXT_FIELDS = ['linkUrl', 'linkLabel'];
@@ -97,6 +101,16 @@ final readonly class PageContentBlockDataNormalizer
 
             if (PageContentBlockType::Hero->value === $type || PageContentBlockType::KeyFigures->value === $type) {
                 $filteredData = $this->normalizeTextFields($filteredData);
+            }
+
+            if (PageContentBlockType::Features->value === $type) {
+                $filteredData = [
+                    ...$this->normalizeTextFields(array_intersect_key($data, ['title' => true, 'text' => true])),
+                    'layout' => 'list' === ($data['layout'] ?? null) ? 'list' : 'grid',
+                    'mediaPosition' => 'left' === ($data['mediaPosition'] ?? null) ? 'left' : 'right',
+                    'items' => $this->normalizeTextItems($data['items'] ?? [], self::FEATURE_ITEM_TEXT_FIELDS),
+                    'media' => $this->normalizeFeatureMedia($data['media'] ?? []),
+                ];
             }
 
             if (PageContentBlockType::Image->value === $type) {
@@ -204,6 +218,37 @@ final readonly class PageContentBlockDataNormalizer
 
             if ([] !== array_filter($normalizedItem, static fn (string $value): bool => '' !== $value)) {
                 $normalized[] = $normalizedItem;
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Drops images without any input; what the media resolver adds (address, size) stays.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeFeatureMedia(mixed $media): array
+    {
+        if (!is_array($media)) {
+            return [];
+        }
+
+        $normalized = [];
+
+        foreach ($media as $image) {
+            if (!is_array($image)) {
+                continue;
+            }
+
+            $image = array_filter(
+                array_intersect_key($image, array_flip(['mediaId', 'src', 'alt', 'caption', 'width', 'height'])),
+                static fn (mixed $value): bool => null !== $value && '' !== $value,
+            );
+
+            if ([] !== $image) {
+                $normalized[] = $image;
             }
         }
 

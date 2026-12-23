@@ -1,0 +1,67 @@
+{# Images of the features block (#433): one image alone, several as a slider. Both open in the lightbox. #}
+{% set galleryId = 'page-gallery-' ~ blockIndex %}
+{% macro picture(image, galleryId, eager) %}
+    <div class="page-gallery-frame">
+        <a href="{{ image.src }}" data-fslightbox="{{ galleryId }}" class="page-gallery-link">
+            <img src="{{ image.src }}"
+                 alt="{{ image.alt|default('') }}"
+                 {% if image.width|default and image.height|default %}
+                     width="{{ image.width }}"
+                     height="{{ image.height }}"
+                 {% endif %}
+                 loading="{{ eager ? 'eager' : 'lazy' }}">
+        </a>
+    </div>
+{% endmacro %}
+<div class="page-gallery" data-testid="page-gallery">
+    {% if images|length == 1 %}
+        {% set image = images|first %}
+        <figure class="m-0">
+            {{ _self.picture(image, galleryId, false) }}
+            {% if image.caption|default('') is not empty %}
+                <figcaption class="text-secondary text-center mt-2">{{ image.caption }}</figcaption>
+            {% endif %}
+        </figure>
+    {% else %}
+        <div id="{{ galleryId }}"
+             class="carousel slide"
+             aria-label="{{ 'page.gallery.label'|trans({}, 'content') }}">
+            <div class="carousel-indicators">
+                {% for image in images %}
+                    <button type="button"
+                            data-bs-target="#{{ galleryId }}"
+                            data-bs-slide-to="{{ loop.index0 }}"
+                            class="{{ loop.first ? 'active' : '' }}"
+                            aria-label="{{ image.alt|default('') }}"></button>
+                {% endfor %}
+            </div>
+            <div class="carousel-inner">
+                {% for image in images %}
+                    <div class="carousel-item {{ loop.first ? 'active' : '' }}">
+                        {{ _self.picture(image, galleryId, loop.first) }}
+                        {% if image.caption|default('') is not empty %}
+                            <div class="carousel-caption-background"></div>
+                            <div class="carousel-caption">
+                                <p class="mb-0">{{ image.caption }}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+            <button class="carousel-control-prev"
+                    type="button"
+                    data-bs-target="#{{ galleryId }}"
+                    data-bs-slide="prev">
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">{{ 'page.gallery.previous'|trans({}, 'content') }}</span>
+            </button>
+            <button class="carousel-control-next"
+                    type="button"
+                    data-bs-target="#{{ galleryId }}"
+                    data-bs-slide="next">
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">{{ 'page.gallery.next'|trans({}, 'content') }}</span>
+            </button>
+        </div>
+    {% endif %}
+</div>

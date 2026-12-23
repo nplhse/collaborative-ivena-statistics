@@ -35,6 +35,11 @@ final readonly class PageContentMediaResolver
                 $data = $this->resolveImageBlock($data);
             } elseif ('cta' === $type) {
                 $data = $this->resolveCtaBlock($data);
+            } elseif ('features' === $type && is_array($data['media'] ?? null)) {
+                $data['media'] = array_map(
+                    fn (array $image): array => $this->resolveImageBlock($this->normalizeMediaReferences($image)),
+                    array_values(array_filter($data['media'], is_array(...))),
+                );
             }
 
             $block['data'] = $data;

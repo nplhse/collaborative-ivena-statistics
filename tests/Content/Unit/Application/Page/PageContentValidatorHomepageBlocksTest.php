@@ -8,7 +8,7 @@ use App\Content\Application\Page\PageContentValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Rules of the hero and the key figures block (#433).
+ * Rules of the hero, the key figures and the features block (#433).
  */
 final class PageContentValidatorHomepageBlocksTest extends PageContentValidatorTestCase
 {
@@ -42,6 +42,15 @@ final class PageContentValidatorHomepageBlocksTest extends PageContentValidatorT
         yield 'all key figures' => ['key_figures', ['figure1' => 'imports', 'figure2' => 'users', 'figure3' => 'hospitals', 'figure4' => 'allocations'], []];
         yield 'no key figure' => ['key_figures', [], ['Block 1: page.validation.key_figures_required']];
         yield 'unknown key figure' => ['key_figures', ['figure1' => 'patients'], ['Block 1: page.validation.key_figures_unknown']];
+        yield 'features with entries only' => ['features', ['items' => [['title' => 'Explore', 'icon' => 'tabler:compass', 'linkUrl' => '/explore']]], []];
+        yield 'features with images only' => ['features', ['items' => [], 'media' => [['mediaId' => 3], ['mediaId' => '4']]], []];
+        yield 'features without entries and images' => ['features', ['title' => 'Strengths', 'items' => [], 'media' => []], ['Block 1: page.validation.features_required']];
+        yield 'second entry without a title' => ['features', ['items' => [['title' => 'Explore'], ['text' => 'Text']]], ['Block 1 item 2: data.title is required.']];
+        yield 'entry with a script address' => ['features', ['items' => [['title' => 'Run', 'linkUrl' => 'javascript:alert(1)']]], ['Block 1 item 1: page.validation.cards_invalid_link']];
+        yield 'image without a file' => ['features', ['media' => [['mediaId' => 3], ['caption' => 'Trends']]], ['Block 1 image 2: page.validation.features_image_required']];
+        yield 'nine entries' => ['features', ['items' => array_fill(0, 9, ['title' => 'Entry'])], ['Block 1: page.validation.features_too_many']];
+        yield 'nine images' => ['features', ['media' => array_fill(0, 9, ['mediaId' => 3])], ['Block 1: page.validation.features_too_many_images']];
+
         yield 'the same key figure twice' => ['key_figures', ['figure1' => 'users', 'figure3' => 'users'], ['Block 1: page.validation.key_figures_duplicate']];
     }
 }

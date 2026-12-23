@@ -90,6 +90,26 @@ final class HomepageTest extends WebTestCase
         );
     }
 
+    public function testAFeaturesBlockShowsItsEntriesAndSeveralImagesAsSlider(): void
+    {
+        $client = self::createClient();
+        $this->createHomepage(content: [['type' => 'features', 'data' => [
+            'title' => 'Strengths',
+            'layout' => 'list',
+            'items' => [['icon' => 'tabler:compass', 'title' => 'Explore', 'text' => 'Filter <b>records</b>', 'linkUrl' => '/explore']],
+            'media' => [
+                ['mediaId' => 1, 'src' => '/media/a.png', 'alt' => 'Chart', 'caption' => 'Trends'],
+                ['mediaId' => 2, 'src' => '/media/b.png', 'alt' => 'Table'],
+            ],
+        ]]]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/');
+
+        self::assertSame('Explore', $crawler->filter('[data-testid="page-feature"] h3')->text());
+        self::assertSelectorTextContains('[data-testid="page-feature"]', 'Filter <b>records</b>');
+        self::assertSame(['/media/a.png', '/media/b.png'], $crawler->filter('[data-testid="page-gallery"] .carousel-item img')->extract(['src']));
+    }
+
     /**
      * @param list<array{type: string, data: array<string, mixed>}> $content
      */

@@ -43,6 +43,7 @@ Subpage cards also show an estimated reading time, from the words of the saved c
 | Board members (`board_members`) | no settings; cards for all enabled users who hold `ROLE_BOARD_MEMBER` themselves (admins are not included through the role hierarchy), sorted by display name or username. Participants see the display name (username as fallback), the user's hospitals and a link to the profile. Everyone else sees the display name with its initials, or "Board Member" without one, and never the username, unlike the display name rule of #462 elsewhere: the block lists the board's accounts, so it must not reveal their sign-in names (#1711) |
 | Hero (`hero`, #433) | a title, an optional subtitle and up to two buttons, each with a label and an address (a path on this site, an anchor, an http(s) address or `mailto:`). The main button is highlighted and stands on the right |
 | Key figures (`key_figures`, #433) | one to four of the platform numbers allocations, participating hospitals, users and imports, in the chosen order. The numbers are the same as on the dashboard and are visible to everyone who can see the page |
+| Features (`features`, #433) | an optional heading and subtitle, up to eight entries and up to eight images, at least one of either. An entry has an optional icon, a title, plain text and an optional link; the entries form a centred grid or a list with the icon on the left. Images come from the media library, stand right or left of the entries and below them on small screens. One image stands alone, several form a slider; both open in the lightbox |
 | Help search, help topics | see [help.md](help.md) |
 
 Editors choose card icons, the custom icon of a highlight block and the icon of a page or help article from a list
@@ -51,6 +52,9 @@ to it. A stored icon outside the list stays the selected value until an editor p
 icons against the icon set when saving, because an unknown icon would fail when the page is shown.
 `bin/console app:content:check-icons` lists stored icons that are not installed or not in the list; it changes
 nothing. Rich text in cards and accordion items passes the same sanitizer as rich-text blocks.
+
+Image and features blocks store the address of an image when the page is saved. After replacing the file of a media item,
+save the pages that use it again. Visitors see an image only if the media item is public.
 
 ## Block editor
 

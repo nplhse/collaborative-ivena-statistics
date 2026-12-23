@@ -18,7 +18,7 @@ use Symfony\UX\Icons\IconRendererInterface;
  */
 #[AsCommand(
     name: 'app:content:check-icons',
-    description: 'List icons of pages, help articles, highlight blocks and cards that are not installed or not in the content icon list.',
+    description: 'List icons of pages, help articles, highlight blocks, cards and features that are not installed or not in the content icon list.',
 )]
 final readonly class CheckContentIconsCommand
 {

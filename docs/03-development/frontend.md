@@ -162,7 +162,7 @@ SVGs only, so import a new icon before you use it. A missing icon fails renderin
 instead of calling the network; in prod it renders nothing, so the page still loads (`ignore_not_found`, #2578), and `asset-map:compile`, which warms the icon cache, works without access to `api.iconify.design`
 (#2353).
 
-Content icons, the icons editors choose for pages, help articles, highlight blocks and cards, come from
+Content icons, the icons editors choose for pages, help articles, highlight blocks, cards and features, come from
 `ContentIconCatalog` (`src/Content/Application/Icon/`, #2569). To offer another one, import it, add it to a category
 there and add its label as `content_icon.icon.<name>` in the `content` domain (EN and DE).
 

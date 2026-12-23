@@ -1037,6 +1037,22 @@
         <source>page.validation.key_figures_duplicate</source>
         <target>Wählen Sie jede Kennzahl nur einmal aus.</target>
       </trans-unit>
+      <trans-unit id="features433de01" resname="page.validation.features_required">
+        <source>page.validation.features_required</source>
+        <target>Mindestens ein Eintrag oder ein Bild ist erforderlich.</target>
+      </trans-unit>
+      <trans-unit id="features433de02" resname="page.validation.features_too_many">
+        <source>page.validation.features_too_many</source>
+        <target>Höchstens {max} Einträge sind möglich.</target>
+      </trans-unit>
+      <trans-unit id="features433de03" resname="page.validation.features_too_many_images">
+        <source>page.validation.features_too_many_images</source>
+        <target>Höchstens {max} Bilder sind möglich.</target>
+      </trans-unit>
+      <trans-unit id="features433de04" resname="page.validation.features_image_required">
+        <source>page.validation.features_image_required</source>
+        <target>Wählen Sie ein Bild aus der Medienverwaltung.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

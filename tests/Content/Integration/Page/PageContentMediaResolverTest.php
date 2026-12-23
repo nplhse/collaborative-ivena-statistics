@@ -81,4 +81,23 @@ final class PageContentMediaResolverTest extends KernelTestCase
 
         self::assertSame('/legacy.jpg', $resolved[0]['data']['src']);
     }
+
+    public function testEveryImageOfAFeaturesBlockIsResolved(): void
+    {
+        self::bootKernel();
+
+        $first = MediaFactory::createOne(['altText' => 'From media', 'width' => 1000, 'height' => 800]);
+        $second = MediaFactory::createOne();
+
+        $resolved = self::getContainer()->get(PageContentMediaResolver::class)->resolve([
+            ['type' => 'features', 'data' => ['media' => [
+                ['mediaId' => $first, 'caption' => 'Overview'],
+                ['mediaId' => (string) $second->getId(), 'alt' => 'Own text'],
+            ]]],
+        ]);
+
+        $images = $resolved[0]['data']['media'];
+        self::assertSame([$first->getId(), new MediaPublicUrlResolver()->resolve($first), 'From media', 1000, 800], [$images[0]['mediaId'], $images[0]['src'], $images[0]['alt'], $images[0]['width'], $images[0]['height']]);
+        self::assertSame([new MediaPublicUrlResolver()->resolve($second), 'Own text'], [$images[1]['src'], $images[1]['alt']]);
+    }
 }
