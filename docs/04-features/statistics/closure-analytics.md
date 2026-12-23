@@ -229,7 +229,7 @@ assignments card, a scope switch reloads charts, KPIs, and windows for
 department scope is active, the lower **course against the reference** chart
 adds a dashed speciality ratio line only (no extra lines on the assignment
 chart). Interval detail stays on department scope without that card switch. Optional
-background bars for SK1–SK3, shock room and cath lab are toggled in the chart
+background bars for SK1–SK3, resuscitation room and cath lab are toggled in the chart
 area and do not change the main series. A compact breakdown table lists observed
 assignment counts for all categories in the three ±6 hour windows. Below that,
 a Turbo Frame (`stats-closure-event-assignments`) holds the phase bar, local list
@@ -298,7 +298,7 @@ volume (#1020). The phase breakdown below keeps its ±6 hour windows.
 
 Profile course charts mark closure relative to hour 0 (start- or end-aligned)
 with a share of contributing events still in closure per hour bucket. Optional
-background bars (SK1–SK3, shock room, cath lab) use the same toggles as event
+background bars (SK1–SK3, resuscitation room, cath lab) use the same toggles as event
 volume charts. Profile pages expose `assignmentPhaseBreakdown`: per-event totals
 and means across the profile’s events in ±6 hour windows and the same
 speciality/department population as the course analysis. For a constellation
@@ -545,7 +545,7 @@ The primary series is the closed department (`scope = department` in
 the UI. On the event course tab, an optional speciality reference overlay uses
 `scope = speciality` (broader than the closed units). The hospital series is
 context. Every population carries five metrics (ADR 015): SK 1, SK 2, SK 3,
-shock room (`requires_resus`) and cardiac catheter (`requires_cathlab`). Care
+resuscitation room (`requires_resus`) and cardiac catheter (`requires_cathlab`). Care
 levels emergency, inpatient and outpatient close SK 1, SK 2 and SK 3; care level
 `other` is stored as `other` and closes SK1–SK3 only in this evaluation. Shock
 room and cardiac catheter count allocations of every urgency and count as

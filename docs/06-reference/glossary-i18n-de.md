@@ -144,7 +144,8 @@ Boolean flags and explorer metrics — largely established.
 
 | EN | DE | Note |
 |---|---|---|
-| Resus / requires resus | Schockraum angefordert | the room, not CPR; rate: „Schockraumrate“ |
+| Resuscitation room | Schockraum | never "resus", "shock room" or "resuscitation bay"; "Shock" is another feature (`is_shock`); rate: "Resuscitation room rate" / „Schockraumrate“ |
+| Resuscitation room requested | Schockraum angefordert | `requires_resus`; the room, not CPR |
 | CPR | Reanimation | rate: „Reanimationsrate“ |
 | Cath lab | Herzkatheter angefordert | |
 | Ventilation / ventilated | Beatmung | |

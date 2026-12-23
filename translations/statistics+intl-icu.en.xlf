@@ -463,7 +463,7 @@
       </trans-unit>
       <trans-unit id="hMxySNJ" resname="statistics.distribution.dim.requires_resus">
         <source>statistics.distribution.dim.requires_resus</source>
-        <target>Resuscitation room required</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="8FuPL9D" resname="statistics.distribution.dim.transport_time_bucket">
         <source>statistics.distribution.dim.transport_time_bucket</source>
@@ -1247,7 +1247,7 @@
       </trans-unit>
       <trans-unit id="Add82fc899" resname="stats.reports.monthly.kpi.resus">
         <source>stats.reports.monthly.kpi.resus</source>
-        <target>Resuscitation bay</target>
+        <target>Resuscitation room</target>
       </trans-unit>
       <trans-unit id="A2a5af714b" resname="stats.reports.monthly.chart.daily">
         <source>stats.reports.monthly.chart.daily</source>
@@ -2231,7 +2231,7 @@
       </trans-unit>
       <trans-unit id="statsInd40" resname="stats.indication.insight.resus">
         <source>stats.indication.insight.resus</source>
-        <target>Resuscitation room admission occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
+        <target>A resuscitation room is requested {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd41" resname="stats.indication.insight.cathlab">
         <source>stats.indication.insight.cathlab</source>
@@ -4583,7 +4583,7 @@
       </trans-unit>
       <trans-unit id="statsAex111" resname="stats.analysis_explorer.dimension.resus">
         <source>stats.analysis_explorer.dimension.resus</source>
-        <target>Resuscitation room required</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="statsAex112" resname="stats.analysis_explorer.dimension.cathlab">
         <source>stats.analysis_explorer.dimension.cathlab</source>
@@ -5275,7 +5275,7 @@
       </trans-unit>
       <trans-unit id="statsSv2b30908a" resname="stats.analysis_explorer.system_view.resus-distribution.title">
         <source>stats.analysis_explorer.system_view.resus-distribution.title</source>
-        <target>Resuscitation room required</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="statsSv2691454a" resname="stats.analysis_explorer.system_view.resus-distribution.description">
         <source>stats.analysis_explorer.system_view.resus-distribution.description</source>
@@ -5675,7 +5675,7 @@
       </trans-unit>
       <trans-unit id="statsTtp31" resname="stats.reports.transport_time_profile.metric.requires_resus">
         <source>stats.reports.transport_time_profile.metric.requires_resus</source>
-        <target>Shock room requested</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="statsTtp53" resname="stats.reports.transport_time_profile.metric.requires_cathlab">
         <source>stats.reports.transport_time_profile.metric.requires_cathlab</source>
@@ -5707,7 +5707,7 @@
       </trans-unit>
       <trans-unit id="statsTtp40" resname="stats.reports.transport_time_profile.insight.resus.title">
         <source>stats.reports.transport_time_profile.insight.resus.title</source>
-        <target>Shock-room requests</target>
+        <target>Resuscitation room requests</target>
       </trans-unit>
       <trans-unit id="statsTtp41" resname="stats.reports.transport_time_profile.insight.air.title">
         <source>stats.reports.transport_time_profile.insight.air.title</source>
@@ -5723,7 +5723,7 @@
       </trans-unit>
       <trans-unit id="statsTtp44" resname="stats.reports.transport_time_profile.insight.metric.resus">
         <source>stats.reports.transport_time_profile.insight.metric.resus</source>
-        <target>Shock-room requests</target>
+        <target>Resuscitation room requests</target>
       </trans-unit>
       <trans-unit id="statsTtp45" resname="stats.reports.transport_time_profile.insight.metric.air">
         <source>stats.reports.transport_time_profile.insight.metric.air</source>
@@ -6539,7 +6539,7 @@
       </trans-unit>
       <trans-unit id="StatsInsCmp23" resname="stats.insights.compare.insight.resus">
         <source>stats.insights.compare.insight.resus</source>
-        <target>Resuscitation room admission occurs {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
+        <target>A resuscitation room is requested {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp24" resname="stats.insights.compare.insight.cathlab">
         <source>stats.insights.compare.insight.cathlab</source>
@@ -7122,7 +7122,7 @@
       <trans-unit id="statsClosureVolume02" resname="stats.closure.volume.lead"><source>stats.closure.volume.lead</source><target>Compares assignments to the closed departments with the usual volume of the same weekdays and hours from {before} weeks before the closure starts and {after} weeks after it ends. At least {slots} comparable hours. This is not a statement about lost patients or diversion.</target></trans-unit>
       <trans-unit id="statsClosureVolume03" resname="stats.closure.volume.sign"><source>stats.closure.volume.sign</source><target>Deviation = observed − expected. A negative sign means fewer assignments than in the reference.</target></trans-unit>
       <trans-unit id="statsClosureVolume04" resname="stats.closure.volume.coverage"><source>stats.closure.volume.coverage</source><target>Days without any assignment at the hospital count as uncovered and are not treated as zero. A genuine hospital-wide zero day cannot be told apart from a missing import.</target></trans-unit>
-      <trans-unit id="statsClosureVolume05" resname="stats.closure.volume.abcd"><source>stats.closure.volume.abcd</source><target>No conspicuous ABCD score is defined in the data. Shock room and cardiac catheter are separate views and must not be added together.</target></trans-unit>
+      <trans-unit id="statsClosureVolume05" resname="stats.closure.volume.abcd"><source>stats.closure.volume.abcd</source><target>No conspicuous ABCD score is defined in the data. Resuscitation room and cardiac catheter are separate views and must not be added together.</target></trans-unit>
       <trans-unit id="statsClosureVolume06" resname="stats.closure.volume.not_built"><source>stats.closure.volume.not_built</source><target>The volume projection has not been built yet.</target></trans-unit>
       <trans-unit id="statsClosureVolume07" resname="stats.closure.volume.expected"><source>stats.closure.volume.expected</source><target>Expected assignments</target></trans-unit>
       <trans-unit id="statsClosureVolume07LegendEn" resname="stats.closure.volume.expected.legend"><source>stats.closure.volume.expected.legend</source><target>Expected</target></trans-unit>
@@ -7184,7 +7184,7 @@
       <trans-unit id="statsClosureVolumeBarAxisEn" resname="stats.closure.volume.bar_axis"><source>stats.closure.volume.bar_axis</source><target>Assignments (absolute)</target></trans-unit>
       <trans-unit id="statsClosureVolumeAssignmentsAxisEn" resname="stats.closure.volume.assignments_axis"><source>stats.closure.volume.assignments_axis</source><target>Assignments per hour</target></trans-unit>
       <trans-unit id="statsClosureVolumeBarSeriesTitleEn" resname="stats.closure.volume.bar_series.title"><source>stats.closure.volume.bar_series.title</source><target>Optional background bars</target></trans-unit>
-      <trans-unit id="statsClosureVolumeBarSeriesLeadEn" resname="stats.closure.volume.bar_series.lead"><source>stats.closure.volume.bar_series.lead</source><target>Absolute counts per interval; shock room and cath lab may overlap and are not summed.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeBarSeriesLeadEn" resname="stats.closure.volume.bar_series.lead"><source>stats.closure.volume.bar_series.lead</source><target>Absolute counts per interval; resuscitation room and cath lab may overlap and are not summed.</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownTitleEn" resname="stats.closure.volume.phase_breakdown.title"><source>stats.closure.volume.phase_breakdown.title</source><target>Breakdown by phase</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownLeadEn" resname="stats.closure.volume.phase_breakdown.lead"><source>stats.closure.volume.phase_breakdown.lead</source><target>Observed assignment counts in the same ±6 hour windows as the course table. Phases differ in length.</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownProfileLeadEn" resname="stats.closure.volume.phase_breakdown.profile_lead"><source>stats.closure.volume.phase_breakdown.profile_lead</source><target>Counts assignments to the department or speciality of the profile; for constellations, to the affected specialities, as in “Speciality (chart logic)” on the event page. Totals sum events and may count the same assignment more than once; the per-event average is shown separately.</target></trans-unit>
@@ -7209,7 +7209,7 @@
       <trans-unit id="statsClosureVolume33" resname="stats.closure.volume.stratum.sk1"><source>stats.closure.volume.stratum.sk1</source><target>SC1 (Emergency care)</target></trans-unit>
       <trans-unit id="statsClosureVolume34" resname="stats.closure.volume.stratum.sk2"><source>stats.closure.volume.stratum.sk2</source><target>SC2 (Inpatient care)</target></trans-unit>
       <trans-unit id="statsClosureVolume35" resname="stats.closure.volume.stratum.sk3"><source>stats.closure.volume.stratum.sk3</source><target>SC3 (Outpatient care)</target></trans-unit>
-      <trans-unit id="statsClosureVolume36" resname="stats.closure.volume.stratum.resus"><source>stats.closure.volume.stratum.resus</source><target>Shock room</target></trans-unit>
+      <trans-unit id="statsClosureVolume36" resname="stats.closure.volume.stratum.resus"><source>stats.closure.volume.stratum.resus</source><target>Resuscitation room</target></trans-unit>
       <trans-unit id="statsClosureVolume37" resname="stats.closure.volume.stratum.cathlab"><source>stats.closure.volume.stratum.cathlab</source><target>Cardiac catheter</target></trans-unit>
       <trans-unit id="statsClosureVolume40" resname="stats.closure.volume.window.pre_1"><source>stats.closure.volume.window.pre_1</source><target>1 hour before</target></trans-unit>
       <trans-unit id="statsClosureVolume41" resname="stats.closure.volume.window.pre_2"><source>stats.closure.volume.window.pre_2</source><target>2 hours before</target></trans-unit>
@@ -7521,7 +7521,7 @@
       </trans-unit>
       <trans-unit id="statsAexInline19" resname="stats.analysis_explorer.dimension_inline.resus">
         <source>stats.analysis_explorer.dimension_inline.resus</source>
-        <target>resuscitation room required</target>
+        <target>resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="statsAexInline20" resname="stats.analysis_explorer.dimension_inline.cathlab">
         <source>stats.analysis_explorer.dimension_inline.cathlab</source>

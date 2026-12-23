@@ -959,7 +959,7 @@
       </trans-unit>
       <trans-unit id="CatGlCiReEn" resname="catalog.glossary.clinical.resus.description">
         <source>catalog.glossary.clinical.resus.description</source>
-        <target>Requires resus / shock room capacity.</target>
+        <target>A resuscitation room is needed.</target>
       </trans-unit>
       <trans-unit id="CatGlCiCaEn" resname="catalog.glossary.clinical.cathlab.description">
         <source>catalog.glossary.clinical.cathlab.description</source>
@@ -1943,7 +1943,7 @@
       </trans-unit>
       <trans-unit id="dcEn073" resname="data_catalog.variable.allocation.requires_resus.label">
         <source>data_catalog.variable.allocation.requires_resus.label</source>
-        <target>Resus room requested</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="dcEn074" resname="data_catalog.variable.allocation.requires_resus.description">
         <source>data_catalog.variable.allocation.requires_resus.description</source>
@@ -2195,7 +2195,7 @@
       </trans-unit>
       <trans-unit id="dcEn136" resname="data_catalog.variable.mci_case.requires_resus.label">
         <source>data_catalog.variable.mci_case.requires_resus.label</source>
-        <target>Resus room requested</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="dcEn137" resname="data_catalog.variable.mci_case.requires_resus.description">
         <source>data_catalog.variable.mci_case.requires_resus.description</source>
