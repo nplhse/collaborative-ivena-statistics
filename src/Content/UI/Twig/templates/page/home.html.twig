@@ -1,4 +1,4 @@
-{# The homepage (#433): full width, without breadcrumbs, card and sidebar. `translation` is set for administrators only. #}
+{# The homepage (#433): full width, without breadcrumbs, card and sidebar. #}
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
 {% block stylesheets %}
@@ -14,10 +14,5 @@
 {% endblock %}
 
 {% block page_body %}
-    {% if translation is defined %}
-        <div class="container-xl d-flex justify-content-end py-3 d-print-none">
-            {{ include('@Content/page/_edit_link.html.twig', {translation: translation}) }}
-        </div>
-    {% endif %}
     {{ homepage.html|raw }}
 {% endblock %}

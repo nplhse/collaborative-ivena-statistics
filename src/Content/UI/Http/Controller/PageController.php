@@ -62,10 +62,7 @@ final class PageController extends AbstractController
                 throw $this->createNotFoundException();
             }
 
-            return $this->render('@Content/page/home.html.twig', [
-                'homepage' => $this->homepageRenderer->render($translation),
-                'translation' => $translation,
-            ]);
+            return $this->render('@Content/page/home.html.twig', ['homepage' => $this->homepageRenderer->render($translation)]);
         }
 
         $localeSwitchTargets = $this->pageLocaleAlternateLinkBuilder->localeSwitchTargets(

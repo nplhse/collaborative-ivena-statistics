@@ -28,7 +28,6 @@ final class HomepageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="homepage"]', 'Welcome from the database');
-        self::assertSelectorNotExists('[data-testid="page-edit-action"]');
     }
 
     public function testGuestsAreSentToTheLoginWithoutAPublishedHomepage(): void
@@ -63,7 +62,6 @@ final class HomepageTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/welcome');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="homepage"]', 'Welcome from the database');
-        self::assertSelectorExists('[data-testid="page-edit-action"]');
     }
 
     public function testTheHeroHoldsTheMainHeadingAndTheKeyFiguresKeepTheChosenOrder(): void
