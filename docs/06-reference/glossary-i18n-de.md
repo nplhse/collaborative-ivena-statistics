@@ -100,6 +100,7 @@ Entities and filter labels — mostly from existing DE labels in `messages+intl-
 | Size (hospital) | Größe | KPI: „Größenklasse“ |
 | Assignment | Zuweisungstyp | decision #8 |
 | Occasion | Anlass | incident context (place/situation) |
+| Mission | Einsatz | only the EMS mission itself ("Einsatzort", "Einsatzanlass"), never an allocation |
 | Secondary transport | Sekundärtransport | reference: Sekundärverlegung, Kapazitätsengpass |
 | Transport type | Transportart | |
 | Infection | Infektion | |

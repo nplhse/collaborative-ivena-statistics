@@ -799,7 +799,7 @@
       </trans-unit>
       <trans-unit id="CatMetAllDe" resname="catalog.metric.allocations">
         <source>catalog.metric.allocations</source>
-        <target>Einsätze</target>
+        <target>Zuweisungen</target>
       </trans-unit>
       <trans-unit id="CatMetShaDe" resname="catalog.metric.share">
         <source>catalog.metric.share</source>
@@ -827,15 +827,15 @@
       </trans-unit>
       <trans-unit id="CatCovEmpDe" resname="catalog.coverage.empty">
         <source>catalog.coverage.empty</source>
-        <target>Für dieses Objekt liegen in den sichtbaren Daten derzeit keine Einsätze vor.</target>
+        <target>Für dieses Objekt liegen in den sichtbaren Daten derzeit keine Zuweisungen vor.</target>
       </trans-unit>
       <trans-unit id="CatCovSupDe" resname="catalog.coverage.suppressed">
         <source>catalog.coverage.suppressed</source>
-        <target>Kennzahlen werden zum Schutz der Daten nicht detailliert ausgewiesen, etwa bei weniger als {threshold} Einsätzen oder {min_hospitals} Krankenhäusern.</target>
+        <target>Kennzahlen werden zum Schutz der Daten nicht detailliert ausgewiesen, etwa bei weniger als {threshold} Zuweisungen oder {min_hospitals} Krankenhäusern.</target>
       </trans-unit>
       <trans-unit id="CatCovSenDe" resname="catalog.coverage.sensitive_hidden">
         <source>catalog.coverage.sensitive_hidden</source>
-        <target>Einsatzzahlen und Zeitraum sind nur mit Leserecht für dieses Krankenhaus sichtbar.</target>
+        <target>Zuweisungszahlen und Zeitraum sind nur mit Leserecht für dieses Krankenhaus sichtbar.</target>
       </trans-unit>
       <trans-unit id="CatCovYHdDe" resname="catalog.coverage.year_count_hidden">
         <source>catalog.coverage.year_count_hidden</source>
@@ -851,23 +851,23 @@
       </trans-unit>
       <trans-unit id="CatFbEmpDe" resname="catalog.fallback.empty">
         <source>catalog.fallback.empty</source>
-        <target>{name} kommt in den für Sie sichtbaren Daten derzeit in keinen Einsätzen vor.</target>
+        <target>{name} kommt in den für Sie sichtbaren Daten derzeit in keinen Zuweisungen vor.</target>
       </trans-unit>
       <trans-unit id="CatFbSupDe" resname="catalog.fallback.suppressed">
         <source>catalog.fallback.suppressed</source>
-        <target>{name} kommt in den für Sie sichtbaren Daten nur in sehr wenigen Einsätzen vor. Detaillierte Kennzahlen werden daher nicht ausgewiesen.</target>
+        <target>{name} kommt in den für Sie sichtbaren Daten nur in sehr wenigen Zuweisungen vor. Detaillierte Kennzahlen werden daher nicht ausgewiesen.</target>
       </trans-unit>
       <trans-unit id="CatFbPerDe" resname="catalog.fallback.with_period">
         <source>catalog.fallback.with_period</source>
-        <target>{name} kommt in den für Sie sichtbaren Daten in {allocations, number} Einsätzen aus {hospitals, number} Krankenhäusern im Zeitraum {from} bis {to} vor.</target>
+        <target>{name} kommt in den für Sie sichtbaren Daten in {allocations, number} Zuweisungen aus {hospitals, number} Krankenhäusern im Zeitraum {from} bis {to} vor.</target>
       </trans-unit>
       <trans-unit id="CatFbNPeDe" resname="catalog.fallback.without_period">
         <source>catalog.fallback.without_period</source>
-        <target>{name} kommt in den für Sie sichtbaren Daten in {allocations, number} Einsätzen aus {hospitals, number} Krankenhäusern vor.</target>
+        <target>{name} kommt in den für Sie sichtbaren Daten in {allocations, number} Zuweisungen aus {hospitals, number} Krankenhäusern vor.</target>
       </trans-unit>
       <trans-unit id="CatActAllDe" resname="catalog.action.view_allocations">
         <source>catalog.action.view_allocations</source>
-        <target>Einsätze anzeigen</target>
+        <target>Zuweisungen anzeigen</target>
       </trans-unit>
       <trans-unit id="CatActImpDe" resname="catalog.action.view_imports">
         <source>catalog.action.view_imports</source>
@@ -4147,7 +4147,7 @@
       </trans-unit>
       <trans-unit id="Ft5a5605ee1a" resname="data_catalog.variable.allocation.free_text_extractor_version.description">
         <source>data_catalog.variable.allocation.free_text_extractor_version.description</source>
-        <target>Version der Regeln, mit denen Fahrzeuge, Erreger und abgebende Klinik aus dem Freitext gelesen wurden; leer, solange der Einsatz noch nicht ausgewertet ist.</target>
+        <target>Version der Regeln, mit denen Fahrzeuge, Erreger und abgebende Klinik aus dem Freitext gelesen wurden; leer, solange die Zuweisung noch nicht ausgewertet ist.</target>
       </trans-unit>
       <trans-unit id="Ftdc32602cb7" resname="data_catalog.variable.allocation.free_text_pathogens.label">
         <source>data_catalog.variable.allocation.free_text_pathogens.label</source>
@@ -4227,7 +4227,7 @@
       </trans-unit>
       <trans-unit id="Ft98fe1698c5" resname="data_catalog.variable.vehicle.dispatch_area_basis.description">
         <source>data_catalog.variable.vehicle.dispatch_area_basis.description</source>
-        <target>Ob die Leitstelle aus dem Einsatz angenommen oder in der Prüfung zugeordnet wurde.</target>
+        <target>Ob die Leitstelle aus der Zuweisung angenommen oder in der Prüfung zugeordnet wurde.</target>
       </trans-unit>
       <trans-unit id="Ft3faa1f3561" resname="data_catalog.variable.vehicle.id.label">
         <source>data_catalog.variable.vehicle.id.label</source>
@@ -4255,19 +4255,19 @@
       </trans-unit>
       <trans-unit id="Ft393419e2dd" resname="data_catalog.object.allocation_vehicle.title">
         <source>data_catalog.object.allocation_vehicle.title</source>
-        <target>Fahrzeug im Einsatz</target>
+        <target>Fahrzeug einer Zuweisung</target>
       </trans-unit>
       <trans-unit id="Ft407ae8e098" resname="data_catalog.object.allocation_vehicle.description">
         <source>data_catalog.object.allocation_vehicle.description</source>
-        <target>Verknüpft einen Einsatz mit den Fahrzeugen, die sein Freitext nennt, in ihrer Reihenfolge.</target>
+        <target>Verknüpft eine Zuweisung mit den Fahrzeugen, die ihr Freitext nennt, in ihrer Reihenfolge.</target>
       </trans-unit>
       <trans-unit id="Ft9901d55c4c" resname="data_catalog.variable.allocation_vehicle.allocation.label">
         <source>data_catalog.variable.allocation_vehicle.allocation.label</source>
-        <target>Einsatz</target>
+        <target>Zuweisung</target>
       </trans-unit>
       <trans-unit id="Ft4ec13d769d" resname="data_catalog.variable.allocation_vehicle.allocation.description">
         <source>data_catalog.variable.allocation_vehicle.allocation.description</source>
-        <target>Der Einsatz, dessen Freitext das Fahrzeug nennt.</target>
+        <target>Die Zuweisung, deren Freitext das Fahrzeug nennt.</target>
       </trans-unit>
       <trans-unit id="Ft3a49b25544" resname="data_catalog.variable.allocation_vehicle.vehicle.label">
         <source>data_catalog.variable.allocation_vehicle.vehicle.label</source>
@@ -4307,7 +4307,7 @@
       </trans-unit>
       <trans-unit id="Fta71e5ef88d" resname="allocation.filter.vehicle.all">
         <source>allocation.filter.vehicle.all</source>
-        <target>Alle Einsätze</target>
+        <target>Alle Zuweisungen</target>
       </trans-unit>
       <trans-unit id="Ft12690d67a0" resname="allocation.filter.vehicle.any">
         <source>allocation.filter.vehicle.any</source>

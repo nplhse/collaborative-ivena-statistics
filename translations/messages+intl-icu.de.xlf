@@ -291,7 +291,7 @@
       </trans-unit>
       <trans-unit id="lblAllAllocationsDe" resname="label.all_allocations">
         <source>label.all_allocations</source>
-        <target>Alle Einsätze</target>
+        <target>Alle Zuweisungen</target>
       </trans-unit>
       <trans-unit id="lblAllAssignmentsDe" resname="label.all_assignments">
         <source>label.all_assignments</source>
@@ -879,7 +879,7 @@
       </trans-unit>
       <trans-unit id="DeLblLinkStates" resname="label.link.states">
         <source>label.link.states</source>
-        <target>Bundesländer mit Leitstellenbereichen und zugehörigen Einsätzen.</target>
+        <target>Bundesländer mit Leitstellenbereichen und zugehörigen Zuweisungen.</target>
       </trans-unit>
       <trans-unit id="De1cb8ae40" resname="label.link.hospitals">
         <source>label.link.hospitals</source>
