@@ -229,7 +229,7 @@ final class ReferenceComparisonVisibilityTest extends WebTestCase
     private function comparisonState(): array
     {
         $config = self::getContainer()->get(DefaultAnalysisViewFactory::class)->createDefault($this->filter())
-            ->withAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication), null)
+            ->withAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication->value), null)
             ->withReferenceHospitalIds([$this->reference])
             ->withMetrics([AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfSeries], AnalysisMetricKey::AllocationCount);
 

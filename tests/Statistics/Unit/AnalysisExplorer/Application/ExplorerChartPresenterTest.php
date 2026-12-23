@@ -40,7 +40,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Speciality distribution',
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
             columnAxis: null,
             rows: $rows,
             totals: new AnalysisTotals(grand: ['allocation_count' => 156]),
@@ -73,7 +73,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Departments',
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
             columnAxis: null,
             rows: [
                 new AnalysisResultRow('1', 'A', null, null, ['allocation_count' => 30]),
@@ -91,8 +91,8 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Departments by gender',
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             rows: [
                 new AnalysisResultRow('1', 'A', 'm', 'Male', ['allocation_count' => 20]),
                 new AnalysisResultRow('1', 'A', 'f', 'Female', ['allocation_count' => 25]),
@@ -154,7 +154,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Beds distribution by tier',
             metricKeys: [AnalysisMetricKey::BedsDistribution],
             visualMetricKey: AnalysisMetricKey::BedsDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             rows: [
                 new AnalysisResultRow(
@@ -183,7 +183,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Transport time distribution by urgency',
             metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             columnAxis: null,
             rows: [
                 new AnalysisResultRow(
@@ -210,8 +210,8 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Transport time by urgency and gender',
             metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             rows: [
                 new AnalysisResultRow(
                     bucket: '1',
@@ -248,7 +248,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Clinical resources overview',
             metricKeys: [AnalysisMetricKey::PrevalenceRate],
             visualMetricKey: AnalysisMetricKey::PrevalenceRate,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
             columnAxis: null,
             rows: [
                 new AnalysisResultRow(
@@ -292,7 +292,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Reference comparison',
             metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfSeries],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication->value),
             columnAxis: null,
             rows: [
                 $row('X', '7', 'Hospital A', 3, 75.0),

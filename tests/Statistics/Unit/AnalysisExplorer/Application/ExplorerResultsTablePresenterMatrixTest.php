@@ -69,7 +69,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
@@ -85,7 +85,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
                 metricKeys: [AnalysisMetricKey::AllocationCount],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow(
                         bucket: '2024-06',
@@ -130,7 +130,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar, tableLayout: \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Matrix),
             title: 'Allocations by gender over time',
@@ -141,7 +141,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             rows: [
                 new AnalysisResultRow('2024-06', 'Jun 2024', 'm', 'Male', ['allocation_count' => null]),
                 new AnalysisResultRow('2024-06', 'Jun 2024', 'f', 'Female', ['allocation_count' => null]),
@@ -181,7 +181,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
@@ -197,7 +197,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
                 metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow(
                         bucket: '2024-06',
@@ -240,7 +240,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::ResusRate],
             visualMetricKey: AnalysisMetricKey::ResusRate,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
@@ -256,7 +256,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
                 metricKeys: [AnalysisMetricKey::ResusRate],
                 visualMetricKey: AnalysisMetricKey::ResusRate,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow(
                         bucket: '2024-06',

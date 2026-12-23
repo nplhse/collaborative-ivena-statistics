@@ -101,7 +101,7 @@ final class PluginStatusCommandTest extends TestCase
     {
         $keys = new RegisteredPluginRepository($this->createStub(ManagerRegistry::class));
         $command = new PluginStatusCommand(
-            new PluginStatusReader($this->createStub(DependencyFactory::class), [], '/unused', [], [], $keys),
+            new PluginStatusReader($this->createStub(DependencyFactory::class), [], '/unused', [], [], $keys, []),
             $keys,
             new PluginDataTables([], new RemovedPluginDataTables([], $keys, $this->createStub(Connection::class))),
             new IdentityTranslator(),

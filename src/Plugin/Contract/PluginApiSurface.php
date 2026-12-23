@@ -22,6 +22,7 @@ final class PluginApiSurface
     public const array HOOKS = [
         'App\Plugin\Contract\\',
         'App\Encounter\Contract\\',
+        'App\Statistics\Contract\\',
         'App\Shared\Application\Navigation\Menu\NavigationProviderInterface',
         'App\Shared\Application\Navigation\Menu\Menu',
         'App\Shared\Application\Navigation\Menu\NavGroup',
@@ -133,6 +134,7 @@ final class PluginApiSurface
         'App\Tests\Support\DataFixtures\LoadsFixtureGroups',
         'App\Tests\Support\Encounter\\',
         'App\Tests\Support\Foundry\DatabaseKernelTestCase',
+        'App\Tests\Support\Statistics\PluginAnalysisSupport',
         'App\Tests\Support\Translation\AssertsNoMissingTranslations',
         'App\User\Domain\Factory\UserFactory',
     ];

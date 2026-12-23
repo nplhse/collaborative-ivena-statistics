@@ -283,7 +283,7 @@ final class ReferenceComparisonExecutionTest extends KernelTestCase
             period: StatisticsFilterPeriod::Month,
             referenceYear: 2024,
             referenceMonth: $month,
-        ))->withAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication), null);
+        ))->withAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication->value), null);
 
         if ([] === $references) {
             return $config;

@@ -39,11 +39,13 @@ use App\Statistics\GenericAnalysis\Application\HospitalPopulationModifier;
 use App\Statistics\GenericAnalysis\Application\MetricCompatibilityChecker;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Application\RelativeDistributionCalculator;
+use App\Statistics\GenericAnalysis\Infrastructure\Query\AllocationPopulationSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationDistributionSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use App\Statistics\HospitalPopulation\Application\DescriptiveStatisticsCalculator;
 use Doctrine\DBAL\Connection;
@@ -59,12 +61,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 trait AnalysisExplorerTestSupport
 {
+    use ExplorerDimensionLabelTestSupport;
+
     protected function createAllocationsCapabilitiesProvider(): AllocationsCapabilitiesProvider
     {
         return new AllocationsCapabilitiesProvider(
             $this->createDimensionPolicy(),
             $this->createExplorerMetricCatalog(),
             $this->createExplorerMetricCapabilityPolicy(),
+            $this->explorerPluginDimensions(),
         );
     }
 
@@ -181,6 +186,8 @@ trait AnalysisExplorerTestSupport
         );
 
         return new ExplorerChartPresenter(
+            $this->explorerDimensionLabels($translator),
+            $this->explorerMetricLabels($translator),
             $this->createExplorerMetricKeyMapper(),
             $metricRegistry,
             new ChartPrimaryBucketLimiter($translator),
@@ -224,6 +231,7 @@ trait AnalysisExplorerTestSupport
         $metricValueFormatter = new MetricValueFormatter($metricRegistry, new Translator('de'));
 
         return new ExplorerResultsTablePresenter(
+            $this->explorerDimensionLabels($translator),
             $translator,
             $this->createExplorerMetricKeyMapper(),
             $metricRegistry,
@@ -262,9 +270,8 @@ trait AnalysisExplorerTestSupport
             new GenericAllocationAnalysisQuery(
                 $connection,
                 new GenericAllocationAnalysisSqlBuilder(
-                    $dimensionRegistry,
+                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter(), new MeasureRegistry()),
                     $metricRegistry,
-                    new GenericAnalysisScopeSqlFilter(),
                 ),
                 $metricRegistry,
             ),
@@ -280,8 +287,7 @@ trait AnalysisExplorerTestSupport
                 $connection,
                 $this->createExplorerQueryMapperRegistry(),
                 new GenericAllocationDistributionSqlBuilder(
-                    $dimensionRegistry,
-                    new GenericAnalysisScopeSqlFilter(),
+                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter(), new MeasureRegistry()),
                 ),
                 $distributionResultMapper,
                 $profileRegistry,

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Domain;
 
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
+
 /**
- * Dimensions available as Analysis Explorer filters in the initial rollout.
+ * Core dimensions available as Analysis Explorer filters.
  */
 final class ExplorerAnalysisFilterCatalog
 {
@@ -26,9 +28,13 @@ final class ExplorerAnalysisFilterCatalog
         'indication_group',
     ];
 
+    /**
+     * A core filter or a key of the form of a plugin dimension (ADR 059). The data source capabilities decide
+     * whether a plugin filter applies, see ExplorerAnalysisFilterPolicy.
+     */
     public static function isAllowed(string $dimensionKey): bool
     {
-        return \in_array($dimensionKey, self::ALLOWED_DIMENSION_KEYS, true);
+        return \in_array($dimensionKey, self::ALLOWED_DIMENSION_KEYS, true) || AnalysisAxisRef::isPluginKey($dimensionKey);
     }
 
     /**

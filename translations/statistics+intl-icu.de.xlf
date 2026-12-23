@@ -817,6 +817,10 @@
         <source>stats.analysis_explorer.config_normalized</source>
         <target>Einige Analyse-Einstellungen wurden auf unterstützte Werte angepasst.</target>
       </trans-unit>
+      <trans-unit id="statsAexBpRows01" resname="stats.analysis_explorer.box_plot_rows_switched">
+        <source>stats.analysis_explorer.box_plot_rows_switched</source>
+        <target>Box-Plots sind mit Zeit in den Zeilen nicht möglich. Die Zeilen zeigen jetzt: {dimension}.</target>
+      </trans-unit>
       <trans-unit id="statsAexDs02" resname="stats.analysis_explorer.data_source.allocations">
         <source>stats.analysis_explorer.data_source.allocations</source>
         <target>Zuweisungen</target>
@@ -1248,6 +1252,10 @@
       <trans-unit id="statsAexFlt02" resname="stats.analysis_explorer.edit.section.filters_help">
         <source>stats.analysis_explorer.edit.section.filters_help</source>
         <target>Schränkt die Zuweisungen ein, bevor nach Zeilen und Spalten gruppiert wird.</target>
+      </trans-unit>
+      <trans-unit id="statsAexFltPl01" resname="stats.analysis_explorer.edit.section.plugin_filters_help">
+        <source>stats.analysis_explorer.edit.section.plugin_filters_help</source>
+        <target>Ein Filter zählt nur Zuweisungen mit dem gewählten Wert. Zuweisungen ohne Angabe werden nicht berücksichtigt.</target>
       </trans-unit>
       <trans-unit id="statsAexHp06" resname="stats.analysis_explorer.edit.section.hospital_population">
         <source>stats.analysis_explorer.edit.section.hospital_population</source>
@@ -1852,6 +1860,10 @@
       <trans-unit id="statsAexSv01" resname="stats.analysis_explorer.saved_view.data_source_mismatch">
         <source>stats.analysis_explorer.saved_view.data_source_mismatch</source>
         <target>Diese gespeicherte Ansicht gehört zu einer anderen Datenquelle. Stattdessen wird die Standardanalyse für die gewählte Quelle angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="statsAexSv02" resname="stats.analysis_explorer.saved_view.unavailable">
+        <source>stats.analysis_explorer.saved_view.unavailable</source>
+        <target>Diese Ansicht nutzt eine Dimension oder Metrik, die derzeit nicht verfügbar ist. Stattdessen wird die Standardanalyse angezeigt. Die gespeicherte Ansicht bleibt unverändert.</target>
       </trans-unit>
       <trans-unit id="statsAex59" resname="stats.analysis_explorer.saved_view.invalid_config">
         <source>stats.analysis_explorer.saved_view.invalid_config</source>
@@ -5625,6 +5637,14 @@
         <source>stats.analysis_explorer.system_view.allocations-per-hospital-location.description</source>
         <target>Wie viele Zuweisungen teilnehmende Krankenhäuser pro Standort bearbeiten.</target>
       </trans-unit>
+      <trans-unit id="statsAexBasis1" resname="stats.analysis_explorer.data_basis.label">
+        <source>stats.analysis_explorer.data_basis.label</source>
+        <target>Datenbasis:</target>
+      </trans-unit>
+      <trans-unit id="statsAexBasis2" resname="stats.analysis_explorer.data_basis.text">
+        <source>stats.analysis_explorer.data_basis.text</source>
+        <target>{included, number} von {total, plural, one {# Zuweisung} other {# Zuweisungen}} ({share}) {included, plural, one {ist} other {sind}} in dieser Analyse ausgewertet.</target>
+      </trans-unit>
       <trans-unit id="statsAexSum01" resname="stats.analysis_explorer.summary.temporal">
         <source>stats.analysis_explorer.summary.temporal</source>
         <target>{subject} für {scope} im Zeitraum {period}, dargestellt {grouping}.</target>
@@ -7805,6 +7825,26 @@
       <trans-unit id="desc0ea1a2b46f" resname="stats.closure.description">
         <source>stats.closure.description</source>
         <target>Wann und wie lange Fachbereiche bei IVENA abgemeldet waren.</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk1" resname="stats.analysis_explorer.plugin_linkage.dimension">
+        <source>stats.analysis_explorer.plugin_linkage.dimension</source>
+        <target>Verknüpft mit: {record}</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk2" resname="stats.analysis_explorer.plugin_linkage.linked">
+        <source>stats.analysis_explorer.plugin_linkage.linked</source>
+        <target>Verknüpft</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk3" resname="stats.analysis_explorer.plugin_linkage.not_linked">
+        <source>stats.analysis_explorer.plugin_linkage.not_linked</source>
+        <target>Nicht verknüpft</target>
+      </trans-unit>
+      <trans-unit id="statsAexMpMeas1" resname="stats.analysis_explorer.metric_profile.measure_distribution">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution</source>
+        <target>Messgröße – Verteilung (Box-Plot)</target>
+      </trans-unit>
+      <trans-unit id="statsAexMpMeas2" resname="stats.analysis_explorer.metric_profile.measure_distribution_of">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
+        <target>{measure} – Verteilung (Box-Plot)</target>
       </trans-unit>
     </body>
   </file>

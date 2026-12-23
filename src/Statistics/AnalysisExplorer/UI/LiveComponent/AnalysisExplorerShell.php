@@ -9,12 +9,15 @@ use App\Statistics\AnalysisExplorer\Application\AnalysisViewConfigNormalizer;
 use App\Statistics\AnalysisExplorer\Application\AnalysisViewConfigValidator;
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisSummaryViewModel;
+use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerDataBasis;
 use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerResultsTableViewModel;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisSummaryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisSummaryLabelResolverInterface;
+use App\Statistics\AnalysisExplorer\Application\ExplorerBoxPlotRowSwitcher;
 use App\Statistics\AnalysisExplorer\Application\ExplorerChartPresenter;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDescriptionFactory;
+use App\Statistics\AnalysisExplorer\Application\ExplorerDimensionLabel;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditAxisSwapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormFilterFieldMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormNormalizer;
@@ -234,6 +237,8 @@ final class AnalysisExplorerShell
 
     public ?AnalysisSummaryViewModel $analysisSummary = null;
 
+    public ?ExplorerDataBasis $dataBasis = null;
+
     public ?string $emptyReason = null;
 
     public bool $canImport = false;
@@ -257,6 +262,8 @@ final class AnalysisExplorerShell
         private readonly ExplorerDescriptionFactory $descriptionFactory,
         private readonly ExplorerEditFormSummaryFactory $editFormSummaryFactory,
         private readonly ExplorerEditAxisSwapper $editAxisSwapper,
+        private readonly ExplorerBoxPlotRowSwitcher $boxPlotRowSwitcher,
+        private readonly ExplorerDimensionLabel $dimensionLabel,
         private readonly ExplorerAnalysisSummaryFactory $analysisSummaryFactory,
         private readonly ExplorerAnalysisSummaryLabelResolverInterface $summaryLabelResolver,
         private readonly ExplorerFilterBadgePresenter $filterBadgePresenter,
@@ -618,6 +625,11 @@ final class AnalysisExplorerShell
             return;
         }
 
+        $switchedRows = $this->boxPlotRowSwitcher->switchRows($this->formValues, $currentConfig, $this->resolveUser());
+        if (null !== $switchedRows) {
+            $this->formValues = $switchedRows;
+        }
+
         $this->submitForm(false);
 
         $formData = $this->editFormNormalizer->normalize($this->syncFormDataFromForm());
@@ -652,6 +664,11 @@ final class AnalysisExplorerShell
         }
         $this->resetForm();
         $this->refreshAfterCommit($previousState);
+        if (null !== $switchedRows) {
+            $this->configWarning = $this->translator->trans('stats.analysis_explorer.box_plot_rows_switched', [
+                'dimension' => $this->dimensionLabel->label($normalizedConfig->rowAxis->dimensionKey),
+            ], 'statistics');
+        }
         $this->syncUnsavedChangeState();
     }
 
@@ -705,7 +722,7 @@ final class AnalysisExplorerShell
                 'indication' => $formData->filterIndicationId = null,
                 'secondary_indication' => $formData->filterSecondaryIndicationId = null,
                 'indication_group' => $formData->filterIndicationGroupId = null,
-                default => null,
+                default => $formData->pluginFilters[$dimension] = null,
             };
         });
     }
@@ -870,25 +887,18 @@ final class AnalysisExplorerShell
 
         $description = '' !== trim($this->editMetadataDescription) ? trim($this->editMetadataDescription) : null;
         $visibility = AnalysisViewVisibility::tryFrom($this->editMetadataVisibility) ?? AnalysisViewVisibility::Private;
-        $state = [] !== $this->baselineConfigState ? $this->baselineConfigState : $this->appliedConfigState;
 
         try {
-            $this->savedViewService->update(
+            $this->savedViewService->updateDetails(
                 $view,
                 $user,
                 $title,
-                $state,
                 $description,
                 $visibility,
             );
         } catch (SavedExplorerViewForbiddenException) {
             $this->saveNotice = null;
             $this->configWarning = $this->translator->trans('stats.analysis_explorer.save.forbidden', [], 'statistics');
-
-            return;
-        } catch (InvalidExplorerConfigException $exception) {
-            $this->saveNotice = null;
-            $this->configWarning = $this->translator->trans($exception->translationKey, $exception->parameters, 'statistics');
 
             return;
         }
@@ -1059,6 +1069,7 @@ final class AnalysisExplorerShell
 
         $this->emptyReason = $execution->emptyReason;
         $this->result = $execution->result;
+        $this->dataBasis = $execution->dataBasis;
         $this->canImport = $this->sourceDataProbe->canImport($this->resolveUser());
 
         $this->chartSpecs = $execution->chartSpecs;
@@ -1194,7 +1205,7 @@ final class AnalysisExplorerShell
 
     private function shouldShowChartRowLimitControl(AnalysisViewConfig $config): bool
     {
-        if ($config->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($config->rowAxis->isTemporalPrimary()) {
             return false;
         }
 
@@ -1278,6 +1289,7 @@ final class AnalysisExplorerShell
             filterIndicationId: $formData->filterIndicationId,
             filterSecondaryIndicationId: $formData->filterSecondaryIndicationId,
             filterIndicationGroupId: $formData->filterIndicationGroupId,
+            pluginFilters: $formData->pluginFilters,
         );
 
         return $this->editFormFilterFieldMapper->mergeSubmittedFilters($base, $submitted);
@@ -1327,5 +1339,6 @@ final class AnalysisExplorerShell
         $this->chartRowLimit = ExplorerChartRowLimit::All->value;
         $this->table = null;
         $this->analysisSummary = null;
+        $this->dataBasis = null;
     }
 }

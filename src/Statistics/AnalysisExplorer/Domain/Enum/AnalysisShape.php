@@ -18,12 +18,12 @@ enum AnalysisShape: string
     public static function fromConfig(AnalysisViewConfig $config): self
     {
         if ($config->visualMetricKey->isDistributionProfile()
-            || (!$config->rowAxis->dimensionKey->isTemporalPrimary() && !$config->hasColumnAxis())
+            || (!$config->rowAxis->isTemporalPrimary() && !$config->hasColumnAxis())
         ) {
             return self::Distribution;
         }
 
-        if ($config->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($config->rowAxis->isTemporalPrimary()) {
             return self::TimeSeries;
         }
 

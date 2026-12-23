@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Dimensions of the ED visit in the Analysis Explorer: MTS category and diagram, case status, disposition, care level,
+  time from admission to physician contact and physician contact within the MTS target time. Needs the new migration,
+  which adds the view `ed_visit_facts` (#2845).
+
 ### Changed
 
 - The plugin is a standalone Composer package with its own `phpunit.dist.xml`, PHPStan and PHP-CS-Fixer configuration

@@ -4185,6 +4185,10 @@
         <source>stats.analysis_explorer.config_normalized</source>
         <target>Some analysis settings were adjusted to supported values.</target>
       </trans-unit>
+      <trans-unit id="statsAexBpRows01" resname="stats.analysis_explorer.box_plot_rows_switched">
+        <source>stats.analysis_explorer.box_plot_rows_switched</source>
+        <target>A box plot cannot have time in the rows. The rows now show: {dimension}.</target>
+      </trans-unit>
       <trans-unit id="statsAex29" resname="stats.analysis_explorer.unsupported_config">
         <source>stats.analysis_explorer.unsupported_config</source>
         <target>This analysis configuration is not supported.</target>
@@ -4472,6 +4476,10 @@
       <trans-unit id="statsAex58e" resname="stats.analysis_explorer.library.card.updated_at">
         <source>stats.analysis_explorer.library.card.updated_at</source>
         <target>Last saved</target>
+      </trans-unit>
+      <trans-unit id="statsAexSv02" resname="stats.analysis_explorer.saved_view.unavailable">
+        <source>stats.analysis_explorer.saved_view.unavailable</source>
+        <target>This view uses a dimension or metric that is currently not available. Showing the default analysis instead. The saved view stays unchanged.</target>
       </trans-unit>
       <trans-unit id="statsAex59" resname="stats.analysis_explorer.saved_view.invalid_config">
         <source>stats.analysis_explorer.saved_view.invalid_config</source>
@@ -5077,6 +5085,10 @@
         <source>stats.analysis_explorer.edit.section.filters_help</source>
         <target>Restrict the allocation set before grouping by rows and columns.</target>
       </trans-unit>
+      <trans-unit id="statsAexFltPl01" resname="stats.analysis_explorer.edit.section.plugin_filters_help">
+        <source>stats.analysis_explorer.edit.section.plugin_filters_help</source>
+        <target>A filter counts only the allocations that have the chosen value. Allocations without a value are left out.</target>
+      </trans-unit>
       <trans-unit id="statsAexHc01" resname="stats.analysis_explorer.metric.hospital_count">
         <source>stats.analysis_explorer.metric.hospital_count</source>
         <target>Hospitals</target>
@@ -5624,6 +5636,14 @@
       <trans-unit id="statsSvf1c4b376" resname="stats.analysis_explorer.system_view.allocations-per-hospital-location.description">
         <source>stats.analysis_explorer.system_view.allocations-per-hospital-location.description</source>
         <target>How many allocations participating hospitals handle per location.</target>
+      </trans-unit>
+      <trans-unit id="statsAexBasis1" resname="stats.analysis_explorer.data_basis.label">
+        <source>stats.analysis_explorer.data_basis.label</source>
+        <target>Data basis:</target>
+      </trans-unit>
+      <trans-unit id="statsAexBasis2" resname="stats.analysis_explorer.data_basis.text">
+        <source>stats.analysis_explorer.data_basis.text</source>
+        <target>{included, number} of {total, plural, one {# allocation} other {# allocations}} ({share}) {included, plural, one {was} other {were}} included in this analysis.</target>
       </trans-unit>
       <trans-unit id="statsAexSum01" resname="stats.analysis_explorer.summary.temporal">
         <source>stats.analysis_explorer.summary.temporal</source>
@@ -7805,6 +7825,26 @@
       <trans-unit id="desc21b056c6df" resname="stats.closure.description">
         <source>stats.closure.description</source>
         <target>When and for how long departments were closed in IVENA.</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk1" resname="stats.analysis_explorer.plugin_linkage.dimension">
+        <source>stats.analysis_explorer.plugin_linkage.dimension</source>
+        <target>Linked with: {record}</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk2" resname="stats.analysis_explorer.plugin_linkage.linked">
+        <source>stats.analysis_explorer.plugin_linkage.linked</source>
+        <target>Linked</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk3" resname="stats.analysis_explorer.plugin_linkage.not_linked">
+        <source>stats.analysis_explorer.plugin_linkage.not_linked</source>
+        <target>Not linked</target>
+      </trans-unit>
+      <trans-unit id="statsAexMpMeas1" resname="stats.analysis_explorer.metric_profile.measure_distribution">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution</source>
+        <target>Distribution of a measure (box plot)</target>
+      </trans-unit>
+      <trans-unit id="statsAexMpMeas2" resname="stats.analysis_explorer.metric_profile.measure_distribution_of">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
+        <target>{measure} – distribution (box plot)</target>
       </trans-unit>
     </body>
   </file>

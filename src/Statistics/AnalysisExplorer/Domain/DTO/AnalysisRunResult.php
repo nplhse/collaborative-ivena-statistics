@@ -30,6 +30,7 @@ final readonly class AnalysisRunResult
         public array $rows,
         public AnalysisTotals $totals,
         public array $suppressedLabels = [],
+        public ?string $measureKey = null,
     ) {
     }
 
@@ -74,6 +75,7 @@ final readonly class AnalysisRunResult
             rows: $rows,
             totals: $totals,
             suppressedLabels: $suppressedLabels,
+            measureKey: $this->measureKey,
         );
     }
 

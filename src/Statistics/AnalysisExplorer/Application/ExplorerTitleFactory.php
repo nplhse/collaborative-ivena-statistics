@@ -8,13 +8,13 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisShape;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ExplorerTitleFactory
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private TranslatorInterface $translator,
     ) {
     }
@@ -27,7 +27,7 @@ final readonly class ExplorerTitleFactory
         $subject = AnalysisDataSourceKey::Hospitals === $dataSource ? 'hospitals' : 'allocations';
 
         if (!$columnAxis instanceof AnalysisAxisRef) {
-            if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+            if ($rowAxis->isTemporalPrimary()) {
                 return $this->translator->trans('stats.analysis_explorer.'.$subject.'_over_time', [], 'statistics');
             }
 
@@ -36,13 +36,13 @@ final readonly class ExplorerTitleFactory
             ], 'statistics');
         }
 
-        if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.'.$subject.'_by_dimension_over_time', [
                 'dimension' => $this->dimensionLabel($columnAxis->dimensionKey),
             ], 'statistics');
         }
 
-        if ($columnAxis->dimensionKey->isTemporalPrimary()) {
+        if ($columnAxis->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.'.$subject.'_by_dimension_by_temporal', [
                 'dimension' => $this->dimensionLabel($rowAxis->dimensionKey),
                 'temporal' => $this->temporalLabel($columnAxis->resolvedGrain()),
@@ -64,9 +64,9 @@ final readonly class ExplorerTitleFactory
         };
     }
 
-    private function dimensionLabel(AnalysisDimensionKey $dimensionKey): string
+    private function dimensionLabel(string $dimensionKey): string
     {
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$dimensionKey->value, [], 'statistics');
+        return $this->dimensionLabels->label($dimensionKey);
     }
 
     private function temporalLabel(AnalysisDimensionGrain $grain): string

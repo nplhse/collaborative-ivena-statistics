@@ -22,11 +22,14 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AnalysisViewConfigNormalizerTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     use AnalysisExplorerTestSupport;
 
     public function testNormalizesTimeRowsWithGenderColumnsBarToGroupedBar(): void
@@ -36,7 +39,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -49,7 +52,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,
@@ -62,8 +65,8 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalized = $normalizer->normalize($config);
 
-        self::assertSame(AnalysisDimensionKey::Time, $normalized->rowAxis->dimensionKey);
-        self::assertSame(AnalysisDimensionKey::Gender, $normalized->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $normalized->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Gender->value, $normalized->columnAxis?->dimensionKey);
         self::assertSame(ChartPresentationType::GroupedBar, $normalized->presentation->chartType);
     }
 
@@ -74,7 +77,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -86,7 +89,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: new AnalysisAxisRef(AnalysisDimensionKey::Gender, AnalysisDimensionGrain::Month),
+            rowAxis: new AnalysisAxisRef(AnalysisDimensionKey::Gender->value, AnalysisDimensionGrain::Month),
             columnAxis: null,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
@@ -110,7 +113,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -122,8 +125,8 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::BedsDistribution, AnalysisMetricKey::AvgBeds],
             visualMetricKey: AnalysisMetricKey::BedsDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,
@@ -138,8 +141,47 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         self::assertSame(ChartPresentationType::BoxPlot, $normalized->presentation->chartType);
         self::assertSame([AnalysisMetricKey::BedsDistribution], $normalized->metricKeys);
-        self::assertSame(AnalysisDimensionKey::HospitalLocation, $normalized->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::HospitalLocation->value, $normalized->columnAxis?->dimensionKey);
         self::assertSame(TableLayout::Flat, $normalized->presentation->tableLayout);
+    }
+
+    public function testAMeasureTheViewerMayNotUseFallsBackToTheDefaultMetric(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturn('Title');
+
+        $normalizer = new AnalysisViewConfigNormalizer(
+            $this->createDataSourceCapabilitiesRegistry(),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
+            new AnalysisAxisResolver(),
+            new ExplorerConfigPreviewFactory(),
+            $this->createExplorerMetricCapabilityPolicy(),
+            new ExplorerAnalysisFilterPolicy(),
+            $this->createSecurityWithoutUser(),
+        );
+
+        $config = new AnalysisViewConfig(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            metricKeys: [AnalysisMetricKey::MeasureDistribution],
+            visualMetricKey: AnalysisMetricKey::MeasureDistribution,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            columnAxis: null,
+            statisticsFilter: new StatisticsFilter(
+                scope: StatisticsFilterScope::Public,
+                hospitalId: null,
+                cohortType: null,
+                period: StatisticsFilterPeriod::Last12Months,
+            ),
+            presentation: new PresentationConfig(chartType: ChartPresentationType::BoxPlot),
+            title: 'Length of stay',
+            measureKey: 'stay.minutes',
+        );
+
+        $normalized = $normalizer->normalize($config);
+
+        self::assertSame(AnalysisMetricKey::AllocationCount, $normalized->visualMetricKey);
+        self::assertNull($normalized->measureKey);
+        self::assertNotSame(ChartPresentationType::BoxPlot, $normalized->presentation->chartType);
     }
 
     public function testKeepsFlatLayoutWhenAColumnAxisIsPresent(): void
@@ -149,7 +191,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -161,8 +203,8 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,
@@ -179,7 +221,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
         $normalized = $normalizer->normalize($config);
 
         self::assertSame(TableLayout::Flat, $normalized->presentation->tableLayout);
-        self::assertSame(AnalysisDimensionKey::Urgency, $normalized->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Urgency->value, $normalized->columnAxis?->dimensionKey);
     }
 
     public function testMetricsAsRowsFallsBackToMatrixForASingleMetric(): void
@@ -189,7 +231,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -201,8 +243,8 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,

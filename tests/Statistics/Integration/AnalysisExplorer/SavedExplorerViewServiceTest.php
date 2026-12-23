@@ -75,25 +75,23 @@ final class SavedExplorerViewServiceTest extends KernelTestCase
         self::assertSame('Shared allocations', $view->getConfigJson()['title'] ?? null);
     }
 
-    public function testUpdateCanChangeVisibilityWithoutDroppingTheTitle(): void
+    public function testUpdateDetailsKeepsAStoredAnalysisThatIsNotAvailable(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $view = $this->service->create($user, 'Still private', $this->defaultState());
         $view->setCreatedBy($user);
+        $config = $view->getConfigJson();
+        $config['query']['rows'] = ['dimension' => 'removed_plugin.category', 'grain' => 'total'];
+        $config['query']['filters'] = [['dimensionKey' => 'removed_plugin.status', 'operator' => 'equals', 'value' => 'inpatient']];
+        $view->update($view->getTitle(), $view->getCategory(), $config);
         $this->repository->save($view);
 
-        $updated = $this->service->update(
-            $view,
-            $user,
-            'Now shared',
-            $this->defaultState(),
-            'Visible to participants',
-            AnalysisViewVisibility::Public,
-        );
+        $updated = $this->service->updateDetails($view, $user, 'Now shared', 'Visible to participants', AnalysisViewVisibility::Public);
 
-        self::assertSame(AnalysisViewVisibility::Public, $updated->getVisibility());
         self::assertSame('Now shared', $updated->getTitle());
-        self::assertSame('Now shared', $updated->getConfigJson()['title'] ?? null);
+        self::assertSame('Visible to participants', $updated->getDescription());
+        self::assertSame(AnalysisViewVisibility::Public, $updated->getVisibility());
+        self::assertSame([...$config, 'title' => 'Now shared'], $updated->getConfigJson());
     }
 
     public function testDeleteRemovesAPublicViewAndItsFavoritesForTheOwner(): void

@@ -37,4 +37,13 @@ interface ExplorerCasesPerHospitalReaderInterface
      * @return list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>
      */
     public function cells(AnalysisQuery $query): array;
+
+    /**
+     * The data basis per hospital (ADR 059): `total` is the population before the missing-value handling, `included`
+     * the evaluated allocations, `all` the total in all assignments, read in the same statement when it is asked for
+     * and equal to the total otherwise. Only for the allocations data source.
+     *
+     * @return array<int, array{total: int, included: int, all: int}> hospital id => counts
+     */
+    public function dataBasis(AnalysisQuery $query, bool $withAllAssignments): array;
 }

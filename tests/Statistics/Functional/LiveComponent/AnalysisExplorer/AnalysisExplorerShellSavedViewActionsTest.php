@@ -214,7 +214,7 @@ final class AnalysisExplorerShellSavedViewActionsTest extends AnalysisExplorerSh
             $testComponent->call('removeAnalysisFilter', ['dimension' => $dimension]);
         }
 
-        self::assertSame('gender', $testComponent->component()->appliedConfig()->rowAxis->dimensionKey->value);
+        self::assertSame('gender', $testComponent->component()->appliedConfig()->rowAxis->dimensionKey);
     }
 
     public function testApplyingAFilterKeepsTheCustomTitleOfASavedView(): void

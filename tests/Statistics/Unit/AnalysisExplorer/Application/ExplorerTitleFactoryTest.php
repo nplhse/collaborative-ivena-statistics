@@ -16,27 +16,30 @@ use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerTitleFactoryTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testTitleForGenderTotalUsesSummedTitle(): void
     {
-        $factory = new ExplorerTitleFactory($this->translator([
+        $factory = $this->titleFactory($this->translator([
             'stats.analysis_explorer.allocations_by_dimension' => 'Allocations by {dimension}',
             'stats.analysis_explorer.dimension.gender' => 'gender',
         ]));
 
         self::assertSame(
             'Allocations by gender',
-            $factory->titleForAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender), null),
+            $factory->titleForAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value), null),
         );
     }
 
     public function testTitleForGenderMonthUsesOverTimeTitle(): void
     {
-        $factory = new ExplorerTitleFactory($this->translator([
+        $factory = $this->titleFactory($this->translator([
             'stats.analysis_explorer.allocations_by_dimension_over_time' => 'Allocations by {dimension} over time',
             'stats.analysis_explorer.dimension.gender' => 'gender',
         ]));
@@ -45,14 +48,14 @@ final class ExplorerTitleFactoryTest extends TestCase
             'Allocations by gender over time',
             $factory->titleForAxes(
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             ),
         );
     }
 
     public function testTitleForAgeGroupByMonthUsesCrossTabTitle(): void
     {
-        $factory = new ExplorerTitleFactory($this->translator([
+        $factory = $this->titleFactory($this->translator([
             'stats.analysis_explorer.allocations_by_dimension_by_temporal' => '{dimension} by {temporal}',
             'stats.analysis_explorer.dimension.age_group' => 'age group',
             'stats.analysis_explorer.dimension.month' => 'month',
@@ -61,7 +64,7 @@ final class ExplorerTitleFactoryTest extends TestCase
         self::assertSame(
             'age group by month',
             $factory->titleForAxes(
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
             ),
         );
@@ -69,7 +72,7 @@ final class ExplorerTitleFactoryTest extends TestCase
 
     public function testTitleForConfigFollowsTheAnalysisShape(): void
     {
-        $factory = new ExplorerTitleFactory($this->translator([
+        $factory = $this->titleFactory($this->translator([
             'stats.analysis_explorer.allocations_over_time' => 'over time',
             'stats.analysis_explorer.allocations_by_dimension' => 'by {dimension}',
             'stats.analysis_explorer.allocations_cross_tab' => '{rows} x {columns}',
@@ -82,18 +85,18 @@ final class ExplorerTitleFactoryTest extends TestCase
             null,
         )));
         self::assertSame('by gender', $factory->titleForConfig($this->config(
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             null,
         )));
         self::assertSame('gender x urgency', $factory->titleForConfig($this->config(
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
         )));
     }
 
     public function testHospitalCrossTabNamesHospitals(): void
     {
-        $factory = new ExplorerTitleFactory($this->translator([
+        $factory = $this->titleFactory($this->translator([
             'stats.analysis_explorer.hospitals_cross_tab' => 'Hospitals: {rows} × {columns}',
             'stats.analysis_explorer.dimension.hospital_location' => 'location',
             'stats.analysis_explorer.dimension.hospital_tier' => 'care tier',
@@ -102,8 +105,8 @@ final class ExplorerTitleFactoryTest extends TestCase
         self::assertSame(
             'Hospitals: location × care tier',
             $factory->titleForAxes(
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation),
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 AnalysisDataSourceKey::Hospitals,
             ),
         );
@@ -146,5 +149,10 @@ final class ExplorerTitleFactoryTest extends TestCase
         );
 
         return $translator;
+    }
+
+    private function titleFactory(TranslatorInterface $translator): ExplorerTitleFactory
+    {
+        return new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator);
     }
 }

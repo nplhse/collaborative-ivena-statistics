@@ -19,6 +19,7 @@ final readonly class AnalysisQuery
      *                                                     in a reference comparison (#1859); empty = none
      * @param bool                 $validTransportTimeOnly only allocations with a valid transport time: the population of
      *                                                     transport-time box plots, for their cases per hospital (#2862)
+     * @param string|null          $measureKey             only allocations with a valid value of this plugin measure (ADR 059)
      */
     public function __construct(
         public string $primaryDimensionKey,
@@ -34,12 +35,21 @@ final readonly class AnalysisQuery
         public array $referenceHospitalIds = [],
         public array $excludedHospitalIds = [],
         public bool $validTransportTimeOnly = false,
+        public ?string $measureKey = null,
     ) {
     }
 
     public function withValidTransportTimeOnly(): self
     {
         return clone($this, ['validTransportTimeOnly' => true]);
+    }
+
+    /**
+     * Only allocations with a valid value of the plugin measure: the population of its box plot (ADR 059).
+     */
+    public function withMeasure(string $measureKey): self
+    {
+        return clone($this, ['measureKey' => $measureKey]);
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Statistics\AnalysisExplorer\Application;
 use App\Statistics\AnalysisExplorer\Application\Contract\ExplorerAnalysisQueryMapperInterface;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\GenericAnalysis\Application\ReferenceComparisonModifier;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery as GenericAnalysisQuery;
 
@@ -40,6 +41,7 @@ final readonly class ExplorerAllocationQueryMapper implements ExplorerAnalysisQu
             filters: $query->filters,
             referenceHospitalIds: $query->referenceHospitalIds,
             excludedHospitalIds: $query->excludedHospitalIds,
+            measureKey: AnalysisMetricKey::MeasureDistribution === $query->visualMetricKey ? $query->measureKey : null,
         );
 
         // The comparison (#1346) takes the series slot; the policy has already reduced it to the effective references.

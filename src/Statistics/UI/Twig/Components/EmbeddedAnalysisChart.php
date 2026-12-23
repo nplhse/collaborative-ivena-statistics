@@ -96,7 +96,7 @@ final class EmbeddedAnalysisChart
 
     private function config(): AnalysisViewConfig
     {
-        $rowAxis = new AnalysisAxisRef(AnalysisDimensionKey::AgeGroup, AnalysisDimensionGrain::Total);
+        $rowAxis = new AnalysisAxisRef(AnalysisDimensionKey::AgeGroup->value, AnalysisDimensionGrain::Total);
 
         return new AnalysisViewConfig(
             dataSourceKey: AnalysisDataSourceKey::Allocations,

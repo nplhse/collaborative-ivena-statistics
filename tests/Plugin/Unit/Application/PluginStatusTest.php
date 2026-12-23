@@ -69,6 +69,13 @@ final class PluginStatusTest extends TestCase
         self::assertSame(['The plugin key "old" of evil/cois-plugin belongs to old/cois-plugin.'], $status->problems());
     }
 
+    public function testADatabaseProblemOfAPluginIsAProblem(): void
+    {
+        $status = new PluginStatus('1.0.0', [], [], [], ['The table "stay" does not exist.']);
+
+        self::assertSame(['The table "stay" does not exist.'], $status->problems());
+    }
+
     private function plugin(bool $compatible, MigrationCounts $migrations): InstalledPlugin
     {
         return new InstalledPlugin('acme/cois-plugin', '1.2.0', '^1.0', $compatible, $migrations, [], new PluginKey('acme', 'acme/cois-plugin', 'acme/cois-plugin'));

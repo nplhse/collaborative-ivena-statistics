@@ -122,6 +122,12 @@ final class ExplorerComparisonGateTest extends TestCase
             {
                 throw new \LogicException('The cells were read.');
             }
+
+            #[\Override]
+            public function dataBasis(AnalysisQuery $query, bool $withAllAssignments): array
+            {
+                throw new \LogicException('The data basis was read.');
+            }
         };
 
         $access = self::createStub(HospitalAccessInterface::class);
@@ -137,7 +143,7 @@ final class ExplorerComparisonGateTest extends TestCase
             dataSourceKey: $source,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             columnAxis: null,
             scopeCriteria: $scope,
             periodBounds: new StatisticsPeriodBounds(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-02-01')),
