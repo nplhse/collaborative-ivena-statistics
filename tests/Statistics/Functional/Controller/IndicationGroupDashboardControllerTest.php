@@ -207,7 +207,8 @@ final class IndicationGroupDashboardControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="stats-indication-group-empty"]');
         self::assertSelectorTextContains('[data-testid="stats-indication-group-heading-title"]', 'Zero Allocation Group');
-        self::assertSelectorTextContains('[data-testid="stats-indication-case-count"]', '0');
+        self::assertSelectorTextContains('[data-testid="stats-insights-empty"]', 'No allocations imported yet');
+        self::assertSelectorNotExists('[data-testid="stats-indication-case-count"]');
         self::assertSelectorNotExists('[data-testid="stats-indication-group-picker-card"]');
         self::assertSelectorNotExists('[data-testid="stats-indication-group-picker-input"]');
         self::assertSelectorNotExists('[data-testid="stats-indication-group-members"]');

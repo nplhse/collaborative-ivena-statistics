@@ -21,6 +21,7 @@ use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
+use App\Statistics\Application\StatisticsSourceDataProbe;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
 use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
@@ -57,6 +58,7 @@ final class DashboardController extends AbstractController
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly CellSuppressionViewer $cellSuppressionViewer,
+        private readonly StatisticsSourceDataProbe $sourceDataProbe,
     ) {
     }
 
@@ -148,6 +150,10 @@ final class DashboardController extends AbstractController
             'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map', $frameQuery),
             'executiveDashboard' => $executiveDashboard,
             'comparisonWithheld' => $comparisonWithheld,
+            'emptySelection' => !$comparisonWithheld && 0 === $overviewMetrics->scopedTotal ? [
+                'hasSourceData' => $this->sourceDataProbe->hasSourceData($user, $filter),
+                'canImport' => $this->sourceDataProbe->canImport($user),
+            ] : null,
             'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
                 $request,
                 'app_stats_dashboard',

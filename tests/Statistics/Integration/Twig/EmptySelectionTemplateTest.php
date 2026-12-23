@@ -7,11 +7,11 @@ namespace App\Tests\Statistics\Integration\Twig;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
-final class ReportEmptyStateTemplateTest extends KernelTestCase
+final class EmptySelectionTemplateTest extends KernelTestCase
 {
     public function testNoSourceDataShowsImportOnlyWhenAllowed(): void
     {
-        $html = $this->renderReportEmpty(hasSourceData: false, canImport: true, filterCount: 0);
+        $html = $this->renderEmptySelection(hasSourceData: false, canImport: true, filterCount: 0);
 
         self::assertStringContainsString('No allocations imported yet', $html);
         self::assertStringContainsString('href="/import/new"', $html);
@@ -21,7 +21,7 @@ final class ReportEmptyStateTemplateTest extends KernelTestCase
 
     public function testNoSourceDataWithoutPermissionOmitsImport(): void
     {
-        $html = $this->renderReportEmpty(hasSourceData: false, canImport: false, filterCount: 0);
+        $html = $this->renderEmptySelection(hasSourceData: false, canImport: false, filterCount: 0);
 
         self::assertStringContainsString('Open onboarding', $html);
         self::assertStringContainsString('href="/"', $html);
@@ -31,7 +31,7 @@ final class ReportEmptyStateTemplateTest extends KernelTestCase
 
     public function testEmptyPeriodDoesNotSuggestImport(): void
     {
-        $html = $this->renderReportEmpty(hasSourceData: true, canImport: true, filterCount: 0);
+        $html = $this->renderEmptySelection(hasSourceData: true, canImport: true, filterCount: 0);
 
         self::assertStringContainsString('No allocations for this month', $html);
         self::assertStringContainsString('Change period or scope', $html);
@@ -40,12 +40,18 @@ final class ReportEmptyStateTemplateTest extends KernelTestCase
 
     public function testActiveFiltersOfferReset(): void
     {
-        $html = $this->renderReportEmpty(hasSourceData: true, canImport: true, filterCount: 2);
+        $html = $this->renderEmptySelection(hasSourceData: true, canImport: true, filterCount: 2);
 
         self::assertStringContainsString('No results for the current filters', $html);
         self::assertStringContainsString('href="/statistics/reports/monthly?scope=public"', $html);
         self::assertStringContainsString('Reset filters', $html);
         self::assertStringNotContainsString('href="/import/new"', $html);
+    }
+
+    public function testTheOverviewButtonNeedsAUrl(): void
+    {
+        self::assertStringContainsString('Open dashboard', $this->renderEmptySelection(hasSourceData: true, canImport: true, filterCount: 0));
+        self::assertStringNotContainsString('Open dashboard', $this->renderEmptySelection(hasSourceData: true, canImport: true, filterCount: 0, dashboardUrl: null));
     }
 
     public function testExplorerNoDataOffersContextInsteadOfImport(): void
@@ -66,9 +72,9 @@ final class ReportEmptyStateTemplateTest extends KernelTestCase
         self::assertStringContainsString('target="_top"', $html);
     }
 
-    private function renderReportEmpty(bool $hasSourceData, bool $canImport, int $filterCount): string
+    private function renderEmptySelection(bool $hasSourceData, bool $canImport, int $filterCount, ?string $dashboardUrl = '/statistics'): string
     {
-        return $this->twig()->render('@Statistics/reports/types/_report_empty.html.twig', [
+        return $this->twig()->render('@Statistics/_empty_selection.html.twig', [
             'testId' => 'stats-monthly-report-empty',
             'icon' => 'tabler:database',
             'contextTitle' => 'No allocations for this month',
@@ -76,7 +82,7 @@ final class ReportEmptyStateTemplateTest extends KernelTestCase
             'hasSourceData' => $hasSourceData,
             'canImport' => $canImport,
             'importUrl' => '/import/new',
-            'dashboardUrl' => '/statistics',
+            'dashboardUrl' => $dashboardUrl,
             'statsFilterDrawer' => ['activeCount' => $filterCount],
             'statsFilterDrawerResetUrl' => '/statistics/reports/monthly?scope=public',
         ]);

@@ -76,6 +76,7 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
             [1, 0],
             [$crawler->filter('[data-testid="stats-comparison-withheld"]')->count(), $crawler->filter('[data-indication-dashboard-charts-payload-value]')->count()],
         );
+        self::assertSelectorNotExists('[data-testid="stats-insights-empty"]');
     }
 
     public function testParticipantSeesThePlaceholderOnTheInsightsComparison(): void

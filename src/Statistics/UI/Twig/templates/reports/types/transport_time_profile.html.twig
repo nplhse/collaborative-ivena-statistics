@@ -2,7 +2,7 @@
 <div class="stats-ttp-report" data-testid="stats-ttp-report">
     {% if not withheld and not report.hasData %}
         <div data-testid="stats-ttp-context">
-            {{ include('@Statistics/reports/types/_report_empty.html.twig', {
+            {{ include('@Statistics/_empty_selection.html.twig', {
                 testId: 'stats-ttp-empty',
                 icon: 'tabler:clock-bolt',
                 contextTitle: 'stats.reports.transport_time_profile.empty.title'|trans({}, 'statistics'),

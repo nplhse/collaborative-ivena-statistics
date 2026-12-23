@@ -43,7 +43,7 @@ final class DeleteImportStoryTest extends AcceptanceTestCase
             ->assertNotSee('4 results across 1 page.')
             ->assertElementCount('[data-testid="data-table-row-link"]', 0)
             ->visit($statistics)
-            ->assertSee('Total allocations 0')
+            ->assertSeeIn('[data-testid="stats-overview-empty"]', 'No allocations imported yet')
         ;
     }
 }

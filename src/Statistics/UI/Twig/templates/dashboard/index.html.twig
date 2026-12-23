@@ -51,7 +51,19 @@
         <div class="col-12 min-w-0" data-testid="stats-executive-dashboard">
             {{ include('@Statistics/_filter_active_badges.html.twig') }}
 
-            {{ include('@Statistics/dashboard/_overview_content.html.twig') }}
+            {% if emptySelection %}
+                {{ include('@Statistics/_empty_selection.html.twig', {
+                    testId: 'stats-overview-empty',
+                    icon: 'tabler:chart-bar-off',
+                    contextTitle: 'stats.empty_selection.title'|trans({}, 'statistics'),
+                    contextDescription: 'stats.empty_selection.body'|trans({}, 'statistics'),
+                    hasSourceData: emptySelection.hasSourceData,
+                    canImport: emptySelection.canImport,
+                    importUrl: path('app_import_new'),
+                }) }}
+            {% else %}
+                {{ include('@Statistics/dashboard/_overview_content.html.twig') }}
+            {% endif %}
 
             {% if overviewPeriodViewModel is defined %}
                 {{ include('@Statistics/dashboard/_overview_period_navigation.html.twig') }}
