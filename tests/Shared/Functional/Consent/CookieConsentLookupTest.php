@@ -24,7 +24,7 @@ final class CookieConsentLookupTest extends WebTestCase
     {
         $client = self::createClient();
 
-        $this->requestWithProfiler($client, '/');
+        $this->requestWithProfiler($client, '/login');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#cookie-consent-banner');
@@ -36,7 +36,7 @@ final class CookieConsentLookupTest extends WebTestCase
         $client = self::createClient();
         $this->acceptEssentialCookiesOnly($client);
 
-        $this->requestWithProfiler($client, '/');
+        $this->requestWithProfiler($client, '/login');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('#cookie-consent-banner');

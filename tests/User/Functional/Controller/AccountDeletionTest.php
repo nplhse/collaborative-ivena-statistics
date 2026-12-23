@@ -110,6 +110,8 @@ final class AccountDeletionTest extends WebTestCase
         self::assertSame(AccountRemovalTrigger::Self->value, $entry->getMetadata()['intent_metadata']['trigger'] ?? null);
         self::assertSame($alice->getId(), $entry->getActor()?->getId());
 
+        // Without a published homepage, `/` leads on to the login page, which shows the message.
+        $this->client->followRedirect();
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your account was deleted.');
 

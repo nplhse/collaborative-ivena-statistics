@@ -8,25 +8,15 @@ use App\Allocation\Domain\Entity\HospitalAssignmentRequest;
 use App\Allocation\Domain\Enum\HospitalAssignmentReason;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\HospitalPermissionMask;
-use App\Allocation\Infrastructure\Factory\AllocationFactory;
-use App\Allocation\Infrastructure\Factory\AssignmentFactory;
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
-use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
-use App\Allocation\Infrastructure\Factory\InfectionFactory;
-use App\Allocation\Infrastructure\Factory\OccasionFactory;
-use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
-use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Domain\Enum\PostStatus;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Factory\PostFactory;
-use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Onboarding\Domain\Enum\OnboardingStepKey;
 use App\Onboarding\Infrastructure\Factory\UserOnboardingStepFactory;
 use App\User\Domain\Entity\User;
@@ -41,61 +31,6 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 final class DefaultControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-
-    public function testPublicHomepageIsDisplayedForGuests(): void
-    {
-        $client = self::createClient();
-
-        UserFactory::createOne(['username' => 'area-user']);
-        StateFactory::createOne(['name' => 'Hessen']);
-        DispatchAreaFactory::createOne(['name' => 'Dispatch Area']);
-        HospitalFactory::createOne(['name' => 'Test Hospital']);
-        ImportFactory::createOne(['name' => 'Test Import']);
-        SpecialityFactory::createOne(['name' => 'Innere Medizin']);
-        DepartmentFactory::createOne(['name' => 'Kardiologie']);
-        AssignmentFactory::createOne(['name' => 'Test Assignment']);
-        OccasionFactory::createOne(['name' => 'Test Occasion']);
-        SecondaryTransportFactory::createOne(['name' => 'Kapazitätsengpass']);
-        InfectionFactory::createOne(['name' => 'Test Infection']);
-        IndicationRawFactory::createOne(['name' => 'Test Indication']);
-        IndicationNormalizedFactory::createOne(['name' => 'Test Indication']);
-        AllocationFactory::createMany(25);
-
-        $client->request(Request::METHOD_GET, '/');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Research Together.');
-        self::assertSelectorTextContains('body', 'About us');
-        self::assertSelectorTextContains('body', 'Core platform strengths');
-        self::assertSelectorExists('[data-testid="home-screenshot-carousel"]');
-        self::assertSelectorExists('#home-screenshots-carousel .carousel-indicators button');
-        self::assertSelectorExists('#home-screenshots-carousel .carousel-control-prev');
-        self::assertSelectorExists('#home-screenshots-carousel .carousel-control-next');
-        self::assertSelectorExists('a[data-fslightbox="home-screenshots"][href*="/assets/images/home/overview.en"]');
-        self::assertSelectorExists('a[data-fslightbox="home-screenshots"][href*="/assets/images/home/benchmarking.en"]');
-        self::assertSelectorExists('a[data-fslightbox="home-screenshots"][href*="/assets/images/home/closure-analysis.en"]');
-        self::assertSelectorExists('a[data-fslightbox="home-screenshots"][href*="/assets/images/home/analysis-explorer.en"]');
-        self::assertSelectorExists('.page-gallery .carousel-caption-background');
-        self::assertSelectorExists('.page-gallery .carousel-caption[data-testid="home-screenshot-caption"]');
-        self::assertSelectorTextContains('body', 'Shared overview of allocations, trends and clinical distributions across the network.');
-        self::assertSelectorTextContains('body', 'Users');
-        self::assertSelectorTextContains('body', 'Hospitals');
-        self::assertSelectorTextContains('body', 'Allocations');
-        self::assertSelectorTextContains('body', 'Imports');
-        self::assertSelectorNotExists('[data-testid="footer-nav-activity"]');
-    }
-
-    public function testGermanVisitorsSeeTheGermanScreenshots(): void
-    {
-        $client = self::createClient();
-
-        $client->request(Request::METHOD_GET, '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('a[data-fslightbox="home-screenshots"][href*="/assets/images/home/overview.de"]');
-        self::assertSelectorExists('a[data-fslightbox="home-screenshots"][href*="/assets/images/home/closure-analysis.de"]');
-        self::assertSelectorNotExists('a[data-fslightbox="home-screenshots"][href*=".en"]');
-    }
 
     public function testAuthenticatedUsersSeeDashboardOnHomepage(): void
     {

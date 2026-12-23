@@ -31,15 +31,14 @@ final class HomepageTest extends WebTestCase
         self::assertSelectorNotExists('[data-testid="page-edit-action"]');
     }
 
-    public function testADraftHomepageIsNotShown(): void
+    public function testGuestsAreSentToTheLoginWithoutAPublishedHomepage(): void
     {
         $client = self::createClient();
         $this->createHomepage(PageTranslation::STATUS_DRAFT);
 
         $client->request(Request::METHOD_GET, '/');
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="homepage"]');
+        self::assertResponseRedirects('/login');
     }
 
     public function testTheOwnPathDoesNotExistForGuests(): void

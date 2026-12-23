@@ -37,7 +37,7 @@ final class PageNavigationQueryTest extends WebTestCase
     public static function pages(): iterable
     {
         yield 'page view' => ['/nav-query-parent/nav-query-child', 1];
-        yield 'start page without navigation' => ['/', 0];
+        yield 'login page without navigation' => ['/login', 0];
         yield 'blog sidebar' => ['/blog', 1];
     }
 
