@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Twig;
 
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\HiddenChartValues;
 use Twig\Attribute\AsTwigFunction;
 
 final readonly class CellSuppressionExtension
@@ -21,5 +22,17 @@ final readonly class CellSuppressionExtension
     public function cellsSuppressed(): bool
     {
         return $this->cellSuppressionLabel->wasUsed();
+    }
+
+    /**
+     * Whether a chart shows nothing because its values are hidden (#2996), for `allHidden` of the ChartCard.
+     *
+     * @param array<mixed> $values
+     * @param array<mixed> $suppressedLabels
+     */
+    #[AsTwigFunction(name: 'stats_all_values_hidden')]
+    public function allValuesHidden(array $values, array $suppressedLabels): bool
+    {
+        return HiddenChartValues::areAll($values, $suppressedLabels);
     }
 }

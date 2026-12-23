@@ -737,6 +737,7 @@ App\Shared\UI\Twig\Components\Card::$size: public ?string = NULL
 App\Shared\UI\Twig\Components\Card::$status: public ?string = NULL
 App\Shared\UI\Twig\Components\Card::$title: public ?string = NULL
 App\Shared\UI\Twig\Components\ChartCard: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ChartCard', template: '@Shared/components/ChartCard.html.twig')]
+App\Shared\UI\Twig\Components\ChartCard::$allHidden: public bool = false
 App\Shared\UI\Twig\Components\ChartCard::$bodyClass: public ?string = NULL
 App\Shared\UI\Twig\Components\ChartCard::$chart: public string = 'bar'
 App\Shared\UI\Twig\Components\ChartCard::$columns: public int = 12

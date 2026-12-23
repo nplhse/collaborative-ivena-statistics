@@ -15,6 +15,7 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
@@ -73,7 +74,13 @@ trait SeedsCellSuppressionCases
                 'owner' => $user,
                 'createdBy' => $user,
             ]);
-            $import = ImportFactory::createOne(['name' => 'CellSuppressionImport'.$name, 'hospital' => $hospital, 'createdBy' => $user]);
+            $import = ImportFactory::createOne([
+                'name' => 'CellSuppressionImport'.$name,
+                'hospital' => $hospital,
+                'createdBy' => $user,
+                // Without a finished import the time series has no data for the month, instead of a hidden value.
+                'status' => ImportStatus::COMPLETED,
+            ]);
             $importIds[] = (int) $import->getId();
 
             $day = 1;

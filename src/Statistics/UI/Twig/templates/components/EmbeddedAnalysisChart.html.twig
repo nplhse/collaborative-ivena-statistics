@@ -16,13 +16,14 @@
 {# Blocks inside ChartCard see the inner card as `this`, so the link is resolved here. #}
 {% set explorerUrl = this.explorerUrl %}
 {% set valueCount = this.valueCount %}
+{% set allHidden = pageCounts is not null and stats_all_values_hidden(pageCounts.values, pageCounts.suppressed) %}
 {% set chartAttributes = analysis.hasChart ? {
     'data-controller': 'generic-analysis-chart',
     'data-generic-analysis-chart-specs-value': analysis.chartSpecs|json_encode,
     'data-generic-analysis-chart-default-type-value': analysis.defaultChartType,
     'data-generic-analysis-chart-export-filename-value': 'age-group-distribution',
 } : {} %}
-<twig:ChartCard chart="bar" size="sm" :withheld="withheld" download :downloadTitle="titleKey|trans({}, 'statistics')" data-testid="{{ testId }}" {{ ...chartAttributes }}>
+<twig:ChartCard chart="bar" size="sm" :withheld="withheld" :allHidden="allHidden" download :downloadTitle="titleKey|trans({}, 'statistics')" data-testid="{{ testId }}" {{ ...chartAttributes }}>
     <twig:block name="header">
         <div class="d-flex flex-wrap flex-fill justify-content-between align-items-center gap-2">
             <h3 class="card-title mb-0">

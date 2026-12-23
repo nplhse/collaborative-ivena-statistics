@@ -24,7 +24,7 @@
         {% endfor %}
     {% endif %}
     {% set transportTimeCount = comparisonWithheld|default(false) ? null : executiveDashboard.charts.transportTimeValues %}
-    <twig:ChartCard chart="bar" size="sm" :withheld="comparisonWithheld|default(false)" download :downloadTitle="'stats.indication.section.transport_time'|trans({}, 'statistics')" data-testid="stats-overview-transport-time">
+    <twig:ChartCard chart="bar" size="sm" :withheld="comparisonWithheld|default(false)" :allHidden="stats_all_values_hidden(transportTimeValues, transportTimeSuppressed)" download :downloadTitle="'stats.indication.section.transport_time'|trans({}, 'statistics')" data-testid="stats-overview-transport-time">
         <twig:block name="header">
             <div class="d-flex flex-wrap flex-fill justify-content-between align-items-center gap-2">
                 {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
