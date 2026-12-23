@@ -6,12 +6,14 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
+use App\Statistics\Application\CellSuppression\HiddenChartValues;
 use App\Statistics\GenericAnalysis\Application\ChartPrimaryBucketLimiter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -70,9 +72,34 @@ final readonly class ExplorerChartPresenter
             $spec['seriesShare'] = true;
         }
 
-        return [
-            $presentation->chartType->value => $this->withAbsentLabels($result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec, $result),
-        ];
+        $spec = $this->withAbsentLabels($result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec, $result);
+        if ($this->allValuesHidden($spec, $result)) {
+            $spec['allHidden'] = true;
+        }
+
+        return [$presentation->chartType->value => $spec];
+    }
+
+    /**
+     * Whether the chart draws nothing because of hidden values (#2996). A box plot has no gaps for hidden cells, so it
+     * is hidden when no box is left and at least one cell is hidden.
+     *
+     * @param array<string, mixed> $spec
+     */
+    private function allValuesHidden(array $spec, AnalysisRunResult $result): bool
+    {
+        if (!$result->hasSuppressedCells()) {
+            return false;
+        }
+
+        if ('boxPlot' === $spec['chartType']) {
+            return [] === array_merge(...array_column($spec['series'], 'data'))
+                && array_any($result->rows, static fn (AnalysisResultRow $row): bool => null !== $result->suppressedLabel($row->bucket, $row->seriesKey, $result->visualMetricKey));
+        }
+
+        return isset($spec['series'])
+            ? HiddenChartValues::areAll(array_column($spec['series'], 'data'), array_column($spec['series'], 'suppressedLabels'))
+            : HiddenChartValues::areAll($spec['matrix'] ?? $spec['values'], $spec['suppressedLabels']);
     }
 
     /**
@@ -298,7 +325,7 @@ final readonly class ExplorerChartPresenter
     {
         $matrix = AnalysisMatrix::fromRunResult($result);
 
-        /** @var array<string, array<string, \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow>> $rowsByCell */
+        /** @var array<string, array<string, AnalysisResultRow>> $rowsByCell */
         $rowsByCell = [];
         foreach ($result->rows as $row) {
             if (!$row->boxPlot instanceof BoxPlotStats) {
@@ -339,7 +366,7 @@ final readonly class ExplorerChartPresenter
         $columnKeys = [] !== $matrix->orderedColumnKeys
             ? $matrix->orderedColumnKeys
             : array_values(array_unique(array_map(
-                static fn (\App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow $row): string => $row->seriesKey ?? '',
+                static fn (AnalysisResultRow $row): string => $row->seriesKey ?? '',
                 $result->rows,
             )));
 
@@ -347,7 +374,7 @@ final readonly class ExplorerChartPresenter
             $points = [];
             foreach ($orderedRowKeys as $rowKey) {
                 $row = $rowsByCell[$rowKey][$colKey] ?? null;
-                if (!$row instanceof \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow
+                if (!$row instanceof AnalysisResultRow
                     || !$row->boxPlot instanceof BoxPlotStats) {
                     continue;
                 }
