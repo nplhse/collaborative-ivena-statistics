@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Fixtures\Plugin\MinimalPlugin;
 
 use App\Plugin\Contract\PluginBundleInterface;
-use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\DependencyInjection\Kernel\AbstractBundle;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 

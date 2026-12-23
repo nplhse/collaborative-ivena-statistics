@@ -8,6 +8,7 @@ use App\Plugin\Contract\PluginBundleInterface;
 use App\Plugin\Infrastructure\PluginKeyCheck;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\Kernel\AbstractBundle;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
@@ -82,7 +83,7 @@ final class PluginKeyCheckTest extends TestCase
 
     public function testAssertValidReadsTheKeysOfPluginBundlesOnly(): void
     {
-        $plugin = new class implements PluginBundleInterface {
+        $plugin = new class extends AbstractBundle implements PluginBundleInterface {
             public static function pluginKey(): string
             {
                 return 'core';
@@ -101,6 +102,6 @@ final class PluginKeyCheckTest extends TestCase
 
         $this->expectExceptionMessageIsOrContains(\sprintf('The plugin key "core" of %s is reserved.', $plugin::class));
 
-        PluginKeyCheck::assertValid([new \stdClass(), $plugin]);
+        PluginKeyCheck::assertValid(['Other' => \stdClass::class, 'Plugin' => $plugin::class]);
     }
 }
