@@ -143,9 +143,9 @@
                     {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {
                         distribution: report.urgency,
                         barClassMap: {
-                            1: 'bg-red',
-                            2: 'bg-yellow',
-                            3: 'bg-green',
+                            1: 'bg-urgency-1',
+                            2: 'bg-urgency-2',
+                            3: 'bg-urgency-3',
                         },
                     }) }}
             </twig:Card>

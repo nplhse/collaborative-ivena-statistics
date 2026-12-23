@@ -56,7 +56,7 @@ final class BadgePaletteTest extends TestCase
         $view = new BadgePalette()->resolve('allocation_urgency', 1);
 
         self::assertEquals(new TranslatableMessage('allocation.urgency.1', domain: 'allocation'), $view->label);
-        self::assertSame('bg-red text-red-fg', $view->cssClass);
+        self::assertSame('badge-urgency-1', $view->cssClass);
     }
 
     public function testUrgencyCodeBadgeCarriesTheNameAsFullLabel(): void
@@ -65,7 +65,7 @@ final class BadgePaletteTest extends TestCase
 
         self::assertEquals(new TranslatableMessage('label.urgency.code.inpatient', domain: 'messages'), $view->label);
         self::assertEquals(new TranslatableMessage('label.urgency.inpatient', domain: 'messages'), $view->fullLabel);
-        self::assertSame('bg-yellow text-yellow-fg', $view->cssClass);
+        self::assertSame('badge-urgency-2', $view->cssClass);
     }
 
     #[DataProvider('closureCareLevelProvider')]
@@ -83,9 +83,9 @@ final class BadgePaletteTest extends TestCase
      */
     public static function closureCareLevelProvider(): iterable
     {
-        yield 'emergency' => ['emergency', 'bg-red-lt text-red'];
-        yield 'inpatient' => ['inpatient', 'bg-yellow-lt text-yellow'];
-        yield 'outpatient' => ['outpatient', 'bg-green-lt text-green'];
+        yield 'emergency' => ['emergency', 'badge-urgency-1-lt'];
+        yield 'inpatient' => ['inpatient', 'badge-urgency-2-lt'];
+        yield 'outpatient' => ['outpatient', 'badge-urgency-3-lt'];
     }
 
     #[DataProvider('closureReasonProvider')]

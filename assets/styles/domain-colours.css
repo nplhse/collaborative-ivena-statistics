@@ -1,0 +1,53 @@
+/*
+ * Colours of clinical categories (#2995). Reference with reasons and rules: docs/03-development/domain-colours.md.
+ *
+ * The number is the value of AllocationUrgency. The tokens use the Tabler colours; administration pages only define the
+ * Bootstrap ones, hence the fallbacks. `!important` is needed because Tabler's stylesheet loads after this file.
+ */
+:root {
+    --app-urgency-1: var(--tblr-red, var(--bs-red));
+    --app-urgency-2: var(--tblr-yellow, var(--bs-yellow));
+    --app-urgency-3: var(--tblr-green, var(--bs-green));
+}
+
+/* Bars and legend dots */
+.bg-urgency-1 {
+    --tblr-progress-bar-fg: var(--tblr-red-fg);
+    background-color: var(--app-urgency-1) !important;
+}
+.bg-urgency-2 {
+    --tblr-progress-bar-fg: var(--tblr-yellow-fg);
+    background-color: var(--app-urgency-2) !important;
+}
+.bg-urgency-3 {
+    --tblr-progress-bar-fg: var(--tblr-green-fg);
+    background-color: var(--app-urgency-3) !important;
+}
+
+/* Solid badges, with the text colour Tabler gives its solid badges; badges are for pages with Tabler only */
+.badge-urgency-1 {
+    color: var(--tblr-red-fg) !important;
+    background-color: var(--app-urgency-1) !important;
+}
+.badge-urgency-2 {
+    color: var(--tblr-yellow-fg) !important;
+    background-color: var(--app-urgency-2) !important;
+}
+.badge-urgency-3 {
+    color: var(--tblr-green-fg) !important;
+    background-color: var(--app-urgency-3) !important;
+}
+
+/* Light badges, with the text contrast of the other light badges (app.css, #1287) */
+.badge-urgency-1-lt {
+    color: color-mix(in oklab, var(--app-urgency-1) 65%, var(--app-badge-lt-mix)) !important;
+    background-color: color-mix(in oklab, var(--app-urgency-1) 10%, transparent) !important;
+}
+.badge-urgency-2-lt {
+    color: color-mix(in oklab, var(--app-urgency-2) 65%, var(--app-badge-lt-mix)) !important;
+    background-color: color-mix(in oklab, var(--app-urgency-2) 10%, transparent) !important;
+}
+.badge-urgency-3-lt {
+    color: color-mix(in oklab, var(--app-urgency-3) 65%, var(--app-badge-lt-mix)) !important;
+    background-color: color-mix(in oklab, var(--app-urgency-3) 10%, transparent) !important;
+}

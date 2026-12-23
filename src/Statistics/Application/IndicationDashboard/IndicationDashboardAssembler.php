@@ -50,13 +50,6 @@ final readonly class IndicationDashboardAssembler
         'X' => 'bg-purple',
     ];
 
-    /** @var array<int, string> */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
-    ];
-
     public function __construct(
         private TranslatorInterface $translator,
         private ClockInterface $clock,
@@ -230,7 +223,7 @@ final readonly class IndicationDashboardAssembler
         $segments = [];
         foreach (AllocationStatsUrgencyProjectionCode::cases() as $code) {
             $segments[] = $this->segment(
-                self::URGENCY_BAR_CLASSES[$code->value] ?? 'bg-secondary',
+                'bg-urgency-'.$code->value,
                 $code->labelTranslationKey(),
                 $counts[$code->value] ?? 0,
                 $total,
