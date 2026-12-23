@@ -95,7 +95,8 @@ the viewport and the top navbar starts to its right, so the sidebar would sit be
 instead of below it. We keep the brand as the top of the hierarchy instead: from `lg` up the top navbar keeps the
 full width and is sticky (`data-bs-navbar="sticky"`, a Tabler option), and the sidebar starts below it.
 This takes two CSS rules on top of Tabler: `top` of the sidebar set to the height of the top navbar, and
-the left margin Tabler gives the top navbar removed. Folding and the content offset keep working
+the left margin Tabler gives the top navbar removed. A third rule gives the site footer the same left margin
+as the content, because the footer is outside `.page-wrapper`. Folding and the content offset keep working
 unchanged, because they only depend on the sidebar width. The top navbar keeps its `container-xl`, so it
 looks the same on pages with and without sidebar.
 

@@ -25,6 +25,16 @@
     .page > .navbar-vertical.site-sidebar {
         top: calc(var(--site-banner-height, 0px) + var(--site-header-height, 3.5rem));
     }
+
+    /* The site footer is outside .page-wrapper, so Tabler's content offset does not reach it. */
+    .page > .site-sidebar ~ .site-footer {
+        margin-inline-start: var(--tblr-sidebar-width);
+    }
+
+    /* As high as the last row of the site footer next to it, so both separator lines are on one level. */
+    .page > .site-sidebar .site-sidebar__footer {
+        padding-block: 0.375rem;
+    }
 }
 
 /* Untitled section further down: a divider only. */
