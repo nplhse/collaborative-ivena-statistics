@@ -1,9 +1,17 @@
 {
     "name": "nplhse/collaborative-ivena-statistics",
-    "description": "A Symfony based webapp for Data Science related to german EMS data from the \"IVENA eHealth\" system.",
+    "description": "Open-source platform for analysing emergency medical service (EMS) hospital allocation data from the German IVENA eHealth system.",
     "type": "project",
     "version": "0.4.6-beta",
-    "homepage": "https://github.com/nplhse/collaborative-ivena-statistics/",
+    "keywords": [
+        "ivena",
+        "emergency-medicine",
+        "ems",
+        "health-services-research",
+        "statistics",
+        "symfony"
+    ],
+    "homepage": "https://versorgungsforschung.io",
     "license": "MIT",
     "authors": [
         {
@@ -14,7 +22,10 @@
         }
     ],
     "support": {
-        "issues": "https://github.com/nplhse/collaborative-ivena-statistics/issues"
+        "issues": "https://github.com/nplhse/collaborative-ivena-statistics/issues",
+        "source": "https://github.com/nplhse/collaborative-ivena-statistics",
+        "docs": "https://github.com/nplhse/collaborative-ivena-statistics/blob/main/docs/README.md",
+        "security": "https://github.com/nplhse/collaborative-ivena-statistics/security/policy"
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
