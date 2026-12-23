@@ -392,6 +392,30 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         self::assertStringContainsString('Total,,,'."\n", $csv);
     }
 
+    public function testARateWithoutCasesIsAnEmptyFieldInTheCsv(): void
+    {
+        $metricKeys = [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::ResusRate];
+        $document = $this->createBuilder()->build(
+            $this->viewConfig(columnAxis: null, tableLayout: TableLayout::Flat, metricKeys: $metricKeys, visualMetricKey: AnalysisMetricKey::ResusRate, chartType: ChartPresentationType::Bar),
+            new AnalysisRunResult(
+                title: 'Resuscitation rate over time',
+                metricKeys: $metricKeys,
+                visualMetricKey: AnalysisMetricKey::ResusRate,
+                rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+                columnAxis: null,
+                rows: [
+                    new AnalysisResultRow('2024-06', 'Jun 2024', null, null, ['allocation_count' => 12, 'resus_rate' => 0.0]),
+                    new AnalysisResultRow('2024-07', 'Jul 2024', null, null, ['allocation_count' => 0]),
+                ],
+                totals: new AnalysisTotals(grand: ['allocation_count' => 12, 'resus_rate' => null]),
+            ),
+        );
+
+        $csv = $this->exportToString($document);
+        self::assertStringContainsString('"Jun 2024",12,0'."\n", $csv);
+        self::assertStringContainsString('"Jul 2024",0,'."\n", $csv);
+    }
+
     public function testMatrixMetricsAsRowsLayoutWithPercentExportsInterleavedColumns(): void
     {
         $builder = $this->createBuilder();
@@ -485,6 +509,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
             ['stats.analysis_explorer.dimension.gender', [], 'statistics', null, 'Gender'],
             ['stats.analysis_explorer.metric.allocation_count', [], 'statistics', null, 'Allocations'],
             ['stats.analysis_explorer.metric.hospital_count', [], 'statistics', null, 'Hospitals'],
+            ['stats.analysis_explorer.metric.resus_rate', [], 'statistics', null, 'Resuscitation rate'],
             ['stats.analysis_explorer.metric.sum_beds', [], 'statistics', null, 'Total beds'],
             ['stats.analysis_explorer.metric.avg_beds', [], 'statistics', null, 'Average beds'],
             ['stats.analysis_explorer.metric.percent_of_total', [], 'statistics', null, 'Percent of total'],

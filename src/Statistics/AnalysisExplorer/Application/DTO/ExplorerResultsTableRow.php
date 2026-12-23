@@ -7,26 +7,26 @@ namespace App\Statistics\AnalysisExplorer\Application\DTO;
 final readonly class ExplorerResultsTableRow
 {
     /**
-     * @param array<string, int|float>             $seriesValues
-     * @param array<string, string>                $formattedSeriesValues
-     * @param array<string, string>                $formattedMetricValues
-     * @param array<string, int|float|string|null> $metricValues
-     * @param array<string, string>                $formattedMetricPercentValues
-     * @param array<string, string>                $formattedSeriesPercentValues
-     * @param array<string, string>                $formattedSeriesTotalPercentValues
+     * @param array<string, int|float|null>            $seriesValues
+     * @param array<string, string|ExplorerValueState> $formattedSeriesValues
+     * @param array<string, string|ExplorerValueState> $formattedMetricValues
+     * @param array<string, int|float|string|null>     $metricValues
+     * @param array<string, string|ExplorerValueState> $formattedMetricPercentValues
+     * @param array<string, string|ExplorerValueState> $formattedSeriesPercentValues
+     * @param array<string, string|ExplorerValueState> $formattedSeriesTotalPercentValues
      */
     public function __construct(
         public string $bucketLabel,
         public array $formattedMetricValues = [],
         public array $seriesValues = [],
         public array $formattedSeriesValues = [],
-        public string $formattedRowTotal = '0',
+        public string|ExplorerValueState $formattedRowTotal = '0',
         public float $rowTotal = 0.0,
         public string $metricSubRowLabel = '',
         public array $metricValues = [],
         public array $formattedMetricPercentValues = [],
         public array $formattedSeriesPercentValues = [],
-        public string $formattedRowTotalPercent = '',
+        public string|ExplorerValueState $formattedRowTotalPercent = '',
         public array $formattedSeriesTotalPercentValues = [],
     ) {
     }

@@ -7129,6 +7129,7 @@
       <trans-unit id="statsHeatmapLegendMore" resname="stats.heatmap.legend.more"><source>stats.heatmap.legend.more</source><target>more</target></trans-unit>
       <trans-unit id="statsHeatmapLegendExportNote" resname="stats.heatmap.legend.export_note"><source>stats.heatmap.legend.export_note</source><target>lighter = less, darker = more</target></trans-unit>
       <trans-unit id="statsHeatmapLegendHidden" resname="stats.heatmap.legend.hidden"><source>stats.heatmap.legend.hidden</source><target>not shown</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendHiddenAbsent" resname="stats.heatmap.legend.hidden_or_absent"><source>stats.heatmap.legend.hidden_or_absent</source><target>not shown or no value</target></trans-unit>
       <trans-unit id="statsHeatmapLegendNoComparison" resname="stats.heatmap.legend.no_comparison"><source>stats.heatmap.legend.no_comparison</source><target>no comparison possible</target></trans-unit>
       <trans-unit id="statsHeatmapLegendHiddenNote" resname="stats.heatmap.legend.hidden_export_note"><source>stats.heatmap.legend.hidden_export_note</source><target>grey = {label}</target></trans-unit>
       <trans-unit id="statsClosure46" resname="stats.closure.heatmap.weekday.1"><source>stats.closure.heatmap.weekday.1</source><target>Mon</target></trans-unit>

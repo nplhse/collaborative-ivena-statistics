@@ -9,7 +9,8 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 final readonly class AnalysisResultRow
 {
     /**
-     * @param array<string, int|float|null> $metricValues keyed by explorer metric value
+     * @param array<string, int|float|null> $metricValues keyed by explorer metric value; null when there are cases but
+     *                                                    no value, no entry when the value is not defined (no cases)
      */
     public function __construct(
         public string $bucket,
@@ -31,14 +32,19 @@ final readonly class AnalysisResultRow
         return $this->metricValues[$metricKey->value] ?? null;
     }
 
-    public function visualValue(AnalysisMetricKey $visualMetricKey): float
+    public function hasMetric(AnalysisMetricKey $metricKey): bool
+    {
+        return \array_key_exists($metricKey->value, $this->metricValues);
+    }
+
+    public function visualValue(AnalysisMetricKey $visualMetricKey): ?float
     {
         if ($visualMetricKey->isDistributionProfile() && $this->boxPlot instanceof BoxPlotStats) {
-            return $this->boxPlot->median ?? 0.0;
+            return $this->boxPlot->median;
         }
 
         $value = $this->valueFor($visualMetricKey);
 
-        return null === $value ? 0.0 : (float) $value;
+        return null === $value ? null : (float) $value;
     }
 }

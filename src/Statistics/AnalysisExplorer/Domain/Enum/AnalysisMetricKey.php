@@ -86,6 +86,16 @@ enum AnalysisMetricKey: string
     }
 
     /**
+     * Counts and sums: they add up over cells and are 0 without cases. Rates, means and extremes are not defined then.
+     */
+    public function isAdditive(): bool
+    {
+        return \in_array($this->metricCategory(), [ExplorerMetricCategory::Count, ExplorerMetricCategory::Distribution], true)
+            || self::SumBeds === $this
+            || self::TotalAllocations === $this;
+    }
+
+    /**
      * The share displays ("show percent"): of the total, or within each series of the reference comparison.
      */
     public function isShareDisplay(): bool

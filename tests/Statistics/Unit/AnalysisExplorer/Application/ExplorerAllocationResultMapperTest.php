@@ -95,6 +95,24 @@ final class ExplorerAllocationResultMapperTest extends TestCase
         self::assertSame(8, $this->metricAt($mapped, '6', '2'));
     }
 
+    public function testAFilledDayHasNoCasesAndNoRate(): void
+    {
+        $rows = [new GenericAnalysisResultRow('2024-04-01', ['count' => 12, 'resus_rate' => 0.0])];
+        $mapped = $this->mapper()->map(
+            $this->analysisResult('day', $rows),
+            [['row' => $rows[0], 'derivedMetrics' => []]],
+            $this->query(
+                AnalysisAxisRef::time(AnalysisDimensionGrain::Day),
+                new StatisticsPeriodBounds(new \DateTimeImmutable('2024-04-01 00:00:00'), new \DateTimeImmutable('2024-05-01 00:00:00')),
+                metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::ResusRate],
+            ),
+        );
+
+        // #2996: 0 % of 12 cases is a result, a rate of 0 cases is not defined.
+        self::assertSame(['allocation_count' => 12, 'resus_rate' => 0.0], $mapped[0]->metricValues);
+        self::assertSame(['allocation_count' => 0], $mapped[1]->metricValues);
+    }
+
     public function testFilledMonthsKeepTheOrderOfTheColumnValues(): void
     {
         $mapped = $this->mapper()->map(
@@ -323,14 +341,18 @@ final class ExplorerAllocationResultMapperTest extends TestCase
         return $enriched;
     }
 
+    /**
+     * @param list<AnalysisMetricKey> $metricKeys
+     */
     private function query(
         AnalysisAxisRef $rowAxis,
         StatisticsPeriodBounds $bounds,
         ?AnalysisAxisRef $columnAxis = null,
+        array $metricKeys = [AnalysisMetricKey::AllocationCount],
     ): AnalysisQuery {
         return new AnalysisQuery(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
-            metricKeys: [AnalysisMetricKey::AllocationCount],
+            metricKeys: $metricKeys,
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: $rowAxis,
             columnAxis: $columnAxis,
