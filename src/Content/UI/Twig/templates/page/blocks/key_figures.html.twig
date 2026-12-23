@@ -1,0 +1,14 @@
+{# Key figures block (#433): the same platform numbers as on the dashboard, counted when the page is shown. #}
+{% set homepage = homepage|default(false) %}
+<div class="{{ homepage ? 'section' : 'py-3' }}" data-testid="page-key-figures">
+    <div{% if homepage %} class="container"{% endif %}>
+        <div class="row g-3 justify-content-center text-center">
+            {% for label, value in page_key_figures(block.data) %}
+                <div class="col-6 col-lg-3">
+                    <div class="page-content-key-figure {{ homepage ? 'display-5' : 'h1 mb-0' }} fw-bold">{{ value|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
+                    <div class="text-secondary">{{ label|trans({}, 'content') }}</div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>

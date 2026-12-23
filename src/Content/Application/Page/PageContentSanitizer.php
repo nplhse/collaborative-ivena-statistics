@@ -19,9 +19,9 @@ final readonly class PageContentSanitizer
     }
 
     /**
-     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool}> $content
+     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}> $content
      *
-     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool}>
+     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>
      */
     public function sanitize(array $content): array
     {
@@ -52,9 +52,9 @@ final readonly class PageContentSanitizer
     }
 
     /**
-     * @param array{type: string, data: array<string, mixed>, enabled?: bool} $block
+     * @param array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool} $block
      *
-     * @return array{type: string, data: array<string, mixed>, enabled?: bool}
+     * @return array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}
      */
     private function sanitizeHtmlField(array $block, string $field): array
     {
@@ -67,9 +67,9 @@ final readonly class PageContentSanitizer
     }
 
     /**
-     * @param array{type: string, data: array<string, mixed>, enabled?: bool} $block
+     * @param array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool} $block
      *
-     * @return array{type: string, data: array<string, mixed>, enabled?: bool}
+     * @return array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}
      */
     private function sanitizeItemsBlock(array $block): array
     {

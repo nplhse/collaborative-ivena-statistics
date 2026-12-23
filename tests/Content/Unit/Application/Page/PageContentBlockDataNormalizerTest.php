@@ -370,4 +370,40 @@ final class PageContentBlockDataNormalizerTest extends TestCase
             'data' => ['items' => [['linkUrl' => '/help']]],
         ]], $normalized);
     }
+
+    public function testKeepsOnlyTheFilledFieldsOfAHero(): void
+    {
+        $normalized = new PageContentBlockDataNormalizer()->normalize([[
+            'type' => 'hero',
+            'data' => ['title' => ' Research together ', 'text' => null, 'buttonLabel' => 'Join', 'buttonUrl' => ' /register ', 'secondaryButtonLabel' => '', 'html' => '<p>dropped</p>'],
+        ]]);
+
+        self::assertSame([[
+            'type' => 'hero',
+            'data' => ['title' => 'Research together', 'buttonLabel' => 'Join', 'buttonUrl' => '/register'],
+        ]], $normalized);
+    }
+
+    public function testKeepsTheChosenKeyFigures(): void
+    {
+        $normalized = new PageContentBlockDataNormalizer()->normalize([[
+            'type' => 'key_figures',
+            'data' => ['figure1' => 'hospitals', 'figure2' => null, 'figure3' => 'users', 'figure5' => 'imports'],
+        ]]);
+
+        self::assertSame([['type' => 'key_figures', 'data' => ['figure1' => 'hospitals', 'figure3' => 'users']]], $normalized);
+    }
+
+    public function testStoresTheGreyBackgroundOnlyWhenItIsSet(): void
+    {
+        $normalized = new PageContentBlockDataNormalizer()->normalize([
+            ['type' => 'quote', 'enabled' => true, 'shaded' => true, 'data' => ['text' => 'Grey']],
+            ['type' => 'quote', 'enabled' => true, 'shaded' => false, 'data' => ['text' => 'White']],
+        ]);
+
+        self::assertSame([
+            ['type' => 'quote', 'enabled' => true, 'shaded' => true, 'data' => ['text' => 'Grey']],
+            ['type' => 'quote', 'enabled' => true, 'data' => ['text' => 'White']],
+        ], $normalized);
+    }
 }

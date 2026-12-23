@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Content\Application\Page;
 
 use App\Content\Domain\Enum\PageContentBlockType;
+use App\Content\Domain\Enum\PageKeyFigure;
 
 final readonly class PageContentBlockDataNormalizer
 {
@@ -31,6 +32,10 @@ final readonly class PageContentBlockDataNormalizer
         PageContentBlockType::ChildPages->value => ['numbered'],
         PageContentBlockType::ReadMore->value => ['title', 'items'],
         PageContentBlockType::BoardMembers->value => [],
+        PageContentBlockType::Hero->value => [
+            'title', 'text', 'buttonLabel', 'buttonUrl', 'secondaryButtonLabel', 'secondaryButtonUrl',
+        ],
+        PageContentBlockType::KeyFigures->value => PageKeyFigure::FIELDS,
     ];
 
     /** @var list<string> */
@@ -42,7 +47,7 @@ final readonly class PageContentBlockDataNormalizer
     /**
      * @param list<mixed> $content
      *
-     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool}>
+     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>
      */
     public function normalize(array $content): array
     {
@@ -90,6 +95,10 @@ final readonly class PageContentBlockDataNormalizer
                 $filteredData['numbered'] = (bool) ($data['numbered'] ?? false);
             }
 
+            if (PageContentBlockType::Hero->value === $type || PageContentBlockType::KeyFigures->value === $type) {
+                $filteredData = $this->normalizeTextFields($filteredData);
+            }
+
             if (PageContentBlockType::Image->value === $type) {
                 $filteredData['size'] = $this->normalizeImageSize($data);
                 $filteredData['float'] = $this->normalizeImageFloat($data);
@@ -99,6 +108,11 @@ final readonly class PageContentBlockDataNormalizer
 
             if (array_key_exists('enabled', $block)) {
                 $normalizedBlock['enabled'] = (bool) $block['enabled'];
+            }
+
+            // Only the homepage uses it (#433), so it is stored only when set.
+            if (true === (bool) ($block['shaded'] ?? false)) {
+                $normalizedBlock['shaded'] = true;
             }
 
             $normalizedBlock['data'] = $filteredData;
@@ -145,6 +159,20 @@ final readonly class PageContentBlockDataNormalizer
         }
 
         return $normalized;
+    }
+
+    /**
+     * Trims the text fields and drops empty ones; the form sends an empty field as null.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, string>
+     */
+    private function normalizeTextFields(array $data): array
+    {
+        $texts = array_map(static fn (mixed $value): string => is_string($value) ? trim($value) : '', $data);
+
+        return array_filter($texts, static fn (string $value): bool => '' !== $value);
     }
 
     /**

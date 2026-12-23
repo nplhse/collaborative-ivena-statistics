@@ -8,6 +8,7 @@ use App\Content\Application\Contract\MediaLibraryAdminUrlProviderInterface;
 use App\Content\Domain\Entity\Media;
 use App\Content\Domain\Enum\MediaType;
 use App\Content\Domain\Enum\PageContentBlockType;
+use App\Content\Domain\Enum\PageKeyFigure;
 use App\Content\Infrastructure\Repository\MediaRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Type\TextEditorType;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -32,6 +33,8 @@ final readonly class PageContentBlockDataFieldsConfigurator
         'variant', 'title', 'iconMode', 'icon',
         'size', 'float',
         'items', 'numbered',
+        'secondaryButtonLabel', 'secondaryButtonUrl',
+        ...PageKeyFigure::FIELDS,
     ];
 
     public function __construct(
@@ -62,6 +65,8 @@ final readonly class PageContentBlockDataFieldsConfigurator
             PageContentBlockType::Cards->value => $this->addCardsFields($dataForm),
             PageContentBlockType::ChildPages->value => $this->addChildPagesFields($dataForm),
             PageContentBlockType::ReadMore->value => $this->addReadMoreFields($dataForm),
+            PageContentBlockType::Hero->value => $this->addHeroFields($dataForm),
+            PageContentBlockType::KeyFigures->value => $this->addKeyFiguresFields($dataForm),
             // Help blocks (#596) and the board members block have no settings; their content comes from the help
             // tree or the user accounts.
             PageContentBlockType::HelpSearch->value, PageContentBlockType::HelpTopics->value,
@@ -388,5 +393,60 @@ final readonly class PageContentBlockDataFieldsConfigurator
                 'help' => 'help.page.read_more_items',
             ])
         ;
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $dataForm
+     */
+    private function addHeroFields(FormInterface $dataForm): void
+    {
+        $dataForm
+            ->add('title', TextType::class, [
+                'label' => 'label.hero_title',
+                'required' => true,
+            ])
+            ->add('text', TextareaType::class, [
+                'label' => 'label.hero_text',
+                'required' => false,
+                'attr' => ['rows' => 2],
+            ])
+            ->add('buttonLabel', TextType::class, [
+                'label' => 'label.hero_button_label',
+                'required' => false,
+            ])
+            ->add('buttonUrl', TextType::class, [
+                'label' => 'label.hero_button_url',
+                'required' => false,
+                'help' => 'help.page.hero_button_url',
+            ])
+            ->add('secondaryButtonLabel', TextType::class, [
+                'label' => 'label.hero_secondary_button_label',
+                'required' => false,
+            ])
+            ->add('secondaryButtonUrl', TextType::class, [
+                'label' => 'label.hero_secondary_button_url',
+                'required' => false,
+            ])
+        ;
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $dataForm
+     */
+    private function addKeyFiguresFields(FormInterface $dataForm): void
+    {
+        $choices = [];
+        foreach (PageKeyFigure::cases() as $figure) {
+            $choices[$figure->translationKey()] = $figure->value;
+        }
+
+        foreach (PageKeyFigure::FIELDS as $index => $field) {
+            $dataForm->add($field, ChoiceType::class, [
+                'label' => 'label.key_figure_'.($index + 1),
+                'choices' => $choices,
+                'required' => false,
+                'placeholder' => 'label.key_figure_none',
+            ]);
+        }
     }
 }

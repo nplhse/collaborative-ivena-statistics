@@ -1025,6 +1025,18 @@
         <source>hospital_short_name.unique</source>
         <target>This alias already exists. Each alias belongs to at most one hospital.</target>
       </trans-unit>
+      <trans-unit id="blocks433en01" resname="page.validation.key_figures_required">
+        <source>page.validation.key_figures_required</source>
+        <target>Choose at least one key figure.</target>
+      </trans-unit>
+      <trans-unit id="blocks433en02" resname="page.validation.key_figures_unknown">
+        <source>page.validation.key_figures_unknown</source>
+        <target>This key figure does not exist.</target>
+      </trans-unit>
+      <trans-unit id="blocks433en03" resname="page.validation.key_figures_duplicate">
+        <source>page.validation.key_figures_duplicate</source>
+        <target>Choose each key figure only once.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

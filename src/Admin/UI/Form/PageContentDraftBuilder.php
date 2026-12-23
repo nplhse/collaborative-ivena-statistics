@@ -22,7 +22,7 @@ final readonly class PageContentDraftBuilder
     /**
      * @param array<array-key, mixed> $submitted
      *
-     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool}>
+     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>
      */
     public function build(array $submitted): array
     {
@@ -38,6 +38,7 @@ final readonly class PageContentDraftBuilder
                 'type' => is_string($block['type'] ?? null) ? $block['type'] : '',
                 // An unchecked checkbox is not posted at all.
                 'enabled' => array_key_exists('enabled', $block),
+                'shaded' => array_key_exists('shaded', $block),
                 'data' => is_array($block['data'] ?? null) ? $block['data'] : [],
             ];
         }

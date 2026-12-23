@@ -282,6 +282,7 @@ final class PageTranslationCrudController extends AbstractCrudController
             ->setHelp($this->buildMediaLibraryHelp().' '.$this->translator->trans('help.page.content_blocks_reorder', [], 'content'))
             ->setFormTypeOption('help_html', true)
             ->setEntryType(PageContentBlockType::class)
+            ->setFormTypeOption('entry_options.homepage', $this->isHomepageTranslation())
             ->setEntryIsComplex()
             ->setFormTypeOption('prototype_data', PageContentBlockType::newBlockData())
             // The editor works on the draft when there is one (ADR 036); an explicit save writes the content.
@@ -530,6 +531,13 @@ final class PageTranslationCrudController extends AbstractCrudController
                 ++$position;
             }
         });
+    }
+
+    private function isHomepageTranslation(): bool
+    {
+        $translation = $this->getContext()?->getEntity()->getInstance();
+
+        return $translation instanceof PageTranslation && true === $translation->getPage()?->isHomepage();
     }
 
     private function shouldSynchronizePath(PageTranslation $translation): bool
