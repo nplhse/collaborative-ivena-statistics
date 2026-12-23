@@ -24,7 +24,7 @@ Each production bounded context has up to four layers:
 
 **Admin** has Application, Infrastructure, UI (no Domain). **Install** has Application and UI only.
 
-Excluded from analysis: `DataFixtures`, Foundry factories, Faker providers, domain factories (same excludes as production routing in `config/routes/attributes.php`).
+Excluded from analysis: `DataFixtures`, Foundry factories, Faker providers, domain factories.
 
 ## Rules summary (target)
 

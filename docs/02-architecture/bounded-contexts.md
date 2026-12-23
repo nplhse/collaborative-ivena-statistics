@@ -41,4 +41,4 @@ See [../04-features/statistics/README.md](../04-features/statistics/README.md).
 
 ## Dev-only contexts
 
-`DataFixtures` and factory code under `Infrastructure/Factory` are excluded from production routing and services via `config/routes/attributes.php` and `config/services.yaml`.
+`DataFixtures` and factory code under `Infrastructure/Factory` are excluded from the production services in `config/services.yaml`. Routes come only from the controller directories (`config/routes/attributes.php`).
