@@ -58,6 +58,24 @@ final class InsightsDrawerFilterTest extends DashboardControllerTestCase
         self::assertSelectorTextContains('[data-testid="stats-indication-kpi"]', '100');
     }
 
+    public function testADashboardWithoutCasesShowsOneNoteInsteadOfTheCards(): void
+    {
+        $client = $this->createClientAsAdministrator();
+        [$alpha] = $this->arrangeCases();
+
+        $client->request(Request::METHOD_GET, \sprintf('/statistics/insights/specialities/%d?scope=public&period=month&year=2025&month=5', $alpha));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="stats-insights-empty"]', 'No cases for this selection');
+        self::assertSelectorExists('[data-testid="stats-insights-empty"] a[href="/statistics/?scope=public&period=month&year=2025&month=5"]');
+        self::assertSelectorNotExists('[data-testid="stats-indication-dashboard"]');
+
+        $client->request(Request::METHOD_GET, \sprintf('/statistics/insights/specialities/%d?%s&urgency=3', $alpha, self::PERIOD));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="stats-insights-empty"]', 'Reset filters');
+    }
+
     public function testTheListIsWithheldWhenTheFilterLeavesOneHospital(): void
     {
         $client = $this->createClientAsRoleUser();

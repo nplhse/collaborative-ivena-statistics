@@ -28,7 +28,9 @@
             {% else %}
                 <button type="button" class="btn btn-primary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
             {% endif %}
-            <a href="{{ dashboardUrl }}" class="btn btn-outline-secondary" target="_top">{{ 'stats.reports.monthly.empty.cta_dashboard'|trans({}, 'statistics') }}</a>
+            {% if dashboardUrl|default(null) %}
+                <a href="{{ dashboardUrl }}" class="btn btn-outline-secondary" target="_top">{{ 'stats.reports.monthly.empty.cta_dashboard'|trans({}, 'statistics') }}</a>
+            {% endif %}
         </twig:block>
     </twig:EmptyState>
 </div>

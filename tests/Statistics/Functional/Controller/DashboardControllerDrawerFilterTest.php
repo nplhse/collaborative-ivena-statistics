@@ -91,6 +91,44 @@ final class DashboardControllerDrawerFilterTest extends DashboardControllerTestC
         self::assertSelectorTextContains('[data-testid="stats-executive-kpi-median_age"]', '45.0');
     }
 
+    public function testAMonthWithoutCasesShowsOneNoteInsteadOfTheCards(): void
+    {
+        $client = $this->createClientAsAdministrator();
+        $this->arrangeCases();
+
+        $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=month&year=2025&month=5');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="stats-overview-empty"]', 'No cases for this selection');
+        self::assertSelectorNotExists('[data-testid="stats-hospital-summary"]');
+        self::assertSelectorNotExists('[data-testid="stats-charts"]');
+        self::assertSelectorExists('[data-testid="stats-period-navigation"]');
+    }
+
+    public function testAFilterWithoutCasesOffersTheReset(): void
+    {
+        $client = $this->createClientAsAdministrator();
+        $this->arrangeCases();
+
+        $client->request(Request::METHOD_GET, '/statistics/?'.self::PERIOD.'&urgency=3');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="stats-overview-empty"]', 'No results for the current filters');
+        self::assertSelectorTextContains('[data-testid="stats-overview-empty"]', 'Reset filters');
+    }
+
+    public function testASingleCaseKeepsTheCards(): void
+    {
+        $client = $this->createClientAsAdministrator();
+        $this->arrangeCases();
+
+        $client->request(Request::METHOD_GET, '/statistics/?'.self::PERIOD.'&urgency=1&speciality='.$this->beta);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="stats-overview-empty"]');
+        self::assertSelectorTextContains('[data-testid="stats-hospital-summary"]', '1');
+    }
+
     public function testTheComparisonRuleIsCheckedOnTheFilteredCases(): void
     {
         $client = $this->createClientAsRoleUser();
@@ -100,11 +138,15 @@ final class DashboardControllerDrawerFilterTest extends DashboardControllerTestC
         $client->request(Request::METHOD_GET, '/statistics/?'.self::PERIOD);
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
+        // A hidden total ("< 10") is not an empty selection (#2996).
+        self::assertSelectorTextContains('[data-testid="stats-hospital-summary"]', '< 10');
+        self::assertSelectorNotExists('[data-testid="stats-overview-empty"]');
 
         // Urgency 1 leaves hospital A alone: fewer than three hospitals, so the figures are withheld.
         $client->request(Request::METHOD_GET, '/statistics/?'.self::PERIOD.'&urgency=1');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="stats-comparison-withheld"]');
+        self::assertSelectorNotExists('[data-testid="stats-overview-empty"]');
         // The notice offers the drawer, so the filter can be loosened (#1857).
         self::assertSelectorExists('[data-testid="stats-comparison-withheld-filters-open"]');
     }
