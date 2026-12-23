@@ -2717,6 +2717,10 @@
         <source>stats.benchmark.kpi.observations</source>
         <target>from {count, plural, one {# value} other {# values}}</target>
       </trans-unit>
+      <trans-unit id="statsDistKnownEn" resname="stats.distribution.known_cases">
+        <source>stats.distribution.known_cases</source>
+        <target>recorded for {count, plural, one {# case} other {# cases}}</target>
+      </trans-unit>
       <trans-unit id="statsBm24" resname="stats.benchmark.metric.total">
         <source>stats.benchmark.metric.total</source>
         <target>Case count</target>

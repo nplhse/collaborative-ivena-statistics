@@ -110,6 +110,7 @@
         {{ include('@Statistics/indication_dashboard/_distribution_card.html.twig', {
             titleKey: 'stats.indication.section.transport',
             rows: dashboard.transportDistribution,
+            knownCases: dashboard.transportTypeCases,
             testId: 'stats-indication-transport',
         }) }}
 

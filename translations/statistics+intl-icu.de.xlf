@@ -2469,6 +2469,10 @@
         <source>stats.benchmark.kpi.observations</source>
         <target>aus {count, plural, one {# Wert} other {# Werten}}</target>
       </trans-unit>
+      <trans-unit id="statsDistKnownDe" resname="stats.distribution.known_cases">
+        <source>stats.distribution.known_cases</source>
+        <target>Angabe bei {count, plural, one {# Fall} other {# Fällen}}</target>
+      </trans-unit>
       <trans-unit id="De24d32e35" resname="stats.benchmark.metric.age_80_plus">
         <source>stats.benchmark.metric.age_80_plus</source>
         <target>Anteil ab 80 Jahren</target>

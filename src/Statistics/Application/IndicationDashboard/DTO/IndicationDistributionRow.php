@@ -14,4 +14,23 @@ final readonly class IndicationDistributionRow
         public ?string $suppressionLabel = null,
     ) {
     }
+
+    /**
+     * The number of cases the rows of a card rest on (#2996); null when a row is hidden, so that the sum cannot give
+     * a hidden cell away.
+     *
+     * @param list<self> $rows
+     */
+    public static function shownCases(array $rows): ?int
+    {
+        $cases = 0;
+        foreach ($rows as $row) {
+            if (null !== $row->suppressionLabel) {
+                return null;
+            }
+            $cases += $row->count;
+        }
+
+        return $cases;
+    }
 }
