@@ -3149,30 +3149,6 @@
         <source>navigation.inspector.unclaimed.count</source>
         <target>{count, plural, one {# route} other {# routes}}</target>
       </trans-unit>
-      <trans-unit id="c1304de675a84" resname="admin.user.role.admin">
-        <source>admin.user.role.admin</source>
-        <target>Admin</target>
-      </trans-unit>
-      <trans-unit id="c1304cb493e63" resname="admin.user.role.participant">
-        <source>admin.user.role.participant</source>
-        <target>Participant</target>
-      </trans-unit>
-      <trans-unit id="c1304a105f987" resname="admin.user.role.board_member">
-        <source>admin.user.role.board_member</source>
-        <target>Board Member</target>
-      </trans-unit>
-      <trans-unit id="c1304eaeaf7f5" resname="admin.user.role.user">
-        <source>admin.user.role.user</source>
-        <target>User</target>
-      </trans-unit>
-      <trans-unit id="c13041cfdabb7" resname="admin.user.role.review_indications">
-        <source>admin.user.role.review_indications</source>
-        <target>Reviews indications</target>
-      </trans-unit>
-      <trans-unit id="c13042638efe0" resname="admin.user.role.encounter_beta">
-        <source>admin.user.role.encounter_beta</source>
-        <target>Encounter beta</target>
-      </trans-unit>
       <trans-unit id="c130433767f98" resname="admin.monthly_reminder_dispatch.trigger.scheduler">
         <source>admin.monthly_reminder_dispatch.trigger.scheduler</source>
         <target>Scheduler</target>

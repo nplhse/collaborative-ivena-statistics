@@ -201,7 +201,7 @@ final class PageControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // Sorted by display name (Bert, carla, Erika). Anonymous visitors see display names, a neutral label
         // without one, and no usernames, links or hospitals (#1711).
-        self::assertSame(['Bert Beispiel', 'Board Member', 'Erika Muster'], $this->boardMemberNames($crawler));
+        self::assertSame(['Bert Beispiel', 'Board member', 'Erika Muster'], $this->boardMemberNames($crawler));
         self::assertCount(0, $crawler->filter('[data-testid="board-member"] a'));
         self::assertCount(0, $crawler->filter('[data-testid="board-member-hospitals"]'));
         self::assertSame(['BB', 'EM'], $crawler->filter('[data-testid="board-member"] [data-avatar="initials"]')->each(static fn (Crawler $a): string => trim($a->text())));
@@ -219,7 +219,7 @@ final class PageControllerTest extends WebTestCase
 
         $crawler = $client->request(Request::METHOD_GET, '/about-us');
 
-        self::assertSame(['Bert Beispiel', 'Board Member', 'Erika Muster'], $this->boardMemberNames($crawler));
+        self::assertSame(['Bert Beispiel', 'Board member', 'Erika Muster'], $this->boardMemberNames($crawler));
     }
 
     public function testBoardMembersBlockShowsParticipantsUsernamesProfilesAndHospitals(): void

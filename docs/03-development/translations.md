@@ -213,7 +213,9 @@ When a prefix could belong to two domains, choose the domain of the **controller
    when a file defines a key twice (#2671).
 6. German texts name the people who administer the platform with the gender colon: "Administrator:in",
    "ein:e Administrator:in", "Administrator:innen". Do not write "die Administration" for them; that word is
-   only the name of the area (for example the notification category). Other roles are not gendered yet.
+   only the name of the area (for example the notification category). The names of the other roles follow the same
+   rule ("Teilnehmer:in", "Benutzer:in"); running text and compounds about them are not gendered yet. Every place that
+   shows a role takes its name from `label.user.badge.*` in the domain `user` (#3081); a plugin names its own roles.
 7. German texts name the owner of a hospital (the hospital's `owner`) neutrally (#1764): in running text
    "die verantwortliche Person", adapted grammatically ("die verantwortliche
    Person des Krankenhauses", "der bisherigen verantwortlichen Person"); in short labels, badges and filter

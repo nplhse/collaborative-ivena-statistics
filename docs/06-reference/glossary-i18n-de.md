@@ -69,7 +69,12 @@ The entity is **Allocation** everywhere in code; in the UI it is **Zuweisung / Z
 
 | EN | DE | Status |
 |---|---|---|
-| Participant | Teilnehmer | role `ROLE_PARTICIPANT` |
+| Participant | Teilnehmer:in | role `ROLE_PARTICIPANT`; running text and compounds keep "Teilnehmer" (Teilnehmerrolle) |
+| Administrator | Administrator:in | role `ROLE_ADMIN` |
+| Board member | Board-Mitglied | role `ROLE_BOARD_MEMBER` |
+| User | Benutzer:in | role `ROLE_USER`; running text keeps "Benutzer" |
+| Indication reviewer | Prüft Indikationen | role `ROLE_REVIEW_INDICATIONS` |
+| Encounter data (beta) | Behandlungsdaten (Beta) | role `ROLE_ENCOUNTER_BETA` |
 | Participant onboarding | Onboarding | aligned with [../04-features/onboarding/participant-onboarding.md](../04-features/onboarding/participant-onboarding.md) |
 | Import (process) | Import | noun; established in [glossary.md](glossary.md) |
 | Requeue | Erneut starten | technical; mostly admin/CLI |
