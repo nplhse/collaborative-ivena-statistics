@@ -328,10 +328,10 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         self::assertSame(40.0, $gender[1]->percent);
 
         $urgency = $this->assembler()->urgency($metrics, $this->criteria());
-        self::assertSame('bg-red', $urgency[0]->barClass);
+        self::assertSame('bg-urgency-1', $urgency[0]->barClass);
         self::assertSame(50.0, $urgency[0]->percent);
-        self::assertSame('bg-yellow', $urgency[1]->barClass);
-        self::assertSame('bg-green', $urgency[2]->barClass);
+        self::assertSame('bg-urgency-2', $urgency[1]->barClass);
+        self::assertSame('bg-urgency-3', $urgency[2]->barClass);
 
         $kpis = $this->assembler()->kpis($metrics);
         self::assertSame(21.0, $kpis->meanTransportMinutes);

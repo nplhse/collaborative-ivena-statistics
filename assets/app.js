@@ -3,6 +3,7 @@ import { installPrintPreparation } from './lib/print-preparation.js';
 import { startSentryBrowser } from './lib/sentry-browser.js';
 
 import './styles/app.css';
+import './styles/domain-colours.css';
 import './styles/pages/content-blocks.css';
 import './styles/pages/page-navigation.css';
 import './styles/pages/analytics-library.css';
