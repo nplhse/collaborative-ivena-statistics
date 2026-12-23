@@ -95,6 +95,33 @@ final class ExplorerAllocationResultMapperTest extends TestCase
         self::assertSame(8, $this->metricAt($mapped, '6', '2'));
     }
 
+    public function testFilledMonthsKeepTheOrderOfTheColumnValues(): void
+    {
+        $mapped = $this->mapper()->map(
+            $this->analysisResult('month', [
+                new GenericAnalysisResultRow(4, ['count' => 8], '2'),
+                new GenericAnalysisResultRow(5, ['count' => 10], '1'),
+            ], 'gender'),
+            $this->enriched([
+                [4, 8, '2'],
+                [5, 10, '1'],
+            ]),
+            $this->query(
+                AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+                new StatisticsPeriodBounds(
+                    new \DateTimeImmutable('2024-04-01 00:00:00'),
+                    new \DateTimeImmutable('2024-06-01 00:00:00'),
+                ),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            ),
+        );
+
+        self::assertSame(
+            [['4', '1'], ['4', '2'], ['5', '1'], ['5', '2']],
+            array_map(static fn (AnalysisResultRow $row): array => [$row->bucket, $row->seriesKey], $mapped),
+        );
+    }
+
     public function testLeavesYearGrainRowsUnfilled(): void
     {
         $mapped = $this->mapper()->map(

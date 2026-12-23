@@ -10,6 +10,7 @@ use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Statistics\AnalysisExplorer\Application\AnalysisExecution;
 use App\Statistics\AnalysisExplorer\Application\DefaultAnalysisViewFactory;
+use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
@@ -79,6 +80,19 @@ final class ReferenceComparisonExecutionTest extends KernelTestCase
 
         self::assertSame([(string) self::X => 7, (string) self::Y => 5], $this->counts($rows, null));
         self::assertSame([], array_filter($rows, static fn (AnalysisResultRow $row): bool => null !== $row->seriesKey));
+    }
+
+    public function testColumnsKeepTheOrderOfTheirValuesWhenTheFirstRowLacksOne(): void
+    {
+        // May: X has only urgency 2, Y only urgency 1 (#3063).
+        $this->insert(['A' => [self::X => 1]], '2024-05-05', urgency: 2);
+        $this->insert(['A' => [self::Y => 1]], '2024-05-05', urgency: 1);
+        $config = $this->config([], month: 5)->withAxes(
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication->value),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
+        );
+
+        self::assertSame(['1', '2'], AnalysisMatrix::fromRunResult($this->execute($config)->result)->orderedColumnKeys);
     }
 
     public function testOneReferenceAgainstTheCaseWeightedRest(): void

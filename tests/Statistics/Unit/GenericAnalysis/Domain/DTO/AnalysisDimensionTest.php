@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Statistics\Unit\GenericAnalysis\Domain\DTO;
+
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
+use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDimensionType;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
+
+final class AnalysisDimensionTest extends TestCase
+{
+    public function testBucketKeysSortByNumberOrText(): void
+    {
+        $dimension = new AnalysisDimension('hour', 'created_hour', AnalysisDimensionType::Temporal);
+
+        self::assertSame(['2', '9', '10'], $dimension->sortBucketKeys(['10', '9', '2']));
+        self::assertSame(['0_17', '18_29'], $dimension->sortBucketKeys(['18_29', '0_17']));
+    }
+
+    public function testBucketKeysOfAPluginDimensionKeepTheOrderOfThePlugin(): void
+    {
+        $dimension = new AnalysisDimension('ed.target', 'target', AnalysisDimensionType::Categorical, valueLabelTranslatables: [
+            'yes' => new TranslatableMessage('Yes'),
+            'no' => new TranslatableMessage('No'),
+        ]);
+
+        self::assertSame(['yes', 'no'], $dimension->sortBucketKeys(['no', 'yes']));
+    }
+}

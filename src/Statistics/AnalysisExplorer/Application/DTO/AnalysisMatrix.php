@@ -60,6 +60,10 @@ final readonly class AnalysisMatrix
             }
         }
 
+        if ([] !== $result->columnKeys) {
+            $orderedColumnKeys = array_values(array_intersect($result->columnKeys, $orderedColumnKeys));
+        }
+
         return new self(
             rowAxis: $result->rowAxis,
             columnAxis: $result->columnAxis,
