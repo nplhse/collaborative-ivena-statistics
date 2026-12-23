@@ -1,0 +1,17 @@
+/* Skip link and its target (_includes/skip_link.html.twig). Bootstrap hides the link until it has the focus. */
+.skip-link:focus {
+    position: fixed !important;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 1040;
+}
+
+/* On pages with the contextual sidebar the top navbar is sticky and would cover the start of the content. */
+#main-content {
+    scroll-margin-top: calc(var(--site-banner-height, 0px) + var(--site-header-height, 0px));
+}
+
+/* The content takes the focus only to move the reading position. */
+#main-content:focus {
+    outline: 0;
+}

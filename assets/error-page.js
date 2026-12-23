@@ -2,6 +2,7 @@
 import '@tabler/core/dist/css/tabler.min.css';
 import '@tabler/core';
 import './styles/footer.css';
+import './styles/skip-link.css';
 
 // "Back" goes to the previous page; without history (or JavaScript) the link leads home. Replaces a javascript: URL,
 // which the Content Security Policy blocks (#580).

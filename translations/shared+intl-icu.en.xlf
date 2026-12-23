@@ -665,6 +665,10 @@
         <source>cookie.monitoring.location</source>
         <target>{location, select, eu {servers in the EU} us {servers in the USA} other {servers run by the operator}}</target>
       </trans-unit>
+      <trans-unit id="SharedNavSkip01En" resname="nav.skip_to_content">
+        <source>nav.skip_to_content</source>
+        <target>Skip to content</target>
+      </trans-unit>
       <trans-unit id="SharedNavSidebar01En" resname="nav.sidebar.label">
         <source>nav.sidebar.label</source>
         <target>Views</target>
