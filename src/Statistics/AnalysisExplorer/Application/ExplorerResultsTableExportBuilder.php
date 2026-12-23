@@ -21,6 +21,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class ExplorerResultsTableExportBuilder
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private TranslatorInterface $translator,
         private ExplorerTablePercentHelper $percentHelper,
         private ExplorerMetricSummabilityPolicy $summabilityPolicy,
@@ -58,6 +59,7 @@ final readonly class ExplorerResultsTableExportBuilder
             columnAxis: $result->columnAxis,
             rows: [],
             totals: new AnalysisTotals([]),
+            measureKey: $result->measureKey,
         ));
         $notice = array_fill(0, \count($document->headers), null);
         $notice[0] = $this->translator->trans('stats.comparison_withheld.export_notice', [], 'statistics');
@@ -354,11 +356,11 @@ final readonly class ExplorerResultsTableExportBuilder
 
     private function axisLabel(AnalysisAxisRef $axis): string
     {
-        if ($axis->dimensionKey->isTemporalPrimary()) {
+        if ($axis->isTemporalPrimary()) {
             return $this->temporalDimensionLabel($axis->resolvedGrain());
         }
 
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey->value, [], 'statistics');
+        return $this->dimensionLabels->label($axis->dimensionKey);
     }
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string

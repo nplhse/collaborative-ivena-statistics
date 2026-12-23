@@ -130,6 +130,8 @@ final class AnalysisExplorerController extends AbstractController
 
         return $this->renderExplorer($pageContext, array_merge(
             $this->buildViewPresentation($loadResult->view, $user),
+            // The page shows another analysis than the stored one, so saving would overwrite the stored one.
+            $loadResult->usedFallback ? ['canSave' => false] : [],
             [
                 'explorerAppliedConfigState' => $this->mergeChartTopQueryOverride($request, $loadResult->state),
                 'initialConfigWarning' => $initialConfigWarning,

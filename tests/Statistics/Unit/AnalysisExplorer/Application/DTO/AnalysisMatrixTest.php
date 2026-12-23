@@ -23,7 +23,7 @@ final class AnalysisMatrixTest extends TestCase
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             rows: [
                 new AnalysisResultRow('2024-06', 'Jun 2024', '1', 'Male', ['allocation_count' => 4]),
                 new AnalysisResultRow('2024-06', 'Jun 2024', '2', 'Female', ['allocation_count' => 6]),

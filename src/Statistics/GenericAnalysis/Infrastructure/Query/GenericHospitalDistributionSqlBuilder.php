@@ -41,7 +41,8 @@ final readonly class GenericHospitalDistributionSqlBuilder
             ExplorerDistributionValueSource::HospitalBeds => 'h.beds::DOUBLE PRECISION',
             ExplorerDistributionValueSource::AllocationsPerHospital => 'alloc.cnt::DOUBLE PRECISION',
             ExplorerDistributionValueSource::HospitalMedianTransportTime => 'alloc.median_transport::DOUBLE PRECISION',
-            ExplorerDistributionValueSource::AllocationTransportTime => throw new \InvalidArgumentException('Allocation transport time distribution uses GenericAllocationDistributionSqlBuilder.'),
+            ExplorerDistributionValueSource::AllocationTransportTime,
+            ExplorerDistributionValueSource::PluginMeasure => throw new \InvalidArgumentException('Allocation value distributions use GenericAllocationDistributionSqlBuilder.'),
         };
 
         $selectParts = [

@@ -174,6 +174,27 @@ final readonly class GenericAllocationAnalysisQuery
         return $cases;
     }
 
+    /**
+     * The data basis per hospital (ADR 059): allocations of the scope with its filters, evaluated allocations, and the
+     * total in all assignments (equal to the total unless it is read as well).
+     *
+     * @return array<int, array{total: int, included: int, all: int}> hospital id => counts
+     */
+    public function dataBasis(AnalysisQuery $query, bool $withAllAssignments): array
+    {
+        if ($this->hasEmptyHospitalScope($query)) {
+            return [];
+        }
+
+        [$sql, $params, $types] = $this->sqlBuilder->buildDataBasis($query, $withAllAssignments);
+        $counts = [];
+        foreach ($this->connection->executeQuery($sql, $params, $types)->fetchAllAssociative() as $row) {
+            $counts[(int) $row['hospital_id']] = ['total' => (int) $row['total'], 'included' => (int) $row['included'], 'all' => (int) $row['in_all']];
+        }
+
+        return $counts;
+    }
+
     private function hasEmptyHospitalScope(AnalysisQuery $query): bool
     {
         $hospitalIds = $query->scopeCriteria->hospitalIds;

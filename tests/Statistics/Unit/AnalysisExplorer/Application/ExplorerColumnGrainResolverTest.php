@@ -31,35 +31,35 @@ final class ExplorerColumnGrainResolverTest extends TestCase
             AnalysisDimensionGrain::Total,
             $this->resolver->resolve(
                 $rowAxis,
-                AnalysisDimensionKey::Gender,
+                AnalysisDimensionKey::Gender->value,
                 AnalysisDimensionGrain::Month,
                 $capabilities,
             ),
         );
-        self::assertFalse($this->resolver->affectsQuery(AnalysisDimensionKey::Gender));
+        self::assertFalse($this->resolver->affectsQuery(AnalysisDimensionKey::Gender->value));
     }
 
     public function testTimeColumnWithBreakdownRowDefaultsToDefaultTimeGrain(): void
     {
         $capabilities = $this->createAllocationsCapabilitiesProvider()->capabilities();
-        $rowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department);
+        $rowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value);
 
         self::assertSame(
             AnalysisDimensionGrain::Month,
-            $this->resolver->resolve($rowAxis, AnalysisDimensionKey::Time, null, $capabilities),
+            $this->resolver->resolve($rowAxis, AnalysisDimensionKey::Time->value, null, $capabilities),
         );
     }
 
     public function testTimeColumnWithBreakdownRowKeepsValidSubmittedGrain(): void
     {
         $capabilities = $this->createAllocationsCapabilitiesProvider()->capabilities();
-        $rowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department);
+        $rowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value);
 
         self::assertSame(
             AnalysisDimensionGrain::Year,
             $this->resolver->resolve(
                 $rowAxis,
-                AnalysisDimensionKey::Time,
+                AnalysisDimensionKey::Time->value,
                 AnalysisDimensionGrain::Year,
                 $capabilities,
             ),
@@ -73,7 +73,7 @@ final class ExplorerColumnGrainResolverTest extends TestCase
 
         self::assertSame(
             AnalysisDimensionGrain::Year,
-            $this->resolver->defaultFor($rowAxis, AnalysisDimensionKey::Time, $capabilities),
+            $this->resolver->defaultFor($rowAxis, AnalysisDimensionKey::Time->value, $capabilities),
         );
     }
 }

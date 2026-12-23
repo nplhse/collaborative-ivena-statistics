@@ -53,6 +53,15 @@ final class ExplorerMetricProfileRegistry
                 tableColumns: BoxPlotTableColumn::cases(),
                 formatRegistryKey: 'median_transport_time',
             ),
+            AnalysisMetricKey::MeasureDistribution->value => new ExplorerMetricProfileDefinition(
+                storageKey: AnalysisMetricKey::MeasureDistribution,
+                labelTranslationKey: 'stats.analysis_explorer.metric_profile.measure_distribution',
+                groupTranslationKey: 'stats.analysis_explorer.metric_group.counts',
+                chartType: ChartPresentationType::BoxPlot,
+                valueSource: ExplorerDistributionValueSource::PluginMeasure,
+                tableColumns: BoxPlotTableColumn::cases(),
+                formatRegistryKey: 'median_transport_time',
+            ),
         ];
     }
 
@@ -95,6 +104,6 @@ final class ExplorerMetricProfileRegistry
             return true;
         }
 
-        return !$config->rowAxis->dimensionKey->isTemporalPrimary();
+        return !$config->rowAxis->isTemporalPrimary();
     }
 }

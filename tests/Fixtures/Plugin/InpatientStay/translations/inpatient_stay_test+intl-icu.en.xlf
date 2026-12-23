@@ -105,6 +105,30 @@
         <source>inpatient_stay_test.review</source>
         <target>Review stays (test)</target>
       </trans-unit>
+      <trans-unit id="Ist2B736E58F" resname="inpatient_stay_test.statistics.stay">
+        <source>inpatient_stay_test.statistics.stay</source>
+        <target>Inpatient stay (test)</target>
+      </trans-unit>
+      <trans-unit id="Ist02E0BBBA1" resname="inpatient_stay_test.statistics.length_of_stay_class">
+        <source>inpatient_stay_test.statistics.length_of_stay_class</source>
+        <target>Length of stay class (test)</target>
+      </trans-unit>
+      <trans-unit id="Ist71636CB42" resname="inpatient_stay_test.statistics.length_of_stay_class.under_3_days">
+        <source>inpatient_stay_test.statistics.length_of_stay_class.under_3_days</source>
+        <target>Under 3 days</target>
+      </trans-unit>
+      <trans-unit id="IstACB2F0111" resname="inpatient_stay_test.statistics.length_of_stay_class.3_to_7_days">
+        <source>inpatient_stay_test.statistics.length_of_stay_class.3_to_7_days</source>
+        <target>3 to under 7 days</target>
+      </trans-unit>
+      <trans-unit id="Ist94DA5A285" resname="inpatient_stay_test.statistics.length_of_stay_class.from_7_days">
+        <source>inpatient_stay_test.statistics.length_of_stay_class.from_7_days</source>
+        <target>7 days or more</target>
+      </trans-unit>
+      <trans-unit id="IstDDDBA8155" resname="inpatient_stay_test.statistics.length_of_stay">
+        <source>inpatient_stay_test.statistics.length_of_stay</source>
+        <target>Length of stay in minutes (test)</target>
+      </trans-unit>
       <trans-unit id="Ist4953F8090" resname="inpatient_stay_test.tool.title">
         <source>inpatient_stay_test.tool.title</source>
         <target>Inpatient stays tool (test)</target>

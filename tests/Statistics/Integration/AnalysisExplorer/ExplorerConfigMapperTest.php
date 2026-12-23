@@ -136,6 +136,30 @@ final class ExplorerConfigMapperTest extends KernelTestCase
         self::assertSame(ChartPresentationType::Line, $restored->presentation->chartType);
     }
 
+    public function testTheStateCarriesTheMeasureAndAViewerWithoutItGetsTheDefaultMetric(): void
+    {
+        self::bootKernel();
+        $mapper = self::getContainer()->get(ExplorerConfigMapper::class);
+        $viewFactory = self::getContainer()->get(DefaultAnalysisViewFactory::class);
+
+        $config = $viewFactory->createDefault(new StatisticsFilter(
+            scope: StatisticsFilterScope::Public,
+            hospitalId: null,
+            cohortType: null,
+            period: StatisticsFilterPeriod::Last12Months,
+        ))
+            ->withMetrics([AnalysisMetricKey::MeasureDistribution], AnalysisMetricKey::MeasureDistribution)
+            ->withMeasure('inpatient_stay.length_of_stay');
+
+        $state = $mapper->toStateArray($config);
+        self::assertSame('measure_distribution', $state['query']['visualMetric']);
+        self::assertSame('inpatient_stay.length_of_stay', $state['query']['measure']);
+
+        $restored = $mapper->viewConfigFromState($state, null);
+        self::assertSame(AnalysisMetricKey::AllocationCount, $restored->visualMetricKey);
+        self::assertNull($restored->measureKey);
+    }
+
     public function testStateRoundTripPreservesGenderOverTimeAxes(): void
     {
         self::bootKernel();
@@ -150,7 +174,7 @@ final class ExplorerConfigMapperTest extends KernelTestCase
         ))
             ->withAxes(
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             )
             ->withPresentation(new \App\Statistics\AnalysisExplorer\Domain\PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
@@ -160,9 +184,9 @@ final class ExplorerConfigMapperTest extends KernelTestCase
         $state = $mapper->toStateArray($config);
         $restored = $mapper->viewConfigFromState($state, null);
 
-        self::assertSame(AnalysisDimensionKey::Time, $restored->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $restored->rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Month, $restored->rowAxis->resolvedGrain());
-        self::assertSame(AnalysisDimensionKey::Gender, $restored->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Gender->value, $restored->columnAxis?->dimensionKey);
         self::assertSame(ChartPresentationType::GroupedBar, $restored->presentation->chartType);
     }
 
@@ -186,7 +210,7 @@ final class ExplorerConfigMapperTest extends KernelTestCase
             'title' => 'Allocations by gender',
         ], null);
 
-        self::assertSame(AnalysisDimensionKey::Gender, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Gender->value, $config->rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Total, $config->rowAxis->resolvedGrain());
         self::assertNull($config->columnAxis);
     }
@@ -257,7 +281,7 @@ final class ExplorerConfigMapperTest extends KernelTestCase
             'title' => 'Allocations over time',
         ], null);
 
-        self::assertSame(AnalysisDimensionKey::Time, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $config->rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Year, $config->rowAxis->resolvedGrain());
         self::assertSame(ChartPresentationType::Line, $config->presentation->chartType);
     }
@@ -282,9 +306,9 @@ final class ExplorerConfigMapperTest extends KernelTestCase
             'title' => 'Gender over time',
         ], null);
 
-        self::assertSame(AnalysisDimensionKey::Time, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $config->rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Month, $config->rowAxis->resolvedGrain());
-        self::assertSame(AnalysisDimensionKey::Gender, $config->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Gender->value, $config->columnAxis?->dimensionKey);
     }
 
     public function testChartRowLimitRoundTripAndDefault(): void
@@ -407,7 +431,7 @@ final class ExplorerConfigMapperTest extends KernelTestCase
         ], null);
 
         self::assertSame(AnalysisDimensionGrain::Day, $config->rowAxis->resolvedGrain());
-        self::assertSame(AnalysisDimensionKey::Gender, $config->columnAxis?->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Gender->value, $config->columnAxis?->dimensionKey);
         self::assertSame(StatisticsFilterPeriod::Month, $config->statisticsFilter->period);
     }
 

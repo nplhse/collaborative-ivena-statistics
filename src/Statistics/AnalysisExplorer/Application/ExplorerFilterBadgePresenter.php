@@ -6,15 +6,15 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
-use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ExplorerFilterBadgePresenter implements ExplorerAnalysisSummaryFilterLabelsInterface
 {
     public function __construct(
-        private DimensionRegistry $dimensionRegistry,
         private AnalysisFilterChoiceProvider $choiceProvider,
         private TranslatorInterface $translator,
+        private ExplorerPluginDimensions $pluginDimensions,
     ) {
     }
 
@@ -38,6 +38,11 @@ final readonly class ExplorerFilterBadgePresenter implements ExplorerAnalysisSum
 
     private function dimensionLabel(string $dimensionKey, ?string $locale): string
     {
+        $pluginLabel = $this->pluginDimensions->label($dimensionKey);
+        if ($pluginLabel instanceof TranslatableInterface) {
+            return $pluginLabel->trans($this->translator, $locale);
+        }
+
         if ('indication_group' === $dimensionKey) {
             return $this->translator->trans('label.indication_group', [], 'messages', $locale);
         }
@@ -54,15 +59,16 @@ final readonly class ExplorerFilterBadgePresenter implements ExplorerAnalysisSum
             return $messageTranslated;
         }
 
-        if (!$this->dimensionRegistry->has($dimensionKey)) {
-            return $dimensionKey;
-        }
-
-        return $this->dimensionRegistry->get($dimensionKey)->label;
+        return $dimensionKey;
     }
 
     private function valueLabel(AnalysisFilter $filter, ?string $locale): string
     {
+        $bucketLabel = \is_string($filter->value) ? $this->pluginDimensions->bucketLabel($filter->dimensionKey, $filter->value) : null;
+        if ($bucketLabel instanceof TranslatableInterface) {
+            return $bucketLabel->trans($this->translator, $locale);
+        }
+
         return match ($filter->dimensionKey) {
             'department' => $this->singleChoiceLabel($this->choiceProvider->departmentChoices(), $filter->value),
             'speciality' => $this->singleChoiceLabel($this->choiceProvider->specialityChoices(), $filter->value),

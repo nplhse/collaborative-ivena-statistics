@@ -105,7 +105,8 @@ installed package, such as the test bundle, belongs to the application package.
 
 Every plugin bundle names itself for users with the static method `PluginBundleInterface::displayName()`, a message
 in the plugin's own translation domain (#2845). The ED visit plugin is "ED visits (MTS)", the test bundle "Inpatient
-stays (test)". The encounter grants show this name for the plugin; unlike the key it may change.
+stays (test)". The encounter grants and the plugin groups of the Analysis Explorer show this name for the plugin;
+unlike the key it may change.
 
 ## Data tables
 
@@ -156,6 +157,7 @@ An entry that ends with `\` covers every class in that namespace.
 
 - `App\Plugin\Contract\`
 - `App\Encounter\Contract\`
+- `App\Statistics\Contract\` – encounter fact sources for the Analysis Explorer and the statistics policy (ADR 059)
 - `App\Shared\Application\Navigation\Menu\NavigationProviderInterface`
 - `App\Shared\Application\Navigation\Menu\Menu`
 - `App\Shared\Application\Navigation\Menu\NavGroup`
@@ -261,6 +263,8 @@ fixture API, this list and the test bundles under `tests/Fixtures/Plugin`.
 - `App\Tests\Support\DataFixtures\LoadsFixtureGroups`
 - `App\Tests\Support\Encounter\` – encounter fixtures, file builders and the import runner
 - `App\Tests\Support\Foundry\DatabaseKernelTestCase`
+- `App\Tests\Support\Statistics\PluginAnalysisSupport` – counts allocations by the dimensions of a fact source, checks
+  who may open a saved analysis
 - `App\Tests\Support\Translation\AssertsNoMissingTranslations`
 - Core classes the plugin's integration tests check: `EncounterCleanupInterface`,
   `EncounterKeyChangeSummaryReaderInterface`, `EncounterRecordCountRegistry`, `EncounterSchemaHandlerRegistry`,
@@ -482,6 +486,12 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Compatibility rules for the plugin API (#2882): implement or use, signatures, parameter names, enums, Twig components,
   templates, tags, routes and deprecation. The fixture API is marked experimental, and the rule for core tables is
   stated.
+- `App\Statistics\Contract\`: encounter fact sources (`EncounterFactSourceProviderInterface`, `EncounterFactSource`,
+  `FactDimension`, `FactBucket`, `FactMeasure`) and `StatisticsPolicy` (ADR 059, #2845). The Analysis Explorer
+  offers their dimensions as axes and filters, and their measures as box plots, for the user's own hospitals when the user may see the
+  plugin's aggregates there. A fact source returns one row per encounter; a
+  plugin with several records per encounter picks or combines them in its fact source. The key `<plugin key>.linkage` is
+  reserved for the linkage dimension that the core derives from the plugin record.
 - A signature snapshot of the hooks and the Shared Twig components finds changes of the plugin API (#2883). The
   tests also check that every listed template and Twig function exists.
 - The lists move into the class `App\Plugin\Contract\PluginApiSurface` (#2882). The PHP classes are split into the
@@ -490,7 +500,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `Shared\Domain\`. Of User only `User` and `UserRole` stay. Classes marked `@internal` are not part of the API.
 - Test support for plugin tests (#2897): the list `PluginApiSurface::TEST_SUPPORT` names the test helpers, factories and
   core classes a plugin's tests may use, without a compatibility promise. `PluginBoundaryTest` also checks the plugin's
-  tests.
+  tests. `PluginAnalysisSupport` counts allocations by the dimensions of a fact source and checks who may open a saved
+  analysis (#2845).
 
 ### 1.0.0
 

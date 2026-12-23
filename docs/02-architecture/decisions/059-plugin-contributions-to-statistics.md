@@ -108,7 +108,8 @@ privacy rules; the plugin supplies metadata and data.
 - A scope with at least one hospital without permission does not offer or render the contribution; the scope is never
   reduced. An empty scope or a scope without a resolvable hospital list never grants a contribution.
 - One check point per host covers page, direct request, saved and public views, export, lazy frames and permissions that
-  changed after saving. A request for a contribution it may not use is refused, not rewritten.
+  changed after saving. A request for a contribution it may not use is refused, not rewritten. Exception: a filter by
+  a plugin dimension the viewer may not use is left out, like every inadmissible filter of the Analysis Explorer (section 8).
 - **Per-plugin grants (amends ADR 028, in 0.5.0):** an encounter grant applies either to all plugins of the hospital,
   including plugins installed later, or to one plugin, identified by the stable plugin key that every plugin bundle declares (`PluginBundleInterface`;
   the same key is the prefix of the plugin's statistics keys). Actions (upload, review, view
@@ -178,9 +179,11 @@ privacy rules; the plugin supplies metadata and data.
 
 Saved views are dynamic configurations, executed with the current data and the installed definitions; definitions are
 not versioned. Keys stay stable; changes that alter figures follow the `statistics-impact` rules and the plugin
-changelog. Saved configurations are validated on load: a missing dimension, bucket, data source or an invalid filter
+changelog. Saved configurations are validated on load: a missing dimension, bucket or data source on an axis or metric
 gives an understandable error, the stored configuration stays unchanged and works again when the precondition is back,
-and the view cannot be saved while it is invalid. Invalid filters are never dropped silently. Reproducibility of historic
+and the view cannot be saved while it is invalid. An inadmissible filter is left out without a notice (amended with #2845,
+before: never dropped silently): the drawer does not offer it, the active filters do not list it and the CSV export leaves
+it out as well. The view then shows all cases of its scope and period, also when its title names the filter. Reproducibility of historic
 results comes later through documented analysis exports.
 
 ### 9. Lifecycle, performance and validation

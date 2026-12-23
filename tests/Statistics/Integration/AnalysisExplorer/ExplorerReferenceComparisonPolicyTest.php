@@ -106,7 +106,7 @@ final class ExplorerReferenceComparisonPolicyTest extends KernelTestCase
 
         self::assertTrue($policy->effective($this->config([1], StatisticsFilterScope::Hospital), new User())->dropped);
 
-        $withAxis = $this->config([1])->withAxes(AnalysisAxisRef::time(\App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain::Month), AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency));
+        $withAxis = $this->config([1])->withAxes(AnalysisAxisRef::time(\App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain::Month), AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value));
         self::assertTrue($policy->effective($withAxis, new User())->dropped);
     }
 

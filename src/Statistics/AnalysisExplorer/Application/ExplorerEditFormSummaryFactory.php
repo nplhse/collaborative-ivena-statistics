@@ -19,13 +19,14 @@ final readonly class ExplorerEditFormSummaryFactory
     private const string NONE_COLUMN = '';
 
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private TranslatorInterface $translator,
         private DataSourceCapabilitiesRegistry $capabilitiesRegistry,
         private ExplorerStatisticsFilterInputFactory $filterInputFactory,
         private StatisticsFilterFactory $statisticsFilterFactory,
         private AnalysisAxisResolver $axisResolver,
         private ExplorerColumnGrainResolver $columnGrainResolver,
-        private ExplorerMetricProfileRegistry $metricProfileRegistry,
+        private ExplorerMetricLabel $metricLabels,
     ) {
     }
 
@@ -50,8 +51,8 @@ final readonly class ExplorerEditFormSummaryFactory
 
         $columnLabel = $this->translator->trans('stats.analysis_explorer.edit.structure_no_columns', [], 'statistics');
         if (null !== $formData->columnDimension && self::NONE_COLUMN !== $formData->columnDimension) {
-            $columnDimension = AnalysisDimensionKey::tryFrom($formData->columnDimension);
-            if ($columnDimension instanceof AnalysisDimensionKey) {
+            $columnDimension = $formData->columnDimension;
+            if (\in_array($columnDimension, $capabilities->dimensions, true)) {
                 $submittedColumnGrain = \is_string($formData->columnGrain)
                     ? AnalysisDimensionGrain::tryFrom($formData->columnGrain)
                     : null;
@@ -73,33 +74,24 @@ final readonly class ExplorerEditFormSummaryFactory
             }
         }
 
-        $metricKey = AnalysisMetricKey::tryFrom($formData->metric) ?? AnalysisMetricKey::defaultFor($dataSourceKey);
+        $metricKey = $capabilities->metricForChoice($formData->metric) ?? AnalysisMetricKey::defaultFor($dataSourceKey);
+        $metricLabel = $this->metricLabels->label($metricKey, $formData->metric);
 
         return [
             'row' => $this->axisLabel($rowAxis),
             'column' => $columnLabel,
-            'metric' => $this->metricLabel($metricKey),
+            'metric' => $metricLabel,
         ];
-    }
-
-    private function metricLabel(AnalysisMetricKey $metricKey): string
-    {
-        $profile = $this->metricProfileRegistry->profileFor($metricKey);
-        if ($profile instanceof \App\Statistics\AnalysisExplorer\Domain\DTO\ExplorerMetricProfileDefinition) {
-            return $this->translator->trans($profile->labelTranslationKey, [], 'statistics');
-        }
-
-        return $this->translator->trans('stats.analysis_explorer.metric.'.$metricKey->value, [], 'statistics');
     }
 
     private function axisLabel(AnalysisAxisRef $axis): string
     {
-        $dimensionLabel = $axis->dimensionKey->isTemporalPrimary()
+        $dimensionLabel = $axis->isTemporalPrimary()
             ? $this->translator->trans('stats.analysis_explorer.dimension.time', [], 'statistics')
-            : $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey->value, [], 'statistics');
+            : $this->dimensionLabels->label($axis->dimensionKey);
 
         $grain = $axis->resolvedGrain();
-        if (AnalysisDimensionKey::Time !== $axis->dimensionKey && AnalysisDimensionGrain::Total === $grain) {
+        if (AnalysisDimensionKey::Time->value !== $axis->dimensionKey && AnalysisDimensionGrain::Total === $grain) {
             return $dimensionLabel;
         }
 

@@ -34,7 +34,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::PercentOfTotal],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
@@ -47,7 +47,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 title: 'Hospitals by cohort',
                 metricKeys: [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::PercentOfTotal],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow('a', 'Cohort A', null, null, [
@@ -92,7 +92,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 AnalysisMetricKey::PercentOfTotal,
             ],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
@@ -110,7 +110,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                     AnalysisMetricKey::PercentOfTotal,
                 ],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow('full', 'Full', null, null, [
@@ -165,8 +165,8 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 AnalysisMetricKey::PercentOfTotal,
             ],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
@@ -185,8 +185,8 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                     AnalysisMetricKey::PercentOfTotal,
                 ],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow('full', 'Full', 'male', 'Male', [
                         'hospital_count' => 6,
@@ -239,7 +239,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 AnalysisMetricKey::MaxBeds,
             ],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
@@ -258,7 +258,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                     AnalysisMetricKey::MaxBeds,
                 ],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow('full', 'Full', null, null, [
@@ -306,7 +306,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::AvgBeds],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
@@ -319,7 +319,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 title: 'Hospitals by tier',
                 metricKeys: [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::AvgBeds],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow(

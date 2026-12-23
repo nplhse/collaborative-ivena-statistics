@@ -8,6 +8,7 @@ use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
+use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
 use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsShiftBucketProjectionCode;
@@ -17,6 +18,7 @@ use App\Statistics\Application\Mapping\ClinicalIndicatorDefinition;
 use App\Statistics\Application\Mapping\ClinicalIndicatorDefinitions;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
+use App\Statistics\GenericAnalysis\Domain\AllocationProjection;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDataSource;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDimensionType;
@@ -29,9 +31,12 @@ final class DimensionRegistry
     /** @var array<string, AnalysisDimension> */
     private array $dimensions = [];
 
-    public function __construct()
+    public function __construct(?EncounterFactSourceRegistry $factSources = null)
     {
         $this->registerDefaults();
+        foreach (PluginDimensions::from($factSources?->all() ?? []) as $dimension) {
+            $this->register($dimension);
+        }
     }
 
     public function get(string $key): AnalysisDimension
@@ -70,47 +75,40 @@ final class DimensionRegistry
 
     private function registerDefaults(): void
     {
-        $this->register($this->temporalDimension('year', 'created_year', 'Year', range(2000, 2100), 'line'));
-        $this->register($this->temporalDimension('quarter', 'created_quarter', 'Quarter', [1, 2, 3, 4]));
-        $this->register($this->temporalDimension('month', 'created_month', 'Month', range(1, 12)));
-        $this->register($this->temporalDimension('week', 'created_week', 'Calendar week', range(1, 53)));
+        $this->register($this->temporalDimension('year', 'created_year', 'line'));
+        $this->register($this->temporalDimension('quarter', 'created_quarter'));
+        $this->register($this->temporalDimension('month', 'created_month'));
+        $this->register($this->temporalDimension('week', 'created_week'));
         $this->register(new AnalysisDimension(
             key: 'day',
-            column: 'created_day',
-            label: 'Day',
+            column: AllocationProjection::column('created_day'),
             type: AnalysisDimensionType::Temporal,
             recommendedChartType: 'line',
-            sqlExpression: "to_char(make_date(created_year, created_month, created_day), 'YYYY-MM-DD')",
+            sqlExpression: "to_char(make_date(a.created_year, a.created_month, a.created_day), 'YYYY-MM-DD')",
         ));
         $this->register(new AnalysisDimension(
             key: AnalysisDimension::ALLOCATION_TOTAL_KEY,
             column: '',
-            label: 'All allocations',
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
             sqlExpression: "'all'",
-            fixedBuckets: ['all'],
             valueLabelTranslationKeys: [
                 'all' => 'stats.analysis_explorer.grain.all_allocations',
             ],
         ));
         $this->register($this->clinicalIndicatorDimension(
             ClinicalIndicatorDefinitions::DIMENSION_RESOURCES,
-            'Clinical resources',
             ClinicalIndicatorDefinitions::forDimension(ClinicalIndicatorDefinitions::DIMENSION_RESOURCES),
         ));
         $this->register($this->clinicalIndicatorDimension(
             ClinicalIndicatorDefinitions::DIMENSION_FEATURES,
-            'Clinical features',
             ClinicalIndicatorDefinitions::forDimension(ClinicalIndicatorDefinitions::DIMENSION_FEATURES),
         ));
         $this->register(new AnalysisDimension(
             key: 'weekday',
-            column: 'created_weekday',
-            label: 'Weekday',
+            column: AllocationProjection::column('created_weekday'),
             type: AnalysisDimensionType::Temporal,
             recommendedChartType: 'bar',
-            fixedBuckets: [1, 2, 3, 4, 5, 6, 7],
             valueLabelTranslationKeys: [
                 1 => 'stats.indication.weekday.1',
                 2 => 'stats.indication.weekday.2',
@@ -121,12 +119,11 @@ final class DimensionRegistry
                 7 => 'stats.indication.weekday.7',
             ],
         ));
-        $this->register($this->temporalDimension('hour', 'created_hour', 'Hour', range(0, 23)));
+        $this->register($this->temporalDimension('hour', 'created_hour'));
 
         $this->register(new AnalysisDimension(
             key: 'gender',
-            column: 'gender_code',
-            label: 'Gender',
+            column: AllocationProjection::column('gender_code'),
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'pie',
             valueLabelTranslationKeys: [
@@ -138,21 +135,18 @@ final class DimensionRegistry
 
         $this->register(new AnalysisDimension(
             key: 'age',
-            column: 'age',
-            label: 'Age (years)',
+            column: AllocationProjection::column('age'),
             type: AnalysisDimensionType::Numeric,
             recommendedChartType: 'histogram',
         ));
 
         $this->register(new AnalysisDimension(
             key: 'age_group',
-            column: 'age',
-            label: 'Age group',
+            column: AllocationProjection::column('age'),
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
             // Same buckets as Benchmarking, Insights and Overview: adults from 18 (#181).
-            sqlExpression: StatisticsAgeGroupBucketSql::CASE_EXPRESSION,
-            fixedBuckets: [...StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS, 'unknown'],
+            sqlExpression: StatisticsAgeGroupBucketSql::caseExpressionFor(AllocationProjection::column('age')),
             valueLabels: [
                 '0_17' => '0–17',
                 '18_29' => '18–29',
@@ -168,13 +162,12 @@ final class DimensionRegistry
                 'unknown' => 'stats.benchmark.age_group.unknown',
             ],
             nullBucketKeys: ['unknown'],
-            requiresNonNullSourceColumn: 'age',
+            requiresNonNullSourceColumn: AllocationProjection::column('age'),
         ));
 
         $this->register(new AnalysisDimension(
             key: 'urgency',
-            column: 'urgency_code',
-            label: 'Urgency',
+            column: AllocationProjection::column('urgency_code'),
             type: AnalysisDimensionType::Categorical,
             valueLabelTranslationKeys: [
                 AllocationStatsUrgencyProjectionCode::Emergency->value => AllocationStatsUrgencyProjectionCode::Emergency->labelTranslationKey(),
@@ -183,32 +176,30 @@ final class DimensionRegistry
             ],
         ));
 
-        $categorical = static fn (string $key, string $column, string $label): AnalysisDimension => new AnalysisDimension(
+        $categorical = static fn (string $key, string $column): AnalysisDimension => new AnalysisDimension(
             key: $key,
-            column: $column,
-            label: $label,
+            column: AllocationProjection::column($column),
             type: AnalysisDimensionType::Categorical,
         );
 
         $this->register($this->hospitalCohortDimension());
 
-        $this->register($categorical('department', 'department_id', 'Department'));
-        $this->register($categorical('speciality', 'speciality_id', 'Speciality'));
-        $this->register($categorical('occasion', 'occasion_id', 'Occasion'));
-        $this->register($categorical('assignment', 'assignment_id', 'Assignment type'));
-        $this->register($categorical('indication', 'indication_normalized_id', 'Indication'));
-        $this->register($categorical('secondary_indication', 'secondary_indication_normalized_id', 'Secondary indication'));
-        $this->register($categorical('infection', 'infection_id', 'Infection'));
-        $this->register($categorical('hospital', 'hospital_id', 'Hospital'));
+        $this->register($categorical('department', 'department_id'));
+        $this->register($categorical('speciality', 'speciality_id'));
+        $this->register($categorical('occasion', 'occasion_id'));
+        $this->register($categorical('assignment', 'assignment_id'));
+        $this->register($categorical('indication', 'indication_normalized_id'));
+        $this->register($categorical('secondary_indication', 'secondary_indication_normalized_id'));
+        $this->register($categorical('infection', 'infection_id'));
+        $this->register($categorical('hospital', 'hospital_id'));
         // Synthetic series of the reference comparison (#1346); only set by ReferenceComparisonModifier, never chosen
         // as an axis. Buckets: the reference hospital ids and the pooled rest.
         $this->register(new AnalysisDimension(
             key: ReferenceComparison::DIMENSION_KEY,
-            column: 'hospital_id',
-            label: 'Reference comparison',
+            column: AllocationProjection::column('hospital_id'),
             type: AnalysisDimensionType::Categorical,
             sqlExpression: sprintf(
-                "CASE WHEN hospital_id IN (:%s) THEN hospital_id::text ELSE '%s' END",
+                "CASE WHEN a.hospital_id IN (:%s) THEN a.hospital_id::text ELSE '%s' END",
                 ReferenceComparison::PARAMETER,
                 ReferenceComparison::OTHERS_BUCKET,
             ),
@@ -216,30 +207,28 @@ final class DimensionRegistry
                 ReferenceComparison::OTHERS_BUCKET => 'stats.analysis_explorer.reference_comparison.others',
             ],
         ));
-        $this->register($categorical('dispatchArea', 'dispatch_area_id', 'Dispatch area'));
-        $this->register($categorical('state', 'state_id', 'State'));
+        $this->register($categorical('dispatchArea', 'dispatch_area_id'));
+        $this->register($categorical('state', 'state_id'));
 
         $this->register($this->transportTypeDimension());
         $this->register($this->dayTimeBucketDimension());
         $this->register($this->shiftBucketDimension());
         $this->register($this->transportTimeBucketDimension());
 
-        $boolean = static fn (string $key, string $column, string $label): AnalysisDimension => new AnalysisDimension(
+        $boolean = static fn (string $key, string $column): AnalysisDimension => new AnalysisDimension(
             key: $key,
-            column: $column,
-            label: $label,
+            column: AllocationProjection::column($column),
             type: AnalysisDimensionType::Boolean,
-            fixedBuckets: [1, 0],
         );
 
-        $this->register($boolean('resus', 'requires_resus', 'Resuscitation required'));
-        $this->register($boolean('cathlab', 'requires_cathlab', 'Cath lab required'));
-        $this->register($boolean('cpr', 'is_cpr', 'CPR'));
-        $this->register($boolean('ventilation', 'is_ventilated', 'Ventilation'));
-        $this->register($boolean('shock', 'is_shock', 'Shock'));
-        $this->register($boolean('workAccident', 'is_work_accident', 'Work accident'));
-        $this->register($boolean('pregnancy', 'is_pregnant', 'Pregnancy'));
-        $this->register($boolean('with_physician', 'is_with_physician', 'Physician accompaniment'));
+        $this->register($boolean('resus', 'requires_resus'));
+        $this->register($boolean('cathlab', 'requires_cathlab'));
+        $this->register($boolean('cpr', 'is_cpr'));
+        $this->register($boolean('ventilation', 'is_ventilated'));
+        $this->register($boolean('shock', 'is_shock'));
+        $this->register($boolean('workAccident', 'is_work_accident'));
+        $this->register($boolean('pregnancy', 'is_pregnant'));
+        $this->register($boolean('with_physician', 'is_with_physician'));
 
         $this->registerHospitalDimensions();
     }
@@ -256,7 +245,6 @@ final class DimensionRegistry
         $this->register(new AnalysisDimension(
             key: 'hospital_tier',
             column: 'tier',
-            label: 'Hospital tier',
             type: AnalysisDimensionType::Categorical,
             sqlExpression: 'h.tier',
             valueLabelTranslationKeys: $enumTranslationKeys('hospital.tier.', HospitalTier::cases()),
@@ -266,7 +254,6 @@ final class DimensionRegistry
         $this->register(new AnalysisDimension(
             key: 'hospital_size',
             column: 'size',
-            label: 'Hospital size',
             type: AnalysisDimensionType::Categorical,
             sqlExpression: 'h.size',
             valueLabelTranslationKeys: $enumTranslationKeys('hospital.size.', HospitalSize::cases()),
@@ -276,7 +263,6 @@ final class DimensionRegistry
         $this->register(new AnalysisDimension(
             key: 'hospital_location',
             column: 'location',
-            label: 'Hospital location',
             type: AnalysisDimensionType::Categorical,
             sqlExpression: 'h.location',
             valueLabelTranslationKeys: $enumTranslationKeys('hospital.location.', HospitalLocation::cases()),
@@ -286,7 +272,6 @@ final class DimensionRegistry
         $this->register(new AnalysisDimension(
             key: 'hospital_state',
             column: 'state_id',
-            label: 'State',
             type: AnalysisDimensionType::Categorical,
             sqlExpression: 's.id',
             dataSource: $source,
@@ -295,7 +280,6 @@ final class DimensionRegistry
         $this->register(new AnalysisDimension(
             key: 'hospital_dispatch_area',
             column: 'dispatch_area_id',
-            label: 'Dispatch area',
             type: AnalysisDimensionType::Categorical,
             sqlExpression: 'da.id',
             dataSource: $source,
@@ -304,7 +288,6 @@ final class DimensionRegistry
         $this->register(new AnalysisDimension(
             key: 'hospital_entity',
             column: 'id',
-            label: 'Hospital',
             type: AnalysisDimensionType::Categorical,
             sqlExpression: 'h.id',
             dataSource: $source,
@@ -315,17 +298,12 @@ final class DimensionRegistry
         $this->register(new AnalysisDimension(
             key: HospitalAnalysisConstants::POPULATION_GROUP_DIMENSION_KEY,
             column: 'population_group',
-            label: 'Participation group',
             type: AnalysisDimensionType::Categorical,
             sqlExpression: sprintf(
                 "CASE WHEN h.is_participating THEN '%s' ELSE '%s' END",
                 HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
                 HospitalAnalysisConstants::POPULATION_GROUP_NON_PARTICIPATING,
             ),
-            fixedBuckets: [
-                HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
-                HospitalAnalysisConstants::POPULATION_GROUP_NON_PARTICIPATING,
-            ],
             valueLabelTranslationKeys: [
                 HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING => 'stats.generic_analysis.hospital_population.participating',
                 HospitalAnalysisConstants::POPULATION_GROUP_NON_PARTICIPATING => 'stats.generic_analysis.hospital_population.non_participating',
@@ -348,19 +326,12 @@ final class DimensionRegistry
 
         $cohortSql = 'CASE '.implode(' ', $branches).' ELSE NULL END';
 
-        $cohortBuckets = [];
-        foreach (HospitalCohortKey::all() as $cohortKey) {
-            $cohortBuckets[] = $cohortKey->value();
-        }
-
         return new AnalysisDimension(
             key: 'hospital_master_cohort',
             column: 'location',
-            label: 'Hospital cohort',
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
             sqlExpression: $cohortSql,
-            fixedBuckets: $cohortBuckets,
             requiresNonNullSourceColumn: 'h.tier',
             dataSource: AnalysisDataSource::Hospitals,
         );
@@ -369,9 +340,7 @@ final class DimensionRegistry
     private function transportTypeDimension(): AnalysisDimension
     {
         $translationKeys = [];
-        $fixedBuckets = [];
         foreach (AllocationStatsTransportTypeProjectionCode::displayOrder() as $case) {
-            $fixedBuckets[] = $case->value;
             $translationKeys[$case->value] = match ($case) {
                 AllocationStatsTransportTypeProjectionCode::Ground => 'stats.indication.transport.ground',
                 AllocationStatsTransportTypeProjectionCode::Air => 'stats.indication.transport.air',
@@ -380,11 +349,9 @@ final class DimensionRegistry
 
         return new AnalysisDimension(
             key: 'transport_type',
-            column: 'transport_type_code',
-            label: 'Transport type',
+            column: AllocationProjection::column('transport_type_code'),
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
-            fixedBuckets: $fixedBuckets,
             valueLabelTranslationKeys: $translationKeys,
         );
     }
@@ -392,19 +359,15 @@ final class DimensionRegistry
     private function dayTimeBucketDimension(): AnalysisDimension
     {
         $translationKeys = [];
-        $fixedBuckets = [];
         foreach (AllocationStatsDayTimeBucketProjectionCode::displayOrder() as $case) {
-            $fixedBuckets[] = $case->value;
             $translationKeys[$case->value] = $case->labelTranslationKey();
         }
 
         return new AnalysisDimension(
             key: 'day_time_bucket',
-            column: 'day_time_bucket_code',
-            label: 'Day-time bucket',
+            column: AllocationProjection::column('day_time_bucket_code'),
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
-            fixedBuckets: $fixedBuckets,
             valueLabelTranslationKeys: $translationKeys,
         );
     }
@@ -412,19 +375,15 @@ final class DimensionRegistry
     private function shiftBucketDimension(): AnalysisDimension
     {
         $translationKeys = [];
-        $fixedBuckets = [];
         foreach (AllocationStatsShiftBucketProjectionCode::displayOrder() as $case) {
-            $fixedBuckets[] = $case->value;
             $translationKeys[$case->value] = $case->labelTranslationKey();
         }
 
         return new AnalysisDimension(
             key: 'shift_bucket',
-            column: 'shift_bucket_code',
-            label: 'Shift bucket',
+            column: AllocationProjection::column('shift_bucket_code'),
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
-            fixedBuckets: $fixedBuckets,
             valueLabelTranslationKeys: $translationKeys,
         );
     }
@@ -434,24 +393,19 @@ final class DimensionRegistry
      */
     private function clinicalIndicatorDimension(
         string $key,
-        string $label,
         array $definitions,
     ): AnalysisDimension {
-        $fixedBuckets = [];
         $translationKeys = [];
         foreach ($definitions as $definition) {
-            $fixedBuckets[] = $definition->bucketKey;
             $translationKeys[$definition->bucketKey] = $definition->labelTranslationKey;
         }
 
         return new AnalysisDimension(
             key: $key,
             column: 'indicator_key',
-            label: $label,
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
             sqlExpression: 'i.indicator_key',
-            fixedBuckets: $fixedBuckets,
             valueLabelTranslationKeys: $translationKeys,
         );
     }
@@ -465,34 +419,25 @@ final class DimensionRegistry
 
         return new AnalysisDimension(
             key: 'transport_time_bucket',
-            column: 'transport_time_minutes',
-            label: 'Transport time bucket',
+            column: AllocationProjection::column('transport_time_minutes'),
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
-            sqlExpression: StatisticsTransportTimeBucketSql::CASE_EXPRESSION,
-            fixedBuckets: StatisticsTransportTimeBucketSql::DISPLAY_BUCKET_KEYS,
+            sqlExpression: StatisticsTransportTimeBucketSql::caseExpressionFor(AllocationProjection::column('transport_time_minutes')),
             valueLabelTranslationKeys: $translationKeys,
             nullBucketKeys: ['unknown'],
         );
     }
 
-    /**
-     * @param list<int|string> $fixedBuckets
-     */
     private function temporalDimension(
         string $key,
         string $column,
-        string $label,
-        array $fixedBuckets,
         string $chart = 'bar',
     ): AnalysisDimension {
         return new AnalysisDimension(
             key: $key,
-            column: $column,
-            label: $label,
+            column: AllocationProjection::column($column),
             type: AnalysisDimensionType::Temporal,
             recommendedChartType: $chart,
-            fixedBuckets: $fixedBuckets,
         );
     }
 
@@ -501,7 +446,7 @@ final class DimensionRegistry
         $branches = [];
         foreach (HospitalCohortKey::all() as $cohortKey) {
             $branches[] = sprintf(
-                'WHEN hospital_location_code = %d AND hospital_tier_code = %d THEN \'%s\'',
+                'WHEN a.hospital_location_code = %d AND a.hospital_tier_code = %d THEN \'%s\'',
                 $cohortKey->locationProjectionCode()->value,
                 $cohortKey->tierProjectionCode()->value,
                 $cohortKey->value(),
@@ -510,20 +455,12 @@ final class DimensionRegistry
 
         $cohortSql = 'CASE '.implode(' ', $branches).' ELSE NULL END';
 
-        /** @var list<string> $cohortBuckets */
-        $cohortBuckets = [];
-        foreach (HospitalCohortKey::all() as $cohortKey) {
-            $cohortBuckets[] = $cohortKey->value();
-        }
-
         return new AnalysisDimension(
             key: 'hospital_cohort',
-            column: 'hospital_location_code',
-            label: 'Hospital cohort',
+            column: AllocationProjection::column('hospital_location_code'),
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
             sqlExpression: $cohortSql,
-            fixedBuckets: $cohortBuckets,
         );
     }
 }

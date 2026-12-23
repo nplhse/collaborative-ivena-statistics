@@ -77,9 +77,38 @@ final readonly class ExplorerAllocationResultMapper
             $rows = $this->addEmptyReferenceSeries($rows, $query, $series);
         }
 
+        $rows = $this->inPluginBucketOrder($rows, $primary, $series);
         $rows = $this->fillTemporalGaps($rows, $query, $primary);
 
         return ReferenceComparison::DIMENSION_KEY === $series?->key ? $this->withoutShareForEmptySeries($rows) : $rows;
+    }
+
+    /**
+     * The buckets of a plugin dimension keep the order the plugin gives them (ADR 059), not the order of the keys.
+     *
+     * @param list<AnalysisResultRow> $rows
+     *
+     * @return list<AnalysisResultRow>
+     */
+    private function inPluginBucketOrder(array $rows, AnalysisDimension $primary, ?AnalysisDimension $series): array
+    {
+        $seriesBuckets = $series instanceof AnalysisDimension ? $series->valueLabelTranslatables : [];
+        if ([] === $primary->valueLabelTranslatables && [] === $seriesBuckets) {
+            return $rows;
+        }
+
+        // Without plugin buckets an axis keeps the order in which the query returned its buckets.
+        $primaryOrder = [] !== $primary->valueLabelTranslatables
+            ? array_flip(array_map(strval(...), array_keys($primary->valueLabelTranslatables)))
+            : array_flip(array_values(array_unique(array_map(static fn (AnalysisResultRow $row): string => $row->bucket, $rows))));
+        $seriesOrder = [] !== $seriesBuckets
+            ? array_flip(array_map(strval(...), array_keys($seriesBuckets)))
+            : array_flip(array_values(array_unique(array_map(static fn (AnalysisResultRow $row): string => (string) $row->seriesKey, $rows))));
+
+        usort($rows, static fn (AnalysisResultRow $a, AnalysisResultRow $b): int => [$primaryOrder[$a->bucket] ?? 0, $seriesOrder[(string) $a->seriesKey] ?? 0]
+            <=> [$primaryOrder[$b->bucket] ?? 0, $seriesOrder[(string) $b->seriesKey] ?? 0]);
+
+        return $rows;
     }
 
     /**
@@ -217,7 +246,7 @@ final readonly class ExplorerAllocationResultMapper
      */
     private function fillTemporalGaps(array $rows, AnalysisQuery $query, AnalysisDimension $primary): array
     {
-        if ([] === $rows || !$query->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ([] === $rows || !$query->rowAxis->isTemporalPrimary()) {
             return $rows;
         }
 

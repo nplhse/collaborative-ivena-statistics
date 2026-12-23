@@ -6,6 +6,7 @@ namespace App\Statistics\GenericAnalysis\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\GenericAnalysis\Domain\AllocationProjection;
 use Doctrine\DBAL\ArrayParameterType;
 
 /**
@@ -13,25 +14,27 @@ use Doctrine\DBAL\ArrayParameterType;
  */
 final class GenericAnalysisScopeSqlFilter
 {
-    private const string TABLE = 'allocation_stats_projection';
-
     /**
+     * @param string|null $tableAlias qualifies the projection columns, for queries that read the projection under an alias
+     *
      * @return WhereBuildResult
      */
     public function applyScopeAndPeriod(
         StatisticsScopeCriteria $scope,
         StatisticsPeriodBounds $period,
+        ?string $tableAlias = null,
     ): array {
+        $column = static fn (string $name): string => null === $tableAlias ? $name : $tableAlias.'.'.$name;
         $conditions = ['1 = 1'];
         $params = [];
 
         if ($period->from instanceof \DateTimeImmutable) {
-            $conditions[] = 'created_at >= :period_from';
+            $conditions[] = $column('created_at').' >= :period_from';
             $params['period_from'] = $period->from->format('Y-m-d H:i:s');
         }
 
         if ($period->toExclusive instanceof \DateTimeImmutable) {
-            $conditions[] = 'created_at < :period_to_exclusive';
+            $conditions[] = $column('created_at').' < :period_to_exclusive';
             $params['period_to_exclusive'] = $period->toExclusive->format('Y-m-d H:i:s');
         }
 
@@ -39,23 +42,23 @@ final class GenericAnalysisScopeSqlFilter
             if ([] === $scope->hospitalIds) {
                 $conditions[] = '1 = 0';
             } else {
-                $conditions[] = 'hospital_id IN (:scope_hospital_ids)';
+                $conditions[] = $column('hospital_id').' IN (:scope_hospital_ids)';
                 $params['scope_hospital_ids'] = $scope->hospitalIds;
             }
         }
 
         if (null !== $scope->dispatchAreaId) {
-            $conditions[] = 'dispatch_area_id = :scope_dispatch_area_id';
+            $conditions[] = $column('dispatch_area_id').' = :scope_dispatch_area_id';
             $params['scope_dispatch_area_id'] = $scope->dispatchAreaId;
         }
 
         if (null !== $scope->locationCodes) {
-            $conditions[] = 'hospital_location_code IN (:scope_location_codes)';
+            $conditions[] = $column('hospital_location_code').' IN (:scope_location_codes)';
             $params['scope_location_codes'] = $scope->locationCodes;
         }
 
         if (null !== $scope->tierCodes) {
-            $conditions[] = 'hospital_tier_code IN (:scope_tier_codes)';
+            $conditions[] = $column('hospital_tier_code').' IN (:scope_tier_codes)';
             $params['scope_tier_codes'] = $scope->tierCodes;
         }
 
@@ -64,7 +67,7 @@ final class GenericAnalysisScopeSqlFilter
 
     public function tableName(): string
     {
-        return self::TABLE;
+        return AllocationProjection::TABLE;
     }
 
     /**

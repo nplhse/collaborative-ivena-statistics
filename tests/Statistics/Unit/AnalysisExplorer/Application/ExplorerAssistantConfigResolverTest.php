@@ -24,12 +24,15 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerAssistantConfigResolverTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     use AnalysisExplorerTestSupport;
 
     public function testAReadyGuideResolvesToTheNormalizedConfig(): void
@@ -37,7 +40,7 @@ final class ExplorerAssistantConfigResolverTest extends TestCase
         $config = $this->resolver()->resolve($this->query(ExplorerAssistantGoal::Distribution, AnalysisDimensionKey::Weekday), $this->filter());
 
         self::assertNotNull($config);
-        self::assertSame(AnalysisDimensionKey::Weekday, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Weekday->value, $config->rowAxis->dimensionKey);
         self::assertSame(AnalysisMetricKey::AllocationCount, $config->visualMetricKey);
     }
 
@@ -68,7 +71,7 @@ final class ExplorerAssistantConfigResolverTest extends TestCase
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
-        $titleFactory = new ExplorerTitleFactory($translator);
+        $titleFactory = new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator);
 
         return new ExplorerAssistantConfigResolver(
             new ExplorerAssistantConfigFactory($titleFactory, new ExplorerTableLayoutResolver(), new ExplorerAnalysisFilterMapper()),

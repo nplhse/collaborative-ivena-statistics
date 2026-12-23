@@ -73,7 +73,7 @@ final class AnalysisExecutionTest extends KernelTestCase
         $view = $component->view();
         $config = new \ReflectionMethod($component, 'config')->invoke($component);
 
-        self::assertSame(AnalysisDimensionKey::AgeGroup, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::AgeGroup->value, $config->rowAxis->dimensionKey);
         self::assertSame(AnalysisMetricKey::AllocationCount, $config->visualMetricKey);
         self::assertSame([AnalysisMetricKey::AllocationCount], $config->metricKeys);
         self::assertSame(ChartPresentationType::Bar, $config->presentation->chartType);

@@ -63,7 +63,6 @@ final readonly class SavedExplorerViewService
         string $title,
         array $appliedState,
         ?string $description = null,
-        ?AnalysisViewVisibility $visibility = null,
     ): SavedExplorerView {
         if (!$view->isEditableBy($user)) {
             throw new SavedExplorerViewForbiddenException('User cannot update this explorer view.');
@@ -78,9 +77,33 @@ final readonly class SavedExplorerViewService
             configJson: $configJson,
             description: $description,
         );
-        if ($visibility instanceof AnalysisViewVisibility) {
-            $view->setVisibility($visibility);
+        $this->repository->save($view);
+
+        return $view;
+    }
+
+    /**
+     * Changes title, description and visibility only. The stored analysis stays as it is, also when it is not
+     * available at the moment (ADR 059).
+     */
+    public function updateDetails(
+        SavedExplorerView $view,
+        User $user,
+        string $title,
+        ?string $description,
+        AnalysisViewVisibility $visibility,
+    ): SavedExplorerView {
+        if (!$view->isEditableBy($user)) {
+            throw new SavedExplorerViewForbiddenException('User cannot update this explorer view.');
         }
+
+        $view->update(
+            title: $title,
+            category: $view->getCategory(),
+            configJson: [...$view->getConfigJson(), 'title' => $title],
+            description: $description,
+        );
+        $view->setVisibility($visibility);
         $this->repository->save($view);
 
         return $view;

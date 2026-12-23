@@ -69,6 +69,13 @@ AnalysisExplorerController (saved view route)
 ```
 
 Invalid saved config falls back to the default analysis and shows `stats.analysis_explorer.saved_view.invalid_config`.
+A view whose row, column or plugin measure is not available to the viewer (plugin removed, missing right, other scope)
+falls back in the same way with `stats.analysis_explorer.saved_view.unavailable`. The stored configuration stays
+unchanged, and the view works again when the dimension or measure is back (ADR 059, section 8).
+
+Whenever the page shows a fallback, the view cannot be saved; "save as" creates a new view. Editing title, description
+and visibility (`SavedExplorerViewService::updateDetails()`) never changes the stored analysis of a view. An
+inadmissible filter is no fallback: it is left out, and saving a changed analysis stores it without the filter.
 
 Links from statistics pages into a saved view keep the page's scope and period (#1875): every
 `StatisticWidgetNavigationTarget` to `app_stats_analysis_explorer_view` gets `usePageScope=1` in
@@ -87,6 +94,35 @@ The structure step sets the row dimension in its own field. The time-series ques
 `ExplorerAssistantConfigFactory` turns that choice into an `AnalysisViewConfig` for the chosen data source. The chosen metric is both `visualMetricKey` and the only entry in `metricKeys`. Set filters land on `AnalysisViewConfig.filters`. The same normalizer and validator as the explorer accept the result. An invalid combination is discarded.
 
 Opening the proposal goes to the blank explorer. When `guide` is present, `AnalysisExplorerController` replaces the default start configuration. Afterwards the shell is a normal editable analysis: it can be refined, filtered, saved, and exported. There is no separate assistant store or query.
+
+## Data basis
+
+A line above the chart says how many allocations the analysis evaluates, for example "Data basis: 80 of 120 allocations
+(66.7%) were included in this analysis." (ADR 059, section 5).
+
+- **Total:** the allocations of the scope and period with all active filters, also the filters by plugin dimensions.
+- **Included:** the allocations with a valid value in rows and columns; for a transport-time or plugin box plot also with
+  a valid measurement. Each allocation counts once. The mean, the median and the percentiles of the transport time as
+  plain metrics do not reduce this number, although allocations without a valid transport time do not enter them.
+- **Shown:** always, also at 100 %. The line is missing only when there is no allocation, for the hospitals data source,
+  and when the privacy rules withhold it: `ExplorerDataBasisFactory` checks the total like a result of its own (comparison
+  rule and remainder), and the included and the left-out allocations as cells. A hidden grand total hides the line, too.
+- The CSV and PNG exports do not contain the line.
+
+## Acceptance tests of plugin dimensions
+
+The criteria of ADR 059, section 12, for the Analysis Explorer and the tests that cover them (#2845):
+
+| Criterion | Test |
+|---|---|
+| The six research questions, including the linkage coverage with its four cases | `ResearchQuestionsTest` of the ED visit plugin, ten allocations in one table |
+| Missing permission | `SavedExplorerViewLoaderTest` (view), `AnalysisExplorerShellPluginFilterTest` (filter), `AnalysisExplorerExportControllerTest` (CSV) |
+| Mixed scope, empty scope, grant per plugin | `EncounterPluginAggregateAccessTest`, `ExplorerPluginDimensionsTest` |
+| Two plugins need both grants | `ResearchQuestionsTest` |
+| Invalid saved view | `SavedExplorerViewLoaderTest` |
+| Privacy suppression | `ExplorerComparisonGateTest`, `ExplorerDataBasisFactoryTest`, `AnalysisExplorerExportControllerTest` |
+| Removed plugin and its return | `RemovedPluginSavedViewTest` |
+| Plugin key of another package | `PluginStatusCommandTest`, `PluginKeyCheckTest` |
 
 ## Current limitations (intentional)
 
@@ -136,6 +172,7 @@ Explorer queries reuse **Generic Analysis** aggregation via a thin bridge layer.
 | Rate | `*_rate` | same | SQL aggregate per bucket |
 | Statistical | `mean_transport_time`, … | same | Registered, not enabled yet. Enabling them needs the rule of #2869: each value judged by its valid transport times and their hospitals, and the number of values shown |
 | Distribution profile | `transport_time_distribution` | — | Allocations: per-allocation transport minutes, box plot |
+| Distribution profile | `measure_distribution` | — | Allocations: minutes of a plugin measure per allocation, box plot; offered per measure for the user's own hospitals (ADR 059, [extension points](../../02-architecture/extension-points.md)) |
 
 Multi-metric tables: `metricKeys[]` in config; charts use a single `visualMetric`. Boolean breakdown counts (e.g. CPR cases) use dimension + `allocation_count`, not a separate metric.
 
@@ -230,7 +267,7 @@ Within a shown result, `ExplorerCellSuppressor` applies the small-cell rule of #
 | Complement | Without a column axis all buckets with the total form one partition. In a matrix every row and every column with its total, the row totals and the column totals are partitions; a partition with exactly one hidden cell, or whose hidden cells fail the rule together (cases added up, hospitals united, #2517), hides its smallest shown cell with foreign hospitals, repeated until nothing changes (`CellSuppression::partitions()`). Clinical resources and features (one case in several buckets) only hide single cells. |
 | Derived metrics | Every metric of a hidden cell is hidden: shares, means, medians, percentiles. A rate is also hidden on its own when its numerator (rate × cases ÷ 100) has < 10 cases. |
 | Hospitals data source | Cells count hospitals: a cell needs ≥ 3 hospitals, ≥ 2 foreign; the case minimum does not apply. Minimum and maximum (beds, allocations) are never shown to non-admins, also not in the footer. With allocation figures the comparison rule reads each hospital's allocations as its cases (#2821). |
-| Box plots | Transport time per allocation: the cell rule on the allocations with a valid transport time, the values the box is drawn from. Cases and hospitals of every cell, the comparison rule and the remainder check read this population (`AnalysisQuery::$validTransportTimeOnly`, #2862); the distribution query leaves out the excluded hospitals of a reference comparison like the result. Profiles of one value per hospital (beds, allocations per hospital, median transport time per hospital): the hospital rule, and minimum and maximum are left out, so the whiskers end at the quartiles and the table shows "—". Allocations per hospital and median transport time per hospital also need ≥ 10 hospitals in the cell (`ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES`, #2821); below it the box plot is left out and the table shows "< 10 hospitals". |
+| Box plots | Transport time per allocation: the cell rule on the allocations with a valid transport time, the values the box is drawn from. A plugin measure works the same way on the allocations with a valid value of the measure (`AnalysisQuery::$measureKey`). Cases and hospitals of every cell, the comparison rule and the remainder check read this population (`AnalysisQuery::$validTransportTimeOnly`, #2862); the distribution query leaves out the excluded hospitals of a reference comparison like the result. All allocation queries (result, cases per hospital, remainder, box plot) are built on one population (`AllocationPopulationSqlBuilder`). With a clinical indicator axis an allocation gives one value for every indicator it has, as it is counted once per indicator (#2913). Profiles of one value per hospital (beds, allocations per hospital, median transport time per hospital): the hospital rule, and minimum and maximum are left out, so the whiskers end at the quartiles and the table shows "—". Allocations per hospital and median transport time per hospital also need ≥ 10 hospitals in the cell (`ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES`, #2821); below it the box plot is left out and the table shows "< 10 hospitals". |
 | Totals | Totals are computed before hiding and stay (the complement protects them); hidden totals show the text. |
 | Display | Table and CSV show "< 10", "< 3 hospitals" or "hidden" instead of the number (`AnalysisRunResult::suppressedLabel()`), the table explains the texts below. Charts show a gap with the text in the tooltip: `suppressedLabels` per chart for one series, per series for several, per cell for the heatmap; hidden box plots are left out. |
 
@@ -283,7 +320,7 @@ v1–v4 configs with known fields are upgraded on load via `ExplorerConfigMapper
 | Available metrics | Aggregate metrics (`hospital_count`, `sum_beds`, …) plus distribution profiles (`beds_distribution`, `allocations_per_hospital_distribution`, `transport_time_per_hospital_distribution`) |
 | Hospitals with allocations (#2821) | Allocation figures (`total_allocations`, `avg_allocations_per_hospital`, `min_allocations`, `max_allocations`, the two per-hospital allocation profiles) count only hospitals with allocations in the period. A query that mixes them with master-data metrics uses that population for every metric, beds and hospital count included. Master-data-only queries count every hospital of the population. This applies to administrators as well. |
 | Multi-metric tables | Chart metric + optional additional table metrics in the edit drawer (aggregate metrics only; distribution profiles use fixed n/min/p25/median/p75/max columns) |
-| Distribution profiles | Selecting a profile sets `chartType` to `box_plot`, runs raw-value SQL (per hospital or per allocation depending on data source), and aggregates with `DescriptiveStatisticsCalculator` per `(row bucket, series)` cell. Transport-time profiles format values in minutes. Supports an optional column axis or hospital compare mode as the series dimension; not combinable with temporal row dimensions. Compare mode and a manual column axis remain mutually exclusive. Choosing a column other than the participation group switches the population back to participating hospitals and disables the compare option. |
+| Distribution profiles | Selecting a profile sets `chartType` to `box_plot`, runs raw-value SQL (per hospital or per allocation depending on data source), and aggregates with `DescriptiveStatisticsCalculator` per `(row bucket, series)` cell. Transport-time profiles format values in minutes. Supports an optional column axis or hospital compare mode as the series dimension; not combinable with temporal row dimensions: choosing a profile in a view with time rows switches the rows to the column dimension (the column is then empty), or to `urgency` without a column, and a notice names the new rows (`ExplorerBoxPlotRowSwitcher`, #3010). Choosing time rows in a box plot view switches the metric back to the default count. Compare mode and a manual column axis remain mutually exclusive. Choosing a column other than the participation group switches the population back to participating hospitals and disables the compare option. |
 | Box plot chart type | `box_plot` — only available when `visualMetric` is a distribution profile |
 | Schema field | `query.hospitalPopulation` (`all`, `participating`, `compare`) |
 | System views category | `Hospitals` (seeded by `app:statistics:explorer-views:sync`) |
@@ -339,16 +376,19 @@ Analysis filters narrow the allocation set **before** row/column grouping. They 
 | `age_group` | `filterAgeGroup` | `equals` | Aggregate buckets `under_18`, `adults` (18 and over), `over_80` plus the age buckets `0_17`, `18_29` … `90_99`; cases without age are excluded, see [Age group filter](statistics-filter-and-scope.md#age-group-filter) |
 | `resus` / `cpr` / `ventilation` | boolean fields | `equals` | `0` / `1` |
 | `assignment` | `filterAssignmentId` | `equals` | |
+| `<plugin key>.<name>` | `pluginFilters` (dimension key to bucket key) | `equals` | Single-select per plugin dimension, one group per plugin; own hospitals only (ADR 059, [extension points](../../02-architecture/extension-points.md)) |
 
 **Legacy saved views:** Older configs may still store `department` / `speciality` / `indication` filters with operator `in` and an array value. On load, only the first ID is applied to the dropdown.
 
 **Axis conflict:** A filter is disabled (and removed from config) when its dimension is already used as a row or column axis. `indication_group` is also disabled when `indication` is an axis (it resolves to the same column).
 
+**Plugin filters:** A plugin filter counts only allocations whose assigned encounter has the chosen value. `ExplorerAnalysisFilterPolicy` leaves out a filter whose dimension or bucket is not in the capabilities of the viewer and the scope, for example in a public view opened without the grant. The filter then appears neither in the drawer nor in the active filters, and page and CSV export show the unfiltered figures. No notice is shown.
+
 **Hospitals data source:** All analysis filters are disabled; only allocation analyses support drawer filters.
 
 **Combined filters:** Multiple filters are combined with AND logic. Selecting both specific indications and an indication group restricts to the intersection.
 
-**Filter state is not URL input (#2047):** Analysis filters never come from URL query parameters, so the rule of [invalid filter values (#1796)](statistics-filter-and-scope.md#invalid-filter-values-1796) does not apply to them. An unknown filter dimension or operator makes `ExplorerAnalysisFilterMapper::fromStateArray()` throw `InvalidExplorerConfigException`, and each way into it handles that: a saved view falls back to the default analysis with the invalid-configuration notice (`SavedExplorerViewLoader`); the Live Component state `appliedConfigState` is a non-writable `#[LiveProp]` protected by the Live Component checksum; the CSV export answers 422 without naming the value (`AnalysisExplorerExportController`).
+**Filter state is not URL input (#2047):** Analysis filters never come from URL query parameters, so the rule of [invalid filter values (#1796)](statistics-filter-and-scope.md#invalid-filter-values-1796) does not apply to them. A filter key that is neither a core filter nor of the form `<plugin key>.<name>`, or an unknown operator, makes `ExplorerAnalysisFilterMapper::fromStateArray()` throw `InvalidExplorerConfigException`, and each way into it handles that: a saved view falls back to the default analysis with the invalid-configuration notice (`SavedExplorerViewLoader`); the Live Component state `appliedConfigState` is a non-writable `#[LiveProp]` protected by the Live Component checksum; the CSV export answers 422 without naming the value (`AnalysisExplorerExportController`).
 
 **Reference data cache:** Entity-backed dropdown choices (department, speciality, assignment, indication, indication group) are loaded through [`ExploreFilterOptionsProvider`](../allocation/explore-filter-reference-cache.md) (`cache.allocation.reference_data`, TTL 1 hour). After cache warmup, opening or refreshing the edit drawer does not re-query those tables. Manual invalidation: `bin/console cache:pool:clear cache.allocation.reference_data`.
 
@@ -388,8 +428,10 @@ Six original views (`allocations-over-time`, `gender-over-time`, …) plus eight
 ## How to add another allocations dimension
 
 1. Register the dimension in `DimensionRegistry` (if not already present) with projection column and label metadata.
-2. Add `AnalysisDimensionKey` enum case to `allocationsCatalog()`.
+2. Add an `AnalysisDimensionKey` enum case to `allocationsCatalog()` and its group to `explorerCategory()`.
 3. Capabilities are derived automatically; scope-gated dims need `GenericAnalysisDimensionPolicy` rules.
+
+The enum is the catalog of core dimension keys. Axes, capabilities and saved configurations carry the key as a string (`AnalysisAxisRef::$dimensionKey`, `DataSourceCapabilities::$dimensions`), and the capabilities give the group of each dimension in the choice lists (`DataSourceCapabilities::categoryOf()`), so keys that are not enum cases can be added later (ADR 059, #2845). Only keys that are enum cases are accepted today.
 4. Add i18n key `stats.analysis_explorer.dimension.{key}` (EN + DE).
 5. Optionally add a system demo view in `ExplorerSystemViewSeeder`.
 6. Add unit tests (capabilities, query mapper, label resolver) and integration coverage.

@@ -6,6 +6,7 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DataSourceCapabilities;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -26,7 +27,9 @@ final readonly class AnalysisViewConfigNormalizer
     public function normalize(AnalysisViewConfig $config): AnalysisViewConfig
     {
         $capabilities = $this->capabilitiesFor($config);
-        $requestedDistributionProfile = $config->visualMetricKey->isDistributionProfile()
+        // A measure box plot needs a measure the viewer may use (ADR 059); otherwise the view falls back to the default metric.
+        $measureUsable = AnalysisMetricKey::MeasureDistribution !== $config->visualMetricKey || $capabilities->supportsMeasure($config->measureKey);
+        $requestedDistributionProfile = $config->visualMetricKey->isDistributionProfile() && $measureUsable
             ? $config->visualMetricKey
             : null;
 
@@ -45,7 +48,7 @@ final readonly class AnalysisViewConfigNormalizer
             }
         }
 
-        $visualMetricKey = \in_array($config->visualMetricKey, $capabilities->primaryMetrics, true)
+        $visualMetricKey = $measureUsable && \in_array($config->visualMetricKey, $capabilities->primaryMetrics, true)
             ? $config->visualMetricKey
             : $capabilities->defaultMetric;
 
@@ -64,7 +67,7 @@ final readonly class AnalysisViewConfigNormalizer
 
         $previewConfig = $previewConfig->withMetrics($metricKeys, $visualMetricKey);
 
-        if ($requestedDistributionProfile instanceof \App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey) {
+        if ($requestedDistributionProfile instanceof AnalysisMetricKey) {
             $visualMetricKey = $requestedDistributionProfile;
             $metricKeys = [$requestedDistributionProfile];
             $chartType = ChartPresentationType::BoxPlot;
@@ -81,9 +84,9 @@ final readonly class AnalysisViewConfigNormalizer
         $tableLayout = $config->presentation->tableLayout;
         $comparableMetricCount = \count(array_filter(
             $metricKeys,
-            static fn (\App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey $metricKey): bool => !$metricKey->isShareDisplay(),
+            static fn (AnalysisMetricKey $metricKey): bool => !$metricKey->isShareDisplay(),
         ));
-        if ($visualMetricKey->isDistributionProfile() || $requestedDistributionProfile instanceof \App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey) {
+        if ($visualMetricKey->isDistributionProfile() || $requestedDistributionProfile instanceof AnalysisMetricKey) {
             $tableLayout = \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Flat;
         } elseif (!$columnAxis instanceof \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef && \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Flat !== $tableLayout) {
             $tableLayout = \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Flat;
@@ -109,8 +112,9 @@ final readonly class AnalysisViewConfigNormalizer
             ),
             title: $this->titleFactory->titleForAxes($rowAxis, $columnAxis, $capabilities->dataSourceKey),
             hospitalPopulationMode: $config->hospitalPopulationMode,
-            filters: $this->analysisFilterPolicy->sanitizeForConfig($config, $config->filters),
+            filters: $this->analysisFilterPolicy->sanitizeForConfig($config, $config->filters, $capabilities),
             referenceHospitalIds: $config->referenceHospitalIds,
+            measureKey: AnalysisMetricKey::MeasureDistribution === $visualMetricKey ? $config->measureKey : null,
         );
     }
 
@@ -126,8 +130,8 @@ final readonly class AnalysisViewConfigNormalizer
             $warnings[] = 'rows';
         }
 
-        $originalColumn = $original->columnAxis?->dimensionKey->value;
-        $normalizedColumn = $normalized->columnAxis?->dimensionKey->value;
+        $originalColumn = $original->columnAxis?->dimensionKey;
+        $normalizedColumn = $normalized->columnAxis?->dimensionKey;
         if ($originalColumn !== $normalizedColumn) {
             $warnings[] = 'columns';
         }
