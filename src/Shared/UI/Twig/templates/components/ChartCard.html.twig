@@ -1,9 +1,10 @@
 {# A card with one chart (#1876). Withheld: title stays; chart, actions, footer and data attributes are not rendered. #}
+{# All values hidden (#2996): title, actions and footer stay; a placeholder with a text replaces the chart. #}
 {# Inner blocks see the Card's props, so ChartCard's own props are read through chartCard. #}
 {% set chartCard = this %}
 {% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
-{% set downloadable = download and not withheld %}
-{% if withheld %}
+{% set downloadable = download and not withheld and not allHidden %}
+{% if withheld or allHidden %}
     {% set rootAttributes = attributes.only('id', 'class', 'data-testid') %}
 {% elseif downloadable %}
     {# #2356: the download action exports the chart the page's controller drew inside this card. #}
@@ -30,7 +31,7 @@
         {%- set outerHeader %}{{ block(outerBlocks.header) }}{% endset -%}
         {%- if outerHeader|trim is not empty -%}
             {{ outerHeader }}
-            {%- if chartCard.download and not chartCard.withheld -%}
+            {%- if chartCard.download and not chartCard.withheld and not chartCard.allHidden -%}
                 <div class="card-actions">{{ downloadButton }}</div>
             {%- endif -%}
         {%- endif -%}
@@ -40,6 +41,11 @@
         {% if chartCard.withheld %}
             <twig:Placeholder shape="chart" :chart="chartCard.chart" :size="chartCard.size" :rows="chartCard.rows" :columns="chartCard.columns" data-testid="chart-card-withheld" />
             <span class="visually-hidden">{{ 'label.chart_card.withheld'|trans({}, 'shared') }}</span>
+        {% elseif chartCard.allHidden %}
+            <div class="position-relative" data-testid="chart-card-all-hidden">
+                <twig:Placeholder shape="chart" :chart="chartCard.chart" :size="chartCard.size" :rows="chartCard.rows" :columns="chartCard.columns" />
+                <p class="position-absolute top-50 start-50 translate-middle bg-body border rounded px-3 py-2 mb-0 text-nowrap">{{ 'label.chart_card.all_hidden'|trans({}, 'shared') }}</p>
+            </div>
         {% else %}
             {{ block(outerBlocks.content) }}
         {% endif %}

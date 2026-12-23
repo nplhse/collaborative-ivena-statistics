@@ -56,7 +56,7 @@ final class ExplorerAnalysisQueryFactoryTest extends KernelTestCase
         );
 
         self::assertSame(StatisticsPeriod::overviewPeriodStart()->format('Y-m-d'), $query->periodBounds->from?->format('Y-m-d'));
-        self::assertSame(AnalysisDimensionKey::Time, $query->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $query->rowAxis->dimensionKey);
     }
 
     public function testCreateExpandsIndicationGroupFilterForQueryExecution(): void

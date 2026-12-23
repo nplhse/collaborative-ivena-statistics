@@ -14,15 +14,17 @@ final readonly class PluginStatus
 {
     /**
      * @param list<InstalledPlugin>                                                                    $plugins
-     * @param list<array{label: TranslatableInterface, entries: array<string, TranslatableInterface>}> $withoutPlugin data of plugins that are not installed, by kind
-     * @param list<PluginKey>                                                                          $keys          the keys of all registered plugin bundles, also those outside
-     *                                                                                                                an installed package (the test bundle)
+     * @param list<array{label: TranslatableInterface, entries: array<string, TranslatableInterface>}> $withoutPlugin    data of plugins that are not installed, by kind
+     * @param list<PluginKey>                                                                          $keys             the keys of all registered plugin bundles, also those outside
+     *                                                                                                                   an installed package (the test bundle)
+     * @param list<string>                                                                             $databaseProblems problems of database objects that plugins supply
      */
     public function __construct(
         public string $apiVersion,
         public array $plugins,
         public array $withoutPlugin,
         public array $keys,
+        public array $databaseProblems = [],
     ) {
     }
 
@@ -34,8 +36,9 @@ final readonly class PluginStatus
     /**
      * What `app:plugin:status --strict` refuses: an incompatible plugin, migrations of a plugin that have not run,
      * executed migrations of an installed plugin whose class is gone, a plugin package whose bundle is not registered
-     * (an unfinished removal, ADR 057, #2906) and a plugin key recorded for another package (ADR 059). Data without an
-     * installed plugin is an expected state after a removal, so it is not a problem.
+     * (an unfinished removal, ADR 057, #2906), a plugin key recorded for another package and a database object of a
+     * plugin that does not meet its contract (ADR 059). Data without an installed plugin is an expected state after a
+     * removal, so it is not a problem.
      *
      * @return list<string>
      */
@@ -63,6 +66,6 @@ final readonly class PluginStatus
             }
         }
 
-        return $problems;
+        return [...$problems, ...$this->databaseProblems];
     }
 }

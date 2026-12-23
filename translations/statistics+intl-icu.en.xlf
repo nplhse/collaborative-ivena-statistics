@@ -1473,10 +1473,6 @@
         <source>stats.overview.hospital_summary.placeholder</source>
         <target>Detailed KPIs, distributions and top lists for your hospitals will appear here in a future release.</target>
       </trans-unit>
-      <trans-unit id="statsOvHs03" resname="stats.overview.hospital_summary.allocations_kpi">
-        <source>stats.overview.hospital_summary.allocations_kpi</source>
-        <target>{user, number, integer} Allocations (of {total, number, integer}, {percent, number, :: .#}%)</target>
-      </trans-unit>
       <trans-unit id="statsOvHs04" resname="stats.overview.hospital_summary.gender_title">
         <source>stats.overview.hospital_summary.gender_title</source>
         <target>Gender (your hospitals)</target>
@@ -1508,6 +1504,22 @@
       <trans-unit id="statsOvTbl01" resname="stats.data_state.empty">
         <source>stats.data_state.empty</source>
         <target>No cases or no data for this selection.</target>
+      </trans-unit>
+      <trans-unit id="statsDataState1En" resname="stats.data_state.not_applicable.short">
+        <source>stats.data_state.not_applicable.short</source>
+        <target>n/a</target>
+      </trans-unit>
+      <trans-unit id="statsDataState2En" resname="stats.data_state.not_applicable.label">
+        <source>stats.data_state.not_applicable.label</source>
+        <target>not applicable</target>
+      </trans-unit>
+      <trans-unit id="statsDataState3En" resname="stats.data_state.missing.label">
+        <source>stats.data_state.missing.label</source>
+        <target>not available</target>
+      </trans-unit>
+      <trans-unit id="statsDataState4En" resname="stats.data_state.incomplete.help">
+        <source>stats.data_state.incomplete.help</source>
+        <target>For a part of the period, imports of at least one hospital of this selection are missing. The actual number of cases can be higher.</target>
       </trans-unit>
       <trans-unit id="statsOvPr01" resname="stats.overview.pretitle">
         <source>stats.overview.pretitle</source>
@@ -1924,206 +1936,6 @@
       <trans-unit id="statsInd82" resname="stats.indication.picker.submit">
         <source>stats.indication.picker.submit</source>
         <target>Open selection</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp01" resname="stats.indication.compare.title">
-        <source>stats.indication.compare.title</source>
-        <target>Indication comparison</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp02" resname="stats.indication.compare.subtitle">
-        <source>stats.indication.compare.subtitle</source>
-        <target>Compare two indications in the same scope</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp03" resname="stats.indication.compare.side_a">
-        <source>stats.indication.compare.side_a</source>
-        <target>Indication A</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp04" resname="stats.indication.compare.side_b">
-        <source>stats.indication.compare.side_b</source>
-        <target>Indication B</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp05" resname="stats.indication.compare.section.kpi">
-        <source>stats.indication.compare.section.kpi</source>
-        <target>Key metrics</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp06" resname="stats.indication.compare.section.insights">
-        <source>stats.indication.compare.section.insights</source>
-        <target>Notable differences</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp06b" resname="stats.indication.compare.insights.empty">
-        <source>stats.indication.compare.insights.empty</source>
-        <target>No notable differences between these two indications in the selected scope.</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp07" resname="stats.indication.compare.insufficient_data">
-        <source>stats.indication.compare.insufficient_data</source>
-        <target>One or both indications have very few cases in this scope. Interpret differences with caution.</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp08" resname="stats.indication.compare.picker_title">
-        <source>stats.indication.compare.picker_title</source>
-        <target>Compare two indications</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp09" resname="stats.indication.compare.picker_help">
-        <source>stats.indication.compare.picker_help</source>
-        <target>Select two indications or groups to compare their profiles side by side. Groups are marked with [Group] after the name.</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp10" resname="stats.indication.compare.submit">
-        <source>stats.indication.compare.submit</source>
-        <target>Compare</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp11" resname="stats.indication.compare.cta">
-        <source>stats.indication.compare.cta</source>
-        <target>Compare with another indication</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp12" resname="stats.indication.compare.error.missing_selection">
-        <source>stats.indication.compare.error.missing_selection</source>
-        <target>Please select two subjects to compare.</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp13" resname="stats.indication.compare.error.same_indication">
-        <source>stats.indication.compare.error.same_indication</source>
-        <target>Please select two different subjects to compare.</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp13b" resname="stats.indication.compare.error.empty_group">
-        <source>stats.indication.compare.error.empty_group</source>
-        <target>The selected group has no indications assigned yet.</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp13c" resname="stats.indication.compare.picker_group_suffix">
-        <source>stats.indication.compare.picker_group_suffix</source>
-        <target> [Group]</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp13d" resname="stats.indication.compare.overlap_notice">
-        <source>stats.indication.compare.overlap_notice</source>
-        <target>These subjects share one or more indications. Allocations for shared indications are counted on both sides.</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp14" resname="stats.indication.compare.insight.physician">
-        <source>stats.indication.compare.insight.physician</source>
-        <target>Physician escort occurs {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp14b" resname="stats.indication.compare.insight.physician_neutral">
-        <source>stats.indication.compare.insight.physician_neutral</source>
-        <target>Physician escort rate is in line between the two indications ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp14c" resname="stats.indication.compare.insight.physician_low">
-        <source>stats.indication.compare.insight.physician_low</source>
-        <target>Physician escort occurs less often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp15" resname="stats.indication.compare.insight.resus">
-        <source>stats.indication.compare.insight.resus</source>
-        <target>Resuscitation room admission occurs {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp15b" resname="stats.indication.compare.insight.resus_low">
-        <source>stats.indication.compare.insight.resus_low</source>
-        <target>Resuscitation room admission is lower for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp16" resname="stats.indication.compare.insight.cathlab">
-        <source>stats.indication.compare.insight.cathlab</source>
-        <target>Cath lab indication occurs {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp16b" resname="stats.indication.compare.insight.cathlab_low">
-        <source>stats.indication.compare.insight.cathlab_low</source>
-        <target>Cath lab indication is lower for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp18" resname="stats.indication.compare.insight.age_80_plus">
-        <source>stats.indication.compare.insight.age_80_plus</source>
-        <target>Patients aged 80+ occur {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp18b" resname="stats.indication.compare.insight.age_80_plus_low">
-        <source>stats.indication.compare.insight.age_80_plus_low</source>
-        <target>Patients aged 80+ are less common for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp19" resname="stats.indication.compare.insight.night_daytime">
-        <source>stats.indication.compare.insight.night_daytime</source>
-        <target>Night cases occur {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp19b" resname="stats.indication.compare.insight.night_daytime_low">
-        <source>stats.indication.compare.insight.night_daytime_low</source>
-        <target>Night cases are less common for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp20" resname="stats.indication.compare.insight.weekend">
-        <source>stats.indication.compare.insight.weekend</source>
-        <target>Weekend cases occur {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp20b" resname="stats.indication.compare.insight.weekend_low">
-        <source>stats.indication.compare.insight.weekend_low</source>
-        <target>Weekend cases are less common for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp21" resname="stats.indication.compare.insight.infectious">
-        <source>stats.indication.compare.insight.infectious</source>
-        <target>Infectious patients occur {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp21b" resname="stats.indication.compare.insight.infectious_low">
-        <source>stats.indication.compare.insight.infectious_low</source>
-        <target>Infectious patients are less common for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp22" resname="stats.indication.compare.insight.cpr">
-        <source>stats.indication.compare.insight.cpr</source>
-        <target>CPR occurs {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp22b" resname="stats.indication.compare.insight.cpr_low">
-        <source>stats.indication.compare.insight.cpr_low</source>
-        <target>CPR is less common for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp23" resname="stats.indication.compare.insight.ventilation">
-        <source>stats.indication.compare.insight.ventilation</source>
-        <target>Ventilation occurs {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp23b" resname="stats.indication.compare.insight.ventilation_low">
-        <source>stats.indication.compare.insight.ventilation_low</source>
-        <target>Ventilation is less common for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp24" resname="stats.indication.compare.insight.shock">
-        <source>stats.indication.compare.insight.shock</source>
-        <target>Shock occurs {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp24b" resname="stats.indication.compare.insight.shock_low">
-        <source>stats.indication.compare.insight.shock_low</source>
-        <target>Shock is less common for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp25" resname="stats.indication.compare.insight.age_old">
-        <source>stats.indication.compare.insight.age_old</source>
-        <target>Indication A has a markedly higher median age ({percentA, number} vs. {percentB, number} years).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp26" resname="stats.indication.compare.insight.age_young">
-        <source>stats.indication.compare.insight.age_young</source>
-        <target>Indication A has a markedly lower median age ({percentA, number} vs. {percentB, number} years).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp27" resname="stats.indication.compare.insight.transport_time_long">
-        <source>stats.indication.compare.insight.transport_time_long</source>
-        <target>Mean transport time is longer for indication A ({percentA, number} vs. {percentB, number} minutes).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp28" resname="stats.indication.compare.insight.transport_time_short">
-        <source>stats.indication.compare.insight.transport_time_short</source>
-        <target>Mean transport time is shorter for indication A ({percentA, number} vs. {percentB, number} minutes).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp29" resname="stats.indication.compare.edit">
-        <source>stats.indication.compare.edit</source>
-        <target>Edit comparison</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp30" resname="stats.indication.compare.selection_title">
-        <source>stats.indication.compare.selection_title</source>
-        <target>Compared indications</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp31" resname="stats.indication.compare.edit_modal.title">
-        <source>stats.indication.compare.edit_modal.title</source>
-        <target>Edit comparison</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp32" resname="stats.indication.compare.edit_modal.cancel">
-        <source>stats.indication.compare.edit_modal.cancel</source>
-        <target>Cancel</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp33" resname="stats.indication.compare.side_a_short">
-        <source>stats.indication.compare.side_a_short</source>
-        <target>A</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp34" resname="stats.indication.compare.side_b_short">
-        <source>stats.indication.compare.side_b_short</source>
-        <target>B</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp35" resname="stats.indication.compare.with">
-        <source>stats.indication.compare.with</source>
-        <target>Compare with</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp36" resname="stats.indication.compare.launch_modal.title">
-        <source>stats.indication.compare.launch_modal.title</source>
-        <target>Compare with another indication</target>
       </trans-unit>
       <trans-unit id="statsIndGrp01" resname="stats.indication.group.dashboard.title">
         <source>stats.indication.group.dashboard.title</source>
@@ -2700,6 +2512,10 @@
       <trans-unit id="statsBmObs" resname="stats.benchmark.kpi.observations">
         <source>stats.benchmark.kpi.observations</source>
         <target>from {count, plural, one {# value} other {# values}}</target>
+      </trans-unit>
+      <trans-unit id="statsDistKnownEn" resname="stats.distribution.known_cases">
+        <source>stats.distribution.known_cases</source>
+        <target>recorded for {count, plural, one {# case} other {# cases}}</target>
       </trans-unit>
       <trans-unit id="statsBm24" resname="stats.benchmark.metric.total">
         <source>stats.benchmark.metric.total</source>
@@ -4173,6 +3989,10 @@
         <source>stats.analysis_explorer.config_normalized</source>
         <target>Some analysis settings were adjusted to supported values.</target>
       </trans-unit>
+      <trans-unit id="statsAexBpRows01" resname="stats.analysis_explorer.box_plot_rows_switched">
+        <source>stats.analysis_explorer.box_plot_rows_switched</source>
+        <target>A box plot cannot have time in the rows. The rows now show: {dimension}.</target>
+      </trans-unit>
       <trans-unit id="statsAex29" resname="stats.analysis_explorer.unsupported_config">
         <source>stats.analysis_explorer.unsupported_config</source>
         <target>This analysis configuration is not supported.</target>
@@ -4460,6 +4280,10 @@
       <trans-unit id="statsAex58e" resname="stats.analysis_explorer.library.card.updated_at">
         <source>stats.analysis_explorer.library.card.updated_at</source>
         <target>Last saved</target>
+      </trans-unit>
+      <trans-unit id="statsAexSv02" resname="stats.analysis_explorer.saved_view.unavailable">
+        <source>stats.analysis_explorer.saved_view.unavailable</source>
+        <target>This view uses a dimension or metric that is currently not available. Showing the default analysis instead. The saved view stays unchanged.</target>
       </trans-unit>
       <trans-unit id="statsAex59" resname="stats.analysis_explorer.saved_view.invalid_config">
         <source>stats.analysis_explorer.saved_view.invalid_config</source>
@@ -5065,6 +4889,10 @@
         <source>stats.analysis_explorer.edit.section.filters_help</source>
         <target>Restrict the allocation set before grouping by rows and columns.</target>
       </trans-unit>
+      <trans-unit id="statsAexFltPl01" resname="stats.analysis_explorer.edit.section.plugin_filters_help">
+        <source>stats.analysis_explorer.edit.section.plugin_filters_help</source>
+        <target>A filter counts only the allocations that have the chosen value. Allocations without a value are left out.</target>
+      </trans-unit>
       <trans-unit id="statsAexHc01" resname="stats.analysis_explorer.metric.hospital_count">
         <source>stats.analysis_explorer.metric.hospital_count</source>
         <target>Hospitals</target>
@@ -5612,6 +5440,14 @@
       <trans-unit id="statsSvf1c4b376" resname="stats.analysis_explorer.system_view.allocations-per-hospital-location.description">
         <source>stats.analysis_explorer.system_view.allocations-per-hospital-location.description</source>
         <target>How many allocations participating hospitals handle per location.</target>
+      </trans-unit>
+      <trans-unit id="statsAexBasis1" resname="stats.analysis_explorer.data_basis.label">
+        <source>stats.analysis_explorer.data_basis.label</source>
+        <target>Data basis:</target>
+      </trans-unit>
+      <trans-unit id="statsAexBasis2" resname="stats.analysis_explorer.data_basis.text">
+        <source>stats.analysis_explorer.data_basis.text</source>
+        <target>{included, number} of {total, plural, one {# allocation} other {# allocations}} ({share}) {included, plural, one {was} other {were}} included in this analysis.</target>
       </trans-unit>
       <trans-unit id="statsAexSum01" resname="stats.analysis_explorer.summary.temporal">
         <source>stats.analysis_explorer.summary.temporal</source>
@@ -7089,6 +6925,7 @@
       <trans-unit id="statsHeatmapLegendMore" resname="stats.heatmap.legend.more"><source>stats.heatmap.legend.more</source><target>more</target></trans-unit>
       <trans-unit id="statsHeatmapLegendExportNote" resname="stats.heatmap.legend.export_note"><source>stats.heatmap.legend.export_note</source><target>lighter = less, darker = more</target></trans-unit>
       <trans-unit id="statsHeatmapLegendHidden" resname="stats.heatmap.legend.hidden"><source>stats.heatmap.legend.hidden</source><target>not shown</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendHiddenAbsent" resname="stats.heatmap.legend.hidden_or_absent"><source>stats.heatmap.legend.hidden_or_absent</source><target>not shown or no value</target></trans-unit>
       <trans-unit id="statsHeatmapLegendNoComparison" resname="stats.heatmap.legend.no_comparison"><source>stats.heatmap.legend.no_comparison</source><target>no comparison possible</target></trans-unit>
       <trans-unit id="statsHeatmapLegendHiddenNote" resname="stats.heatmap.legend.hidden_export_note"><source>stats.heatmap.legend.hidden_export_note</source><target>grey = {label}</target></trans-unit>
       <trans-unit id="statsClosure46" resname="stats.closure.heatmap.weekday.1"><source>stats.closure.heatmap.weekday.1</source><target>Mon</target></trans-unit>
@@ -7793,6 +7630,26 @@
       <trans-unit id="desc21b056c6df" resname="stats.closure.description">
         <source>stats.closure.description</source>
         <target>When and for how long departments were closed in IVENA.</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk1" resname="stats.analysis_explorer.plugin_linkage.dimension">
+        <source>stats.analysis_explorer.plugin_linkage.dimension</source>
+        <target>Linked with: {record}</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk2" resname="stats.analysis_explorer.plugin_linkage.linked">
+        <source>stats.analysis_explorer.plugin_linkage.linked</source>
+        <target>Linked</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk3" resname="stats.analysis_explorer.plugin_linkage.not_linked">
+        <source>stats.analysis_explorer.plugin_linkage.not_linked</source>
+        <target>Not linked</target>
+      </trans-unit>
+      <trans-unit id="statsAexMpMeas1" resname="stats.analysis_explorer.metric_profile.measure_distribution">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution</source>
+        <target>Distribution of a measure (box plot)</target>
+      </trans-unit>
+      <trans-unit id="statsAexMpMeas2" resname="stats.analysis_explorer.metric_profile.measure_distribution_of">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
+        <target>{measure} – distribution (box plot)</target>
       </trans-unit>
     </body>
   </file>

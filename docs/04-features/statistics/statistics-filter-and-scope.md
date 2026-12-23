@@ -251,6 +251,9 @@ Pages that apply it so far:
   tooltip shows the text, the colour scale ignores hidden cells) and the
   indication sidebar of the overview. Chart payloads carry `null` instead of the count and the text in a parallel
   `suppressedLabels` list. The page explains the texts once below its content (`stats_cells_suppressed()`).
+  A chart that shows nothing but hidden values and zeros is replaced by a placeholder with the text "All values
+  hidden" (#2996, `stats_all_values_hidden()`). The same applies to the charts of Benchmarking and Insights compare
+  when neither side shows a value, and to a heatmap when neither of its two views does. A chart with zeros only is drawn.
   The median age and the mean transport time of the Insights dashboard follow the case count: a hidden count hides
   them as well (#2790). The overview shows neither (#2961).
 - Insights highlights compare a subject count with a baseline count (scope minus subject); a highlight is left out
@@ -345,6 +348,12 @@ least 5 allocations in it (`DataStatusFindingRules::DAY_GAP_MIN_EXPECTED_RECORDS
   carries no note about it, because a note on every chart distracts and the month or hospital must not be shown.
 - **Complete:** every hospital that takes part delivered the whole point.
 
+**Case count (#2996):** the central case count of the overview, of the Insights dashboard and of both sides in benchmarking
+and Insights compare gets the mark "unvollständig" by the same rule (`TimeSeriesDataLevels::isIncomplete()`): at least
+one hospital of the scope lacks imported days of the period between its first and its last day with data. Days after the
+last delivery do not count, because the last 12 months would then almost always be marked. Only the viewers named under
+"Partial" see the mark; in a comparison each side is judged on its own scope.
+
 The moving average uses a fixed window: three months for a month series, seven days for a day series, named in the
 label. A window with a point without value (missing or hidden by the small-cell rule) has no average; a window with a
 partial point is marked incomplete in the tooltip. Lines are drawn straight, so a smoothed curve does not suggest
@@ -394,6 +403,10 @@ can describe a single hospital.
   because the case count next to it can be shown. A statistic of a hidden case count shows the case text.
 - **n:** a shown mean or median gives the number of its values ("from 37 values"). Insights built from a mean or
   median are left out when its values are hidden on either side.
+- **Distribution cards (#2996):** the age and transport-time cards of the overview name the number of values behind
+  their bars, and the transport-type cards of the overview and the Insights dashboard name the cases with a transport
+  type ("Angabe bei n Fällen"), because their shares refer to all cases. As soon as one bar of the card is hidden, the
+  number is left out, on the age and transport-time cards of the Insights dashboard as well.
 - **Where:** Benchmarking, Insights compare and the self-benchmark frame of the overview; the mean transport time of
   the monthly report and its change (both months need enough values); the median age and the mean transport time of
   the indication dashboard and its age and transport-time insights (subject and baseline need enough values); the

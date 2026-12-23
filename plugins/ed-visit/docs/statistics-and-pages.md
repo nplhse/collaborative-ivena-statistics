@@ -20,7 +20,8 @@ candidate of the allocation in that pass ([matching](matching.md)). Pass-1 pairs
 flag: an automatic link confirmed later still carries it. `plausibility_snapshot_id` names the snapshot that scored
 the pair.
 
-**Today:** no figure compares an IVENA attribute (PZC, indication, urgency) with the visit's MTS triage. The
+**Today:** only the [Analysis Explorer](#dimensions-in-the-analysis-explorer) can compare an IVENA attribute (PZC,
+indication, urgency) with the visit's MTS triage; it leaves the MTS values of links the bonus decided out. The
 [hospital overview](#hospital-overview) counts MTS categories and diagrams over all visits, linked or not; the
 [case card](#case-card-hospital-course) and the [match review](match-review.md#match-review) show single pairs. Nothing is excluded
 from them, and their numbers do not change with #1156. The overview's IVENA link tab shows how many automatic links
@@ -43,6 +44,35 @@ the review of #1156, 2026-11-14):
 The learning job (#1155) leaves the same links out of its training data, so the table does not learn from links it
 decided (ADR 033). Whether the bonus causes wrong links is judged in the
 [match validation](match-review.md#match-validation) ("by plausibility snapshot").
+
+## Dimensions in the Analysis Explorer
+
+Implemented in #2845 (ADR 059). `EdVisitFactSources` describes the view `ed_visit_facts` with one row per ED visit. The
+application joins it to the allocations through the encounter's assignment and offers the dimensions as rows, columns
+and filters, only for a scope of the user's own hospitals and with `ENCOUNTER_VIEW_AGGREGATES` for this plugin at each of
+them ([encounter fact sources](../../../docs/02-architecture/extension-points.md#encounter-fact-sources)).
+
+| Dimension | Values | Missing |
+|---|---|---|
+| MTS category | `mts_category` of the initial triage | not documented, or the link was decided by the plausibility bonus |
+| MTS presentation (diagram) | the 40 diagrams of the shipped catalog; an alias or merged code counts for its target | not documented, a diagram that is not in the list, or the link was decided by the bonus |
+| Case status | `case_status` | not documented |
+| Disposition | `disposition_code` | not documented |
+| Care level | `disposition_care_level`; `unknown` (ward not mappable) is a value of its own | not documented, or neither admitted nor transferred |
+| Admission to physician contact | minutes from `ed_admission_at` to `first_physician_at`: up to 10, 11–30, 31–60, 61–120, 121–240, over 240 | a timestamp is missing, a negative duration, or more than 1440 minutes |
+| Physician contact within the MTS target time | yes: at most the target minutes from `first_assessment_contact_at` to `first_physician_at` (red 0, orange 10, yellow 30, green 90, blue 120); a contact before the assessment is also yes | category or timestamp missing, more than 1440 minutes between them in either direction, or the link was decided by the bonus |
+
+- **Population:** the allocations of scope and period, not the visits. The numbers differ from the
+  [hospital overview](#hospital-overview), which counts every stored visit, linked or not. The period is the one of the
+  allocation. Allocations without a value are left out of numerator and denominator; the line "Data basis" above the
+  chart gives their share.
+- **Links decided by the bonus:** the three MTS dimensions are missing for automatic links with
+  `plausibility_decisive` in every analysis, not only in a comparison with PZC, indication or urgency. Confirmed links
+  keep their values. This differs from the rule [above](#pzc--mts-comparisons-linkage-bias) in one point: the analysis
+  does not state how many links it left out for this reason, they are part of the missing values.
+- **Diagram list:** the buckets are fixed in the code (`EdVisitFactSources::MTS_DIAGRAMS`). A diagram added in the back
+  office is missing in the Explorer until a release of the plugin lists it, and a name changed there has no effect here.
+- **Linkage:** the application adds the dimension "linked / not linked" on its own. It counts every allocation.
 
 ## Hospital overview
 

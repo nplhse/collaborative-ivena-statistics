@@ -87,7 +87,7 @@ final class ExplorerResultsTablePresenterColumnsTest extends ExplorerResultsTabl
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
@@ -100,7 +100,7 @@ final class ExplorerResultsTablePresenterColumnsTest extends ExplorerResultsTabl
                 title: 'Gender breakdown',
                 metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow('male', 'Male', null, null, [
@@ -139,8 +139,8 @@ final class ExplorerResultsTablePresenterColumnsTest extends ExplorerResultsTabl
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::Bar,
@@ -155,8 +155,8 @@ final class ExplorerResultsTablePresenterColumnsTest extends ExplorerResultsTabl
                 title: 'Age group distribution',
                 metricKeys: [AnalysisMetricKey::AllocationCount],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
                 rows: [
                     new AnalysisResultRow('0-18', '0–18', 'u1', 'U1', ['allocation_count' => 12]),
                     new AnalysisResultRow('0-18', '0–18', 'u2', 'U2', ['allocation_count' => 8]),

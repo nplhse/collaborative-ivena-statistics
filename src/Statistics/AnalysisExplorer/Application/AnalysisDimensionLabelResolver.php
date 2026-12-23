@@ -85,6 +85,10 @@ final class AnalysisDimensionLabelResolver
             return $this->translator->trans('stats.analysis_explorer.bucket.unknown', [], 'statistics');
         }
 
+        if (isset($dimension->valueLabelTranslatables[$bucketKey])) {
+            return $dimension->valueLabelTranslatables[$bucketKey]->trans($this->translator);
+        }
+
         if ('hospital_cohort' === $dimension->key || 'hospital_master_cohort' === $dimension->key) {
             $cohortKey = HospitalCohortKey::tryFrom($bucketKey);
             if ($cohortKey instanceof HospitalCohortKey) {

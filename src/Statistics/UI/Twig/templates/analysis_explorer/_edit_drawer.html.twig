@@ -111,6 +111,29 @@
                     </div>
                 {{ editAccordion.panel_end() }}
             </div>
+            {% for plugin, group in form.pluginFilters.vars.groups %}
+                {% set pluginActive = group.fields|filter(field => form.pluginFilters[field].vars.value is not empty) is not empty %}
+                {% set pluginSection = 'analysisExplorerFilterPlugin-' ~ plugin %}
+                <div class="accordion-item">
+                    {{ editAccordion.header(
+                        pluginSection ~ '-heading',
+                        pluginSection ~ '-panel',
+                        group.label,
+                        'stats-analysis-explorer-filter-section-' ~ plugin,
+                        pluginActive,
+                    ) }}
+                    {{ editAccordion.panel_start(pluginSection ~ '-panel', pluginSection ~ '-heading', pluginActive) }}
+                        <div class="accordion-body">
+                            <p class="form-text mt-0 mb-2">{{ 'stats.analysis_explorer.edit.section.plugin_filters_help'|trans({}, 'statistics') }}</p>
+                            <div class="row g-3">
+                                {% for field in group.fields %}
+                                    <div class="col-12">{{ form_row(form.pluginFilters[field], filterRow) }}</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {{ editAccordion.panel_end() }}
+                </div>
+            {% endfor %}
             {% if not form.referenceHospitals.vars.disabled %}
                 {# Reference comparison (#1346): an opt-in filter group; the switch reveals the hospitals, switching it off removes them on apply. #}
                 {% set referenceComparisonOn = form.referenceComparison.vars.checked %}

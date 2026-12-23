@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
+use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
@@ -21,6 +22,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class ExplorerResultsTableExportBuilder
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private TranslatorInterface $translator,
         private ExplorerTablePercentHelper $percentHelper,
         private ExplorerMetricSummabilityPolicy $summabilityPolicy,
@@ -45,19 +47,20 @@ final readonly class ExplorerResultsTableExportBuilder
     }
 
     /**
-     * A result withheld by the comparison rule (#1859): the header of an empty result, so no bucket label of the
-     * withheld result reaches the file, and one notice row instead of figures, like the top lists (#1857).
+     * A result withheld by the comparison rule (#1859): the header of an empty result and one notice row instead
+     * of figures, like the top lists (#1857).
      */
-    public function buildWithheld(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): TabularExportDocument
+    public function buildWithheld(AnalysisViewConfig $viewConfig, AnalysisQuery $query): TabularExportDocument
     {
         $document = $this->build($viewConfig, new AnalysisRunResult(
-            title: $result->title,
-            metricKeys: $result->metricKeys,
-            visualMetricKey: $result->visualMetricKey,
-            rowAxis: $result->rowAxis,
-            columnAxis: $result->columnAxis,
+            title: $viewConfig->title,
+            metricKeys: $query->metricKeys,
+            visualMetricKey: $query->visualMetricKey,
+            rowAxis: $query->rowAxis,
+            columnAxis: $query->columnAxis,
             rows: [],
             totals: new AnalysisTotals([]),
+            measureKey: $query->measureKey,
         ));
         $notice = array_fill(0, \count($document->headers), null);
         $notice[0] = $this->translator->trans('stats.comparison_withheld.export_notice', [], 'statistics');
@@ -354,11 +357,11 @@ final readonly class ExplorerResultsTableExportBuilder
 
     private function axisLabel(AnalysisAxisRef $axis): string
     {
-        if ($axis->dimensionKey->isTemporalPrimary()) {
+        if ($axis->isTemporalPrimary()) {
             return $this->temporalDimensionLabel($axis->resolvedGrain());
         }
 
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey->value, [], 'statistics');
+        return $this->dimensionLabels->label($axis->dimensionKey);
     }
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string

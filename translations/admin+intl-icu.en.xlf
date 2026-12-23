@@ -3173,10 +3173,6 @@
         <source>admin.user.role.encounter_beta</source>
         <target>Encounter beta</target>
       </trans-unit>
-      <trans-unit id="c1304b80c7822" resname="admin.user.role.encounter_catalog_reviewer">
-        <source>admin.user.role.encounter_catalog_reviewer</source>
-        <target>Encounter catalog reviewer</target>
-      </trans-unit>
       <trans-unit id="c130433767f98" resname="admin.monthly_reminder_dispatch.trigger.scheduler">
         <source>admin.monthly_reminder_dispatch.trigger.scheduler</source>
         <target>Scheduler</target>

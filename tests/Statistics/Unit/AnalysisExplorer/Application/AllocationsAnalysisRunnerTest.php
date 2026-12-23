@@ -170,7 +170,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             rows: [
                 new AnalysisResultRow(
                     bucket: '2024-06',

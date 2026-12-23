@@ -68,4 +68,57 @@ describe('analysis explorer charts: hidden cells', () => {
             (20).toLocaleString(),
         );
     });
+
+    it('leaves a gap for a value that does not exist and names the reason', () => {
+        const bar = buildAnalysisChartOptions({
+            chartType: 'bar',
+            labels: ['Jan', 'Feb', 'Mar'],
+            values: [0, null, null],
+            suppressedLabels: [null, '< 10', null],
+            absentLabels: [null, null, 'not applicable'],
+        });
+
+        assert.deepEqual(bar.series[0].data, [0, null, null]);
+        const tooltip = bar.tooltip.y.formatter;
+        assert.equal(tooltip(null, { seriesIndex: 0, dataPointIndex: 1 }), '< 10');
+        assert.equal(tooltip(null, { seriesIndex: 0, dataPointIndex: 2 }), 'not applicable');
+
+        const heatmap = buildAnalysisHeatmapOptions({
+            rowLabels: ['A'],
+            columnLabels: ['Day', 'Night'],
+            matrix: [[0, null]],
+            absentLabels: [[null, 'not applicable']],
+        });
+        assert.equal(
+            heatmap.tooltip.y.formatter(null, { seriesIndex: 0, dataPointIndex: 0 }),
+            'not applicable',
+        );
+    });
+
+    it('marks a value between two gaps of a line chart', () => {
+        const options = buildAnalysisChartOptions({
+            chartType: 'line',
+            labels: ['Jan', 'Feb', 'Mar', 'Apr'],
+            values: [null, 0, null, null],
+            absentLabels: ['not applicable', null, 'not applicable', 'not applicable'],
+        });
+
+        assert.deepEqual(
+            options.markers.discrete.map((marker) => marker.dataPointIndex),
+            [1],
+        );
+
+        const multi = buildAnalysisChartOptions({
+            chartType: 'line',
+            labels: ['Jan', 'Feb'],
+            series: [
+                { name: 'A', data: [5, 6] },
+                { name: 'B', data: [7, null], absentLabels: [null, 'not applicable'] },
+            ],
+        });
+        assert.deepEqual(
+            multi.markers.discrete.map((marker) => [marker.seriesIndex, marker.fillColor]),
+            [[1, multi.colors[1]]],
+        );
+    });
 });

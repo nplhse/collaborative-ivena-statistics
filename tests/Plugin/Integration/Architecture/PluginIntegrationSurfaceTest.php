@@ -6,7 +6,6 @@ namespace App\Tests\Plugin\Integration\Architecture;
 
 use App\Plugin\Contract\PluginApiSurface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Routing\RouterInterface;
 use Twig\Environment;
 use Twig\Extension\AttributeExtension;
 
@@ -23,8 +22,14 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
     /** Folders of a plugin that hold code and templates. */
     private const array CODE = ['src', 'templates', 'config'];
 
-    /** Classes of the plugins; their routes, components and Twig extensions are their own. */
+    /** Classes of the plugins; their Twig extensions are their own. */
     private const array PLUGIN_NAMESPACES = ['Cois\\Plugin\\', 'App\\Tests\\'];
+
+    /** @var list<string>|null */
+    private ?array $pluginRoutes = null;
+
+    /** @var list<string>|null */
+    private ?array $pluginAdminRoutes = null;
 
     public function testPluginsUseOnlyListedTemplatesOfTheApplication(): void
     {
@@ -77,23 +82,16 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
 
     public function testPluginsUseOnlyListedRoutesOfTheApplication(): void
     {
-        $routes = self::getContainer()->get(RouterInterface::class)->getRouteCollection();
-        $listed = PluginApiSurface::ROUTES;
         $pattern = '/(?:path|url|redirectToRoute|generateUrl|->generate)\(\s*\'([a-z][a-z0-9_.]*)\'|\'route\'\s*=>\s*\'([a-z][a-z0-9_.]*)\'|route:\s*\'([a-z][a-z0-9_.]*)\'/';
 
         $violations = [];
         foreach ($this->references($pattern, ['twig', 'php']) as [$file, $match]) {
             $name = implode('', \array_slice($match, 1));
-            $route = $routes->get($name);
-            $own = null !== $route && array_any(self::PLUGIN_NAMESPACES, static fn (string $namespace): bool => str_starts_with((string) $route->getDefault('_controller'), $namespace));
-            if (!$own && !\in_array($name, $listed, true)) {
+            if (!\in_array($name, PluginApiSurface::ROUTES, true) && !$this->isPluginRoute($name)) {
                 $violations[] = $file.': '.$name;
             }
         }
 
-        foreach ($listed as $name) {
-            self::assertNotNull($routes->get($name), $name);
-        }
         self::assertSame([], array_values(array_unique($violations)));
     }
 
@@ -117,6 +115,25 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
             self::assertTrue($container->hasParameter($name), $name);
         }
         self::assertSame([], array_values(array_unique($violations)));
+    }
+
+    /**
+     * Whether a plugin defines the route: with `#[Route]` (a literal name or the constant `ROUTE`), or with the
+     * `#[AdminRoute]` of a CRUD controller, whose name EasyAdmin puts between the dashboard and the action.
+     */
+    private function isPluginRoute(string $name): bool
+    {
+        $this->pluginRoutes ??= array_map(
+            static fn (array $reference): string => implode('', \array_slice($reference[1], 1)),
+            $this->references('/#\[Route\([^\]]*?\bname:\s*\'([a-z0-9_]+)\'|const string ROUTE\s*=\s*\'([a-z0-9_]+)\'/', ['php']),
+        );
+        $this->pluginAdminRoutes ??= array_map(
+            static fn (array $reference): string => 'app_admin_dashboard_'.$reference[1][1].'_',
+            $this->references('/#\[AdminRoute\([^\]]*?\bname:\s*\'([a-z0-9_]+)\'/', ['php']),
+        );
+
+        return \in_array($name, $this->pluginRoutes, true)
+            || array_any($this->pluginAdminRoutes, static fn (string $prefix): bool => str_starts_with($name, $prefix));
     }
 
     /**

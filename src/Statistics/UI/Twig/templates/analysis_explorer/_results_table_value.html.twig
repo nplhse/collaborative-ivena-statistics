@@ -1,0 +1,2 @@
+{#- A value of the results table: a text, or the reason why there is no value (ExplorerValueState, #2996). -#}
+{{- value.value is defined ? include('@Statistics/_data_state.html.twig', {state: value.value}, with_context: false) : value -}}

@@ -218,6 +218,9 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
         self::assertInstanceOf(DependencyFactory::class, $dependencyFactory);
         self::assertTrue($dependencyFactory->getMigrationRepository()->hasMigration($this->migrationClass()));
 
+        // The view of a later migration (Version20261222230000) reads the table; its own down migration runs first.
+        $this->connection()->executeStatement('DROP VIEW IF EXISTS ed_visit_facts');
+
         // A fresh instance per direction: planned SQL accumulates on the migration object.
         $migration = $dependencyFactory->getMigrationFactory()->createVersion($this->migrationClass());
         $up ? $migration->up(new Schema()) : $migration->down(new Schema());

@@ -17,12 +17,18 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\Application\Cohort\HospitalCohortLabelResolver;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
+use App\Statistics\Contract\FactSource\EncounterFactSource;
+use App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface;
+use App\Statistics\Contract\FactSource\FactBucket;
+use App\Statistics\Contract\FactSource\FactDimension;
 use App\Statistics\GenericAnalysis\Application\Contract\GenericAnalysisEntityLabelResolverInterface;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResult;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResultRow as GenericAnalysisResultRow;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerAllocationResultMapperTest extends TestCase
@@ -75,7 +81,7 @@ final class ExplorerAllocationResultMapperTest extends TestCase
                     new \DateTimeImmutable('2024-04-01 00:00:00'),
                     new \DateTimeImmutable('2024-07-01 00:00:00'),
                 ),
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             ),
         );
 
@@ -87,6 +93,51 @@ final class ExplorerAllocationResultMapperTest extends TestCase
         self::assertSame(0, $this->metricAt($mapped, '5', '2'));
         self::assertSame(0, $this->metricAt($mapped, '6', '1'));
         self::assertSame(8, $this->metricAt($mapped, '6', '2'));
+    }
+
+    public function testAFilledDayHasNoCasesAndNoRate(): void
+    {
+        $rows = [new GenericAnalysisResultRow('2024-04-01', ['count' => 12, 'resus_rate' => 0.0])];
+        $mapped = $this->mapper()->map(
+            $this->analysisResult('day', $rows),
+            [['row' => $rows[0], 'derivedMetrics' => []]],
+            $this->query(
+                AnalysisAxisRef::time(AnalysisDimensionGrain::Day),
+                new StatisticsPeriodBounds(new \DateTimeImmutable('2024-04-01 00:00:00'), new \DateTimeImmutable('2024-05-01 00:00:00')),
+                metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::ResusRate],
+            ),
+        );
+
+        // #2996: 0 % of 12 cases is a result, a rate of 0 cases is not defined.
+        self::assertSame(['allocation_count' => 12, 'resus_rate' => 0.0], $mapped[0]->metricValues);
+        self::assertSame(['allocation_count' => 0], $mapped[1]->metricValues);
+    }
+
+    public function testFilledMonthsKeepTheOrderOfTheColumnValues(): void
+    {
+        $mapped = $this->mapper()->map(
+            $this->analysisResult('month', [
+                new GenericAnalysisResultRow(4, ['count' => 8], '2'),
+                new GenericAnalysisResultRow(5, ['count' => 10], '1'),
+            ], 'gender'),
+            $this->enriched([
+                [4, 8, '2'],
+                [5, 10, '1'],
+            ]),
+            $this->query(
+                AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+                new StatisticsPeriodBounds(
+                    new \DateTimeImmutable('2024-04-01 00:00:00'),
+                    new \DateTimeImmutable('2024-06-01 00:00:00'),
+                ),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            ),
+        );
+
+        self::assertSame(
+            [['4', '1'], ['4', '2'], ['5', '1'], ['5', '2']],
+            array_map(static fn (AnalysisResultRow $row): array => [$row->bucket, $row->seriesKey], $mapped),
+        );
     }
 
     public function testLeavesYearGrainRowsUnfilled(): void
@@ -143,7 +194,7 @@ final class ExplorerAllocationResultMapperTest extends TestCase
             ]),
             $this->enriched([[1, 3]]),
             $this->query(
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 new StatisticsPeriodBounds(
                     new \DateTimeImmutable('2024-04-01 00:00:00'),
                     new \DateTimeImmutable('2024-05-01 00:00:00'),
@@ -178,7 +229,64 @@ final class ExplorerAllocationResultMapperTest extends TestCase
         self::assertSame([], $mapped);
     }
 
-    private function mapper(): ExplorerAllocationResultMapper
+    public function testPluginBucketsKeepThePluginOrderAndTheirLabels(): void
+    {
+        $mapped = $this->mapper($this->pluginRegistry())->map(
+            $this->analysisResult('stay.class', [
+                new GenericAnalysisResultRow('from_7_days', ['count' => 1]),
+                new GenericAnalysisResultRow('short', ['count' => 4]),
+                new GenericAnalysisResultRow('3_to_7_days', ['count' => 2]),
+            ]),
+            $this->enriched([['from_7_days', 1], ['short', 4], ['3_to_7_days', 2]]),
+            $this->query(AnalysisAxisRef::breakdown('stay.class'), new StatisticsPeriodBounds(null)),
+        );
+
+        self::assertSame(['short', '3_to_7_days', 'from_7_days'], array_map(static fn (AnalysisResultRow $row): string => $row->bucket, $mapped));
+        self::assertSame(['Short', '3 to 7 days', '7 days or more'], array_map(static fn (AnalysisResultRow $row): string => $row->bucketLabel, $mapped));
+    }
+
+    public function testAPluginSeriesKeepsTheOrderOfTheCoreBuckets(): void
+    {
+        $mapped = $this->mapper($this->pluginRegistry())->map(
+            $this->analysisResult('gender', [
+                new GenericAnalysisResultRow('2', ['count' => 1], 'from_7_days'),
+                new GenericAnalysisResultRow('2', ['count' => 3], 'short'),
+                new GenericAnalysisResultRow('1', ['count' => 2], 'short'),
+            ], 'stay.class'),
+            $this->enriched([['2', 1, 'from_7_days'], ['2', 3, 'short'], ['1', 2, 'short']]),
+            $this->query(AnalysisAxisRef::breakdown('gender'), new StatisticsPeriodBounds(null), AnalysisAxisRef::breakdown('stay.class')),
+        );
+
+        self::assertSame(
+            [['2', 'short'], ['2', 'from_7_days'], ['1', 'short']],
+            array_map(static fn (AnalysisResultRow $row): array => [$row->bucket, $row->seriesKey], $mapped),
+        );
+    }
+
+    private function pluginRegistry(): DimensionRegistry
+    {
+        $provider = new class implements EncounterFactSourceProviderInterface {
+            #[\Override]
+            public static function factSources(): array
+            {
+                return [new EncounterFactSource(
+                    pluginKey: 'stay',
+                    key: 'stay.stay',
+                    table: 'stay_facts',
+                    label: new TranslatableMessage('Stay'),
+                    dimensions: [new FactDimension('stay.class', 'class', new TranslatableMessage('Length of stay'), [
+                        new FactBucket('short', new TranslatableMessage('Short')),
+                        new FactBucket('3_to_7_days', new TranslatableMessage('3 to 7 days')),
+                        new FactBucket('from_7_days', new TranslatableMessage('7 days or more')),
+                    ])],
+                )];
+            }
+        };
+
+        return new DimensionRegistry(new EncounterFactSourceRegistry([$provider]));
+    }
+
+    private function mapper(?DimensionRegistry $registry = null): ExplorerAllocationResultMapper
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('getLocale')->willReturn('en');
@@ -190,7 +298,7 @@ final class ExplorerAllocationResultMapperTest extends TestCase
         $entityLabelResolver->method('supports')->willReturn(false);
 
         return new ExplorerAllocationResultMapper(
-            new DimensionRegistry(),
+            $registry ?? new DimensionRegistry(),
             new AnalysisDimensionLabelResolver(
                 $translator,
                 $entityLabelResolver,
@@ -233,14 +341,18 @@ final class ExplorerAllocationResultMapperTest extends TestCase
         return $enriched;
     }
 
+    /**
+     * @param list<AnalysisMetricKey> $metricKeys
+     */
     private function query(
         AnalysisAxisRef $rowAxis,
         StatisticsPeriodBounds $bounds,
         ?AnalysisAxisRef $columnAxis = null,
+        array $metricKeys = [AnalysisMetricKey::AllocationCount],
     ): AnalysisQuery {
         return new AnalysisQuery(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
-            metricKeys: [AnalysisMetricKey::AllocationCount],
+            metricKeys: $metricKeys,
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: $rowAxis,
             columnAxis: $columnAxis,

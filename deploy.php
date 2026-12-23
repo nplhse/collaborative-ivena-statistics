@@ -169,6 +169,13 @@ task('research:grant-export-access', function () {
     run('cd {{release_or_current_path}} && {{bin/console}} app:research:grant-export-access --apply {{console_options}}');
 });
 
+// After the migrations, because a plugin with new migrations is a problem (#3107). Also stores the plugin keys and the
+// data tables of each plugin.
+desc('Check the installed plugins and store their data tables');
+task('plugin:status', function () {
+    run('cd {{release_or_current_path}} && {{bin/console}} app:plugin:status --strict {{console_options}}');
+});
+
 desc('Reset OPcache after deploy');
 task('deploy:cache:opcache', function () {
     if (test('command -v uberspace >/dev/null 2>&1')) {
@@ -248,6 +255,7 @@ before('deploy:publish', 'database:migrate');
 before('database:migrate', 'messenger:stop');
 before('database:migrate', 'maintenance:on');
 after('database:migrate', 'research:grant-export-access');
+after('research:grant-export-access', 'plugin:status');
 after('deploy:publish', 'messenger:restart');
 after('deploy:publish', 'maintenance:off-after-deploy');
 after('deploy:info', 'sentry:deploy-started');

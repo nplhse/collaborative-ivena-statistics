@@ -1,5 +1,5 @@
 import { LIGHT_CHART_COLORS } from './chart-colors.js';
-import { lineMarkers } from './chart-markers.js';
+import { isolatedPointMarkers, lineMarkers } from './chart-markers.js';
 import { buildAnalysisHeatmapOptions } from './build-analysis-heatmap-options.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
 import {
@@ -7,6 +7,7 @@ import {
     escapeTooltipSeriesName,
     escapeTooltipTitle,
 } from './escaped-chart-labels.js';
+import { mergeGapLabels } from './gap-labels.js';
 import { categoryTooltipTitle } from './chart-tooltip-title.js';
 import { formatShare } from './format-number.js';
 
@@ -117,6 +118,17 @@ function resolveChartHeightProfile(buildOptions) {
     const profile = buildOptions?.chartHeightProfile;
     return typeof profile === 'string' ? profile : '';
 }
+
+const MULTI_SERIES_COLORS = [
+    '#206bc4',
+    '#d63939',
+    '#74b816',
+    '#fab005',
+    '#ae3ec9',
+    '#15aabf',
+    '#fd7e14',
+    '#7048e8',
+];
 
 /**
  * Builds ApexCharts options from the analysis chart spec payload.
@@ -240,9 +252,10 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
 
     // #1858: a payload with `suppressedLabels` keeps hidden points as null (no bar) and names them in the tooltip.
     // #1859: with several series, each series carries its own `suppressedLabels`.
-    const suppressedLabels = Array.isArray(data.suppressedLabels) ? data.suppressedLabels : [];
+    // #2996: `absentLabels` does the same for values that do not exist.
+    const suppressedLabels = mergeGapLabels(data.suppressedLabels, data.absentLabels);
     const seriesSuppressedLabels = Array.isArray(data.series)
-        ? data.series.map((s) => (s && Array.isArray(s.suppressedLabels) ? s.suppressedLabels : []))
+        ? data.series.map((s) => mergeGapLabels(s?.suppressedLabels, s?.absentLabels))
         : [];
     const coerceNumbers = (arr, labelsOfSeries = suppressedLabels) => {
         if (!Array.isArray(arr)) {
@@ -437,7 +450,22 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             axisTicks: { show: true },
         },
         plotOptions: barPlotOptions,
-        ...(isLine ? { markers: lineMarkers(labels.length) } : {}),
+        ...(isLine
+            ? {
+                  // A value between two gaps has no line and would stay invisible (#2996).
+                  markers: lineMarkers(labels.length, {
+                      strokeWidth: 0,
+                      discrete: isolatedPointMarkers(
+                          series,
+                          series.map((_entry, index) =>
+                              multi
+                                  ? MULTI_SERIES_COLORS[index % MULTI_SERIES_COLORS.length]
+                                  : MULTI_SERIES_COLORS[0],
+                          ),
+                      ),
+                  }),
+              }
+            : {}),
         stroke: isLine
             ? {
                   curve: 'straight',
@@ -453,16 +481,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
               : {},
         ...(multi
             ? {
-                  colors: [
-                      '#206bc4',
-                      '#d63939',
-                      '#74b816',
-                      '#fab005',
-                      '#ae3ec9',
-                      '#15aabf',
-                      '#fd7e14',
-                      '#7048e8',
-                  ].slice(0, series.length),
+                  colors: MULTI_SERIES_COLORS.slice(0, series.length),
               }
             : isLine && !multi
               ? {

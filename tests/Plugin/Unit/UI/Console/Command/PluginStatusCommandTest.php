@@ -25,8 +25,8 @@ use Symfony\Component\Translation\IdentityTranslator;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * Output and exit codes of `app:plugin:status` for given states. Which states are problems is in PluginStatusTest;
- * the integration test runs the wired command.
+ * Output and exit codes of `app:plugin:status` for given states. Which states are problems is in PluginStatusTest,
+ * what the command records is in RegisteredPluginRepositoryTest.
  */
 final class PluginStatusCommandTest extends TestCase
 {
@@ -79,8 +79,8 @@ final class PluginStatusCommandTest extends TestCase
     {
         $status = new PluginStatus('1.0.0', [$this->plugin(new MigrationCounts(1, 0, 0), [])], [], []);
 
-        self::assertSame(Command::FAILURE, $this->render($status, strict: true, obligations: ['The route name "x" is defined in core file a and plugin B.']));
-        self::assertStringContainsString('[ERROR] The route name "x" is defined in core file a and plugin B.', $this->output->fetch());
+        self::assertSame(Command::FAILURE, $this->render($status, strict: true, obligations: ['The plugin "acme" has no hospital data remover.']));
+        self::assertStringContainsString('[ERROR] The plugin "acme" has no hospital data remover.', $this->output->fetch());
     }
 
     public function testProblemsAreAWarningWithoutStrictAndAFailureWithStrict(): void
@@ -101,7 +101,7 @@ final class PluginStatusCommandTest extends TestCase
     {
         $keys = new RegisteredPluginRepository($this->createStub(ManagerRegistry::class));
         $command = new PluginStatusCommand(
-            new PluginStatusReader($this->createStub(DependencyFactory::class), [], '/unused', [], [], $keys),
+            new PluginStatusReader($this->createStub(DependencyFactory::class), [], '/unused', [], [], $keys, []),
             $keys,
             new PluginDataTables([], new RemovedPluginDataTables([], $keys, $this->createStub(Connection::class))),
             new IdentityTranslator(),

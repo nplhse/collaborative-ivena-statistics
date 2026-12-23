@@ -22,12 +22,15 @@ final class UserRole
      */
     public const string ENCOUNTER_BETA = 'ROLE_ENCOUNTER_BETA';
 
-    /**
-     * Review of the matcher's plausibility table (ADR 033): edit the curated problem areas, read snapshot reviews,
-     * activate and retire snapshots. Works only together with ROLE_ENCOUNTER_BETA; grants no case access. Inherited by
-     * ROLE_ADMIN.
-     */
-    public const string ENCOUNTER_CATALOG_REVIEWER = 'ROLE_ENCOUNTER_CATALOG_REVIEWER';
+    /** Every role of the application, in the order of the user form. Plugins declare their own roles (#2887). */
+    public const array ALL = [
+        self::ADMIN,
+        self::PARTICIPANT,
+        self::BOARD_MEMBER,
+        self::USER,
+        self::REVIEW_INDICATIONS,
+        self::ENCOUNTER_BETA,
+    ];
 
     public static function containsParticipant(mixed $roles): bool
     {

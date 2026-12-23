@@ -26,6 +26,9 @@ final readonly class BenchmarkMetric
         /** Means and medians: the number of values the side's value rests on (#2869); null for counts and rates. */
         public ?int $primaryObservations = null,
         public ?int $comparisonObservations = null,
+        /** Means and medians: the side has cases, but none with a value. Without cases the value is not applicable (#2996). */
+        public bool $primaryMissing = false,
+        public bool $comparisonMissing = false,
     ) {
     }
 

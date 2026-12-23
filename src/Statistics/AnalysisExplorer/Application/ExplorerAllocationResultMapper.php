@@ -77,9 +77,38 @@ final readonly class ExplorerAllocationResultMapper
             $rows = $this->addEmptyReferenceSeries($rows, $query, $series);
         }
 
-        $rows = $this->fillTemporalGaps($rows, $query, $primary);
+        $rows = $this->inPluginBucketOrder($rows, $primary, $series);
+        $rows = $this->fillTemporalGaps($rows, $query, $primary, $series);
 
         return ReferenceComparison::DIMENSION_KEY === $series?->key ? $this->withoutShareForEmptySeries($rows) : $rows;
+    }
+
+    /**
+     * The buckets of a plugin dimension keep the order the plugin gives them (ADR 059), not the order of the keys.
+     *
+     * @param list<AnalysisResultRow> $rows
+     *
+     * @return list<AnalysisResultRow>
+     */
+    private function inPluginBucketOrder(array $rows, AnalysisDimension $primary, ?AnalysisDimension $series): array
+    {
+        $seriesBuckets = $series instanceof AnalysisDimension ? $series->valueLabelTranslatables : [];
+        if ([] === $primary->valueLabelTranslatables && [] === $seriesBuckets) {
+            return $rows;
+        }
+
+        // Without plugin buckets an axis keeps the order in which the query returned its buckets.
+        $primaryOrder = [] !== $primary->valueLabelTranslatables
+            ? array_flip(array_map(strval(...), array_keys($primary->valueLabelTranslatables)))
+            : array_flip(array_values(array_unique(array_map(static fn (AnalysisResultRow $row): string => $row->bucket, $rows))));
+        $seriesOrder = [] !== $seriesBuckets
+            ? array_flip(array_map(strval(...), array_keys($seriesBuckets)))
+            : array_flip(array_values(array_unique(array_map(static fn (AnalysisResultRow $row): string => (string) $row->seriesKey, $rows))));
+
+        usort($rows, static fn (AnalysisResultRow $a, AnalysisResultRow $b): int => [$primaryOrder[$a->bucket] ?? 0, $seriesOrder[(string) $a->seriesKey] ?? 0]
+            <=> [$primaryOrder[$b->bucket] ?? 0, $seriesOrder[(string) $b->seriesKey] ?? 0]);
+
+        return $rows;
     }
 
     /**
@@ -146,11 +175,9 @@ final readonly class ExplorerAllocationResultMapper
 
         $emptyMetrics = [];
         foreach ($query->metricKeys as $metricKey) {
-            $emptyMetrics[$metricKey->value] = match ($metricKey) {
-                AnalysisMetricKey::AllocationCount => 0,
-                AnalysisMetricKey::PercentOfSeries => 0.0,
-                default => null,
-            };
+            if ($metricKey->isAdditive()) {
+                $emptyMetrics[$metricKey->value] = $metricKey->isShareDisplay() ? 0.0 : 0;
+            }
         }
 
         foreach ($buckets as $bucket => $bucketLabel) {
@@ -200,12 +227,15 @@ final readonly class ExplorerAllocationResultMapper
                 return $row;
             }
 
+            $metricValues = $row->metricValues;
+            unset($metricValues[$shareKey]);
+
             return new AnalysisResultRow(
                 bucket: $row->bucket,
                 bucketLabel: $row->bucketLabel,
                 seriesKey: $row->seriesKey,
                 seriesLabel: $row->seriesLabel,
-                metricValues: [$shareKey => null] + $row->metricValues,
+                metricValues: $metricValues,
             );
         }, $rows);
     }
@@ -215,9 +245,9 @@ final readonly class ExplorerAllocationResultMapper
      *
      * @return list<AnalysisResultRow>
      */
-    private function fillTemporalGaps(array $rows, AnalysisQuery $query, AnalysisDimension $primary): array
+    private function fillTemporalGaps(array $rows, AnalysisQuery $query, AnalysisDimension $primary, ?AnalysisDimension $series): array
     {
-        if ([] === $rows || !$query->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ([] === $rows || !$query->rowAxis->isTemporalPrimary()) {
             return $rows;
         }
 
@@ -241,9 +271,17 @@ final readonly class ExplorerAllocationResultMapper
         }
 
         $seriesKeys = [] === $seriesMeta ? [''] : array_map(strval(...), array_keys($seriesMeta));
+        // The reference comparison (#1346) has its own order of groups.
+        if ($series instanceof AnalysisDimension && ReferenceComparison::DIMENSION_KEY !== $series->key) {
+            $seriesKeys = $series->sortBucketKeys($seriesKeys);
+        }
+
+        // Without cases, counts are 0 and rates are not defined (#2996).
         $zeroMetrics = [];
         foreach ($query->metricKeys as $metricKey) {
-            $zeroMetrics[$metricKey->value] = 0;
+            if ($metricKey->isAdditive()) {
+                $zeroMetrics[$metricKey->value] = 0;
+            }
         }
 
         $filled = [];

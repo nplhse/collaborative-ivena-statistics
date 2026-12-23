@@ -1,5 +1,12 @@
 {# Set by the comparison rule (#1857); until then the benchmark always shows its figures. #}
 {% set comparisonWithheld = comparisonWithheld|default(false) %}
+{# #2996: a chart that shows nothing but hidden values on both sides says so instead of drawing empty axes. #}
+{% set heatmapHidden = not comparisonWithheld and stats_all_values_hidden(
+    [chartPayload.heatmapDayTime.primaryShares, chartPayload.heatmapDayTime.comparisonShares, chartPayload.heatmapShift.primaryShares, chartPayload.heatmapShift.comparisonShares],
+    [chartPayload.heatmapDayTime.primarySuppressedLabels, chartPayload.heatmapDayTime.comparisonSuppressedLabels, chartPayload.heatmapShift.primarySuppressedLabels, chartPayload.heatmapShift.comparisonSuppressedLabels],
+) %}
+{% set ageGroupsHidden = not comparisonWithheld and stats_all_values_hidden([chartPayload.ageGroups.primary, chartPayload.ageGroups.comparison], [chartPayload.ageGroups.primarySuppressed, chartPayload.ageGroups.comparisonSuppressed]) %}
+{% set transportTimesHidden = not comparisonWithheld and stats_all_values_hidden([chartPayload.transportTimes.primary, chartPayload.transportTimes.comparison], [chartPayload.transportTimes.primarySuppressed, chartPayload.transportTimes.comparisonSuppressed]) %}
 {# #2356: context line of the chart PNG export, both sides of the comparison. #}
 {% set chartExportContext = comparisonWithheld ? null : 'stats.benchmark.export_context'|trans({
     primary: report.header.primaryScopeLabel ~ ' (' ~ report.header.primaryPeriodLabel ~ ')',
@@ -9,6 +16,8 @@
 <div data-testid="stats-benchmark"
      {% if not comparisonWithheld %}
      data-controller="benchmarking-charts"
+     data-benchmarking-charts-not-applicable-label-value="{{ 'stats.data_state.not_applicable.short'|trans({}, 'statistics') }}"
+     data-benchmarking-charts-hidden-label-value="{{ 'stats.cell_suppression.complementary'|trans({}, 'statistics') }}"
      data-benchmarking-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}"
      data-benchmarking-charts-primary-label-value="{{ report.header.primaryScopeLabel|e('html_attr') }} ({{ report.header.primaryPeriodLabel|e('html_attr') }})"
      data-benchmarking-charts-comparison-label-value="{{ report.header.comparisonScopeLabel|e('html_attr') }} ({{ report.header.comparisonPeriodLabel|e('html_attr') }})"
@@ -60,6 +69,7 @@
                 :rows="7"
                 :columns="12"
                 :withheld="comparisonWithheld"
+                :allHidden="heatmapHidden"
                 download
                 :downloadContext="chartExportContext"
                 headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
@@ -67,22 +77,24 @@
                 data-testid="stats-benchmark-case-distribution"
             >
                 <twig:block name="actions">
-                    <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'stats.benchmark.heatmap.mode.label'|trans({}, 'statistics') }}">
-                        <button type="button"
-                                class="btn active"
-                                data-benchmarking-charts-target="heatmapModeDayTime"
-                                data-action="benchmarking-charts#setHeatmapMode"
-                                data-benchmarking-charts-mode-param="dayTime">
-                            {{ 'stats.benchmark.heatmap.mode.day_time'|trans({}, 'statistics') }}
-                        </button>
-                        <button type="button"
-                                class="btn"
-                                data-benchmarking-charts-target="heatmapModeShift"
-                                data-action="benchmarking-charts#setHeatmapMode"
-                                data-benchmarking-charts-mode-param="shift">
-                            {{ 'stats.benchmark.heatmap.mode.shift'|trans({}, 'statistics') }}
-                        </button>
-                    </div>
+                    {% if not heatmapHidden %}
+                        <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'stats.benchmark.heatmap.mode.label'|trans({}, 'statistics') }}">
+                            <button type="button"
+                                    class="btn active"
+                                    data-benchmarking-charts-target="heatmapModeDayTime"
+                                    data-action="benchmarking-charts#setHeatmapMode"
+                                    data-benchmarking-charts-mode-param="dayTime">
+                                {{ 'stats.benchmark.heatmap.mode.day_time'|trans({}, 'statistics') }}
+                            </button>
+                            <button type="button"
+                                    class="btn"
+                                    data-benchmarking-charts-target="heatmapModeShift"
+                                    data-action="benchmarking-charts#setHeatmapMode"
+                                    data-benchmarking-charts-mode-param="shift">
+                                {{ 'stats.benchmark.heatmap.mode.shift'|trans({}, 'statistics') }}
+                            </button>
+                        </div>
+                    {% endif %}
                 </twig:block>
                 <div class="chart-lg" data-benchmarking-charts-target="caseDistributionHeatmap"></div>
                 {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.no_comparison'|trans({}, 'statistics')}) }}
@@ -94,6 +106,7 @@
             <twig:ChartCard
                 title="{{ 'stats.benchmark.section.age_groups'|trans({}, 'statistics') }}"
                 :withheld="comparisonWithheld"
+                :allHidden="ageGroupsHidden"
                 download
                 :downloadContext="chartExportContext"
                 data-testid="stats-benchmark-demographics-age"
@@ -171,6 +184,7 @@
                 title="{{ 'stats.benchmark.section.transport_times'|trans({}, 'statistics') }}"
                 size="sm"
                 :withheld="comparisonWithheld"
+                :allHidden="transportTimesHidden"
                 download
                 :downloadContext="chartExportContext"
                 data-testid="stats-benchmark-transport-times"

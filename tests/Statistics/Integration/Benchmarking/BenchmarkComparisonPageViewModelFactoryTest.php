@@ -8,10 +8,10 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Benchmarking\UI\Http\Controller\BenchmarkComparisonPageViewModelFactory;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-final class BenchmarkComparisonPageViewModelFactoryTest extends KernelTestCase
+final class BenchmarkComparisonPageViewModelFactoryTest extends DatabaseKernelTestCase
 {
     public function testBuildsComparisonScopeUrlsWithPrimaryParamsPreserved(): void
     {

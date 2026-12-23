@@ -62,7 +62,7 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
             dataSourceKey: $query->dataSourceKey,
             metricKeys: $query->metricKeys,
             visualMetricKey: $query->visualMetricKey,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
             columnAxis: null,
             scopeCriteria: $query->scopeCriteria,
             periodBounds: $query->periodBounds,
@@ -124,6 +124,27 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
 
         self::assertSame([$this->hospitals['A'] => 4, $this->hospitals['B'] => 1], $this->sorted(array_filter($hits)));
         self::assertSame([$this->hospitals['A'] => 2, $this->hospitals['B'] => 1], $this->sorted(array_filter($this->reader()->casesByHospital($query))));
+    }
+
+    public function testBoxPlotsWithAnIndicatorAxisCountTheValidValuesOfEveryIndicator(): void
+    {
+        // #2913: the box plot draws one value per allocation and indicator it has; its cells count the same values.
+        // A has two allocations with two resources each; B's resus case has no valid transport time.
+        $this->insert(['A' => [1, 1]], extra: ['requires_resus' => true, 'requires_cathlab' => true]);
+        $this->insert(['B' => [1]], extra: ['requires_resus' => true]);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE allocation_stats_projection SET arrival_at = created_at - INTERVAL '5 minutes' WHERE hospital_id = ?",
+            [$this->hospitals['B']],
+        );
+        $query = $this->indicatorQuery(StatisticsScopeCriteria::public(), AnalysisMetricKey::TransportTimeDistribution);
+
+        $hits = [];
+        foreach ($this->reader()->cells($query) as $cell) {
+            $hits[$cell['hospitalId']] = ($hits[$cell['hospitalId']] ?? 0) + $cell['cases'];
+        }
+
+        self::assertSame([$this->hospitals['A'] => 4], $this->sorted(array_filter($hits)));
+        self::assertSame([$this->hospitals['A'] => 2], $this->sorted(array_filter($this->reader()->casesByHospital($query))));
     }
 
     public function testTheRemainderReadCountsEveryAllocationOncePerHospitalWithIndicatorAxes(): void
@@ -226,7 +247,7 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
             columnAxis: null,
             scopeCriteria: new StatisticsScopeCriteria(hospitalIds: null, dispatchAreaId: 1),
             periodBounds: new StatisticsPeriodBounds(new \DateTimeImmutable('2024-03-01'), new \DateTimeImmutable('2024-04-01')),
@@ -247,13 +268,29 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         $this->reader()->casesByHospitalWithAllAssignments($this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::HospitalCount));
     }
 
-    private function indicatorQuery(StatisticsScopeCriteria $scope): AnalysisQuery
+    public function testTheDataBasisCountsEachAllocationOnceAndReadsAllAssignmentsWithIt(): void
+    {
+        // Dispatch area 2 adds one case of A. An indicator axis has no missing values: every allocation is evaluated.
+        $this->insert(['A' => [1]], dispatchAreaId: 2);
+        $query = $this->indicatorQuery(new StatisticsScopeCriteria(hospitalIds: null, dispatchAreaId: 1));
+
+        $basis = $this->reader()->dataBasis($query, true);
+        ksort($basis);
+
+        self::assertSame([
+            $this->hospitals['A'] => ['total' => 3, 'included' => 3, 'all' => 4],
+            $this->hospitals['B'] => ['total' => 2, 'included' => 2, 'all' => 2],
+            $this->hospitals['C'] => ['total' => 1, 'included' => 1, 'all' => 1],
+        ], $basis);
+    }
+
+    private function indicatorQuery(StatisticsScopeCriteria $scope, AnalysisMetricKey $metric = AnalysisMetricKey::AllocationCount): AnalysisQuery
     {
         return new AnalysisQuery(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
-            metricKeys: [AnalysisMetricKey::AllocationCount],
-            visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            metricKeys: [$metric],
+            visualMetricKey: $metric,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
             columnAxis: null,
             scopeCriteria: $scope,
             periodBounds: new StatisticsPeriodBounds(new \DateTimeImmutable('2024-03-01'), new \DateTimeImmutable('2024-04-01')),
@@ -276,8 +313,8 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
             dataSourceKey: $source,
             metricKeys: [$metric],
             visualMetricKey: $metric,
-            rowAxis: $allocations ? AnalysisAxisRef::time(AnalysisDimensionGrain::Month) : AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
-            columnAxis: $allocations ? AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency) : null,
+            rowAxis: $allocations ? AnalysisAxisRef::time(AnalysisDimensionGrain::Month) : AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
+            columnAxis: $allocations ? AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value) : null,
             scopeCriteria: $scope ?? StatisticsScopeCriteria::public(),
             periodBounds: new StatisticsPeriodBounds(new \DateTimeImmutable('2024-03-01'), new \DateTimeImmutable('2024-04-01')),
             hospitalPopulationMode: ExplorerHospitalPopulationMode::All,

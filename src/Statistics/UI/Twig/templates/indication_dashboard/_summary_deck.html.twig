@@ -21,6 +21,9 @@
                     }), 'statistics') }}
                 </div>
                 {% endif %}
+                {% if caseCountIncomplete|default(false) %}
+                <div class="mt-2">{{ include('@Statistics/_incomplete_badge.html.twig', {testId: 'stats-indication-incomplete'}, with_context: false) }}</div>
+                {% endif %}
             </div>
         </div>
     </div>

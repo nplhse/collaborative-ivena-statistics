@@ -432,6 +432,22 @@ treatment on account removal in a personal data section of its own docs; the
 [personal data inventory](../04-features/user/personal-data-inventory.md) of the application covers only the
 application.
 
+## Plugin roles
+
+**Scope:** plugin API (#2887)
+
+**Interface:** `PluginRolesInterface` (`src/Plugin/Contract/`) on the plugin bundle, a list of `PluginRole`
+
+**Consumers:** `PluginRolesPass` (`src/Plugin/Infrastructure/DependencyInjection/`): checks the names and adds the
+roles with `inheritedByAdmin` to `ROLE_ADMIN` in the role hierarchy; `PluginRoles` (`src/Plugin/Infrastructure/`),
+behind `PluginRoleLabelsInterface` (`src/Shared/Application/Plugin/`), for the user form in the administration and the
+personal data overview
+
+**Implementations:** `EdVisitBundle` of the ED visit plugin; in the `test` environment `InpatientStayTestBundle`
+
+Lets a plugin declare roles for its own pages ([plugin-api.md](plugin-api.md#roles)). A bundle cannot extend
+`ROLE_ADMIN` with its own configuration, because the entry in `config/packages/security.yaml` replaces it.
+
 ## Hospital data removal participants
 
 **Scope:** plugin API (#2894)
@@ -853,6 +869,72 @@ encounter schemas: the class file of the registered schema). `withoutPlugin()` r
 without a registered component, each with a short description (for encounter schemas: the number of imports in
 `encounter_import`). Not part of the plugin API: only the application implements it, so it lives in
 `App\Plugin\Application`, not in the plugin contract.
+
+## Plugin database checks
+
+**Tag:** `app.plugin_database_check` (`PluginDatabaseCheckInterface`, `src/Plugin/Application/`)
+
+**Consumer:** `PluginStatusReader` (`src/Plugin/Infrastructure/`) for `app:plugin:status`
+
+**Implementations:** `EncounterFactSourceDatabaseCheck` (`src/Statistics/Infrastructure/Plugin/`)
+
+A context that reads database objects of plugins checks them after the migrations (ADR 059, "Lifecycle, performance
+and validation"). Each problem names the plugin and the object; `app:plugin:status --strict` fails on it. Not part of
+the plugin API: only the application implements it.
+
+## Encounter fact sources
+
+**Tag:** `app.statistics.encounter_fact_source_provider` (`EncounterFactSourceProviderInterface`,
+`src/Statistics/Contract/FactSource/`)
+
+**Consumers:** `EncounterFactSourcePass` (validation in `Kernel::build()`), `EncounterFactSourceRegistry`,
+`EncounterFactSourceDatabaseCheck`, `DimensionRegistry` through `PluginDimensions`, `ExplorerPluginDimensions` (#2845)
+
+**Implementations:** `EdVisitFactSources` (`plugins/ed-visit/`), `InpatientStayFactSources` (test bundle)
+
+A plugin describes a table or view with at most one row per encounter (ADR 059, "Fact sources and matching"): its
+column `encounter_id`, its dimensions (a column with one bucket key per row, the buckets in display order) and its
+measures (a column with minutes). The core builds every query and joins the fact source through the encounter's
+assignment; the plugin supplies no SQL. The static `factSources()` lets the container check the definitions when it is
+built: keys `<plugin key>.<name>`, a registered plugin key, plain table and column names, buckets that exist, are unique
+and are not `missing` or `unavailable`, the policy `OwnHospitals`, and at most one fact source per plugin marked as the
+plugin record. A table needs a primary or unique key on `encounter_id` alone, which `app:plugin:status --strict` checks;
+for a view the database cannot prove it, so it rests on the view's construction, its review and a contract test.
+
+Every dimension of a fact source becomes an analysis dimension with the same key. An allocation has a value when its
+assigned encounter belongs to the same hospital, the fact source has a row for that encounter and the row holds one of
+the dimension's bucket keys; otherwise the value is missing, and an analysis by that dimension leaves the allocation
+out. The fact source marked as the plugin record also gives the plugin its linkage dimension `<plugin key>.linkage`
+with the buckets "linked" and "not linked". It counts every allocation of the population, so the key is reserved and
+no fact source may use it.
+
+The Analysis Explorer offers the dimensions of a plugin only for a scope of the user's own hospitals ("my hospitals" or
+one hospital) and only when the user holds `ENCOUNTER_VIEW_AGGREGATES` for that plugin at every hospital of the scope
+(policy `OwnHospitals`). Statistics asks `PluginAggregateAccessInterface`, which the Encounter context answers with its
+voter. For any other scope or user the dimensions are not in the choice lists. A saved view with such a row
+dimension runs over time instead, and a column by such a dimension is dropped, as for any dimension the user may not
+use. A filter by such a dimension is left out without a notice. The dimensions of a plugin form a group of their
+own, named by the plugin's display name (`PluginBundleInterface::displayName()`); their buckets keep the order the plugin gives them. The assistant
+offers core dimensions only.
+
+Every dimension of a plugin, its linkage dimension included, is also a filter with one value in the filter drawer, in a
+group named by the plugin. The filter keeps the allocations whose value is the chosen bucket; allocations without a value
+are left out. Result, cases per hospital and box plots use the same filtered population.
+
+The measures of a plugin follow the same rule. Each measure is a choice of its own in the metric list, in the group of
+its plugin, and shows the distribution of its minutes as a box plot like the transport time. The box plot counts an
+allocation when its assigned encounter belongs to the same hospital and the fact source holds a value of at least 0
+for it; an allocation without an encounter, without a row or with an empty or negative value is left out. The core
+sets no upper limit: a plugin that knows implausible values leaves them out of its fact source. A saved view with a
+measure the user may not use shows the default metric instead. The assistant offers no measures.
+
+One case is one IVENA allocation to one hospital, and clinical records add to it. As a rule a case has one record of a
+plugin, but the core does not rely on that: a plugin may store several records for one encounter. Statistics still
+count one row per encounter, so a plugin whose records can repeat decides in its fact source how it handles them. It
+either picks one record with a fixed rule (the test bundle takes the earliest stay, then the lowest id) or combines the
+records into one row, for example their number or the longest duration. The plugin documents the rule, and a contract
+test with two records of one encounter checks that the fact source returns one row. A plugin whose records create the
+encounter, like the ED visit plugin, has one record per encounter by construction.
 
 ## Encounter schema bundles
 

@@ -59,6 +59,9 @@
                                     {{ sideACount|format_count }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
                                 {% endif %}
                             </span>
+                            {% if sideAIncomplete|default(false) %}
+                                {{ include('@Statistics/_incomplete_badge.html.twig', {testId: testId|default('stats-compare-selection') ~ '-incomplete-a'}, with_context: false) }}
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>
@@ -137,6 +140,9 @@
                                     {{ sideBCount|format_count }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
                                 {% endif %}
                             </span>
+                            {% if sideBIncomplete|default(false) %}
+                                {{ include('@Statistics/_incomplete_badge.html.twig', {testId: testId|default('stats-compare-selection') ~ '-incomplete-b'}, with_context: false) }}
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>

@@ -175,6 +175,8 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-summary"]');
         $this->assertSelectorTextContains('[data-testid="stats-analysis-explorer-summary"]', 'Allocations');
         $this->assertSelectorTextContains('[data-testid="stats-analysis-explorer-summary"]', 'monthly');
+        // Three cases of other hospitals: the grand total is hidden, so the data basis is not shown either.
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-data-basis"]');
 
         $chart = $crawler->filter('[data-controller="generic-analysis-chart"]');
         self::assertGreaterThan(0, $chart->count());
@@ -196,6 +198,19 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-scope-primary"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-table-body"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-table-footer"]');
+    }
+
+    public function testTheDataBasisStandsAboveTheChart(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $this->seedProjectionWithAllocation();
+        $client->followRedirects(true);
+
+        $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextSame('[data-testid="stats-analysis-explorer-data-basis"]', 'Data basis: 3 of 3 allocations (100%) were included in this analysis.');
     }
 
     /**
@@ -370,6 +385,9 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $lock = $crawler->filter('[data-testid="stats-analysis-explorer-private-lock"]');
         self::assertCount(1, $lock);
         self::assertSame('Private view that only its owner can see.', $lock->attr('title'));
+        // The stored configuration is invalid: the owner can edit the details, but not save over it.
+        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-edit-metadata-open"]');
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-save"]');
         self::assertCount(
             1,
             $crawler->filter('h2.page-title > span.d-inline-flex.align-items-center [data-testid="stats-analysis-explorer-private-lock"]'),

@@ -21,7 +21,7 @@ See [bounded-contexts.md](bounded-contexts.md) for context responsibilities and 
 
 ## Key entry points
 
-- Routing: `config/routes/attributes.php` (attribute routes from `src/` with glob excludes for dev-only code)
+- Routing: `config/routes/attributes.php` (attribute routes from `UI/Http/Controller/` of every context; a controller in another directory gets no route)
 - Service wiring: `config/services.yaml`
 - Messenger routing: `config/packages/messenger.yaml`
 - Doctrine mapping: attributes on the entities, found by the container scan (`auto_discover_entities` in `config/packages/doctrine.yaml`); plugin bundles add their own mapping

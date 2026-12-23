@@ -45,7 +45,7 @@ final class ComparisonWithheldPagesTest extends KernelTestCase
             [
                 array_map(static fn (string $id): int => $crawler->filter(\sprintf('[data-testid="%s"] [data-testid="chart-card-withheld"]', $id))->count(), $chartCards),
                 $crawler->filter('[data-controller], turbo-frame, [data-indication-dashboard-charts-target], [data-benchmarking-charts-target]')->count(),
-                substr_count($crawler->html(), (string) self::SENTINEL),
+                substr_count(str_replace([',', '.'], '', $crawler->html()), (string) self::SENTINEL),
                 $crawler->filter('.withheld-placeholder')->count() > \count($chartCards),
             ],
         );
@@ -74,6 +74,7 @@ final class ComparisonWithheldPagesTest extends KernelTestCase
                 'resourcesDistribution' => $rows,
                 'clinicalFeatures' => $rows,
                 'transportDistribution' => $rows,
+                'transportTypeCases' => $s,
                 'insights' => [['id' => 'x', 'ratio' => $s]],
             ]],
             'compare' => [

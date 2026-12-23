@@ -70,7 +70,7 @@ final class OverviewExplorerExportConsistencyTest extends DatabaseKernelTestCase
 
         // Explorer on screen.
         $config = self::getContainer()->get(DefaultAnalysisViewFactory::class)->createDefault($filter)
-            ->withAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency), null);
+            ->withAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value), null);
         $screen = self::getContainer()->get(AnalysisExecution::class)->execute($config, $owner);
         self::assertNull($screen->emptyReason);
         self::assertSame(6, (int) $screen->result->totalFor(AnalysisMetricKey::AllocationCount));
@@ -104,10 +104,10 @@ final class OverviewExplorerExportConsistencyTest extends DatabaseKernelTestCase
     {
         $container = self::getContainer();
         $normalized = $container->get(AnalysisViewConfigNormalizer::class)->normalize($config);
-        $result = $container->get(AnalysisRunnerRegistry::class)->run(
+        $result = $container->get(AnalysisRunnerRegistry::class)->prepare(
             $normalized,
             $container->get(ExplorerAnalysisQueryFactory::class)->create($normalized, $user),
-        );
+        )();
         $document = $container->get(ExplorerResultsTableExportBuilder::class)->build($normalized, $result);
 
         $stream = fopen('php://temp', 'w+');

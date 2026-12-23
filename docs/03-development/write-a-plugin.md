@@ -30,12 +30,18 @@ itself, in the versions of the application.
 
 ## 2. The bundle and the plugin key
 
-The package ships a Symfony bundle (`AbstractBundle`) that implements `App\Plugin\Contract\PluginBundleInterface`, or
+The package ships a Symfony bundle that extends `Symfony\Component\DependencyInjection\Kernel\AbstractBundle`. The class
+of the same name in `Symfony\Component\HttpKernel\Bundle\` still works, but the interface it implements is deprecated
+since Symfony 8.1. The bundle implements `App\Plugin\Contract\PluginBundleInterface`, or
 `App\Encounter\Contract\Plugin\EncounterPluginBundleInterface` for a plugin with an encounter schema. Its static
 method `pluginKey()` returns the [plugin key](../02-architecture/plugin-api.md#plugin-key), for example `ed_visit`.
 Choose the key with care: it never changes, and permissions, statistics keys and saved analyses depend on it. The
 static method `displayName()` returns the [name users see](../02-architecture/plugin-api.md#display-name), a message
 in the plugin's own translation domain, for example "ED visits (MTS)". Unlike the key, the name may change.
+
+If the plugin needs a role of its own, the bundle also implements `App\Plugin\Contract\PluginRolesInterface` and
+declares the role in `roles()`. Administrators can then assign it to users
+([Roles](../02-architecture/plugin-api.md#roles)).
 
 In `prependExtension()` the bundle adds its own parts to the configuration of the application: the Doctrine mapping
 of its entities, its migrations path, its AssetMapper path and its Stimulus controllers. In `loadExtension()` it imports
@@ -63,8 +69,14 @@ its own hospital column (`PluginDataTable::withHospital()`) or hangs on a parent
 `user`. A plugin without such tables returns an empty list. `app:plugin:status --strict` checks the list against the
 database, and every deploy stores it, so the application knows the plugin's data also after its code was removed.
 
-Foreign keys to core tables follow ADR 057 ("Foreign keys and database objects on core tables"; #2991 aligns this
-rule with the plugin migrations). The plugin reads core tables with SQL only in its query classes
+Foreign keys to core tables follow
+[ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md) ("Foreign keys and database objects on core
+tables"). A table of clinical records refers to `import` with `ON DELETE CASCADE` and to `encounter` with
+`ON DELETE RESTRICT`. Never let clinical records cascade with `encounter`: the daily cleanup of encounters without
+records would delete them, and no check reports it. Only derived rows, such as a matching history, cascade with their
+encounter or allocation.
+
+The plugin reads core tables with SQL only in its query classes
 (`Infrastructure/Query/`) and writes them only through services of the application, for encounters through
 `EncounterWriterInterface`.
 
@@ -109,12 +121,14 @@ bundle adds.
 A plugin has the same trust as the application. The list of its obligations is in
 [Trust and obligations](../02-architecture/plugin-api.md#trust-and-obligations). In short:
 
-- Every controller checks access with `#[IsGranted]`; hospital data with the voters of the application, encounter
+- Every controller checks access with `#[IsGranted]`, and the plugin tests who gets in and who does not; hospital data with the voters of the application, encounter
   data with the plugin's own key.
-- Own statistics follow the comparison rule and the rules for small numbers of ADR 059.
+- Aggregated numbers follow the comparison rule and the rules for small numbers of ADR 059. The application enforces
+  them in the Analysis Explorer; on its own pages the plugin applies them with the rule classes of the application and
+  tests this ([Privacy of statistics](../02-architecture/plugin-api.md#privacy-of-statistics)).
 - The plugin takes part in the removal of hospital data, and its `dataTables()` list every table with hospital or
-  personal data and every column that refers to user accounts. `app:plugin:status --strict` checks this, and that
-  the route names of the plugin are not used by the application or by another plugin.
+  personal data and every column that refers to user accounts. `app:plugin:status --strict` checks this.
+- The route names of the plugin are not used by the application or by another plugin. No check covers this.
 - Changes of the plugin's own data are recorded with the audit attributes of the application.
 
 ## 7. Tests and CI

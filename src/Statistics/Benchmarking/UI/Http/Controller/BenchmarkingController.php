@@ -6,6 +6,7 @@ namespace App\Statistics\Benchmarking\UI\Http\Controller;
 
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\Benchmarking\Application\BenchmarkDefaultResolver;
 use App\Statistics\Benchmarking\Application\BenchmarkPageReportBuilder;
 use App\Statistics\Benchmarking\Application\BenchmarkSelectionQueryBuilder;
@@ -40,6 +41,7 @@ final class BenchmarkingController extends AbstractController
         private readonly BenchmarkSelectionFormDataFactory $benchmarkSelectionFormDataFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
+        private readonly TimeSeriesDataLevels $dataLevels,
     ) {
     }
 
@@ -87,6 +89,8 @@ final class BenchmarkingController extends AbstractController
             'dataQualityReport' => $dataQualityReport,
             'report' => $report,
             'comparisonWithheld' => $comparisonWithheld,
+            'sideAIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($built->criteria->primaryScope, $built->criteria->primaryPeriod, $built->cells),
+            'sideBIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($built->criteria->comparisonScope, $built->criteria->comparisonPeriod, $built->cells),
             'chartPayload' => $this->benchmarkChartPayloadFactory->create($report),
             'selection' => $selection,
             'benchmarkSelectionFormData' => $this->benchmarkSelectionFormDataFactory->fromFilters($filter, $comparisonFilter),

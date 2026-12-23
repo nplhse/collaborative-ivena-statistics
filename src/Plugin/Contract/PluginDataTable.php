@@ -11,7 +11,8 @@ namespace App\Plugin\Contract;
  *
  * A table either has its own hospital column (withHospital()) or hangs on a parent table by a foreign key with
  * `ON DELETE CASCADE` (onParent()). The parent is a table of the same plugin that comes later in the list, or one of
- * the core tables in CORE_PARENTS, which the application removes for a hospital itself.
+ * the core tables in CORE_PARENTS, which the application removes for a hospital itself. Only derived rows hang on
+ * `encounter`; clinical records refer to it with `ON DELETE RESTRICT` (ADR 057).
  */
 final readonly class PluginDataTable
 {

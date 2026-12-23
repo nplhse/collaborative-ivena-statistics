@@ -91,8 +91,8 @@ final readonly class AnalysisViewConfigValidator
     private function buildParameters(AnalysisViewConfig $config): array
     {
         return [
-            'rows' => $config->rowAxis->dimensionKey->value,
-            'columns' => $config->columnAxis?->dimensionKey->value ?? '',
+            'rows' => $config->rowAxis->dimensionKey,
+            'columns' => $config->columnAxis->dimensionKey ?? '',
             'metric' => $config->visualMetricKey->value,
             'chart' => $config->presentation->chartType->value,
             'grain' => $config->rowAxis->resolvedGrain()->value,

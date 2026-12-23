@@ -9,13 +9,13 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
 final readonly class ExplorerResultsTableViewModel
 {
     /**
-     * @param list<ExplorerResultsTableMetricColumn> $metricColumns
-     * @param list<ExplorerResultsTableRow>          $rows
-     * @param array<string, string>                  $formattedTotals
-     * @param list<string>                           $seriesLabels
-     * @param array<string, string>                  $formattedSeriesTotals
-     * @param array<string, string>                  $formattedSeriesFooterPercentValues
-     * @param array<string, string>                  $formattedTotalsPercentValues
+     * @param list<ExplorerResultsTableMetricColumn>   $metricColumns
+     * @param list<ExplorerResultsTableRow>            $rows
+     * @param array<string, string|ExplorerValueState> $formattedTotals
+     * @param list<string>                             $seriesLabels
+     * @param array<string, string|ExplorerValueState> $formattedSeriesTotals
+     * @param array<string, string|ExplorerValueState> $formattedSeriesFooterPercentValues
+     * @param array<string, string|ExplorerValueState> $formattedTotalsPercentValues
      */
     public function __construct(
         public string $primaryDimensionLabel,
@@ -25,7 +25,7 @@ final readonly class ExplorerResultsTableViewModel
         public bool $hasSeries = false,
         public array $seriesLabels = [],
         public array $formattedSeriesTotals = [],
-        public string $formattedGrandTotal = '0',
+        public string|ExplorerValueState $formattedGrandTotal = '0',
         public TableLayout $tableLayout = TableLayout::Flat,
         public string $rowAxisLabel = '',
         public string $columnAxisLabel = '',

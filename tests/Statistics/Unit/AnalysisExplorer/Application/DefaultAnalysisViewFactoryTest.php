@@ -13,11 +13,14 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class DefaultAnalysisViewFactoryTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testCreateDefaultReturnsAllocationsOverTimeConfig(): void
     {
         $translator = $this->createStub(TranslatorInterface::class);
@@ -30,13 +33,13 @@ final class DefaultAnalysisViewFactoryTest extends TestCase
             period: StatisticsFilterPeriod::Last12Months,
         );
 
-        $factory = new DefaultAnalysisViewFactory(new ExplorerTitleFactory($translator));
+        $factory = new DefaultAnalysisViewFactory(new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator));
         $config = $factory->createDefault($filter);
 
         self::assertSame('allocations', $config->dataSourceKey->value);
         self::assertSame('allocation_count', $config->visualMetricKey->value);
         self::assertSame([AnalysisMetricKey::AllocationCount], $config->metricKeys);
-        self::assertSame(AnalysisDimensionKey::Time, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Time->value, $config->rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionGrain::Month, $config->rowAxis->resolvedGrain());
         self::assertNull($config->columnAxis);
         self::assertSame($filter, $config->statisticsFilter);

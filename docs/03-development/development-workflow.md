@@ -400,9 +400,16 @@ Release `0.3-beta` as an example. Every step on the release branch is a pull req
 8. **Security audit:** run the pre-release security review and `make audit`; fix findings on the release branch or record follow-up issues. Also summarise the deprecation notices production logged since the last release, `jq -r .message <deploy_path>/current/var/log/deprecation-*.log | sort | uniq -c | sort -rn` ([log locations](../05-operations/deployment.md)), and record an issue for each one our code causes (#1738).
 9. **Pull request into `main`:** open `release/0.3-beta` → `main` and wait until the GitHub checks are green.
 10. **Release notes:** create a draft GitHub release `v0.3-beta` (pre-release during the beta) with target `main`. Generate the notes from the changelog section, point links into `docs/` at the tag (`blob/v0.3-beta/docs/…`) and add a full-changelog compare link. Review the order and wording of the entries.
-11. **Merge and publish:** merge the pull request into `main`, then publish the draft. Publishing creates the tag on the merge commit.
-12. **Back-merge:** open a pull request `main` → `develop` and merge it, so `develop` contains the version, the changelog and every fix from the release branch. In the pull request, check that `version` in `composer.json` is `APP_VERSION` without the `v`; if not, set it there and refresh the content hash of `composer.lock` (`composer update --lock`). `PluginApiCheckTest` fails while the two differ.
-13. **Deploy** `main` and follow the upgrade guide on the server.
+11. **Merge and publish:** merge the pull request into `main`, then publish the draft. Publishing creates the tag on the merge commit. Do not create the tag by hand or before the merge, and never move a published tag: Packagist keeps the first commit it saw for a version ([version immutability](https://packagist.org/about/version-immutability)). If a published tag is wrong, release a new version number (#3108).
+12. **Packagist:** a few minutes later, check that the new version is on Packagist with the commit of the tag. Both commands must show the same commit; the first one also shows the description, keywords and homepage of the package page:
+
+    ```bash
+    composer show --all nplhse/collaborative-ivena-statistics v0.3-beta
+    git ls-remote origin refs/tags/v0.3-beta
+    ```
+
+13. **Back-merge:** open a pull request `main` → `develop` and merge it, so `develop` contains the version, the changelog and every fix from the release branch. In the pull request, check that `version` in `composer.json` is `APP_VERSION` without the `v`; if not, set it there and refresh the content hash of `composer.lock` (`composer update --lock`). `PluginApiCheckTest` fails while the two differ.
+14. **Deploy** `main` and follow the upgrade guide on the server.
 
 ### Hotfixes
 
@@ -410,8 +417,8 @@ A hotfix fixes the released version: a security problem or a critical bug that c
 
 1. Create `hotfix/0.2.1-beta` from `origin/main`.
 2. Fix with a test, as small as possible. Bump `APP_VERSION` to `v0.2.1-beta` and `version` in `composer.json` to `0.2.1-beta` (with the content hash of `composer.lock`), and add a `## [0.2.1-beta] - <date>` section to the changelog.
-   Until v0.5-beta is released, `main` has no `version` in `composer.json` (#2884): the hotfix bumps only `APP_VERSION`, and the back-merge sets `version` on `develop` (release step 12).
-3. Open the pull request into `main`, then follow steps 10 to 13 of the release checklist with `v0.2.1-beta`.
+   Until v0.5-beta is released, `main` has no `version` in `composer.json` (#2884): the hotfix bumps only `APP_VERSION`, and the back-merge sets `version` on `develop` (release step 13).
+3. Open the pull request into `main`, then follow steps 10 to 14 of the release checklist with `v0.2.1-beta`.
 4. If a release branch is open, also merge the hotfix into it, or make sure the back-merge into `develop` reaches it.
 
 **Dependabot security updates** open pull requests against `main` with the labels `security` and `hotfix`. Decide per pull request:

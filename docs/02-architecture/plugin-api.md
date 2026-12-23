@@ -40,8 +40,7 @@ same version; `composer.json` writes it without the `v` and with three numbers a
 3. The bundle is registered in `config/bundles.php`. Its `config/routes.php` is imported through the route type
    `plugins`. Every controller of the plugin checks access with `#[IsGranted]` on its class or method. The URL
    prefixes of `access_control` in the application do not count: a plugin route outside them would be public.
-   `PluginRouteAccessTest` checks the plugins of the application and the test bundle; a public route is listed there
-   with its reason (#2907).
+   The plugin tests who may open its pages itself; no test of the application checks it (#2907, #3103).
 4. It implements the extension points it needs. What a plugin adds follows from these hooks; there is no plugin type.
 5. When the container is built, `PluginApiCheck` stops the build if the plugin's range does not include the API
    version. The page "Plugins" and `app:plugin:status` show the result.
@@ -63,8 +62,9 @@ A plugin keeps these obligations (#2892):
 - **Access.** Every controller checks access with `#[IsGranted]` ([Connect a plugin](#connect-a-plugin), #2907).
   Hospital data is checked with the voters and `HospitalPermissionAccess` of the application, encounter data with the
   plugin's own key (`EncounterGrantSubject`), as the [permission model](permission-model.md) describes.
-- **Privacy of statistics.** Own statistics pages follow the comparison rule and the rules for small numbers of
-  [ADR 059](decisions/059-plugin-contributions-to-statistics.md).
+- **Privacy of statistics.** Everything a plugin shows with aggregated numbers follows the comparison rule and the
+  rules for small numbers of [ADR 059](decisions/059-plugin-contributions-to-statistics.md)
+  ([Privacy of statistics](#privacy-of-statistics), #2843).
 - **Removal of data.** The plugin takes part in the removal of hospital data and lists its tables with hospital or
   personal data, with every column that refers to user accounts ([Data tables](#data-tables),
   [Operations contract](#operations-contract); `app:plugin:status --strict` checks both, #2893, #2888). An encounter
@@ -83,6 +83,33 @@ The security of a plugin page depends on the application in these places:
   follow the [compatibility rules](#compatibility-rules).
 - The URL prefixes of `access_control` in `config/packages/security.yaml` are not part of the API. A plugin does not
   rely on them, because a change of a prefix would change the access to its pages without a change in the plugin.
+
+## Privacy of statistics
+
+Who applies the privacy rules depends on where the numbers are shown:
+
+| Where | Who applies the rules |
+|---|---|
+| Dimensions and measures of the Analysis Explorer | The application. It builds every query and checks the result before it is shown or exported; a plugin cannot skip this. |
+| Pages of the plugin | The plugin. The application cannot check these pages: they are only as correct as the counts the plugin supplies. The tests and the review of the plugin secure them. |
+
+A plugin page uses the rule classes of the application and does not write the thresholds itself:
+
+- `App\Statistics\Application\CellSuppression\CellSuppressionViewer`: the viewer's own hospitals; null for
+  administrators, who are exempt from the rules.
+- `App\Statistics\Application\ComparisonPrivacyRule`: whether a result may be shown, from its cases per hospital
+  (`isShown()`). `isShownWithRemainder()` also checks the remainder against all assignments (ADR 058).
+- `App\Statistics\Application\CellSuppression\CellSuppression` with `CellSuppressionReason`: which cells are hidden.
+- `App\Statistics\Application\ScopePrivacyPolicy`: the thresholds.
+
+A page keeps to these points:
+
+- It checks the comparison rule before it computes the result, and does not compute a withheld result.
+- `isShown()` returns true for an empty list, because a result without cases discloses nothing. A page that has values
+  but no cases per hospital withholds the result itself (fail closed).
+- Values derived from a hidden cell, such as shares and medians, are hidden too.
+- A page that only shows hospitals for which the viewer holds every required permission has nothing to hide. Encounter
+  data is limited to such hospitals (policy `OwnHospitals`, ADR 059).
 
 ## Plugin key
 
@@ -105,7 +132,27 @@ installed package, such as the test bundle, belongs to the application package.
 
 Every plugin bundle names itself for users with the static method `PluginBundleInterface::displayName()`, a message
 in the plugin's own translation domain (#2845). The ED visit plugin is "ED visits (MTS)", the test bundle "Inpatient
-stays (test)". The encounter grants show this name for the plugin; unlike the key it may change.
+stays (test)". The encounter grants and the plugin groups of the Analysis Explorer show this name for the plugin;
+unlike the key it may change.
+
+## Roles
+
+A plugin whose pages need a role of their own declares it: the bundle also implements
+`App\Plugin\Contract\PluginRolesInterface`, whose static method `roles()` returns a list of
+`App\Plugin\Contract\PluginRole` (#2887). A plugin without roles does not implement the interface. The ED visit plugin
+declares `ROLE_ENCOUNTER_CATALOG_REVIEWER`.
+
+- The name matches `^ROLE_[A-Z][A-Z0-9_]*$`. It is no role of the application (`UserRole::ALL`) and no two plugins
+  declare the same name. `PluginRolesPass` checks this when the container is built; a violation stops the build.
+- The label is a message in the plugin's own translation domain. The user administration and the personal data
+  overview show it.
+- With `inheritedByAdmin: true`, `ROLE_ADMIN` inherits the role. The default is `false`: the role is assigned only.
+- The user accounts store the role name, so a released name does not change.
+
+The accounts keep the role when the plugin is removed, and it takes effect again when the plugin is installed again. A
+role of a removed plugin is not visible in the user administration and cannot be removed there; saving the user keeps
+it. The personal data overview shows its name. The application does not remember which plugin declared a role: a later
+plugin that declares the same name gives the role to these accounts.
 
 ## Data tables
 
@@ -120,6 +167,10 @@ such tables returns an empty list.
   later in the list, or one of the core tables `import` and `encounter` (`PluginDataTable::CORE_PARENTS`), which the
   application removes for a hospital itself. A parent of the plugin has the key column `id`, by which the application
   joins it.
+- The parent `encounter` is only for derived rows, such as a matching history. A table of clinical records refers to
+  `encounter` with `ON DELETE RESTRICT` or no action: with a cascade, the cleanup of encounters without records would
+  delete the records ([ADR 057](decisions/057-plugins-as-separate-packages.md), "Foreign keys and database objects on
+  core tables").
 - `personColumns` names the columns with a foreign key to `user` and the kind of record of the personal data catalog
   for each. The personal data overview counts them (#1576).
 - `auditedEntity` names the plugin's audited entity of the table, so that the application can empty the audit changes
@@ -152,6 +203,7 @@ An entry that ends with `\` covers every class in that namespace.
 
 - `App\Plugin\Contract\`
 - `App\Encounter\Contract\`
+- `App\Statistics\Contract\` – encounter fact sources for the Analysis Explorer and the statistics policy (ADR 059)
 - `App\Shared\Application\Navigation\Menu\NavigationProviderInterface`
 - `App\Shared\Application\Navigation\Menu\Menu`
 - `App\Shared\Application\Navigation\Menu\NavGroup`
@@ -257,6 +309,8 @@ fixture API, this list and the test bundles under `tests/Fixtures/Plugin`.
 - `App\Tests\Support\DataFixtures\LoadsFixtureGroups`
 - `App\Tests\Support\Encounter\` – encounter fixtures, file builders and the import runner
 - `App\Tests\Support\Foundry\DatabaseKernelTestCase`
+- `App\Tests\Support\Statistics\PluginAnalysisSupport` – counts allocations by the dimensions of a fact source, checks
+  who may open a saved analysis
 - `App\Tests\Support\Translation\AssertsNoMissingTranslations`
 - Core classes the plugin's integration tests check: `EncounterCleanupInterface`,
   `EncounterKeyChangeSummaryReaderInterface`, `EncounterRecordCountRegistry`, `EncounterSchemaHandlerRegistry`,
@@ -339,7 +393,9 @@ migrations, so a deploy stops when one is broken (#2893):
 - An encounter plugin provides an `EncounterHospitalDataRemoverInterface`.
 - Every column of a plugin table that refers to user accounts is a person column of the plugin's `dataTables()`.
 - The plugin's `dataTables()` match the database ([Data tables](#data-tables)).
-- A route name of the plugin is not used by the application or by another plugin.
+
+The plugin also makes sure that its route names are not used by the application or by another plugin. No check covers
+this (#3103): of two routes with the same name, Symfony keeps the one loaded last.
 
 - Registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type
   `plugins`.
@@ -433,9 +489,18 @@ Changes on `develop` that belong to 1.0.0 until the release.
 
 - `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
   with its package by `app:plugin:status` (#2899).
+- A plugin bundle extends `Symfony\Component\DependencyInjection\Kernel\AbstractBundle` (#3085). The plugin key of such
+  a bundle is checked when the container is built; before, the check skipped it. A bundle that extends the class of the
+  HttpKernel component still works.
 - `PluginBundleInterface::displayName()`: the name of a plugin shown to users, a message in the plugin's translation
   domain (#2845). The encounter grants show it; before, they named a plugin by its schemas. Every plugin bundle
   implements it (major).
+- `PluginRolesInterface` with `PluginRole` (#2887): a plugin bundle declares its own roles, optional. The constant
+  `UserRole::ENCOUNTER_CATALOG_REVIEWER` is removed; the ED visit plugin declares the role, and its name stays.
+  `UserRole::ALL` lists the roles of the application.
+- Privacy of statistics (#2843): the obligation covers everything a plugin shows with aggregated numbers. The section
+  "Privacy of statistics" names the rule classes and says what the application enforces and what the plugin secures
+  itself. No class changes.
 - Encounter grants per plugin (#2900): `EncounterAccessGrant` has an optional plugin key (`getPluginKey()`,
   `coversAllPlugins()`, `appliesTo()`; null means all plugins), `EncounterAccessGrantRepositoryInterface::
   findForUserAndHospital()` returns a list, and the new voter subject `EncounterGrantSubject` limits a check to one
@@ -455,17 +520,22 @@ Changes on `develop` that belong to 1.0.0 until the release.
   without an encounter schema whose `dataTables()` is not empty and that has no hospital data removal participant.
 - `KpiCard` (#2998): the optional `format="share"` shows a numeric value as a share by the rules of the design
   guidelines, with its percent sign; a whole share has no decimal.
+- `ChartCard` (#2996): the optional `allHidden` replaces a chart whose values are all hidden by a placeholder with a
+  visible text.
 - `DataTable` (#3001): an `actions` column takes the optional `actionNameProperty`, the row value that names the record
   in the accessible name of the icon link. Icon links and `boolean` cells have a visually hidden text.
 - Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal
   data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key and uses it
   for removed plugins. A parent of the plugin needs the key column `id`. The person
   columns replace `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface`, which is removed.
+- The rule for foreign keys to core tables in ADR 057 distinguishes clinical records and derived rows (#2991). It
+  describes the foreign keys the plugins already have; no migration is needed. `PluginDataTable::onParent()` with the
+  parent `encounter` is only for derived rows.
 - The trust model, the obligations of a plugin and the parts of the application its security depends on are stated
   (#2892). This adds no new rule; it collects the existing ones.
 - Plugin obligations are checked in every installation by `app:plugin:status --strict` (#2893): hospital data remover
-  of an encounter plugin, personal data references for every column that refers to user accounts, and unique route
-  names. The rules are the same as before; only the place of the check changes.
+  of an encounter plugin, and personal data references for every column that refers to user accounts. The rules are the
+  same as before; only the place of the check changes. Unique route names stay a rule, but no check covers them (#3103).
 - `App\Encounter\Contract\Import\EncounterWriterInterface` (#2885): creates (`create()`) and changes (`update()`) the
   encounters of a schema's records from `EncounterBaseData`. Plugins write the table `encounter` only through it.
 - Removed from the list before 1.0.0: the enums `AnchorSource`, `CaseStatus` and `EncounterInsertOutcome`, which only the
@@ -475,6 +545,12 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Compatibility rules for the plugin API (#2882): implement or use, signatures, parameter names, enums, Twig components,
   templates, tags, routes and deprecation. The fixture API is marked experimental, and the rule for core tables is
   stated.
+- `App\Statistics\Contract\`: encounter fact sources (`EncounterFactSourceProviderInterface`, `EncounterFactSource`,
+  `FactDimension`, `FactBucket`, `FactMeasure`) and `StatisticsPolicy` (ADR 059, #2845). The Analysis Explorer
+  offers their dimensions as axes and filters, and their measures as box plots, for the user's own hospitals when the user may see the
+  plugin's aggregates there. A fact source returns one row per encounter; a
+  plugin with several records per encounter picks or combines them in its fact source. The key `<plugin key>.linkage` is
+  reserved for the linkage dimension that the core derives from the plugin record.
 - A signature snapshot of the hooks and the Shared Twig components finds changes of the plugin API (#2883). The
   tests also check that every listed template and Twig function exists.
 - The lists move into the class `App\Plugin\Contract\PluginApiSurface` (#2882). The PHP classes are split into the
@@ -483,7 +559,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `Shared\Domain\`. Of User only `User` and `UserRole` stay. Classes marked `@internal` are not part of the API.
 - Test support for plugin tests (#2897): the list `PluginApiSurface::TEST_SUPPORT` names the test helpers, factories and
   core classes a plugin's tests may use, without a compatibility promise. `PluginBoundaryTest` also checks the plugin's
-  tests.
+  tests. `PluginAnalysisSupport` counts allocations by the dimensions of a fact source and checks who may open a saved
+  analysis (#2845).
 
 ### 1.0.0
 

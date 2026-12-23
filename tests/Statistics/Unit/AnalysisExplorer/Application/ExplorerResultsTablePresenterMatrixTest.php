@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\AnalysisExplorer\Application;
 
+use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerValueState;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
@@ -69,7 +70,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
@@ -85,7 +86,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
                 metricKeys: [AnalysisMetricKey::AllocationCount],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow(
                         bucket: '2024-06',
@@ -130,7 +131,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar, tableLayout: \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Matrix),
             title: 'Allocations by gender over time',
@@ -141,7 +142,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             rows: [
                 new AnalysisResultRow('2024-06', 'Jun 2024', 'm', 'Male', ['allocation_count' => null]),
                 new AnalysisResultRow('2024-06', 'Jun 2024', 'f', 'Female', ['allocation_count' => null]),
@@ -181,7 +182,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
@@ -197,7 +198,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
                 metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow(
                         bucket: '2024-06',
@@ -240,7 +241,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             metricKeys: [AnalysisMetricKey::ResusRate],
             visualMetricKey: AnalysisMetricKey::ResusRate,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
@@ -256,7 +257,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
                 metricKeys: [AnalysisMetricKey::ResusRate],
                 visualMetricKey: AnalysisMetricKey::ResusRate,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow(
                         bucket: '2024-06',
@@ -280,11 +281,11 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
         self::assertFalse($table->showPercentOfTotal);
         self::assertSame('10 %', $table->rows[0]->formattedSeriesValues['Male']);
         self::assertSame('20 %', $table->rows[0]->formattedSeriesValues['Female']);
-        self::assertSame('—', $table->rows[0]->formattedRowTotal);
+        self::assertSame(ExplorerValueState::Missing, $table->rows[0]->formattedRowTotal);
         self::assertSame(0.0, $table->rows[0]->rowTotal);
-        self::assertSame('—', $table->formattedSeriesTotals['Male']);
-        self::assertSame('—', $table->formattedSeriesTotals['Female']);
-        self::assertSame('—', $table->formattedGrandTotal);
-        self::assertSame('—', $table->formattedTotals['resus_rate']);
+        self::assertSame(ExplorerValueState::Missing, $table->formattedSeriesTotals['Male']);
+        self::assertSame(ExplorerValueState::Missing, $table->formattedSeriesTotals['Female']);
+        self::assertSame(ExplorerValueState::Missing, $table->formattedGrandTotal);
+        self::assertSame(ExplorerValueState::Missing, $table->formattedTotals['resus_rate']);
     }
 }

@@ -6,11 +6,11 @@ namespace App\Tests\Storage\Integration\Infrastructure\Backup;
 
 use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Infrastructure\Backup\PostgresTools;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\Storage\StorageFixtureDirectory;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Failure paths only: they behave the same whether or not the client tools or Docker are installed. The connection
@@ -20,7 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * installed. Docker mode is pointed at a compose file that does not exist, so `docker compose` can never reach a
  * real project, whatever COMPOSE_FILE or COMPOSE_PROJECT_NAME the shell sets.
  */
-final class PostgresToolsTest extends KernelTestCase
+final class PostgresToolsTest extends DatabaseKernelTestCase
 {
     private const string URL = 'postgresql://app:secret@127.0.0.1:1/app?serverVersion=18&charset=utf8';
 

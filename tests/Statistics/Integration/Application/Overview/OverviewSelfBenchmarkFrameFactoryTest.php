@@ -26,11 +26,11 @@ use App\Statistics\Application\Overview\OverviewSelfBenchmarkFrameFactory;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -53,7 +53,7 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  * The fixture is created once for the class (#2817).
  */
 #[ShareSetUpBeforeClassChanges]
-final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
+final class OverviewSelfBenchmarkFrameFactoryTest extends DatabaseKernelTestCase
 {
     use ClockSensitiveTrait;
     use CreatesDataForTheClass;

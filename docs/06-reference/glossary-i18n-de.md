@@ -228,6 +228,7 @@ Meaning and use: [design guidelines, data states](../03-development/design-guide
 | not available | nicht verfügbar | missing value, shown as `–` |
 | not applicable (n/a) | nicht anwendbar (n. a.) | the figure is not defined, for example a share of zero cases |
 | hidden | verborgen | single withheld value |
+| All values hidden | Alle Werte verborgen | chart that shows nothing but withheld values |
 | not shown | nicht angezeigt | legend of withheld heatmap cells |
 | incomplete | unvollständig | additional property of a value, not a state |
 | No cases or no data for this selection. | Keine Fälle oder keine Daten für diese Auswahl. | empty table or list, `stats.data_state.empty` |

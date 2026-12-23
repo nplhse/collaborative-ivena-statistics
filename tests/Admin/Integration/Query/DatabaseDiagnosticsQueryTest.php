@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Admin\Integration\Query;
 
 use App\Admin\Infrastructure\Query\DatabaseDiagnosticsQuery;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 
-final class DatabaseDiagnosticsQueryTest extends KernelTestCase
+final class DatabaseDiagnosticsQueryTest extends DatabaseKernelTestCase
 {
     public function testReadsTheServerSettingsAndClock(): void
     {

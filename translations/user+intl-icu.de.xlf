@@ -1449,10 +1449,6 @@
         <source>personal_data.role.ROLE_ENCOUNTER_BETA</source>
         <target>Datenaufbereitung (Beta)</target>
       </trans-unit>
-      <trans-unit id="userPersonalData65De" resname="personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER">
-        <source>personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER</source>
-        <target>Prüfung des Behandlungskatalogs</target>
-      </trans-unit>
       <trans-unit id="userPersonalDataLocaleAutoDe" resname="personal_data.locale.automatic">
         <source>personal_data.locale.automatic</source>
         <target>automatisch (aus Ihrem Browser)</target>

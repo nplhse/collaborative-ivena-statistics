@@ -19,6 +19,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class ExplorerChartPresenter
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
+        private ExplorerMetricLabel $metricLabels,
         private ExplorerMetricKeyMapper $metricKeyMapper,
         private MetricRegistry $metricRegistry,
         private ChartPrimaryBucketLimiter $primaryBucketLimiter,
@@ -48,6 +50,8 @@ final readonly class ExplorerChartPresenter
                 rows: $result->rows,
                 totals: $result->totals,
                 suppressedLabels: $result->suppressedLabels,
+                measureKey: $result->measureKey,
+                columnKeys: $result->columnKeys,
             );
         }
 
@@ -67,7 +71,7 @@ final readonly class ExplorerChartPresenter
         }
 
         return [
-            $presentation->chartType->value => $result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec,
+            $presentation->chartType->value => $this->withAbsentLabels($result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec, $result),
         ];
     }
 
@@ -141,6 +145,60 @@ final readonly class ExplorerChartPresenter
         return $spec;
     }
 
+    /**
+     * Values that do not exist (#2996) are gaps like the hidden ones, with the reason in a parallel `absentLabels` list.
+     * It is a list of its own, so that a missing value is never taken for a hidden one.
+     *
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, mixed>
+     */
+    private function withAbsentLabels(array $spec, AnalysisRunResult $result): array
+    {
+        $matrix = AnalysisMatrix::fromRunResult($result);
+        $rowKeys = array_flip(array_reverse($matrix->rowLabels, true));
+        $columnKeys = array_flip(array_reverse($matrix->columnLabels, true));
+        $text = function (mixed $value, ?string $suppressed, string $rowLabel, ?string $columnLabel) use ($matrix, $rowKeys, $columnKeys, $result): ?string {
+            if (null !== $value || null !== $suppressed) {
+                return null;
+            }
+
+            $state = $matrix->stateFor((string) $rowKeys[$rowLabel], null === $columnLabel ? '' : (string) ($columnKeys[$columnLabel] ?? ''), $result->visualMetricKey);
+
+            return $this->translator->trans($state->labelTranslationKey(), [], 'statistics');
+        };
+
+        if ('heatmap' === $spec['chartType']) {
+            foreach ($spec['matrix'] as $r => $values) {
+                foreach ($values as $c => $value) {
+                    $spec['absentLabels'][$r][$c] = $text($value, $spec['suppressedLabels'][$r][$c] ?? null, $spec['rowLabels'][$r], $spec['columnLabels'][$c]);
+                }
+            }
+
+            return $spec;
+        }
+
+        if ('boxPlot' === $spec['chartType']) {
+            return $spec;
+        }
+
+        if (isset($spec['series'])) {
+            foreach ($spec['series'] as $j => $series) {
+                foreach ($series['data'] as $i => $value) {
+                    $spec['series'][$j]['absentLabels'][$i] = $text($value, $series['suppressedLabels'][$i] ?? null, $spec['labels'][$i], $series['name']);
+                }
+            }
+
+            return $spec;
+        }
+
+        foreach ($spec['values'] as $i => $value) {
+            $spec['absentLabels'][$i] = $text($value, $spec['suppressedLabels'][$i] ?? null, $spec['labels'][$i], null);
+        }
+
+        return $spec;
+    }
+
     public function defaultChartType(PresentationConfig $presentation): string
     {
         return $presentation->chartType->value;
@@ -178,11 +236,11 @@ final readonly class ExplorerChartPresenter
             'labels' => $labels,
             'values' => $values,
             'counts' => $values,
-            'valueLabel' => $this->metricLabel($result->visualMetricKey),
+            'valueLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
             'percentScale' => 'percent' === $this->metricFormat($result->visualMetricKey),
             'xAxisLabel' => $this->axisLabel($result->rowAxis),
-            'yAxisLabel' => $this->metricLabel($result->visualMetricKey),
+            'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
         ];
     }
 
@@ -205,7 +263,7 @@ final readonly class ExplorerChartPresenter
 
         $labels = array_map(static fn (array $point): string => $point['x'], $points);
         $cap = $presentation->chartRowLimit->cap();
-        if (null !== $cap && \count($labels) > $cap && !$result->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if (null !== $cap && \count($labels) > $cap && !$result->rowAxis->isTemporalPrimary()) {
             [$limitedLabels] = $this->primaryBucketLimiter->limit(
                 $labels,
                 array_map(static fn (array $point): float => $point['y'][2] ?? 0.0, $points),
@@ -223,12 +281,12 @@ final readonly class ExplorerChartPresenter
         return [
             'chartType' => 'boxPlot',
             'series' => [[
-                'name' => $this->metricLabel($result->visualMetricKey),
+                'name' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
                 'type' => 'boxPlot',
                 'data' => $points,
             ]],
             'xAxisLabel' => $this->axisLabel($result->rowAxis),
-            'yAxisLabel' => $this->metricLabel($result->visualMetricKey),
+            'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
         ];
     }
@@ -253,12 +311,12 @@ final readonly class ExplorerChartPresenter
         $orderedRowKeys = $matrix->orderedRowKeys;
         $rowLabels = $matrix->chartLabels();
         $cap = $presentation->chartRowLimit->cap();
-        if (null !== $cap && \count($rowLabels) > $cap && !$result->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if (null !== $cap && \count($rowLabels) > $cap && !$result->rowAxis->isTemporalPrimary()) {
             $rowWeights = [];
             foreach ($orderedRowKeys as $rowKey) {
                 $weight = 0.0;
                 foreach ($matrix->orderedColumnKeys as $colKey) {
-                    $weight = max($weight, $matrix->valueFor($rowKey, $colKey, $result->visualMetricKey));
+                    $weight = max($weight, $matrix->valueFor($rowKey, $colKey, $result->visualMetricKey) ?? 0.0);
                 }
                 $rowWeights[] = $weight;
             }
@@ -326,7 +384,7 @@ final readonly class ExplorerChartPresenter
             'series' => $chartSeries,
             'multiSeries' => true,
             'xAxisLabel' => $this->axisLabel($result->rowAxis),
-            'yAxisLabel' => $this->metricLabel($result->visualMetricKey),
+            'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'seriesAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->axisLabel($columnAxis) : null,
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
         ];
@@ -352,7 +410,7 @@ final readonly class ExplorerChartPresenter
             'chartType' => $chartType,
             'labels' => $labels,
             'series' => $series,
-            'valueLabel' => $this->metricLabel($result->visualMetricKey),
+            'valueLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
             'percentScale' => 'percent' === $this->metricFormat($result->visualMetricKey),
         ];
@@ -366,7 +424,7 @@ final readonly class ExplorerChartPresenter
         }
 
         $spec['xAxisLabel'] = $this->axisLabel($result->rowAxis);
-        $spec['yAxisLabel'] = $this->metricLabel($result->visualMetricKey);
+        $spec['yAxisLabel'] = $this->metricLabel($result->visualMetricKey, $result->measureKey);
 
         return $spec;
     }
@@ -394,7 +452,7 @@ final readonly class ExplorerChartPresenter
             'rowLabels' => $rowLabels,
             'columnLabels' => $columnLabels,
             'matrix' => $matrixData,
-            'valueLabel' => $this->metricLabel($result->visualMetricKey),
+            'valueLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
             'percentScale' => 'percent' === $this->metricFormat($result->visualMetricKey),
             'xAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->axisLabel($columnAxis) : null,
@@ -403,10 +461,10 @@ final readonly class ExplorerChartPresenter
     }
 
     /**
-     * @param list<string>      $rowLabels
-     * @param list<list<float>> $matrix
+     * @param list<string>           $rowLabels
+     * @param list<list<float|null>> $matrix
      *
-     * @return array{0: list<string>, 1: list<list<float>>}
+     * @return array{0: list<string>, 1: list<list<float|null>>}
      */
     private function applyMatrixRowLimit(
         array $rowLabels,
@@ -414,7 +472,7 @@ final readonly class ExplorerChartPresenter
         PresentationConfig $presentation,
         AnalysisAxisRef $rowAxis,
     ): array {
-        if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis->isTemporalPrimary()) {
             return [$rowLabels, $matrix];
         }
 
@@ -448,11 +506,11 @@ final readonly class ExplorerChartPresenter
     }
 
     /**
-     * @param list<string>                                     $labels
-     * @param list<int|float>                                  $values
-     * @param list<array{name: string, data: list<int|float>}> $series
+     * @param list<string>                                          $labels
+     * @param list<int|float|null>                                  $values
+     * @param list<array{name: string, data: list<int|float|null>}> $series
      *
-     * @return array{0: list<string>, 1: list<int|float>, 2: list<array{name: string, data: list<int|float>}>}
+     * @return array{0: list<string>, 1: list<int|float|null>, 2: list<array{name: string, data: list<int|float|null>}>}
      */
     private function applyRowLimit(
         array $labels,
@@ -461,7 +519,7 @@ final readonly class ExplorerChartPresenter
         PresentationConfig $presentation,
         AnalysisAxisRef $rowAxis,
     ): array {
-        if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis->isTemporalPrimary()) {
             return [$labels, $values, $series];
         }
 
@@ -475,11 +533,11 @@ final readonly class ExplorerChartPresenter
 
     private function axisLabel(AnalysisAxisRef $axis): string
     {
-        if ($axis->dimensionKey->isTemporalPrimary()) {
+        if ($axis->isTemporalPrimary()) {
             return $this->temporalDimensionLabel($axis->resolvedGrain());
         }
 
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey->value, [], 'statistics');
+        return $this->dimensionLabels->label($axis->dimensionKey);
     }
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
@@ -494,15 +552,10 @@ final readonly class ExplorerChartPresenter
         };
     }
 
-    private function metricLabel(AnalysisMetricKey $metricKey): string
+    private function metricLabel(AnalysisMetricKey $metricKey, ?string $measureKey = null): string
     {
-        $profile = $this->profileRegistry->profileFor($metricKey);
-        if ($profile instanceof \App\Statistics\AnalysisExplorer\Domain\DTO\ExplorerMetricProfileDefinition) {
-            return $this->translator->trans($profile->labelTranslationKey, [], 'statistics');
-        }
-
-        // Same key as the results table, the export and the edit form, so chart and table name a metric alike (#1408).
-        return $this->translator->trans('stats.analysis_explorer.metric.'.$metricKey->value, [], 'statistics');
+        // Same label as the results table, the export and the edit form, so chart and table name a metric alike (#1408).
+        return $this->metricLabels->label($metricKey, $measureKey);
     }
 
     private function metricFormat(AnalysisMetricKey $metricKey): string

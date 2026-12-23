@@ -8,6 +8,7 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerMetricProfileRegistry;
 use App\Statistics\AnalysisExplorer\Application\ExplorerMetricSummabilityPolicy;
 use App\Statistics\AnalysisExplorer\Application\ExplorerResultsTableExportBuilder;
 use App\Statistics\AnalysisExplorer\Application\ExplorerTablePercentHelper;
+use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
@@ -24,15 +25,20 @@ use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\GenericAnalysis\Application\Export\CsvTabularExporter;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\Translator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerResultsTableExportBuilderTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testFlatLayoutExportsRawValuesAndFooter(): void
     {
         $builder = $this->createBuilder();
@@ -65,7 +71,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
     public function testFlatLayoutWithColumnAxisExportsOneRowPerCombination(): void
     {
         $builder = $this->createBuilder();
-        $viewConfig = $this->viewConfig(columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency));
+        $viewConfig = $this->viewConfig(columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value));
 
         $document = $builder->build(
             $viewConfig,
@@ -74,7 +80,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
                 metricKeys: [AnalysisMetricKey::AllocationCount],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
                 rows: [
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'u1', 'U1', ['allocation_count' => 12]),
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'u2', 'U2', ['allocation_count' => 8]),
@@ -143,7 +149,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
                 AnalysisMetricKey::PercentOfTotal,
             ],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
@@ -166,7 +172,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
                     AnalysisMetricKey::PercentOfTotal,
                 ],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow('full', 'Full', null, null, [
@@ -196,7 +202,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
     {
         $builder = $this->createBuilder();
         $viewConfig = $this->viewConfig(
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             tableLayout: TableLayout::Matrix,
         );
 
@@ -207,7 +213,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
                 metricKeys: [AnalysisMetricKey::AllocationCount],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'male', 'Male', ['allocation_count' => 4]),
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'female', 'Female', ['allocation_count' => 6]),
@@ -229,20 +235,19 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         self::assertStringContainsString("Total,4,6,10\n", $csv);
     }
 
-    public function testAWithheldMatrixKeepsTheAxisHeaderButNoBucketLabelAndHasOneNoticeRow(): void
+    public function testAWithheldMatrixKeepsTheAxisHeaderAndHasOneNoticeRow(): void
     {
-        // #1859: the series labels of the withheld result (here a gender) must not reach the file.
-        $columnAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender);
+        $columnAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value);
         $document = $this->createBuilder()->buildWithheld(
             $this->viewConfig(columnAxis: $columnAxis, tableLayout: TableLayout::Matrix),
-            new AnalysisRunResult(
-                title: 'Gender matrix',
+            new AnalysisQuery(
+                dataSourceKey: AnalysisDataSourceKey::Allocations,
                 metricKeys: [AnalysisMetricKey::AllocationCount],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
                 columnAxis: $columnAxis,
-                rows: [new AnalysisResultRow('2024-06', 'Jun 2024', 'male', 'Male', ['allocation_count' => 4])],
-                totals: new AnalysisTotals(grand: ['allocation_count' => 4], byColumn: ['male' => ['allocation_count' => 4]]),
+                scopeCriteria: StatisticsScopeCriteria::public(),
+                periodBounds: new StatisticsPeriodBounds(null),
             ),
         );
 
@@ -251,8 +256,6 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         self::assertCount(1, $document->rows);
         self::assertStringStartsWith('Month', ltrim($csv, "\xEF\xBB\xBF"));
         self::assertStringContainsString('Result withheld', $csv);
-        self::assertStringNotContainsString('Male', $csv);
-        self::assertStringNotContainsString('Jun 2024', $csv);
     }
 
     public function testHiddenCellsCarryTheirTextInTheCsv(): void
@@ -286,7 +289,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
     {
         $builder = $this->createBuilder();
         $viewConfig = $this->viewConfig(
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             tableLayout: TableLayout::Matrix,
             metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
         );
@@ -298,7 +301,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
                 metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'male', 'Male', ['allocation_count' => 4]),
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'female', 'Female', ['allocation_count' => 6]),
@@ -323,7 +326,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
     {
         $builder = $this->createBuilder();
         $viewConfig = $this->viewConfig(
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             tableLayout: TableLayout::MatrixMetricsAsRows,
         );
 
@@ -334,7 +337,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
                 metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'male', 'Male', [
                         'allocation_count' => 4,
@@ -359,7 +362,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
     {
         $builder = $this->createBuilder();
         $viewConfig = $this->viewConfig(
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             tableLayout: TableLayout::Matrix,
             metricKeys: [AnalysisMetricKey::ResusRate],
             visualMetricKey: AnalysisMetricKey::ResusRate,
@@ -373,7 +376,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
                 metricKeys: [AnalysisMetricKey::ResusRate],
                 visualMetricKey: AnalysisMetricKey::ResusRate,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'male', 'Male', ['resus_rate' => 10.0]),
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'female', 'Female', ['resus_rate' => 20.0]),
@@ -389,11 +392,35 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         self::assertStringContainsString('Total,,,'."\n", $csv);
     }
 
+    public function testARateWithoutCasesIsAnEmptyFieldInTheCsv(): void
+    {
+        $metricKeys = [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::ResusRate];
+        $document = $this->createBuilder()->build(
+            $this->viewConfig(columnAxis: null, tableLayout: TableLayout::Flat, metricKeys: $metricKeys, visualMetricKey: AnalysisMetricKey::ResusRate, chartType: ChartPresentationType::Bar),
+            new AnalysisRunResult(
+                title: 'Resuscitation rate over time',
+                metricKeys: $metricKeys,
+                visualMetricKey: AnalysisMetricKey::ResusRate,
+                rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+                columnAxis: null,
+                rows: [
+                    new AnalysisResultRow('2024-06', 'Jun 2024', null, null, ['allocation_count' => 12, 'resus_rate' => 0.0]),
+                    new AnalysisResultRow('2024-07', 'Jul 2024', null, null, ['allocation_count' => 0]),
+                ],
+                totals: new AnalysisTotals(grand: ['allocation_count' => 12, 'resus_rate' => null]),
+            ),
+        );
+
+        $csv = $this->exportToString($document);
+        self::assertStringContainsString('"Jun 2024",12,0'."\n", $csv);
+        self::assertStringContainsString('"Jul 2024",0,'."\n", $csv);
+    }
+
     public function testMatrixMetricsAsRowsLayoutWithPercentExportsInterleavedColumns(): void
     {
         $builder = $this->createBuilder();
         $viewConfig = $this->viewConfig(
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             tableLayout: TableLayout::MatrixMetricsAsRows,
             metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
         );
@@ -405,7 +432,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
                 metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow('2024-06', 'Jun 2024', 'male', 'Male', [
                         'allocation_count' => 4,
@@ -429,12 +456,12 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
     public function testDistributionExportIncludesSeriesColumnForTwoDimensionalResults(): void
     {
         $builder = $this->createBuilder();
-        $columnAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender);
+        $columnAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value);
         $viewConfig = new AnalysisViewConfig(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             columnAxis: $columnAxis,
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
@@ -452,7 +479,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
                 title: 'Transport time by urgency and gender',
                 metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
                 visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
                 columnAxis: $columnAxis,
                 rows: [
                     new AnalysisResultRow(
@@ -482,6 +509,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
             ['stats.analysis_explorer.dimension.gender', [], 'statistics', null, 'Gender'],
             ['stats.analysis_explorer.metric.allocation_count', [], 'statistics', null, 'Allocations'],
             ['stats.analysis_explorer.metric.hospital_count', [], 'statistics', null, 'Hospitals'],
+            ['stats.analysis_explorer.metric.resus_rate', [], 'statistics', null, 'Resuscitation rate'],
             ['stats.analysis_explorer.metric.sum_beds', [], 'statistics', null, 'Total beds'],
             ['stats.analysis_explorer.metric.avg_beds', [], 'statistics', null, 'Average beds'],
             ['stats.analysis_explorer.metric.percent_of_total', [], 'statistics', null, 'Percent of total'],
@@ -503,6 +531,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         $metricValueFormatter = new MetricValueFormatter($metricRegistry, new Translator('de'));
 
         return new ExplorerResultsTableExportBuilder(
+            $this->explorerDimensionLabels($translator),
             $translator,
             new ExplorerTablePercentHelper($metricRegistry, $metricValueFormatter),
             new ExplorerMetricSummabilityPolicy(),

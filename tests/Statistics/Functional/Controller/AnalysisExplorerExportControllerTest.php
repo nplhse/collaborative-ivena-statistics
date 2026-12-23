@@ -221,6 +221,24 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
     }
 
     /**
+     * No viewer may use a plugin dimension in the public scope, so the export leaves the filter out like the page does
+     * and counts all 5 cases. None of them has an encounter: with the filter applied the total would be 0.
+     */
+    public function testExportLeavesOutAPluginFilterTheScopeDoesNotOffer(): void
+    {
+        $client = $this->createAdminExplorerClient();
+        $this->seedDiverseProjection();
+
+        $csv = $this->exportCsv($client, $this->analysisState([
+            'filters' => [
+                ['dimensionKey' => 'inpatient_stay.linkage', 'operator' => 'equals', 'value' => 'linked'],
+            ],
+        ]));
+
+        self::assertSame(5, $this->csvFooterTotal($csv));
+    }
+
+    /**
      * The URL of every export says public and the last 12 months; the posted state (hospital A, 2024: 2 cases) wins.
      */
     public function testExportIgnoresUrlScopeAndPeriodOverlay(): void

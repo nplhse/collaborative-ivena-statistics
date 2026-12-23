@@ -105,6 +105,30 @@
         <source>inpatient_stay_test.review</source>
         <target>Aufenthalte prüfen (Test)</target>
       </trans-unit>
+      <trans-unit id="Ist2B736E58F" resname="inpatient_stay_test.statistics.stay">
+        <source>inpatient_stay_test.statistics.stay</source>
+        <target>Stationärer Aufenthalt (Test)</target>
+      </trans-unit>
+      <trans-unit id="Ist02E0BBBA1" resname="inpatient_stay_test.statistics.length_of_stay_class">
+        <source>inpatient_stay_test.statistics.length_of_stay_class</source>
+        <target>Verweildauer-Klasse (Test)</target>
+      </trans-unit>
+      <trans-unit id="Ist71636CB42" resname="inpatient_stay_test.statistics.length_of_stay_class.under_3_days">
+        <source>inpatient_stay_test.statistics.length_of_stay_class.under_3_days</source>
+        <target>Unter 3 Tagen</target>
+      </trans-unit>
+      <trans-unit id="IstACB2F0111" resname="inpatient_stay_test.statistics.length_of_stay_class.3_to_7_days">
+        <source>inpatient_stay_test.statistics.length_of_stay_class.3_to_7_days</source>
+        <target>3 bis unter 7 Tage</target>
+      </trans-unit>
+      <trans-unit id="Ist94DA5A285" resname="inpatient_stay_test.statistics.length_of_stay_class.from_7_days">
+        <source>inpatient_stay_test.statistics.length_of_stay_class.from_7_days</source>
+        <target>7 Tage und mehr</target>
+      </trans-unit>
+      <trans-unit id="IstDDDBA8155" resname="inpatient_stay_test.statistics.length_of_stay">
+        <source>inpatient_stay_test.statistics.length_of_stay</source>
+        <target>Verweildauer in Minuten (Test)</target>
+      </trans-unit>
       <trans-unit id="Ist4953F8090" resname="inpatient_stay_test.tool.title">
         <source>inpatient_stay_test.tool.title</source>
         <target>Werkzeug stationäre Aufenthalte (Test)</target>
@@ -160,6 +184,10 @@
       <trans-unit id="IstPluginName" resname="inpatient_stay_test.plugin.name">
         <source>inpatient_stay_test.plugin.name</source>
         <target>Stationäre Aufenthalte (Test)</target>
+      </trans-unit>
+      <trans-unit id="IstRole" resname="inpatient_stay_test.role">
+        <source>inpatient_stay_test.role</source>
+        <target>Stationäre Aufenthalte sehen (Test)</target>
       </trans-unit>
     </body>
   </file>

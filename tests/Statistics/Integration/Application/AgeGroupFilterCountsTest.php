@@ -30,13 +30,13 @@ use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -53,7 +53,7 @@ use Symfony\Component\HttpFoundation\Request;
  * `unknown` bucket. The fixture is created once for the class (#2817).
  */
 #[ShareSetUpBeforeClassChanges]
-final class AgeGroupFilterCountsTest extends KernelTestCase
+final class AgeGroupFilterCountsTest extends DatabaseKernelTestCase
 {
     use CreatesDataForTheClass;
 

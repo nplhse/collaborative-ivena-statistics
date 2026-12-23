@@ -5,6 +5,8 @@
 [![Testsuite](https://github.com/nplhse/collaborative-ivena-statistics/actions/workflows/tests.yml/badge.svg)](https://github.com/nplhse/collaborative-ivena-statistics/actions/workflows/tests.yml)
 [![Linting](https://github.com/nplhse/collaborative-ivena-statistics/actions/workflows/lint.yml/badge.svg)](https://github.com/nplhse/collaborative-ivena-statistics/actions/workflows/lint.yml)
 [![CodeCov](https://codecov.io/gh/nplhse/collaborative-ivena-statistics/graph/badge.svg?token=0MQSZG4OTM)](https://codecov.io/gh/nplhse/collaborative-ivena-statistics)
+[![Release](https://img.shields.io/github/v/release/nplhse/collaborative-ivena-statistics?include_prereleases&label=release)](https://github.com/nplhse/collaborative-ivena-statistics/releases)
+[![License](https://img.shields.io/github/license/nplhse/collaborative-ivena-statistics)](LICENSE.md)
 
 Collaborative IVENA Statistics is an open-source platform for analysing emergency medical service (EMS) hospital allocation data from the German **IVENA eHealth** system.
 
@@ -93,9 +95,25 @@ Synthetic demonstration data can be used for local development without requiring
 
 ### Local installation
 
+Clone the repository if you want to contribute or follow the development:
+
 ```bash
 git clone https://github.com/nplhse/collaborative-ivena-statistics.git
 cd collaborative-ivena-statistics
+```
+
+Or create a project from the latest release with Composer:
+
+```bash
+composer create-project --stability=beta nplhse/collaborative-ivena-statistics
+cd collaborative-ivena-statistics
+```
+
+`--stability=beta` is needed as long as there is no stable release. To install a specific version, add it after the package name, for example `nplhse/collaborative-ivena-statistics:0.4.6-beta`.
+
+Then create your local configuration:
+
+```bash
 cp .env.example .env.local
 ```
 

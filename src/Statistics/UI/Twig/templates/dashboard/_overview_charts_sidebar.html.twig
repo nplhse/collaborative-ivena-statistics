@@ -9,6 +9,7 @@
     {{ include('@Statistics/indication_dashboard/_distribution_card.html.twig', {
         titleKey: 'stats.indication.section.transport',
         rows: executiveDashboard.charts.transportDistribution,
+        knownCases: executiveDashboard.charts.transportTypeCases,
         testId: 'stats-overview-transport',
     }) }}
 
@@ -22,13 +23,19 @@
             {% set transportTimeSuppressed = transportTimeSuppressed|merge([row.suppressionLabel]) %}
         {% endfor %}
     {% endif %}
-    <twig:ChartCard chart="bar" size="sm" :withheld="comparisonWithheld|default(false)" download :downloadTitle="'stats.indication.section.transport_time'|trans({}, 'statistics')" data-testid="stats-overview-transport-time">
+    {% set transportTimeCount = comparisonWithheld|default(false) ? null : executiveDashboard.charts.transportTimeValues %}
+    <twig:ChartCard chart="bar" size="sm" :withheld="comparisonWithheld|default(false)" :allHidden="stats_all_values_hidden(transportTimeValues, transportTimeSuppressed)" download :downloadTitle="'stats.indication.section.transport_time'|trans({}, 'statistics')" data-testid="stats-overview-transport-time">
         <twig:block name="header">
-            {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
-                link: overviewPortalLinks.transportTime[0] ?? null,
-                test_id: 'stats-cross-nav-overview-transport-time',
-                title: 'stats.indication.section.transport_time',
-            }) }}
+            <div class="d-flex flex-wrap flex-fill justify-content-between align-items-center gap-2">
+                {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
+                    link: overviewPortalLinks.transportTime[0] ?? null,
+                    test_id: 'stats-cross-nav-overview-transport-time',
+                    title: 'stats.indication.section.transport_time',
+                }) }}
+                {% if transportTimeCount is not null %}
+                    <span class="text-secondary small" data-testid="stats-overview-transport-time-values">{{ 'stats.benchmark.kpi.observations'|trans({count: transportTimeCount}, 'statistics') }}</span>
+                {% endif %}
+            </div>
         </twig:block>
         <div class="chart-sm"
              data-indication-dashboard-charts-target="transportTimeChart"

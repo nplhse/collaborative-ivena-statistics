@@ -17,12 +17,12 @@ use App\Allocation\UI\Http\DTO\AllocationQueryParametersDTO;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Shared\Infrastructure\Pagination\CursorCodec;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Keyset paging of the allocation list, two rows per page (#1348).
@@ -41,7 +41,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * A cursor points at the row a page starts after (forward) or ends before (backward).
  */
 #[ShareSetUpBeforeClassChanges]
-final class ListAllocationsQueryPaginationTest extends KernelTestCase
+final class ListAllocationsQueryPaginationTest extends DatabaseKernelTestCase
 {
     use CreatesDataForTheClass;
 

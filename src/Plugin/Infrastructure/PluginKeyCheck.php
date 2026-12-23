@@ -19,16 +19,18 @@ final class PluginKeyCheck
     public const array RESERVED = ['all', 'app', 'core'];
 
     /**
-     * @param iterable<object> $bundles the registered bundles
+     * @param array<string, class-string> $bundles the registered bundles, the parameter `kernel.bundles`: unlike
+     *                                             Kernel::getBundles(), it names the class of a bundle that Symfony
+     *                                             wraps in an adapter (#3085)
      *
      * @throws \RuntimeException when a plugin key is invalid
      */
-    public static function assertValid(iterable $bundles): void
+    public static function assertValid(array $bundles): void
     {
         $keys = [];
         foreach ($bundles as $bundle) {
-            if ($bundle instanceof PluginBundleInterface) {
-                $keys[$bundle::class] = $bundle::pluginKey();
+            if (is_a($bundle, PluginBundleInterface::class, true)) {
+                $keys[$bundle] = $bundle::pluginKey();
             }
         }
 

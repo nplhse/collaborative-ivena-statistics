@@ -38,6 +38,8 @@ enum AnalysisMetricKey: string
     case AllocationsPerHospitalDistribution = 'allocations_per_hospital_distribution';
     case TransportTimeDistribution = 'transport_time_distribution';
     case TransportTimePerHospitalDistribution = 'transport_time_per_hospital_distribution';
+    /** The box plot of a plugin measure (ADR 059); the measure itself is the config's `measureKey`. */
+    case MeasureDistribution = 'measure_distribution';
 
     public function registryKey(): string
     {
@@ -78,8 +80,19 @@ enum AnalysisMetricKey: string
             self::BedsDistribution,
             self::AllocationsPerHospitalDistribution,
             self::TransportTimeDistribution,
-            self::TransportTimePerHospitalDistribution => ExplorerMetricCategory::DistributionProfile,
+            self::TransportTimePerHospitalDistribution,
+            self::MeasureDistribution => ExplorerMetricCategory::DistributionProfile,
         };
+    }
+
+    /**
+     * Counts and sums: they add up over cells and are 0 without cases. Rates, means and extremes are not defined then.
+     */
+    public function isAdditive(): bool
+    {
+        return \in_array($this->metricCategory(), [ExplorerMetricCategory::Count, ExplorerMetricCategory::Distribution], true)
+            || self::SumBeds === $this
+            || self::TotalAllocations === $this;
     }
 
     /**
@@ -145,6 +158,7 @@ enum AnalysisMetricKey: string
             self::P75TransportTime,
             self::P90TransportTime,
             self::TransportTimeDistribution,
+            self::MeasureDistribution,
         ];
     }
 
@@ -164,9 +178,10 @@ enum AnalysisMetricKey: string
      */
     public static function primaryMetricChoices(): array
     {
+        // The measure box plot is offered only with a measure the user may see (AllocationsCapabilitiesProvider).
         return array_values(array_filter(
             self::enabledAllocationsCatalog(),
-            static fn (self $key): bool => !$key->isShareDisplay(),
+            static fn (self $key): bool => !$key->isShareDisplay() && self::MeasureDistribution !== $key,
         ));
     }
 

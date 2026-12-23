@@ -17,11 +17,11 @@ use App\Shared\Application\Navigation\DTO\SitemapGroup;
 use App\Shared\Application\Navigation\DTO\SitemapSection;
 use App\Shared\Application\Navigation\SitemapProvider;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -34,7 +34,7 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
  * (FooterNavigationTest), the page tree from Content (PageNavigationProviderTest).
  */
 #[ShareSetUpBeforeClassChanges]
-final class SitemapProviderTest extends KernelTestCase
+final class SitemapProviderTest extends DatabaseKernelTestCase
 {
     use CreatesDataForTheClass;
 

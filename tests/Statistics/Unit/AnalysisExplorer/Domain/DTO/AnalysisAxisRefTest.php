@@ -39,4 +39,19 @@ final class AnalysisAxisRefTest extends TestCase
             'grain' => 'not_a_grain',
         ]);
     }
+
+    public function testFromStateArrayAcceptsAPluginKey(): void
+    {
+        self::assertSame('ed_visit.linkage', AnalysisAxisRef::fromStateArray(['dimension' => 'ed_visit.linkage'])->dimensionKey);
+    }
+
+    public function testOnlyCoreKeysAndPluginKeysAreDimensionKeys(): void
+    {
+        self::assertTrue(AnalysisAxisRef::isDimensionKey('gender'));
+        self::assertTrue(AnalysisAxisRef::isDimensionKey('inpatient_stay.length_of_stay_class'));
+        self::assertFalse(AnalysisAxisRef::isDimensionKey('not_a_dimension'));
+        self::assertFalse(AnalysisAxisRef::isDimensionKey('ed_visit.waiting.time'));
+        self::assertFalse(AnalysisAxisRef::isDimensionKey('Ed_visit.linkage'));
+        self::assertFalse(AnalysisAxisRef::isDimensionKey('ed_visit.'));
+    }
 }

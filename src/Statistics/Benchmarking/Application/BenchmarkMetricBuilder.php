@@ -45,11 +45,11 @@ final readonly class BenchmarkMetricBuilder
             $this->rateMetric(BenchmarkMetricKey::WithPhysician, $primary->withPhysician, $primary->total, $comparison->withPhysician, $comparison->total),
             $this->rateMetric(BenchmarkMetricKey::Resus, $primary->resus, $primary->total, $comparison->resus, $comparison->total),
             $this->rateMetric(BenchmarkMetricKey::Cathlab, $primary->cathlab, $primary->total, $comparison->cathlab, $comparison->total),
-            $this->absoluteMetric(BenchmarkMetricKey::MedianAge, $primary->medianAge, $comparison->medianAge, BenchmarkMetricFormat::Years, $primary->ageValid, $comparison->ageValid),
+            $this->absoluteMetric(BenchmarkMetricKey::MedianAge, $primary->medianAge, $comparison->medianAge, BenchmarkMetricFormat::Years, $primary->ageValid, $comparison->ageValid, $primary->total, $comparison->total),
             $this->rateMetric(BenchmarkMetricKey::Age80Plus, $primary->age80Plus, $primary->total, $comparison->age80Plus, $comparison->total),
             $this->rateMetric(BenchmarkMetricKey::NightDaytime, $primary->nightDaytime, $primary->total, $comparison->nightDaytime, $comparison->total),
             $this->rateMetric(BenchmarkMetricKey::Weekend, $primary->weekend, $primary->total, $comparison->weekend, $comparison->total),
-            $this->absoluteMetric(BenchmarkMetricKey::MeanTransport, $primary->meanTransportMinutes, $comparison->meanTransportMinutes, BenchmarkMetricFormat::Minutes, $primary->transportValid, $comparison->transportValid),
+            $this->absoluteMetric(BenchmarkMetricKey::MeanTransport, $primary->meanTransportMinutes, $comparison->meanTransportMinutes, BenchmarkMetricFormat::Minutes, $primary->transportValid, $comparison->transportValid, $primary->total, $comparison->total),
         ];
     }
 
@@ -466,6 +466,8 @@ final readonly class BenchmarkMetricBuilder
         BenchmarkMetricFormat $format,
         int $primaryObservations,
         int $comparisonObservations,
+        int $primaryTotal,
+        int $comparisonTotal,
     ): BenchmarkMetric {
         $metric = $this->comparedMetric($key, $primary, $comparison, $format);
 
@@ -479,6 +481,8 @@ final readonly class BenchmarkMetricBuilder
             $metric->format,
             primaryObservations: $primaryObservations,
             comparisonObservations: $comparisonObservations,
+            primaryMissing: null === $primary && $primaryTotal > 0,
+            comparisonMissing: null === $comparison && $comparisonTotal > 0,
         );
     }
 

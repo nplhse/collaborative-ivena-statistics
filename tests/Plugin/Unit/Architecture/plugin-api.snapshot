@@ -453,6 +453,7 @@ App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\ToolTopic'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Infrastructure\\Audit\\Attribute\\'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Infrastructure\\Audit\\AuditContext'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Statistics\\Contract\\'
 App\Plugin\Contract\PluginApiSurface::const PARAMETERS[] = 'app.encounter.data_prep.version'
 App\Plugin\Contract\PluginApiSurface::const PARAMETERS[] = 'app.version'
 App\Plugin\Contract\PluginApiSurface::const ROUTES[] = 'app_data_table_preferences_save'
@@ -482,6 +483,7 @@ App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\UI
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\DataFixtures\\LoadsFixtureGroups'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Encounter\\'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Foundry\\DatabaseKernelTestCase'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Statistics\\PluginAnalysisSupport'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Translation\\AssertsNoMissingTranslations'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\User\\Domain\\Factory\\UserFactory'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'data_table_view_query'
@@ -504,6 +506,17 @@ App\Plugin\Contract\PluginDataTable::const CORE_PARENTS[] = 'encounter'
 App\Plugin\Contract\PluginDataTable::const CORE_PARENTS[] = 'import'
 App\Plugin\Contract\PluginDataTable::static onParent(string $table, string $parentTable, string $parentColumn, array $personColumns = [], ?string $auditedEntity = NULL): App\Plugin\Contract\PluginDataTable
 App\Plugin\Contract\PluginDataTable::static withHospital(string $table, string $hospitalColumn = 'hospital_id', array $personColumns = [], ?string $auditedEntity = NULL): App\Plugin\Contract\PluginDataTable
+App\Plugin\Contract\PluginRole: final readonly class
+App\Plugin\Contract\PluginRole::$inheritedByAdmin: public readonly bool
+App\Plugin\Contract\PluginRole::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Plugin\Contract\PluginRole::$name: public readonly string
+App\Plugin\Contract\PluginRole::__construct(string $name, Symfony\Contracts\Translation\TranslatableInterface $label, bool $inheritedByAdmin = false)
+App\Plugin\Contract\PluginRolesInterface: implements App\Plugin\Contract\PluginBundleInterface
+App\Plugin\Contract\PluginRolesInterface: interface
+App\Plugin\Contract\PluginRolesInterface::static dataTables(): array
+App\Plugin\Contract\PluginRolesInterface::static displayName(): Symfony\Contracts\Translation\TranslatableInterface
+App\Plugin\Contract\PluginRolesInterface::static pluginKey(): string
+App\Plugin\Contract\PluginRolesInterface::static roles(): array
 App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.account_removal_participant')]
 App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface: interface
 App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface::const TAG = 'app.account_removal_participant'
@@ -664,6 +677,38 @@ App\Shared\Infrastructure\Audit\AuditContext::setSessionRef(?string $sessionRef)
 App\Shared\Infrastructure\Audit\AuditContext::setUpstreamRequestId(?string $upstreamRequestId): void
 App\Shared\Infrastructure\Audit\AuditContext::setUserAgent(?string $userAgent): void
 App\Shared\Infrastructure\Audit\AuditContext::static userIdFromInterface(?Symfony\Component\Security\Core\User\UserInterface $user): ?int
+App\Statistics\Contract\FactSource\EncounterFactSource: final readonly class
+App\Statistics\Contract\FactSource\EncounterFactSource::$dimensions: public readonly array
+App\Statistics\Contract\FactSource\EncounterFactSource::$key: public readonly string
+App\Statistics\Contract\FactSource\EncounterFactSource::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\FactSource\EncounterFactSource::$measures: public readonly array
+App\Statistics\Contract\FactSource\EncounterFactSource::$pluginKey: public readonly string
+App\Statistics\Contract\FactSource\EncounterFactSource::$pluginRecord: public readonly bool
+App\Statistics\Contract\FactSource\EncounterFactSource::$policy: public readonly App\Statistics\Contract\StatisticsPolicy
+App\Statistics\Contract\FactSource\EncounterFactSource::$table: public readonly string
+App\Statistics\Contract\FactSource\EncounterFactSource::__construct(string $pluginKey, string $key, string $table, Symfony\Contracts\Translation\TranslatableInterface $label, array $dimensions, array $measures = [], bool $pluginRecord = false, App\Statistics\Contract\StatisticsPolicy $policy = App\Statistics\Contract\StatisticsPolicy::OwnHospitals)
+App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.statistics.encounter_fact_source_provider')]
+App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface: interface
+App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface::const TAG = 'app.statistics.encounter_fact_source_provider'
+App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface::static factSources(): array
+App\Statistics\Contract\FactSource\FactBucket: final readonly class
+App\Statistics\Contract\FactSource\FactBucket::$key: public readonly string
+App\Statistics\Contract\FactSource\FactBucket::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\FactSource\FactBucket::__construct(string $key, Symfony\Contracts\Translation\TranslatableInterface $label)
+App\Statistics\Contract\FactSource\FactDimension: final readonly class
+App\Statistics\Contract\FactSource\FactDimension::$buckets: public readonly array
+App\Statistics\Contract\FactSource\FactDimension::$column: public readonly string
+App\Statistics\Contract\FactSource\FactDimension::$key: public readonly string
+App\Statistics\Contract\FactSource\FactDimension::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\FactSource\FactDimension::__construct(string $key, string $column, Symfony\Contracts\Translation\TranslatableInterface $label, array $buckets)
+App\Statistics\Contract\FactSource\FactMeasure: final readonly class
+App\Statistics\Contract\FactSource\FactMeasure::$column: public readonly string
+App\Statistics\Contract\FactSource\FactMeasure::$key: public readonly string
+App\Statistics\Contract\FactSource\FactMeasure::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\FactSource\FactMeasure::__construct(string $key, string $column, Symfony\Contracts\Translation\TranslatableInterface $label)
+App\Statistics\Contract\StatisticsPolicy: enum: string
+App\Statistics\Contract\StatisticsPolicy::case OwnHospitals = 'own_hospitals'
+App\Statistics\Contract\StatisticsPolicy::case Shared = 'shared'
 App\Shared\UI\Twig\Components\ActiveFilters: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ActiveFilters', template: '@Shared/components/ActiveFilters.html.twig')]
 App\Shared\UI\Twig\Components\ActiveFilters::$badges: public array = []
 App\Shared\UI\Twig\Components\AdminObjectId: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'AdminObjectId', template: '@Shared/components/AdminObjectId.html.twig')]
@@ -692,6 +737,7 @@ App\Shared\UI\Twig\Components\Card::$size: public ?string = NULL
 App\Shared\UI\Twig\Components\Card::$status: public ?string = NULL
 App\Shared\UI\Twig\Components\Card::$title: public ?string = NULL
 App\Shared\UI\Twig\Components\ChartCard: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ChartCard', template: '@Shared/components/ChartCard.html.twig')]
+App\Shared\UI\Twig\Components\ChartCard::$allHidden: public bool = false
 App\Shared\UI\Twig\Components\ChartCard::$bodyClass: public ?string = NULL
 App\Shared\UI\Twig\Components\ChartCard::$chart: public string = 'bar'
 App\Shared\UI\Twig\Components\ChartCard::$columns: public int = 12

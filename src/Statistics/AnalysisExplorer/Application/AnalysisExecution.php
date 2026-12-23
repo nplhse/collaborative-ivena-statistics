@@ -8,8 +8,8 @@ use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentrySpanTracer;
-use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCellSuppressor;
-use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerComparisonGate;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerDataBasisFactory;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerPrivacyGuard;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComparisonPolicy;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ReferenceComparisonDecision;
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisExecutionResult;
@@ -39,8 +39,8 @@ final readonly class AnalysisExecution
         private StatisticsSourceDataProbe $sourceDataProbe,
         private LoggerInterface $logger,
         private SentrySpanTracer $spanTracer,
-        private ExplorerComparisonGate $comparisonGate,
-        private ExplorerCellSuppressor $cellSuppressor,
+        private ExplorerPrivacyGuard $privacyGuard,
+        private ExplorerDataBasisFactory $dataBasisFactory,
         private ?OperationalMetrics $metrics = null,
         private ?DurationClockInterface $durations = null,
     ) {
@@ -83,13 +83,13 @@ final readonly class AnalysisExecution
         $filter = $config->statisticsFilter;
         $data = [
             'analysis.data_source' => $config->dataSourceKey->value,
-            'analysis.row_dimension' => $config->rowAxis->dimensionKey->value,
+            'analysis.row_dimension' => $config->rowAxis->dimensionKey,
             'analysis.metric' => $config->visualMetricKey->value,
             'scope.type' => $filter->scope->value,
             'period.type' => $filter->period->value,
         ];
         if ($config->columnAxis instanceof AnalysisAxisRef) {
-            $data['analysis.column_dimension'] = $config->columnAxis->dimensionKey->value;
+            $data['analysis.column_dimension'] = $config->columnAxis->dimensionKey;
         }
         if (StatisticsFilterScope::Hospital === $filter->scope && \is_int($filter->hospitalId)) {
             $data['hospital_id'] = $filter->hospitalId;
@@ -124,27 +124,24 @@ final readonly class AnalysisExecution
 
         try {
             $query = $this->queryFactory->create($normalized, $user);
-            $result = $this->runnerRegistry->run($normalized, $query);
-            // The comparison rule (#1859): too few hospitals, or one dominates, and no figure reaches the page.
-            $withheld = [] !== $result->rows && $this->comparisonGate->isWithheld($query, $user);
-            // The small-cell rule (#1859) on what is shown: hidden cells are null and carry their text.
-            $result = $withheld ? $result : $this->cellSuppressor->apply($query, $result, $user);
+            $result = $this->privacyGuard->run($query, $user, $this->runnerRegistry->prepare($normalized, $query));
+            if (!$result instanceof AnalysisRunResult) {
+                return $this->failed($normalized, $rewritten, 'withheld', $warningKey);
+            }
+
+            $dataBasis = $this->dataBasisFactory->create($query, $result, $user);
         } catch (UnsupportedAnalysisException) {
             return $this->failed($normalized, $rewritten, 'unsupported', 'stats.analysis_explorer.unsupported_config');
         } catch (\Throwable $exception) {
             $this->logger->error('Analysis explorer query failed.', [
                 'exception' => $exception,
                 'dataSource' => $normalized->dataSourceKey->value,
-                'rowDimension' => $normalized->rowAxis->dimensionKey->value,
-                'columnDimension' => $normalized->columnAxis?->dimensionKey->value,
+                'rowDimension' => $normalized->rowAxis->dimensionKey,
+                'columnDimension' => $normalized->columnAxis?->dimensionKey,
                 'metric' => $normalized->visualMetricKey->value,
             ]);
 
             return $this->failed($normalized, $rewritten, 'query_error', 'stats.analysis_explorer.query_failed');
-        }
-
-        if ($withheld) {
-            return $this->failed($normalized, $rewritten, 'withheld', $warningKey);
         }
 
         $emptyReason = null;
@@ -168,6 +165,7 @@ final readonly class AnalysisExecution
             emptyReason: $emptyReason,
             configRewritten: $rewritten,
             warningKey: $warningKey,
+            dataBasis: $dataBasis,
         );
     }
 
@@ -207,6 +205,7 @@ final readonly class AnalysisExecution
             columnAxis: $config->columnAxis,
             rows: [],
             totals: new AnalysisTotals([]),
+            measureKey: $config->measureKey,
         );
     }
 

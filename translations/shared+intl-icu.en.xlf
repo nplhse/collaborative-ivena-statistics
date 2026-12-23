@@ -757,6 +757,10 @@
         <source>label.chart_card.withheld</source>
         <target>Chart is not shown.</target>
       </trans-unit>
+      <trans-unit id="lblChartCardAllHiddenEn" resname="label.chart_card.all_hidden">
+        <source>label.chart_card.all_hidden</source>
+        <target>All values hidden</target>
+      </trans-unit>
       <trans-unit id="lblChartCardDownloadEn" resname="label.chart_card.download">
         <source>label.chart_card.download</source>
         <target>Download as image (PNG)</target>

@@ -3445,6 +3445,210 @@
         <source>ed_visit.plugin.name</source>
         <target>Notaufnahmebesuche (MTS)</target>
       </trans-unit>
+      <trans-unit id="EdVRoleCatalogReviewer" resname="ed_visit.role.catalog_reviewer">
+        <source>ed_visit.role.catalog_reviewer</source>
+        <target>Prüft MTS-Katalog</target>
+      </trans-unit>
+      <trans-unit id="EdVB7D1B314" resname="ed_visit.statistics.time_to_physician_class">
+        <source>ed_visit.statistics.time_to_physician_class</source>
+        <target>Aufnahme bis Arztkontakt</target>
+      </trans-unit>
+      <trans-unit id="EdV8A04EE9D" resname="ed_visit.statistics.physician_within_target">
+        <source>ed_visit.statistics.physician_within_target</source>
+        <target>Arztkontakt in der MTS-Zielzeit</target>
+      </trans-unit>
+      <trans-unit id="EdVBE8A660A" resname="ed_visit.statistics.physician_within_target.yes">
+        <source>ed_visit.statistics.physician_within_target.yes</source>
+        <target>Ja</target>
+      </trans-unit>
+      <trans-unit id="EdV1CEBD363" resname="ed_visit.statistics.physician_within_target.no">
+        <source>ed_visit.statistics.physician_within_target.no</source>
+        <target>Nein</target>
+      </trans-unit>
+      <trans-unit id="EdV0BBC40C6" resname="ed_visit.statistics.time_to_physician_class.up_to_10">
+        <source>ed_visit.statistics.time_to_physician_class.up_to_10</source>
+        <target>Bis 10 Minuten</target>
+      </trans-unit>
+      <trans-unit id="EdVA6A92524" resname="ed_visit.statistics.time_to_physician_class.11_to_30">
+        <source>ed_visit.statistics.time_to_physician_class.11_to_30</source>
+        <target>11–30 Minuten</target>
+      </trans-unit>
+      <trans-unit id="EdV47C67ABA" resname="ed_visit.statistics.time_to_physician_class.31_to_60">
+        <source>ed_visit.statistics.time_to_physician_class.31_to_60</source>
+        <target>31–60 Minuten</target>
+      </trans-unit>
+      <trans-unit id="EdV9A6270D7" resname="ed_visit.statistics.time_to_physician_class.61_to_120">
+        <source>ed_visit.statistics.time_to_physician_class.61_to_120</source>
+        <target>61–120 Minuten</target>
+      </trans-unit>
+      <trans-unit id="EdVD5C6FF6C" resname="ed_visit.statistics.time_to_physician_class.121_to_240">
+        <source>ed_visit.statistics.time_to_physician_class.121_to_240</source>
+        <target>121–240 Minuten</target>
+      </trans-unit>
+      <trans-unit id="EdVE783810A" resname="ed_visit.statistics.time_to_physician_class.over_240">
+        <source>ed_visit.statistics.time_to_physician_class.over_240</source>
+        <target>Über 240 Minuten</target>
+      </trans-unit>
+      <trans-unit id="EdVCFC0847E" resname="ed_visit.statistics.mts_diagram.abdominelle_schmerzen_bei_erwachsenen">
+        <source>ed_visit.statistics.mts_diagram.abdominelle_schmerzen_bei_erwachsenen</source>
+        <target>Abdominelle Schmerzen bei Erwachsenen</target>
+      </trans-unit>
+      <trans-unit id="EdVB5210B11" resname="ed_visit.statistics.mts_diagram.abdominelle_schmerzen_bei_kindern">
+        <source>ed_visit.statistics.mts_diagram.abdominelle_schmerzen_bei_kindern</source>
+        <target>Abdominelle Schmerzen bei Kindern</target>
+      </trans-unit>
+      <trans-unit id="EdV6C666146" resname="ed_visit.statistics.mts_diagram.abszesse_und_lokale_infektionen">
+        <source>ed_visit.statistics.mts_diagram.abszesse_und_lokale_infektionen</source>
+        <target>Abszesse und lokale Infektionen</target>
+      </trans-unit>
+      <trans-unit id="EdV15B3B68D" resname="ed_visit.statistics.mts_diagram.allergie">
+        <source>ed_visit.statistics.mts_diagram.allergie</source>
+        <target>Allergie</target>
+      </trans-unit>
+      <trans-unit id="EdV1C00F1D8" resname="ed_visit.statistics.mts_diagram.angriff_zustand_nach">
+        <source>ed_visit.statistics.mts_diagram.angriff_zustand_nach</source>
+        <target>Angriff (Zustand nach)</target>
+      </trans-unit>
+      <trans-unit id="EdV0C72B516" resname="ed_visit.statistics.mts_diagram.atemproblem_bei_erwachsenen">
+        <source>ed_visit.statistics.mts_diagram.atemproblem_bei_erwachsenen</source>
+        <target>Atemproblem bei Erwachsenen</target>
+      </trans-unit>
+      <trans-unit id="EdV8B8F83B3" resname="ed_visit.statistics.mts_diagram.auffaelliges_verhalten">
+        <source>ed_visit.statistics.mts_diagram.auffaelliges_verhalten</source>
+        <target>Auffälliges Verhalten</target>
+      </trans-unit>
+      <trans-unit id="EdVD8A95081" resname="ed_visit.statistics.mts_diagram.betrunkener_eindruck">
+        <source>ed_visit.statistics.mts_diagram.betrunkener_eindruck</source>
+        <target>Betrunkener Eindruck</target>
+      </trans-unit>
+      <trans-unit id="EdV32F5E926" resname="ed_visit.statistics.mts_diagram.bisse_und_stiche">
+        <source>ed_visit.statistics.mts_diagram.bisse_und_stiche</source>
+        <target>Bisse und Stiche</target>
+      </trans-unit>
+      <trans-unit id="EdV4FEBB667" resname="ed_visit.statistics.mts_diagram.chemikalienkontakt">
+        <source>ed_visit.statistics.mts_diagram.chemikalienkontakt</source>
+        <target>Chemikalienkontakt</target>
+      </trans-unit>
+      <trans-unit id="EdV7AF5CFF1" resname="ed_visit.statistics.mts_diagram.diabetes">
+        <source>ed_visit.statistics.mts_diagram.diabetes</source>
+        <target>Diabetes</target>
+      </trans-unit>
+      <trans-unit id="EdV73F0DB62" resname="ed_visit.statistics.mts_diagram.durchfaelle_und_erbrechen">
+        <source>ed_visit.statistics.mts_diagram.durchfaelle_und_erbrechen</source>
+        <target>Durchfälle und Erbrechen</target>
+      </trans-unit>
+      <trans-unit id="EdVE7B86BC8" resname="ed_visit.statistics.mts_diagram.extremitaetenprobleme">
+        <source>ed_visit.statistics.mts_diagram.extremitaetenprobleme</source>
+        <target>Extremitätenprobleme</target>
+      </trans-unit>
+      <trans-unit id="EdV5B695591" resname="ed_visit.statistics.mts_diagram.fremdkoerper">
+        <source>ed_visit.statistics.mts_diagram.fremdkoerper</source>
+        <target>Fremdkörper</target>
+      </trans-unit>
+      <trans-unit id="EdVABEC9EE6" resname="ed_visit.statistics.mts_diagram.gastrointestinale_blutung">
+        <source>ed_visit.statistics.mts_diagram.gastrointestinale_blutung</source>
+        <target>Gastrointestinale Blutung</target>
+      </trans-unit>
+      <trans-unit id="EdV7C3AFA0F" resname="ed_visit.statistics.mts_diagram.generelle_indikatoren">
+        <source>ed_visit.statistics.mts_diagram.generelle_indikatoren</source>
+        <target>Generelle Indikatoren</target>
+      </trans-unit>
+      <trans-unit id="EdV86DBAAAB" resname="ed_visit.statistics.mts_diagram.gesichtsprobleme">
+        <source>ed_visit.statistics.mts_diagram.gesichtsprobleme</source>
+        <target>Gesichtsprobleme</target>
+      </trans-unit>
+      <trans-unit id="EdVBAA186AB" resname="ed_visit.statistics.mts_diagram.halsschmerz">
+        <source>ed_visit.statistics.mts_diagram.halsschmerz</source>
+        <target>Halsschmerz</target>
+      </trans-unit>
+      <trans-unit id="EdVEE03BB40" resname="ed_visit.statistics.mts_diagram.hautausschlaege">
+        <source>ed_visit.statistics.mts_diagram.hautausschlaege</source>
+        <target>Hautausschläge</target>
+      </trans-unit>
+      <trans-unit id="EdVED727B5C" resname="ed_visit.statistics.mts_diagram.herzklopfen">
+        <source>ed_visit.statistics.mts_diagram.herzklopfen</source>
+        <target>Herzklopfen</target>
+      </trans-unit>
+      <trans-unit id="EdVA105C4BF" resname="ed_visit.statistics.mts_diagram.hodenschmerz">
+        <source>ed_visit.statistics.mts_diagram.hodenschmerz</source>
+        <target>Hodenschmerz</target>
+      </trans-unit>
+      <trans-unit id="EdV2FD30D81" resname="ed_visit.statistics.mts_diagram.kollaps">
+        <source>ed_visit.statistics.mts_diagram.kollaps</source>
+        <target>Kollaps</target>
+      </trans-unit>
+      <trans-unit id="EdVA0A366F9" resname="ed_visit.statistics.mts_diagram.kopfschmerz">
+        <source>ed_visit.statistics.mts_diagram.kopfschmerz</source>
+        <target>Kopfschmerz</target>
+      </trans-unit>
+      <trans-unit id="EdV911DE49C" resname="ed_visit.statistics.mts_diagram.kopfverletzung">
+        <source>ed_visit.statistics.mts_diagram.kopfverletzung</source>
+        <target>Kopfverletzung</target>
+      </trans-unit>
+      <trans-unit id="EdV53A421C5" resname="ed_visit.statistics.mts_diagram.krampfanfall">
+        <source>ed_visit.statistics.mts_diagram.krampfanfall</source>
+        <target>Krampfanfall</target>
+      </trans-unit>
+      <trans-unit id="EdV98C90BC7" resname="ed_visit.statistics.mts_diagram.nackenschmerz">
+        <source>ed_visit.statistics.mts_diagram.nackenschmerz</source>
+        <target>Nackenschmerz</target>
+      </trans-unit>
+      <trans-unit id="EdV6306BA8D" resname="ed_visit.statistics.mts_diagram.ohrenprobleme">
+        <source>ed_visit.statistics.mts_diagram.ohrenprobleme</source>
+        <target>Ohrenprobleme</target>
+      </trans-unit>
+      <trans-unit id="EdV978B4FD0" resname="ed_visit.statistics.mts_diagram.psychische_erkrankung">
+        <source>ed_visit.statistics.mts_diagram.psychische_erkrankung</source>
+        <target>Psychische Erkrankung</target>
+      </trans-unit>
+      <trans-unit id="EdV5C617CA6" resname="ed_visit.statistics.mts_diagram.rueckenschmerz">
+        <source>ed_visit.statistics.mts_diagram.rueckenschmerz</source>
+        <target>Rückenschmerz</target>
+      </trans-unit>
+      <trans-unit id="EdV4B9E485A" resname="ed_visit.statistics.mts_diagram.schweres_trauma">
+        <source>ed_visit.statistics.mts_diagram.schweres_trauma</source>
+        <target>Schweres Trauma</target>
+      </trans-unit>
+      <trans-unit id="EdV83AB5F92" resname="ed_visit.statistics.mts_diagram.selbstverletzung">
+        <source>ed_visit.statistics.mts_diagram.selbstverletzung</source>
+        <target>Selbstverletzung</target>
+      </trans-unit>
+      <trans-unit id="EdVEECA5B80" resname="ed_visit.statistics.mts_diagram.sexualinfektion">
+        <source>ed_visit.statistics.mts_diagram.sexualinfektion</source>
+        <target>Sexualinfektion</target>
+      </trans-unit>
+      <trans-unit id="EdVBB8D0D60" resname="ed_visit.statistics.mts_diagram.stuerze">
+        <source>ed_visit.statistics.mts_diagram.stuerze</source>
+        <target>Stürze</target>
+      </trans-unit>
+      <trans-unit id="EdVAFCC36C5" resname="ed_visit.statistics.mts_diagram.thoraxschmerz">
+        <source>ed_visit.statistics.mts_diagram.thoraxschmerz</source>
+        <target>Thoraxschmerz</target>
+      </trans-unit>
+      <trans-unit id="EdV99305D86" resname="ed_visit.statistics.mts_diagram.ueberdosierung_und_vergiftung">
+        <source>ed_visit.statistics.mts_diagram.ueberdosierung_und_vergiftung</source>
+        <target>Überdosierung und Vergiftung</target>
+      </trans-unit>
+      <trans-unit id="EdV41A97EE5" resname="ed_visit.statistics.mts_diagram.unwohlsein_bei_erwachsenen">
+        <source>ed_visit.statistics.mts_diagram.unwohlsein_bei_erwachsenen</source>
+        <target>Unwohlsein bei Erwachsenen</target>
+      </trans-unit>
+      <trans-unit id="EdV6D2F90A9" resname="ed_visit.statistics.mts_diagram.unwohlsein_bei_kindern">
+        <source>ed_visit.statistics.mts_diagram.unwohlsein_bei_kindern</source>
+        <target>Unwohlsein bei Kindern</target>
+      </trans-unit>
+      <trans-unit id="EdV0FE8A61E" resname="ed_visit.statistics.mts_diagram.urologisches_problem">
+        <source>ed_visit.statistics.mts_diagram.urologisches_problem</source>
+        <target>Urologisches Problem</target>
+      </trans-unit>
+      <trans-unit id="EdV9D7881A0" resname="ed_visit.statistics.mts_diagram.verbrennungen_und_verbruehungen">
+        <source>ed_visit.statistics.mts_diagram.verbrennungen_und_verbruehungen</source>
+        <target>Verbrennungen und Verbrühungen</target>
+      </trans-unit>
+      <trans-unit id="EdVB9511517" resname="ed_visit.statistics.mts_diagram.wunden">
+        <source>ed_visit.statistics.mts_diagram.wunden</source>
+        <target>Wunden</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -817,6 +817,10 @@
         <source>stats.analysis_explorer.config_normalized</source>
         <target>Einige Analyse-Einstellungen wurden auf unterstützte Werte angepasst.</target>
       </trans-unit>
+      <trans-unit id="statsAexBpRows01" resname="stats.analysis_explorer.box_plot_rows_switched">
+        <source>stats.analysis_explorer.box_plot_rows_switched</source>
+        <target>Box-Plots sind mit Zeit in den Zeilen nicht möglich. Die Zeilen zeigen jetzt: {dimension}.</target>
+      </trans-unit>
       <trans-unit id="statsAexDs02" resname="stats.analysis_explorer.data_source.allocations">
         <source>stats.analysis_explorer.data_source.allocations</source>
         <target>Zuweisungen</target>
@@ -1248,6 +1252,10 @@
       <trans-unit id="statsAexFlt02" resname="stats.analysis_explorer.edit.section.filters_help">
         <source>stats.analysis_explorer.edit.section.filters_help</source>
         <target>Schränkt die Zuweisungen ein, bevor nach Zeilen und Spalten gruppiert wird.</target>
+      </trans-unit>
+      <trans-unit id="statsAexFltPl01" resname="stats.analysis_explorer.edit.section.plugin_filters_help">
+        <source>stats.analysis_explorer.edit.section.plugin_filters_help</source>
+        <target>Ein Filter zählt nur Zuweisungen mit dem gewählten Wert. Zuweisungen ohne Angabe werden nicht berücksichtigt.</target>
       </trans-unit>
       <trans-unit id="statsAexHp06" resname="stats.analysis_explorer.edit.section.hospital_population">
         <source>stats.analysis_explorer.edit.section.hospital_population</source>
@@ -1853,6 +1861,10 @@
         <source>stats.analysis_explorer.saved_view.data_source_mismatch</source>
         <target>Diese gespeicherte Ansicht gehört zu einer anderen Datenquelle. Stattdessen wird die Standardanalyse für die gewählte Quelle angezeigt.</target>
       </trans-unit>
+      <trans-unit id="statsAexSv02" resname="stats.analysis_explorer.saved_view.unavailable">
+        <source>stats.analysis_explorer.saved_view.unavailable</source>
+        <target>Diese Ansicht nutzt eine Dimension oder Metrik, die derzeit nicht verfügbar ist. Stattdessen wird die Standardanalyse angezeigt. Die gespeicherte Ansicht bleibt unverändert.</target>
+      </trans-unit>
       <trans-unit id="statsAex59" resname="stats.analysis_explorer.saved_view.invalid_config">
         <source>stats.analysis_explorer.saved_view.invalid_config</source>
         <target>Die gespeicherte Ansicht ist ungültig. Es wird stattdessen die Standardanalyse angezeigt.</target>
@@ -2456,6 +2468,10 @@
       <trans-unit id="statsBmObsDe" resname="stats.benchmark.kpi.observations">
         <source>stats.benchmark.kpi.observations</source>
         <target>aus {count, plural, one {# Wert} other {# Werten}}</target>
+      </trans-unit>
+      <trans-unit id="statsDistKnownDe" resname="stats.distribution.known_cases">
+        <source>stats.distribution.known_cases</source>
+        <target>Angabe bei {count, plural, one {# Fall} other {# Fällen}}</target>
       </trans-unit>
       <trans-unit id="De24d32e35" resname="stats.benchmark.metric.age_80_plus">
         <source>stats.benchmark.metric.age_80_plus</source>
@@ -4197,206 +4213,6 @@
         <source>stats.indication.clinical.infectious</source>
         <target>Infektionspatient</target>
       </trans-unit>
-      <trans-unit id="Decfea1ff1" resname="stats.indication.compare.cta">
-        <source>stats.indication.compare.cta</source>
-        <target>Mit anderer Indikation vergleichen</target>
-      </trans-unit>
-      <trans-unit id="Debe8b0499" resname="stats.indication.compare.edit">
-        <source>stats.indication.compare.edit</source>
-        <target>Vergleich bearbeiten</target>
-      </trans-unit>
-      <trans-unit id="De6c58b2dc" resname="stats.indication.compare.edit_modal.cancel">
-        <source>stats.indication.compare.edit_modal.cancel</source>
-        <target>Abbrechen</target>
-      </trans-unit>
-      <trans-unit id="Ded010180a" resname="stats.indication.compare.edit_modal.title">
-        <source>stats.indication.compare.edit_modal.title</source>
-        <target>Vergleich bearbeiten</target>
-      </trans-unit>
-      <trans-unit id="De849e20ed" resname="stats.indication.compare.error.empty_group">
-        <source>stats.indication.compare.error.empty_group</source>
-        <target>Der ausgewählten Gruppe sind noch keine Indikationen zugewiesen.</target>
-      </trans-unit>
-      <trans-unit id="De5d6d2d92" resname="stats.indication.compare.error.missing_selection">
-        <source>stats.indication.compare.error.missing_selection</source>
-        <target>Bitte wählen Sie zwei Vergleichsobjekte aus.</target>
-      </trans-unit>
-      <trans-unit id="De0da8f2d2" resname="stats.indication.compare.error.same_indication">
-        <source>stats.indication.compare.error.same_indication</source>
-        <target>Bitte wählen Sie zwei unterschiedliche Vergleichsobjekte aus.</target>
-      </trans-unit>
-      <trans-unit id="De11ae362f" resname="stats.indication.compare.insight.age_80_plus">
-        <source>stats.indication.compare.insight.age_80_plus</source>
-        <target>Patienten ab 80 Jahren treten bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De5d60f684" resname="stats.indication.compare.insight.age_80_plus_low">
-        <source>stats.indication.compare.insight.age_80_plus_low</source>
-        <target>Patienten ab 80 Jahren sind bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Deac9b6cde" resname="stats.indication.compare.insight.age_old">
-        <source>stats.indication.compare.insight.age_old</source>
-        <target>Indikation A weist ein deutlich höheres Medianalter auf ({percentA, number} vs. {percentB, number} Jahre).</target>
-      </trans-unit>
-      <trans-unit id="Ded23fcddf" resname="stats.indication.compare.insight.age_young">
-        <source>stats.indication.compare.insight.age_young</source>
-        <target>Indikation A weist ein deutlich niedrigeres Medianalter auf ({percentA, number} vs. {percentB, number} Jahre).</target>
-      </trans-unit>
-      <trans-unit id="De83aa85e1" resname="stats.indication.compare.insight.cathlab">
-        <source>stats.indication.compare.insight.cathlab</source>
-        <target>Herzkatheter-Anforderung tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De76871894" resname="stats.indication.compare.insight.cathlab_low">
-        <source>stats.indication.compare.insight.cathlab_low</source>
-        <target>Herzkatheter-Anforderung ist bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Deb9f28577" resname="stats.indication.compare.insight.cpr">
-        <source>stats.indication.compare.insight.cpr</source>
-        <target>Reanimation tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De5ac2a802" resname="stats.indication.compare.insight.cpr_low">
-        <source>stats.indication.compare.insight.cpr_low</source>
-        <target>Reanimation ist bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Dee6dc417e" resname="stats.indication.compare.insight.infectious">
-        <source>stats.indication.compare.insight.infectious</source>
-        <target>Infektionspatienten treten bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De41bf9c5d" resname="stats.indication.compare.insight.infectious_low">
-        <source>stats.indication.compare.insight.infectious_low</source>
-        <target>Infektionspatienten sind bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De3f783390" resname="stats.indication.compare.insight.night_daytime">
-        <source>stats.indication.compare.insight.night_daytime</source>
-        <target>Nachtfälle treten bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De150e05f5" resname="stats.indication.compare.insight.night_daytime_low">
-        <source>stats.indication.compare.insight.night_daytime_low</source>
-        <target>Nachtfälle sind bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Dea1fa6cf3" resname="stats.indication.compare.insight.physician">
-        <source>stats.indication.compare.insight.physician</source>
-        <target>Arztbegleitung tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De457f701f" resname="stats.indication.compare.insight.physician_low">
-        <source>stats.indication.compare.insight.physician_low</source>
-        <target>Arztbegleitung tritt bei Indikation A seltener auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De14d0bdec" resname="stats.indication.compare.insight.physician_neutral">
-        <source>stats.indication.compare.insight.physician_neutral</source>
-        <target>Die Arztbegleitungsrate liegt zwischen beiden Indikationen auf ähnlichem Niveau ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De1cb4ed0e" resname="stats.indication.compare.insight.resus">
-        <source>stats.indication.compare.insight.resus</source>
-        <target>Schockraumanforderung tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De0aae6268" resname="stats.indication.compare.insight.resus_low">
-        <source>stats.indication.compare.insight.resus_low</source>
-        <target>Schockraumanforderung ist bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Dec9766bf6" resname="stats.indication.compare.insight.shock">
-        <source>stats.indication.compare.insight.shock</source>
-        <target>Schock tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Dea3b1a885" resname="stats.indication.compare.insight.shock_low">
-        <source>stats.indication.compare.insight.shock_low</source>
-        <target>Schock ist bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De700b2d0b" resname="stats.indication.compare.insight.transport_time_long">
-        <source>stats.indication.compare.insight.transport_time_long</source>
-        <target>Die mittlere Transportzeit ist bei Indikation A länger ({percentA, number} vs. {percentB, number} Min.).</target>
-      </trans-unit>
-      <trans-unit id="De5bd83cc4" resname="stats.indication.compare.insight.transport_time_short">
-        <source>stats.indication.compare.insight.transport_time_short</source>
-        <target>Die mittlere Transportzeit ist bei Indikation A kürzer ({percentA, number} vs. {percentB, number} Min.).</target>
-      </trans-unit>
-      <trans-unit id="De0ea23851" resname="stats.indication.compare.insight.ventilation">
-        <source>stats.indication.compare.insight.ventilation</source>
-        <target>Beatmung tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Defda34ed8" resname="stats.indication.compare.insight.ventilation_low">
-        <source>stats.indication.compare.insight.ventilation_low</source>
-        <target>Beatmung ist bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Dea5b5ec83" resname="stats.indication.compare.insight.weekend">
-        <source>stats.indication.compare.insight.weekend</source>
-        <target>Wochenendfälle treten bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Debff95cd0" resname="stats.indication.compare.insight.weekend_low">
-        <source>stats.indication.compare.insight.weekend_low</source>
-        <target>Wochenendfälle sind bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="Dedc7d8b84" resname="stats.indication.compare.insights.empty">
-        <source>stats.indication.compare.insights.empty</source>
-        <target>Keine auffälligen Unterschiede zwischen diesen beiden Indikationen im gewählten Bereich.</target>
-      </trans-unit>
-      <trans-unit id="Dee9896254" resname="stats.indication.compare.insufficient_data">
-        <source>stats.indication.compare.insufficient_data</source>
-        <target>Eine oder beide Indikationen haben in diesem Bereich sehr wenige Fälle. Unterschiede mit Vorsicht interpretieren.</target>
-      </trans-unit>
-      <trans-unit id="Def89d05c8" resname="stats.indication.compare.launch_modal.title">
-        <source>stats.indication.compare.launch_modal.title</source>
-        <target>Mit anderer Indikation vergleichen</target>
-      </trans-unit>
-      <trans-unit id="De16d1e456" resname="stats.indication.compare.overlap_notice">
-        <source>stats.indication.compare.overlap_notice</source>
-        <target>Diese Vergleichsobjekte teilen eine oder mehrere Indikationen. Zuweisungen für gemeinsame Indikationen werden auf beiden Seiten gezählt.</target>
-      </trans-unit>
-      <trans-unit id="Dea5b7ec2a" resname="stats.indication.compare.picker_group_suffix">
-        <source>stats.indication.compare.picker_group_suffix</source>
-        <target> [Gruppe]</target>
-      </trans-unit>
-      <trans-unit id="De513848af" resname="stats.indication.compare.picker_help">
-        <source>stats.indication.compare.picker_help</source>
-        <target>Wählen Sie zwei Indikationen oder Gruppen aus, um deren Profile nebeneinander zu vergleichen. Gruppen sind mit [Gruppe] nach dem Namen gekennzeichnet.</target>
-      </trans-unit>
-      <trans-unit id="Deb26696c5" resname="stats.indication.compare.picker_title">
-        <source>stats.indication.compare.picker_title</source>
-        <target>Zwei Indikationen vergleichen</target>
-      </trans-unit>
-      <trans-unit id="Dee65ac428" resname="stats.indication.compare.section.insights">
-        <source>stats.indication.compare.section.insights</source>
-        <target>Auffällige Unterschiede</target>
-      </trans-unit>
-      <trans-unit id="Dea529d8d6" resname="stats.indication.compare.section.kpi">
-        <source>stats.indication.compare.section.kpi</source>
-        <target>Kennzahlen</target>
-      </trans-unit>
-      <trans-unit id="De92956ed4" resname="stats.indication.compare.selection_title">
-        <source>stats.indication.compare.selection_title</source>
-        <target>Verglichene Indikationen</target>
-      </trans-unit>
-      <trans-unit id="De23307dc6" resname="stats.indication.compare.side_a">
-        <source>stats.indication.compare.side_a</source>
-        <target>Indikation A</target>
-      </trans-unit>
-      <trans-unit id="De09c3a5f1" resname="stats.indication.compare.side_a_short">
-        <source>stats.indication.compare.side_a_short</source>
-        <target>A</target>
-      </trans-unit>
-      <trans-unit id="Deba392c7c" resname="stats.indication.compare.side_b">
-        <source>stats.indication.compare.side_b</source>
-        <target>Indikation B</target>
-      </trans-unit>
-      <trans-unit id="De382bbf6c" resname="stats.indication.compare.side_b_short">
-        <source>stats.indication.compare.side_b_short</source>
-        <target>B</target>
-      </trans-unit>
-      <trans-unit id="De49997cbf" resname="stats.indication.compare.submit">
-        <source>stats.indication.compare.submit</source>
-        <target>Vergleichen</target>
-      </trans-unit>
-      <trans-unit id="Dee2579089" resname="stats.indication.compare.subtitle">
-        <source>stats.indication.compare.subtitle</source>
-        <target>Zwei Indikationen im gleichen Bereich vergleichen</target>
-      </trans-unit>
-      <trans-unit id="De5fb8142b" resname="stats.indication.compare.title">
-        <source>stats.indication.compare.title</source>
-        <target>Indikationsvergleich</target>
-      </trans-unit>
-      <trans-unit id="Dea72e388d" resname="stats.indication.compare.with">
-        <source>stats.indication.compare.with</source>
-        <target>Vergleichen mit</target>
-      </trans-unit>
       <trans-unit id="Deee8a878d" resname="stats.indication.dashboard.breadcrumb">
         <source>stats.indication.dashboard.breadcrumb</source>
         <target>Indikationseinblicke</target>
@@ -4801,10 +4617,6 @@
         <source>stats.nav.report_to_analysis_allocations_by_month</source>
         <target>In Analyse öffnen</target>
       </trans-unit>
-      <trans-unit id="De37a07af7" resname="stats.overview.hospital_summary.allocations_kpi">
-        <source>stats.overview.hospital_summary.allocations_kpi</source>
-        <target>{user, number, integer} Zuweisungen (von {total, number, integer}, {percent, number, :: .#}%)</target>
-      </trans-unit>
       <trans-unit id="De30994589" resname="stats.overview.hospital_summary.gender_card_title">
         <source>stats.overview.hospital_summary.gender_card_title</source>
         <target>Geschlechterverteilung</target>
@@ -4932,6 +4744,22 @@
       <trans-unit id="Decca00383" resname="stats.data_state.empty">
         <source>stats.data_state.empty</source>
         <target>Keine Fälle oder keine Daten für diese Auswahl.</target>
+      </trans-unit>
+      <trans-unit id="statsDataState1De" resname="stats.data_state.not_applicable.short">
+        <source>stats.data_state.not_applicable.short</source>
+        <target>n. a.</target>
+      </trans-unit>
+      <trans-unit id="statsDataState2De" resname="stats.data_state.not_applicable.label">
+        <source>stats.data_state.not_applicable.label</source>
+        <target>nicht anwendbar</target>
+      </trans-unit>
+      <trans-unit id="statsDataState3De" resname="stats.data_state.missing.label">
+        <source>stats.data_state.missing.label</source>
+        <target>nicht verfügbar</target>
+      </trans-unit>
+      <trans-unit id="statsDataState4De" resname="stats.data_state.incomplete.help">
+        <source>stats.data_state.incomplete.help</source>
+        <target>Für einen Teil des Zeitraums fehlen Importe von mindestens einem Krankenhaus dieser Auswahl. Die tatsächliche Fallzahl kann höher sein.</target>
       </trans-unit>
       <trans-unit id="De2d382f14" resname="stats.period.navigation.back">
         <source>stats.period.navigation.back</source>
@@ -5612,6 +5440,14 @@
       <trans-unit id="statsSvf1c4b376" resname="stats.analysis_explorer.system_view.allocations-per-hospital-location.description">
         <source>stats.analysis_explorer.system_view.allocations-per-hospital-location.description</source>
         <target>Wie viele Zuweisungen teilnehmende Krankenhäuser pro Standort bearbeiten.</target>
+      </trans-unit>
+      <trans-unit id="statsAexBasis1" resname="stats.analysis_explorer.data_basis.label">
+        <source>stats.analysis_explorer.data_basis.label</source>
+        <target>Datenbasis:</target>
+      </trans-unit>
+      <trans-unit id="statsAexBasis2" resname="stats.analysis_explorer.data_basis.text">
+        <source>stats.analysis_explorer.data_basis.text</source>
+        <target>{included, number} von {total, plural, one {# Zuweisung} other {# Zuweisungen}} ({share}) {included, plural, one {ist} other {sind}} in dieser Analyse ausgewertet.</target>
       </trans-unit>
       <trans-unit id="statsAexSum01" resname="stats.analysis_explorer.summary.temporal">
         <source>stats.analysis_explorer.summary.temporal</source>
@@ -7089,6 +6925,7 @@
       <trans-unit id="statsHeatmapLegendMore" resname="stats.heatmap.legend.more"><source>stats.heatmap.legend.more</source><target>mehr</target></trans-unit>
       <trans-unit id="statsHeatmapLegendExportNote" resname="stats.heatmap.legend.export_note"><source>stats.heatmap.legend.export_note</source><target>heller = weniger, dunkler = mehr</target></trans-unit>
       <trans-unit id="statsHeatmapLegendHidden" resname="stats.heatmap.legend.hidden"><source>stats.heatmap.legend.hidden</source><target>nicht angezeigt</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendHiddenAbsent" resname="stats.heatmap.legend.hidden_or_absent"><source>stats.heatmap.legend.hidden_or_absent</source><target>nicht angezeigt oder kein Wert</target></trans-unit>
       <trans-unit id="statsHeatmapLegendNoComparison" resname="stats.heatmap.legend.no_comparison"><source>stats.heatmap.legend.no_comparison</source><target>kein Vergleich möglich</target></trans-unit>
       <trans-unit id="statsHeatmapLegendHiddenNote" resname="stats.heatmap.legend.hidden_export_note"><source>stats.heatmap.legend.hidden_export_note</source><target>grau = {label}</target></trans-unit>
       <trans-unit id="statsClosure46" resname="stats.closure.heatmap.weekday.1"><source>stats.closure.heatmap.weekday.1</source><target>Mo</target></trans-unit>
@@ -7793,6 +7630,26 @@
       <trans-unit id="desc0ea1a2b46f" resname="stats.closure.description">
         <source>stats.closure.description</source>
         <target>Wann und wie lange Fachbereiche bei IVENA abgemeldet waren.</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk1" resname="stats.analysis_explorer.plugin_linkage.dimension">
+        <source>stats.analysis_explorer.plugin_linkage.dimension</source>
+        <target>Verknüpft mit: {record}</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk2" resname="stats.analysis_explorer.plugin_linkage.linked">
+        <source>stats.analysis_explorer.plugin_linkage.linked</source>
+        <target>Verknüpft</target>
+      </trans-unit>
+      <trans-unit id="statsAexPlgLnk3" resname="stats.analysis_explorer.plugin_linkage.not_linked">
+        <source>stats.analysis_explorer.plugin_linkage.not_linked</source>
+        <target>Nicht verknüpft</target>
+      </trans-unit>
+      <trans-unit id="statsAexMpMeas1" resname="stats.analysis_explorer.metric_profile.measure_distribution">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution</source>
+        <target>Messgröße – Verteilung (Box-Plot)</target>
+      </trans-unit>
+      <trans-unit id="statsAexMpMeas2" resname="stats.analysis_explorer.metric_profile.measure_distribution_of">
+        <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
+        <target>{measure} – Verteilung (Box-Plot)</target>
       </trans-unit>
     </body>
   </file>

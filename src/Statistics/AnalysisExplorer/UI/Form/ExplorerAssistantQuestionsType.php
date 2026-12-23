@@ -84,14 +84,14 @@ final class ExplorerAssistantQuestionsType extends AbstractType
         $this->addDimensionChoice(
             $builder,
             'row',
-            $this->choicePresenter->groupedDimensionChoices($capabilities->dimensions, $draft->dataSource, $locale),
+            $this->choicePresenter->groupedDimensionChoices($capabilities->dimensions, $capabilities, $locale),
             'stats.analysis_explorer.assistant.rows.label',
             'stats.analysis_explorer.assistant.choose',
             true,
             'stats-analysis-explorer-assistant-row',
             $refresh,
         );
-        if ($rowAxis instanceof AnalysisAxisRef && $rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis instanceof AnalysisAxisRef && $rowAxis->isTemporalPrimary()) {
             $this->addGrainChoice($builder, 'grain', $capabilities, $refresh, AnalysisDimensionGrain::Year);
         }
 
@@ -103,7 +103,7 @@ final class ExplorerAssistantQuestionsType extends AbstractType
             $this->addDimensionChoice(
                 $builder,
                 'column',
-                $this->choicePresenter->groupedDimensionChoices($columnDimensions, $draft->dataSource, $locale),
+                $this->choicePresenter->groupedDimensionChoices($columnDimensions, $capabilities, $locale),
                 'stats.analysis_explorer.assistant.columns.label',
                 'stats.analysis_explorer.assistant.choose',
                 true,
@@ -112,8 +112,8 @@ final class ExplorerAssistantQuestionsType extends AbstractType
             );
             $columnAxis = $this->columnAxis($draft, $rowAxis);
             if ($columnAxis instanceof AnalysisAxisRef
-                && $columnAxis->dimensionKey->isTemporalPrimary()
-                && !$rowAxis?->dimensionKey->isTemporalPrimary()
+                && $columnAxis->isTemporalPrimary()
+                && !$rowAxis?->isTemporalPrimary()
             ) {
                 $this->addGrainChoice($builder, 'columnGrain', $capabilities, $refresh);
             }
@@ -352,16 +352,16 @@ final class ExplorerAssistantQuestionsType extends AbstractType
                 $this->filterInputFactory->fromSideFormData($draft->scopePeriod),
                 $user instanceof User ? $user : null,
             ),
-        );
+        )->withoutPluginDimensions();
     }
 
     private function alignDraftWithCapabilities(ExplorerAssistantDraft $draft, DataSourceCapabilities $capabilities): void
     {
-        if ($draft->row instanceof AnalysisDimensionKey && !\in_array($draft->row, $capabilities->dimensions, true)) {
+        if ($draft->row instanceof AnalysisDimensionKey && !\in_array($draft->row->value, $capabilities->dimensions, true)) {
             $draft->row = null;
             $draft->grain = null;
         }
-        if ($draft->column instanceof AnalysisDimensionKey && !\in_array($draft->column, $capabilities->dimensions, true)) {
+        if ($draft->column instanceof AnalysisDimensionKey && !\in_array($draft->column->value, $capabilities->dimensions, true)) {
             $draft->column = null;
             $draft->columnGrain = null;
         }
@@ -377,7 +377,7 @@ final class ExplorerAssistantQuestionsType extends AbstractType
             return AnalysisAxisRef::time($draft->grain ?? AnalysisDimensionGrain::Year);
         }
 
-        return AnalysisAxisRef::breakdown($draft->row);
+        return AnalysisAxisRef::breakdown($draft->row->value);
     }
 
     private function columnAxis(ExplorerAssistantDraft $draft, ?AnalysisAxisRef $rowAxis): ?AnalysisAxisRef
@@ -387,14 +387,14 @@ final class ExplorerAssistantQuestionsType extends AbstractType
         }
 
         if ($draft->column->isTemporalPrimary()) {
-            if ($rowAxis instanceof AnalysisAxisRef && $rowAxis->dimensionKey->isTemporalPrimary()) {
+            if ($rowAxis instanceof AnalysisAxisRef && $rowAxis->isTemporalPrimary()) {
                 return AnalysisAxisRef::time($rowAxis->resolvedGrain());
             }
 
             return AnalysisAxisRef::time($draft->columnGrain ?? AnalysisDimensionGrain::Month);
         }
 
-        return AnalysisAxisRef::breakdown($draft->column);
+        return AnalysisAxisRef::breakdown($draft->column->value);
     }
 
     /**
