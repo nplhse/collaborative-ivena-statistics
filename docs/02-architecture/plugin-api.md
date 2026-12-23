@@ -120,6 +120,10 @@ such tables returns an empty list.
   later in the list, or one of the core tables `import` and `encounter` (`PluginDataTable::CORE_PARENTS`), which the
   application removes for a hospital itself. A parent of the plugin has the key column `id`, by which the application
   joins it.
+- The parent `encounter` is only for derived rows, such as a matching history. A table of clinical records refers to
+  `encounter` with `ON DELETE RESTRICT` or no action: with a cascade, the cleanup of encounters without records would
+  delete the records ([ADR 057](decisions/057-plugins-as-separate-packages.md), "Foreign keys and database objects on
+  core tables").
 - `personColumns` names the columns with a foreign key to `user` and the kind of record of the personal data catalog
   for each. The personal data overview counts them (#1576).
 - `auditedEntity` names the plugin's audited entity of the table, so that the application can empty the audit changes
@@ -461,6 +465,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key and uses it
   for removed plugins. A parent of the plugin needs the key column `id`. The person
   columns replace `App\Shared\Application\PersonalData\PersonalDataReferenceProviderInterface`, which is removed.
+- The rule for foreign keys to core tables in ADR 057 distinguishes clinical records and derived rows (#2991). It
+  describes the foreign keys the plugins already have; no migration is needed. `PluginDataTable::onParent()` with the
+  parent `encounter` is only for derived rows.
 - The trust model, the obligations of a plugin and the parts of the application its security depends on are stated
   (#2892). This adds no new rule; it collects the existing ones.
 - Plugin obligations are checked in every installation by `app:plugin:status --strict` (#2893): hospital data remover

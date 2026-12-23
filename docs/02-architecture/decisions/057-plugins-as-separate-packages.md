@@ -441,14 +441,26 @@ today.
   write them only through core services. This replaces "the database schema of the core" in the list of what is not
   part of the API.
 - **Foreign keys and database objects on core tables.** Plugins create no views and no triggers on core tables,
-  because PostgreSQL would refuse core migrations that change these tables. Foreign keys from plugin tables to core
-  tables are plain foreign keys, with two rules that are part of the lifecycle:
-  - Plugin records reference their encounter import (`encounter_import`) with `ON DELETE CASCADE`. Deleting an import
-    removes its records, also when the plugin is not installed (see [Plugin states and data](#plugin-states-and-data)).
-    This must stay possible.
-  - References to `encounter` stay `ON DELETE RESTRICT` (ADR 037).
+  because PostgreSQL would refuse core migrations that change these tables. The delete action of a foreign key from a
+  plugin table to a core table depends on what a row is (*amended 2026-12-23, #2991: the first version named only
+  `encounter_import` and did not cover derived rows*):
+  - A **clinical record** is a row that an import created, for example `ed_visit`. A **derived row** is every
+    other row that goes with the core row it refers to, for example the matching history, a suspected duplicate, an
+    item of a validation sample or a note about a hospital.
 
-  Other cascading foreign keys on core tables are not allowed.
+  | Core table | Clinical record | Derived row |
+  |---|---|---|
+  | `import` | `ON DELETE CASCADE` | `ON DELETE CASCADE` allowed |
+  | `hospital` | `ON DELETE CASCADE` allowed | `ON DELETE CASCADE` allowed |
+  | `encounter` | `ON DELETE RESTRICT` or no action (ADR 037), never `CASCADE` or `SET NULL` | `ON DELETE CASCADE`; `SET NULL` for an optional reference |
+  | `allocation` | no cascade | `ON DELETE CASCADE` allowed |
+
+  - The cascade from `import` removes the records of a deleted import, also when the plugin is not installed (see
+    [Plugin states and data](#plugin-states-and-data)). This must stay possible.
+  - The cleanup of encounters recognises a record by a foreign key to `encounter` that refuses the deletion. With
+    `CASCADE` or `SET NULL`, the cleanup removes encounters that still have records, and with `CASCADE` it also
+    deletes these records. No check reports this, because the core does not know which plugin tables hold records.
+  - Cascading foreign keys on other core tables are not allowed, including `user`.
 - **Requirements of a plugin.** A plugin requires a range of the plugin API (`nplhse/cois-plugin-api`) and a range of
   the application package (`nplhse/collaborative-ivena-statistics`, #2884). For example, `^1.0` for both covers all
   later 1.x versions of both.
