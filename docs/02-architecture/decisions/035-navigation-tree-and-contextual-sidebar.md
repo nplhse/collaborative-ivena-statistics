@@ -95,14 +95,18 @@ the viewport and the top navbar starts to its right, so the sidebar would sit be
 instead of below it. We keep the brand as the top of the hierarchy instead: from `lg` up the top navbar keeps the
 full width and is sticky (`data-bs-navbar="sticky"`, a Tabler option), and the sidebar starts below it.
 This takes two CSS rules on top of Tabler: `top` of the sidebar set to the height of the top navbar, and
-the left margin Tabler gives the top navbar removed. Folding and the content offset keep working
+the left margin Tabler gives the top navbar removed. A third rule gives the site footer the same left margin
+as the content, because the footer is outside `.page-wrapper`. Folding and the content offset keep working
 unchanged, because they only depend on the sidebar width. The top navbar keeps its `container-xl`, so it
 looks the same on pages with and without sidebar.
 
 The project does not load `tabler-theme.js`. The stored fold state is applied by a few lines in the
 existing colour-scheme include in `<head>`, before the page renders, so the layout does not jump on
-reload. `data-bs-navbar-position="combined"` is set on every page: pages without sidebar are not
-affected, because Tabler's rules only apply when both navbars are present. The sidebar is rendered as
+reload. Without a stored choice, the sidebar starts folded below `xxl` (1400 px), for example on tablets in
+landscape and on small laptops, and pinned open from `xxl` up. The width counts only when the page loads;
+a choice made with the fold toggle is stored and applies at every width.
+`data-bs-navbar-position="combined"` is set on every page: pages without sidebar are not affected, because
+Tabler's rules only apply when both navbars are present. The sidebar is rendered as
 `<twig:Navigation:Sidebar menu="statistics" />` in the `header_after` block of a page, so in the DOM it
 follows the top navbar; Tabler's content offset only needs it before `.page-wrapper`. All own CSS is in
 `assets/styles/navigation.css` (sticky top navbar and sidebar offset, nesting, rail, fold toggle, mobile
