@@ -6,6 +6,7 @@ namespace App\Tests\Allocation\Functional\Controller\Allocations;
 
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,7 +23,10 @@ final class ListAllocationsFilterEdgesTest extends ListAllocationsControllerTest
         ]);
         $this->seedDependencies();
 
-        AllocationFactory::createOne(['urgency' => AllocationUrgency::EMERGENCY]);
+        AllocationFactory::createOne([
+            'urgency' => AllocationUrgency::EMERGENCY,
+            'hospital' => HospitalFactory::createOne(['owner' => $user]),
+        ]);
 
         $client->loginUser($user);
         $crawler = $client->request(
