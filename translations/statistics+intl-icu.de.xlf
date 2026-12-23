@@ -1247,7 +1247,7 @@
       </trans-unit>
       <trans-unit id="statsAexFlt02" resname="stats.analysis_explorer.edit.section.filters_help">
         <source>stats.analysis_explorer.edit.section.filters_help</source>
-        <target>Schränkt die Einsatzmenge ein, bevor nach Zeilen und Spalten gruppiert wird.</target>
+        <target>Schränkt die Zuweisungen ein, bevor nach Zeilen und Spalten gruppiert wird.</target>
       </trans-unit>
       <trans-unit id="statsAexHp06" resname="stats.analysis_explorer.edit.section.hospital_population">
         <source>stats.analysis_explorer.edit.section.hospital_population</source>
@@ -2391,11 +2391,11 @@
       </trans-unit>
       <trans-unit id="De12ca4e18" resname="stats.benchmark.insight.urgency_emergency">
         <source>stats.benchmark.insight.urgency_emergency</source>
-        <target>Notfallversorgung ist {ratio, number, :: .#}× häufiger ({primaryPercent} vs. {comparisonPercent}).</target>
+        <target>SK1 (Notfallversorgung) ist {ratio, number, :: .#}× häufiger ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="Def2e6f06d" resname="stats.benchmark.insight.urgency_emergency_low">
         <source>stats.benchmark.insight.urgency_emergency_low</source>
-        <target>Notfallversorgung ist seltener als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
+        <target>SK1 (Notfallversorgung) ist seltener als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De52e2fe21" resname="stats.benchmark.insight.ventilation">
         <source>stats.benchmark.insight.ventilation</source>
@@ -2659,7 +2659,7 @@
       </trans-unit>
       <trans-unit id="De81bb5617" resname="stats.case_flow.insight.urgency_concentration_origin">
         <source>stats.case_flow.insight.urgency_concentration_origin</source>
-        <target>Notfallfälle sind geografisch konzentriert: {share} stammen aus {origin}.</target>
+        <target>Zuweisungen mit SK1 (Notfallversorgung) sind geografisch konzentriert: {share} stammen aus {origin}.</target>
       </trans-unit>
       <trans-unit id="De0ab3f6e9" resname="stats.case_flow.insights.title">
         <source>stats.case_flow.insights.title</source>
@@ -2668,10 +2668,6 @@
       <trans-unit id="De55b1e6e8" resname="stats.case_flow.kpi.centralization">
         <source>stats.case_flow.kpi.centralization</source>
         <target>Anteil umfassende Versorgung</target>
-      </trans-unit>
-      <trans-unit id="Ded8983aae" resname="stats.case_flow.kpi.emergency_share">
-        <source>stats.case_flow.kpi.emergency_share</source>
-        <target>Notfallanteil</target>
       </trans-unit>
       <trans-unit id="Dead4ba89a" resname="stats.case_flow.kpi.mean_transport">
         <source>stats.case_flow.kpi.mean_transport</source>
@@ -4301,14 +4297,6 @@
         <source>stats.indication.compare.insight.transport_time_short</source>
         <target>Die mittlere Transportzeit ist bei Indikation A kürzer ({percentA, number} vs. {percentB, number} Min.).</target>
       </trans-unit>
-      <trans-unit id="De810fd14b" resname="stats.indication.compare.insight.urgency_emergency">
-        <source>stats.indication.compare.insight.urgency_emergency</source>
-        <target>Notfallversorgung tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De029a4e19" resname="stats.indication.compare.insight.urgency_emergency_low">
-        <source>stats.indication.compare.insight.urgency_emergency_low</source>
-        <target>Notfallversorgung ist bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
       <trans-unit id="De0ea23851" resname="stats.indication.compare.insight.ventilation">
         <source>stats.indication.compare.insight.ventilation</source>
         <target>Beatmung tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
@@ -4555,7 +4543,7 @@
       </trans-unit>
       <trans-unit id="De1abaf024" resname="stats.indication.insight.urgency_emergency">
         <source>stats.indication.insight.urgency_emergency</source>
-        <target>Notfallversorgung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
+        <target>SK1 (Notfallversorgung) tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="Ded57f674d" resname="stats.indication.insight.ventilation">
         <source>stats.indication.insight.ventilation</source>
@@ -6215,7 +6203,7 @@
       </trans-unit>
       <trans-unit id="GeoFlowDe15" resname="stats.case_flow.dispatch_flow.intro">
         <source>stats.case_flow.dispatch_flow.intro</source>
-        <target>Einsätze von anderen Leitstellen zu Häusern dieser Leitstelle, alle zugehörigen Zuweisungen, dann Ziel im Landkreis oder außerhalb (Abfluss).</target>
+        <target>Zuweisungen aus anderen Leitstellen an Häuser dieser Leitstelle, alle zugehörigen Zuweisungen, dann Ziel im Landkreis oder außerhalb (Abfluss).</target>
       </trans-unit>
       <trans-unit id="GeoFlowDe16" resname="stats.case_flow.dispatch_flow.inflow">
         <source>stats.case_flow.dispatch_flow.inflow</source>
@@ -6279,7 +6267,7 @@
       </trans-unit>
       <trans-unit id="GeoFlowDe30" resname="stats.case_flow.dispatch_flow.intro_hospital">
         <source>stats.case_flow.dispatch_flow.intro_hospital</source>
-        <target>Einsätze aus anderen Leitstellen und aus der Leitstelle dieses Hauses, die hier zugewiesen wurden.</target>
+        <target>Zuweisungen aus anderen Leitstellen und aus der Leitstelle dieses Hauses.</target>
       </trans-unit>
       <trans-unit id="GeoFlowDe31" resname="stats.case_flow.dispatch_flow.local_origin_hospital">
         <source>stats.case_flow.dispatch_flow.local_origin_hospital</source>
@@ -6463,7 +6451,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe11" resname="stats.insights.dimension.indications.description">
         <source>stats.insights.dimension.indications.description</source>
-        <target>Analysieren Sie eine normalisierte Indikation gegenüber dem restlichen Einsatzaufkommen im aktuellen Scope und Zeitraum.</target>
+        <target>Analysieren Sie eine normalisierte Indikation gegenüber den übrigen Zuweisungen im aktuellen Scope und Zeitraum.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe12" resname="stats.insights.dimension.indications.all">
         <source>stats.insights.dimension.indications.all</source>
@@ -6487,7 +6475,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe17" resname="stats.insights.dimension.specialities.description">
         <source>stats.insights.dimension.specialities.description</source>
-        <target>Analysieren Sie Einsätze nach aufnehmendem Fachbereich.</target>
+        <target>Analysieren Sie Zuweisungen nach aufnehmendem Fachbereich.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe18" resname="stats.insights.dimension.specialities.all">
         <source>stats.insights.dimension.specialities.all</source>
@@ -6499,7 +6487,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe20" resname="stats.insights.dimension.assignments.description">
         <source>stats.insights.dimension.assignments.description</source>
-        <target>Analysieren Sie Einsätze nach Zuweisung.</target>
+        <target>Analysieren Sie Zuweisungen nach Zuweisungstyp.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe21" resname="stats.insights.dimension.assignments.all">
         <source>stats.insights.dimension.assignments.all</source>
@@ -6511,7 +6499,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe23" resname="stats.insights.dimension.departments.description">
         <source>stats.insights.dimension.departments.description</source>
-        <target>Analysieren Sie Einsätze nach Zielabteilung.</target>
+        <target>Analysieren Sie Zuweisungen nach Zielabteilung.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe24" resname="stats.insights.dimension.departments.all">
         <source>stats.insights.dimension.departments.all</source>
@@ -6523,7 +6511,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe26" resname="stats.insights.dimension.occasions.description">
         <source>stats.insights.dimension.occasions.description</source>
-        <target>Analysieren Sie Einsätze nach Anlass.</target>
+        <target>Analysieren Sie Zuweisungen nach Anlass.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe27" resname="stats.insights.dimension.occasions.all">
         <source>stats.insights.dimension.occasions.all</source>
@@ -6535,7 +6523,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe29" resname="stats.insights.dimension.infections.description">
         <source>stats.insights.dimension.infections.description</source>
-        <target>Analysieren Sie Einsätze nach Infektionsstatus.</target>
+        <target>Analysieren Sie Zuweisungen nach Infektionsstatus.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe30" resname="stats.insights.dimension.infections.all">
         <source>stats.insights.dimension.infections.all</source>
@@ -6547,7 +6535,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe32" resname="stats.insights.dimension.secondary_transports.description">
         <source>stats.insights.dimension.secondary_transports.description</source>
-        <target>Analysieren Sie Einsätze nach Art der Sekundärverlegung.</target>
+        <target>Analysieren Sie Zuweisungen nach Art der Sekundärverlegung.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe33" resname="stats.insights.dimension.secondary_transports.all">
         <source>stats.insights.dimension.secondary_transports.all</source>
@@ -6711,7 +6699,7 @@
       </trans-unit>
       <trans-unit id="StatsInsCmpDe25" resname="stats.insights.compare.insight.urgency_emergency">
         <source>stats.insights.compare.insight.urgency_emergency</source>
-        <target>Notfalldringlichkeit kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
+        <target>SK1 (Notfallversorgung) kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe26" resname="stats.insights.compare.insight.age_80_plus">
         <source>stats.insights.compare.insight.age_80_plus</source>
@@ -7134,7 +7122,7 @@
       <trans-unit id="statsClosureEventTimelineOtherGroupDe" resname="stats.closure.event.timeline.legend.other_group"><source>stats.closure.event.timeline.legend.other_group</source><target>Andere Gruppe</target></trans-unit>
       <trans-unit id="statsClosureEventTimelineOtherClusterDe" resname="stats.closure.event.timeline.legend.other_cluster"><source>stats.closure.event.timeline.legend.other_cluster</source><target>Anderer Cluster</target></trans-unit>
       <trans-unit id="statsClosureEventTimelineOtherSingleDe" resname="stats.closure.event.timeline.legend.other_single"><source>stats.closure.event.timeline.legend.other_single</source><target>Andere Einzelschließung</target></trans-unit>
-      <trans-unit id="statsClosureEventViewAllocationsDe" resname="stats.closure.event.view_allocations"><source>stats.closure.event.view_allocations</source><target>Einsätze im Zeitraum</target></trans-unit>
+      <trans-unit id="statsClosureEventViewAllocationsDe" resname="stats.closure.event.view_allocations"><source>stats.closure.event.view_allocations</source><target>Zuweisungen im Zeitraum</target></trans-unit>
       <trans-unit id="statsClosureEventOverlappingAllocationsDe" resname="stats.closure.event.overlapping_allocations"><source>stats.closure.event.overlapping_allocations</source><target>Zuweisungen während der Schließung</target></trans-unit>
       <trans-unit id="statsClosureEventOverlappingAllocationsEmptyDe" resname="stats.closure.event.overlapping_allocations_empty"><source>stats.closure.event.overlapping_allocations_empty</source><target>Keine Zuweisungen während dieser Schließung</target></trans-unit>
       <trans-unit id="statsClosureEventOverlappingAllocationsEmptyHelpDe" resname="stats.closure.event.overlapping_allocations_empty_help"><source>stats.closure.event.overlapping_allocations_empty_help</source><target>Es wurden keine Zuweisungen an betroffene Abteilungen im Schließungszeitraum gefunden.</target></trans-unit>

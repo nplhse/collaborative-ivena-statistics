@@ -207,7 +207,7 @@
       </trans-unit>
       <trans-unit id="dshMtrAllocDe" resname="dashboard.metrics.allocations">
         <source>dashboard.metrics.allocations</source>
-        <target>Einsätze</target>
+        <target>Zuweisungen</target>
       </trans-unit>
       <trans-unit id="dshMtrHospDe" resname="dashboard.metrics.hospitals">
         <source>dashboard.metrics.hospitals</source>
