@@ -6,7 +6,6 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
-use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
@@ -94,7 +93,7 @@ final readonly class ExplorerChartPresenter
 
         if ('boxPlot' === $spec['chartType']) {
             return [] === array_merge(...array_column($spec['series'], 'data'))
-                && array_any($result->rows, static fn (AnalysisResultRow $row): bool => null !== $result->suppressedLabel($row->bucket, $row->seriesKey, $result->visualMetricKey));
+                && array_any($result->rows, static fn (\App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow $row): bool => null !== $result->suppressedLabel($row->bucket, $row->seriesKey, $result->visualMetricKey));
         }
 
         return isset($spec['series'])
@@ -325,7 +324,7 @@ final readonly class ExplorerChartPresenter
     {
         $matrix = AnalysisMatrix::fromRunResult($result);
 
-        /** @var array<string, array<string, AnalysisResultRow>> $rowsByCell */
+        /** @var array<string, array<string, \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow>> $rowsByCell */
         $rowsByCell = [];
         foreach ($result->rows as $row) {
             if (!$row->boxPlot instanceof BoxPlotStats) {
@@ -366,7 +365,7 @@ final readonly class ExplorerChartPresenter
         $columnKeys = [] !== $matrix->orderedColumnKeys
             ? $matrix->orderedColumnKeys
             : array_values(array_unique(array_map(
-                static fn (AnalysisResultRow $row): string => $row->seriesKey ?? '',
+                static fn (\App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow $row): string => $row->seriesKey ?? '',
                 $result->rows,
             )));
 
@@ -374,7 +373,7 @@ final readonly class ExplorerChartPresenter
             $points = [];
             foreach ($orderedRowKeys as $rowKey) {
                 $row = $rowsByCell[$rowKey][$colKey] ?? null;
-                if (!$row instanceof AnalysisResultRow
+                if (!$row instanceof \App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow
                     || !$row->boxPlot instanceof BoxPlotStats) {
                     continue;
                 }
