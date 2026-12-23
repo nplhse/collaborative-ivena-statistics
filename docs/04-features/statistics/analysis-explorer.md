@@ -109,6 +109,21 @@ A line above the chart says how many allocations the analysis evaluates, for exa
   rule and remainder), and the included and the left-out allocations as cells. A hidden grand total hides the line, too.
 - The CSV and PNG exports do not contain the line.
 
+## Acceptance tests of plugin dimensions
+
+The criteria of ADR 059, section 12, for the Analysis Explorer and the tests that cover them (#2845):
+
+| Criterion | Test |
+|---|---|
+| The six research questions, including the linkage coverage with its four cases | `ResearchQuestionsTest` of the ED visit plugin, ten allocations in one table |
+| Missing permission | `SavedExplorerViewLoaderTest` (view), `AnalysisExplorerShellPluginFilterTest` (filter), `AnalysisExplorerExportControllerTest` (CSV) |
+| Mixed scope, empty scope, grant per plugin | `EncounterPluginAggregateAccessTest`, `ExplorerPluginDimensionsTest` |
+| Two plugins need both grants | `ResearchQuestionsTest` |
+| Invalid saved view | `SavedExplorerViewLoaderTest` |
+| Privacy suppression | `ExplorerComparisonGateTest`, `ExplorerDataBasisFactoryTest`, `AnalysisExplorerExportControllerTest` |
+| Removed plugin and its return | `RemovedPluginSavedViewTest` |
+| Plugin key of another package | `PluginStatusCommandTest`, `PluginKeyCheckTest` |
+
 ## Current limitations (intentional)
 
 - Public user views are readable by `ROLE_PARTICIPANT`. Guests do not see them. There is no organization-wide audience.

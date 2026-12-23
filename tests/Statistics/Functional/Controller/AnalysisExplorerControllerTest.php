@@ -210,7 +210,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextSame('[data-testid="stats-analysis-explorer-data-basis"]', 'Data basis: 3 of 3 allocations (100.0%) were included in this analysis.');
+        $this->assertSelectorTextSame('[data-testid="stats-analysis-explorer-data-basis"]', 'Data basis: 3 of 3 allocations (100%) were included in this analysis.');
     }
 
     /**
