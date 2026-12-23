@@ -29,6 +29,8 @@ enum PageContentBlockType: string
     case Hero = 'hero';
     /** One to four platform numbers (#433), counted when the page is shown. */
     case KeyFigures = 'key_figures';
+    /** Features (#433): a list of entries with icon and text, images from the media library, or both. */
+    case Features = 'features';
 
     public function translationKey(): string
     {
@@ -53,6 +55,7 @@ enum PageContentBlockType: string
             self::Accordion, self::Cards, self::ReadMore => ['items'],
             self::Hero => ['title', 'text', 'buttonLabel', 'buttonUrl', 'secondaryButtonLabel', 'secondaryButtonUrl'],
             self::KeyFigures => PageKeyFigure::FIELDS,
+            self::Features => ['title', 'text', 'items', 'media'],
             self::HelpSearch, self::HelpTopics, self::ChildPages, self::BoardMembers => [],
         };
     }
@@ -60,7 +63,7 @@ enum PageContentBlockType: string
     /** Whether the block brings its own full-width section on the homepage (#433). */
     public function isFullWidth(): bool
     {
-        return in_array($this, [self::Hero, self::KeyFigures], true);
+        return in_array($this, [self::Hero, self::KeyFigures, self::Features], true);
     }
 
     /**

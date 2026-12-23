@@ -23,7 +23,7 @@
     },
 ] %}
 
-<div class="home-screenshot-carousel"
+<div class="page-gallery"
      data-controller="lightbox"
      data-lightbox-gallery-value="home-screenshots"
      data-testid="home-screenshot-carousel">
@@ -43,10 +43,10 @@
             {% for screenshot in homeScreenshots %}
                 {% set imageUrl = asset(screenshot.src) %}
                 <div class="carousel-item {{ loop.first ? 'active' : '' }}">
-                    <div class="home-screenshot-frame">
+                    <div class="page-gallery-frame">
                         <a href="{{ imageUrl }}"
                            data-fslightbox="home-screenshots"
-                           class="home-screenshot-link">
+                           class="page-gallery-link">
                             <img src="{{ imageUrl }}"
                                  alt="{{ screenshot.alt }}"
                                  width="1000"

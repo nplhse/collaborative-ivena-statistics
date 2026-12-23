@@ -53,7 +53,7 @@ final readonly class PageContentBlockErrors
     }
 
     /**
-     * Card icons (#1578) and the custom highlight icon (#1589) that the icon set does not know.
+     * Icons of cards (#1578) and features (#433), and the custom highlight icon (#1589), that the icon set does not know.
      *
      * @param array<array-key, mixed> $block
      *
@@ -73,7 +73,12 @@ final readonly class PageContentBlockErrors
         }
 
         $items = $data['items'] ?? null;
-        if (PageContentBlockType::Cards->value !== $type || !is_array($items)) {
+        $itemName = match ($type) {
+            PageContentBlockType::Cards->value => 'card',
+            PageContentBlockType::Features->value => 'item',
+            default => null,
+        };
+        if (null === $itemName || !is_array($items)) {
             return [];
         }
 
@@ -81,7 +86,7 @@ final readonly class PageContentBlockErrors
         foreach (array_values($items) as $index => $item) {
             $icon = is_array($item) ? trim((string) ($item['icon'] ?? '')) : '';
             if ('' !== $icon && !$this->iconExists($icon)) {
-                $errors[] = sprintf('Block %d card %d: %s', $position, $index + 1, $this->unknownIconMessage($icon));
+                $errors[] = sprintf('Block %d %s %d: %s', $position, $itemName, $index + 1, $this->unknownIconMessage($icon));
             }
         }
 

@@ -2093,6 +2093,110 @@
         <source>help.page.block_shaded</source>
         <target>Benachbarte Blöcke mit gleichem Hintergrund bilden eine gemeinsame Fläche.</target>
       </trans-unit>
+      <trans-unit id="features433de01" resname="label.block_type.features">
+        <source>label.block_type.features</source>
+        <target>Feature-Abschnitt</target>
+      </trans-unit>
+      <trans-unit id="features433de02" resname="label.features_title">
+        <source>label.features_title</source>
+        <target>Überschrift</target>
+      </trans-unit>
+      <trans-unit id="features433de03" resname="label.features_text">
+        <source>label.features_text</source>
+        <target>Untertitel</target>
+      </trans-unit>
+      <trans-unit id="features433de04" resname="label.features_layout">
+        <source>label.features_layout</source>
+        <target>Darstellung der Einträge</target>
+      </trans-unit>
+      <trans-unit id="features433de05" resname="label.features_layout.grid">
+        <source>label.features_layout.grid</source>
+        <target>Raster, zentriert</target>
+      </trans-unit>
+      <trans-unit id="features433de06" resname="label.features_layout.list">
+        <source>label.features_layout.list</source>
+        <target>Liste, Icon links</target>
+      </trans-unit>
+      <trans-unit id="features433de07" resname="label.features_items">
+        <source>label.features_items</source>
+        <target>Einträge</target>
+      </trans-unit>
+      <trans-unit id="features433de08" resname="help.page.features_items">
+        <source>help.page.features_items</source>
+        <target>Bis zu acht Einträge. Der Abschnitt braucht mindestens einen Eintrag oder ein Bild.</target>
+      </trans-unit>
+      <trans-unit id="features433de09" resname="label.features_media_position">
+        <source>label.features_media_position</source>
+        <target>Position der Bilder</target>
+      </trans-unit>
+      <trans-unit id="features433de10" resname="label.features_media_position.right">
+        <source>label.features_media_position.right</source>
+        <target>Rechts neben den Einträgen</target>
+      </trans-unit>
+      <trans-unit id="features433de11" resname="label.features_media_position.left">
+        <source>label.features_media_position.left</source>
+        <target>Links neben den Einträgen</target>
+      </trans-unit>
+      <trans-unit id="features433de12" resname="help.page.features_media_position">
+        <source>help.page.features_media_position</source>
+        <target>Auf kleinen Bildschirmen stehen die Bilder immer unter den Einträgen.</target>
+      </trans-unit>
+      <trans-unit id="features433de13" resname="label.features_media">
+        <source>label.features_media</source>
+        <target>Bilder</target>
+      </trans-unit>
+      <trans-unit id="features433de14" resname="help.page.features_media">
+        <source>help.page.features_media</source>
+        <target>Bis zu acht Bilder aus der Medienverwaltung. Mehrere Bilder werden zum Slider, am besten mit gleichem Seitenverhältnis.</target>
+      </trans-unit>
+      <trans-unit id="features433de15" resname="label.feature_text">
+        <source>label.feature_text</source>
+        <target>Text</target>
+      </trans-unit>
+      <trans-unit id="features433de16" resname="help.page.feature_image_alt">
+        <source>help.page.feature_image_alt</source>
+        <target>Ohne Angabe wird der Alternativtext aus der Medienverwaltung übernommen.</target>
+      </trans-unit>
+      <trans-unit id="features433de17" resname="page.gallery.label">
+        <source>page.gallery.label</source>
+        <target>Bilder</target>
+      </trans-unit>
+      <trans-unit id="features433de18" resname="page.gallery.previous">
+        <source>page.gallery.previous</source>
+        <target>Zurück</target>
+      </trans-unit>
+      <trans-unit id="features433de19" resname="page.gallery.next">
+        <source>page.gallery.next</source>
+        <target>Weiter</target>
+      </trans-unit>
+      <trans-unit id="features433de20" resname="content_icon.icon.chart-area-line">
+        <source>content_icon.icon.chart-area-line</source>
+        <target>Flächendiagramm</target>
+      </trans-unit>
+      <trans-unit id="features433de21" resname="content_icon.icon.database-heart">
+        <source>content_icon.icon.database-heart</source>
+        <target>Datenbank mit Herz</target>
+      </trans-unit>
+      <trans-unit id="features433de22" resname="content_icon.icon.list-search">
+        <source>content_icon.icon.list-search</source>
+        <target>Suche in einer Liste</target>
+      </trans-unit>
+      <trans-unit id="features433de23" resname="content_icon.icon.list-details">
+        <source>content_icon.icon.list-details</source>
+        <target>Liste mit Details</target>
+      </trans-unit>
+      <trans-unit id="features433de24" resname="content_icon.icon.free-rights">
+        <source>content_icon.icon.free-rights</source>
+        <target>Kostenfrei</target>
+      </trans-unit>
+      <trans-unit id="features433de25" resname="page.editor.add_feature_item">
+        <source>page.editor.add_feature_item</source>
+        <target>Eintrag hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="features433de26" resname="page.editor.add_feature_image">
+        <source>page.editor.add_feature_image</source>
+        <target>Bild hinzufügen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -1037,6 +1037,22 @@
         <source>page.validation.key_figures_duplicate</source>
         <target>Choose each key figure only once.</target>
       </trans-unit>
+      <trans-unit id="features433en01" resname="page.validation.features_required">
+        <source>page.validation.features_required</source>
+        <target>At least one entry or one image is required.</target>
+      </trans-unit>
+      <trans-unit id="features433en02" resname="page.validation.features_too_many">
+        <source>page.validation.features_too_many</source>
+        <target>At most {max} entries are allowed.</target>
+      </trans-unit>
+      <trans-unit id="features433en03" resname="page.validation.features_too_many_images">
+        <source>page.validation.features_too_many_images</source>
+        <target>At most {max} images are allowed.</target>
+      </trans-unit>
+      <trans-unit id="features433en04" resname="page.validation.features_image_required">
+        <source>page.validation.features_image_required</source>
+        <target>Choose an image from the media library.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

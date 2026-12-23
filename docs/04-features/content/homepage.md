@@ -34,7 +34,7 @@ The homepage does not appear in the page navigation, on the sitemap page or with
 
 `page/home.html.twig` shows the content without breadcrumbs, card and sidebar, as horizontal bands (`PageContentBands`):
 
-- A full-width block (`PageContentBlockType::isFullWidth()`: hero and key figures) is a band of its own.
+- A full-width block (`PageContentBlockType::isFullWidth()`: hero, key figures and features) is a band of its own.
 - Other neighbouring blocks with the same background share a narrow, centred band.
 
 Every block of the homepage has the option "Grey background" in the editor (`shaded` next to `enabled` in the stored block).

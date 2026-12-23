@@ -13,7 +13,7 @@ use App\Content\Infrastructure\Repository\PageTranslationRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
- * Reads the icons stored in pages, help articles, highlight blocks and cards (#2569). Pages are few, so it loads them
+ * Reads the icons stored in pages, help articles, highlight blocks, cards and features (#2569). Pages are few, so it loads them
  * all.
  */
 #[AsAlias(ContentIconUsageQueryInterface::class)]
@@ -67,11 +67,12 @@ final readonly class ContentIconUsageQuery implements ContentIconUsageQueryInter
                 }
             }
 
-            if (PageContentBlockType::Cards->value === $type && \is_array($data['items'] ?? null)) {
-                foreach (array_values($data['items']) as $card => $item) {
+            if (\in_array($type, [PageContentBlockType::Cards->value, PageContentBlockType::Features->value], true) && \is_array($data['items'] ?? null)) {
+                $itemName = PageContentBlockType::Cards->value === $type ? 'card' : 'item';
+                foreach (array_values($data['items']) as $itemIndex => $item) {
                     $icon = \is_array($item) && \is_string($item['icon'] ?? null) ? trim($item['icon']) : '';
                     if ('' !== $icon) {
-                        $usages[] = new ContentIconUsage(sprintf('%s, block %d, card %d', $prefix, $position, $card + 1), $icon);
+                        $usages[] = new ContentIconUsage(sprintf('%s, block %d, %s %d', $prefix, $position, $itemName, $itemIndex + 1), $icon);
                     }
                 }
             }

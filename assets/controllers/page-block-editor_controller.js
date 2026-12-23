@@ -8,7 +8,8 @@ import {
 
 const TYPE_FIELD = /^(.+\[content\]\[([^\]]+)\])\[type\]$/;
 const ENABLED_FIELD = /^.+\[content\]\[[^\]]+\]\[enabled\]$/;
-const ITEM_TITLE_FIELD = /\[data\]\[items\]\[[^\]]+\]\[title\]$/;
+/* The field that names an entry of a nested list: the title of an item, the caption of an image. */
+const ITEM_TITLE_FIELD = /\[data\]\[(?:items\]\[[^\]]+\]\[title|media\]\[[^\]]+\]\[caption)\]$/;
 
 /*
  * Page content block editor (#967): swaps the data fields at once when the block type changes, carries over
@@ -253,7 +254,9 @@ export default class extends Controller {
                 const header = item.querySelector(
                     ':scope > .accordion-item > .accordion-header > .accordion-button',
                 );
-                const title = item.querySelector('input[name$="][title]"]');
+                const title = Array.from(item.querySelectorAll('input[name]')).find((input) =>
+                    ITEM_TITLE_FIELD.test(input.name),
+                );
                 if (header) {
                     this.setHeaderText(
                         header,

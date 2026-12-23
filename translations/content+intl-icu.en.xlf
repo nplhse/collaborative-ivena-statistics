@@ -2093,6 +2093,110 @@
         <source>help.page.block_shaded</source>
         <target>Neighbouring blocks with the same background form one area.</target>
       </trans-unit>
+      <trans-unit id="features433en01" resname="label.block_type.features">
+        <source>label.block_type.features</source>
+        <target>Features</target>
+      </trans-unit>
+      <trans-unit id="features433en02" resname="label.features_title">
+        <source>label.features_title</source>
+        <target>Heading</target>
+      </trans-unit>
+      <trans-unit id="features433en03" resname="label.features_text">
+        <source>label.features_text</source>
+        <target>Subtitle</target>
+      </trans-unit>
+      <trans-unit id="features433en04" resname="label.features_layout">
+        <source>label.features_layout</source>
+        <target>Layout of the entries</target>
+      </trans-unit>
+      <trans-unit id="features433en05" resname="label.features_layout.grid">
+        <source>label.features_layout.grid</source>
+        <target>Grid, centred</target>
+      </trans-unit>
+      <trans-unit id="features433en06" resname="label.features_layout.list">
+        <source>label.features_layout.list</source>
+        <target>List, icon on the left</target>
+      </trans-unit>
+      <trans-unit id="features433en07" resname="label.features_items">
+        <source>label.features_items</source>
+        <target>Entries</target>
+      </trans-unit>
+      <trans-unit id="features433en08" resname="help.page.features_items">
+        <source>help.page.features_items</source>
+        <target>Up to eight entries. A features block needs at least one entry or one image.</target>
+      </trans-unit>
+      <trans-unit id="features433en09" resname="label.features_media_position">
+        <source>label.features_media_position</source>
+        <target>Position of the images</target>
+      </trans-unit>
+      <trans-unit id="features433en10" resname="label.features_media_position.right">
+        <source>label.features_media_position.right</source>
+        <target>Right of the entries</target>
+      </trans-unit>
+      <trans-unit id="features433en11" resname="label.features_media_position.left">
+        <source>label.features_media_position.left</source>
+        <target>Left of the entries</target>
+      </trans-unit>
+      <trans-unit id="features433en12" resname="help.page.features_media_position">
+        <source>help.page.features_media_position</source>
+        <target>On small screens, the images always stand below the entries.</target>
+      </trans-unit>
+      <trans-unit id="features433en13" resname="label.features_media">
+        <source>label.features_media</source>
+        <target>Images</target>
+      </trans-unit>
+      <trans-unit id="features433en14" resname="help.page.features_media">
+        <source>help.page.features_media</source>
+        <target>Up to eight images from the media library. Several images become a slider; use images with the same aspect ratio.</target>
+      </trans-unit>
+      <trans-unit id="features433en15" resname="label.feature_text">
+        <source>label.feature_text</source>
+        <target>Text</target>
+      </trans-unit>
+      <trans-unit id="features433en16" resname="help.page.feature_image_alt">
+        <source>help.page.feature_image_alt</source>
+        <target>Without a text, the alternative text of the media library is used.</target>
+      </trans-unit>
+      <trans-unit id="features433en17" resname="page.gallery.label">
+        <source>page.gallery.label</source>
+        <target>Images</target>
+      </trans-unit>
+      <trans-unit id="features433en18" resname="page.gallery.previous">
+        <source>page.gallery.previous</source>
+        <target>Previous</target>
+      </trans-unit>
+      <trans-unit id="features433en19" resname="page.gallery.next">
+        <source>page.gallery.next</source>
+        <target>Next</target>
+      </trans-unit>
+      <trans-unit id="features433en20" resname="content_icon.icon.chart-area-line">
+        <source>content_icon.icon.chart-area-line</source>
+        <target>Area chart</target>
+      </trans-unit>
+      <trans-unit id="features433en21" resname="content_icon.icon.database-heart">
+        <source>content_icon.icon.database-heart</source>
+        <target>Database with heart</target>
+      </trans-unit>
+      <trans-unit id="features433en22" resname="content_icon.icon.list-search">
+        <source>content_icon.icon.list-search</source>
+        <target>Search in a list</target>
+      </trans-unit>
+      <trans-unit id="features433en23" resname="content_icon.icon.list-details">
+        <source>content_icon.icon.list-details</source>
+        <target>List with details</target>
+      </trans-unit>
+      <trans-unit id="features433en24" resname="content_icon.icon.free-rights">
+        <source>content_icon.icon.free-rights</source>
+        <target>Free of charge</target>
+      </trans-unit>
+      <trans-unit id="features433en25" resname="page.editor.add_feature_item">
+        <source>page.editor.add_feature_item</source>
+        <target>Add entry</target>
+      </trans-unit>
+      <trans-unit id="features433en26" resname="page.editor.add_feature_image">
+        <source>page.editor.add_feature_image</source>
+        <target>Add image</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

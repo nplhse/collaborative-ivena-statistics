@@ -86,12 +86,16 @@ final class ContentIconCatalog
         'data' => [
             'tabler:chart-bar',
             'tabler:chart-line',
+            'tabler:chart-area-line',
             'tabler:chart-pie',
             'tabler:chart-dots',
             'tabler:report-analytics',
             'tabler:presentation-analytics',
             'tabler:table',
             'tabler:database',
+            'tabler:database-heart',
+            'tabler:list-search',
+            'tabler:list-details',
             'tabler:filter',
         ],
         'notices' => [
@@ -116,6 +120,7 @@ final class ContentIconCatalog
             'tabler:sparkles',
             'tabler:confetti',
             'tabler:tool',
+            'tabler:free-rights',
         ],
     ];
 

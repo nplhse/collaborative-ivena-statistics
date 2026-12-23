@@ -83,6 +83,20 @@ final class PageTranslationEditorControllerTest extends WebTestCase
         self::assertSelectorNotExists('[name$="[shaded]"]');
     }
 
+    public function testTheTwoListsOfAFeaturesBlockAddDifferentThings(): void
+    {
+        $client = $this->createAdminClient();
+        $content = [['type' => 'features', 'enabled' => true, 'data' => ['items' => [['title' => 'Entry']], 'media' => []]]];
+
+        $crawler = $this->openEditor($client, $this->createTranslation($content));
+
+        $labels = $crawler->filter('.field-collection-item .field-collection-add-button')->each(static fn (Crawler $button): string => $button->text());
+        self::assertSame(['Add entry', 'Add image'], $labels);
+        $templates = implode('', $crawler->filter('.field-collection-item [data-prototype]')->extract(['data-prototype']));
+        self::assertStringContainsString('name="PageTranslation[content][0][data][items][__name__][title]"', $templates);
+        self::assertStringContainsString('name="PageTranslation[content][0][data][media][__name__][mediaId]"', $templates);
+    }
+
     public function testSummaryCardsAndHelpBlocksAreSaved(): void
     {
         $client = $this->createAdminClient();

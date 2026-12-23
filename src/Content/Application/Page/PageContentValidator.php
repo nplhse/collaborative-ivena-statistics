@@ -39,6 +39,10 @@ final readonly class PageContentValidator
 
     public const int MAX_READ_MORE_LINKS = 8;
 
+    public const int MAX_FEATURES = 8;
+
+    public const int MAX_FEATURE_IMAGES = 8;
+
     /** Icon names as the highlight block uses them, e.g. tabler:info-circle. */
     private const string ICON_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
@@ -165,6 +169,10 @@ final readonly class PageContentValidator
 
         if (PageContentBlockType::KeyFigures->value === $type) {
             return $this->validateKeyFiguresBlock($prefix, $data);
+        }
+
+        if (PageContentBlockType::Features->value === $type) {
+            return $this->validateFeaturesBlock($prefix, $data);
         }
 
         if (PageContentBlockType::ChildPages->value === $type) {
@@ -406,19 +414,7 @@ final readonly class PageContentValidator
                 }
             }
 
-            $icon = $item['icon'] ?? '';
-            if ($this->isNonEmptyString($icon) && 1 !== preg_match(self::ICON_PATTERN, (string) $icon)) {
-                $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.cards_invalid_icon', [], 'validators'));
-            }
-
-            $linkUrl = $item['linkUrl'] ?? '';
-            if ($this->isNonEmptyString($linkUrl) && 1 !== preg_match(self::LINK_PATTERN, (string) $linkUrl)) {
-                $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.cards_invalid_link', [], 'validators'));
-            }
-
-            if ($this->isNonEmptyString($item['linkLabel'] ?? null) && !$this->isNonEmptyString($item['linkUrl'] ?? null)) {
-                $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.block_required_field', ['{field}' => 'linkUrl'], 'validators'));
-            }
+            array_push($errors, ...$this->validateIconAndLink($itemPrefix, $item));
         }
 
         return $errors;
@@ -475,6 +471,83 @@ final readonly class PageContentValidator
         };
 
         return null === $message ? [] : [sprintf('%s: %s', $prefix, $this->translator->trans($message, [], 'validators'))];
+    }
+
+    /**
+     * The optional icon and link of a card or a features entry.
+     *
+     * @param array<array-key, mixed> $item
+     *
+     * @return list<string>
+     */
+    private function validateIconAndLink(string $itemPrefix, array $item): array
+    {
+        $errors = [];
+
+        $icon = $item['icon'] ?? '';
+        if ($this->isNonEmptyString($icon) && 1 !== preg_match(self::ICON_PATTERN, (string) $icon)) {
+            $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.cards_invalid_icon', [], 'validators'));
+        }
+
+        $linkUrl = $item['linkUrl'] ?? '';
+        if ($this->isNonEmptyString($linkUrl) && 1 !== preg_match(self::LINK_PATTERN, (string) $linkUrl)) {
+            $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.cards_invalid_link', [], 'validators'));
+        }
+
+        if ($this->isNonEmptyString($item['linkLabel'] ?? null) && !$this->isNonEmptyString($linkUrl)) {
+            $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.block_required_field', ['{field}' => 'linkUrl'], 'validators'));
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Features block (#433): up to eight entries and up to eight images, at least one of either.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return list<string>
+     */
+    private function validateFeaturesBlock(string $prefix, array $data): array
+    {
+        $items = is_array($data['items'] ?? null) ? array_values($data['items']) : [];
+        $media = is_array($data['media'] ?? null) ? array_values($data['media']) : [];
+
+        if ([] === $items && [] === $media) {
+            return [sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.features_required', [], 'validators'))];
+        }
+
+        $errors = [];
+        if (count($items) > self::MAX_FEATURES) {
+            $errors[] = sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.features_too_many', ['{max}' => self::MAX_FEATURES], 'validators'));
+        }
+
+        if (count($media) > self::MAX_FEATURE_IMAGES) {
+            $errors[] = sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.features_too_many_images', ['{max}' => self::MAX_FEATURE_IMAGES], 'validators'));
+        }
+
+        foreach ($items as $index => $item) {
+            $itemPrefix = sprintf('%s item %d', $prefix, $index + 1);
+
+            if (!is_array($item)) {
+                $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.accordion_item_must_be_object', [], 'validators'));
+                continue;
+            }
+
+            if (!$this->isNonEmptyString($item['title'] ?? null)) {
+                $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.block_required_field', ['{field}' => 'title'], 'validators'));
+            }
+
+            array_push($errors, ...$this->validateIconAndLink($itemPrefix, $item));
+        }
+
+        foreach ($media as $index => $image) {
+            if (!is_array($image) || !$this->hasMediaReference($image['mediaId'] ?? null)) {
+                $errors[] = sprintf('%s image %d: %s', $prefix, $index + 1, $this->translator->trans('page.validation.features_image_required', [], 'validators'));
+            }
+        }
+
+        return $errors;
     }
 
     private function isNonEmptyString(mixed $value): bool

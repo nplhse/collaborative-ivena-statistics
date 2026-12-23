@@ -75,8 +75,8 @@ final class DefaultControllerTest extends WebTestCase
         self::assertSelectorExists('a[data-fslightbox="home-screenshots"][href*="/assets/images/home/benchmarking.en"]');
         self::assertSelectorExists('a[data-fslightbox="home-screenshots"][href*="/assets/images/home/closure-analysis.en"]');
         self::assertSelectorExists('a[data-fslightbox="home-screenshots"][href*="/assets/images/home/analysis-explorer.en"]');
-        self::assertSelectorExists('.home-screenshot-carousel .carousel-caption-background');
-        self::assertSelectorExists('.home-screenshot-carousel .carousel-caption[data-testid="home-screenshot-caption"]');
+        self::assertSelectorExists('.page-gallery .carousel-caption-background');
+        self::assertSelectorExists('.page-gallery .carousel-caption[data-testid="home-screenshot-caption"]');
         self::assertSelectorTextContains('body', 'Shared overview of allocations, trends and clinical distributions across the network.');
         self::assertSelectorTextContains('body', 'Users');
         self::assertSelectorTextContains('body', 'Hospitals');

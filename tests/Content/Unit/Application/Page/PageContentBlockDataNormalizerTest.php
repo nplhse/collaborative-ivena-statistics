@@ -406,4 +406,31 @@ final class PageContentBlockDataNormalizerTest extends TestCase
             ['type' => 'quote', 'enabled' => true, 'data' => ['text' => 'White']],
         ], $normalized);
     }
+
+    public function testFeaturesGetDefaultsAndLoseEmptyRowsAndUnknownFields(): void
+    {
+        $normalized = new PageContentBlockDataNormalizer()->normalize([
+            ['type' => 'features', 'data' => [
+                'title' => ' Strengths ',
+                'text' => null,
+                'layout' => 'mosaic',
+                'items' => [
+                    ['icon' => null, 'title' => ' Explore ', 'text' => 'Filter', 'unknown' => 'x'],
+                    ['icon' => '', 'title' => '', 'text' => null],
+                ],
+                'media' => [
+                    ['mediaId' => 3, 'src' => '/media/x.png', 'alt' => 'Chart', 'caption' => null, 'unknown' => 'x'],
+                    ['mediaId' => '', 'alt' => '', 'caption' => null],
+                ],
+            ]],
+        ]);
+
+        self::assertSame([
+            'title' => 'Strengths',
+            'layout' => 'grid',
+            'mediaPosition' => 'right',
+            'items' => [['title' => 'Explore', 'text' => 'Filter']],
+            'media' => [['mediaId' => 3, 'src' => '/media/x.png', 'alt' => 'Chart']],
+        ], $normalized[0]['data']);
+    }
 }
