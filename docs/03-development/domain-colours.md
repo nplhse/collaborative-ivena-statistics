@@ -82,9 +82,6 @@ Consequences:
 
 ## Technical solution
 
-The rows for CSS, Twig and PHP are in place. **The rows for JavaScript, the PNG export and the theme change are planned with
-the second step of #2995.** Until then, the Analysis Explorer and the course chart of the closures have their own colours.
-
 [`assets/styles/domain-colours.css`](../../assets/styles/domain-colours.css) defines the tokens, based on the Tabler colours,
 so that light and dark mode work without extra rules:
 
@@ -93,16 +90,19 @@ so that light and dark mode work without extra rules:
     --app-urgency-1: var(--tblr-red, var(--bs-red));
     --app-urgency-2: var(--tblr-yellow, var(--bs-yellow));
     --app-urgency-3: var(--tblr-green, var(--bs-green));
+    --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 65%, black);
 }
 ```
 
-The prefix `--app-` exists already (`charts.css`). The key is the value of `AllocationUrgency`.
+The prefix `--app-` exists already (`charts.css`). The key is the value of `AllocationUrgency`. A token
+that ends in `-outline` exists only for a colour below 3:1: 6.13:1 on white for yellow. In dark mode the yellow itself has the contrast.
 
 | Place | Use |
 |---|---|
 | CSS, Twig | classes from the same stylesheet: `.bg-urgency-1` for a bar or a legend dot, `.badge-urgency-1` for a solid badge, `.badge-urgency-1-lt` for a light badge |
 | PHP | builds the class from the enum value. `BadgePalette` names the badge classes next to the labels, also for the care level of a closure |
-| JavaScript | the chart data contains the key of the category. `chart-colors.js` reads the token from the page |
+| JavaScript | the chart data contains the key of the category (`colorKey` per series, `colorKeys` per row, for example `urgency-1`). `categoryColor()` in `chart-colors.js` reads the token from the page. A key without a token is neutral |
+| Charts | full opacity, so that tone and contrast are those of the bars and badges. Yellow bars have the outline, yellow lines a marker with the outline on every point. A heatmap colours the amount, not the category |
 | Export as PNG | uses the values for light mode, because the image has a white background |
 | Theme change | without effect as long as both modes have the same value. If a token gets an own value for dark mode, charts read it again and update |
 
@@ -118,7 +118,7 @@ so the script has to read the computed `color` of an element. Administration pag
 **Exception:** e-mails do not support custom properties. They keep literal values in one PHP class, which names this page.
 
 **Tests:** each value of `AllocationUrgency` has a token and its classes in the stylesheet (`UrgencyColourStylesheetTest`).
-Planned: the JavaScript function returns the token of the category and falls back to the neutral colour (existing `node --test` setup).
+`chart-colors.test.js` and `analysis-chart-category-colors.test.js` check the colours and outlines of the charts.
 
 ## Plugins
 
