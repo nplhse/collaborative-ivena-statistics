@@ -8,9 +8,9 @@ use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Infrastructure\Backup\PostgresDatabaseRestorer;
 use App\Storage\Infrastructure\Backup\PostgresTools;
 use App\Tests\Storage\Contract\DatabaseRestorerContract;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The schema switch against a scratch database of its own: renaming schema public in the test database would
@@ -19,7 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * stand-in creates the restored tables with SQL. What the fake shares with it is in DatabaseRestorerContract; this
  * test adds the schemas, the dump filter, the row counts and the preflight.
  */
-final class PostgresDatabaseRestorerTest extends KernelTestCase
+final class PostgresDatabaseRestorerTest extends DatabaseKernelTestCase
 {
     use DatabaseRestorerContract;
 

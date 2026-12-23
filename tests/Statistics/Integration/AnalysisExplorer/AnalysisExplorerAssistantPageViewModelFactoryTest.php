@@ -15,10 +15,10 @@ use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\UI\Form\Data\StatisticsScopePeriodFormData;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-final class AnalysisExplorerAssistantPageViewModelFactoryTest extends KernelTestCase
+final class AnalysisExplorerAssistantPageViewModelFactoryTest extends DatabaseKernelTestCase
 {
     private AnalysisExplorerAssistantPageViewModelFactory $factory;
 

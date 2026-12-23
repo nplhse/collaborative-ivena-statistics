@@ -7,19 +7,19 @@ namespace App\Tests\Research\Integration\Export;
 use App\Research\Application\Export\QueryViolation;
 use App\Research\Infrastructure\Export\ExportConnection;
 use App\Research\Infrastructure\Export\ExportGrants;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\Persistence\AbstractManagerRegistry;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Proxy;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Whether the export connection can only read (ADR 045). The test environment shares the application user, which can
  * write; a role created inside the test transaction stands in for the hosting's read-only user and goes with the
  * rollback.
  */
-final class ExportConnectionTest extends KernelTestCase
+final class ExportConnectionTest extends DatabaseKernelTestCase
 {
     public function testTheApplicationUserCountsAsWritable(): void
     {

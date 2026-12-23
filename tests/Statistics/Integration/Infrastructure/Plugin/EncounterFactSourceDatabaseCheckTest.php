@@ -11,15 +11,15 @@ use App\Statistics\Contract\FactSource\FactBucket;
 use App\Statistics\Contract\FactSource\FactDimension;
 use App\Statistics\Contract\FactSource\FactMeasure;
 use App\Statistics\Infrastructure\Plugin\EncounterFactSourceDatabaseCheck;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The database checks of `app:plugin:status --strict` for encounter fact sources (ADR 059, "Uniqueness"). The table
  * `stats_fact_probe` exists only inside the transaction of each test.
  */
-final class EncounterFactSourceDatabaseCheckTest extends KernelTestCase
+final class EncounterFactSourceDatabaseCheckTest extends DatabaseKernelTestCase
 {
     public function testTheFactSourceOfTheTestPluginMeetsItsContract(): void
     {

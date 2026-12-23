@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Functional\Layout;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\Support\Foundry\DatabaseWebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * The text of the banner: Integration/Demo/DemoBannerTemplateTest.
  */
-final class DemoBannerTest extends WebTestCase
+final class DemoBannerTest extends DatabaseWebTestCase
 {
     public function testLayoutHasNoDemoBannerOutsideTheDemoEnvironment(): void
     {

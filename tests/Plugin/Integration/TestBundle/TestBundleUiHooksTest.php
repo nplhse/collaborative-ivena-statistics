@@ -17,7 +17,7 @@ use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayListColumns;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayOverviewEntries;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayTools;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayUiAccess;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -26,7 +26,7 @@ use Symfony\Component\Security\Core\User\InMemoryUser;
  * The UI hooks of the plugin API (#2891, ADR 057) reach the core from a plugin bundle: the test bundle contributes
  * one entry to each registry, shown to the role of the test bundle only.
  */
-final class TestBundleUiHooksTest extends KernelTestCase
+final class TestBundleUiHooksTest extends DatabaseKernelTestCase
 {
     public function testEveryUiHookOfTheTestBundleReachesItsRegistry(): void
     {

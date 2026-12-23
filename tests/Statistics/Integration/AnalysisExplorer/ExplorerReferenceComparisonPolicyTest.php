@@ -23,8 +23,8 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\StatisticsContextFactory;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\GenericAnalysis\Application\Contract\GenericAnalysisEntityLabelResolverInterface;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Which reference comparison is effective for a viewer (#1346). Scope membership and Benchmarking grants are stubbed,
@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * scope kind, references must be distinct, inside the scope and carry Benchmarking, at most 5. After period and
  * filters, "other hospitals" must still hold 3 hospitals with cases (#1859).
  */
-final class ExplorerReferenceComparisonPolicyTest extends KernelTestCase
+final class ExplorerReferenceComparisonPolicyTest extends DatabaseKernelTestCase
 {
     public function testAReferenceWithThreeOtherHospitalsIsEffective(): void
     {

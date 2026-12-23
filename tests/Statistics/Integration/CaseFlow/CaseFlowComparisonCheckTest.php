@@ -37,11 +37,11 @@ use App\Statistics\CaseFlow\Application\DTO\CaseFlowMode;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowCasesPerHospitalQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * #2516, #2529: every Case Flow scope is checked on the hospitals its populations contain after period and drawer
@@ -54,7 +54,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * where they need them. The fixture is created once for the class (#2817).
  */
 #[ShareSetUpBeforeClassChanges]
-final class CaseFlowComparisonCheckTest extends KernelTestCase
+final class CaseFlowComparisonCheckTest extends DatabaseKernelTestCase
 {
     use CreatesDataForTheClass;
 

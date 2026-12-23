@@ -19,11 +19,11 @@ use App\Allocation\Infrastructure\Repository\MciCaseRepository;
 use App\Allocation\UI\Http\DTO\MciCaseQueryParametersDTO;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\Pagination\PaginatesQueries;
 use App\User\Domain\Factory\UserFactory;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The filters of the MCI case list (#1348). Fixture, one case per column; flags not listed are false:
@@ -45,7 +45,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | arrival at            | 2024-01-15            | 2024-03-01            | 2024-06-01         |
  */
 #[ShareSetUpBeforeClassChanges]
-final class MciCaseListFilterTest extends KernelTestCase
+final class MciCaseListFilterTest extends DatabaseKernelTestCase
 {
     use CreatesDataForTheClass;
     use PaginatesQueries;

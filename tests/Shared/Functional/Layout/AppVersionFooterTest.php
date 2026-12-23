@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Functional\Layout;
 
 use App\Kernel;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\Support\Foundry\DatabaseWebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * Translations of the labels: `make lint-trans`.
  */
-final class AppVersionFooterTest extends WebTestCase
+final class AppVersionFooterTest extends DatabaseWebTestCase
 {
     use ClockSensitiveTrait;
 

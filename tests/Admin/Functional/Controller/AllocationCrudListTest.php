@@ -14,13 +14,13 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseWebTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Request;
  * allocations, one per hour from 1 March 2026 00:00; 21 of them in hospital "List North", 4 in "List South".
  */
 #[ShareSetUpBeforeClassChanges]
-final class AllocationCrudListTest extends WebTestCase
+final class AllocationCrudListTest extends DatabaseWebTestCase
 {
     use CreatesDataForTheClass;
 

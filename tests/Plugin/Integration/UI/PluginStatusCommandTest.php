@@ -6,9 +6,9 @@ namespace App\Tests\Plugin\Integration\UI;
 
 use App\Plugin\Domain\Entity\RegisteredPlugin;
 use App\Plugin\Infrastructure\Repository\RegisteredPluginRepository;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -16,7 +16,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * `app:plugin:status` with the plugins of this repository (ADR 057) and the record of plugin keys (ADR 059). Which
  * states --strict refuses is in PluginStatusTest.
  */
-final class PluginStatusCommandTest extends KernelTestCase
+final class PluginStatusCommandTest extends DatabaseKernelTestCase
 {
     public function testShowsTheInstalledPluginWithItsSchemaAndPassesStrict(): void
     {
