@@ -1,2 +1,2 @@
-{# First focusable element of the page, visible only while it has the focus (WCAG 2.4.1). #}
-<a href="#main-content" class="skip-link btn btn-primary visually-hidden-focusable d-print-none" data-testid="skip-link">{{ 'nav.skip_to_content'|trans({}, 'shared') }}</a>
+{# For screen readers only: never visible and not a tab stop, because keyboard focus must not land on an invisible link. #}
+<a href="#main-content" class="visually-hidden" tabindex="-1" data-testid="skip-link">{{ 'nav.skip_to_content'|trans({}, 'shared') }}</a>

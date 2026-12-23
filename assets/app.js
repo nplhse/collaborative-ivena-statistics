@@ -12,7 +12,7 @@ import '@tabler/core';
 
 import './styles/footer.css';
 import './styles/navigation.css';
-import './styles/skip-link.css';
+import './styles/main-content.css';
 import './styles/page-header.css';
 import './styles/feedback-widget.css';
 import './styles/charts.css';

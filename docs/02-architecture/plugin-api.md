@@ -518,7 +518,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Plugins without an encounter schema take part in the removal of data (#2894): `HospitalDataRemovalParticipantInterface`,
   `AccountRemovalParticipantInterface` and `RemovedAccount` are hooks. `app:plugin:status --strict` reports a plugin
   without an encounter schema whose `dataTables()` is not empty and that has no hospital data removal participant.
-- Page structure (#2999): the base layout writes one `<main id="main-content">` around the content and a skip link to it.
+- Page structure (#2999): the base layout writes one `<main id="main-content">` around the content and a skip link to
+  it for screen readers.
   A plugin template does not add its own `<main>`. The name of the application in the navigation bar is no heading.
 - `KpiCard` (#2998): the optional `format="share"` shows a numeric value as a share by the rules of the design
   guidelines, with its percent sign; a whole share has no decimal.

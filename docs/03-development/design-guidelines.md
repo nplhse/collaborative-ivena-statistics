@@ -130,7 +130,8 @@ Pages of the same type SHOULD have this order:
 
 - A page MUST have exactly one `h1`, the page title. `PageHeader` provides it. A page that has a reason not to use `PageHeader`, such as the home page, MUST write its own `h1`.
 - The name of the application in the navigation bar MUST NOT be a heading.
-- The page content MUST be inside one `<main>` element. A skip link MUST lead to it.
+- The page content MUST be inside one `<main>` element. A skip link for
+  screen readers MUST lead to it. The link is never visible and not a tab stop.
 
 The base layout provides `<main>` and the skip link, so a page MUST NOT add its own `<main>`. `PageHeader` still writes an
 `h2`; until the next step of #2999 is merged, a page that uses it as it is meets the first rule.
