@@ -969,26 +969,31 @@ final class AnalysisExplorerShell
 
     private function commitMetadataFromApply(AnalysisViewConfig $normalizedConfig): bool
     {
-        if ($this->metadataEditedInCurrentDrawerSession()) {
+        if ($this->isEditOpen && $this->metadataEditedInCurrentDrawerSession()) {
             $this->metadataManuallyEdited = true;
         }
 
-        if ($this->metadataManuallyEdited) {
-            $title = trim($this->editViewTitle);
-            if ('' === $title) {
-                $this->configWarning = $this->translator->trans('stats.analysis_explorer.save_as.title_required', [], 'statistics');
-
-                return false;
-            }
-
-            $this->savedViewTitle = $title;
-            $this->savedViewDescription = trim($this->editViewDescription);
+        if (!$this->metadataManuallyEdited) {
+            $this->savedViewTitle = $normalizedConfig->title;
+            $this->savedViewDescription = $this->descriptionFactory->descriptionForConfig($normalizedConfig);
 
             return true;
         }
 
-        $this->savedViewTitle = $normalizedConfig->title;
-        $this->savedViewDescription = $this->descriptionFactory->descriptionForConfig($normalizedConfig);
+        // Only the drawer has title and description fields; a change next to the chart keeps both (#3047).
+        if (!$this->isEditOpen) {
+            return true;
+        }
+
+        $title = trim($this->editViewTitle);
+        if ('' === $title) {
+            $this->configWarning = $this->translator->trans('stats.analysis_explorer.save_as.title_required', [], 'statistics');
+
+            return false;
+        }
+
+        $this->savedViewTitle = $title;
+        $this->savedViewDescription = trim($this->editViewDescription);
 
         return true;
     }
