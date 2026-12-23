@@ -85,7 +85,6 @@ const ISOCHRONE_OUTLINE_STYLE = {
 export default class extends Controller {
     static values = {
         geoUrl: String,
-        errorText: String,
         highlightKey: { type: String, default: '' },
         showAll: { type: Boolean, default: false },
         state: { type: String, default: '' },
@@ -99,7 +98,7 @@ export default class extends Controller {
         contextMarkers: { type: Array, default: [] },
     };
 
-    static targets = ['mapContainer'];
+    static targets = ['mapContainer', 'error'];
 
     connect() {
         this.geoJsonCache = null;
@@ -477,6 +476,6 @@ export default class extends Controller {
             return;
         }
 
-        renderMapError(this.mapContainerTarget, this.errorTextValue, error);
+        renderMapError(this.mapContainerTarget, this.errorTarget, error);
     }
 }

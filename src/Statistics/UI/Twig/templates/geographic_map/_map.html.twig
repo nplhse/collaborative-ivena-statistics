@@ -48,7 +48,6 @@
      {{ ...geoUrlAttributes }}
      data-controller="geo-map"
      data-geo-map-payload-value="{{ payload|json_encode }}"
-     data-geo-map-error-text-value="{{ 'label.map.failed'|trans({}, 'shared') }}"
      data-geo-map-cases-label-value="{{ 'stats.isochrone_origin_map.cases'|trans({}, 'statistics') }}"
      data-geo-map-share-label-value="{{ 'stats.isochrone_origin_map.share'|trans({}, 'statistics') }}"
      data-geo-map-few-cases-label-value="{{ 'stats.isochrone_origin_map.few_cases'|trans({min: constant('App\\Statistics\\CaseFlow\\Application\\CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL')}, 'statistics') }}"
@@ -107,6 +106,7 @@
             <div class="case-flow-map-container"
                  data-geo-map-target="mapContainer"></div>
         </div>
+        {{ include('@Shared/_includes/map_error.html.twig', {controller: 'geo-map'}, with_context: false) }}
 
         {{ include('@Statistics/geographic_map/_legend.html.twig', {
             payload: payload,

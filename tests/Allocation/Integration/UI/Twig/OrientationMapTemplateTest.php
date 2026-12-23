@@ -33,7 +33,7 @@ final class OrientationMapTemplateTest extends KernelTestCase
 
         self::assertSame(
             'The map could not be loaded. Reload the page to try again.',
-            $crawler->filter('[data-testid="catalog-orientation-map"]')->attr('data-catalog-orientation-map-error-text-value'),
+            $crawler->filter('template[data-catalog-orientation-map-target="error"]')->text(),
         );
         self::assertSame($legend, $crawler->filter('.catalog-orientation-map-legend-swatch')->each(
             static fn (Crawler $swatch): string => str_replace('catalog-orientation-map-legend-swatch catalog-orientation-map-legend-swatch-', '', (string) $swatch->attr('class')),

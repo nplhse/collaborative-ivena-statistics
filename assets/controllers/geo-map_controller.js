@@ -43,7 +43,6 @@ export default class extends Controller {
     static values = {
         payload: Object,
         geoUrl: { type: String, default: '' },
-        errorText: String,
         casesLabel: { type: String, default: 'Allocations' },
         shareLabel: { type: String, default: 'Share' },
         fewCasesLabel: { type: String, default: 'no or fewer than 10 allocations' },
@@ -59,6 +58,7 @@ export default class extends Controller {
     static targets = [
         'mapContainer',
         'expandMapContainer',
+        'error',
         'expandOverlay',
         'modeAbsolute',
         'modeRelative',
@@ -786,6 +786,6 @@ export default class extends Controller {
             return;
         }
 
-        renderMapError(container, this.errorTextValue, error);
+        renderMapError(container, this.errorTarget, error);
     }
 }

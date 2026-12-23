@@ -143,7 +143,7 @@ final class CaseFlowControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/statistics/case-flow?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-geo-map-error-text-value="Die Karte konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen."]');
+        $this->assertSelectorTextSame('template[data-geo-map-target="error"]', 'Die Karte konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.');
         $payloadJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
         $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
 

@@ -23,7 +23,6 @@ export default class extends Controller {
     static values = {
         payload: Object,
         geoUrl: String,
-        errorText: String,
         tierLabel: { type: String, default: 'Tier' },
         locationLabel: { type: String, default: 'Location' },
         bedsLabel: { type: String, default: 'Beds' },
@@ -32,7 +31,7 @@ export default class extends Controller {
         coverageLabel: { type: String, default: 'Coverage' },
     };
 
-    static targets = ['mapContainer'];
+    static targets = ['mapContainer', 'error'];
 
     connect() {
         this.geoJsonCache = null;
@@ -248,6 +247,6 @@ export default class extends Controller {
             return;
         }
 
-        renderMapError(this.mapContainerTarget, this.errorTextValue, error);
+        renderMapError(this.mapContainerTarget, this.errorTarget, error);
     }
 }

@@ -4,7 +4,6 @@
     <div class="{{ orientationMapEmbed ? 'catalog-orientation-map-embed mt-3' : 'card mb-3' }}"
          data-controller="catalog-orientation-map"
          data-catalog-orientation-map-geo-url-value="{{ path('app_stats_geo_dispatch_areas') }}"
-         data-catalog-orientation-map-error-text-value="{{ 'label.map.failed'|trans({}, 'shared') }}"
          {% if orientationMap.highlightKey %}
              data-catalog-orientation-map-highlight-key-value="{{ orientationMap.highlightKey }}"
          {% endif %}
@@ -41,6 +40,7 @@
                     <div class="case-flow-map-container"
                          data-catalog-orientation-map-target="mapContainer"></div>
                 </div>
+                {{ include('@Shared/_includes/map_error.html.twig', {controller: 'catalog-orientation-map'}, with_context: false) }}
                 {% if orientationMap.showRoute or orientationMap.hasContextMarkers %}
                     <ul class="catalog-orientation-map-legend list-unstyled small text-secondary mb-0 mt-2 row g-2">
                         <li class="col-sm-6 d-flex align-items-center gap-2">
