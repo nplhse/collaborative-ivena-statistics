@@ -74,7 +74,7 @@
                     {% for seg in dashboard.summaryDeck.urgencySegments %}
                         <div class="d-flex align-items-baseline gap-2">
                             <span class="legend flex-shrink-0 {{ seg.barClass }}"></span>
-                            <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
+                            <span>{{ include('@Statistics/_category_label.html.twig', {labelKey: seg.labelTranslationKey}, with_context: false) }}</span>
                             <span class="text-secondary text-nowrap ms-auto">{{ seg.suppressionLabel ?? (seg.count|format_count ~ ' (' ~ seg.percent|format_share(short: true) ~ ')') }}</span>
                         </div>
                     {% endfor %}

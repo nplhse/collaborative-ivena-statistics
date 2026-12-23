@@ -61,9 +61,9 @@ final class HospitalSummaryDeckTemplateTest extends KernelTestCase
     }
 
     /**
-     * #3133: the legend has room for the name, so the reader needs no tooltip.
+     * #3133: the name does not fit next to the figures, so the card shows the code and the name is the tooltip.
      */
-    public function testUrgencyLegendShowsTheNameAfterTheCode(): void
+    public function testUrgencyLegendShowsTheCodeWithTheNameAsTooltip(): void
     {
         self::bootKernel();
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('de');
@@ -80,6 +80,6 @@ final class HospitalSummaryDeckTemplateTest extends KernelTestCase
         $card = new Crawler($twig->render('@Statistics/dashboard/_hospital_summary_deck.html.twig', ['widget' => $widget]))
             ->filter('.card-body')->last();
 
-        self::assertStringContainsString('SK1 (Notfallversorgung) 365 (33,4', $card->text());
+        self::assertSame('SK1', $card->filter('[title="SK1 (Notfallversorgung)"] [aria-hidden]')->text());
     }
 }
