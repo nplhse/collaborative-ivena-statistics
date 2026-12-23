@@ -112,6 +112,7 @@ final class HelpArticleCrudControllerTest extends WebTestCase
     {
         $crawler = $this->client->request(Request::METHOD_GET, '/admin/help-article/new');
         self::assertResponseIsSuccessful();
+        self::assertSame(['Public', 'Signed-in users'], $crawler->filter('select[name="Page[visibility]"] option[value!=""]')->extract(['_text']));
         $form = $crawler->filter('form[name="Page"]')->form();
         // The icon is a select (#2569); the server still accepts and validates any name, as a stored icon outside the list.
         $form->disableValidation();

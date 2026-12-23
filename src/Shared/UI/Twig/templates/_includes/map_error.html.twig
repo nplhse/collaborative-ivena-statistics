@@ -1,0 +1,4 @@
+{# Shown by assets/js/geo-map/renderMapError.js in place of a map that cannot be loaded (#3067). controller: name of the Stimulus controller of the map #}
+<template data-{{ controller }}-target="error">
+    <twig:Alert type="warning" icon="tabler:traffic-cone" class="mb-0" data-testid="map-error">{{ 'label.map.failed'|trans({}, 'shared') }}</twig:Alert>
+</template>

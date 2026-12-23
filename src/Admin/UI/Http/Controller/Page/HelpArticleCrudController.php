@@ -118,7 +118,7 @@ final class HelpArticleCrudController extends AbstractCrudController
     {
         return $filters
             ->add(EntityFilter::new('parent', new TranslatableMessage('label.help_parent', domain: 'content')))
-            ->add(ChoiceFilter::new('visibility', new TranslatableMessage('label.visibility', domain: 'messages'))->setTranslatableChoices([Page::VISIBILITY_PUBLIC => new TranslatableMessage('label.public', domain: 'messages'), Page::VISIBILITY_AUTHENTICATED => new TranslatableMessage('label.authenticated', domain: 'user')]));
+            ->add(ChoiceFilter::new('visibility', new TranslatableMessage('label.visibility', domain: 'messages'))->setTranslatableChoices($this->visibilityChoices()));
     }
 
     #[\Override]
@@ -147,10 +147,7 @@ final class HelpArticleCrudController extends AbstractCrudController
             ->hideOnIndex()
             ->setHelp(new TranslatableMessage('label.page_icon_help', domain: 'content'));
         yield ChoiceField::new('visibility', 'label.visibility')
-            ->setChoices([
-                'label.public' => Page::VISIBILITY_PUBLIC,
-                'label.authenticated' => Page::VISIBILITY_AUTHENTICATED,
-            ]);
+            ->setTranslatableChoices($this->visibilityChoices());
         yield IntegerField::new('sortOrder', 'label.sort_order');
         yield Field::new('helpfulVotes', new TranslatableMessage('label.help_feedback', domain: 'content'))
             ->setVirtual(true)
@@ -176,5 +173,16 @@ final class HelpArticleCrudController extends AbstractCrudController
         $counts = $this->feedbackStats->countsByPage()[$page->getId() ?? 0] ?? ['helpful' => 0, 'unhelpful' => 0];
 
         return \sprintf('👍 %d · 👎 %d', $counts['helpful'], $counts['unhelpful']);
+    }
+
+    /**
+     * @return array<string, TranslatableMessage> label by visibility
+     */
+    private function visibilityChoices(): array
+    {
+        return [
+            Page::VISIBILITY_PUBLIC => new TranslatableMessage('label.public', domain: 'messages'),
+            Page::VISIBILITY_AUTHENTICATED => new TranslatableMessage('label.authenticated', domain: 'user'),
+        ];
     }
 }

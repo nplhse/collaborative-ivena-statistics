@@ -1071,7 +1071,7 @@
       </trans-unit>
       <trans-unit id="CatGlCiReDe" resname="catalog.glossary.clinical.resus.description">
         <source>catalog.glossary.clinical.resus.description</source>
-        <target>Bedarf an Schockraum / Reanimationseinheit.</target>
+        <target>Bedarf an einem Schockraum.</target>
       </trans-unit>
       <trans-unit id="CatGlCiCaDe" resname="catalog.glossary.clinical.cathlab.description">
         <source>catalog.glossary.clinical.cathlab.description</source>

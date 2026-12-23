@@ -34,10 +34,11 @@ final class PageCrudControllerTest extends WebTestCase
         $client = self::createClient();
         $client->loginUser($this->createAdmin());
 
-        $client->request(Request::METHOD_GET, '/admin/page/new');
+        $crawler = $client->request(Request::METHOD_GET, '/admin/page/new');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Create Page');
+        self::assertSame(['Public', 'Signed-in users'], $crawler->filter('select[name="Page[visibility]"] option[value!=""]')->extract(['_text']));
     }
 
     public function testNonAdminUserGetsForbiddenOnPageIndex(): void

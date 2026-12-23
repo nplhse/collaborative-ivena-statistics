@@ -116,7 +116,7 @@ final class PageCrudController extends AbstractCrudController
     {
         return $filters
             ->add(EntityFilter::new('parent', new TranslatableMessage('label.parent_page', domain: 'messages')))
-            ->add(ChoiceFilter::new('visibility', new TranslatableMessage('label.visibility', domain: 'messages'))->setTranslatableChoices([Page::VISIBILITY_PUBLIC => new TranslatableMessage('label.public', domain: 'messages'), Page::VISIBILITY_AUTHENTICATED => new TranslatableMessage('label.authenticated', domain: 'user')]));
+            ->add(ChoiceFilter::new('visibility', new TranslatableMessage('label.visibility', domain: 'messages'))->setTranslatableChoices($this->visibilityChoices()));
     }
 
     #[\Override]
@@ -135,10 +135,7 @@ final class PageCrudController extends AbstractCrudController
             ->hideOnIndex()
             ->setHelp(new TranslatableMessage('label.page_icon_help', domain: 'content'));
         yield ChoiceField::new('visibility', 'label.visibility')
-            ->setChoices([
-                'label.public' => Page::VISIBILITY_PUBLIC,
-                'label.authenticated' => Page::VISIBILITY_AUTHENTICATED,
-            ]);
+            ->setTranslatableChoices($this->visibilityChoices());
         yield IntegerField::new('sortOrder', 'label.sort_order')->hideOnIndex();
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.translations', domain: 'admin'));
@@ -163,5 +160,16 @@ final class PageCrudController extends AbstractCrudController
         }
 
         return $choices;
+    }
+
+    /**
+     * @return array<string, TranslatableMessage> label by visibility
+     */
+    private function visibilityChoices(): array
+    {
+        return [
+            Page::VISIBILITY_PUBLIC => new TranslatableMessage('label.public', domain: 'messages'),
+            Page::VISIBILITY_AUTHENTICATED => new TranslatableMessage('label.authenticated', domain: 'user'),
+        ];
     }
 }

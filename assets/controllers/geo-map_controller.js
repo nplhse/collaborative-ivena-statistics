@@ -31,6 +31,7 @@ import {
     travelBandIdFromMinutes,
 } from '../js/geo-map/isochroneRings.js';
 import { escapeHtml } from '../js/geo-map/escapeHtml.js';
+import { renderMapError } from '../js/geo-map/renderMapError.js';
 import { formatCount, formatShare } from '../lib/format-number.js';
 
 const DEFAULT_CENTER = [51.1, 10.4];
@@ -57,6 +58,7 @@ export default class extends Controller {
     static targets = [
         'mapContainer',
         'expandMapContainer',
+        'error',
         'expandOverlay',
         'modeAbsolute',
         'modeRelative',
@@ -784,6 +786,6 @@ export default class extends Controller {
             return;
         }
 
-        container.innerHTML = `<div class="alert alert-warning mb-0" role="alert">Map could not be loaded: ${escapeHtml(error.message)}</div>`;
+        renderMapError(container, this.errorTarget, error);
     }
 }

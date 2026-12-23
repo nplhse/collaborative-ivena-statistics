@@ -805,6 +805,10 @@
         <source>label.lazy_frame.failed</source>
         <target>This section could not be loaded. Reload the page to try again.</target>
       </trans-unit>
+      <trans-unit id="mapFailed1" resname="label.map.failed">
+        <source>label.map.failed</source>
+        <target>The map could not be loaded. Reload the page to try again.</target>
+      </trans-unit>
       <trans-unit id="sharedRedaction01" resname="redaction.field.text">
         <source>redaction.field.text</source>
         <target>Text after the redaction</target>

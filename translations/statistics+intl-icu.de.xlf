@@ -1691,11 +1691,11 @@
       </trans-unit>
       <trans-unit id="statsAexM02" resname="stats.analysis_explorer.metric.resus_rate">
         <source>stats.analysis_explorer.metric.resus_rate</source>
-        <target>Reanimationsrate</target>
+        <target>Schockraumrate</target>
       </trans-unit>
       <trans-unit id="statsAexM04" resname="stats.analysis_explorer.metric.shock_rate">
         <source>stats.analysis_explorer.metric.shock_rate</source>
-        <target>Schockraumrate</target>
+        <target>Schockrate</target>
       </trans-unit>
       <trans-unit id="statsAexHc02" resname="stats.analysis_explorer.metric.sum_beds">
         <source>stats.analysis_explorer.metric.sum_beds</source>
@@ -5247,7 +5247,7 @@
       </trans-unit>
       <trans-unit id="statsSvef952b8f" resname="stats.analysis_explorer.system_view.overview-clinical-resources.description">
         <source>stats.analysis_explorer.system_view.overview-clinical-resources.description</source>
-        <target>Reanimationsraum- und Herzkatheterlabor-Raten im gewählten Zeitraum im Vergleich.</target>
+        <target>Schockraum- und Herzkatheterlabor-Raten im gewählten Zeitraum im Vergleich.</target>
       </trans-unit>
       <trans-unit id="statsSvd4609154" resname="stats.analysis_explorer.system_view.overview-clinical-features.title">
         <source>stats.analysis_explorer.system_view.overview-clinical-features.title</source>
@@ -5263,7 +5263,7 @@
       </trans-unit>
       <trans-unit id="statsSv2c5ce05f" resname="stats.analysis_explorer.system_view.clinical-resources-by-gender.description">
         <source>stats.analysis_explorer.system_view.clinical-resources-by-gender.description</source>
-        <target>Reanimationsraum- und Herzkatheterlabor-Raten nach Geschlecht.</target>
+        <target>Schockraum- und Herzkatheterlabor-Raten nach Geschlecht.</target>
       </trans-unit>
       <trans-unit id="statsSvc4a87594" resname="stats.analysis_explorer.system_view.clinical-features-by-urgency.title">
         <source>stats.analysis_explorer.system_view.clinical-features-by-urgency.title</source>
@@ -5275,11 +5275,11 @@
       </trans-unit>
       <trans-unit id="statsSv2b30908a" resname="stats.analysis_explorer.system_view.resus-distribution.title">
         <source>stats.analysis_explorer.system_view.resus-distribution.title</source>
-        <target>Reanimationsraum erforderlich</target>
+        <target>Schockraum angefordert</target>
       </trans-unit>
       <trans-unit id="statsSv2691454a" resname="stats.analysis_explorer.system_view.resus-distribution.description">
         <source>stats.analysis_explorer.system_view.resus-distribution.description</source>
-        <target>Zuweisungszahlen danach, ob bei der Anmeldung ein Reanimationsraum angefordert wurde.</target>
+        <target>Zuweisungszahlen danach, ob bei der Anmeldung ein Schockraum angefordert wurde.</target>
       </trans-unit>
       <trans-unit id="statsSvaec53cf7" resname="stats.analysis_explorer.system_view.cathlab-distribution.title">
         <source>stats.analysis_explorer.system_view.cathlab-distribution.title</source>

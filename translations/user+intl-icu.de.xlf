@@ -195,7 +195,7 @@
       </trans-unit>
       <trans-unit id="lblAuthenticatedDe" resname="label.authenticated">
         <source>label.authenticated</source>
-        <target>Authentifiziert</target>
+        <target>Angemeldete Benutzer</target>
       </trans-unit>
       <trans-unit id="lblEmailDe" resname="label.email">
         <source>label.email</source>
