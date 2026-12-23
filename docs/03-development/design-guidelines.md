@@ -251,10 +251,8 @@ The look of a heading and its level are two decisions:
 
 A heading without a class takes its look from its level.
 
-The components have a fixed level today. The target is one property `headingLevel` with the values 2, 3 and 4 on `Card`,
-`ChartCard` and `DataTable` (#2999). It changes the
-element only, never the look. Until then, a skipped level that comes from the fixed level of a shared component is not a
-deviation.
+`Card`, `ChartCard` and `DataTable` write their title with the property `headingLevel` (2, 3 or 4, default 2). It changes
+the element only, never the look. Titles of alerts, popovers and menu groups are no headings.
 
 `text-secondary` is the class for supporting text. New code SHOULD NOT use `text-muted` or `text-body-secondary`.
 

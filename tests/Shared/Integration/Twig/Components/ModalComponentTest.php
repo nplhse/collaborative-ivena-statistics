@@ -31,7 +31,7 @@ final class ModalComponentTest extends KernelTestCase
         self::assertStringContainsString('aria-labelledby="stats-benchmark-selection-modal-label"', $html);
         self::assertStringContainsString('aria-hidden="true"', $html);
         self::assertStringContainsString('modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable', $html);
-        self::assertStringContainsString('id="stats-benchmark-selection-modal-label"', $html);
+        self::assertSame('Edit selection', $rendered->crawler()->filter('h2#stats-benchmark-selection-modal-label')->text());
         self::assertStringContainsString('Edit selection', $html);
         self::assertStringContainsString('data-bs-dismiss="modal"', $html);
         self::assertStringContainsString('Form body', $html);
