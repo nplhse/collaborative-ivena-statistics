@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Content\UI\Http\Controller;
 
 use App\Content\Application\Dashboard\DashboardMetricsService;
-use App\Content\Application\Page\PageNavigationProvider;
-use App\Content\Application\Page\PageTranslationResolver;
-use App\Content\Domain\Entity\Page;
-use App\Content\Domain\Enum\PageKey;
 use App\Content\Infrastructure\Repository\PostRepository;
+use App\Content\UI\Twig\HomepageRenderer;
+use App\Content\UI\Twig\HomepageView;
 use App\Onboarding\Application\OnboardingProgressService;
 use App\Onboarding\Application\OnboardingStepCatalog;
 use App\Onboarding\Application\WhatsNew\WhatsNewService;
@@ -27,8 +25,7 @@ final class DefaultController extends AbstractController
         private readonly OnboardingProgressService $onboardingProgressService,
         private readonly OnboardingStepCatalog $onboardingStepCatalog,
         private readonly WhatsNewService $whatsNewService,
-        private readonly PageNavigationProvider $pageNavigationProvider,
-        private readonly PageTranslationResolver $pageTranslationResolver,
+        private readonly HomepageRenderer $homepageRenderer,
     ) {
     }
 
@@ -62,11 +59,9 @@ final class DefaultController extends AbstractController
 
     private function showHomepage(string $locale): Response
     {
-        $page = $this->pageNavigationProvider->getPageByKey(PageKey::Home);
-        if ($page instanceof Page) {
-            return $this->render('@Content/page/home.html.twig', [
-                'translation' => $this->pageTranslationResolver->resolveForDisplay($page, $locale),
-            ]);
+        $homepage = $this->homepageRenderer->forGuests($locale);
+        if ($homepage instanceof HomepageView) {
+            return $this->render('@Content/page/home.html.twig', ['homepage' => $homepage]);
         }
 
         $metrics = $this->dashboardMetricsService->get();

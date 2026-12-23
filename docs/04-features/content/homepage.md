@@ -30,9 +30,29 @@ has a published translation, the page counts as not published.
 
 The homepage does not appear in the page navigation, on the sitemap page or with its own path in `sitemap.xml`, which lists `/`.
 
+## Caching
+
+`HomepageRenderer` caches the rendered content for guests per language in the pool `cache.content.homepage`, with the title and the
+description. A request that finds it there needs no query for the content and the key figures. "No homepage published" is
+cached too.
+
+- Saving, publishing, withdrawing or deleting any page clears the cache (`HomepageCacheInvalidationListener`). Every page counts, because
+  blocks can show titles of other pages. An autosaved draft does not clear it.
+- The content is rendered again after one hour at the latest. The key figures and the board members can be that old. The number of
+  allocations comes from a cache of its own and can be up to two hours old.
+- The version of the application is part of the cache key, so a release does not show content of the old templates.
+- Changes that do not go through Doctrine, for example a restored backup, need
+  `php bin/console cache:pool:clear cache.content.homepage` or show after one hour.
+- Administrators see the homepage at its own path without the cache.
+
+The page around the content (navigation, footer, cookie notice, feedback form) is not cached. It depends on the visitor.
+Block templates on the homepage must not depend on the visitor either, because all guests share the cached content.
+
+In the development environment, the cache lives for one request only.
+
 ## Layout
 
-`page/home.html.twig` shows the content without breadcrumbs, card and sidebar, as horizontal bands (`PageContentBands`):
+`page/_home_content.html.twig` shows the content without breadcrumbs, card and sidebar, as horizontal bands (`PageContentBands`):
 
 - A full-width block (`PageContentBlockType::isFullWidth()`: hero, key figures and features) is a band of its own.
 - Other neighbouring blocks with the same background share a narrow, centred band.
