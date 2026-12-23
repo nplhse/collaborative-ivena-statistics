@@ -124,6 +124,23 @@ final class BenchmarkMetricBuilderTest extends TestCase
         self::assertSame([0.0, 40.0, -40.0, 0.0], [$physician->primaryValue, $physician->comparisonValue, $physician->absoluteDelta, $physician->ratio]);
     }
 
+    public function testAMeanWithoutValuesIsMissingOnlyWhenTheSideHasCases(): void
+    {
+        // #2996: side A has 12 cases, none with an age or a valid transport time. Side B has no cases.
+        $result = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null, null, 0, 0),
+            BenchmarkSideCounts::empty(),
+            [],
+        );
+        $metrics = $this->builder->buildKpiMetrics($result);
+
+        foreach ([BenchmarkMetricKey::MedianAge, BenchmarkMetricKey::MeanTransport] as $key) {
+            $metric = $this->findMetric($metrics, $key);
+            self::assertNotNull($metric);
+            self::assertSame([null, null, true, false], [$metric->primaryValue, $metric->comparisonValue, $metric->primaryMissing, $metric->comparisonMissing]);
+        }
+    }
+
     public function testMeansAndMediansCarryTheNumberOfTheirValues(): void
     {
         // 12 cases each; 9 and 11 of them have an age, 7 and 12 a valid transport time (#2869).

@@ -257,6 +257,8 @@ final readonly class BenchmarkCellSuppressor
             comparisonSuppressionLabel: $comparisonLabel,
             primaryObservations: null === $primaryLabel ? $metric->primaryObservations : null,
             comparisonObservations: null === $comparisonLabel ? $metric->comparisonObservations : null,
+            primaryMissing: null === $primaryLabel && $metric->primaryMissing,
+            comparisonMissing: null === $comparisonLabel && $metric->comparisonMissing,
         );
     }
 

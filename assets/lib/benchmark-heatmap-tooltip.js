@@ -16,24 +16,24 @@ export function buildHeatmapTooltipContent(
         primarySuppressed = null,
         comparisonSuppressed = null,
     },
-    { formatPercent, formatDelta },
+    { formatPercent, formatDelta, notApplicableLabel, hiddenLabel },
 ) {
     const deltaClass = delta > 0 ? 'text-danger' : delta < 0 ? 'text-success' : 'text-secondary';
-    // #1858: a hidden side shows its text, and the difference is left out.
-    // #1788: a side without cases has no share (null) and shows a dash.
-    const shareText = (value) => (value === null ? '—' : formatPercent(value));
+    // #1858, #2996: a hidden side shows its text, and the difference is hidden as well.
+    // #1788, #2996: a side without cases has no share (null), so share and difference are not applicable.
+    const shareText = (value) => (value === null ? text(notApplicableLabel) : formatPercent(value));
     const primaryText = text(primarySuppressed) || shareText(primaryShare);
     const comparisonText = text(comparisonSuppressed) || shareText(comparisonShare);
-    const deltaLine =
-        primarySuppressed || comparisonSuppressed || delta === null
-            ? `<div class="fw-bold mt-1 text-secondary">Δ —</div>`
-            : `<div class="fw-bold mt-1 ${deltaClass}">Δ ${formatDelta(delta)}</div>`;
+    let deltaText = delta === null ? text(notApplicableLabel) : formatDelta(delta);
+    if (primarySuppressed || comparisonSuppressed) {
+        deltaText = text(hiddenLabel);
+    }
 
     return (
         '' +
         `<div class="fw-medium mb-1">${text(weekday)} · ${text(bucket)}</div>` +
         `<div class="small text-secondary">${text(primaryLabel)}: ${primaryText}</div>` +
         `<div class="small text-secondary">${text(comparisonLabel)}: ${comparisonText}</div>` +
-        deltaLine
+        `<div class="fw-bold mt-1 ${deltaClass}">Δ ${deltaText}</div>`
     );
 }

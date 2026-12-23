@@ -53,7 +53,7 @@ Do not use this component for:
 | Mean transport time (`mean_transport`) | less is favourable |
 | Allocations, cases per day, median age, 80+, night, weekend | neutral (grey) |
 
-The tone follows the difference as shown, rounded to its display precision: `+0,04` pp is shown as `+0,0` and stays grey. A ratio above 1 always comes with a positive difference, so the badge shares the tone. When the comparison value is 0 the ratio is undefined (`BenchmarkMetric::hasRatio()` is false); the badge then shows a grey `—` with “Ratio not computable” as title and hidden text instead of `0,0×` (#1231).
+The tone follows the difference as shown, rounded to its display precision: `+0,04` pp is shown as `+0,0` and stays grey. A ratio above 1 always comes with a positive difference, so the badge shares the tone. When the comparison value is 0 the ratio is undefined (`BenchmarkMetric::hasRatio()` is false); the badge then shows a grey `n/a` with “Ratio not computable” as title and hidden text instead of `0,0×` (#1231).
 
 **Comparison value 0 (#1252).** Ratio and relative difference are then undefined: `BenchmarkMetric::$ratio`,
 `$relativeDelta` and `BenchmarkDistributionBucket::$ratio` are `null` (the relative change on Overview and monthly
@@ -68,10 +68,12 @@ report was already `null`). Every consumer treats `null` as "no ratio", never as
 
 **No value on a side (#1788).** A side without cases has no share, and a side without a case with an age or a valid
 transport time has no median age or mean transport time: `BenchmarkMetric::$primaryValue` or `$comparisonValue` is
-`null`, and so are `$absoluteDelta`, `$relativeDelta` and `$ratio`. The tiles show `—` for that side and no
+`null`, and so are `$absoluteDelta`, `$relativeDelta` and `$ratio`. The tiles show `n/a` for a side without cases and `–`
+for a side whose cases have no age or valid transport time (`$primaryMissing`, `$comparisonMissing`, #2996), and no
 difference or ratio. Case counts stay values (0 cases). The same holds for the distribution bars and the weekday
 heatmaps of Benchmarking and Insights compare: `BenchmarkDistributionBucket::$primaryShare` / `$comparisonShare` and
-the heatmap share matrices are `null` for a side without cases, the bar stays empty and shows `—`. The monthly report
+the heatmap share matrices are `null` for a side without cases, the bar stays empty and shows `n/a`. In the heatmap tooltip the
+difference is `n/a` as well, or "hidden" when a side is hidden by the small-cell rule. The monthly report
 and reminder show `—` for their shares without allocations. In the Transport Time Profile, a time bucket without cases
 has no share in the gender, urgency, physician, resource and transport rows: the cell shows `—`, with no difference
 badge and no heat colour (#2006). The bucket still counts 0 cases, and the overall rate of a row is unchanged. The

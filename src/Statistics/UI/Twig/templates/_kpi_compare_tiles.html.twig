@@ -9,7 +9,7 @@
         {% for metric in metrics %}
             {% set higherIsFavourable = favourableWhenHigher[metric.key.value] ?? null %}
             {# Tone follows the delta as shown: +0,04 pp is displayed as +0,0 and is no change. #}
-            {# #1788: a side without a value (no cases, or no case with the field) shows "—" and no difference. #}
+            {# #1788, #2996: a side without cases shows "n/a", a side without a case with the field "–"; both have no difference. #}
             {% set valueMissing = metric.primaryValue is null or metric.comparisonValue is null %}
             {% set primaryNumber = metric.primaryValue ?? 0 %}
             {% set comparisonNumber = metric.comparisonValue ?? 0 %}
@@ -48,10 +48,10 @@
                 {% set deltaLabel = (deltaNumber >= 0 ? '+' : '') ~ (deltaNumber|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) %}
             {% endif %}
             {% if metric.primaryValue is null %}
-                {% set primaryLabel = '—' %}
+                {% set primaryLabel = include('@Statistics/_data_state.html.twig', {state: metric.primaryMissing ? 'missing' : 'not_applicable'}, with_context: false) %}
             {% endif %}
             {% if metric.comparisonValue is null %}
-                {% set comparisonLabel = '—' %}
+                {% set comparisonLabel = include('@Statistics/_data_state.html.twig', {state: metric.comparisonMissing ? 'missing' : 'not_applicable'}, with_context: false) %}
             {% endif %}
             {# #1858: a hidden side shows its text; the difference and the ratio are left out. #}
             {% set primaryHiddenLabel = metric.primarySuppressionLabel ?? null %}
@@ -84,7 +84,7 @@
                                 {% else %}
                                     {# Comparison value 0: the ratio is undefined, not 0,0× (#1231). #}
                                     {% set ratioUnavailableLabel = 'stats.benchmark.kpi.ratio_unavailable'|trans({}, 'statistics') %}
-                                    <span class="badge bg-secondary-lt" title="{{ ratioUnavailableLabel }}" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}-ratio-unavailable"><span aria-hidden="true">—</span><span class="visually-hidden">{{ ratioUnavailableLabel }}</span></span>
+                                    <span class="badge bg-secondary-lt" title="{{ ratioUnavailableLabel }}" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}-ratio-unavailable"><span aria-hidden="true">{{ 'stats.data_state.not_applicable.short'|trans({}, 'statistics') }}</span><span class="visually-hidden">{{ ratioUnavailableLabel }}</span></span>
                                 {% endif %}
                             </div>
                         {% else %}

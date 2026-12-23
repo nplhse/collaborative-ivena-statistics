@@ -20,7 +20,9 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -33,7 +35,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testStatisticsOverviewIsDisplayed(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/');
 
         $this->assertResponseIsSuccessful();
@@ -87,7 +89,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
      */
     public function testOverviewChartsOfferTheDownloadAction(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/');
 
         $this->assertResponseIsSuccessful();
@@ -173,7 +175,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testOverviewRendersPortalNavigationLinks(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
@@ -202,7 +204,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testOverviewResourcesAndClinicalFeaturesLinkToComparisonExplorerViews(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
@@ -268,7 +270,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testOverviewHeatmapToggleMarkupAndPayload(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/?scope=public&period=last_12_months',
@@ -298,12 +300,49 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testOverviewFeatureAndResourceCardsHaveRows(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=month&year=2025&month=6');
 
         $this->assertResponseIsSuccessful();
         $this->assertCount(7, $crawler->filter('[data-testid="stats-overview-features"] .progress'));
         $this->assertCount(2, $crawler->filter('[data-testid="stats-overview-resources"] .progress'));
+    }
+
+    /**
+     * The cards need at least one case (#2996). One hospital fails the comparison rule for participants (#1857), so
+     * the viewer is an administrator.
+     */
+    private function createClientWithOneCase(): KernelBrowser
+    {
+        self::mockTime(new \DateTimeImmutable('2025-07-15 12:00:00'));
+        $client = $this->createClientAsAdministrator();
+        self::getContainer()->get(Connection::class)->insert('allocation_stats_projection', [
+            'id' => 1,
+            'import_id' => 1,
+            'hospital_id' => (int) HospitalFactory::createOne()->getId(),
+            'state_id' => 1,
+            'dispatch_area_id' => 1,
+            'speciality_id' => 1,
+            'department_id' => 1,
+            'assignment_id' => 1,
+            'created_at' => '2025-06-10 10:00:00',
+            'arrival_at' => '2025-06-10 10:30:00',
+            'created_year' => 2025,
+            'created_quarter' => 2,
+            'created_month' => 6,
+            'created_week' => 24,
+            'created_day' => 10,
+            'created_weekday' => 2,
+            'created_hour' => 10,
+            'day_time_bucket_code' => 1,
+            'shift_bucket_code' => 1,
+            'transport_time_minutes' => 30,
+            'urgency_code' => 1,
+            'age' => 45,
+        ]);
+        $this->refreshOverviewMaterializedViews();
+
+        return $client;
     }
 
     private function seedOverviewHospitalInsightsScenario(): void

@@ -40,7 +40,7 @@ final class ExploreStatisticsStoryTest extends AcceptanceTestCase
             ->assertSee('Total allocations 4')
             ->visit($quarter(2))
             ->assertSeeIn('[data-testid="stats-analysis-context-period-summary"]', 'Q2 2025')
-            ->assertSee('Total allocations 0')
+            ->assertSeeIn('[data-testid="stats-overview-empty"]', 'No cases for this selection')
             ->visit($quarter(1))
             ->assertSeeIn('[data-testid="stats-analysis-context-location"]', 'My hospitals')
             ->assertSeeIn('[data-testid="stats-analysis-context-period-summary"]', 'Q1 2025')

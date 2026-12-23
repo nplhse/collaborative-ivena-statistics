@@ -1509,6 +1509,18 @@
         <source>stats.data_state.empty</source>
         <target>No cases or no data for this selection.</target>
       </trans-unit>
+      <trans-unit id="statsDataState1En" resname="stats.data_state.not_applicable.short">
+        <source>stats.data_state.not_applicable.short</source>
+        <target>n/a</target>
+      </trans-unit>
+      <trans-unit id="statsDataState2En" resname="stats.data_state.not_applicable.label">
+        <source>stats.data_state.not_applicable.label</source>
+        <target>not applicable</target>
+      </trans-unit>
+      <trans-unit id="statsDataState3En" resname="stats.data_state.missing.label">
+        <source>stats.data_state.missing.label</source>
+        <target>not available</target>
+      </trans-unit>
       <trans-unit id="statsOvPr01" resname="stats.overview.pretitle">
         <source>stats.overview.pretitle</source>
         <target>Statistics</target>
@@ -4241,13 +4253,25 @@
         <source>stats.analysis_explorer.empty_state.filtered</source>
         <target>No results for the current filters</target>
       </trans-unit>
+      <trans-unit id="statsEmptySel1En" resname="stats.empty_selection.title">
+        <source>stats.empty_selection.title</source>
+        <target>No cases for this selection</target>
+      </trans-unit>
+      <trans-unit id="statsEmptySel2En" resname="stats.empty_selection.body">
+        <source>stats.empty_selection.body</source>
+        <target>There are no allocations in the selected period and scope.</target>
+      </trans-unit>
+      <trans-unit id="statsEmptySel3En" resname="stats.empty_selection.body_value">
+        <source>stats.empty_selection.body_value</source>
+        <target>There are no allocations for “{name}” in the selected period and scope.</target>
+      </trans-unit>
       <trans-unit id="statsRepNsTi" resname="stats.reports.empty.no_source.title">
         <source>stats.reports.empty.no_source.title</source>
         <target>No allocations imported yet</target>
       </trans-unit>
       <trans-unit id="statsRepNsBo" resname="stats.reports.empty.no_source.body">
         <source>stats.reports.empty.no_source.body</source>
-        <target>Reports appear after the first IVENA dataset is imported for this scope.</target>
+        <target>Results appear after the first IVENA dataset is imported for this scope.</target>
       </trans-unit>
       <trans-unit id="statsAex37" resname="stats.analysis_explorer.empty_state.unsupported">
         <source>stats.analysis_explorer.empty_state.unsupported</source>

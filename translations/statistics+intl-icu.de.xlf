@@ -1405,13 +1405,25 @@
         <source>stats.analysis_explorer.empty_state.filtered</source>
         <target>Keine Ergebnisse für die aktuellen Filter</target>
       </trans-unit>
+      <trans-unit id="statsEmptySel1De" resname="stats.empty_selection.title">
+        <source>stats.empty_selection.title</source>
+        <target>Keine Fälle für diese Auswahl</target>
+      </trans-unit>
+      <trans-unit id="statsEmptySel2De" resname="stats.empty_selection.body">
+        <source>stats.empty_selection.body</source>
+        <target>Im gewählten Zeitraum und Umfang gibt es keine Zuweisungen.</target>
+      </trans-unit>
+      <trans-unit id="statsEmptySel3De" resname="stats.empty_selection.body_value">
+        <source>stats.empty_selection.body_value</source>
+        <target>Für „{name}“ gibt es im gewählten Zeitraum und Umfang keine Zuweisungen.</target>
+      </trans-unit>
       <trans-unit id="statsRepNsTi" resname="stats.reports.empty.no_source.title">
         <source>stats.reports.empty.no_source.title</source>
         <target>Noch keine Zuweisungen importiert</target>
       </trans-unit>
       <trans-unit id="statsRepNsBo" resname="stats.reports.empty.no_source.body">
         <source>stats.reports.empty.no_source.body</source>
-        <target>Berichte erscheinen, nachdem der erste IVENA-Datensatz für diesen Umfang importiert wurde.</target>
+        <target>Auswertungen erscheinen, nachdem der erste IVENA-Datensatz für diesen Umfang importiert wurde.</target>
       </trans-unit>
       <trans-unit id="statsAex38" resname="stats.analysis_explorer.empty_state.query_error">
         <source>stats.analysis_explorer.empty_state.query_error</source>
@@ -4932,6 +4944,18 @@
       <trans-unit id="Decca00383" resname="stats.data_state.empty">
         <source>stats.data_state.empty</source>
         <target>Keine Fälle oder keine Daten für diese Auswahl.</target>
+      </trans-unit>
+      <trans-unit id="statsDataState1De" resname="stats.data_state.not_applicable.short">
+        <source>stats.data_state.not_applicable.short</source>
+        <target>n. a.</target>
+      </trans-unit>
+      <trans-unit id="statsDataState2De" resname="stats.data_state.not_applicable.label">
+        <source>stats.data_state.not_applicable.label</source>
+        <target>nicht anwendbar</target>
+      </trans-unit>
+      <trans-unit id="statsDataState3De" resname="stats.data_state.missing.label">
+        <source>stats.data_state.missing.label</source>
+        <target>nicht verfügbar</target>
       </trans-unit>
       <trans-unit id="De2d382f14" resname="stats.period.navigation.back">
         <source>stats.period.navigation.back</source>

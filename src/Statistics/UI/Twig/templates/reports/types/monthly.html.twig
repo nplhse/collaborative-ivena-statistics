@@ -2,7 +2,7 @@
 {% set withheld = comparisonWithheld|default(false) %}
 
 {% if not withheld and not report.hasData %}
-    {{ include('@Statistics/reports/types/_report_empty.html.twig', {
+    {{ include('@Statistics/_empty_selection.html.twig', {
         testId: 'stats-monthly-report-empty',
         icon: 'tabler:file-analytics',
         contextTitle: 'stats.reports.monthly.empty.title'|trans({}, 'statistics'),
