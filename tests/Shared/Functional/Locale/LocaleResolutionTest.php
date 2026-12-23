@@ -29,7 +29,7 @@ final class LocaleResolutionTest extends WebTestCase
     {
         $client = self::createClient();
 
-        $client->request(Request::METHOD_GET, '/', server: [
+        $client->request(Request::METHOD_GET, '/login', server: [
             'HTTP_Accept-Language' => 'de-DE,de;q=0.9',
         ]);
 
@@ -109,7 +109,7 @@ final class LocaleResolutionTest extends WebTestCase
         $client = self::createClient();
         $client->getCookieJar()->set($this->createLocaleCookie('en'));
 
-        $client->request(Request::METHOD_GET, '/', server: ['HTTP_Accept-Language' => 'de-DE,de;q=0.9']);
+        $client->request(Request::METHOD_GET, '/login', server: ['HTTP_Accept-Language' => 'de-DE,de;q=0.9']);
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('html[lang="en"]');

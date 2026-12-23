@@ -60,17 +60,10 @@ final class DefaultController extends AbstractController
     private function showHomepage(string $locale): Response
     {
         $homepage = $this->homepageRenderer->forGuests($locale);
-        if ($homepage instanceof HomepageView) {
-            return $this->render('@Content/page/home.html.twig', ['homepage' => $homepage]);
+        if (!$homepage instanceof HomepageView) {
+            return $this->redirectToRoute('app_login');
         }
 
-        $metrics = $this->dashboardMetricsService->get();
-
-        return $this->render('@Content/public/home.html.twig', [
-            'userCount' => $metrics->value('users'),
-            'hospitalCount' => $metrics->value('hospitals'),
-            'importCount' => $metrics->value('imports'),
-            'allocationCount' => $metrics->value('allocations'),
-        ]);
+        return $this->render('@Content/page/home.html.twig', ['homepage' => $homepage]);
     }
 }

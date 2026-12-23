@@ -68,7 +68,7 @@ final class SentryBrowserConfigTest extends WebTestCase
     {
         $client = $this->clientWithSentry();
 
-        $crawler = $client->request(Request::METHOD_GET, '/');
+        $crawler = $client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('meta[name="sentry-browser"]'));

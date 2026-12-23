@@ -5,6 +5,8 @@
 The homepage is an editorial page with the page key `home` (#433). Its content is edited like that of every other page
 ([page-translations.md](page-translations.md)). A page key is unique, so there is at most one homepage.
 
+A new installation has no homepage until an administrator creates and publishes one. The demo data contains one.
+
 ## Rules
 
 `Page::validateHomepage()` checks them when the page is saved:
@@ -16,7 +18,7 @@ The homepage is an editorial page with the page key `home` (#433). Its content i
 
 | Request | Homepage published | No homepage |
 |---|---|---|
-| `/` as a guest | homepage | static template `@Content/public/home.html.twig` |
+| `/` as a guest | homepage | redirect (302) to `/login` |
 | `/` signed in | dashboard | dashboard |
 | own path (for example `/home`) as an administrator | homepage with the edit button | 404 |
 | own path as anyone else | 404 | 404 |
