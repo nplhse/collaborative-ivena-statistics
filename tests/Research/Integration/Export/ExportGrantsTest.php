@@ -9,11 +9,11 @@ use App\Research\Domain\Enum\QueryKind;
 use App\Research\Infrastructure\Export\ExportConnection;
 use App\Research\Infrastructure\Export\ExportGrants;
 use App\Research\Infrastructure\Export\QueryGuard;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\DriverException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The database itself limits the export role to the allowlist (#1636, ADR 049). A role created inside the test
@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * of is in the unit ExportGrantsTest; the probes here are a few representative ones.
  */
 #[CoversClass(ExportGrants::class)]
-final class ExportGrantsTest extends KernelTestCase
+final class ExportGrantsTest extends DatabaseKernelTestCase
 {
     /**
      * @return iterable<string, array{string}>

@@ -25,9 +25,9 @@ use App\Allocation\Infrastructure\Query\Catalog\CatalogCoverageQuery;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
@@ -54,7 +54,7 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  * Surgery and Urology together hold 21 at 3 hospitals, South with 13 (62 %), so Cardiology stays.
  */
 #[ShareSetUpBeforeClassChanges]
-final class CatalogCoverageQueryTest extends KernelTestCase
+final class CatalogCoverageQueryTest extends DatabaseKernelTestCase
 {
     use ClockSensitiveTrait;
     use CreatesDataForTheClass;

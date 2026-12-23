@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Functional\Controller;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\Support\Foundry\DatabaseWebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
  * Moved to lower levels: what is stored for a decision, including that a performance choice is dropped while Sentry
  * is not used: Integration/Consent/CookieConsentServiceTest. Labels and notices: `make lint-trans`.
  */
-final class CookieConsentControllerTest extends WebTestCase
+final class CookieConsentControllerTest extends DatabaseWebTestCase
 {
     public function testHomeSetsSubjectCookieAndShowsBannerForm(): void
     {

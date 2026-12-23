@@ -10,10 +10,10 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\UI\Http\Controller\AnalysisContextPeriodMode;
 use App\Statistics\UI\Http\Controller\AnalysisContextScopeMode;
 use App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-final class AnalysisContextViewModelFactoryTest extends KernelTestCase
+final class AnalysisContextViewModelFactoryTest extends DatabaseKernelTestCase
 {
     public function testBuildsPublicContextSummaryAndPeriodChoices(): void
     {

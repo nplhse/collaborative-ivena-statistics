@@ -25,12 +25,12 @@ use App\Allocation\Infrastructure\Query\ListAllocationsQuery;
 use App\Allocation\UI\Http\DTO\AllocationQueryParametersDTO;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The filters of the allocation list, from the query parameters to the rows (#1348).
@@ -58,7 +58,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * The fixture is created once for the class (#2817).
  */
 #[ShareSetUpBeforeClassChanges]
-final class ListAllocationsQueryFiltersTest extends KernelTestCase
+final class ListAllocationsQueryFiltersTest extends DatabaseKernelTestCase
 {
     use CreatesDataForTheClass;
 

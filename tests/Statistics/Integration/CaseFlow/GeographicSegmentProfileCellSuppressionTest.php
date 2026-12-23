@@ -38,11 +38,11 @@ use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowCasesPerHospitalQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
 use App\Statistics\CaseFlow\Infrastructure\Query\GeographicSegmentDistributionQuery;
 use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * #2516: the small-cell rule on the cells of the Case Flow segment profile.
@@ -60,7 +60,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * others 40 (40–49, 3 hospitals). The fixture is created once for the class (#2817).
  */
 #[ShareSetUpBeforeClassChanges]
-final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
+final class GeographicSegmentProfileCellSuppressionTest extends DatabaseKernelTestCase
 {
     use CreatesDataForTheClass;
 
