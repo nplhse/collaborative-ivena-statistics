@@ -104,10 +104,10 @@ final class OverviewExplorerExportConsistencyTest extends DatabaseKernelTestCase
     {
         $container = self::getContainer();
         $normalized = $container->get(AnalysisViewConfigNormalizer::class)->normalize($config);
-        $result = $container->get(AnalysisRunnerRegistry::class)->run(
+        $result = $container->get(AnalysisRunnerRegistry::class)->prepare(
             $normalized,
             $container->get(ExplorerAnalysisQueryFactory::class)->create($normalized, $user),
-        );
+        )();
         $document = $container->get(ExplorerResultsTableExportBuilder::class)->build($normalized, $result);
 
         $stream = fopen('php://temp', 'w+');
