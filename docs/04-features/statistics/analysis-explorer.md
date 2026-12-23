@@ -95,6 +95,12 @@ The structure step sets the row dimension in its own field. The time-series ques
 
 Opening the proposal goes to the blank explorer. When `guide` is present, `AnalysisExplorerController` replaces the default start configuration. Afterwards the shell is a normal editable analysis: it can be refined, filtered, saved, and exported. There is no separate assistant store or query.
 
+## Order of the column values
+
+The values of the column dimension have one order in chart, legend, table and CSV, whichever rows have data. It is the
+order the dimension has as rows: by key, or for a plugin dimension the order the plugin gives its values (ADR 059). The
+groups of a reference comparison keep their own order: the selected hospitals, then the others.
+
 ## Data basis
 
 A line above the chart says how many allocations the analysis evaluates, for example "Data basis: 80 of 120 allocations

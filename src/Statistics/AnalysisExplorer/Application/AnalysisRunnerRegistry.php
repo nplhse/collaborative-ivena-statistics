@@ -6,14 +6,17 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\Exception\UnsupportedAnalysisException;
+use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 
 final readonly class AnalysisRunnerRegistry
 {
     public function __construct(
         private AllocationsAnalysisRunner $allocationsAnalysisRunner,
         private HospitalsAnalysisRunner $hospitalsAnalysisRunner,
+        private DimensionRegistry $dimensionRegistry,
     ) {
     }
 
@@ -32,11 +35,33 @@ final readonly class AnalysisRunnerRegistry
                     rows: $result->rows,
                     totals: $result->totals,
                     measureKey: $result->measureKey,
+                    columnKeys: $this->columnKeys($result),
                 );
             }
         }
 
         throw UnsupportedAnalysisException::forDataSource($config->dataSourceKey);
+    }
+
+    /**
+     * The groups of a comparison have no column axis; their rows already come in the order of the groups.
+     *
+     * @return list<string>
+     */
+    private function columnKeys(AnalysisRunResult $result): array
+    {
+        if (!$result->columnAxis instanceof AnalysisAxisRef) {
+            return [];
+        }
+
+        $keys = [];
+        foreach ($result->rows as $row) {
+            if (null !== $row->seriesKey) {
+                $keys[$row->seriesKey] = $row->seriesKey;
+            }
+        }
+
+        return $this->dimensionRegistry->get($result->columnAxis->toRegistryKey())->sortBucketKeys(array_values($keys));
     }
 
     /**

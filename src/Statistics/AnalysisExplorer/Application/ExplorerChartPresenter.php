@@ -51,6 +51,7 @@ final readonly class ExplorerChartPresenter
                 totals: $result->totals,
                 suppressedLabels: $result->suppressedLabels,
                 measureKey: $result->measureKey,
+                columnKeys: $result->columnKeys,
             );
         }
 

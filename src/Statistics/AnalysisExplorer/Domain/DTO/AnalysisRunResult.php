@@ -20,6 +20,8 @@ final readonly class AnalysisRunResult
      * @param array<string, array<string, string>> $suppressedLabels small cells hidden from the viewer (#1859): cell key
      *                                                               (see cellKey()) => metric value or ALL_METRICS =>
      *                                                               text shown instead; their values are null
+     * @param list<string>                         $columnKeys       series keys in display order; when empty, the order
+     *                                                               in which the rows name them
      */
     public function __construct(
         public string $title,
@@ -31,6 +33,7 @@ final readonly class AnalysisRunResult
         public AnalysisTotals $totals,
         public array $suppressedLabels = [],
         public ?string $measureKey = null,
+        public array $columnKeys = [],
     ) {
     }
 
@@ -76,6 +79,7 @@ final readonly class AnalysisRunResult
             totals: $totals,
             suppressedLabels: $suppressedLabels,
             measureKey: $this->measureKey,
+            columnKeys: $this->columnKeys,
         );
     }
 

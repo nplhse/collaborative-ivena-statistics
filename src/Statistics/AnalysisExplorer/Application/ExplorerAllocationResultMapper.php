@@ -78,7 +78,7 @@ final readonly class ExplorerAllocationResultMapper
         }
 
         $rows = $this->inPluginBucketOrder($rows, $primary, $series);
-        $rows = $this->fillTemporalGaps($rows, $query, $primary);
+        $rows = $this->fillTemporalGaps($rows, $query, $primary, $series);
 
         return ReferenceComparison::DIMENSION_KEY === $series?->key ? $this->withoutShareForEmptySeries($rows) : $rows;
     }
@@ -244,7 +244,7 @@ final readonly class ExplorerAllocationResultMapper
      *
      * @return list<AnalysisResultRow>
      */
-    private function fillTemporalGaps(array $rows, AnalysisQuery $query, AnalysisDimension $primary): array
+    private function fillTemporalGaps(array $rows, AnalysisQuery $query, AnalysisDimension $primary, ?AnalysisDimension $series): array
     {
         if ([] === $rows || !$query->rowAxis->isTemporalPrimary()) {
             return $rows;
@@ -270,6 +270,11 @@ final readonly class ExplorerAllocationResultMapper
         }
 
         $seriesKeys = [] === $seriesMeta ? [''] : array_map(strval(...), array_keys($seriesMeta));
+        // The reference comparison (#1346) has its own order of groups.
+        if ($series instanceof AnalysisDimension && ReferenceComparison::DIMENSION_KEY !== $series->key) {
+            $seriesKeys = $series->sortBucketKeys($seriesKeys);
+        }
+
         $zeroMetrics = [];
         foreach ($query->metricKeys as $metricKey) {
             $zeroMetrics[$metricKey->value] = 0;

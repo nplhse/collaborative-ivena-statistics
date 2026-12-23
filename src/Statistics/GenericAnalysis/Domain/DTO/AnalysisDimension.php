@@ -42,6 +42,22 @@ final readonly class AnalysisDimension
     ) {
     }
 
+    /**
+     * The order of the query, so an axis has the same order as rows and as columns: by key, or for a plugin dimension
+     * in the order the plugin gives its buckets (ADR 059).
+     *
+     * @param list<string> $keys
+     *
+     * @return list<string>
+     */
+    public function sortBucketKeys(array $keys): array
+    {
+        $order = array_flip(array_map(strval(...), array_keys($this->valueLabelTranslatables)));
+        usort($keys, static fn (string $a, string $b): int => [$order[$a] ?? \PHP_INT_MAX, $a] <=> [$order[$b] ?? \PHP_INT_MAX, $b]);
+
+        return $keys;
+    }
+
     public function selectExpression(): string
     {
         return $this->sqlExpression ?? $this->column;
