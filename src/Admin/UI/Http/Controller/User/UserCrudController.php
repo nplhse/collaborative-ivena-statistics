@@ -673,7 +673,7 @@ final class UserCrudController extends AbstractCrudController
     {
         $roles = [];
         foreach (UserRole::ALL as $role) {
-            $roles[$role] = new TranslatableMessage('admin.user.role.'.strtolower(substr($role, 5)), domain: 'admin');
+            $roles[$role] = new TranslatableMessage('label.user.badge.'.strtolower(substr($role, 5)), domain: 'user');
         }
 
         return $roles + $this->pluginRoles->labels();

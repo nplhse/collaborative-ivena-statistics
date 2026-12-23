@@ -120,7 +120,7 @@ final class PersonalDataController extends AbstractController
     {
         $labels = [];
         foreach (UserRole::ALL as $role) {
-            $labels[$role] = new TranslatableMessage('personal_data.role.'.$role, domain: 'user');
+            $labels[$role] = new TranslatableMessage('label.user.badge.'.strtolower(substr($role, 5)), domain: 'user');
         }
 
         return $labels + $this->pluginRoles->labels();

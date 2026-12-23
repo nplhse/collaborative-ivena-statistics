@@ -495,11 +495,11 @@
       </trans-unit>
       <trans-unit id="usrLblBadgeParticipantDe" resname="label.user.badge.participant">
         <source>label.user.badge.participant</source>
-        <target>Teilnehmer</target>
+        <target>Teilnehmer:in</target>
       </trans-unit>
       <trans-unit id="usrLblBadgeUserDe" resname="label.user.badge.user">
         <source>label.user.badge.user</source>
-        <target>Benutzer</target>
+        <target>Benutzer:in</target>
       </trans-unit>
       <trans-unit id="usrLblBadgeAdminDe" resname="label.user.badge.admin">
         <source>label.user.badge.admin</source>
@@ -507,7 +507,15 @@
       </trans-unit>
       <trans-unit id="usrLblBadgeBoardDe" resname="label.user.badge.board_member">
         <source>label.user.badge.board_member</source>
-        <target>Board Member</target>
+        <target>Board-Mitglied</target>
+      </trans-unit>
+      <trans-unit id="usrLblBadgeReviewIndicationsDe" resname="label.user.badge.review_indications">
+        <source>label.user.badge.review_indications</source>
+        <target>Prüft Indikationen</target>
+      </trans-unit>
+      <trans-unit id="usrLblBadgeEncounterBetaDe" resname="label.user.badge.encounter_beta">
+        <source>label.user.badge.encounter_beta</source>
+        <target>Behandlungsdaten (Beta)</target>
       </trans-unit>
       <trans-unit id="usrLblSelfDe" resname="label.user.self_profile">
         <source>label.user.self_profile</source>
@@ -1424,30 +1432,6 @@
       <trans-unit id="userPersonalData58De" resname="personal_data.locale.de">
         <source>personal_data.locale.de</source>
         <target>Deutsch</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData59De" resname="personal_data.role.ROLE_USER">
-        <source>personal_data.role.ROLE_USER</source>
-        <target>Benutzer</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData60De" resname="personal_data.role.ROLE_PARTICIPANT">
-        <source>personal_data.role.ROLE_PARTICIPANT</source>
-        <target>Teilnehmende Person</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData61De" resname="personal_data.role.ROLE_BOARD_MEMBER">
-        <source>personal_data.role.ROLE_BOARD_MEMBER</source>
-        <target>Board-Mitglied</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData62De" resname="personal_data.role.ROLE_ADMIN">
-        <source>personal_data.role.ROLE_ADMIN</source>
-        <target>Administrator</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData63De" resname="personal_data.role.ROLE_REVIEW_INDICATIONS">
-        <source>personal_data.role.ROLE_REVIEW_INDICATIONS</source>
-        <target>Indikationsprüfung</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData64De" resname="personal_data.role.ROLE_ENCOUNTER_BETA">
-        <source>personal_data.role.ROLE_ENCOUNTER_BETA</source>
-        <target>Datenaufbereitung (Beta)</target>
       </trans-unit>
       <trans-unit id="userPersonalDataLocaleAutoDe" resname="personal_data.locale.automatic">
         <source>personal_data.locale.automatic</source>
