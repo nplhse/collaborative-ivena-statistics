@@ -75,7 +75,7 @@
       </trans-unit>
       <trans-unit id="ExpFldEnCreatedRange" resname="field.createdAtRange">
         <source>field.createdAtRange</source>
-        <target>Assignment period</target>
+        <target>Allocation period</target>
       </trans-unit>
       <trans-unit id="G2hTjTe" resname="field.infection">
         <source>field.infection</source>
@@ -331,7 +331,7 @@
       </trans-unit>
       <trans-unit id="allocAllAsgn" resname="label.all_assignments">
         <source>label.all_assignments</source>
-        <target>All assignments</target>
+        <target>All assignment types</target>
       </trans-unit>
       <trans-unit id="allocAllOcc" resname="label.all_occasions">
         <source>label.all_occasions</source>
@@ -443,7 +443,7 @@
       </trans-unit>
       <trans-unit id="31aVbXL" resname="label.assignment">
         <source>label.assignment</source>
-        <target>Assignment</target>
+        <target>Assignment type</target>
       </trans-unit>
       <trans-unit id="QgoejJR" resname="label.back">
         <source>label.back</source>
@@ -1017,7 +1017,7 @@
       </trans-unit>
       <trans-unit id="2yVgyK_" resname="title.assignment.list">
         <source>title.assignment.list</source>
-        <target>Listing Assignments</target>
+        <target>Assignment types</target>
       </trans-unit>
       <trans-unit id="7OoEnsr" resname="title.check_email">
         <source>title.check_email</source>

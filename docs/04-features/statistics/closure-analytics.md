@@ -487,7 +487,7 @@ The base CTEs do not join `closure_analysis_source` (#2740). Only the interval d
 changed time of an interval's sources, so `ClosureIntervalDetailQuery` reads them for its one interval. On a copy of
 the production data this makes every query over the base about 45 % faster.
 
-## Expected assignment volume
+## Expected allocation volume
 
 The overview KPI row shows the deviation of observed and expected assignments
 during closures, and that expectation as a share of the hospital's expected

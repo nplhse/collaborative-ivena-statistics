@@ -1,8 +1,8 @@
-# Notzuweisungen (forced assignments)
+# Notzuweisungen (forced allocations)
 
 **Audience:** Developers extending the closed-department analysis.
 
-UI labels: **Notzuweisungen** / **Forced assignments**. Route: `GET /statistics/closed-department-assignments` (`app_stats_closed_department_assignments`).
+UI labels: **Notzuweisungen** / **Forced allocations**. Route: `GET /statistics/closed-department-assignments` (`app_stats_closed_department_assignments`).
 
 ## Definition
 
@@ -28,7 +28,7 @@ Central SQL: [`DepartmentWasClosedSql`](../../../src/Statistics/Application/Mapp
 
 | Metric | Numerator | Denominator |
 |--------|-----------|-------------|
-| Share of all assignments | closed count | all assignments in scope/period |
+| Share of all allocations | closed count | all assignments in scope/period |
 | Affected departments | distinct `department_id` with closed assignments | distinct `department_id` in the same scope/period |
 | Ranking share | closed count for the listed entity | all closed assignments in scope/period |
 | Categorical comparison (SK, flags) | feature count in group | group size (closed or regular) |

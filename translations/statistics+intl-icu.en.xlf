@@ -319,7 +319,7 @@
       </trans-unit>
       <trans-unit id="pYi8ACm" resname="statistics.distribution.assignment.invalid_id">
         <source>statistics.distribution.assignment.invalid_id</source>
-        <target>Unknown assignment</target>
+        <target>Unknown assignment type</target>
       </trans-unit>
       <trans-unit id="NtkZTNR" resname="statistics.distribution.bar_basis">
         <source>statistics.distribution.bar_basis</source>
@@ -411,7 +411,7 @@
       </trans-unit>
       <trans-unit id="lbC9q68" resname="statistics.distribution.dim.assignment">
         <source>statistics.distribution.dim.assignment</source>
-        <target>Assignment</target>
+        <target>Assignment type</target>
       </trans-unit>
       <trans-unit id="_TQluXw" resname="statistics.distribution.dim.gender">
         <source>statistics.distribution.dim.gender</source>
@@ -587,7 +587,7 @@
       </trans-unit>
       <trans-unit id="l3HIi8p" resname="statistics.distribution.section.assignment">
         <source>statistics.distribution.section.assignment</source>
-        <target>Assignments</target>
+        <target>Assignment types</target>
       </trans-unit>
       <trans-unit id="ttACIAh" resname="statistics.distribution.section.gender">
         <source>statistics.distribution.section.gender</source>
@@ -875,7 +875,7 @@
       </trans-unit>
       <trans-unit id="statsFlt02" resname="stats.filter.scope.public">
         <source>stats.filter.scope.public</source>
-        <target>All assignments</target>
+        <target>All allocations</target>
       </trans-unit>
       <trans-unit id="statsFlt03" resname="stats.filter.scope.my_hospitals">
         <source>stats.filter.scope.my_hospitals</source>
@@ -915,11 +915,11 @@
       </trans-unit>
       <trans-unit id="statsFlt13b" resname="stats.filter.scope.state_invalid">
         <source>stats.filter.scope.state_invalid</source>
-        <target>The selected state does not have enough hospitals in the statistics data. Showing all assignments instead.</target>
+        <target>The selected state does not have enough hospitals in the statistics data. Showing all allocations instead.</target>
       </trans-unit>
       <trans-unit id="statsFlt13c" resname="stats.filter.scope.dispatch_area_invalid">
         <source>stats.filter.scope.dispatch_area_invalid</source>
-        <target>The selected dispatch area does not have enough hospitals in the statistics data. Showing all assignments instead.</target>
+        <target>The selected dispatch area does not have enough hospitals in the statistics data. Showing all allocations instead.</target>
       </trans-unit>
       <trans-unit id="statsCohortLabel" resname="stats.filter.cohort.label">
         <source>stats.filter.cohort.label</source>
@@ -999,7 +999,7 @@
       </trans-unit>
       <trans-unit id="statsFlt13" resname="stats.filter.scope.cohort_too_small">
         <source>stats.filter.scope.cohort_too_small</source>
-        <target>The selected cohort has fewer than 3 participating hospitals. Showing all assignments instead.</target>
+        <target>The selected cohort has fewer than 3 participating hospitals. Showing all allocations instead.</target>
       </trans-unit>
       <trans-unit id="statsAnPg01" resname="stats.analysis.page_title">
         <source>stats.analysis.page_title</source>
@@ -1291,7 +1291,7 @@
       </trans-unit>
       <trans-unit id="statsMonthlyCdaTitle" resname="stats.reports.monthly.closed_department.title">
         <source>stats.reports.monthly.closed_department.title</source>
-        <target>Forced assignments</target>
+        <target>Forced allocations</target>
       </trans-unit>
       <trans-unit id="statsMonthlyCdaCount" resname="stats.reports.monthly.closed_department.count">
         <source>stats.reports.monthly.closed_department.count</source>
@@ -1299,7 +1299,7 @@
       </trans-unit>
       <trans-unit id="statsMonthlyCdaShareHint" resname="stats.reports.monthly.closed_department.share_hint">
         <source>stats.reports.monthly.closed_department.share_hint</source>
-        <target>of all assignments</target>
+        <target>of all allocations</target>
       </trans-unit>
       <trans-unit id="statsMonthlyCdaDepts" resname="stats.reports.monthly.closed_department.departments">
         <source>stats.reports.monthly.closed_department.departments</source>
@@ -1315,7 +1315,7 @@
       </trans-unit>
       <trans-unit id="statsMonthlyCdaEmpty" resname="stats.reports.monthly.closed_department.empty">
         <source>stats.reports.monthly.closed_department.empty</source>
-        <target>There were no forced assignments this month.</target>
+        <target>There were no forced allocations this month.</target>
       </trans-unit>
       <trans-unit id="statsMonthlyCdaLink" resname="stats.reports.monthly.closed_department.link">
         <source>stats.reports.monthly.closed_department.link</source>
@@ -1331,7 +1331,7 @@
       </trans-unit>
       <trans-unit id="statsRpTdDs" resname="stats.top_lists.top_diagnoses.description">
         <source>stats.top_lists.top_diagnoses.description</source>
-        <target>Most frequent indications among assignments, with count and share.</target>
+        <target>Most frequent indications among allocations, with count and share.</target>
       </trans-unit>
       <trans-unit id="statsRpTbRk" resname="stats.top_lists.table.rank">
         <source>stats.top_lists.table.rank</source>
@@ -1383,7 +1383,7 @@
       </trans-unit>
       <trans-unit id="statsRpDpDs" resname="stats.top_lists.top_departments.description">
         <source>stats.top_lists.top_departments.description</source>
-        <target>Destination departments that appear most often among assignments.</target>
+        <target>Destination departments that appear most often among allocations.</target>
       </trans-unit>
       <trans-unit id="statsRpAtLb" resname="stats.top_lists.top_assignments.label">
         <source>stats.top_lists.top_assignments.label</source>
@@ -1391,7 +1391,7 @@
       </trans-unit>
       <trans-unit id="statsRpAtDs" resname="stats.top_lists.top_assignments.description">
         <source>stats.top_lists.top_assignments.description</source>
-        <target>Assignment types that appear most often among assignments.</target>
+        <target>Assignment types that appear most often among allocations.</target>
       </trans-unit>
       <trans-unit id="statsRpInLb" resname="stats.top_lists.top_infections.label">
         <source>stats.top_lists.top_infections.label</source>
@@ -1399,7 +1399,7 @@
       </trans-unit>
       <trans-unit id="statsRpInDs" resname="stats.top_lists.top_infections.description">
         <source>stats.top_lists.top_infections.description</source>
-        <target>Reported or suspected infectious diseases among assignments.</target>
+        <target>Reported or suspected infectious diseases among allocations.</target>
       </trans-unit>
       <trans-unit id="statsRpSdLb" resname="stats.top_lists.top_secondary_diagnoses.label">
         <source>stats.top_lists.top_secondary_diagnoses.label</source>
@@ -1407,7 +1407,7 @@
       </trans-unit>
       <trans-unit id="statsRpSdDs" resname="stats.top_lists.top_secondary_diagnoses.description">
         <source>stats.top_lists.top_secondary_diagnoses.description</source>
-        <target>Most frequent secondary indications among assignments.</target>
+        <target>Most frequent secondary indications among allocations.</target>
       </trans-unit>
       <trans-unit id="statsRpStLb" resname="stats.top_lists.top_secondary_transports.label">
         <source>stats.top_lists.top_secondary_transports.label</source>
@@ -1415,7 +1415,7 @@
       </trans-unit>
       <trans-unit id="statsRpStDs" resname="stats.top_lists.top_secondary_transports.description">
         <source>stats.top_lists.top_secondary_transports.description</source>
-        <target>Secondary transport types that appear most often among assignments.</target>
+        <target>Secondary transport types that appear most often among allocations.</target>
       </trans-unit>
       <trans-unit id="statsRpSlLb" resname="stats.top_lists.top_specialities.label">
         <source>stats.top_lists.top_specialities.label</source>
@@ -1423,7 +1423,7 @@
       </trans-unit>
       <trans-unit id="statsRpSlDs" resname="stats.top_lists.top_specialities.description">
         <source>stats.top_lists.top_specialities.description</source>
-        <target>Specialities that appear most often among assignments.</target>
+        <target>Specialities that appear most often among allocations.</target>
       </trans-unit>
       <trans-unit id="statsRpOcLb" resname="stats.top_lists.top_occasions.label">
         <source>stats.top_lists.top_occasions.label</source>
@@ -1431,7 +1431,7 @@
       </trans-unit>
       <trans-unit id="statsRpOcDs" resname="stats.top_lists.top_occasions.description">
         <source>stats.top_lists.top_occasions.description</source>
-        <target>Most frequent occasions among assignments.</target>
+        <target>Most frequent occasions among allocations.</target>
       </trans-unit>
       <trans-unit id="statsTlUnk" resname="stats.top_lists.unknown">
         <source>stats.top_lists.unknown</source>
@@ -2923,15 +2923,15 @@
       </trans-unit>
       <trans-unit id="statsCda01" resname="stats.closed_department.title">
         <source>stats.closed_department.title</source>
-        <target>Forced assignments</target>
+        <target>Forced allocations</target>
       </trans-unit>
       <trans-unit id="statsCda02" resname="stats.closed_department.pretitle">
         <source>stats.closed_department.pretitle</source>
-        <target>Assignments despite a closed department</target>
+        <target>Allocations despite a closed department</target>
       </trans-unit>
       <trans-unit id="statsCda03" resname="stats.closed_department.empty">
         <source>stats.closed_department.empty</source>
-        <target>There are no forced assignments in the selected scope and period.</target>
+        <target>There are no forced allocations in the selected scope and period.</target>
       </trans-unit>
       <trans-unit id="statsCda04" resname="stats.closed_department.empty_section">
         <source>stats.closed_department.empty_section</source>
@@ -2939,15 +2939,15 @@
       </trans-unit>
       <trans-unit id="statsCda05" resname="stats.closed_department.kpi.closed_count">
         <source>stats.closed_department.kpi.closed_count</source>
-        <target>Forced assignments</target>
+        <target>Forced allocations</target>
       </trans-unit>
       <trans-unit id="statsCda06" resname="stats.closed_department.kpi.share">
         <source>stats.closed_department.kpi.share</source>
-        <target>Share of all assignments</target>
+        <target>Share of all allocations</target>
       </trans-unit>
       <trans-unit id="statsCda07" resname="stats.closed_department.kpi.share_hint">
         <source>stats.closed_department.kpi.share_hint</source>
-        <target>of {total} assignments</target>
+        <target>of {total} allocations</target>
       </trans-unit>
       <trans-unit id="statsCda08" resname="stats.closed_department.kpi.departments">
         <source>stats.closed_department.kpi.departments</source>
@@ -2975,7 +2975,7 @@
       </trans-unit>
       <trans-unit id="statsCda13" resname="stats.closed_department.section.when">
         <source>stats.closed_department.section.when</source>
-        <target>Time series of forced assignments</target>
+        <target>Time series of forced allocations</target>
       </trans-unit>
       <trans-unit id="statsCda15" resname="stats.closed_department.series.mode.label">
         <source>stats.closed_department.series.mode.label</source>
@@ -3043,11 +3043,11 @@
       </trans-unit>
       <trans-unit id="statsCda30" resname="stats.closed_department.section.compare_hint">
         <source>stats.closed_department.section.compare_hint</source>
-        <target>Comparison with regular assignments in the same scope and period. Categorical deltas in percentage points (PP).</target>
+        <target>Comparison with regular allocations in the same scope and period. Categorical deltas in percentage points (PP).</target>
       </trans-unit>
       <trans-unit id="statsCda30b" resname="stats.closed_department.inline_compare_hint">
         <source>stats.closed_department.inline_compare_hint</source>
-        <target>Coloured bar and share visualise forced assignments, the grey bar regular assignments. The percentage shows the difference.</target>
+        <target>Coloured bar and share visualise forced allocations, the grey bar regular allocations. The percentage shows the difference.</target>
       </trans-unit>
       <trans-unit id="statsCda31" resname="stats.closed_department.compare.feature">
         <source>stats.closed_department.compare.feature</source>
@@ -3063,7 +3063,7 @@
       </trans-unit>
       <trans-unit id="statsCda33b" resname="stats.closed_department.compare.total">
         <source>stats.closed_department.compare.total</source>
-        <target>All assignments</target>
+        <target>All allocations</target>
       </trans-unit>
       <trans-unit id="statsCda34" resname="stats.closed_department.compare.delta">
         <source>stats.closed_department.compare.delta</source>
@@ -3071,7 +3071,7 @@
       </trans-unit>
       <trans-unit id="statsCda34a" resname="stats.closed_department.compare.delta.aria">
         <source>stats.closed_department.compare.delta.aria</source>
-        <target>{delta} versus regular assignments</target>
+        <target>{delta} versus regular allocations</target>
       </trans-unit>
       <trans-unit id="statsCda36" resname="stats.closed_department.compare.median_transport">
         <source>stats.closed_department.compare.median_transport</source>
@@ -3083,7 +3083,7 @@
       </trans-unit>
       <trans-unit id="statsCda38" resname="stats.closed_department.section.transport_hint">
         <source>stats.closed_department.section.transport_hint</source>
-        <target>Mean transport time of forced assignments compared with the regular reference group.</target>
+        <target>Mean transport time of forced allocations compared with the regular reference group.</target>
       </trans-unit>
       <trans-unit id="statsCda38b" resname="stats.closed_department.section.specialities">
         <source>stats.closed_department.section.specialities</source>
@@ -6051,7 +6051,7 @@
       </trans-unit>
       <trans-unit id="GeoFlow15" resname="stats.case_flow.dispatch_flow.intro">
         <source>stats.case_flow.dispatch_flow.intro</source>
-        <target>Cases from other dispatch areas into this area’s hospitals, all related assignments, then destinations inside versus outside the district.</target>
+        <target>Cases from other dispatch areas into this area’s hospitals, all related allocations, then destinations inside versus outside the district.</target>
       </trans-unit>
       <trans-unit id="GeoFlow16" resname="stats.case_flow.dispatch_flow.inflow">
         <source>stats.case_flow.dispatch_flow.inflow</source>
@@ -6063,7 +6063,7 @@
       </trans-unit>
       <trans-unit id="GeoFlow18" resname="stats.case_flow.dispatch_flow.all_assignments">
         <source>stats.case_flow.dispatch_flow.all_assignments</source>
-        <target>All related assignments</target>
+        <target>All related allocations</target>
       </trans-unit>
       <trans-unit id="GeoFlow19" resname="stats.case_flow.dispatch_flow.inside">
         <source>stats.case_flow.dispatch_flow.inside</source>
@@ -6083,7 +6083,7 @@
       </trans-unit>
       <trans-unit id="GeoFlow23" resname="stats.case_flow.section.map.catchment">
         <source>stats.case_flow.section.map.catchment</source>
-        <target>Origins of assignments to hospitals in this dispatch area</target>
+        <target>Origins of allocations to hospitals in this dispatch area</target>
       </trans-unit>
       <trans-unit id="GeoFlow24" resname="stats.case_flow.map.pin.inside">
         <source>stats.case_flow.map.pin.inside</source>
@@ -6095,7 +6095,7 @@
       </trans-unit>
       <trans-unit id="GeoFlow26" resname="stats.case_flow.insight.significant_inflow">
         <source>stats.case_flow.insight.significant_inflow</source>
-        <target>{share}% of related assignments originated in other dispatch areas.</target>
+        <target>{share}% of related allocations originated in other dispatch areas.</target>
       </trans-unit>
       <trans-unit id="GeoFlow27" resname="stats.case_flow.map.omitted_outside">
         <source>stats.case_flow.map.omitted_outside</source>
@@ -6123,7 +6123,7 @@
       </trans-unit>
       <trans-unit id="GeoFlow32" resname="stats.case_flow.dispatch_flow.all_assignments_hospital">
         <source>stats.case_flow.dispatch_flow.all_assignments_hospital</source>
-        <target>Assignments to this hospital</target>
+        <target>Allocations to this hospital</target>
       </trans-unit>
       <trans-unit id="GeoFlow33" resname="stats.case_flow.map.legend.share_title">
         <source>stats.case_flow.map.legend.share_title</source>
@@ -6175,7 +6175,7 @@
       </trans-unit>
       <trans-unit id="GeoSeg04" resname="stats.case_flow.segment.empty">
         <source>stats.case_flow.segment.empty</source>
-        <target>Choose an origin area or travel-time band to characterise assignments from that segment.</target>
+        <target>Choose an origin area or travel-time band to characterise allocations from that segment.</target>
       </trans-unit>
       <trans-unit id="GeoSeg05" resname="stats.case_flow.segment.suppressed">
         <source>stats.case_flow.segment.suppressed</source>
@@ -6331,7 +6331,7 @@
       </trans-unit>
       <trans-unit id="StatsIns19" resname="stats.insights.dimension.assignments.label">
         <source>stats.insights.dimension.assignments.label</source>
-        <target>Assignment</target>
+        <target>Assignment type</target>
       </trans-unit>
       <trans-unit id="StatsIns20" resname="stats.insights.dimension.assignments.description">
         <source>stats.insights.dimension.assignments.description</source>
@@ -6339,7 +6339,7 @@
       </trans-unit>
       <trans-unit id="StatsIns21" resname="stats.insights.dimension.assignments.all">
         <source>stats.insights.dimension.assignments.all</source>
-        <target>All assignments</target>
+        <target>All assignment types</target>
       </trans-unit>
       <trans-unit id="StatsIns22" resname="stats.insights.dimension.departments.label">
         <source>stats.insights.dimension.departments.label</source>
@@ -6735,7 +6735,7 @@
       </trans-unit>
       <trans-unit id="statsAexAs29" resname="stats.analysis_explorer.assistant.goal.toplist.description">
         <source>stats.analysis_explorer.assistant.goal.toplist.description</source>
-        <target>Identify the most frequent indications, departments, assignments, or other categories.</target>
+        <target>Identify the most frequent indications, departments, assignment types, or other categories.</target>
       </trans-unit>
       <trans-unit id="statsAexAs30" resname="stats.analysis_explorer.assistant.goal.matrix.title">
         <source>stats.analysis_explorer.assistant.goal.matrix.title</source>
@@ -6915,7 +6915,7 @@
       <trans-unit id="statsClosure39" resname="stats.closure.kpi.multiple"><source>stats.closure.kpi.multiple</source><target>Multiple concurrent groups</target></trans-unit>
       <trans-unit id="statsClosure40" resname="stats.closure.kpi.sum_duration"><source>stats.closure.kpi.sum_duration</source><target>Sum of individual durations</target></trans-unit>
       <trans-unit id="statsClosure41" resname="stats.closure.kpi.actual_duration"><source>stats.closure.kpi.actual_duration</source><target>Actual closure time</target></trans-unit>
-      <trans-unit id="statsClosureKpiVolumeDeviationEn" resname="stats.closure.kpi.volume_deviation"><source>stats.closure.kpi.volume_deviation</source><target>Deviation of observed and expected assignments</target></trans-unit>
+      <trans-unit id="statsClosureKpiVolumeDeviationEn" resname="stats.closure.kpi.volume_deviation"><source>stats.closure.kpi.volume_deviation</source><target>Deviation of observed and expected allocations</target></trans-unit>
       <trans-unit id="statsClosureKpiVolumePairEn" resname="stats.closure.kpi.volume_pair"><source>stats.closure.kpi.volume_pair</source><target>Expected {expected} / Observed {observed}</target></trans-unit>
       <trans-unit id="statsClosure42" resname="stats.closure.coverage.estimated"><source>stats.closure.coverage.estimated</source><target>Observation time is estimated.</target></trans-unit>
       <trans-unit id="statsClosure43" resname="stats.closure.coverage.description"><source>stats.closure.coverage.description</source><target>{observed} observed; {unobserved} not observed in the selected calendar window. Based on the earliest start and latest end of each import.</target></trans-unit>
@@ -6984,9 +6984,9 @@
       <trans-unit id="statsClosureEventTimelineMarkEn" resname="stats.closure.event.timeline.current"><source>stats.closure.event.timeline.current</source><target>Current</target></trans-unit>
       <trans-unit id="statsClosureEventTimelineJumpEn" resname="stats.closure.event.timeline.jump"><source>stats.closure.event.timeline.jump</source><target>Jump to event</target></trans-unit>
       <trans-unit id="statsClosureEventEmergenciesTitleEn" resname="stats.closure.event.emergencies.title"><source>stats.closure.event.emergencies.title</source><target>Emergency allocations</target></trans-unit>
-      <trans-unit id="statsClosureEventEmergenciesHintEn" resname="stats.closure.event.emergencies.hint"><source>stats.closure.event.emergencies.hint</source><target>Assignments received while an affected department of this event was closed (any urgency, up to ten rows).</target></trans-unit>
+      <trans-unit id="statsClosureEventEmergenciesHintEn" resname="stats.closure.event.emergencies.hint"><source>stats.closure.event.emergencies.hint</source><target>Allocations received while an affected department of this event was closed (any urgency, up to ten rows).</target></trans-unit>
       <trans-unit id="statsClosureEventEmergenciesEmptyEn" resname="stats.closure.event.emergencies.empty"><source>stats.closure.event.emergencies.empty</source><target>No misrouted allocations in this event window</target></trans-unit>
-      <trans-unit id="statsClosureEventEmergenciesEmptyHelpEn" resname="stats.closure.event.emergencies.empty_help"><source>stats.closure.event.emergencies.empty_help</source><target>During this event there was no assignment to a department while that department was closed.</target></trans-unit>
+      <trans-unit id="statsClosureEventEmergenciesEmptyHelpEn" resname="stats.closure.event.emergencies.empty_help"><source>stats.closure.event.emergencies.empty_help</source><target>During this event there was no allocation to a department while that department was closed.</target></trans-unit>
       <trans-unit id="statsClosureEventEmergenciesOpenEn" resname="stats.closure.event.emergencies.open"><source>stats.closure.event.emergencies.open</source><target>View emergency allocations</target></trans-unit>
       <trans-unit id="statsClosureEventAllocationsOpenEn" resname="stats.closure.event.allocations.open"><source>stats.closure.event.allocations.open</source><target>View allocations in this window</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsTitleEn" resname="stats.closure.event.assignments.title"><source>stats.closure.event.assignments.title</source><target>Observed allocations</target></trans-unit>
@@ -7001,10 +7001,10 @@
       <trans-unit id="statsClosureEventAssignmentsListFilterResetEn" resname="stats.closure.event.assignments.list_filter_reset"><source>stats.closure.event.assignments.list_filter_reset</source><target>Reset filters</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsListScopeHintEn" resname="stats.closure.event.assignments.list_scope_hint"><source>stats.closure.event.assignments.list_scope_hint</source><target>Charts use the speciality population; this list can be filtered locally.</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsColumnContextEn" resname="stats.closure.event.assignments.column.context"><source>stats.closure.event.assignments.column.context</source><target>Context</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsContextClosedEn" resname="stats.closure.event.assignments.context.closed_at_time"><source>stats.closure.event.assignments.context.closed_at_time</source><target>Closed at assignment time</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsContextClosedEn" resname="stats.closure.event.assignments.context.closed_at_time"><source>stats.closure.event.assignments.context.closed_at_time</source><target>Closed at the time of the allocation</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsContextMemberEn" resname="stats.closure.event.assignments.context.event_member"><source>stats.closure.event.assignments.context.event_member</source><target>Affected department</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsContextSpecialityEn" resname="stats.closure.event.assignments.context.speciality_only"><source>stats.closure.event.assignments.context.speciality_only</source><target>Other department</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsListLeadEn" resname="stats.closure.event.assignments.list_lead"><source>stats.closure.event.assignments.list_lead</source><target>Matches the charts by default (closed departments). Speciality mode in the list filters more broadly – same idea as the scope switch on the assignments chart.</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsListLeadEn" resname="stats.closure.event.assignments.list_lead"><source>stats.closure.event.assignments.list_lead</source><target>Matches the charts by default (closed departments). Speciality mode in the list filters more broadly – same idea as the scope switch on the allocations chart.</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsPopulationSpecialityEn" resname="stats.closure.event.assignments.population.speciality"><source>stats.closure.event.assignments.population.speciality</source><target>Speciality (chart logic)</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsPopulationClosedEn" resname="stats.closure.event.assignments.population.closed"><source>stats.closure.event.assignments.population.closed</source><target>Closed departments</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsEmptyEn" resname="stats.closure.event.assignments.empty"><source>stats.closure.event.assignments.empty</source><target>No allocations in this phase</target></trans-unit>
@@ -7079,7 +7079,7 @@
       <trans-unit id="statsClosureFilterResultStatesHintEn" resname="stats.closure.filter.result_states_hint"><source>stats.closure.filter.result_states_hint</source><target>Provisional events can still change with later imports.</target></trans-unit>
       <trans-unit id="statsClosureResultStateFinalEn" resname="stats.closure.result_state.final"><source>stats.closure.result_state.final</source><target>Final</target></trans-unit>
       <trans-unit id="statsClosureResultStateProvisionalEn" resname="stats.closure.result_state.provisional"><source>stats.closure.result_state.provisional</source><target>Provisional</target></trans-unit>
-      <trans-unit id="statsClosureResultStateReasonAllocationsEn" resname="stats.closure.result_state.reason.awaiting_allocations"><source>stats.closure.result_state.reason.awaiting_allocations</source><target>Assignments for the weeks after the event are not imported yet; the reference can still change.</target></trans-unit>
+      <trans-unit id="statsClosureResultStateReasonAllocationsEn" resname="stats.closure.result_state.reason.awaiting_allocations"><source>stats.closure.result_state.reason.awaiting_allocations</source><target>Allocations for the weeks after the event are not imported yet; the reference can still change.</target></trans-unit>
       <trans-unit id="statsClosureResultStateReasonClosuresEn" resname="stats.closure.result_state.reason.awaiting_closures"><source>stats.closure.result_state.reason.awaiting_closures</source><target>Closures for the weeks after the event are not imported yet; the reference can still change.</target></trans-unit>
       <trans-unit id="statsClosureDuration06" resname="stats.closure.duration_load.median"><source>stats.closure.duration_load.median</source><target>Median duration</target></trans-unit>
       <trans-unit id="statsClosureDuration08" resname="stats.closure.duration_load.mean"><source>stats.closure.duration_load.mean</source><target>Average duration</target></trans-unit>
@@ -7118,15 +7118,15 @@
       <trans-unit id="statsClosureDuration50" resname="stats.closure.duration_load.tooltip_max"><source>stats.closure.duration_load.tooltip_max</source><target>Maximum</target></trans-unit>
       <trans-unit id="statsClosureDuration51" resname="stats.closure.duration_load.outliers"><source>stats.closure.duration_load.outliers</source><target>Outliers</target></trans-unit>
       <trans-unit id="statsClosureDuration52" resname="stats.closure.duration_load.individual_values"><source>stats.closure.duration_load.individual_values</source><target>Individual values</target></trans-unit>
-      <trans-unit id="statsClosureVolume01" resname="stats.closure.volume.title"><source>stats.closure.volume.title</source><target>Expected assignment volume</target></trans-unit>
-      <trans-unit id="statsClosureVolume02" resname="stats.closure.volume.lead"><source>stats.closure.volume.lead</source><target>Compares assignments to the closed departments with the usual volume of the same weekdays and hours from {before} weeks before the closure starts and {after} weeks after it ends. At least {slots} comparable hours. This is not a statement about lost patients or diversion.</target></trans-unit>
-      <trans-unit id="statsClosureVolume03" resname="stats.closure.volume.sign"><source>stats.closure.volume.sign</source><target>Deviation = observed − expected. A negative sign means fewer assignments than in the reference.</target></trans-unit>
-      <trans-unit id="statsClosureVolume04" resname="stats.closure.volume.coverage"><source>stats.closure.volume.coverage</source><target>Days without any assignment at the hospital count as uncovered and are not treated as zero. A genuine hospital-wide zero day cannot be told apart from a missing import.</target></trans-unit>
+      <trans-unit id="statsClosureVolume01" resname="stats.closure.volume.title"><source>stats.closure.volume.title</source><target>Expected allocation volume</target></trans-unit>
+      <trans-unit id="statsClosureVolume02" resname="stats.closure.volume.lead"><source>stats.closure.volume.lead</source><target>Compares allocations to the closed departments with the usual volume of the same weekdays and hours from {before} weeks before the closure starts and {after} weeks after it ends. At least {slots} comparable hours. This is not a statement about lost patients or diversion.</target></trans-unit>
+      <trans-unit id="statsClosureVolume03" resname="stats.closure.volume.sign"><source>stats.closure.volume.sign</source><target>Deviation = observed − expected. A negative sign means fewer allocations than in the reference.</target></trans-unit>
+      <trans-unit id="statsClosureVolume04" resname="stats.closure.volume.coverage"><source>stats.closure.volume.coverage</source><target>Days without any allocation at the hospital count as uncovered and are not treated as zero. A genuine hospital-wide zero day cannot be told apart from a missing import.</target></trans-unit>
       <trans-unit id="statsClosureVolume05" resname="stats.closure.volume.abcd"><source>stats.closure.volume.abcd</source><target>No conspicuous ABCD score is defined in the data. Resuscitation room and cardiac catheter are separate views and must not be added together.</target></trans-unit>
       <trans-unit id="statsClosureVolume06" resname="stats.closure.volume.not_built"><source>stats.closure.volume.not_built</source><target>The volume projection has not been built yet.</target></trans-unit>
-      <trans-unit id="statsClosureVolume07" resname="stats.closure.volume.expected"><source>stats.closure.volume.expected</source><target>Expected assignments</target></trans-unit>
+      <trans-unit id="statsClosureVolume07" resname="stats.closure.volume.expected"><source>stats.closure.volume.expected</source><target>Expected allocations</target></trans-unit>
       <trans-unit id="statsClosureVolume07LegendEn" resname="stats.closure.volume.expected.legend"><source>stats.closure.volume.expected.legend</source><target>Expected</target></trans-unit>
-      <trans-unit id="statsClosureVolume08" resname="stats.closure.volume.observed"><source>stats.closure.volume.observed</source><target>Observed assignments</target></trans-unit>
+      <trans-unit id="statsClosureVolume08" resname="stats.closure.volume.observed"><source>stats.closure.volume.observed</source><target>Observed allocations</target></trans-unit>
       <trans-unit id="statsClosureVolume08LegendEn" resname="stats.closure.volume.observed.legend"><source>stats.closure.volume.observed.legend</source><target>Observed</target></trans-unit>
       <trans-unit id="statsClosureVolume09" resname="stats.closure.volume.deviation"><source>stats.closure.volume.deviation</source><target>Deviation</target></trans-unit>
       <trans-unit id="statsClosureVolume10" resname="stats.closure.volume.relative_unavailable"><source>stats.closure.volume.relative_unavailable</source><target>Relative deviation not computable</target></trans-unit>
@@ -7139,8 +7139,8 @@
       <trans-unit id="statsClosureVolume16" resname="stats.closure.volume.detail_lead"><source>stats.closure.volume.detail_lead</source><target>The windows are cumulative. The reference uses {before} weeks before the closure starts and {after} weeks after it ends, never the closure itself, and at least {slots} comparable hours. 100% in the lower chart means the observation matches the reference.</target></trans-unit>
       <trans-unit id="statsClosureVolumeMetricsClosedEn" resname="stats.closure.volume.metrics_closed"><source>stats.closure.volume.metrics_closed</source><target>Closed by this event: {metrics}.</target></trans-unit>
       <trans-unit id="statsClosureVolumeMetricsComparisonEn" resname="stats.closure.volume.metrics_comparison"><source>stats.closure.volume.metrics_comparison</source><target>Not closed and calculated for comparison only: {metrics}. The figures count the closed care levels SC1 to SC3 only.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeDetailSeriesLeadEn" resname="stats.closure.volume.detail_series_lead"><source>stats.closure.volume.detail_series_lead</source><target>Charts and KPIs count assignments to the closed departments of this event.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeDetailSeriesLeadSpecialityEn" resname="stats.closure.volume.detail_series_lead_speciality"><source>stats.closure.volume.detail_series_lead_speciality</source><target>Charts and KPIs count assignments to the affected specialty field of this event (all affected specialities).</target></trans-unit>
+      <trans-unit id="statsClosureVolumeDetailSeriesLeadEn" resname="stats.closure.volume.detail_series_lead"><source>stats.closure.volume.detail_series_lead</source><target>Charts and KPIs count allocations to the closed departments of this event.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeDetailSeriesLeadSpecialityEn" resname="stats.closure.volume.detail_series_lead_speciality"><source>stats.closure.volume.detail_series_lead_speciality</source><target>Charts and KPIs count allocations to the affected specialty field of this event (all affected specialities).</target></trans-unit>
       <trans-unit id="statsClosureVolumeScopeGroupEn" resname="stats.closure.volume.scope.group"><source>stats.closure.volume.scope.group</source><target>Volume by department or specialty field</target></trans-unit>
       <trans-unit id="statsClosureVolumeScopeDepartmentsEn" resname="stats.closure.volume.scope.departments"><source>stats.closure.volume.scope.departments</source><target>Closed departments</target></trans-unit>
       <trans-unit id="statsClosureVolumeScopeSpecialityFieldEn" resname="stats.closure.volume.scope.speciality_field"><source>stats.closure.volume.scope.speciality_field</source><target>Affected specialty field</target></trans-unit>
@@ -7151,9 +7151,9 @@
       <trans-unit id="statsClosureVolume17" resname="stats.closure.volume.beyond_period"><source>stats.closure.volume.beyond_period</source><target>The closure or its observation windows extend beyond the selected overview period. These figures cover the full closure.</target></trans-unit>
       <trans-unit id="statsClosureVolume18" resname="stats.closure.volume.whole_department"><source>stats.closure.volume.whole_department</source><target>Without a mapped urgency, the closure applies to the whole department.</target></trans-unit>
       <trans-unit id="statsClosureVolume19" resname="stats.closure.volume.not_applicable"><source>stats.closure.volume.not_applicable</source><target>This closure does not affect the selected urgency.</target></trans-unit>
-      <trans-unit id="statsClosureVolume20" resname="stats.closure.volume.chart_title"><source>stats.closure.volume.chart_title</source><target>Assignments per hour: observed and expected</target></trans-unit>
-      <trans-unit id="statsClosureVolumeChartQuestionEn" resname="stats.closure.volume.chart_question"><source>stats.closure.volume.chart_question</source><target>How many assignments arrived per hour, and how many would have been usual at the same time?</target></trans-unit>
-      <trans-unit id="statsClosureVolumeRatioQuestionEn" resname="stats.closure.volume.ratio_question"><source>stats.closure.volume.ratio_question</source><target>100 % means as many assignments as usual. 50 % means half as many.</target></trans-unit>
+      <trans-unit id="statsClosureVolume20" resname="stats.closure.volume.chart_title"><source>stats.closure.volume.chart_title</source><target>Allocations per hour: observed and expected</target></trans-unit>
+      <trans-unit id="statsClosureVolumeChartQuestionEn" resname="stats.closure.volume.chart_question"><source>stats.closure.volume.chart_question</source><target>How many allocations arrived per hour, and how many would have been usual at the same time?</target></trans-unit>
+      <trans-unit id="statsClosureVolumeRatioQuestionEn" resname="stats.closure.volume.ratio_question"><source>stats.closure.volume.ratio_question</source><target>100 % means as many allocations as usual. 50 % means half as many.</target></trans-unit>
       <trans-unit id="statsClosureVolumeRatioAxisEn" resname="stats.closure.volume.ratio_axis"><source>stats.closure.volume.ratio_axis</source><target>% of expected</target></trans-unit>
       <trans-unit id="statsClosureVolumeExpectationLineEn" resname="stats.closure.volume.expectation_line"><source>stats.closure.volume.expectation_line</source><target>Expected (100 %)</target></trans-unit>
       <trans-unit id="statsClosureVolumeMarkerStartEn" resname="stats.closure.volume.marker.start"><source>stats.closure.volume.marker.start</source><target>Start</target></trans-unit>
@@ -7164,11 +7164,11 @@
       <trans-unit id="statsClosureVolumeGapHintEn" resname="stats.closure.volume.gap_hint"><source>stats.closure.volume.gap_hint</source><target>The charts show {outside} hours before the start, the first and last {inside} hours of the closure and {outside} hours after the end. The {hours} hours in between are hidden and marked grey. The key figures above and the table below count the whole closure.</target></trans-unit>
       <trans-unit id="statsClosureChartHelpSummaryEn" resname="stats.closure.chart_help.summary"><source>stats.closure.chart_help.summary</source><target>How to read this chart</target></trans-unit>
       <trans-unit id="statsClosureVolumeHelpPointEn" resname="stats.closure.volume.help.point"><source>stats.closure.volume.help.point</source><target>Each point is one clock hour. If the closure starts or ends within an hour, the point is shorter and the expected value is smaller accordingly.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeHelpObservedEn" resname="stats.closure.volume.help.observed"><source>stats.closure.volume.help.observed</source><target>Observed: assignments that actually arrived in this hour, counted as described above.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeHelpExpectedEn" resname="stats.closure.volume.help.expected"><source>stats.closure.volume.help.expected</source><target>Expected: the usual assignments on the same weekday at the same time, calculated from {before} weeks before the start and {after} weeks after the end. The closure itself never counts towards the reference. With fewer than {slots} comparable hours the value stays empty.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeHelpReadingEn" resname="stats.closure.volume.help.reading"><source>stats.closure.volume.help.reading</source><target>If observed is below expected, fewer assignments arrived than usual. This does not prove lost patients or diversion.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeHelpRatioEn" resname="stats.closure.volume.help.ratio"><source>stats.closure.volume.help.ratio</source><target>Value = observed ÷ expected assignments of the same hour × 100. The denominator is the expected value of that hour; without it the point stays empty.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeHelpRatioLinesEn" resname="stats.closure.volume.help.ratio_lines"><source>stats.closure.volume.help.ratio_lines</source><target>Affected area: the assignments from the chart above. Whole hospital: all assignments of the hospital. Speciality (reference), if shown: the whole speciality of the closed departments.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeHelpObservedEn" resname="stats.closure.volume.help.observed"><source>stats.closure.volume.help.observed</source><target>Observed: allocations that actually arrived in this hour, counted as described above.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeHelpExpectedEn" resname="stats.closure.volume.help.expected"><source>stats.closure.volume.help.expected</source><target>Expected: the usual allocations on the same weekday at the same time, calculated from {before} weeks before the start and {after} weeks after the end. The closure itself never counts towards the reference. With fewer than {slots} comparable hours the value stays empty.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeHelpReadingEn" resname="stats.closure.volume.help.reading"><source>stats.closure.volume.help.reading</source><target>If observed is below expected, fewer allocations arrived than usual. This does not prove lost patients or diversion.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeHelpRatioEn" resname="stats.closure.volume.help.ratio"><source>stats.closure.volume.help.ratio</source><target>Value = observed ÷ expected allocations of the same hour × 100. The denominator is the expected value of that hour; without it the point stays empty.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeHelpRatioLinesEn" resname="stats.closure.volume.help.ratio_lines"><source>stats.closure.volume.help.ratio_lines</source><target>Affected area: the allocations from the chart above. Whole hospital: all allocations of the hospital. Speciality (reference), if shown: the whole speciality of the closed departments.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseLeadEn" resname="stats.closure.profile.course.lead"><source>stats.closure.profile.course.lead</source><target>The charts overlay all events, aligned once at the start and once at the end of the closure. They show {outside} hours outside and {inside} hours inside the closure.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseStartHintEn" resname="stats.closure.profile.course.start_hint"><source>stats.closure.profile.course.start_hint</source><target>0 h = start. To the left before the closure, to the right during the closure.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseEndHintEn" resname="stats.closure.profile.course.end_hint"><source>stats.closure.profile.course.end_hint</source><target>0 h = end. To the left during the closure, to the right after it.</target></trans-unit>
@@ -7176,18 +7176,18 @@
       <trans-unit id="statsClosureProfileCourseEndAxisEn" resname="stats.closure.profile.course.end_axis"><source>stats.closure.profile.course.end_axis</source><target>Hours relative to the end</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseLegendEn" resname="stats.closure.profile.course.legend"><source>stats.closure.profile.course.legend</source><target>Blue background: hours in which the events were closed. The dashed line marks the start or the end.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseHelpPointEn" resname="stats.closure.profile.course.help.point"><source>stats.closure.profile.course.help.point</source><target>Each point is one hour relative to the start or the end, for example −2 h = two hours before.</target></trans-unit>
-      <trans-unit id="statsClosureProfileCourseHelpMedianEn" resname="stats.closure.profile.course.help.median"><source>stats.closure.profile.course.help.median</source><target>Observed and expected are means across the contributing events, in assignments per hour; every event counts the same. Expected is the usual value for the same weekdays and times.</target></trans-unit>
+      <trans-unit id="statsClosureProfileCourseHelpMedianEn" resname="stats.closure.profile.course.help.median"><source>stats.closure.profile.course.help.median</source><target>Observed and expected are means across the contributing events, in allocations per hour; every event counts the same. Expected is the usual value for the same weekdays and times.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseHelpBandEn" resname="stats.closure.profile.course.help.band"><source>stats.closure.profile.course.help.band</source><target>Short closures may already end within the hours shown. The tooltip shows the share of events that were closed in that hour.</target></trans-unit>
       <trans-unit id="statsClosureVolumeClosureBandEn" resname="stats.closure.volume.closure_band"><source>stats.closure.volume.closure_band</source><target>Closure period (this event)</target></trans-unit>
       <trans-unit id="statsClosureVolumeOtherClosureEn" resname="stats.closure.volume.other_closure"><source>stats.closure.volume.other_closure</source><target>Other closure</target></trans-unit>
       <trans-unit id="statsClosureVolumeChartClosureLegendEn" resname="stats.closure.volume.chart_closure_legend"><source>stats.closure.volume.chart_closure_legend</source><target>Blue background: the closure of this event, from “Start” to “End”. Grey dashed: other closures of affected departments (details in the tooltip).</target></trans-unit>
-      <trans-unit id="statsClosureVolumeBarAxisEn" resname="stats.closure.volume.bar_axis"><source>stats.closure.volume.bar_axis</source><target>Assignments (absolute)</target></trans-unit>
-      <trans-unit id="statsClosureVolumeAssignmentsAxisEn" resname="stats.closure.volume.assignments_axis"><source>stats.closure.volume.assignments_axis</source><target>Assignments per hour</target></trans-unit>
+      <trans-unit id="statsClosureVolumeBarAxisEn" resname="stats.closure.volume.bar_axis"><source>stats.closure.volume.bar_axis</source><target>Allocations (absolute)</target></trans-unit>
+      <trans-unit id="statsClosureVolumeAssignmentsAxisEn" resname="stats.closure.volume.assignments_axis"><source>stats.closure.volume.assignments_axis</source><target>Allocations per hour</target></trans-unit>
       <trans-unit id="statsClosureVolumeBarSeriesTitleEn" resname="stats.closure.volume.bar_series.title"><source>stats.closure.volume.bar_series.title</source><target>Optional background bars</target></trans-unit>
       <trans-unit id="statsClosureVolumeBarSeriesLeadEn" resname="stats.closure.volume.bar_series.lead"><source>stats.closure.volume.bar_series.lead</source><target>Absolute counts per interval; resuscitation room and cath lab may overlap and are not summed.</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownTitleEn" resname="stats.closure.volume.phase_breakdown.title"><source>stats.closure.volume.phase_breakdown.title</source><target>Breakdown by phase</target></trans-unit>
-      <trans-unit id="statsClosureVolumePhaseBreakdownLeadEn" resname="stats.closure.volume.phase_breakdown.lead"><source>stats.closure.volume.phase_breakdown.lead</source><target>Observed assignment counts in the same ±6 hour windows as the course table. Phases differ in length.</target></trans-unit>
-      <trans-unit id="statsClosureVolumePhaseBreakdownProfileLeadEn" resname="stats.closure.volume.phase_breakdown.profile_lead"><source>stats.closure.volume.phase_breakdown.profile_lead</source><target>Counts assignments to the department or speciality of the profile; for constellations, to the affected specialities, as in “Speciality (chart logic)” on the event page. Totals sum events and may count the same assignment more than once; the per-event average is shown separately.</target></trans-unit>
+      <trans-unit id="statsClosureVolumePhaseBreakdownLeadEn" resname="stats.closure.volume.phase_breakdown.lead"><source>stats.closure.volume.phase_breakdown.lead</source><target>Observed allocation counts in the same ±6 hour windows as the course table. Phases differ in length.</target></trans-unit>
+      <trans-unit id="statsClosureVolumePhaseBreakdownProfileLeadEn" resname="stats.closure.volume.phase_breakdown.profile_lead"><source>stats.closure.volume.phase_breakdown.profile_lead</source><target>Counts allocations to the department or speciality of the profile; for constellations, to the affected specialities, as in “Speciality (chart logic)” on the event page. Totals sum events and may count the same allocation more than once; the per-event average is shown separately.</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownEvaluableEn" resname="stats.closure.volume.phase_breakdown.evaluable_events"><source>stats.closure.volume.phase_breakdown.evaluable_events</source><target>{count} evaluable events</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownMeanEn" resname="stats.closure.volume.phase_breakdown.mean_per_event"><source>stats.closure.volume.phase_breakdown.mean_per_event</source><target>Avg. {value} per event</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownCategoryEn" resname="stats.closure.volume.phase_breakdown.category"><source>stats.closure.volume.phase_breakdown.category</source><target>Category</target></trans-unit>
@@ -7266,24 +7266,24 @@
       <trans-unit id="statsClosureProfile16" resname="stats.closure.profile.composition"><source>stats.closure.profile.composition</source><target>Composition</target></trans-unit>
       <trans-unit id="statsClosureProfile17" resname="stats.closure.profile.departments"><source>stats.closure.profile.departments</source><target>Departments</target></trans-unit>
       <trans-unit id="statsClosureProfile18" resname="stats.closure.profile.provenance.closure"><source>stats.closure.profile.provenance.closure</source><target>Closure</target></trans-unit>
-      <trans-unit id="statsClosureProfile19" resname="stats.closure.profile.provenance.assignment"><source>stats.closure.profile.provenance.assignment</source><target>Assignment</target></trans-unit>
-      <trans-unit id="statsClosureProfile20" resname="stats.closure.profile.provenance.both"><source>stats.closure.profile.provenance.both</source><target>Closure and assignment</target></trans-unit>
+      <trans-unit id="statsClosureProfile19" resname="stats.closure.profile.provenance.assignment"><source>stats.closure.profile.provenance.assignment</source><target>Allocation</target></trans-unit>
+      <trans-unit id="statsClosureProfile20" resname="stats.closure.profile.provenance.both"><source>stats.closure.profile.provenance.both</source><target>Closure and allocation</target></trans-unit>
       <trans-unit id="statsClosureProfile21" resname="stats.closure.profile.coverage"><source>stats.closure.profile.coverage</source><target>Coverage</target></trans-unit>
       <trans-unit id="statsClosureProfile22" resname="stats.closure.profile.coverage.closure"><source>stats.closure.profile.coverage.closure</source><target>Closure data</target></trans-unit>
-      <trans-unit id="statsClosureProfile23" resname="stats.closure.profile.coverage.assignment"><source>stats.closure.profile.coverage.assignment</source><target>Assignment data</target></trans-unit>
+      <trans-unit id="statsClosureProfile23" resname="stats.closure.profile.coverage.assignment"><source>stats.closure.profile.coverage.assignment</source><target>Allocation data</target></trans-unit>
       <trans-unit id="statsClosureProfile24" resname="stats.closure.profile.coverage.joint"><source>stats.closure.profile.coverage.joint</source><target>Joint analysis</target></trans-unit>
       <trans-unit id="statsClosureProfile25" resname="stats.closure.profile.coverage.estimated"><source>stats.closure.profile.coverage.estimated</source><target>Estimate</target></trans-unit>
       <trans-unit id="statsClosureProfile26" resname="stats.closure.profile.coverage.truncated"><source>stats.closure.profile.coverage.truncated</source><target>The latest 36 months of the period are shown.</target></trans-unit>
       <trans-unit id="statsClosureProfile27" resname="stats.closure.profile.coverage.hint"><source>stats.closure.profile.coverage.hint</source><target>A missing closure report is not proof of a complete delivery. A month that lies only in the estimated import span, without known export bounds, is marked as an estimate.</target></trans-unit>
       <trans-unit id="statsClosureProfile28" resname="stats.closure.profile.timeline"><source>stats.closure.profile.timeline</source><target>Timeline</target></trans-unit>
       <trans-unit id="statsClosureProfile29" resname="stats.closure.profile.events_link"><source>stats.closure.profile.events_link</source><target>Event list</target></trans-unit>
-      <trans-unit id="statsClosureProfile30" resname="stats.closure.profile.course.title"><source>stats.closure.profile.course.title</source><target>Typical assignment course</target></trans-unit>
+      <trans-unit id="statsClosureProfile30" resname="stats.closure.profile.course.title"><source>stats.closure.profile.course.title</source><target>Typical allocation course</target></trans-unit>
       <trans-unit id="statsClosureProfile31" resname="stats.closure.profile.course.start"><source>stats.closure.profile.course.start</source><target>Around the start of the closure</target></trans-unit>
       <trans-unit id="statsClosureProfile32" resname="stats.closure.profile.course.end"><source>stats.closure.profile.course.end</source><target>Around the end of the closure</target></trans-unit>
       <trans-unit id="statsClosureProfile33" resname="stats.closure.profile.course.combined"><source>stats.closure.profile.course.combined</source><target>Combined</target></trans-unit>
       <trans-unit id="statsClosureProfile34" resname="stats.closure.profile.course.suppressed"><source>stats.closure.profile.course.suppressed</source><target>Below four contributing events there is no average line, only the count.</target></trans-unit>
       <trans-unit id="statsClosureProfile65" resname="stats.closure.profile.course.empty.title"><source>stats.closure.profile.course.empty.title</source><target>No typical course yet</target></trans-unit>
-      <trans-unit id="statsClosureProfile66" resname="stats.closure.profile.course.empty.description"><source>stats.closure.profile.course.empty.description</source><target>Expected rates need enough assignments in the four weeks before the start and the four weeks after the end of each event, regardless of how many events fall in the period overall. Without that reference, no course is shown. Import more assignment data, widen the period, choose another care level above, or loosen the filters.</target></trans-unit>
+      <trans-unit id="statsClosureProfile66" resname="stats.closure.profile.course.empty.description"><source>stats.closure.profile.course.empty.description</source><target>Expected rates need enough allocations in the four weeks before the start and the four weeks after the end of each event, regardless of how many events fall in the period overall. Without that reference, no course is shown. Import more allocation data, widen the period, choose another care level above, or loosen the filters.</target></trans-unit>
       <trans-unit id="statsClosureProfile67" resname="stats.closure.profile.course.empty.filters"><source>stats.closure.profile.course.empty.filters</source><target>Adjust filters</target></trans-unit>
       <trans-unit id="statsClosureProfile35" resname="stats.closure.profile.course.quality"><source>stats.closure.profile.course.quality</source><target>Share of reliable hours</target></trans-unit>
       <trans-unit id="statsClosureProfile36" resname="stats.closure.profile.course.bounds"><source>stats.closure.profile.course.bounds</source><target>The outer event bounds are not a continuous closure of every member.</target></trans-unit>
@@ -7291,12 +7291,12 @@
       <trans-unit id="statsClosureProfile38" resname="stats.closure.profile.course.influenced"><source>stats.closure.profile.course.influenced</source><target>Influenced</target></trans-unit>
       <trans-unit id="statsClosureProfile39" resname="stats.closure.profile.course.boundary"><source>stats.closure.profile.course.boundary</source><target>Member</target></trans-unit>
       <trans-unit id="statsClosureProfile40" resname="stats.closure.profile.course.contributing"><source>stats.closure.profile.course.contributing</source><target>Contributing events</target></trans-unit>
-      <trans-unit id="statsClosureProfileCourseRateAxisEn" resname="stats.closure.profile.course.rate_axis"><source>stats.closure.profile.course.rate_axis</source><target>Assignments per hour (mean)</target></trans-unit>
+      <trans-unit id="statsClosureProfileCourseRateAxisEn" resname="stats.closure.profile.course.rate_axis"><source>stats.closure.profile.course.rate_axis</source><target>Allocations per hour (mean)</target></trans-unit>
       <trans-unit id="statsClosureVolumeBarSeriesAxisEn" resname="stats.closure.volume.bar_series.axis"><source>stats.closure.volume.bar_series.axis</source><target>Absolute counts (optional)</target></trans-unit>
       <trans-unit id="statsClosureProfile41" resname="stats.closure.profile.course.observed_rate"><source>stats.closure.profile.course.observed_rate</source><target>Observed (mean)</target></trans-unit>
       <trans-unit id="statsClosureProfile42" resname="stats.closure.profile.course.expected_rate"><source>stats.closure.profile.course.expected_rate</source><target>Expected (mean)</target></trans-unit>
       <trans-unit id="statsClosureProfile43" resname="stats.closure.profile.phase"><source>stats.closure.profile.phase</source><target>Whole closure</target></trans-unit>
-      <trans-unit id="statsClosureProfile44" resname="stats.closure.profile.phase.rate"><source>stats.closure.profile.phase.rate</source><target>Assignments per hour (average, events weighted equally)</target></trans-unit>
+      <trans-unit id="statsClosureProfile44" resname="stats.closure.profile.phase.rate"><source>stats.closure.profile.phase.rate</source><target>Allocations per hour (average, events weighted equally)</target></trans-unit>
       <trans-unit id="statsClosureProfile45" resname="stats.closure.profile.phase.volume"><source>stats.closure.profile.phase.volume</source><target>Total volume</target></trans-unit>
       <trans-unit id="statsClosureProfile46" resname="stats.closure.profile.phase.deviation"><source>stats.closure.profile.phase.deviation</source><target>Deviation from the reference</target></trans-unit>
       <trans-unit id="statsClosureProfile47" resname="stats.closure.profile.phase.reused"><source>stats.closure.profile.phase.reused</source><target>The same hours enter the average of more than one event. The total volume counts each population hour once.</target></trans-unit>
@@ -7327,10 +7327,10 @@
       <trans-unit id="statsClosureProfile55" resname="stats.closure.profile.tab.composition"><source>stats.closure.profile.tab.composition</source><target>Composition</target></trans-unit>
       <trans-unit id="statsClosureProfile56" resname="stats.closure.profile.column.care_level"><source>stats.closure.profile.column.care_level</source><target>Care level</target></trans-unit>
       <trans-unit id="statsClosureProfile57" resname="stats.closure.profile.column.provenance"><source>stats.closure.profile.column.provenance</source><target>Provenance</target></trans-unit>
-      <trans-unit id="statsClosureProfile58" resname="stats.closure.profile.composition.hint"><source>stats.closure.profile.composition.hint</source><target>Each row is one combination of speciality, department, care level and reason. Provenance says whether the department appears in closures, assignments, or both. A department seen only in assignments has no care level and no reason.</target></trans-unit>
+      <trans-unit id="statsClosureProfile58" resname="stats.closure.profile.composition.hint"><source>stats.closure.profile.composition.hint</source><target>Each row is one combination of speciality, department, care level and reason. Provenance says whether the department appears in closures, allocations, or both. A department seen only in allocations has no care level and no reason.</target></trans-unit>
       <trans-unit id="statsClosureCoverage01" resname="stats.closure.coverage.title"><source>stats.closure.coverage.title</source><target>Data coverage</target></trans-unit>
       <trans-unit id="statsClosureCoverage02" resname="stats.closure.coverage.hint"><source>stats.closure.coverage.hint</source><target>Periods covered by the completed imports of this hospital. A gap usually means a missing monthly file or a failed import; results in those periods rest on missing data.</target></trans-unit>
-      <trans-unit id="statsClosureCoverage03" resname="stats.closure.coverage.kind.allocations"><source>stats.closure.coverage.kind.allocations</source><target>Assignments</target></trans-unit>
+      <trans-unit id="statsClosureCoverage03" resname="stats.closure.coverage.kind.allocations"><source>stats.closure.coverage.kind.allocations</source><target>Allocations</target></trans-unit>
       <trans-unit id="statsClosureCoverage04" resname="stats.closure.coverage.kind.closures"><source>stats.closure.coverage.kind.closures</source><target>Closures</target></trans-unit>
       <trans-unit id="statsClosureCoverage05" resname="stats.closure.coverage.no_imports"><source>stats.closure.coverage.no_imports</source><target>No completed imports.</target></trans-unit>
       <trans-unit id="statsClosureCoverage06" resname="stats.closure.coverage.period"><source>stats.closure.coverage.period</source><target>Covered period</target></trans-unit>

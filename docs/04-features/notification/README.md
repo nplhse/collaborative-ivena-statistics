@@ -83,7 +83,7 @@ sections and swaps the period unit; the texts select their wording by `unit` (`m
 
 | Section | Monthly (also without a chosen rhythm) | Quarterly | Yearly |
 |---|---|---|---|
-| Key figures, clinical profile, forced assignments, insights | reporting month | reporting quarter | reporting year |
+| Key figures, clinical profile, forced allocations, insights | reporting month | reporting quarter | reporting year |
 | Comparison | previous month (and same month a year earlier) | previous quarter (and same quarter a year earlier) | previous year |
 | Trend chart | 12 months up to the upload month | 8 quarters up to the upload quarter | the 12 months of the reporting year, none marked |
 | Import history | 12 month tiles up to the upload month | 4 quarter tiles up to the upload quarter | 3 year tiles up to the upload year |

@@ -36,7 +36,7 @@ final class ExploreStatisticsStoryTest extends AcceptanceTestCase
         $quarter = static fn (int $number): string => sprintf('/statistics/?scope=hospital:%d&period=quarter&year=2025&quarter=%d', $hospital->getId(), $number);
         $browser
             ->visit('/statistics/?scope=public&period=all')
-            ->assertSeeIn('[data-testid="stats-analysis-context-location"]', 'All assignments')
+            ->assertSeeIn('[data-testid="stats-analysis-context-location"]', 'All allocations')
             ->assertSee('Total allocations 4')
             ->visit($quarter(2))
             ->assertSeeIn('[data-testid="stats-analysis-context-period-summary"]', 'Q2 2025')

@@ -8,7 +8,7 @@ Most statistics pages share a common filter model resolved by `StatisticsFilterF
 
 | Scope | Meaning |
 |-------|---------|
-| `public` | All assignments (unscoped aggregation; anonymous or fallback). UI label: *All assignments* / *Alle Zuweisungen*. |
+| `public` | All allocations (unscoped aggregation; anonymous or fallback). UI label: *All allocations* / *Alle Zuweisungen*. |
 | `my_hospitals` | Hospitals the current user can access |
 | `hospital` | Allocations **to** a single hospital (`scope=hospital:ID` → `hospital_id = ID`) |
 | `hospital_cohort` | Cohort of hospitals |

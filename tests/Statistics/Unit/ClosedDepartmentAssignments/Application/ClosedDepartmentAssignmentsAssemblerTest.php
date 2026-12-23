@@ -480,7 +480,7 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
 
     /**
      * #2966: 30 closed of 70 assignments. Closed buckets: under 10 minutes 4 (hidden, fewer than 10), 10-20 minutes 12
-     * (the smallest shown bucket, hidden as well so the 4 cannot be worked out), 20-30 minutes 14. All assignments:
+     * (the smallest shown bucket, hidden as well so the 4 cannot be worked out), 20-30 minutes 14. All allocations:
      * 20, 25 and 25, every bucket from hospitals 1 to 3, so all are shown.
      */
     public function testTransportHidesSmallBucketsAndTheirComplement(): void

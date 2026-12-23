@@ -40,11 +40,15 @@ The entity is **Allocation** everywhere in code; in the UI it is **Zuweisung / Z
 | Plural in charts/explorer | Allocations | **Zuweisungen** | consistent in UI |
 | KPI „cases“ / counters | cases | **Fälle** | decision #2 |
 | Technical/projection (code/docs) | allocation(s) | Allocation(en) | technical context only, not UI |
+| Allocation to a closed department | Forced allocation | **Notzuweisung** | page `closed-department-assignments` |
 | Export | Export allocations | **Zuweisungen exportieren** | see Export section |
 
 **Terminology audit (phase 2):** Existing DE catalogue still has ~41 occurrences of „Verlegung“, „Allocationen“, „Leitstellenbereich“, etc. — clean up before bulk translation.
 
-- `label.assignment` → **Zuweisungstyp** (decision #8)
+- In English texts the entity is always "allocation". "Assignment" is used only for the property "assignment type" and for
+  other links (Zuordnung), for example a user to a hospital or a record to an encounter. The verb "assigned to a
+  department" is fine.
+- `label.assignment` → "Assignment type" / **Zuweisungstyp** (decision #8)
 - Explorer dimension `assignment` → align with #8
 
 ---
@@ -103,7 +107,7 @@ Entities and filter labels — mostly from existing DE labels in `messages+intl-
 | Tier / care level | Versorgungsstufe | `label.tier`, `hospital_tier` |
 | Location (hospital) | Standort | urban/rural classification on the hospital |
 | Size (hospital) | Größe | KPI: „Größenklasse“ |
-| Assignment | Zuweisungstyp | decision #8 |
+| Assignment type | Zuweisungstyp | decision #8; always with "type", never "Assignment" alone |
 | Occasion | Anlass | incident context (place/situation) |
 | Mission | Einsatz | only the EMS mission itself ("Einsatzort", "Einsatzanlass"), never an allocation |
 | Secondary transport | Sekundärtransport | reference: Sekundärverlegung, Kapazitätsengpass |

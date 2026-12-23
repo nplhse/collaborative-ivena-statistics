@@ -29,14 +29,14 @@ final class TopListExportBuilderTest extends TestCase
                 new TopListRankedRow('2', 'Stroke', 8, 50.0, 2, 2),
             ], 16),
             null,
-            'All assignments',
+            'All allocations',
             'Last 12 months',
         ));
 
         $lines = $this->csvLines($csv);
         self::assertSame(['Scope', 'Period', 'Rank', 'Indication', 'Count', 'Share'], $lines[0]);
-        self::assertSame(['All assignments', 'Last 12 months', '1', 'STEMI', '8', '50'], $lines[1]);
-        self::assertSame(['All assignments', 'Last 12 months', '2', 'Stroke', '8', '50'], $lines[2]);
+        self::assertSame(['All allocations', 'Last 12 months', '1', 'STEMI', '8', '50'], $lines[1]);
+        self::assertSame(['All allocations', 'Last 12 months', '2', 'Stroke', '8', '50'], $lines[2]);
         self::assertCount(3, $lines);
     }
 
@@ -47,11 +47,11 @@ final class TopListExportBuilderTest extends TestCase
             $this->definition(),
             new TopListRanking([new TopListRankedRow('1', 'STEMI', 1, 100 / 3, 1, 1)], 3),
             null,
-            'All assignments',
+            'All allocations',
             'Last 12 months',
         ));
 
-        self::assertSame(['All assignments', 'Last 12 months', '1', 'STEMI', '1', '33.3'], $this->csvLines($csv)[1]);
+        self::assertSame(['All allocations', 'Last 12 months', '1', 'STEMI', '1', '33.3'], $this->csvLines($csv)[1]);
     }
 
     public function testHiddenCellsCarryThePageTextInsteadOfCountAndShare(): void
@@ -63,13 +63,13 @@ final class TopListExportBuilderTest extends TestCase
                 new TopListRankedRow('2', 'Stroke', 6, 13.0, 2, 2, hospitalIds: [1, 2, 3]),
             ], 46)->withCellSuppression([]),
             null,
-            'All assignments',
+            'All allocations',
             'Last 12 months',
         ));
 
         $lines = $this->csvLines($csv);
-        self::assertSame(['All assignments', 'Last 12 months', '1', 'STEMI', '40', '87'], $lines[1]);
-        self::assertSame(['All assignments', 'Last 12 months', '2', 'Stroke', '< 10', ''], $lines[2]);
+        self::assertSame(['All allocations', 'Last 12 months', '1', 'STEMI', '40', '87'], $lines[1]);
+        self::assertSame(['All allocations', 'Last 12 months', '2', 'Stroke', '< 10', ''], $lines[2]);
     }
 
     public function testBuildsEmptyRankingWithHeadersOnly(): void
@@ -78,7 +78,7 @@ final class TopListExportBuilderTest extends TestCase
             $this->definition(),
             new TopListRanking([], 0),
             null,
-            'All assignments',
+            'All allocations',
             '2024',
         ));
 
@@ -105,9 +105,9 @@ final class TopListExportBuilderTest extends TestCase
             $this->definition(),
             $rankingA,
             $comparison,
-            'All assignments',
+            'All allocations',
             '2024',
-            'All assignments',
+            'All allocations',
             'Last 12 months',
         ));
 
@@ -171,9 +171,9 @@ final class TopListExportBuilderTest extends TestCase
             $this->definition(),
             new TopListRanking([], 0),
             $comparison,
-            'All assignments',
+            'All allocations',
             '2024',
-            'All assignments',
+            'All allocations',
             'Last 12 months',
         ));
 

@@ -1095,7 +1095,7 @@
       </trans-unit>
       <trans-unit id="Enc0674BFC34" resname="encounter.course.unassign.hint">
         <source>encounter.course.unassign.hint</source>
-        <target>No ED visit belongs to this assignment any more; the records above stay with the encounter.</target>
+        <target>No ED visit belongs to this allocation any more; the records above stay with the encounter.</target>
       </trans-unit>
       <trans-unit id="Enc550DD4AE8" resname="encounter.course.unassign.action">
         <source>encounter.course.unassign.action</source>

@@ -295,7 +295,7 @@
       </trans-unit>
       <trans-unit id="lblAllAssignmentsDe" resname="label.all_assignments">
         <source>label.all_assignments</source>
-        <target>Alle Zuweisungen</target>
+        <target>Alle Zuweisungstypen</target>
       </trans-unit>
       <trans-unit id="lblAllDepartmentsDe" resname="label.all_departments">
         <source>label.all_departments</source>
