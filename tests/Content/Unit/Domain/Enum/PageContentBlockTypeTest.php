@@ -17,7 +17,7 @@ final class PageContentBlockTypeTest extends TestCase
     public function testValuesReturnsAllCaseValues(): void
     {
         self::assertSame(
-            ['richtext', 'image', 'cta', 'quote', 'headline', 'highlight', 'accordion', 'help_search', 'help_topics', 'cards', 'child_pages', 'read_more', 'board_members'],
+            ['richtext', 'image', 'cta', 'quote', 'headline', 'highlight', 'accordion', 'help_search', 'help_topics', 'cards', 'child_pages', 'read_more', 'board_members', 'hero', 'key_figures'],
             PageContentBlockType::values(),
         );
     }

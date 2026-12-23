@@ -20,11 +20,22 @@
         </div>
     {% endif %}
     <div data-controller="lightbox" data-lightbox-gallery-value="content-gallery" data-testid="homepage">
-        <h1 class="visually-hidden">{{ translation.title }}</h1>
-        <section class="section">
-            <div class="container-narrow text-center page-content-blocks content">
-                {{ include('@Content/page/_blocks.html.twig', {content: translation.content, homepage: true}) }}
+        {# The first hero holds the main heading; without a hero the page title does, for screen readers only. #}
+        {% set heroes = translation.content|filter(b => b.type == 'hero' and (b.enabled ?? true))|keys %}
+        {% if heroes is empty %}
+            <h1 class="visually-hidden">{{ translation.title }}</h1>
+        {% endif %}
+        {% for band in page_content_bands(translation.content) %}
+            {% set blocks = include('@Content/page/_blocks.html.twig', {content: band.blocks, homepage: true, main_hero: heroes|first}) %}
+            <div class="home-band{{ band.shaded ? ' home-band--shaded' }}">
+                {% if band.fullWidth %}
+                    {{ blocks }}
+                {% else %}
+                    <section class="section">
+                        <div class="container-narrow text-center page-content-blocks content">{{ blocks }}</div>
+                    </section>
+                {% endif %}
             </div>
-        </section>
+        {% endfor %}
     </div>
 {% endblock %}

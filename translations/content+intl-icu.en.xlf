@@ -2029,6 +2029,70 @@
         <source>content_icon.icon.compass</source>
         <target>Compass</target>
       </trans-unit>
+      <trans-unit id="blocks433en01" resname="label.block_type.hero">
+        <source>label.block_type.hero</source>
+        <target>Hero</target>
+      </trans-unit>
+      <trans-unit id="blocks433en02" resname="label.hero_title">
+        <source>label.hero_title</source>
+        <target>Title</target>
+      </trans-unit>
+      <trans-unit id="blocks433en03" resname="label.hero_text">
+        <source>label.hero_text</source>
+        <target>Subtitle</target>
+      </trans-unit>
+      <trans-unit id="blocks433en04" resname="label.hero_button_label">
+        <source>label.hero_button_label</source>
+        <target>Main button: label</target>
+      </trans-unit>
+      <trans-unit id="blocks433en05" resname="label.hero_button_url">
+        <source>label.hero_button_url</source>
+        <target>Main button: link</target>
+      </trans-unit>
+      <trans-unit id="blocks433en06" resname="help.page.hero_button_url">
+        <source>help.page.hero_button_url</source>
+        <target>Path on this site, e.g. /register, a web address or mailto:. Each button needs a label and a link.</target>
+      </trans-unit>
+      <trans-unit id="blocks433en07" resname="label.hero_secondary_button_label">
+        <source>label.hero_secondary_button_label</source>
+        <target>Second button: label</target>
+      </trans-unit>
+      <trans-unit id="blocks433en08" resname="label.hero_secondary_button_url">
+        <source>label.hero_secondary_button_url</source>
+        <target>Second button: link</target>
+      </trans-unit>
+      <trans-unit id="blocks433en09" resname="label.block_type.key_figures">
+        <source>label.block_type.key_figures</source>
+        <target>Key figures</target>
+      </trans-unit>
+      <trans-unit id="blocks433en10" resname="label.key_figure_1">
+        <source>label.key_figure_1</source>
+        <target>Figure 1</target>
+      </trans-unit>
+      <trans-unit id="blocks433en11" resname="label.key_figure_2">
+        <source>label.key_figure_2</source>
+        <target>Figure 2</target>
+      </trans-unit>
+      <trans-unit id="blocks433en12" resname="label.key_figure_3">
+        <source>label.key_figure_3</source>
+        <target>Figure 3</target>
+      </trans-unit>
+      <trans-unit id="blocks433en13" resname="label.key_figure_4">
+        <source>label.key_figure_4</source>
+        <target>Figure 4</target>
+      </trans-unit>
+      <trans-unit id="blocks433en14" resname="label.key_figure_none">
+        <source>label.key_figure_none</source>
+        <target>– none –</target>
+      </trans-unit>
+      <trans-unit id="shaded433en1" resname="label.block_shaded">
+        <source>label.block_shaded</source>
+        <target>Grey background</target>
+      </trans-unit>
+      <trans-unit id="shaded433en2" resname="help.page.block_shaded">
+        <source>help.page.block_shaded</source>
+        <target>Neighbouring blocks with the same background form one area.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

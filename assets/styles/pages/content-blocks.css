@@ -114,6 +114,13 @@
     }
 }
 
+/* Seven-digit numbers have to fit into half the width of a phone (#433). */
+@media (max-width: 767.98px) {
+    .page-content-key-figure.display-5 {
+        font-size: 1.75rem;
+    }
+}
+
 /* Help search terms on the target article and the hit it came from (#1590). */
 mark.help-search-term {
     padding: 0 0.1em;

@@ -32,6 +32,17 @@ The homepage does not appear in the page navigation, on the sitemap page or with
 
 ## Layout
 
-`page/home.html.twig` shows the content over the full width, centred, without breadcrumbs, card and sidebar. The page title is
-the `h1` for screen readers; it is not visible. The blocks are the same as on other pages (`page/_blocks.html.twig`). Block
-templates get the variable `homepage`, which the button block uses to leave out its dividing line.
+`page/home.html.twig` shows the content without breadcrumbs, card and sidebar, as horizontal bands (`PageContentBands`):
+
+- A full-width block (`PageContentBlockType::isFullWidth()`: hero and key figures) is a band of its own.
+- Other neighbouring blocks with the same background share a narrow, centred band.
+
+Every block of the homepage has the option "Grey background" in the editor (`shaded` next to `enabled` in the stored block).
+Without it, the background is white. Neighbouring areas with the same background look like one area, and a thin line marks
+every change between white and grey. Disabled blocks do not count. Other pages do not offer the option, because their blocks
+stand in a card.
+
+All blocks can also be used on other pages. Block templates get the variable `homepage`, for example to leave out the
+dividing line of the button block or to show the hero in its large form.
+
+The title of the first hero is the `h1`. Without a hero, the page title is the `h1` for screen readers; it is not visible.

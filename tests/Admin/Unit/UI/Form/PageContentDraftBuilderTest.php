@@ -16,11 +16,11 @@ final class PageContentDraftBuilderTest extends TestCase
 
         $draft = $builder->build([
             '0' => ['type' => 'quote', 'enabled' => '1', 'position' => '1', 'refusedTypeChange' => '', 'data' => ['text' => '']],
-            '3' => ['type' => 'headline', 'position' => '0', 'data' => ['text' => 'Intro', 'level' => 'h2', 'html' => 'stale']],
+            '3' => ['type' => 'headline', 'position' => '0', 'shaded' => '1', 'data' => ['text' => 'Intro', 'level' => 'h2', 'html' => 'stale']],
         ]);
 
         self::assertSame([
-            ['type' => 'headline', 'enabled' => false, 'data' => ['text' => 'Intro', 'level' => 'h2']],
+            ['type' => 'headline', 'enabled' => false, 'shaded' => true, 'data' => ['text' => 'Intro', 'level' => 'h2']],
             ['type' => 'quote', 'enabled' => true, 'data' => ['text' => '']],
         ], $draft);
     }

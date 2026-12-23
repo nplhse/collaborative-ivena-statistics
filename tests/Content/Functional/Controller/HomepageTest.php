@@ -9,6 +9,7 @@ use App\Content\Domain\Enum\PageKey;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -66,14 +67,42 @@ final class HomepageTest extends WebTestCase
         self::assertSelectorExists('[data-testid="page-edit-action"]');
     }
 
-    private function createHomepage(string $status = PageTranslation::STATUS_PUBLISHED): void
+    public function testTheHeroHoldsTheMainHeadingAndTheKeyFiguresKeepTheChosenOrder(): void
     {
+        $client = self::createClient();
+        UserFactory::createMany(2);
+        $this->createHomepage(content: [
+            ['type' => 'hero', 'data' => [
+                'title' => 'Research together',
+                'buttonLabel' => 'Sign in', 'buttonUrl' => '/login',
+                'secondaryButtonLabel' => 'Register', 'secondaryButtonUrl' => '/register',
+            ]],
+            ['type' => 'key_figures', 'data' => ['figure1' => 'users', 'figure2' => 'hospitals']],
+        ]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/');
+
+        self::assertSame(['Research together'], $crawler->filter('[data-testid="homepage"] h1')->extract(['_text']));
+        self::assertSame('/login', $crawler->filter('[data-testid="page-hero"] .btn-primary')->attr('href'));
+        self::assertSame(
+            ['2 Users', '0 Hospitals'],
+            $crawler->filter('[data-testid="page-key-figures"] .col-6')->each(static fn (Crawler $figure): string => $figure->text()),
+        );
+    }
+
+    /**
+     * @param list<array{type: string, data: array<string, mixed>}> $content
+     */
+    private function createHomepage(
+        string $status = PageTranslation::STATUS_PUBLISHED,
+        array $content = [['type' => 'richtext', 'data' => ['html' => '<p>Welcome from the database</p>']]],
+    ): void {
         PageFactory::createOne([
             'title' => 'Welcome',
             'slug' => 'welcome',
             'key' => PageKey::Home,
             'status' => $status,
-            'content' => [['type' => 'richtext', 'data' => ['html' => '<p>Welcome from the database</p>']]],
+            'content' => $content,
         ]);
     }
 }

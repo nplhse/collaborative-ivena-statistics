@@ -1,11 +1,11 @@
 {# The enabled content blocks of a page, in their stored order. #}
-{% for block in content %}
+{% for index, block in content %}
     {% if block.enabled is not defined or block.enabled %}
         {% if block.type in page_content_block_types() %}
             <div class="page-content-block page-content-block--{{ block.type }}">
                 {{ include('@Content/page/blocks/' ~ block.type ~ '.html.twig', {
                     block: block,
-                    blockIndex: loop.index,
+                    blockIndex: index + 1,
                 }) }}
             </div>
         {% endif %}

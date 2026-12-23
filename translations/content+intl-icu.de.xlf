@@ -2029,6 +2029,70 @@
         <source>content_icon.icon.compass</source>
         <target>Kompass</target>
       </trans-unit>
+      <trans-unit id="blocks433de01" resname="label.block_type.hero">
+        <source>label.block_type.hero</source>
+        <target>Einstieg</target>
+      </trans-unit>
+      <trans-unit id="blocks433de02" resname="label.hero_title">
+        <source>label.hero_title</source>
+        <target>Titel</target>
+      </trans-unit>
+      <trans-unit id="blocks433de03" resname="label.hero_text">
+        <source>label.hero_text</source>
+        <target>Untertitel</target>
+      </trans-unit>
+      <trans-unit id="blocks433de04" resname="label.hero_button_label">
+        <source>label.hero_button_label</source>
+        <target>Hauptbutton: Beschriftung</target>
+      </trans-unit>
+      <trans-unit id="blocks433de05" resname="label.hero_button_url">
+        <source>label.hero_button_url</source>
+        <target>Hauptbutton: Link</target>
+      </trans-unit>
+      <trans-unit id="blocks433de06" resname="help.page.hero_button_url">
+        <source>help.page.hero_button_url</source>
+        <target>Pfad auf dieser Website, z. B. /register, eine Webadresse oder mailto:. Jeder Button braucht Beschriftung und Link.</target>
+      </trans-unit>
+      <trans-unit id="blocks433de07" resname="label.hero_secondary_button_label">
+        <source>label.hero_secondary_button_label</source>
+        <target>Zweiter Button: Beschriftung</target>
+      </trans-unit>
+      <trans-unit id="blocks433de08" resname="label.hero_secondary_button_url">
+        <source>label.hero_secondary_button_url</source>
+        <target>Zweiter Button: Link</target>
+      </trans-unit>
+      <trans-unit id="blocks433de09" resname="label.block_type.key_figures">
+        <source>label.block_type.key_figures</source>
+        <target>Kennzahlen</target>
+      </trans-unit>
+      <trans-unit id="blocks433de10" resname="label.key_figure_1">
+        <source>label.key_figure_1</source>
+        <target>Kennzahl 1</target>
+      </trans-unit>
+      <trans-unit id="blocks433de11" resname="label.key_figure_2">
+        <source>label.key_figure_2</source>
+        <target>Kennzahl 2</target>
+      </trans-unit>
+      <trans-unit id="blocks433de12" resname="label.key_figure_3">
+        <source>label.key_figure_3</source>
+        <target>Kennzahl 3</target>
+      </trans-unit>
+      <trans-unit id="blocks433de13" resname="label.key_figure_4">
+        <source>label.key_figure_4</source>
+        <target>Kennzahl 4</target>
+      </trans-unit>
+      <trans-unit id="blocks433de14" resname="label.key_figure_none">
+        <source>label.key_figure_none</source>
+        <target>– keine –</target>
+      </trans-unit>
+      <trans-unit id="shaded433de1" resname="label.block_shaded">
+        <source>label.block_shaded</source>
+        <target>Grauer Hintergrund</target>
+      </trans-unit>
+      <trans-unit id="shaded433de2" resname="help.page.block_shaded">
+        <source>help.page.block_shaded</source>
+        <target>Benachbarte Blöcke mit gleichem Hintergrund bilden eine gemeinsame Fläche.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

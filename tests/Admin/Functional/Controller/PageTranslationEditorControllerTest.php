@@ -6,6 +6,7 @@ namespace App\Tests\Admin\Functional\Controller;
 
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
+use App\Content\Domain\Enum\PageKey;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Factory\PageTranslationFactory;
 use App\User\Domain\Factory\UserFactory;
@@ -63,6 +64,23 @@ final class PageTranslationEditorControllerTest extends WebTestCase
 
         self::assertResponseRedirects();
         self::assertSame('Renamed intro', $this->reloadTranslation($translation)->getContent()[0]['data']['text'] ?? null);
+    }
+
+    public function testOnlyBlocksOfTheHomepageOfferAGreyBackground(): void
+    {
+        $client = $this->createAdminClient();
+        $content = [['type' => 'quote', 'enabled' => true, 'data' => ['text' => 'Quote']]];
+        $homepage = $this->createTranslation($content, PageKey::Home);
+
+        $form = $this->openEditor($client, $homepage)->selectButton('Save changes')->form();
+        $form['PageTranslation[content][0][shaded]'] = '1';
+        $client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertTrue($this->reloadTranslation($homepage)->getContent()[0]['shaded'] ?? null);
+
+        $this->openEditor($client, $this->createTranslation($content));
+        self::assertSelectorNotExists('[name$="[shaded]"]');
     }
 
     public function testSummaryCardsAndHelpBlocksAreSaved(): void
@@ -274,11 +292,12 @@ final class PageTranslationEditorControllerTest extends WebTestCase
     /**
      * @param list<array<string, mixed>> $content
      */
-    private function createTranslation(array $content): PageTranslation
+    private function createTranslation(array $content, ?PageKey $key = null): PageTranslation
     {
         $page = PageFactory::createOne([
             'title' => 'Editor Test',
-            'slug' => 'editor-test',
+            'slug' => $key instanceof PageKey ? $key->value : 'editor-test',
+            'key' => $key,
             'status' => PageTranslation::STATUS_DRAFT,
             'visibility' => Page::VISIBILITY_PUBLIC,
             'content' => $content,

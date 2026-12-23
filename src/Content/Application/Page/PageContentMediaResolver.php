@@ -18,9 +18,9 @@ final readonly class PageContentMediaResolver
     }
 
     /**
-     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool}> $content
+     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}> $content
      *
-     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool}>
+     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>
      */
     public function resolve(array $content): array
     {

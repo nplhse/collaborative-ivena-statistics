@@ -334,3 +334,31 @@
     line-height: 1.5;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
+
+/* Text between the full-width blocks of the editorial homepage (#433). */
+.section .page-content-block--richtext {
+    color: var(--tblr-secondary);
+}
+
+.section .page-content-block--headline h2 {
+    font-size: var(--tblr-font-size-h1);
+    line-height: var(--tblr-line-height-h1);
+}
+
+/* Bands of the editorial homepage (#433): white or grey, with a line where the background changes. */
+.home-band {
+    background: var(--tblr-bg-surface);
+}
+
+.home-band--shaded {
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.home-band .section {
+    background: none;
+}
+
+.home-band--shaded + .home-band:not(.home-band--shaded),
+.home-band:not(.home-band--shaded) + .home-band--shaded {
+    border-top: 1px solid var(--tblr-border-color);
+}

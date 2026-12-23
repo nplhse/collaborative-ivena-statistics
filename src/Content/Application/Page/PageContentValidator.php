@@ -6,6 +6,7 @@ namespace App\Content\Application\Page;
 
 use App\Content\Domain\Entity\Media;
 use App\Content\Domain\Enum\PageContentBlockType;
+use App\Content\Domain\Enum\PageKeyFigure;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PageContentValidator
@@ -44,7 +45,7 @@ final readonly class PageContentValidator
     /** Card links: a path on this site (also with anchor or query) or an http(s) address. */
     private const string LINK_PATTERN = '~^(?:/(?!/)\S*|#\S+|https?://\S+)$~i';
 
-    /** Button links of call-to-action blocks: as card links, or an email address. */
+    /** Button links of call-to-action and hero blocks: as card links, or an email address. */
     private const string BUTTON_LINK_PATTERN = '~^(?:/(?!/)\S*|#\S+|https?://\S+|mailto:\S+)$~i';
 
     /** Image sources given as text instead of a media item: a path on this site or an http(s) address. */
@@ -156,6 +157,14 @@ final readonly class PageContentValidator
 
         if (PageContentBlockType::ReadMore->value === $type) {
             return $this->validateReadMoreBlock($prefix, $data);
+        }
+
+        if (PageContentBlockType::Hero->value === $type) {
+            return $this->validateHeroBlock($prefix, $data);
+        }
+
+        if (PageContentBlockType::KeyFigures->value === $type) {
+            return $this->validateKeyFiguresBlock($prefix, $data);
         }
 
         if (PageContentBlockType::ChildPages->value === $type) {
@@ -413,6 +422,59 @@ final readonly class PageContentValidator
         }
 
         return $errors;
+    }
+
+    /**
+     * Hero block (#433): a title, an optional subtitle and up to two buttons, each with a label and an address.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return list<string>
+     */
+    private function validateHeroBlock(string $prefix, array $data): array
+    {
+        $required = ['title'];
+        foreach ([['buttonLabel', 'buttonUrl'], ['secondaryButtonLabel', 'secondaryButtonUrl']] as [$label, $url]) {
+            if ($this->isNonEmptyString($data[$label] ?? null) || $this->isNonEmptyString($data[$url] ?? null)) {
+                array_push($required, $label, $url);
+            }
+        }
+
+        $errors = [];
+        foreach ($required as $fieldName) {
+            $value = $data[$fieldName] ?? null;
+            if (!$this->isNonEmptyString($value)) {
+                $errors[] = sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.block_required_field', ['{field}' => $fieldName], 'validators'));
+            } elseif (str_ends_with($fieldName, 'Url') && 1 !== preg_match(self::BUTTON_LINK_PATTERN, (string) $value)) {
+                $errors[] = sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.cards_invalid_link', [], 'validators'));
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Key figures block (#433): one to four different figures.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return list<string>
+     */
+    private function validateKeyFiguresBlock(string $prefix, array $data): array
+    {
+        $figures = array_filter(
+            array_map(static fn (string $field): mixed => $data[$field] ?? null, PageKeyFigure::FIELDS),
+            static fn (mixed $figure): bool => null !== $figure && '' !== $figure,
+        );
+
+        $message = match (true) {
+            [] === $figures => 'page.validation.key_figures_required',
+            array_any($figures, static fn (mixed $figure): bool => !is_string($figure) || !PageKeyFigure::tryFrom($figure) instanceof PageKeyFigure) => 'page.validation.key_figures_unknown',
+            count(array_unique($figures)) < count($figures) => 'page.validation.key_figures_duplicate',
+            default => null,
+        };
+
+        return null === $message ? [] : [sprintf('%s: %s', $prefix, $this->translator->trans($message, [], 'validators'))];
     }
 
     private function isNonEmptyString(mixed $value): bool
