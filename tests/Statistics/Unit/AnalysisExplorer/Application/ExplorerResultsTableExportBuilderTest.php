@@ -8,6 +8,7 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerMetricProfileRegistry;
 use App\Statistics\AnalysisExplorer\Application\ExplorerMetricSummabilityPolicy;
 use App\Statistics\AnalysisExplorer\Application\ExplorerResultsTableExportBuilder;
 use App\Statistics\AnalysisExplorer\Application\ExplorerTablePercentHelper;
+use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
@@ -24,6 +25,8 @@ use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\GenericAnalysis\Application\Export\CsvTabularExporter;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
@@ -232,20 +235,19 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         self::assertStringContainsString("Total,4,6,10\n", $csv);
     }
 
-    public function testAWithheldMatrixKeepsTheAxisHeaderButNoBucketLabelAndHasOneNoticeRow(): void
+    public function testAWithheldMatrixKeepsTheAxisHeaderAndHasOneNoticeRow(): void
     {
-        // #1859: the series labels of the withheld result (here a gender) must not reach the file.
         $columnAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value);
         $document = $this->createBuilder()->buildWithheld(
             $this->viewConfig(columnAxis: $columnAxis, tableLayout: TableLayout::Matrix),
-            new AnalysisRunResult(
-                title: 'Gender matrix',
+            new AnalysisQuery(
+                dataSourceKey: AnalysisDataSourceKey::Allocations,
                 metricKeys: [AnalysisMetricKey::AllocationCount],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
                 columnAxis: $columnAxis,
-                rows: [new AnalysisResultRow('2024-06', 'Jun 2024', 'male', 'Male', ['allocation_count' => 4])],
-                totals: new AnalysisTotals(grand: ['allocation_count' => 4], byColumn: ['male' => ['allocation_count' => 4]]),
+                scopeCriteria: StatisticsScopeCriteria::public(),
+                periodBounds: new StatisticsPeriodBounds(null),
             ),
         );
 
@@ -254,8 +256,6 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         self::assertCount(1, $document->rows);
         self::assertStringStartsWith('Month', ltrim($csv, "\xEF\xBB\xBF"));
         self::assertStringContainsString('Result withheld', $csv);
-        self::assertStringNotContainsString('Male', $csv);
-        self::assertStringNotContainsString('Jun 2024', $csv);
     }
 
     public function testHiddenCellsCarryTheirTextInTheCsv(): void

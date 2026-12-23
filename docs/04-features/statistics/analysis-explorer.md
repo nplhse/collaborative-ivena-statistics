@@ -126,7 +126,7 @@ The criteria of ADR 059, section 12, for the Analysis Explorer and the tests tha
 | Mixed scope, empty scope, grant per plugin | `EncounterPluginAggregateAccessTest`, `ExplorerPluginDimensionsTest` |
 | Two plugins need both grants | `ResearchQuestionsTest` |
 | Invalid saved view | `SavedExplorerViewLoaderTest` |
-| Privacy suppression | `ExplorerComparisonGateTest`, `ExplorerDataBasisFactoryTest`, `AnalysisExplorerExportControllerTest` |
+| Privacy suppression | `ExplorerPrivacyGuardTest`, `ExplorerComparisonGateTest`, `ExplorerDataBasisFactoryTest`, `AnalysisExplorerExportControllerTest` |
 | Removed plugin and its return | `RemovedPluginSavedViewTest` |
 | Plugin key of another package | `PluginStatusCommandTest`, `PluginKeyCheckTest` |
 
@@ -258,14 +258,14 @@ own hospitals is always shown. Administrators are exempt.
 |---|---|
 | Input | `ExplorerCasesPerHospitalQuery`: the result's population after scope, period, analysis filters, the axes' missing-value handling and the reference comparison, as cases per hospital. It maps a count-only copy of the query and runs `GenericAllocationAnalysisQuery::casesPerHospital()` (same `FROM`/`WHERE` as the result, grouped by bucket, series and hospital). The comparison rule counts every allocation once per hospital (`GenericAllocationAnalysisQuery::casesByHospital()`, #2905): with clinical resources or features on an axis an allocation falls into several buckets, and the cells count its indicators. The hospitals data source counts every hospital of the population once (`GenericHospitalAnalysisQuery::casesPerHospital()`). |
 | Remainder (ADR 058, #2836) | For the allocations data source and a scope narrower than all assignments, the remainder "all assignments minus the scope" must also pass the rule. `ExplorerCasesPerHospitalQuery::casesByHospitalWithAllAssignments()` reads the cases per hospital in the scope and in all assignments in one statement (`GenericAllocationAnalysisSqlBuilder::buildCasesPerHospitalWithAllAssignments()`), with the same population otherwise, including excluded hospitals and the reference parameters. The rule is applied in PHP (`ComparisonPrivacyRule::isShownWithRemainder()`), as on the other pages. An empty remainder passes; a hospital with more cases in the scope than in all assignments withholds the result and logs a warning; a result of own hospitals only is shown as before. The hospitals data source and the small cells are not checked against the remainder. |
-| Where | `AnalysisExecution` (live explorer, saved and public views, embedded charts) and the CSV export, after the runner. An empty result is not checked. |
+| Where | `AnalysisExecution` (live explorer, saved and public views, embedded charts) and the CSV export, both through `ExplorerPrivacyGuard` (#2843). The rule is checked before the runner, so a withheld result is not computed. An empty result passes. A result with values but without any contributing hospital is withheld as well (fail closed, ADR 059). |
 | Withheld | The page shows the empty state `withheld` with the shared texts `stats.comparison_withheld.*` (one text for every reason) instead of chart and table. The CSV keeps the header of an empty result and has one row with `stats.comparison_withheld.export_notice`, like the top lists. |
 
 ### Small cells (#1859)
 
 Within a shown result, `ExplorerCellSuppressor` applies the small-cell rule of #1858 (definitions in
-[statistics-filter-and-scope.md](statistics-filter-and-scope.md)) for non-admins, right after the comparison rule in
-`AnalysisExecution` and the CSV export. Administrators see every number.
+[statistics-filter-and-scope.md](statistics-filter-and-scope.md)) for non-admins, as the last step of
+`ExplorerPrivacyGuard`. Administrators see every number.
 
 | Item | Behaviour |
 |---|---|

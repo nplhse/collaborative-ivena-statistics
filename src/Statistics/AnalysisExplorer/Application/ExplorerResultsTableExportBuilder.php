@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
+use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
@@ -46,20 +47,20 @@ final readonly class ExplorerResultsTableExportBuilder
     }
 
     /**
-     * A result withheld by the comparison rule (#1859): the header of an empty result, so no bucket label of the
-     * withheld result reaches the file, and one notice row instead of figures, like the top lists (#1857).
+     * A result withheld by the comparison rule (#1859): the header of an empty result and one notice row instead
+     * of figures, like the top lists (#1857).
      */
-    public function buildWithheld(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): TabularExportDocument
+    public function buildWithheld(AnalysisViewConfig $viewConfig, AnalysisQuery $query): TabularExportDocument
     {
         $document = $this->build($viewConfig, new AnalysisRunResult(
-            title: $result->title,
-            metricKeys: $result->metricKeys,
-            visualMetricKey: $result->visualMetricKey,
-            rowAxis: $result->rowAxis,
-            columnAxis: $result->columnAxis,
+            title: $viewConfig->title,
+            metricKeys: $query->metricKeys,
+            visualMetricKey: $query->visualMetricKey,
+            rowAxis: $query->rowAxis,
+            columnAxis: $query->columnAxis,
             rows: [],
             totals: new AnalysisTotals([]),
-            measureKey: $result->measureKey,
+            measureKey: $query->measureKey,
         ));
         $notice = array_fill(0, \count($document->headers), null);
         $notice[0] = $this->translator->trans('stats.comparison_withheld.export_notice', [], 'statistics');

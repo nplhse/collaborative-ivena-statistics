@@ -121,7 +121,9 @@ A plugin has the same trust as the application. The list of its obligations is i
 
 - Every controller checks access with `#[IsGranted]`; hospital data with the voters of the application, encounter
   data with the plugin's own key.
-- Own statistics follow the comparison rule and the rules for small numbers of ADR 059.
+- Aggregated numbers follow the comparison rule and the rules for small numbers of ADR 059. The application enforces
+  them in the Analysis Explorer; on its own pages the plugin applies them with the rule classes of the application and
+  tests this ([Privacy of statistics](../02-architecture/plugin-api.md#privacy-of-statistics)).
 - The plugin takes part in the removal of hospital data, and its `dataTables()` list every table with hospital or
   personal data and every column that refers to user accounts. `app:plugin:status --strict` checks this, and that
   the route names of the plugin are not used by the application or by another plugin.

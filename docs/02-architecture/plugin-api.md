@@ -63,8 +63,9 @@ A plugin keeps these obligations (#2892):
 - **Access.** Every controller checks access with `#[IsGranted]` ([Connect a plugin](#connect-a-plugin), #2907).
   Hospital data is checked with the voters and `HospitalPermissionAccess` of the application, encounter data with the
   plugin's own key (`EncounterGrantSubject`), as the [permission model](permission-model.md) describes.
-- **Privacy of statistics.** Own statistics pages follow the comparison rule and the rules for small numbers of
-  [ADR 059](decisions/059-plugin-contributions-to-statistics.md).
+- **Privacy of statistics.** Everything a plugin shows with aggregated numbers follows the comparison rule and the
+  rules for small numbers of [ADR 059](decisions/059-plugin-contributions-to-statistics.md)
+  ([Privacy of statistics](#privacy-of-statistics), #2843).
 - **Removal of data.** The plugin takes part in the removal of hospital data and lists its tables with hospital or
   personal data, with every column that refers to user accounts ([Data tables](#data-tables),
   [Operations contract](#operations-contract); `app:plugin:status --strict` checks both, #2893, #2888). An encounter
@@ -83,6 +84,33 @@ The security of a plugin page depends on the application in these places:
   follow the [compatibility rules](#compatibility-rules).
 - The URL prefixes of `access_control` in `config/packages/security.yaml` are not part of the API. A plugin does not
   rely on them, because a change of a prefix would change the access to its pages without a change in the plugin.
+
+## Privacy of statistics
+
+Who applies the privacy rules depends on where the numbers are shown:
+
+| Where | Who applies the rules |
+|---|---|
+| Dimensions and measures of the Analysis Explorer | The application. It builds every query and checks the result before it is shown or exported; a plugin cannot skip this. |
+| Pages of the plugin | The plugin. The application cannot check these pages: they are only as correct as the counts the plugin supplies. The tests and the review of the plugin secure them. |
+
+A plugin page uses the rule classes of the application and does not write the thresholds itself:
+
+- `App\Statistics\Application\CellSuppression\CellSuppressionViewer`: the viewer's own hospitals; null for
+  administrators, who are exempt from the rules.
+- `App\Statistics\Application\ComparisonPrivacyRule`: whether a result may be shown, from its cases per hospital
+  (`isShown()`). `isShownWithRemainder()` also checks the remainder against all assignments (ADR 058).
+- `App\Statistics\Application\CellSuppression\CellSuppression` with `CellSuppressionReason`: which cells are hidden.
+- `App\Statistics\Application\ScopePrivacyPolicy`: the thresholds.
+
+A page keeps to these points:
+
+- It checks the comparison rule before it computes the result, and does not compute a withheld result.
+- `isShown()` returns true for an empty list, because a result without cases discloses nothing. A page that has values
+  but no cases per hospital withholds the result itself (fail closed).
+- Values derived from a hidden cell, such as shares and medians, are hidden too.
+- A page that only shows hospitals for which the viewer holds every required permission has nothing to hide. Encounter
+  data is limited to such hospitals (policy `OwnHospitals`, ADR 059).
 
 ## Plugin key
 
@@ -466,6 +494,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - `PluginRolesInterface` with `PluginRole` (#2887): a plugin bundle declares its own roles, optional. The constant
   `UserRole::ENCOUNTER_CATALOG_REVIEWER` is removed; the ED visit plugin declares the role, and its name stays.
   `UserRole::ALL` lists the roles of the application.
+- Privacy of statistics (#2843): the obligation covers everything a plugin shows with aggregated numbers. The section
+  "Privacy of statistics" names the rule classes and says what the application enforces and what the plugin secures
+  itself. No class changes.
 - Encounter grants per plugin (#2900): `EncounterAccessGrant` has an optional plugin key (`getPluginKey()`,
   `coversAllPlugins()`, `appliesTo()`; null means all plugins), `EncounterAccessGrantRepositoryInterface::
   findForUserAndHospital()` returns a list, and the new voter subject `EncounterGrantSubject` limits a check to one

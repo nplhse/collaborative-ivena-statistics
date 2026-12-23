@@ -20,27 +20,40 @@ final readonly class AnalysisRunnerRegistry
     ) {
     }
 
-    public function run(AnalysisViewConfig $config, AnalysisQuery $query): AnalysisRunResult
+    /**
+     * An unsupported analysis fails here; the returned closure computes the result, once the privacy rules allow it
+     * ({@see Comparison\ExplorerPrivacyGuard}).
+     *
+     * @return \Closure(): AnalysisRunResult
+     *
+     * @throws UnsupportedAnalysisException
+     */
+    public function prepare(AnalysisViewConfig $config, AnalysisQuery $query): \Closure
     {
         foreach ($this->runners() as $runner) {
             if ($runner->supports($config)) {
-                $result = $runner->run($query);
-
-                return new AnalysisRunResult(
-                    title: $config->title,
-                    metricKeys: $result->metricKeys,
-                    visualMetricKey: $result->visualMetricKey,
-                    rowAxis: $result->rowAxis,
-                    columnAxis: $result->columnAxis,
-                    rows: $result->rows,
-                    totals: $result->totals,
-                    measureKey: $result->measureKey,
-                    columnKeys: $this->columnKeys($result),
-                );
+                return fn (): AnalysisRunResult => $this->run($runner, $config, $query);
             }
         }
 
         throw UnsupportedAnalysisException::forDataSource($config->dataSourceKey);
+    }
+
+    private function run(Contract\AnalysisRunnerInterface $runner, AnalysisViewConfig $config, AnalysisQuery $query): AnalysisRunResult
+    {
+        $result = $runner->run($query);
+
+        return new AnalysisRunResult(
+            title: $config->title,
+            metricKeys: $result->metricKeys,
+            visualMetricKey: $result->visualMetricKey,
+            rowAxis: $result->rowAxis,
+            columnAxis: $result->columnAxis,
+            rows: $result->rows,
+            totals: $result->totals,
+            measureKey: $result->measureKey,
+            columnKeys: $this->columnKeys($result),
+        );
     }
 
     /**
