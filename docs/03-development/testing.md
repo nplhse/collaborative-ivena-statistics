@@ -35,8 +35,12 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 - Write the tests together with the code, in the same pull request, mostly as unit tests (see the pyramid
   above).
 - Fix a bug by writing a test that reproduces it first, and check that it fails without the fix.
-- Cover the core of the change: its rules, calculations, branches and edge cases, with expected values
-  that follow from the input by hand. Do not add tests that only execute code to raise the coverage, that
+- Test what matters for the domain: the rules, calculations and decisions of the change, in small steps and mostly as
+  unit tests, with expected values that follow from the input by hand. Not every edge case needs a test. Test an edge
+  case when a wrong result there would matter, for example a wrong number or data shown to the wrong person.
+- Before you write a test, name the wrong behaviour it would find. If you cannot name one, leave the test out.
+- Agents ask the maintainer when it is not clear what to test, or whether a test is worth its cost.
+- Do not add tests that only execute code to raise the coverage, that
   mock everything, or that snapshot the current output.
 - Check the coverage of the changed code locally before you open the pull request:
   `make coverage PATH_ARG=tests/<Context>/…` (needs PCOV or Xdebug) or `COVERAGE=1` with
@@ -54,6 +58,11 @@ what it protects, and leave it out when the answer is only "the code runs".
   rules are the exception: each entry point keeps its own access test.
 - **No tests that load, search or loop over the routes of the application** without the maintainer's permission, see
   [Tests that load the routes](#tests-that-load-the-routes).
+- **No tests that only check that something is declared.** An attribute, a tag or a registration that exists says nothing
+  about whether it is right. Example: a test that looks for `#[IsGranted]` on every controller passes with the wrong
+  role. An access test signs in a user and checks who gets in and who does not.
+- **No safety net for what others are responsible for.** Each context and each plugin tests its own behaviour. No
+  central test checks that all of them did.
 - **No tests of the framework.** EasyAdmin's standard filters, paging, sort links and hidden columns, Symfony's
   method and CSRF handling, "the bundle is enabled", "the service is registered" and "every name in a list exists"
   are tested upstream or fail on their own.

@@ -34,8 +34,10 @@ The maintainer decides; agents prepare and implement. These rules come first.
   and the ADRs of this project. No clever shortcuts, hidden fallbacks or code for cases nobody asked for.
   If the simple way does not work, explain why before you choose a more complicated one.
 - **Testable code, tested as it is written**, following the test pyramid: many unit tests, few
-  integration and functional tests. Each test protects a behaviour on the lowest level that can check it; no tests
-  that loop over every page or route, test the framework or only raise the coverage. See
+  integration and functional tests. Test the core and domain logic in small steps. Each test protects a behaviour on
+  the lowest level that can check it, and you can name the wrong behaviour it would find. Not every edge case needs a
+  test. No tests that loop over every page or route, only check that something is declared (for example that an
+  attribute exists), test the framework or only raise the coverage. If it is not clear what to test, ask. See
   [Tests for new code](docs/03-development/testing.md#tests-for-new-code) and
   [What a test must not do](docs/03-development/testing.md#what-a-test-must-not-do).
 - **No tests that load or go through routes without permission.** Call exactly the route the test is about. Before you
