@@ -44,9 +44,8 @@ The same data on the console. Without `--strict` it always exits with 0 and prin
 - has no registered plugin bundle (package present, bundle not in `config/bundles.php`, #2906),
 - declares a plugin key that is recorded for another package, or
 - breaks a plugin obligation (#2893): an encounter plugin has no hospital data remover, a column of a mapped table
-  refers to user accounts but no personal data reference lists it, a route name is defined in more than one
-  routing source (core routing files and the routes of each plugin bundle), or the plugin's data tables do not match
-  the database (#2888, [Data tables](../02-architecture/plugin-api.md#data-tables)).
+  refers to user accounts but no personal data reference lists it, or the plugin's data tables do not match the
+  database (#2888, [Data tables](../02-architecture/plugin-api.md#data-tables)).
 
 Tables of a removed plugin do not count for the personal data check: they stay without code after a removal.
 

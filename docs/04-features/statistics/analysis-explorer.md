@@ -128,7 +128,7 @@ The criteria of ADR 059, section 12, for the Analysis Explorer and the tests tha
 | Invalid saved view | `SavedExplorerViewLoaderTest` |
 | Privacy suppression | `ExplorerPrivacyGuardTest`, `ExplorerComparisonGateTest`, `ExplorerDataBasisFactoryTest`, `AnalysisExplorerExportControllerTest` |
 | Removed plugin and its return | `RemovedPluginSavedViewTest` |
-| Plugin key of another package | `PluginStatusCommandTest`, `PluginKeyCheckTest` |
+| Plugin key of another package | `PluginStatusTest`, `RegisteredPluginRepositoryTest`, `PluginKeyCheckTest` |
 
 ## Current limitations (intentional)
 
