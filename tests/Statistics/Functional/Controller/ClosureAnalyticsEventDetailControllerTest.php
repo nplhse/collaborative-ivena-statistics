@@ -78,7 +78,7 @@ final class ClosureAnalyticsEventDetailControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-closure-intervals"] a.badge.bg-azure-lt.text-azure');
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .dropdown');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Functional Cluster Department A');
-        $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .bg-red-lt');
+        $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .badge-urgency-1-lt');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'SC1 (Emergency care)');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-specialities"]', 'Functional Cluster Speciality');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-reasons"]', 'No bed capacity');

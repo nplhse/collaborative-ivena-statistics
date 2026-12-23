@@ -61,13 +61,6 @@ final readonly class MonthlyReportBuilder
         'X' => 'bg-purple',
     ];
 
-    /** @var array<int, string> */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
-    ];
-
     public function __construct(
         private MonthlyReportPeriodResolver $periodResolver,
         private StatisticsScopeResolver $scopeResolver,
@@ -782,7 +775,7 @@ final readonly class MonthlyReportBuilder
                 $total,
                 $previousUrgencyCounts[$case->value] ?? 0,
                 $previousTotal,
-                self::URGENCY_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                'bg-urgency-'.$case->value,
                 $hidden[$keyPrefix.$case->value] ?? null,
                 isset($previousHidden[$keyPrefix.$case->value]),
                 $this->translator->trans($case->codeLabel(), [], 'messages', $locale),

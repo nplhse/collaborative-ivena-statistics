@@ -18,6 +18,7 @@ import './controllers/csrf-protection_controller.js';
 import './styles/admin-kpi.css';
 import './styles/admin-navigation-inspector.css';
 import './styles/charts.css';
+import './styles/domain-colours.css';
 
 const application = Application.start();
 application.register('access-trend-chart', AccessTrendChartController);
