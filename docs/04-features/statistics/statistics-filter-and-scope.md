@@ -400,6 +400,10 @@ can describe a single hospital.
   because the case count next to it can be shown. A statistic of a hidden case count shows the case text.
 - **n:** a shown mean or median gives the number of its values ("from 37 values"). Insights built from a mean or
   median are left out when its values are hidden on either side.
+- **Distribution cards (#2996):** the age and transport-time cards of the overview name the number of values behind
+  their bars, and the transport-type cards of the overview and the Insights dashboard name the cases with a transport
+  type ("Angabe bei n Fällen"), because their shares refer to all cases. As soon as one bar of the card is hidden, the
+  number is left out, on the age and transport-time cards of the Insights dashboard as well.
 - **Where:** Benchmarking, Insights compare and the self-benchmark frame of the overview; the mean transport time of
   the monthly report and its change (both months need enough values); the median age and the mean transport time of
   the indication dashboard and its age and transport-time insights (subject and baseline need enough values); the

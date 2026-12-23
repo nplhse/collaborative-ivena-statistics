@@ -3,6 +3,11 @@
     headerClass="py-2"
     data-testid="{{ testId }}"
 >
+    <twig:block name="actions">
+        {% if not comparisonWithheld|default(false) and knownCases|default(null) is not null %}
+            <span class="text-secondary small" data-testid="{{ testId }}-known-cases">{{ 'stats.distribution.known_cases'|trans({count: knownCases}, 'statistics') }}</span>
+        {% endif %}
+    </twig:block>
     {% if comparisonWithheld|default(false) %}
         {{ include('@Statistics/_distribution_withheld.html.twig') }}
     {% else %}

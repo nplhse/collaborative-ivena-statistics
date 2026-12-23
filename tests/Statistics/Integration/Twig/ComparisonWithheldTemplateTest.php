@@ -59,7 +59,7 @@ final class ComparisonWithheldTemplateTest extends KernelTestCase
                 $crawler->filter('[data-testid="stats-comparison-withheld"]')->count(),
                 $crawler->filter('[data-testid="stats-charts"] .card-title')->count(),
                 $crawler->filter('[data-controller], turbo-frame, [data-indication-dashboard-charts-target]')->count(),
-                substr_count($crawler->html(), (string) self::SENTINEL),
+                substr_count(str_replace([',', '.'], '', $crawler->html()), (string) self::SENTINEL),
                 preg_match('/\d/', $crawler->filter('[data-testid="stats-charts"] .card-body')->text('')),
             ],
         );
@@ -79,7 +79,7 @@ final class ComparisonWithheldTemplateTest extends KernelTestCase
                 trim($crawler->filter('.card-body p')->eq(1)->text()),
                 $crawler->filter('[data-testid="kpi-withheld"]')->count(),
                 $crawler->filter('[data-testid="distribution-withheld"]')->count(),
-                substr_count($crawler->html(), (string) self::SENTINEL),
+                substr_count(str_replace([',', '.'], '', $crawler->html()), (string) self::SENTINEL),
             ],
         );
     }
@@ -101,7 +101,9 @@ final class ComparisonWithheldTemplateTest extends KernelTestCase
                 'charts' => [
                     'chartPayload' => ['timeSeries' => ['values' => [self::SENTINEL]]],
                     'transportDistribution' => $rows,
+                    'transportTypeCases' => self::SENTINEL,
                     'transportTimeDistribution' => $rows,
+                    'transportTimeValues' => self::SENTINEL,
                 ],
                 'indication' => [
                     'insightsUrl' => '/statistics/insights',

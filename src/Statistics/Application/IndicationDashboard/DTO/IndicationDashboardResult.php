@@ -38,4 +38,9 @@ final readonly class IndicationDashboardResult
         public ?int $meanTransportObservations = null,
     ) {
     }
+
+    public function transportTypeCases(): ?int
+    {
+        return IndicationDistributionRow::shownCases($this->transportDistribution);
+    }
 }

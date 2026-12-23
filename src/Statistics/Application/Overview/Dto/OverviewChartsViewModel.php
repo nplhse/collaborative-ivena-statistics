@@ -21,4 +21,14 @@ final readonly class OverviewChartsViewModel
         public array $transportTimeDistribution,
     ) {
     }
+
+    public function transportTypeCases(): ?int
+    {
+        return IndicationDistributionRow::shownCases($this->transportDistribution);
+    }
+
+    public function transportTimeValues(): ?int
+    {
+        return IndicationDistributionRow::shownCases($this->transportTimeDistribution);
+    }
 }

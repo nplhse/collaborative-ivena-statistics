@@ -139,6 +139,53 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         self::assertStringNotContainsString('Mean:', $crawler->filter('[data-testid="stats-indication-transport-time"]')->text());
     }
 
+    /**
+     * The 22 cases take 20 minutes, so they share one shown bar. Their ages are spread over bars of fewer than ten
+     * cases, so the age card has hidden bars and names no number of values (#2996).
+     */
+    public function testOverviewNamesTheNumberOfValuesOnlyWithoutAHiddenBar(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame('from 22 values', trim($crawler->filter('[data-testid="stats-overview-transport-time-values"]')->text()));
+        self::assertCount(0, $crawler->filter('[data-testid="stats-overview-age-groups-values"]'));
+    }
+
+    public function testInsightsDashboardLeavesOutTheNumberOfValuesNextToAHiddenBar(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/statistics/insights/indications/%d?scope=public&period=all', self::$indicationId));
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('from 19 values', $crawler->filter('[data-testid="stats-indication-mean-transport"]')->text());
+        $medianAge = $crawler->filter('[data-testid="stats-indication-median-age"]')->text();
+        self::assertStringContainsString('Median age', $medianAge);
+        self::assertStringNotContainsString('values', $medianAge);
+    }
+
+    public function testAdministratorSeesEveryNumberOfValues(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsAdministrator();
+
+        $overview = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
+        $texts = array_map(
+            static fn (string $id): string => trim($overview->filter(sprintf('[data-testid="%s"]', $id))->text()),
+            ['stats-overview-age-groups-values', 'stats-overview-transport-time-values', 'stats-overview-transport-known-cases'],
+        );
+        $insight = $client->request(Request::METHOD_GET, sprintf('/statistics/insights/indications/%d?scope=public&period=all', self::$indicationId));
+
+        self::assertSame(['from 22 values', 'from 22 values', 'recorded for 22 cases'], $texts);
+        self::assertStringContainsString('from 19 values', $insight->filter('[data-testid="stats-indication-median-age"]')->text());
+        self::assertSame('recorded for 19 cases', trim($insight->filter('[data-testid="stats-indication-transport-known-cases"]')->text()));
+    }
+
     public function testBenchmarkingHidesTheCprCellOfOneHospitalOnBothSides(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));

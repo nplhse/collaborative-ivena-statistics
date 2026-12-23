@@ -85,6 +85,14 @@ final class EmbeddedAnalysisChart
         ];
     }
 
+    /**
+     * Number of values behind the page's rows (#2996); null without page rows, or when a bar is hidden.
+     */
+    public function valueCount(): ?int
+    {
+        return null === $this->rows || $this->withheld ? null : IndicationDistributionRow::shownCases($this->rows);
+    }
+
     public function explorerUrl(): string
     {
         return $this->urlGenerator->generate('app_stats_analysis_explorer_view', [

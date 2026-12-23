@@ -15,6 +15,7 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardCriteria;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardHeader;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardResult;
+use App\Statistics\Application\IndicationDashboard\DTO\IndicationDistributionRow;
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\Insights\InsightSubject;
@@ -124,6 +125,9 @@ final readonly class IndicationDashboardService
         $medianAge = $totalHidden || null !== $ageLabel ? null : $metrics->medianAgeIndication;
         $meanTransport = $totalHidden || null !== $transportLabel ? null : $metrics->meanTransportMinutesIndication;
 
+        $transportTimeDistribution = $this->assembler->buildTransportTimeDistribution($slice->transportTimeBucketCounts, $total, $cells);
+        $ageGroupDistribution = $this->assembler->buildAgeGroupDistribution($slice->ageGroupCounts, $cells);
+
         return new IndicationDashboardResult(
             new IndicationDashboardHeader(
                 $subject->id,
@@ -146,16 +150,17 @@ final readonly class IndicationDashboardService
             $this->assembler->buildShiftHeatmap($slice->shiftHeatmapCells, $cells),
             $this->assembler->buildResourcesDistribution($metrics, $cells),
             $this->assembler->buildTransportDistribution($metrics, $cells),
-            $this->assembler->buildTransportTimeDistribution($slice->transportTimeBucketCounts, $total, $cells),
+            $transportTimeDistribution,
             $this->assembler->buildClinicalFeatures($metrics, $cells),
-            $this->assembler->buildAgeGroupDistribution($slice->ageGroupCounts, $cells),
+            $ageGroupDistribution,
             $medianAge,
             $metrics,
             $meanTransport,
             $ageLabel,
             $transportLabel,
-            null === $medianAge ? null : $metrics->ageValidIndication,
-            null === $meanTransport ? null : $metrics->transportValidIndication,
+            // #2996: next to a hidden bar the number of values would help to work the bar out.
+            null === $medianAge || null === IndicationDistributionRow::shownCases($ageGroupDistribution) ? null : $metrics->ageValidIndication,
+            null === $meanTransport || null === IndicationDistributionRow::shownCases($transportTimeDistribution) ? null : $metrics->transportValidIndication,
         );
     }
 
