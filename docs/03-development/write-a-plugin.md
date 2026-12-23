@@ -30,7 +30,9 @@ itself, in the versions of the application.
 
 ## 2. The bundle and the plugin key
 
-The package ships a Symfony bundle (`AbstractBundle`) that implements `App\Plugin\Contract\PluginBundleInterface`, or
+The package ships a Symfony bundle that extends `Symfony\Component\DependencyInjection\Kernel\AbstractBundle`. The class
+of the same name in `Symfony\Component\HttpKernel\Bundle\` still works, but the interface it implements is deprecated
+since Symfony 8.1. The bundle implements `App\Plugin\Contract\PluginBundleInterface`, or
 `App\Encounter\Contract\Plugin\EncounterPluginBundleInterface` for a plugin with an encounter schema. Its static
 method `pluginKey()` returns the [plugin key](../02-architecture/plugin-api.md#plugin-key), for example `ed_visit`.
 Choose the key with care: it never changes, and permissions, statistics keys and saved analyses depend on it. The

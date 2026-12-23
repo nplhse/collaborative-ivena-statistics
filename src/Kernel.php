@@ -54,7 +54,9 @@ class Kernel extends BaseKernel
     protected function build(ContainerBuilder $container): void
     {
         PluginApiCheck::assertCompatible($this->getProjectDir().'/vendor/composer/installed.json', self::PLUGIN_API_VERSION);
-        PluginKeyCheck::assertValid($this->getBundles());
+        /** @var array<string, class-string> $bundles */
+        $bundles = $container->getParameter('kernel.bundles');
+        PluginKeyCheck::assertValid($bundles);
         NotificationDefinitionPass::register($container);
         $container->addCompilerPass(new CoreMigrationsFirstPass());
         $container->addCompilerPass(new PluginRolesPass(UserRole::ALL));

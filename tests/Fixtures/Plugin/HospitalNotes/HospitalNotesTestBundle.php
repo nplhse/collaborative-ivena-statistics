@@ -7,8 +7,8 @@ namespace App\Tests\Fixtures\Plugin\HospitalNotes;
 use App\Plugin\Contract\PluginBundleInterface;
 use App\Plugin\Contract\PluginDataTable;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Kernel\AbstractBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
-use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 

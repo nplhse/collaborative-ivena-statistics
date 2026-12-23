@@ -488,6 +488,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
 
 - `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
   with its package by `app:plugin:status` (#2899).
+- A plugin bundle extends `Symfony\Component\DependencyInjection\Kernel\AbstractBundle` (#3085). The plugin key of such
+  a bundle is checked when the container is built; before, the check skipped it. A bundle that extends the class of the
+  HttpKernel component still works.
 - `PluginBundleInterface::displayName()`: the name of a plugin shown to users, a message in the plugin's translation
   domain (#2845). The encounter grants show it; before, they named a plugin by its schemas. Every plugin bundle
   implements it (major).
