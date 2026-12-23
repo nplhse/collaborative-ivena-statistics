@@ -1,6 +1,8 @@
+{# All values hidden (#2996): the analysis has a result, but the chart, its data and the download are left out. #}
+{% set allHidden = hasChart and chartSpecs[defaultChartType].allHidden|default(false) %}
 <div class="card mb-4"
      data-testid="stats-analysis-explorer-chart-card"
-     {% if hasChart %}
+     {% if hasChart and not allHidden %}
      data-controller="generic-analysis-chart"
      data-generic-analysis-chart-specs-value="{{ chartSpecs|json_encode|e('html_attr') }}"
      data-generic-analysis-chart-default-type-value="{{ defaultChartType }}"
@@ -79,14 +81,16 @@
                         </button>
                     </div>
                 {% endif %}
-                <button type="button"
-                        class="btn btn-sm d-print-none"
-                        data-action="generic-analysis-chart#exportPng"
-                        title="{{ 'stats.analysis_explorer.export.png_chart'|trans({}, 'statistics') }}"
-                        aria-label="{{ 'stats.analysis_explorer.export.png_chart'|trans({}, 'statistics') }}"
-                        data-testid="stats-analysis-explorer-export-png">
-                    <twig:ux:icon name="tabler:photo-down" class="icon" />
-                </button>
+                {% if not allHidden %}
+                    <button type="button"
+                            class="btn btn-sm d-print-none"
+                            data-action="generic-analysis-chart#exportPng"
+                            title="{{ 'stats.analysis_explorer.export.png_chart'|trans({}, 'statistics') }}"
+                            aria-label="{{ 'stats.analysis_explorer.export.png_chart'|trans({}, 'statistics') }}"
+                            data-testid="stats-analysis-explorer-export-png">
+                        <twig:ux:icon name="tabler:photo-down" class="icon" />
+                    </button>
+                {% endif %}
             {% endif %}
         </div>
     </div>
@@ -106,7 +110,14 @@
                 }, 'statistics') }}
             </p>
         {% endif %}
-        {% if hasChart %}
+        {% if allHidden %}
+            {{ include('@Shared/_includes/all_values_hidden.html.twig', {
+                chart: defaultChartType in ['line', 'heatmap'] ? defaultChartType : 'bar',
+                size: 'lg',
+                rows: 5,
+                columns: 12,
+            }, with_context: false) }}
+        {% elseif hasChart %}
             <div class="chart-lg"
                  data-generic-analysis-chart-target="chart"
                  data-testid="stats-analysis-explorer-chart"></div>

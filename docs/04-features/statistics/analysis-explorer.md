@@ -292,6 +292,9 @@ A count is 0 without cases. A rate, a mean, a minimum or a maximum is not define
   `AnalysisMetricKey::isAdditive()` says which metrics are 0 without cases. The table shows `ExplorerValueState`.
 - Charts carry the reason in `absentLabels`, parallel to `suppressedLabels`. The heatmap draws both in grey.
 - The CSV has an empty field for both states. Before #2996 a rate of a filled month was `0` there.
+- A chart that shows nothing because of hidden values is replaced by the text "All values hidden", without the image
+  download and without its data in the page (`allHidden` in the chart spec). Zeros next to hidden values do not count as
+  shown. A box plot is hidden when no box is left and a cell is hidden. The table stays.
 - A share is left out when its denominator is hidden, because "not applicable" would say that the denominator is 0.
 - A month without any import still counts 0 cases (#2997).
 

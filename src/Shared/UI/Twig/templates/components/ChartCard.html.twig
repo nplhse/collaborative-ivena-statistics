@@ -42,10 +42,7 @@
             <twig:Placeholder shape="chart" :chart="chartCard.chart" :size="chartCard.size" :rows="chartCard.rows" :columns="chartCard.columns" data-testid="chart-card-withheld" />
             <span class="visually-hidden">{{ 'label.chart_card.withheld'|trans({}, 'shared') }}</span>
         {% elseif chartCard.allHidden %}
-            <div class="position-relative" data-testid="chart-card-all-hidden">
-                <twig:Placeholder shape="chart" :chart="chartCard.chart" :size="chartCard.size" :rows="chartCard.rows" :columns="chartCard.columns" />
-                <p class="position-absolute top-50 start-50 translate-middle bg-body border rounded px-3 py-2 mb-0 text-nowrap">{{ 'label.chart_card.all_hidden'|trans({}, 'shared') }}</p>
-            </div>
+            {{ include('@Shared/_includes/all_values_hidden.html.twig', {chart: chartCard.chart, size: chartCard.size, rows: chartCard.rows, columns: chartCard.columns}, with_context: false) }}
         {% else %}
             {{ block(outerBlocks.content) }}
         {% endif %}

@@ -16,11 +16,67 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerChartRowLimit;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ExplorerChartPresenterTest extends TestCase
 {
     use AnalysisExplorerTestSupport;
+
+    /**
+     * #2996: B is hidden everywhere; A is hidden, zero or shown.
+     *
+     * @param array<string, string> $hiddenBuckets
+     */
+    #[DataProvider('provideHiddenCharts')]
+    public function testAChartWithoutAShownValueAboveZeroIsMarkedAsHidden(ChartPresentationType $type, bool $columns, array $hiddenBuckets, ?int $shown, bool $expected): void
+    {
+        $metric = ChartPresentationType::BoxPlot === $type ? AnalysisMetricKey::BedsDistribution : AnalysisMetricKey::AllocationCount;
+        $seriesKey = $columns ? 'x' : null;
+        $rows = [];
+        foreach (['A', 'B'] as $bucket) {
+            $value = isset($hiddenBuckets[$bucket]) ? null : $shown;
+            $rows[] = ChartPresentationType::BoxPlot === $type
+                ? new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, [], null === $value ? null : new BoxPlotStats(12, null, 100.0, 200.0, 300.0, null))
+                : new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, ['allocation_count' => $value]);
+        }
+        $labels = [];
+        foreach ($hiddenBuckets as $bucket => $text) {
+            $labels[AnalysisRunResult::cellKey($bucket, $seriesKey)] = [AnalysisRunResult::ALL_METRICS => $text];
+        }
+
+        $specs = $this->createExplorerChartPresenter()->buildSpecs(new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [$metric],
+            visualMetricKey: $metric,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
+            columnAxis: $columns ? AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value) : null,
+            rows: $rows,
+            totals: new AnalysisTotals([]),
+            suppressedLabels: $labels,
+        ), new PresentationConfig(chartType: $type));
+
+        self::assertSame($expected, $specs[$type->value]['allHidden'] ?? false);
+    }
+
+    /**
+     * @return iterable<string, array{ChartPresentationType, bool, array<string, string>, ?int, bool}>
+     */
+    public static function provideHiddenCharts(): iterable
+    {
+        $both = ['A' => '< 10', 'B' => '< 10'];
+        foreach ([[ChartPresentationType::Bar, false], [ChartPresentationType::GroupedBar, true], [ChartPresentationType::Heatmap, true]] as [$type, $columns]) {
+            yield $type->value.', all hidden' => [$type, $columns, $both, null, true];
+            yield $type->value.', a zero next to a hidden value' => [$type, $columns, ['B' => '< 10'], 0, true];
+            yield $type->value.', one shown' => [$type, $columns, ['B' => '< 10'], 12, false];
+            yield $type->value.', only zeros' => [$type, $columns, [], 0, false];
+        }
+        foreach (['one series' => false, 'several series' => true] as $name => $columns) {
+            yield 'box plot, '.$name.', all hidden' => [ChartPresentationType::BoxPlot, $columns, $both, null, true];
+            yield 'box plot, '.$name.', one box' => [ChartPresentationType::BoxPlot, $columns, ['B' => '< 10'], 12, false];
+            yield 'box plot, '.$name.', no recorded values' => [ChartPresentationType::BoxPlot, $columns, [], null, false];
+        }
+    }
 
     public function testLimitsCategoricalRowsWhenTopFiveConfigured(): void
     {

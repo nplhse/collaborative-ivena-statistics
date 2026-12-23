@@ -74,9 +74,8 @@ final class AnalysisExplorerControllerTest extends WebTestCase
 
     public function testHospitalBedsDistributionSavedViewRendersBoxPlotTable(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedExplorerSystemViews('beds-distribution-by-tier');
-        // Three hospitals of a seed user: the distribution passes the comparison rule for a non-admin viewer (#1859).
         $owner = UserFactory::createOne();
         foreach ([80, 120, 300] as $i => $beds) {
             HospitalFactory::createOne(['name' => 'Box Plot Hospital '.$i, 'beds' => $beds, 'owner' => $owner, 'createdBy' => $owner]);
@@ -100,7 +99,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
 
     public function testTransportTimeDistributionSavedViewRendersBoxPlotTable(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedExplorerSystemViews('transport-time-distribution-by-urgency');
         $this->seedProjectionWithAllocation(arrivalAt: new \DateTimeImmutable('today 00:20'));
         $client->followRedirects(true);
@@ -160,7 +159,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
 
     public function testExplorerRendersAllocationsOverTimeChart(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedProjectionWithAllocation();
         $client->followRedirects(true);
 
@@ -175,8 +174,6 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-summary"]');
         $this->assertSelectorTextContains('[data-testid="stats-analysis-explorer-summary"]', 'Allocations');
         $this->assertSelectorTextContains('[data-testid="stats-analysis-explorer-summary"]', 'monthly');
-        // Three cases of other hospitals: the grand total is hidden, so the data basis is not shown either.
-        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-data-basis"]');
 
         $chart = $crawler->filter('[data-controller="generic-analysis-chart"]');
         self::assertGreaterThan(0, $chart->count());
@@ -243,7 +240,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
 
     public function testOverviewClinicalResourcesViewOpensInExplorer(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedExplorerSystemViews('overview-clinical-resources');
         $this->seedProjectionWithAllocation(requiresResus: true);
         $client->followRedirects(true);
@@ -271,7 +268,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('demoViewProvider')]
     public function testSavedViewOpensInExplorer(string $slug, string $title, string $chartType): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedExplorerSystemViews($slug);
         $this->seedProjectionWithAllocation();
         $client->followRedirects(true);
@@ -410,6 +407,8 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-config-warning"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-chart-type-line"].active');
         $this->assertSelectorTextContains('[data-testid="stats-analysis-explorer-summary"]', 'monthly');
+        // Three cases of other hospitals: the grand total is hidden, so the data basis is not shown either.
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-data-basis"]');
     }
 
     public function testGuideOpensAHeatmapForAMatrix(): void

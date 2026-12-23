@@ -26,6 +26,8 @@ final class HiddenChartControllerTest extends DashboardControllerTestCase
     use CreatesDataForTheClass;
     use SeedsCellSuppressionCases;
 
+    private const string EXPLORER_URL = '/statistics/analysis/explorer?scope=public&period=all&guide=matrix&row=weekday&column=hour&metric=allocation_count';
+
     /** @var array{indicationId: int, fewIndicationId: int} */
     private static array $ids = ['indicationId' => 0, 'fewIndicationId' => 0];
 
@@ -81,6 +83,24 @@ final class HiddenChartControllerTest extends DashboardControllerTestCase
         $crawler = $this->page('/statistics/insights/indications/{few}?scope=public&period=all', false);
 
         self::assertCount(0, $crawler->filter('[data-testid="stats-indication-heatmap"] button'));
+    }
+
+    public function testTheExplorerSaysThatAllValuesAreHiddenAndKeepsTheTable(): void
+    {
+        $crawler = $this->page(self::EXPLORER_URL, false);
+        self::assertCount(1, $crawler->filter('[data-testid="stats-analysis-explorer-chart-card"] [data-testid="chart-card-all-hidden"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="stats-analysis-explorer-chart"], [data-testid="stats-analysis-explorer-export-png"], [data-generic-analysis-chart-specs-value]'));
+        self::assertNotCount(0, $crawler->filter('[data-testid="stats-analysis-explorer-chart-type-heatmap"]'));
+        self::assertStringContainsString('< 10', $crawler->filter('table')->text());
+    }
+
+    public function testAdministratorSeesTheExplorerChart(): void
+    {
+        $crawler = $this->page(self::EXPLORER_URL, true);
+
+        self::assertCount(0, $crawler->filter('[data-testid="chart-card-all-hidden"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="stats-analysis-explorer-chart"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="stats-analysis-explorer-export-png"]'));
     }
 
     /**
