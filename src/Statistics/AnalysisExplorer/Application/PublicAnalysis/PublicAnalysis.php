@@ -26,9 +26,4 @@ final readonly class PublicAnalysis
         public ?\DateTimeImmutable $computedAt = null,
     ) {
     }
-
-    public function isShown(): bool
-    {
-        return PublicAnalysisStatus::Shown === $this->status;
-    }
 }

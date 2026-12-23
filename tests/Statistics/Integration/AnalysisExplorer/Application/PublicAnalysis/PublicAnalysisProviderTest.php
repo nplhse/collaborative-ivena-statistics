@@ -132,6 +132,20 @@ final class PublicAnalysisProviderTest extends KernelTestCase
         yield 'metric of the hospitals: number of allocations' => [['metrics' => ['avg_beds'], 'visualMetric' => 'avg_beds']];
     }
 
+    public function testAViewWithARemovedMetricIsNotShown(): void
+    {
+        $this->insertMarch();
+
+        $viewId = $this->saveView(['metrics' => ['removed_metric'], 'visualMetric' => 'removed_metric']);
+
+        self::assertSame(PublicAnalysisStatus::NotAllowed, $this->provider()->get($viewId, 'en')->status);
+    }
+
+    public function testReportsAPeriodWithoutCases(): void
+    {
+        self::assertSame(PublicAnalysisStatus::NoData, $this->provider()->get($this->saveView(), 'en')->status);
+    }
+
     public function testAViewMadePrivateIsNoLongerShown(): void
     {
         $this->insertMarch();
