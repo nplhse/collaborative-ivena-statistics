@@ -3445,6 +3445,10 @@
         <source>ed_visit.plugin.name</source>
         <target>Notaufnahmebesuche (MTS)</target>
       </trans-unit>
+      <trans-unit id="EdVRoleCatalogReviewer" resname="ed_visit.role.catalog_reviewer">
+        <source>ed_visit.role.catalog_reviewer</source>
+        <target>Prüft MTS-Katalog</target>
+      </trans-unit>
       <trans-unit id="EdVB7D1B314" resname="ed_visit.statistics.time_to_physician_class">
         <source>ed_visit.statistics.time_to_physician_class</source>
         <target>Aufnahme bis Arztkontakt</target>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\User\Functional\Controller;
 
+use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayUiAccess;
 use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -52,6 +53,17 @@ final class PersonalDataTest extends WebTestCase
         self::assertSelectorTextContains('[data-testid="personal-data-contributions"] [data-testid="personal-data-treatment"]', 'Kept without your name');
         self::assertSelectorTextContains('[data-testid="personal-data-value-roles"]', 'Participant');
         self::assertStringNotContainsString($this->passwordHash(), (string) $this->client->getResponse()->getContent());
+    }
+
+    /** The role of an installed plugin has the plugin's label, the one of a removed plugin its name (#2887). */
+    public function testPluginRolesAreNamed(): void
+    {
+        $user = UserFactory::createOne(['roles' => ['ROLE_USER', InpatientStayUiAccess::ROLE, 'ROLE_REMOVED_PLUGIN']]);
+        PasswordLogin::loginUser($this->client, $user);
+
+        $this->client->request(Request::METHOD_GET, '/settings/personal-data');
+
+        self::assertSelectorTextSame('[data-testid="personal-data-value-roles"]', 'View inpatient stays (test), ROLE_REMOVED_PLUGIN, User');
     }
 
     public function testTheDownloadIsJsonWithoutSecrets(): void

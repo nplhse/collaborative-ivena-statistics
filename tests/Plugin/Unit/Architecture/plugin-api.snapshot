@@ -506,6 +506,17 @@ App\Plugin\Contract\PluginDataTable::const CORE_PARENTS[] = 'encounter'
 App\Plugin\Contract\PluginDataTable::const CORE_PARENTS[] = 'import'
 App\Plugin\Contract\PluginDataTable::static onParent(string $table, string $parentTable, string $parentColumn, array $personColumns = [], ?string $auditedEntity = NULL): App\Plugin\Contract\PluginDataTable
 App\Plugin\Contract\PluginDataTable::static withHospital(string $table, string $hospitalColumn = 'hospital_id', array $personColumns = [], ?string $auditedEntity = NULL): App\Plugin\Contract\PluginDataTable
+App\Plugin\Contract\PluginRole: final readonly class
+App\Plugin\Contract\PluginRole::$inheritedByAdmin: public readonly bool
+App\Plugin\Contract\PluginRole::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Plugin\Contract\PluginRole::$name: public readonly string
+App\Plugin\Contract\PluginRole::__construct(string $name, Symfony\Contracts\Translation\TranslatableInterface $label, bool $inheritedByAdmin = false)
+App\Plugin\Contract\PluginRolesInterface: implements App\Plugin\Contract\PluginBundleInterface
+App\Plugin\Contract\PluginRolesInterface: interface
+App\Plugin\Contract\PluginRolesInterface::static dataTables(): array
+App\Plugin\Contract\PluginRolesInterface::static displayName(): Symfony\Contracts\Translation\TranslatableInterface
+App\Plugin\Contract\PluginRolesInterface::static pluginKey(): string
+App\Plugin\Contract\PluginRolesInterface::static roles(): array
 App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.account_removal_participant')]
 App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface: interface
 App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface::const TAG = 'app.account_removal_participant'

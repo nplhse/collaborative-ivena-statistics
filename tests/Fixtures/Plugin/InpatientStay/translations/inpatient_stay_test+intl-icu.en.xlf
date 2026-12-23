@@ -185,6 +185,10 @@
         <source>inpatient_stay_test.plugin.name</source>
         <target>Inpatient stays (test)</target>
       </trans-unit>
+      <trans-unit id="IstRole" resname="inpatient_stay_test.role">
+        <source>inpatient_stay_test.role</source>
+        <target>View inpatient stays (test)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

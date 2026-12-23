@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App;
 
 use App\Notification\Infrastructure\DependencyInjection\NotificationDefinitionPass;
+use App\Plugin\Infrastructure\DependencyInjection\PluginRolesPass;
 use App\Plugin\Infrastructure\PluginApiCheck;
 use App\Plugin\Infrastructure\PluginKeyCheck;
 use App\Shared\Infrastructure\DependencyInjection\AppExtension;
 use App\Shared\Infrastructure\DependencyInjection\CoreMigrationsFirstPass;
 use App\Statistics\Infrastructure\DependencyInjection\EncounterFactSourcePass;
+use App\User\Domain\Security\UserRole;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
@@ -55,6 +57,7 @@ class Kernel extends BaseKernel
         PluginKeyCheck::assertValid($this->getBundles());
         NotificationDefinitionPass::register($container);
         $container->addCompilerPass(new CoreMigrationsFirstPass());
+        $container->addCompilerPass(new PluginRolesPass(UserRole::ALL));
         $container->addCompilerPass(new EncounterFactSourcePass());
     }
 

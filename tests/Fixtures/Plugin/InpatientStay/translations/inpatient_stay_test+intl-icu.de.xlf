@@ -185,6 +185,10 @@
         <source>inpatient_stay_test.plugin.name</source>
         <target>Stationäre Aufenthalte (Test)</target>
       </trans-unit>
+      <trans-unit id="IstRole" resname="inpatient_stay_test.role">
+        <source>inpatient_stay_test.role</source>
+        <target>Stationäre Aufenthalte sehen (Test)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

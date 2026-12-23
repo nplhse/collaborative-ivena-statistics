@@ -3173,10 +3173,6 @@
         <source>admin.user.role.encounter_beta</source>
         <target>Behandlungsdaten (Beta)</target>
       </trans-unit>
-      <trans-unit id="c13049575fe5a" resname="admin.user.role.encounter_catalog_reviewer">
-        <source>admin.user.role.encounter_catalog_reviewer</source>
-        <target>Prüft MTS-Katalog</target>
-      </trans-unit>
       <trans-unit id="c130480e8bfe3" resname="admin.monthly_reminder_dispatch.trigger.scheduler">
         <source>admin.monthly_reminder_dispatch.trigger.scheduler</source>
         <target>Scheduler</target>

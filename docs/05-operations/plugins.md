@@ -78,6 +78,8 @@ problem or with an incompatible dependency. It is not the intended way, and it h
   ([backup and restore](backup-restore.md#restore-command), #2873).
 - Messages of the plugin that were still waiting have no handler any more. They end up in the `failed` transport;
   remove them there by hand (`php bin/console messenger:failed:remove`).
+- User accounts keep the roles the plugin declares ([Roles](../02-architecture/plugin-api.md#roles), #2887). The roles
+  have no effect and are not visible in the user administration. They take effect again when the plugin is reinstalled.
 - Audit entries of the plugin's classes stay in the audit log with their class name.
 - The removal of a hospital's data and *Settings → Privacy* (`/settings/personal-data`) use the plugin's data tables
   that the last deploy with the plugin stored ([hospital data removal](hospital-data-removal.md#starting-it),

@@ -108,6 +108,25 @@ in the plugin's own translation domain (#2845). The ED visit plugin is "ED visit
 stays (test)". The encounter grants and the plugin groups of the Analysis Explorer show this name for the plugin;
 unlike the key it may change.
 
+## Roles
+
+A plugin whose pages need a role of their own declares it: the bundle also implements
+`App\Plugin\Contract\PluginRolesInterface`, whose static method `roles()` returns a list of
+`App\Plugin\Contract\PluginRole` (#2887). A plugin without roles does not implement the interface. The ED visit plugin
+declares `ROLE_ENCOUNTER_CATALOG_REVIEWER`.
+
+- The name matches `^ROLE_[A-Z][A-Z0-9_]*$`. It is no role of the application (`UserRole::ALL`) and no two plugins
+  declare the same name. `PluginRolesPass` checks this when the container is built; a violation stops the build.
+- The label is a message in the plugin's own translation domain. The user administration and the personal data
+  overview show it.
+- With `inheritedByAdmin: true`, `ROLE_ADMIN` inherits the role. The default is `false`: the role is assigned only.
+- The user accounts store the role name, so a released name does not change.
+
+The accounts keep the role when the plugin is removed, and it takes effect again when the plugin is installed again. A
+role of a removed plugin is not visible in the user administration and cannot be removed there; saving the user keeps
+it. The personal data overview shows its name. The application does not remember which plugin declared a role: a later
+plugin that declares the same name gives the role to these accounts.
+
 ## Data tables
 
 Every plugin bundle lists its tables with hospital or personal data with the static method
@@ -444,6 +463,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - `PluginBundleInterface::displayName()`: the name of a plugin shown to users, a message in the plugin's translation
   domain (#2845). The encounter grants show it; before, they named a plugin by its schemas. Every plugin bundle
   implements it (major).
+- `PluginRolesInterface` with `PluginRole` (#2887): a plugin bundle declares its own roles, optional. The constant
+  `UserRole::ENCOUNTER_CATALOG_REVIEWER` is removed; the ED visit plugin declares the role, and its name stays.
+  `UserRole::ALL` lists the roles of the application.
 - Encounter grants per plugin (#2900): `EncounterAccessGrant` has an optional plugin key (`getPluginKey()`,
   `coversAllPlugins()`, `appliesTo()`; null means all plugins), `EncounterAccessGrantRepositoryInterface::
   findForUserAndHospital()` returns a list, and the new voter subject `EncounterGrantSubject` limits a check to one

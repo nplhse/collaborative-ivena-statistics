@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http\Controller;
 
+use App\Shared\Application\Plugin\PluginRoleLabelsInterface;
 use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\User\Application\PersonalData\PersonalDataCategory;
 use App\User\Domain\Entity\User;
+use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\Query\PersonalDataOverviewQuery;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,6 +19,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * "Your data" in the settings (#1576, GDPR Art. 15): what the platform stores about the signed-in account, by category,
@@ -30,6 +34,7 @@ final class PersonalDataController extends AbstractController
     public function __construct(
         private readonly PersonalDataOverviewQuery $overview,
         private readonly ClockInterface $clock,
+        private readonly PluginRoleLabelsInterface $pluginRoles,
         private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
@@ -39,6 +44,7 @@ final class PersonalDataController extends AbstractController
     {
         return $this->render('@User/settings/personal_data.html.twig', [
             'categories' => $this->overview->forAccount((int) $user->getId()),
+            'roleLabels' => $this->roleLabels(),
         ]);
     }
 
@@ -104,6 +110,20 @@ final class PersonalDataController extends AbstractController
         $response->setEncodingOptions(\JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
 
         return $this->attachment($response, 'personal-data-texts-'.$now->format('Y-m-d').'.json');
+    }
+
+    /**
+     * @return array<string, TranslatableInterface> label by role; the page shows a role without one, of a removed
+     *                                              plugin, by its name
+     */
+    private function roleLabels(): array
+    {
+        $labels = [];
+        foreach (UserRole::ALL as $role) {
+            $labels[$role] = new TranslatableMessage('personal_data.role.'.$role, domain: 'user');
+        }
+
+        return $labels + $this->pluginRoles->labels();
     }
 
     private function attachment(JsonResponse $response, string $filename): JsonResponse
