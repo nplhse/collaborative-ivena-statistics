@@ -45,6 +45,7 @@ final class HospitalPopulationControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-hospital-population-participation"]');
         $this->assertSelectorExists('[data-testid="stats-hospital-population-dispatch-areas-kpi"]');
         $this->assertSelectorExists('[data-testid="stats-hospital-population-map"]');
+        $this->assertSelectorExists('[data-hospital-population-map-error-text-value="The map could not be loaded. Reload the page to try again."]');
         $this->assertSelectorExists('.hospital-population-map-frame');
         $this->assertSelectorNotExists('.case-flow-map-square');
         $this->assertSelectorExists('[data-testid="stats-hospital-population-regional-coverage"]');

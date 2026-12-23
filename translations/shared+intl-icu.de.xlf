@@ -801,6 +801,10 @@
         <source>label.lazy_frame.failed</source>
         <target>Dieser Bereich konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.</target>
       </trans-unit>
+      <trans-unit id="mapFailed1" resname="label.map.failed">
+        <source>label.map.failed</source>
+        <target>Die Karte konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.</target>
+      </trans-unit>
       <trans-unit id="sharedRedaction01De" resname="redaction.field.text">
         <source>redaction.field.text</source>
         <target>Text nach der Schwärzung</target>

@@ -12,6 +12,7 @@ import {
 import { addBoundaryAttributions, loadGeoJson } from '../js/geo-map/loadGeoJson.js';
 import { hospitalPinIcon } from '../js/geo-map/hospitalPin.js';
 import { escapeHtml } from '../js/geo-map/escapeHtml.js';
+import { renderMapError } from '../js/geo-map/renderMapError.js';
 
 const MUTED_STYLE = {
     color: '#868e96',
@@ -84,6 +85,7 @@ const ISOCHRONE_OUTLINE_STYLE = {
 export default class extends Controller {
     static values = {
         geoUrl: String,
+        errorText: String,
         highlightKey: { type: String, default: '' },
         showAll: { type: Boolean, default: false },
         state: { type: String, default: '' },
@@ -475,6 +477,6 @@ export default class extends Controller {
             return;
         }
 
-        this.mapContainerTarget.innerHTML = `<div class="text-danger p-3 small">${String(error)}</div>`;
+        renderMapError(this.mapContainerTarget, this.errorTextValue, error);
     }
 }
