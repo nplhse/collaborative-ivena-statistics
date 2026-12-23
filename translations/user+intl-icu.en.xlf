@@ -315,7 +315,7 @@
       </trans-unit>
       <trans-unit id="page0006" resname="label.authenticated">
         <source>label.authenticated</source>
-        <target>Authenticated</target>
+        <target>Signed-in users</target>
       </trans-unit>
       <trans-unit id="em.viewOnline" resname="email.view_online">
         <source>email.view_online</source>
