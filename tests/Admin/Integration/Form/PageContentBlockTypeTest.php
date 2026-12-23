@@ -55,6 +55,9 @@ final class PageContentBlockTypeTest extends KernelTestCase
         yield 'help search' => ['help_search', []];
         yield 'help topics' => ['help_topics', []];
         yield 'board members' => ['board_members', []];
+        yield 'hero' => ['hero', ['title', 'text', 'buttonLabel', 'buttonUrl', 'secondaryButtonLabel', 'secondaryButtonUrl']];
+        yield 'key figures' => ['key_figures', ['figure1', 'figure2', 'figure3', 'figure4']];
+        yield 'features' => ['features', ['title', 'text', 'layout', 'items', 'mediaPosition', 'media']];
         yield 'unknown type: rich text' => ['no-such-type', ['html']];
         yield 'no type: rich text' => [null, ['html']];
     }
@@ -129,6 +132,20 @@ final class PageContentBlockTypeTest extends KernelTestCase
         $hydrated = self::getContainer()->get(PageContentBlockDataFieldsConfigurator::class)->hydrateMediaReference(['mediaId' => (string) $media->getId()]);
 
         self::assertSame($media->getId(), $hydrated['mediaId'] instanceof Media ? $hydrated['mediaId']->getId() : null);
+    }
+
+    public function testStoredImagesOfAFeaturesBlockBecomeFilesOrNoSelection(): void
+    {
+        $media = MediaFactory::createOne();
+
+        $block = $this->blockForm(['type' => 'features', 'enabled' => true, 'data' => ['media' => [
+            ['mediaId' => (string) $media->getId()],
+            ['mediaId' => ''],
+        ]]]);
+
+        $images = $block->get('data')->get('media');
+        self::assertInstanceOf(Media::class, $images->get('0')->get('mediaId')->getData());
+        self::assertNull($images->get('1')->get('mediaId')->getData());
     }
 
     public function testDataWithoutAMediaIdStaysAsItIs(): void

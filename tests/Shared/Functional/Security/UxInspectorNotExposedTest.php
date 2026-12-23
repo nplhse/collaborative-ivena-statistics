@@ -34,7 +34,7 @@ final class UxInspectorNotExposedTest extends DatabaseWebTestCase
     public function testPagesDoNotLoadTheInspector(): void
     {
         $client = self::createClient();
-        $client->request(Request::METHOD_GET, '/');
+        $client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
 

@@ -146,6 +146,23 @@ the same type refers to that file instead of storing it again, and **Create impo
 file. Deleting an import, removing a hospital's data and the raw data retention keep a file as long as another import
 with raw data uses it. Files stored twice before stay as they are.
 
+### The homepage is a page of the editor (#433)
+
+The built-in public start page is gone. Until a homepage is published, guests who open `/` are redirected to the sign-in
+page. Signed-in users see the dashboard as before.
+
+To have a public start page, create it after the deploy:
+
+1. Deploy with `-o keep_maintenance=true`, so guests do not see the sign-in page in the meantime. Administrators can work during
+   the maintenance mode.
+2. Upload the images to the media library with the visibility "public".
+3. Create a page with the page key "Homepage" and the visibility "public", fill in and publish its translations
+   ([homepage.md](../04-features/content/homepage.md)). The blocks "Hero", "Key figures" and "Features" are made for it.
+4. Check it as an administrator at its own path, then switch the maintenance mode off with `dep maintenance:off`.
+
+The texts of the old start page are in `translations/content+intl-icu.*.xlf` of v0.4 under `public.home`, its images in
+`assets/images/home/`.
+
 ### Health status in Sentry (#2588)
 
 No migration and no command.

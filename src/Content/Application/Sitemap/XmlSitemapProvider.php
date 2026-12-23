@@ -37,6 +37,11 @@ final readonly class XmlSitemapProvider
         );
 
         foreach ($this->pageTranslationRepository->findAllPublishedPublic() as $translation) {
+            // Listed as `/` above; its own path is for administrators only (#433).
+            if (true === $translation->getPage()?->isHomepage()) {
+                continue;
+            }
+
             $loc = $this->buildPageTranslationUrl($translation);
             if (null === $loc) {
                 continue;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Content\Application\Page;
 
 use App\Content\Domain\Enum\PageContentBlockType;
+use App\Content\Domain\Enum\PageKeyFigure;
 
 final readonly class PageContentBlockDataNormalizer
 {
@@ -31,10 +32,18 @@ final readonly class PageContentBlockDataNormalizer
         PageContentBlockType::ChildPages->value => ['numbered'],
         PageContentBlockType::ReadMore->value => ['title', 'items'],
         PageContentBlockType::BoardMembers->value => [],
+        PageContentBlockType::Hero->value => [
+            'title', 'text', 'buttonLabel', 'buttonUrl', 'secondaryButtonLabel', 'secondaryButtonUrl',
+        ],
+        PageContentBlockType::KeyFigures->value => PageKeyFigure::FIELDS,
+        PageContentBlockType::Features->value => ['title', 'text', 'layout', 'mediaPosition', 'items', 'media'],
     ];
 
     /** @var list<string> */
     private const array CARD_ITEM_TEXT_FIELDS = ['icon', 'title', 'html', 'linkUrl', 'linkLabel'];
+
+    /** @var list<string> */
+    private const array FEATURE_ITEM_TEXT_FIELDS = ['icon', 'title', 'text', 'linkUrl', 'linkLabel'];
 
     /** @var list<string> */
     private const array READ_MORE_ITEM_TEXT_FIELDS = ['linkUrl', 'linkLabel'];
@@ -42,7 +51,7 @@ final readonly class PageContentBlockDataNormalizer
     /**
      * @param list<mixed> $content
      *
-     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool}>
+     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>
      */
     public function normalize(array $content): array
     {
@@ -90,6 +99,20 @@ final readonly class PageContentBlockDataNormalizer
                 $filteredData['numbered'] = (bool) ($data['numbered'] ?? false);
             }
 
+            if (PageContentBlockType::Hero->value === $type || PageContentBlockType::KeyFigures->value === $type) {
+                $filteredData = $this->normalizeTextFields($filteredData);
+            }
+
+            if (PageContentBlockType::Features->value === $type) {
+                $filteredData = [
+                    ...$this->normalizeTextFields(array_intersect_key($data, ['title' => true, 'text' => true])),
+                    'layout' => 'list' === ($data['layout'] ?? null) ? 'list' : 'grid',
+                    'mediaPosition' => 'left' === ($data['mediaPosition'] ?? null) ? 'left' : 'right',
+                    'items' => $this->normalizeTextItems($data['items'] ?? [], self::FEATURE_ITEM_TEXT_FIELDS),
+                    'media' => $this->normalizeFeatureMedia($data['media'] ?? []),
+                ];
+            }
+
             if (PageContentBlockType::Image->value === $type) {
                 $filteredData['size'] = $this->normalizeImageSize($data);
                 $filteredData['float'] = $this->normalizeImageFloat($data);
@@ -99,6 +122,11 @@ final readonly class PageContentBlockDataNormalizer
 
             if (array_key_exists('enabled', $block)) {
                 $normalizedBlock['enabled'] = (bool) $block['enabled'];
+            }
+
+            // Only the homepage uses it (#433), so it is stored only when set.
+            if (true === (bool) ($block['shaded'] ?? false)) {
+                $normalizedBlock['shaded'] = true;
             }
 
             $normalizedBlock['data'] = $filteredData;
@@ -148,6 +176,20 @@ final readonly class PageContentBlockDataNormalizer
     }
 
     /**
+     * Trims the text fields and drops empty ones; the form sends an empty field as null.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, string>
+     */
+    private function normalizeTextFields(array $data): array
+    {
+        $texts = array_map(static fn (mixed $value): string => is_string($value) ? trim($value) : '', $data);
+
+        return array_filter($texts, static fn (string $value): bool => '' !== $value);
+    }
+
+    /**
      * Keeps the trimmed text fields of each item and drops items without any text.
      *
      * @param list<string> $fields
@@ -176,6 +218,37 @@ final readonly class PageContentBlockDataNormalizer
 
             if ([] !== array_filter($normalizedItem, static fn (string $value): bool => '' !== $value)) {
                 $normalized[] = $normalizedItem;
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Drops images without any input; what the media resolver adds (address, size) stays.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeFeatureMedia(mixed $media): array
+    {
+        if (!is_array($media)) {
+            return [];
+        }
+
+        $normalized = [];
+
+        foreach ($media as $image) {
+            if (!is_array($image)) {
+                continue;
+            }
+
+            $image = array_filter(
+                array_intersect_key($image, array_flip(['mediaId', 'src', 'alt', 'caption', 'width', 'height'])),
+                static fn (mixed $value): bool => null !== $value && '' !== $value,
+            );
+
+            if ([] !== $image) {
+                $normalized[] = $image;
             }
         }
 

@@ -44,7 +44,7 @@ final class ErrorPageNavigationTest extends WebTestCase
 
     public function testAfterANormalPageTheErrorPageShowsTheUsualPublicLinks(): void
     {
-        $this->client->request(Request::METHOD_GET, '/');
+        $this->client->request(Request::METHOD_GET, '/login');
         self::assertResponseIsSuccessful();
 
         $this->client->request(Request::METHOD_GET, '/_error_preview/404');

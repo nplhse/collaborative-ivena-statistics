@@ -945,6 +945,18 @@
         <source>page.validation.help_child_type</source>
         <target>Seiten unterhalb der Hilfe sind Hilfeartikel. Verwalten Sie sie unter „Hilfe“.</target>
       </trans-unit>
+      <trans-unit id="homepage_validation_public_de" resname="page.validation.homepage_public">
+        <source>page.validation.homepage_public</source>
+        <target>Die Startseite muss öffentlich sein.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_parent_de" resname="page.validation.homepage_no_parent">
+        <source>page.validation.homepage_no_parent</source>
+        <target>Die Startseite kann keine Unterseite sein.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_subpages_de" resname="page.validation.homepage_no_subpages">
+        <source>page.validation.homepage_no_subpages</source>
+        <target>Die Startseite kann keine Unterseiten haben.</target>
+      </trans-unit>
       <trans-unit id="help_page_validation_help_key_help_only_de" resname="page.validation.help_key_help_only">
         <source>page.validation.help_key_help_only</source>
         <target>Nur Hilfeartikel haben einen Hilfe-Schlüssel.</target>
@@ -1012,6 +1024,34 @@
       <trans-unit id="shortName2646v01de" resname="hospital_short_name.unique">
         <source>hospital_short_name.unique</source>
         <target>Diesen Alias gibt es bereits. Jeder Alias gehört zu höchstens einem Krankenhaus.</target>
+      </trans-unit>
+      <trans-unit id="blocks433de01" resname="page.validation.key_figures_required">
+        <source>page.validation.key_figures_required</source>
+        <target>Wählen Sie mindestens eine Kennzahl aus.</target>
+      </trans-unit>
+      <trans-unit id="blocks433de02" resname="page.validation.key_figures_unknown">
+        <source>page.validation.key_figures_unknown</source>
+        <target>Diese Kennzahl gibt es nicht.</target>
+      </trans-unit>
+      <trans-unit id="blocks433de03" resname="page.validation.key_figures_duplicate">
+        <source>page.validation.key_figures_duplicate</source>
+        <target>Wählen Sie jede Kennzahl nur einmal aus.</target>
+      </trans-unit>
+      <trans-unit id="features433de01" resname="page.validation.features_required">
+        <source>page.validation.features_required</source>
+        <target>Mindestens ein Eintrag oder ein Bild ist erforderlich.</target>
+      </trans-unit>
+      <trans-unit id="features433de02" resname="page.validation.features_too_many">
+        <source>page.validation.features_too_many</source>
+        <target>Höchstens {max} Einträge sind möglich.</target>
+      </trans-unit>
+      <trans-unit id="features433de03" resname="page.validation.features_too_many_images">
+        <source>page.validation.features_too_many_images</source>
+        <target>Höchstens {max} Bilder sind möglich.</target>
+      </trans-unit>
+      <trans-unit id="features433de04" resname="page.validation.features_image_required">
+        <source>page.validation.features_image_required</source>
+        <target>Wählen Sie ein Bild aus der Medienverwaltung.</target>
       </trans-unit>
     </body>
   </file>

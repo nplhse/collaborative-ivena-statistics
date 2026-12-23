@@ -44,7 +44,7 @@ final class MaintenanceModeTest extends WebTestCase
 
     public function testWithoutTheFlagNothingChanges(): void
     {
-        $this->client->request(Request::METHOD_GET, '/');
+        $this->client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="maintenance-page"]');

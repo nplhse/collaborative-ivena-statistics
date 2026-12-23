@@ -25,6 +25,12 @@ enum PageContentBlockType: string
     case ReadMore = 'read_more';
     /** Board members: everyone with the board member role, taken from the user accounts when the page is shown. */
     case BoardMembers = 'board_members';
+    /** Opening of the homepage (#433): large title, subtitle and up to two buttons. */
+    case Hero = 'hero';
+    /** One to four platform numbers (#433), counted when the page is shown. */
+    case KeyFigures = 'key_figures';
+    /** Features (#433): a list of entries with icon and text, images from the media library, or both. */
+    case Features = 'features';
 
     public function translationKey(): string
     {
@@ -47,8 +53,17 @@ enum PageContentBlockType: string
             self::Headline => ['text'],
             self::Highlight => ['title', 'html', 'icon'],
             self::Accordion, self::Cards, self::ReadMore => ['items'],
+            self::Hero => ['title', 'text', 'buttonLabel', 'buttonUrl', 'secondaryButtonLabel', 'secondaryButtonUrl'],
+            self::KeyFigures => PageKeyFigure::FIELDS,
+            self::Features => ['title', 'text', 'items', 'media'],
             self::HelpSearch, self::HelpTopics, self::ChildPages, self::BoardMembers => [],
         };
+    }
+
+    /** Whether the block brings its own full-width section on the homepage (#433). */
+    public function isFullWidth(): bool
+    {
+        return in_array($this, [self::Hero, self::KeyFigures, self::Features], true);
     }
 
     /**

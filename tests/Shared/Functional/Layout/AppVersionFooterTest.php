@@ -23,7 +23,7 @@ final class AppVersionFooterTest extends DatabaseWebTestCase
         self::mockTime('2031-06-15 12:00:00');
         $client = self::createClient();
 
-        $client->request(Request::METHOD_GET, '/');
+        $client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('[data-testid="footer-meta-copyright"]', '© 2025–2031', 'the end year comes from the clock (ADR 021)');
@@ -36,7 +36,7 @@ final class AppVersionFooterTest extends DatabaseWebTestCase
     {
         $client = self::createClient();
 
-        $crawler = $client->request(Request::METHOD_GET, '/');
+        $crawler = $client->request(Request::METHOD_GET, '/login');
 
         self::assertSame('https://github.com/nplhse/collaborative-ivena-statistics', $crawler->filter('[data-testid="footer-meta-repository"]')->attr('href'));
         self::assertSame('https://uberspace.de', $crawler->filter('[data-testid="footer-meta-hoster"] a')->attr('href'));
@@ -47,7 +47,7 @@ final class AppVersionFooterTest extends DatabaseWebTestCase
         self::mockTime('2025-06-15 12:00:00');
         $client = self::createClient();
 
-        $client->request(Request::METHOD_GET, '/');
+        $client->request(Request::METHOD_GET, '/login');
 
         self::assertSelectorTextSame('[data-testid="footer-meta-copyright"]', '© 2025');
     }
@@ -57,7 +57,7 @@ final class AppVersionFooterTest extends DatabaseWebTestCase
         $_SERVER['APP_UBERSPACE_CREDIT'] = $_ENV['APP_UBERSPACE_CREDIT'] = 'false';
         $client = self::createClient();
 
-        $client->request(Request::METHOD_GET, '/');
+        $client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="footer-meta-hoster"]');

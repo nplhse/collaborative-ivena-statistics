@@ -6,7 +6,7 @@ namespace App\Content\Application\Page;
 
 /**
  * @phpstan-type TocItem array{id: string, text: string, level: int}
- * @phpstan-type ContentBlock array{type: string, data: array<string, mixed>, enabled?: bool}
+ * @phpstan-type ContentBlock array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}
  */
 final readonly class PageTableOfContentsResult
 {

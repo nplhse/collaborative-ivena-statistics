@@ -17,3 +17,12 @@
         </div>
     {% endif %}
 {% endblock _PageTranslation_content_row %}
+
+{# The features block (#433) has two lists, so each add button says what it adds. EasyAdmin's label is fixed. #}
+{% block page_content_features_entries_widget %}
+    {{ block('collection_widget')|replace({('action.add_new_item'|trans({}, 'EasyAdminBundle')): 'page.editor.add_feature_item'|trans({}, 'content')})|raw }}
+{% endblock page_content_features_entries_widget %}
+
+{% block page_content_features_images_widget %}
+    {{ block('collection_widget')|replace({('action.add_new_item'|trans({}, 'EasyAdminBundle')): 'page.editor.add_feature_image'|trans({}, 'content')})|raw }}
+{% endblock page_content_features_images_widget %}

@@ -51,7 +51,6 @@ final class AppRoutesTest extends SystemWebTestCase
 
     public static function getPublicUrls(): \Generator
     {
-        yield 'app_default' => ['/'];
         yield 'app_login' => ['/login'];
         yield 'app_register' => ['/register'];
         yield 'app_register_check_email' => ['/register/check-email'];

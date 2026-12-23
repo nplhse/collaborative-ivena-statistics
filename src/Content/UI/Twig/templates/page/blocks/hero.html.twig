@@ -1,0 +1,27 @@
+{# Hero block (#433). On the homepage it spans the full width, and the first one holds the main heading. #}
+{% set homepage = homepage|default(false) %}
+{% set heading = homepage and blockIndex == main_hero + 1 ? 'h1' : 'h2' %}
+<div class="{{ homepage ? 'hero pb-0' : 'text-center py-3' }}" data-testid="page-hero">
+    <div{% if homepage %} class="container-xl"{% endif %}>
+        <{{ heading }} class="{{ homepage ? 'hero-title' : 'h1' }}">{{ block.data.title|default('') }}</{{ heading }}>
+        {% if block.data.text|default('') is not empty %}
+            <p class="{{ homepage ? 'hero-description mt-4' : 'text-secondary' }}">{{ block.data.text }}</p>
+        {% endif %}
+        {% if block.data.buttonUrl|default('') is not empty or block.data.secondaryButtonUrl|default('') is not empty %}
+            <div class="{{ homepage ? 'my-5' : 'mt-4' }}">
+                <div class="row g-3 justify-content-center">
+                    {% if block.data.secondaryButtonUrl|default('') is not empty %}
+                        <div class="col-auto">
+                            <a href="{{ block.data.secondaryButtonUrl }}" class="btn{{ homepage ? ' btn-lg' }}">{{ block.data.secondaryButtonLabel|default('') }}</a>
+                        </div>
+                    {% endif %}
+                    {% if block.data.buttonUrl|default('') is not empty %}
+                        <div class="col-auto">
+                            <a href="{{ block.data.buttonUrl }}" class="btn btn-primary{{ homepage ? ' btn-lg' }}">{{ block.data.buttonLabel|default('') }}</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>

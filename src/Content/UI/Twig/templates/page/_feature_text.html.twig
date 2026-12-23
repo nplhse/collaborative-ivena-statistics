@@ -1,0 +1,9 @@
+{# Text and link of one entry of the features block (#433). #}
+{% if item.text|default('') is not empty %}
+    <p class="text-secondary m-0">{{ item.text }}</p>
+{% endif %}
+{% if item.linkUrl|default('') is not empty %}
+    <div class="mt-2">
+        <a href="{{ item.linkUrl }}">{{ item.linkLabel|default('') is not empty ? item.linkLabel : 'page.cards.read_more'|trans({}, 'content') }} →</a>
+    </div>
+{% endif %}

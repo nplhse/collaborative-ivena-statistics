@@ -14,6 +14,7 @@ use App\Content\Application\Page\PageTranslationResolver;
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Infrastructure\Repository\PageTranslationRepository;
+use App\Content\UI\Twig\HomepageRenderer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +33,7 @@ final class PageController extends AbstractController
         private readonly PageTableOfContentsBuilder $pageTableOfContentsBuilder,
         private readonly TranslatorInterface $translator,
         private readonly HelpNavigation $helpNavigation,
+        private readonly HomepageRenderer $homepageRenderer,
     ) {
     }
 
@@ -52,6 +54,15 @@ final class PageController extends AbstractController
 
         if (!$this->pageAccessChecker->canView($page, $translation)) {
             throw $this->createAccessDeniedException($this->translator->trans('error.page.auth_required', [], 'errors'));
+        }
+
+        // The homepage has one address, `/` (#433). Administrators see the dashboard there, so they check it at its own path.
+        if ($page->isHomepage()) {
+            if (!$this->isGranted('ROLE_ADMIN')) {
+                throw $this->createNotFoundException();
+            }
+
+            return $this->render('@Content/page/home.html.twig', ['homepage' => $this->homepageRenderer->render($translation)]);
         }
 
         $localeSwitchTargets = $this->pageLocaleAlternateLinkBuilder->localeSwitchTargets(

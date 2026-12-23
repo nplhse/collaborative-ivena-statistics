@@ -8,6 +8,7 @@ use App\Content\Application\Contract\MediaLibraryAdminUrlProviderInterface;
 use App\Content\Domain\Entity\Media;
 use App\Content\Domain\Enum\MediaType;
 use App\Content\Domain\Enum\PageContentBlockType;
+use App\Content\Domain\Enum\PageKeyFigure;
 use App\Content\Infrastructure\Repository\MediaRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Type\TextEditorType;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -32,6 +33,9 @@ final readonly class PageContentBlockDataFieldsConfigurator
         'variant', 'title', 'iconMode', 'icon',
         'size', 'float',
         'items', 'numbered',
+        'secondaryButtonLabel', 'secondaryButtonUrl',
+        'layout', 'mediaPosition', 'media',
+        ...PageKeyFigure::FIELDS,
     ];
 
     public function __construct(
@@ -62,6 +66,9 @@ final readonly class PageContentBlockDataFieldsConfigurator
             PageContentBlockType::Cards->value => $this->addCardsFields($dataForm),
             PageContentBlockType::ChildPages->value => $this->addChildPagesFields($dataForm),
             PageContentBlockType::ReadMore->value => $this->addReadMoreFields($dataForm),
+            PageContentBlockType::Hero->value => $this->addHeroFields($dataForm),
+            PageContentBlockType::KeyFigures->value => $this->addKeyFiguresFields($dataForm),
+            PageContentBlockType::Features->value => $this->addFeaturesFields($dataForm),
             // Help blocks (#596) and the board members block have no settings; their content comes from the help
             // tree or the user accounts.
             PageContentBlockType::HelpSearch->value, PageContentBlockType::HelpTopics->value,
@@ -77,6 +84,13 @@ final readonly class PageContentBlockDataFieldsConfigurator
      */
     public function hydrateMediaReference(array $data): array
     {
+        if (is_array($data['media'] ?? null)) {
+            $data['media'] = array_map(
+                fn (mixed $image): mixed => is_array($image) ? $this->hydrateMediaReference($image) : $image,
+                $data['media'],
+            );
+        }
+
         if (!array_key_exists('mediaId', $data) || $data['mediaId'] instanceof Media) {
             return $data;
         }
@@ -386,6 +400,118 @@ final readonly class PageContentBlockDataFieldsConfigurator
                 'prototype' => true,
                 'required' => true,
                 'help' => 'help.page.read_more_items',
+            ])
+        ;
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $dataForm
+     */
+    private function addHeroFields(FormInterface $dataForm): void
+    {
+        $dataForm
+            ->add('title', TextType::class, [
+                'label' => 'label.hero_title',
+                'required' => true,
+            ])
+            ->add('text', TextareaType::class, [
+                'label' => 'label.hero_text',
+                'required' => false,
+                'attr' => ['rows' => 2],
+            ])
+            ->add('buttonLabel', TextType::class, [
+                'label' => 'label.hero_button_label',
+                'required' => false,
+            ])
+            ->add('buttonUrl', TextType::class, [
+                'label' => 'label.hero_button_url',
+                'required' => false,
+                'help' => 'help.page.hero_button_url',
+            ])
+            ->add('secondaryButtonLabel', TextType::class, [
+                'label' => 'label.hero_secondary_button_label',
+                'required' => false,
+            ])
+            ->add('secondaryButtonUrl', TextType::class, [
+                'label' => 'label.hero_secondary_button_url',
+                'required' => false,
+            ])
+        ;
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $dataForm
+     */
+    private function addKeyFiguresFields(FormInterface $dataForm): void
+    {
+        $choices = [];
+        foreach (PageKeyFigure::cases() as $figure) {
+            $choices[$figure->translationKey()] = $figure->value;
+        }
+
+        foreach (PageKeyFigure::FIELDS as $index => $field) {
+            $dataForm->add($field, ChoiceType::class, [
+                'label' => 'label.key_figure_'.($index + 1),
+                'choices' => $choices,
+                'required' => false,
+                'placeholder' => 'label.key_figure_none',
+            ]);
+        }
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $dataForm
+     */
+    private function addFeaturesFields(FormInterface $dataForm): void
+    {
+        $dataForm
+            ->add('title', TextType::class, [
+                'label' => 'label.features_title',
+                'required' => false,
+            ])
+            ->add('text', TextareaType::class, [
+                'label' => 'label.features_text',
+                'required' => false,
+                'attr' => ['rows' => 2],
+            ])
+            ->add('layout', ChoiceType::class, [
+                'label' => 'label.features_layout',
+                'choices' => [
+                    'label.features_layout.grid' => 'grid',
+                    'label.features_layout.list' => 'list',
+                ],
+                'empty_data' => 'grid',
+            ])
+            ->add('items', CollectionType::class, [
+                'label' => 'label.features_items',
+                'entry_type' => PageContentFeatureItemType::class,
+                'block_prefix' => 'page_content_features_entries',
+                'allow_add' => true,
+                'allow_delete' => true,
+                'by_reference' => false,
+                'prototype' => true,
+                'required' => false,
+                'help' => 'help.page.features_items',
+            ])
+            ->add('mediaPosition', ChoiceType::class, [
+                'label' => 'label.features_media_position',
+                'choices' => [
+                    'label.features_media_position.right' => 'right',
+                    'label.features_media_position.left' => 'left',
+                ],
+                'empty_data' => 'right',
+                'help' => 'help.page.features_media_position',
+            ])
+            ->add('media', CollectionType::class, [
+                'label' => 'label.features_media',
+                'entry_type' => PageContentFeatureMediaType::class,
+                'block_prefix' => 'page_content_features_images',
+                'allow_add' => true,
+                'allow_delete' => true,
+                'by_reference' => false,
+                'prototype' => true,
+                'required' => false,
+                'help' => 'help.page.features_media',
             ])
         ;
     }

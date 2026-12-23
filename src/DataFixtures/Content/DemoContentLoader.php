@@ -30,6 +30,8 @@ final class DemoContentLoader
 
     private function loadPages(): void
     {
+        $this->loadHomepage();
+
         PageFactory::new()->withoutAutorefresh()->create([
             'title' => 'Imprint',
             'slug' => 'imprint',
@@ -212,6 +214,49 @@ Germany</pre><p><strong>Contact:</strong> <a href="mailto:demo@example.org">demo
 
         $this->loadGuidePages();
         $this->loadHelpPages();
+    }
+
+    /** The public start page (#433), without images because the demo has no media files. */
+    private function loadHomepage(): void
+    {
+        $this->createPage([
+            'title' => 'Home',
+            'slug' => 'home',
+            'path' => '/home',
+            'key' => PageKey::Home,
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+            'sortOrder' => 0,
+            'content' => [
+                ['type' => 'hero', 'enabled' => true, 'shaded' => true, 'data' => [
+                    'title' => 'Research Together.',
+                    'text' => 'Together we develop emergency care statistics based on IVENA allocation data.',
+                    'buttonLabel' => 'Sign in',
+                    'buttonUrl' => '/login',
+                    'secondaryButtonLabel' => 'Register',
+                    'secondaryButtonUrl' => '/register',
+                ]],
+                ['type' => 'key_figures', 'enabled' => true, 'data' => [
+                    'figure1' => 'allocations',
+                    'figure2' => 'hospitals',
+                    'figure3' => 'users',
+                    'figure4' => 'imports',
+                ]],
+                ['type' => 'features', 'enabled' => true, 'shaded' => true, 'data' => [
+                    'title' => 'Core platform strengths',
+                    'text' => 'What participating hospitals can do with their allocation data.',
+                    'layout' => 'grid',
+                    'items' => [
+                        ['icon' => 'tabler:building-hospital', 'title' => 'Hospital-centered workflows', 'text' => 'Participating sites manage their hospitals and import their own allocation exports.'],
+                        ['icon' => 'tabler:compass', 'title' => 'Explore data', 'text' => 'Inspect records with filters for urgency, transport and clinical characteristics.'],
+                        ['icon' => 'tabler:chart-area-line', 'title' => 'Statistics and benchmarking', 'text' => 'See distributions and trends, and compare a hospital with aggregated peer groups.'],
+                        ['icon' => 'tabler:free-rights', 'title' => 'Independent and non-commercial', 'text' => 'The initiative is run by an independent clinical research network.'],
+                    ],
+                ]],
+                ['type' => 'headline', 'enabled' => true, 'data' => ['text' => 'About us', 'level' => 'h2', 'align' => 'center', 'spacingBefore' => 'none', 'spacingAfter' => 'md']],
+                ...$this->richtext('<p>Collaborative IVENA Statistics brings together the allocation data of many hospitals for research into emergency care. <a href="/about-us">More about the project</a></p>'),
+            ],
+        ]);
     }
 
     /**

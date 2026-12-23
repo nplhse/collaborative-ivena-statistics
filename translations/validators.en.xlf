@@ -945,6 +945,18 @@
         <source>page.validation.help_child_type</source>
         <target>Pages below the help are help articles. Manage them under “Help”.</target>
       </trans-unit>
+      <trans-unit id="homepage_validation_public" resname="page.validation.homepage_public">
+        <source>page.validation.homepage_public</source>
+        <target>The homepage must be public.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_parent" resname="page.validation.homepage_no_parent">
+        <source>page.validation.homepage_no_parent</source>
+        <target>The homepage cannot be a subpage.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_subpages" resname="page.validation.homepage_no_subpages">
+        <source>page.validation.homepage_no_subpages</source>
+        <target>The homepage cannot have subpages.</target>
+      </trans-unit>
       <trans-unit id="help_page_validation_help_key_help_only" resname="page.validation.help_key_help_only">
         <source>page.validation.help_key_help_only</source>
         <target>Only help articles have a help key.</target>
@@ -1012,6 +1024,34 @@
       <trans-unit id="shortName2646v01en" resname="hospital_short_name.unique">
         <source>hospital_short_name.unique</source>
         <target>This alias already exists. Each alias belongs to at most one hospital.</target>
+      </trans-unit>
+      <trans-unit id="blocks433en01" resname="page.validation.key_figures_required">
+        <source>page.validation.key_figures_required</source>
+        <target>Choose at least one key figure.</target>
+      </trans-unit>
+      <trans-unit id="blocks433en02" resname="page.validation.key_figures_unknown">
+        <source>page.validation.key_figures_unknown</source>
+        <target>This key figure does not exist.</target>
+      </trans-unit>
+      <trans-unit id="blocks433en03" resname="page.validation.key_figures_duplicate">
+        <source>page.validation.key_figures_duplicate</source>
+        <target>Choose each key figure only once.</target>
+      </trans-unit>
+      <trans-unit id="features433en01" resname="page.validation.features_required">
+        <source>page.validation.features_required</source>
+        <target>At least one entry or one image is required.</target>
+      </trans-unit>
+      <trans-unit id="features433en02" resname="page.validation.features_too_many">
+        <source>page.validation.features_too_many</source>
+        <target>At most {max} entries are allowed.</target>
+      </trans-unit>
+      <trans-unit id="features433en03" resname="page.validation.features_too_many_images">
+        <source>page.validation.features_too_many_images</source>
+        <target>At most {max} images are allowed.</target>
+      </trans-unit>
+      <trans-unit id="features433en04" resname="page.validation.features_image_required">
+        <source>page.validation.features_image_required</source>
+        <target>Choose an image from the media library.</target>
       </trans-unit>
     </body>
   </file>
