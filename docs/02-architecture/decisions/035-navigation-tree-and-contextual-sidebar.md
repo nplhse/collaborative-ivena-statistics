@@ -58,9 +58,9 @@ content pages should not look like an admin tool.
   sidebar to an icon rail (about 4rem instead of 15rem), so charts, maps and wide tables get the width.
   In the rail, labels and badges are hidden and section titles become separator lines; every entry keeps
   its icon and its title as a tooltip. The icon of the top-level entry that contains the active view stays
-  marked as active. Activating a group while the sidebar is folded (click, tap or Enter, in the rail or in
-  the hover preview) pins the sidebar open and opens that group, in addition to the groups of the active
-  path; it does not toggle the group. There are no flyouts. The folded rail
+  marked as active. Activating a group while the sidebar is folded (click, tap or Enter) toggles the group
+  in the preview and never changes the fold state; only the fold toggle does (#3071). There are no
+  flyouts. The folded rail
   reserves only its own width and the content moves over accordingly.
 - **Fold toggle.** One labelled entry in the sidebar footer, visible in every state. It has the sidebar's
   background and sits above the menu, so rail entries that run under it (the rail does not scroll) are
@@ -84,7 +84,7 @@ the mobile collapse come with Tabler:
 | Sidebar and top navbar together | `aside.navbar.navbar-vertical.navbar-expand-lg` and `header.navbar` as direct children of `.page`, the `aside` first; `data-bs-navbar-position="combined"` on `<html>`, set server-side only on pages that render the sidebar |
 | Groups | `li.nav-section-title` before the first item of a titled group; a group without label gets an empty title as divider, except as the first group of the menu, which gets nothing |
 | Nesting | a group toggle (`nav-link` with `data-bs-toggle="collapse"`, `aria-expanded`, `aria-controls`) and a nested `navbar-nav` in a Bootstrap `collapse`, repeatable on every level; not Tabler's `dropdown`, whose rail flyouts are not used |
-| Fold toggle and click on a group icon in the rail | the only own JavaScript: one small Stimulus controller. It sets the same `data-bs-sidebar` attribute and `localStorage` key (`tabler-sidebar`) as Tabler's pin button, so Tabler's CSS works unchanged, fires `site-sidebar:folded` on `document`, and dispatches a window `resize` after the width transition, because charts and maps only redraw on window resize (checked: without it ApexCharts kept the old width). It also suspends the hover preview after a collapse until the pointer leaves the rail. Tabler's own pin button is not used: it is only visible while the pointer is over the sidebar, and folding to `folded-hover` under the pointer leaves the sidebar open, which reads as if nothing happened |
+| Fold toggle | the only own JavaScript: one small Stimulus controller. It sets the same `data-bs-sidebar` attribute and `localStorage` key (`tabler-sidebar`) as Tabler's pin button, so Tabler's CSS works unchanged, fires `site-sidebar:folded` on `document`, and dispatches a window `resize` after the width transition, because charts and maps only redraw on window resize (checked: without it ApexCharts kept the old width). It also suspends the hover preview after a collapse until the pointer leaves the rail. Tabler's own pin button is not used: it is only visible while the pointer is over the sidebar, and folding to `folded-hover` under the pointer leaves the sidebar open, which reads as if nothing happened |
 | Trailing entries | an untitled last group (Classifications in Explore) with a divider; Tabler's `.navbar-side` is not used, so the entry stays in the scrolling list and in the rail |
 | Fold state | `data-bs-sidebar="folded-hover"` on `<html>`; Tabler's CSS turns the sidebar into the rail, shifts the content and handles the hover preview |
 | Fold toggle placement | `.navbar-footer` with a `nav-link`, pinned to the bottom of the sidebar; in the rail only its icon shows |
@@ -212,7 +212,7 @@ One tree that the contexts contribute to, following the `shared.tool` pattern:
   `<twig:Navigation:Primary />`, `<twig:Navigation:Footer />`, `<twig:Navigation:Sidebar menu="statistics" />`.
   Plain server-rendered components, no Live Components. Folding and the mobile collapse are Tabler's own
   behaviour, nesting is Bootstrap `collapse`; the only own JavaScript is the Stimulus controller for the
-  fold toggle and the click on a group icon in the rail.
+  fold toggle.
 - `ToolRegistry` stays and becomes the source of the Tools entry in the `primary` menu. Content becomes
   a provider for header pages and footer page links.
 
