@@ -5,11 +5,11 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             {% block navbar_logo %}
-                <h1 class="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-3 min-w-0 flex-shrink-1 overflow-hidden">
-                    <a class="text-truncate d-block" href="{{ path('app_default') }}">
+                <div class="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-3 min-w-0 flex-shrink-1 overflow-hidden">
+                    <a class="text-reset text-truncate d-block" href="{{ path('app_default') }}">
                         {{ app_title }}
                     </a>
-                </h1>
+                </div>
             {% endblock %}
             {% block navbar_user %}
                 {{ include('@Shared/_includes/navbar_user.html.twig') }}

@@ -9,7 +9,7 @@
         {{ include('@Shared/_includes/flash_messages.html.twig') }}
 
         {% block page_wrapper %}
-            <div class="page-wrapper">
+            <main id="main-content" class="page-wrapper" tabindex="-1">
                 {% block page_header %}
 
                 {% endblock %}
@@ -29,7 +29,7 @@
                         </div>
                     </div>
                 {% endblock %}
-            </div>
+            </main>
         {% endblock %}
 
         {{ include('@Shared/_includes/footer.html.twig') }}
