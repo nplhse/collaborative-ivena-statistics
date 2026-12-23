@@ -18,6 +18,12 @@ final class ChartCard
 
     public bool $withheld = false;
 
+    /**
+     * Every value of the chart is hidden (#2996): the placeholder with a visible text replaces the chart and its
+     * download. Unlike `withheld`, the actions and the footer stay, because their figures may be shown.
+     */
+    public bool $allHidden = false;
+
     /** Shape of the placeholder: `bar`, `line` or `heatmap` (see `Placeholder`). */
     public string $chart = 'bar';
 

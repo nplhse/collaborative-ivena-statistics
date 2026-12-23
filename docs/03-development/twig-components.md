@@ -993,6 +993,7 @@ A `Card` with one chart (#1876). Normally it renders its content like a `Card`. 
 |----------|---------|--------|
 | `title` | `null` | Card title; use the `header` block for a linked title |
 | `withheld` | `false` | Replace the chart with a placeholder |
+| `allHidden` | `false` | Every value of the chart is hidden: a placeholder with the visible text "All values hidden" replaces the chart and the download; `actions` and `footer` stay |
 | `chart` | `bar` | Placeholder shape: `bar`, `line` or `heatmap` |
 | `size` | `lg` | Placeholder height: `lg` or `sm`, matching the chart size class in the content |
 | `rows` / `columns` | `6` / `12` | Bars or heatmap rows, heatmap columns |

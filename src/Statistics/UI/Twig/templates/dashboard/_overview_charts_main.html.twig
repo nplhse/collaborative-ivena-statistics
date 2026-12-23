@@ -1,5 +1,9 @@
+{# #2996: a chart that shows nothing but hidden values says so instead of drawing empty axes. #}
+{% set charts = comparisonWithheld|default(false) ? null : executiveDashboard.charts.chartPayload %}
+{% set timeSeriesHidden = charts is not null and stats_all_values_hidden(charts.timeSeries.values, charts.timeSeries.suppressedLabels) %}
+{% set heatmapHidden = charts is not null and stats_all_values_hidden([charts.heatmapDayTime.matrix, charts.heatmapShift.matrix], [charts.heatmapDayTime.suppressedLabels, charts.heatmapShift.suppressedLabels]) %}
 <div class="col-lg-8 d-flex flex-column gap-3">
-    <twig:ChartCard chart="line" :withheld="comparisonWithheld|default(false)" download :downloadTitle="'stats.indication.section.time_series'|trans({}, 'statistics')" data-testid="stats-overview-time-series">
+    <twig:ChartCard chart="line" :withheld="comparisonWithheld|default(false)" :allHidden="timeSeriesHidden" download :downloadTitle="'stats.indication.section.time_series'|trans({}, 'statistics')" data-testid="stats-overview-time-series">
         <twig:block name="header">
             {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
                 link: overviewPortalLinks.timeSeries[0] ?? null,
@@ -23,28 +27,31 @@
         :rows="7"
         :columns="12"
         :withheld="comparisonWithheld|default(false)"
+        :allHidden="heatmapHidden"
         download
         headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
         bodyClass="pt-2 d-flex flex-column"
         data-testid="stats-overview-heatmap"
     >
         <twig:block name="actions">
-            <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="{{ 'stats.indication.heatmap.mode.label'|trans({}, 'statistics') }}">
-                <button type="button"
-                        class="btn active"
-                        data-indication-dashboard-charts-target="heatmapModeDayTime"
-                        data-action="indication-dashboard-charts#setHeatmapMode"
-                        data-indication-dashboard-charts-mode-param="dayTime">
-                    {{ 'stats.indication.heatmap.mode.day_time'|trans({}, 'statistics') }}
-                </button>
-                <button type="button"
-                        class="btn"
-                        data-indication-dashboard-charts-target="heatmapModeShift"
-                        data-action="indication-dashboard-charts#setHeatmapMode"
-                        data-indication-dashboard-charts-mode-param="shift">
-                    {{ 'stats.indication.heatmap.mode.shift'|trans({}, 'statistics') }}
-                </button>
-            </div>
+            {% if not heatmapHidden %}
+                <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="{{ 'stats.indication.heatmap.mode.label'|trans({}, 'statistics') }}">
+                    <button type="button"
+                            class="btn active"
+                            data-indication-dashboard-charts-target="heatmapModeDayTime"
+                            data-action="indication-dashboard-charts#setHeatmapMode"
+                            data-indication-dashboard-charts-mode-param="dayTime">
+                        {{ 'stats.indication.heatmap.mode.day_time'|trans({}, 'statistics') }}
+                    </button>
+                    <button type="button"
+                            class="btn"
+                            data-indication-dashboard-charts-target="heatmapModeShift"
+                            data-action="indication-dashboard-charts#setHeatmapMode"
+                            data-indication-dashboard-charts-mode-param="shift">
+                        {{ 'stats.indication.heatmap.mode.shift'|trans({}, 'statistics') }}
+                    </button>
+                </div>
+            {% endif %}
         </twig:block>
         <div class="chart-lg" data-indication-dashboard-charts-target="heatmapChart"></div>
         {{ include('@Statistics/_heatmap_legend.html.twig') }}

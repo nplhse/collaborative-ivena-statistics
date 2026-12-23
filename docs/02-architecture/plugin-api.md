@@ -485,6 +485,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   without an encounter schema whose `dataTables()` is not empty and that has no hospital data removal participant.
 - `KpiCard` (#2998): the optional `format="share"` shows a numeric value as a share by the rules of the design
   guidelines, with its percent sign; a whole share has no decimal.
+- `ChartCard` (#2996): the optional `allHidden` replaces a chart whose values are all hidden by a placeholder with a
+  visible text.
 - `DataTable` (#3001): an `actions` column takes the optional `actionNameProperty`, the row value that names the record
   in the accessible name of the icon link. Icon links and `boolean` cells have a visually hidden text.
 - Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal
