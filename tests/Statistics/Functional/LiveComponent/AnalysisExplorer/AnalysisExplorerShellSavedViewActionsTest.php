@@ -228,6 +228,21 @@ final class AnalysisExplorerShellSavedViewActionsTest extends AnalysisExplorerSh
         self::assertSame('gender', $testComponent->component()->appliedConfigState['query']['rows']['dimension']);
     }
 
+    /**
+     * The fields next to the chart apply a change without opening the drawer, which has the title field (#3047).
+     */
+    public function testAChangeNextToTheChartKeepsTheCustomTitleOfASavedView(): void
+    {
+        $testComponent = $this->createSavedViewComponent('Referenzvergleich Bebra', 'Eigene Beschreibung');
+
+        $this->applyGenderRows($testComponent);
+
+        self::assertNull($testComponent->component()->configWarning);
+        self::assertSame('gender', $testComponent->component()->appliedConfigState['query']['rows']['dimension']);
+        self::assertSame('Referenzvergleich Bebra', $testComponent->component()->savedViewTitle);
+        self::assertSame('Eigene Beschreibung', $testComponent->component()->savedViewDescription);
+    }
+
     public function testApplyingAFilterUpdatesAGeneratedTitleOfASavedView(): void
     {
         $config = $this->defaultConfig();
@@ -274,6 +289,11 @@ final class AnalysisExplorerShellSavedViewActionsTest extends AnalysisExplorerSh
     private function changeRowsToGender(TestLiveComponent $testComponent): void
     {
         $testComponent->call('openEdit');
+        $this->applyGenderRows($testComponent);
+    }
+
+    private function applyGenderRows(TestLiveComponent $testComponent): void
+    {
         $formName = $this->formName($testComponent->render());
         $testComponent
             ->submitForm($this->formPayload($formName, [
