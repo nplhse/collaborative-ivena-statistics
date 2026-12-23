@@ -11,6 +11,7 @@ use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisViewVisibility;
 use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
+use App\Tests\Statistics\Support\SavesPublicExplorerViewsTrait;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -34,6 +35,7 @@ final class PublicAnalysisProviderTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use InsertsProjectionRowsTrait;
+    use SavesPublicExplorerViewsTrait;
 
     protected function setUp(): void
     {
@@ -45,7 +47,7 @@ final class PublicAnalysisProviderTest extends KernelTestCase
     {
         $this->insertMarch();
 
-        $analysis = $this->provider()->get($this->saveView(), 'en');
+        $analysis = $this->provider()->get($this->savePublicView(), 'en');
 
         self::assertSame(PublicAnalysisStatus::Shown, $analysis->status);
         self::assertSame('bar', $analysis->defaultChartType);
@@ -59,7 +61,7 @@ final class PublicAnalysisProviderTest extends KernelTestCase
     public function testKeepsTheResultUntilTheRefresh(): void
     {
         $this->insertMarch();
-        $viewId = $this->saveView();
+        $viewId = $this->savePublicView();
         $this->provider()->get($viewId, 'en');
 
         // Urgency 3 grows from 3 to 18 cases, so no value has to be hidden any more.
@@ -75,7 +77,7 @@ final class PublicAnalysisProviderTest extends KernelTestCase
     public function testAFailedRefreshKeepsTheResult(): void
     {
         $this->insertMarch();
-        $viewId = $this->saveView();
+        $viewId = $this->savePublicView();
         $this->provider()->get($viewId, 'en');
 
         self::getContainer()->get(Connection::class)->executeStatement('ALTER TABLE allocation_stats_projection RENAME TO projection_gone');
@@ -87,7 +89,7 @@ final class PublicAnalysisProviderTest extends KernelTestCase
     public function testStoresOneResultPerLanguage(): void
     {
         $this->insertMarch();
-        $viewId = $this->saveView();
+        $viewId = $this->savePublicView();
 
         self::assertStringContainsString('March 2024', $this->provider()->get($viewId, 'en')->summary);
         self::assertStringContainsString('März 2024', $this->provider()->get($viewId, 'de')->summary);
@@ -97,7 +99,7 @@ final class PublicAnalysisProviderTest extends KernelTestCase
     {
         $this->insertCases([1 => 20], hospitals: [1, 2]);
 
-        $analysis = $this->provider()->get($this->saveView(), 'en');
+        $analysis = $this->provider()->get($this->savePublicView(), 'en');
 
         self::assertSame(PublicAnalysisStatus::Withheld, $analysis->status);
         self::assertSame([], $analysis->chartSpecs);
@@ -112,7 +114,7 @@ final class PublicAnalysisProviderTest extends KernelTestCase
     {
         $this->insertMarch();
 
-        $analysis = $this->provider()->get($this->saveView($query), 'en');
+        $analysis = $this->provider()->get($this->savePublicView($query), 'en');
 
         self::assertSame(PublicAnalysisStatus::NotAllowed, $analysis->status);
         self::assertSame([], $analysis->chartSpecs);
@@ -136,20 +138,20 @@ final class PublicAnalysisProviderTest extends KernelTestCase
     {
         $this->insertMarch();
 
-        $viewId = $this->saveView(['metrics' => ['removed_metric'], 'visualMetric' => 'removed_metric']);
+        $viewId = $this->savePublicView(['metrics' => ['removed_metric'], 'visualMetric' => 'removed_metric']);
 
         self::assertSame(PublicAnalysisStatus::NotAllowed, $this->provider()->get($viewId, 'en')->status);
     }
 
     public function testReportsAPeriodWithoutCases(): void
     {
-        self::assertSame(PublicAnalysisStatus::NoData, $this->provider()->get($this->saveView(), 'en')->status);
+        self::assertSame(PublicAnalysisStatus::NoData, $this->provider()->get($this->savePublicView(), 'en')->status);
     }
 
     public function testAViewMadePrivateIsNoLongerShown(): void
     {
         $this->insertMarch();
-        $viewId = $this->saveView();
+        $viewId = $this->savePublicView();
         $this->provider()->get($viewId, 'en');
 
         $repository = self::getContainer()->get(SavedExplorerViewRepository::class);
@@ -184,39 +186,5 @@ final class PublicAnalysisProviderTest extends KernelTestCase
                 }
             }
         }
-    }
-
-    /**
-     * @param array<string, mixed> $query
-     */
-    private function saveView(array $query = []): int
-    {
-        $view = new SavedExplorerView(
-            slug: null,
-            title: 'Urgency in March',
-            category: 'custom',
-            configJson: [
-                'schemaVersion' => 5,
-                'dataSource' => 'allocations',
-                'query' => $query + [
-                    'scope' => ['group' => 'public', 'detail' => null],
-                    'period' => ['type' => 'month', 'year' => 2024, 'quarter' => null, 'month' => 3],
-                    'hospitalPopulation' => 'participating',
-                    'referenceHospitals' => [],
-                    'metrics' => ['allocation_count'],
-                    'visualMetric' => 'allocation_count',
-                    'measure' => null,
-                    'rows' => ['dimension' => 'urgency', 'grain' => 'total'],
-                    'columns' => null,
-                    'filters' => [],
-                ],
-                'presentation' => ['chartType' => 'bar', 'tableLayout' => 'flat', 'chartRowLimit' => 'all'],
-                'title' => 'Urgency in March',
-            ],
-            visibility: AnalysisViewVisibility::Public,
-        );
-        self::getContainer()->get(SavedExplorerViewRepository::class)->save($view);
-
-        return (int) $view->getId();
     }
 }

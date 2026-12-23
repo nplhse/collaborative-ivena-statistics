@@ -14,6 +14,9 @@ use App\Content\Infrastructure\Factory\PostCategoryFactory;
 use App\Content\Infrastructure\Factory\PostCommentFactory;
 use App\Content\Infrastructure\Factory\PostFactory;
 use App\Content\Infrastructure\Factory\PostTagFactory;
+use App\Statistics\Domain\Entity\SavedExplorerView;
+use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisViewVisibility;
+use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Component\Clock\Clock;
 
@@ -21,6 +24,11 @@ final class DemoContentLoader
 {
     /** @var array<int, string> path of each help page by object id, to build the paths of its articles */
     private array $helpPaths = [];
+
+    public function __construct(
+        private readonly SavedExplorerViewRepository $savedExplorerViewRepository,
+    ) {
+    }
 
     public function load(): void
     {
@@ -217,6 +225,39 @@ Germany</pre><p><strong>Contact:</strong> <a href="mailto:demo@example.org">demo
     }
 
     /** The public start page (#433), without images because the demo has no media files. */
+    private function createAgeBySexView(): int
+    {
+        $title = 'Age groups by sex';
+        $view = new SavedExplorerView(
+            slug: null,
+            title: $title,
+            category: 'My views',
+            configJson: [
+                'schemaVersion' => 5,
+                'dataSource' => 'allocations',
+                'query' => [
+                    'scope' => ['group' => 'public', 'detail' => null],
+                    'period' => ['type' => 'all', 'year' => null, 'quarter' => null, 'month' => null],
+                    'hospitalPopulation' => 'participating',
+                    'referenceHospitals' => [],
+                    'metrics' => ['allocation_count'],
+                    'visualMetric' => 'allocation_count',
+                    'measure' => null,
+                    'rows' => ['dimension' => 'age_group', 'grain' => 'total'],
+                    'columns' => ['dimension' => 'gender', 'grain' => 'total'],
+                    'filters' => [],
+                ],
+                'presentation' => ['chartType' => 'grouped_bar', 'tableLayout' => 'matrix', 'chartRowLimit' => 'all'],
+                'title' => $title,
+            ],
+            visibility: AnalysisViewVisibility::Public,
+        );
+        $view->setCreatedBy(UserFactory::find(['username' => 'admin']));
+        $this->savedExplorerViewRepository->save($view);
+
+        return (int) $view->getId();
+    }
+
     private function loadHomepage(): void
     {
         $this->createPage([
@@ -241,6 +282,11 @@ Germany</pre><p><strong>Contact:</strong> <a href="mailto:demo@example.org">demo
                     'figure2' => 'hospitals',
                     'figure3' => 'users',
                     'figure4' => 'imports',
+                ]],
+                ['type' => 'statistic', 'enabled' => true, 'data' => [
+                    'title' => 'Age and sex of the patients',
+                    'text' => 'Allocations of all participating hospitals.',
+                    'viewId' => $this->createAgeBySexView(),
                 ]],
                 ['type' => 'features', 'enabled' => true, 'shaded' => true, 'data' => [
                     'title' => 'Core platform strengths',

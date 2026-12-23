@@ -1,0 +1,25 @@
+{# Statistics block (#1801): a saved explorer view as a guest sees it. Guests see nothing when there is no result. #}
+{% set homepage = homepage|default(false) %}
+{% set analysis = page_statistic(block.data) %}
+{% if analysis.status.value == 'shown' or is_granted('ROLE_ADMIN') %}
+    <div class="{{ homepage ? 'section' : 'py-3' }}" data-testid="page-statistic">
+        <div{% if homepage %} class="container"{% endif %}>
+            <div class="{{ homepage ? 'section-header' : 'mb-3' }}">
+                <h2{% if homepage %} class="section-title"{% endif %}>{{ block.data.title|default('') }}</h2>
+                {% if block.data.text|default('') is not empty %}
+                    <div class="{{ homepage ? 'section-description' : 'text-secondary' }}">{{ block.data.text }}</div>
+                {% endif %}
+            </div>
+            {% if analysis.status.value == 'shown' %}
+                {{ include('@Statistics/public_analysis/_analysis.html.twig', {
+                    analysis: analysis,
+                    explorerUrl: not homepage and is_granted('ROLE_PARTICIPANT') ? path('app_stats_analysis_explorer_view', {view: block.data.viewId}) : null,
+                }, with_context: false) }}
+            {% else %}
+                <div class="alert alert-warning mb-0" role="status" data-testid="page-statistic-hidden">
+                    {{ ('page.statistic.hidden.' ~ analysis.status.value)|trans({}, 'content') }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}

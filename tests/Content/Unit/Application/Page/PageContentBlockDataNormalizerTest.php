@@ -394,6 +394,19 @@ final class PageContentBlockDataNormalizerTest extends TestCase
         self::assertSame([['type' => 'key_figures', 'data' => ['figure1' => 'hospitals', 'figure3' => 'users']]], $normalized);
     }
 
+    public function testAStatisticKeepsItsTextsAndTheViewAsANumber(): void
+    {
+        $normalized = new PageContentBlockDataNormalizer()->normalize([
+            ['type' => 'statistic', 'data' => ['title' => ' Our numbers ', 'text' => null, 'viewId' => '12', 'html' => 'x']],
+            ['type' => 'statistic', 'data' => ['title' => 'Without a view', 'viewId' => null]],
+        ]);
+
+        self::assertSame([
+            ['type' => 'statistic', 'data' => ['title' => 'Our numbers', 'viewId' => 12]],
+            ['type' => 'statistic', 'data' => ['title' => 'Without a view']],
+        ], $normalized);
+    }
+
     public function testStoresTheGreyBackgroundOnlyWhenItIsSet(): void
     {
         $normalized = new PageContentBlockDataNormalizer()->normalize([

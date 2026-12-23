@@ -4753,6 +4753,22 @@
         <source>diagnostics.value.check_failed</source>
         <target>could not be checked</target>
       </trans-unit>
+      <trans-unit id="stat1801en01" resname="admin.job_run.job.page_statistics_refresh">
+        <source>admin.job_run.job.page_statistics_refresh</source>
+        <target>Statistics on public pages</target>
+      </trans-unit>
+      <trans-unit id="stat1801en02" resname="admin.job_run.metric.views">
+        <source>admin.job_run.metric.views</source>
+        <target>Saved views</target>
+      </trans-unit>
+      <trans-unit id="stat1801en03" resname="admin.job_run.metric.results_shown">
+        <source>admin.job_run.metric.results_shown</source>
+        <target>Results shown</target>
+      </trans-unit>
+      <trans-unit id="stat1801en04" resname="admin.job_run.metric.results_hidden">
+        <source>admin.job_run.metric.results_hidden</source>
+        <target>Results hidden</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

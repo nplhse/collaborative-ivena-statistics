@@ -76,6 +76,27 @@ final class SavedExplorerViewRepository extends ServiceEntityRepository
     }
 
     /**
+     * Public views of all users, also of deleted accounts.
+     *
+     * @return list<SavedExplorerView>
+     */
+    public function findPublicSavedByUsers(): array
+    {
+        /** @var list<SavedExplorerView> $items */
+        $items = $this->createQueryBuilder('v')
+            ->leftJoin('v.createdBy', 'creator')->addSelect('creator')
+            ->andWhere('v.isSystem = :isSystem')
+            ->andWhere('v.visibility = :visibility')
+            ->setParameter('isSystem', false)
+            ->setParameter('visibility', AnalysisViewVisibility::Public)
+            ->orderBy('v.title', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return $items;
+    }
+
+    /**
      * @return list<SavedExplorerView>
      */
     public function findPublicByOthers(User $user): array

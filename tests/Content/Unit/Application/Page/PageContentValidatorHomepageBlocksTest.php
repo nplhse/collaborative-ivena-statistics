@@ -8,7 +8,7 @@ use App\Content\Application\Page\PageContentValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Rules of the hero, the key figures and the features block (#433).
+ * Rules of the hero, the key figures and the features block (#433) and the statistics block (#1801).
  */
 final class PageContentValidatorHomepageBlocksTest extends PageContentValidatorTestCase
 {
@@ -50,6 +50,9 @@ final class PageContentValidatorHomepageBlocksTest extends PageContentValidatorT
         yield 'image without a file' => ['features', ['media' => [['mediaId' => 3], ['caption' => 'Trends']]], ['Block 1 image 2: page.validation.features_image_required']];
         yield 'nine entries' => ['features', ['items' => array_fill(0, 9, ['title' => 'Entry'])], ['Block 1: page.validation.features_too_many']];
         yield 'nine images' => ['features', ['media' => array_fill(0, 9, ['mediaId' => 3])], ['Block 1: page.validation.features_too_many_images']];
+
+        yield 'statistic with a heading and a view' => ['statistic', ['title' => 'Our numbers', 'viewId' => 3], []];
+        yield 'statistic without a heading and a view' => ['statistic', [], ['Block 1: data.title is required.', 'Block 1: page.validation.statistic_view_required']];
 
         yield 'the same key figure twice' => ['key_figures', ['figure1' => 'users', 'figure3' => 'users'], ['Block 1: page.validation.key_figures_duplicate']];
     }

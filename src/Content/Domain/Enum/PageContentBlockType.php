@@ -31,6 +31,8 @@ enum PageContentBlockType: string
     case KeyFigures = 'key_figures';
     /** Features (#433): a list of entries with icon and text, images from the media library, or both. */
     case Features = 'features';
+    /** A public view saved in the analysis explorer (#1801), computed as a guest sees it. */
+    case Statistic = 'statistic';
 
     public function translationKey(): string
     {
@@ -56,6 +58,7 @@ enum PageContentBlockType: string
             self::Hero => ['title', 'text', 'buttonLabel', 'buttonUrl', 'secondaryButtonLabel', 'secondaryButtonUrl'],
             self::KeyFigures => PageKeyFigure::FIELDS,
             self::Features => ['title', 'text', 'items', 'media'],
+            self::Statistic => ['title', 'text', 'viewId'],
             self::HelpSearch, self::HelpTopics, self::ChildPages, self::BoardMembers => [],
         };
     }
@@ -63,7 +66,7 @@ enum PageContentBlockType: string
     /** Whether the block brings its own full-width section on the homepage (#433). */
     public function isFullWidth(): bool
     {
-        return in_array($this, [self::Hero, self::KeyFigures, self::Features], true);
+        return in_array($this, [self::Hero, self::KeyFigures, self::Features, self::Statistic], true);
     }
 
     /**

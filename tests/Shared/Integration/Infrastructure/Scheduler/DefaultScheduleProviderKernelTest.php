@@ -7,6 +7,7 @@ namespace App\Tests\Shared\Integration\Infrastructure\Scheduler;
 use App\Analytics\Application\Message\AggregateDailyAnalyticsMessage;
 use App\Content\Application\Message\CheckMediaIntegrityMessage;
 use App\Content\Application\Message\CleanUpReactionsMessage;
+use App\Content\Application\Message\RefreshPageStatisticsMessage;
 use App\Encounter\Application\Message\CleanUpEncountersMessage;
 use App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage;
 use App\Engagement\Application\Message\SendMonthlySubmissionRemindersMessage;
@@ -70,6 +71,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
                 DeleteExpiredImportRawDataMessage::class,
                 CheckMediaIntegrityMessage::class,
                 CleanUpReactionsMessage::class,
+                RefreshPageStatisticsMessage::class,
                 AggregateLoginFailuresMessage::class,
                 CheckOverviewMaterializedViews::class,
             ],

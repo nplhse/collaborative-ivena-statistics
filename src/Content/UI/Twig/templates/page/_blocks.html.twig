@@ -1,13 +1,16 @@
-{# The enabled content blocks of a page, in their stored order. #}
+{# The enabled content blocks of a page, in their stored order. A block without output, such as a statistic that must not be shown, leaves no gap. #}
 {% for index, block in content %}
     {% if block.enabled is not defined or block.enabled %}
         {% if block.type in page_content_block_types() %}
-            <div class="page-content-block page-content-block--{{ block.type }}">
-                {{ include('@Content/page/blocks/' ~ block.type ~ '.html.twig', {
-                    block: block,
-                    blockIndex: index + 1,
-                }) }}
-            </div>
+            {% set output = include('@Content/page/blocks/' ~ block.type ~ '.html.twig', {
+                block: block,
+                blockIndex: index + 1,
+            }) %}
+            {% if output|trim is not empty %}
+                <div class="page-content-block page-content-block--{{ block.type }}">
+                    {{ output }}
+                </div>
+            {% endif %}
         {% endif %}
     {% endif %}
 {% endfor %}

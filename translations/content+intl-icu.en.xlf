@@ -2005,6 +2005,58 @@
         <source>page.editor.add_feature_image</source>
         <target>Add image</target>
       </trans-unit>
+      <trans-unit id="stat1801en01" resname="label.block_type.statistic">
+        <source>label.block_type.statistic</source>
+        <target>Statistic</target>
+      </trans-unit>
+      <trans-unit id="stat1801en02" resname="label.statistic_title">
+        <source>label.statistic_title</source>
+        <target>Heading</target>
+      </trans-unit>
+      <trans-unit id="stat1801en03" resname="label.statistic_text">
+        <source>label.statistic_text</source>
+        <target>Text</target>
+      </trans-unit>
+      <trans-unit id="stat1801en04" resname="label.statistic_view">
+        <source>label.statistic_view</source>
+        <target>Saved view</target>
+      </trans-unit>
+      <trans-unit id="stat1801en05" resname="label.statistic_view_placeholder">
+        <source>label.statistic_view_placeholder</source>
+        <target>Choose a view</target>
+      </trans-unit>
+      <trans-unit id="stat1801en06" resname="label.statistic_view_own">
+        <source>label.statistic_view_own</source>
+        <target>My views</target>
+      </trans-unit>
+      <trans-unit id="stat1801en07" resname="label.statistic_view_others">
+        <source>label.statistic_view_others</source>
+        <target>Views of other users</target>
+      </trans-unit>
+      <trans-unit id="stat1801en08" resname="label.statistic_view_deleted_user">
+        <source>label.statistic_view_deleted_user</source>
+        <target>deleted account</target>
+      </trans-unit>
+      <trans-unit id="stat1801en09" resname="help.page.statistic_view">
+        <source>help.page.statistic_view</source>
+        <target>Public views from the analysis explorer without filters. The page follows the view: when it changes, the chart changes too.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en10" resname="page.statistic.hidden.withheld">
+        <source>page.statistic.hidden.withheld</source>
+        <target>Only administrators see this note. The statistic is hidden because it is based on too few hospitals.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en11" resname="page.statistic.hidden.no_data">
+        <source>page.statistic.hidden.no_data</source>
+        <target>Only administrators see this note. The statistic is hidden because there are no allocations in its period.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en12" resname="page.statistic.hidden.not_allowed">
+        <source>page.statistic.hidden.not_allowed</source>
+        <target>Only administrators see this note. The statistic is hidden because the saved view was deleted, is private or cannot be shown on public pages.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en13" resname="page.statistic.hidden.failed">
+        <source>page.statistic.hidden.failed</source>
+        <target>Only administrators see this note. The statistic is hidden because the computation failed. The next request tries again.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
