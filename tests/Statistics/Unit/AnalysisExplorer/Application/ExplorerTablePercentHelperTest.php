@@ -35,9 +35,4 @@ final class ExplorerTablePercentHelperTest extends TestCase
         self::assertNull($this->helper->percentOfTotal(10, null));
         self::assertNull($this->helper->percentOfTotal(10, 0));
     }
-
-    public function testFormatPercentUsesDashForNull(): void
-    {
-        self::assertSame('—', $this->helper->formatPercent(null));
-    }
 }

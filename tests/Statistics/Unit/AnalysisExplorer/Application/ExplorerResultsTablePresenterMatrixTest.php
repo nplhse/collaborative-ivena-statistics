@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\AnalysisExplorer\Application;
 
+use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerValueState;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
@@ -280,11 +281,11 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
         self::assertFalse($table->showPercentOfTotal);
         self::assertSame('10 %', $table->rows[0]->formattedSeriesValues['Male']);
         self::assertSame('20 %', $table->rows[0]->formattedSeriesValues['Female']);
-        self::assertSame('—', $table->rows[0]->formattedRowTotal);
+        self::assertSame(ExplorerValueState::Missing, $table->rows[0]->formattedRowTotal);
         self::assertSame(0.0, $table->rows[0]->rowTotal);
-        self::assertSame('—', $table->formattedSeriesTotals['Male']);
-        self::assertSame('—', $table->formattedSeriesTotals['Female']);
-        self::assertSame('—', $table->formattedGrandTotal);
-        self::assertSame('—', $table->formattedTotals['resus_rate']);
+        self::assertSame(ExplorerValueState::Missing, $table->formattedSeriesTotals['Male']);
+        self::assertSame(ExplorerValueState::Missing, $table->formattedSeriesTotals['Female']);
+        self::assertSame(ExplorerValueState::Missing, $table->formattedGrandTotal);
+        self::assertSame(ExplorerValueState::Missing, $table->formattedTotals['resus_rate']);
     }
 }

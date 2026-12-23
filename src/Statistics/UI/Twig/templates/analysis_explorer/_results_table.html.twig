@@ -162,9 +162,9 @@
                                     <td class="text-nowrap">{{ row.metricSubRowLabel }}</td>
                                     {% for seriesLabel in table.seriesLabels %}
                                         <td class="text-end text-nowrap">
-                                            <div class="fw-medium">{{ row.formattedSeriesValues[seriesLabel] ?? '—' }}</div>
+                                            <div class="fw-medium">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesValues[seriesLabel]}, with_context: false) }}</div>
                                             {% if table.showPercentOfTotal and row.formattedSeriesPercentValues[seriesLabel] is defined and row.formattedSeriesPercentValues[seriesLabel] %}
-                                                <div class="small text-secondary">{{ row.formattedSeriesPercentValues[seriesLabel] }}</div>
+                                                <div class="small text-secondary">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesPercentValues[seriesLabel]}, with_context: false) }}</div>
                                             {% endif %}
                                         </td>
                                     {% endfor %}
@@ -172,26 +172,26 @@
                                     {% for seriesLabel in table.seriesLabels %}
                                         <td class="text-end text-nowrap"
                                             {% if table.isClientSortable %}data-sort-value="{{ row.seriesValues[seriesLabel] ?? '' }}"{% endif %}>
-                                            <div class="fw-medium">{{ row.formattedSeriesValues[seriesLabel] ?? '—' }}</div>
+                                            <div class="fw-medium">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesValues[seriesLabel]}, with_context: false) }}</div>
                                             {% if table.showPercentOfTotal and row.formattedSeriesPercentValues[seriesLabel] is defined and row.formattedSeriesPercentValues[seriesLabel] %}
-                                                <div class="small text-secondary">{{ row.formattedSeriesPercentValues[seriesLabel] }}</div>
+                                                <div class="small text-secondary">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesPercentValues[seriesLabel]}, with_context: false) }}</div>
                                             {% endif %}
                                         </td>
                                     {% endfor %}
                                     <td class="text-end text-nowrap fw-semibold border-start"
                                         {% if table.isClientSortable %}data-sort-value="{{ row.rowTotal }}"{% endif %}>
-                                        <div>{{ row.formattedRowTotal }}</div>
+                                        <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedRowTotal}, with_context: false) }}</div>
                                         {% if table.showPercentOfTotal and row.formattedRowTotalPercent %}
-                                            <div class="small text-secondary fw-normal">{{ row.formattedRowTotalPercent }}</div>
+                                            <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedRowTotalPercent}, with_context: false) }}</div>
                                         {% endif %}
                                     </td>
                                 {% else %}
                                     {% for column in table.metricColumns %}
                                         <td class="text-end text-nowrap"
                                             {% if table.isClientSortable %}data-sort-value="{{ row.metricValues[column.key] ?? '' }}"{% endif %}>
-                                            <div class="fw-medium">{{ row.formattedMetricValues[column.key] ?? '—' }}</div>
+                                            <div class="fw-medium">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedMetricValues[column.key]}, with_context: false) }}</div>
                                             {% if table.showPercentOfTotal and row.formattedMetricPercentValues[column.key] is defined and row.formattedMetricPercentValues[column.key] %}
-                                                <div class="small text-secondary">{{ row.formattedMetricPercentValues[column.key] }}</div>
+                                                <div class="small text-secondary">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedMetricPercentValues[column.key]}, with_context: false) }}</div>
                                             {% endif %}
                                         </td>
                                     {% endfor %}
@@ -224,16 +224,16 @@
                             <th scope="row">{{ 'stats.analysis_explorer.table.footer_total'|trans({}, 'statistics') }}</th>
                             {% for seriesLabel in table.seriesLabels %}
                                 <td class="text-end text-nowrap fw-semibold">
-                                    <div>{{ table.formattedSeriesTotals[seriesLabel] ?? '—' }}</div>
+                                    <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedSeriesTotals[seriesLabel]}, with_context: false) }}</div>
                                     {% if table.showPercentOfTotal and table.formattedSeriesFooterPercentValues[seriesLabel] is defined and table.formattedSeriesFooterPercentValues[seriesLabel] %}
-                                        <div class="small text-secondary fw-normal">{{ table.formattedSeriesFooterPercentValues[seriesLabel] }}</div>
+                                        <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedSeriesFooterPercentValues[seriesLabel]}, with_context: false) }}</div>
                                     {% endif %}
                                 </td>
                             {% endfor %}
                             <td class="text-end text-nowrap fw-bold border-start">
-                                <div>{{ table.formattedGrandTotal }}</div>
+                                <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedGrandTotal}, with_context: false) }}</div>
                                 {% if table.showPercentOfTotal and table.formattedGrandTotalPercent %}
-                                    <div class="small text-secondary fw-normal">{{ table.formattedGrandTotalPercent }}</div>
+                                    <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedGrandTotalPercent}, with_context: false) }}</div>
                                 {% endif %}
                             </td>
                         </tr>
@@ -251,9 +251,9 @@
                                     {% if table.metricColumns|length > 1 %}
                                         <span class="text-secondary fw-normal me-1">{{ column.footerLabel }}</span>
                                     {% endif %}
-                                    <div>{{ table.formattedTotals[column.key] ?? '—' }}</div>
+                                    <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedTotals[column.key]}, with_context: false) }}</div>
                                     {% if table.showPercentOfTotal and table.formattedTotalsPercentValues[column.key] is defined and table.formattedTotalsPercentValues[column.key] %}
-                                        <div class="small text-secondary fw-normal">{{ table.formattedTotalsPercentValues[column.key] }}</div>
+                                        <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedTotalsPercentValues[column.key]}, with_context: false) }}</div>
                                     {% endif %}
                                 </td>
                             {% endfor %}

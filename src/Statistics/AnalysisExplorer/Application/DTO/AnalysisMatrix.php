@@ -55,8 +55,11 @@ final readonly class AnalysisMatrix
                 $columnLabels[$colKey] = $row->seriesLabel ?? $colKey;
             }
 
+            $cells[$rowKey][$colKey] ??= [];
             foreach ($result->metricKeys as $metricKey) {
-                $cells[$rowKey][$colKey][$metricKey->value] = $row->valueFor($metricKey);
+                if ($row->hasMetric($metricKey)) {
+                    $cells[$rowKey][$colKey][$metricKey->value] = $row->valueFor($metricKey);
+                }
             }
         }
 
@@ -75,18 +78,35 @@ final readonly class AnalysisMatrix
         );
     }
 
+    /**
+     * A combination without a row has no cases: its counts are 0, and its rates and means do not exist.
+     */
     public function valueFor(
         string $rowKey,
         string $columnKey,
         AnalysisMetricKey $metricKey,
-    ): float {
+    ): ?float {
+        if (!isset($this->cells[$rowKey][$columnKey])) {
+            return $metricKey->isAdditive() ? 0.0 : null;
+        }
+
         $value = $this->cells[$rowKey][$columnKey][$metricKey->value] ?? null;
 
-        return null === $value ? 0.0 : (float) $value;
+        return null === $value ? null : (float) $value;
     }
 
     /**
-     * @return list<array{name: string, data: list<float>}>
+     * Why {@see self::valueFor()} is null. The caller checks first whether the cell is hidden.
+     */
+    public function stateFor(string $rowKey, string $columnKey, AnalysisMetricKey $metricKey): ExplorerValueState
+    {
+        return \array_key_exists($metricKey->value, $this->cells[$rowKey][$columnKey] ?? [])
+            ? ExplorerValueState::Missing
+            : ExplorerValueState::NotApplicable;
+    }
+
+    /**
+     * @return list<array{name: string, data: list<float|null>}>
      */
     public function chartSeries(AnalysisMetricKey $visualMetricKey): array
     {
@@ -137,7 +157,7 @@ final readonly class AnalysisMatrix
     }
 
     /**
-     * @return list<list<float>>
+     * @return list<list<float|null>>
      */
     public function heatmapMatrix(AnalysisMetricKey $visualMetricKey): array
     {

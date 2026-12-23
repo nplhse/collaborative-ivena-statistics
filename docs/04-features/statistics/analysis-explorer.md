@@ -277,6 +277,24 @@ Within a shown result, `ExplorerCellSuppressor` applies the small-cell rule of #
 | Totals | Totals are computed before hiding and stay (the complement protects them); hidden totals show the text. |
 | Display | Table and CSV show "< 10", "< 3 hospitals" or "hidden" instead of the number (`AnalysisRunResult::suppressedLabel()`), the table explains the texts below. Charts show a gap with the text in the tooltip: `suppressedLabels` per chart for one series, per series for several, per cell for the heatmap; hidden box plots are left out. |
 
+### Values that do not exist (#2996)
+
+A count is 0 without cases. A rate, a mean, a minimum or a maximum is not defined then, and is not 0.
+
+| State | When | Table | Chart |
+|---|---|---|---|
+| Zero | the value was observed | `0`, `0 %` | drawn |
+| Not applicable | no cases in this combination or in this filled month, or a share of zero | `n/a` | gap |
+| Missing | cases, but no recorded value; also a total that is not computed (rates, means) | `–` | gap |
+| Hidden | see [Small cells](#small-cells-1859); always comes first | its text | gap |
+
+- `AnalysisResultRow::$metricValues` has no entry for a value that is not applicable, and `null` for a missing one.
+  `AnalysisMetricKey::isAdditive()` says which metrics are 0 without cases. The table shows `ExplorerValueState`.
+- Charts carry the reason in `absentLabels`, parallel to `suppressedLabels`. The heatmap draws both in grey.
+- The CSV has an empty field for both states. Before #2996 a rate of a filled month was `0` there.
+- A share is left out when its denominator is hidden, because "not applicable" would say that the denominator is 0.
+- A month without any import still counts 0 cases (#2997).
+
 ### Chart row limit
 
 Charts can optionally show only the **top 5** or **top 10** row buckets (primary axis). Default is **all** rows — unlike Generic Analysis, which auto-limits categorical charts to top 5.

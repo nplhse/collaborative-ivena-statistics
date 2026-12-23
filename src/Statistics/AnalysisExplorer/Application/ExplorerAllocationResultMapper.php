@@ -175,11 +175,9 @@ final readonly class ExplorerAllocationResultMapper
 
         $emptyMetrics = [];
         foreach ($query->metricKeys as $metricKey) {
-            $emptyMetrics[$metricKey->value] = match ($metricKey) {
-                AnalysisMetricKey::AllocationCount => 0,
-                AnalysisMetricKey::PercentOfSeries => 0.0,
-                default => null,
-            };
+            if ($metricKey->isAdditive()) {
+                $emptyMetrics[$metricKey->value] = $metricKey->isShareDisplay() ? 0.0 : 0;
+            }
         }
 
         foreach ($buckets as $bucket => $bucketLabel) {
@@ -229,12 +227,15 @@ final readonly class ExplorerAllocationResultMapper
                 return $row;
             }
 
+            $metricValues = $row->metricValues;
+            unset($metricValues[$shareKey]);
+
             return new AnalysisResultRow(
                 bucket: $row->bucket,
                 bucketLabel: $row->bucketLabel,
                 seriesKey: $row->seriesKey,
                 seriesLabel: $row->seriesLabel,
-                metricValues: [$shareKey => null] + $row->metricValues,
+                metricValues: $metricValues,
             );
         }, $rows);
     }
@@ -275,9 +276,12 @@ final readonly class ExplorerAllocationResultMapper
             $seriesKeys = $series->sortBucketKeys($seriesKeys);
         }
 
+        // Without cases, counts are 0 and rates are not defined (#2996).
         $zeroMetrics = [];
         foreach ($query->metricKeys as $metricKey) {
-            $zeroMetrics[$metricKey->value] = 0;
+            if ($metricKey->isAdditive()) {
+                $zeroMetrics[$metricKey->value] = 0;
+            }
         }
 
         $filled = [];

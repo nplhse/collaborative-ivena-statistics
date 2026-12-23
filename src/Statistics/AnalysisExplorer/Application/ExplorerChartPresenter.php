@@ -71,7 +71,7 @@ final readonly class ExplorerChartPresenter
         }
 
         return [
-            $presentation->chartType->value => $result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec,
+            $presentation->chartType->value => $this->withAbsentLabels($result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec, $result),
         ];
     }
 
@@ -140,6 +140,60 @@ final readonly class ExplorerChartPresenter
                 }
             }
             $spec['suppressedLabels'] = $texts;
+        }
+
+        return $spec;
+    }
+
+    /**
+     * Values that do not exist (#2996) are gaps like the hidden ones, with the reason in a parallel `absentLabels` list.
+     * It is a list of its own, so that a missing value is never taken for a hidden one.
+     *
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, mixed>
+     */
+    private function withAbsentLabels(array $spec, AnalysisRunResult $result): array
+    {
+        $matrix = AnalysisMatrix::fromRunResult($result);
+        $rowKeys = array_flip(array_reverse($matrix->rowLabels, true));
+        $columnKeys = array_flip(array_reverse($matrix->columnLabels, true));
+        $text = function (mixed $value, ?string $suppressed, string $rowLabel, ?string $columnLabel) use ($matrix, $rowKeys, $columnKeys, $result): ?string {
+            if (null !== $value || null !== $suppressed) {
+                return null;
+            }
+
+            $state = $matrix->stateFor((string) $rowKeys[$rowLabel], null === $columnLabel ? '' : (string) ($columnKeys[$columnLabel] ?? ''), $result->visualMetricKey);
+
+            return $this->translator->trans($state->labelTranslationKey(), [], 'statistics');
+        };
+
+        if ('heatmap' === $spec['chartType']) {
+            foreach ($spec['matrix'] as $r => $values) {
+                foreach ($values as $c => $value) {
+                    $spec['absentLabels'][$r][$c] = $text($value, $spec['suppressedLabels'][$r][$c] ?? null, $spec['rowLabels'][$r], $spec['columnLabels'][$c]);
+                }
+            }
+
+            return $spec;
+        }
+
+        if ('boxPlot' === $spec['chartType']) {
+            return $spec;
+        }
+
+        if (isset($spec['series'])) {
+            foreach ($spec['series'] as $j => $series) {
+                foreach ($series['data'] as $i => $value) {
+                    $spec['series'][$j]['absentLabels'][$i] = $text($value, $series['suppressedLabels'][$i] ?? null, $spec['labels'][$i], $series['name']);
+                }
+            }
+
+            return $spec;
+        }
+
+        foreach ($spec['values'] as $i => $value) {
+            $spec['absentLabels'][$i] = $text($value, $spec['suppressedLabels'][$i] ?? null, $spec['labels'][$i], null);
         }
 
         return $spec;
@@ -262,7 +316,7 @@ final readonly class ExplorerChartPresenter
             foreach ($orderedRowKeys as $rowKey) {
                 $weight = 0.0;
                 foreach ($matrix->orderedColumnKeys as $colKey) {
-                    $weight = max($weight, $matrix->valueFor($rowKey, $colKey, $result->visualMetricKey));
+                    $weight = max($weight, $matrix->valueFor($rowKey, $colKey, $result->visualMetricKey) ?? 0.0);
                 }
                 $rowWeights[] = $weight;
             }
@@ -407,10 +461,10 @@ final readonly class ExplorerChartPresenter
     }
 
     /**
-     * @param list<string>      $rowLabels
-     * @param list<list<float>> $matrix
+     * @param list<string>           $rowLabels
+     * @param list<list<float|null>> $matrix
      *
-     * @return array{0: list<string>, 1: list<list<float>>}
+     * @return array{0: list<string>, 1: list<list<float|null>>}
      */
     private function applyMatrixRowLimit(
         array $rowLabels,
@@ -452,11 +506,11 @@ final readonly class ExplorerChartPresenter
     }
 
     /**
-     * @param list<string>                                     $labels
-     * @param list<int|float>                                  $values
-     * @param list<array{name: string, data: list<int|float>}> $series
+     * @param list<string>                                          $labels
+     * @param list<int|float|null>                                  $values
+     * @param list<array{name: string, data: list<int|float|null>}> $series
      *
-     * @return array{0: list<string>, 1: list<int|float>, 2: list<array{name: string, data: list<int|float>}>}
+     * @return array{0: list<string>, 1: list<int|float|null>, 2: list<array{name: string, data: list<int|float|null>}>}
      */
     private function applyRowLimit(
         array $labels,
