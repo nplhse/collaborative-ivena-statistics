@@ -30,7 +30,7 @@ final class DispatchAreaControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Dispatch areas');
-        self::assertSelectorTextContains('h2', 'Dispatch areas');
+        self::assertSelectorTextContains('h1', 'Dispatch areas');
 
         // Check for the table structure
         self::assertSelectorExists('table.table tbody');

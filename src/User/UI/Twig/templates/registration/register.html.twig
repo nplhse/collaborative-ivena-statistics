@@ -5,7 +5,7 @@
 {% block page_body %}
     <div class="container container-tight py-4">
         <twig:Card size="md">
-            <h2 class="text-center mb-4">{{ 'title.register'|trans({}, 'user') }}</h2>
+            <h1 class="h2 text-center mb-4">{{ 'title.register'|trans({}, 'user') }}</h1>
             {{ form_start(registrationForm) }}
                 {{ form_errors(registrationForm) }}
                 {{ form_row(registrationForm.username) }}

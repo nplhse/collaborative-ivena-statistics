@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader>
+    <twig:PageHeader :title="secondaryTransport.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[
@@ -26,9 +26,8 @@
                 <twig:ux:icon name="tabler:transfer" width="36px" height="36px" />
             </span>
         </twig:block>
-        <twig:block name="title">
-            <h1 id="secondary-transport-name" class="fw-bold">{{ secondaryTransport.name }}</h1>
-            <div class="list-inline list-inline-dots text-secondary">
+        <twig:block name="context">
+            <div class="list-inline list-inline-dots text-secondary mt-1">
                 <twig:AdminObjectId :id="secondaryTransport.id" />
                 <div class="list-inline-item">
                     {{ 'catalog.type.secondary_transport'|trans({}, 'allocation') }}

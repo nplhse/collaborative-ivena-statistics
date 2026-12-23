@@ -14,23 +14,22 @@
     <twig:PageHeader
         :title="savedViewTitle ?? ('stats.analysis_explorer.title'|trans({}, 'statistics'))"
         :description="savedViewTitle is null ? 'stats.analysis_explorer.description'|trans({}, 'statistics') : null"
+        titleTestId="stats-analysis-explorer-title"
         actionsTestId="stats-analysis-explorer-actions"
     >
         <twig:block name="title">
-            <h2 class="page-title mb-0" data-testid="stats-analysis-explorer-title">
-                <span class="d-inline-flex align-items-center gap-1">
-                    {{ savedViewTitle ?? ('stats.analysis_explorer.title'|trans({}, 'statistics')) }}
-                    {% if canChangeVisibility and viewVisibility != 'public' %}
-                        <span class="d-inline-flex text-secondary"
-                              role="img"
-                              title="{{ 'stats.analysis_explorer.visibility.private_hint'|trans({}, 'statistics') }}"
-                              aria-label="{{ 'stats.analysis_explorer.visibility.private_hint'|trans({}, 'statistics') }}"
-                              data-testid="stats-analysis-explorer-private-lock">
-                            <twig:ux:icon name="tabler:lock" class="icon" style="width: 0.9em; height: 0.9em;" />
-                        </span>
-                    {% endif %}
-                </span>
-            </h2>
+            <span class="d-inline-flex align-items-center gap-1">
+                {{ savedViewTitle ?? ('stats.analysis_explorer.title'|trans({}, 'statistics')) }}
+                {% if canChangeVisibility and viewVisibility != 'public' %}
+                    <span class="d-inline-flex text-secondary"
+                          role="img"
+                          title="{{ 'stats.analysis_explorer.visibility.private_hint'|trans({}, 'statistics') }}"
+                          aria-label="{{ 'stats.analysis_explorer.visibility.private_hint'|trans({}, 'statistics') }}"
+                          data-testid="stats-analysis-explorer-private-lock">
+                        <twig:ux:icon name="tabler:lock" class="icon" style="width: 0.9em; height: 0.9em;" />
+                    </span>
+                {% endif %}
+            </span>
         </twig:block>
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="breadcrumbItems" />

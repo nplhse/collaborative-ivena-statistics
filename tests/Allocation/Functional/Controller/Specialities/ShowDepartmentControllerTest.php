@@ -25,7 +25,7 @@ final class ShowDepartmentControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/department/'.$department->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#department-name', 'Stroke Unit');
+        self::assertSelectorTextContains('h1', 'Stroke Unit');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorExists('[data-testid="catalog-coverage"]');
         self::assertSelectorExists('[data-testid="catalog-actions"]');

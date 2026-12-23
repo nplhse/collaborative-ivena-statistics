@@ -525,6 +525,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Page structure (#2999): the base layout writes one `<main id="main-content">` around the content and a skip link to
   it for screen readers.
   A plugin template does not add its own `<main>`. The name of the application in the navigation bar is no heading.
+- `PageHeader` (#2999): the component writes the page title as the only `h1`. The slot `title` now holds the content of
+  this `h1`. A plugin template that writes a heading into the slot removes it, and moves lines below the title into the
+  slot `context`.
 - `KpiCard` (#2998): the optional `format="share"` shows a numeric value as a share by the rules of the design
   guidelines, with its percent sign; a whole share has no decimal.
 - `ChartCard` (#2996): the optional `allHidden` replaces a chart whose values are all hidden by a placeholder with a

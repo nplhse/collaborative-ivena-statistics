@@ -28,10 +28,10 @@
                     <div class="page-pretitle"{% if pretitleTestId %} data-testid="{{ pretitleTestId }}"{% endif %}>{{ pretitle }}</div>
                 {% endif %}
                 {% set titleHtml %}{% block title %}{% endblock %}{% endset %}
-                {% if titleHtml|trim is not empty %}
-                    {{ titleHtml|raw }}
-                {% elseif title %}
-                    <h2 class="page-title mb-0"{% if titleTestId %} data-testid="{{ titleTestId }}"{% endif %}>{{ title }}</h2>
+                {% if titleHtml|trim is not empty or title %}
+                    <h1 class="page-title mb-0"{% if titleTestId %} data-testid="{{ titleTestId }}"{% endif %}>
+                        {%- if titleHtml|trim is not empty %}{{ titleHtml|trim|raw }}{% else %}{{ title }}{% endif -%}
+                    </h1>
                 {% endif %}
                 {% if description %}
                     <div class="page-header__description text-secondary mt-1" data-testid="page-header-description">{{ description }}</div>

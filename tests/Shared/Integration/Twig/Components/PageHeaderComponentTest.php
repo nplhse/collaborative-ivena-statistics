@@ -187,22 +187,26 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringNotContainsString('page-pretitle', $html);
     }
 
-    public function testTitleBlockReplacesTheDefaultHeading(): void
+    public function testWritesTheTitleAsTheOnlyH1(): void
     {
-        $html = (string) $this->renderTwigComponent(
-            'PageHeader',
-            [
-                'title' => 'Ignored',
-            ],
-            null,
-            [
-                'title' => '<h2 class="page-title mb-0" data-testid="custom-title">Kept <span data-testid="lock">lock</span></h2>',
-            ],
-        );
+        $crawler = $this->renderTwigComponent('PageHeader', ['title' => 'Imports & more', 'titleTestId' => 'heading'])->crawler();
 
-        self::assertStringContainsString('data-testid="custom-title"', $html);
-        self::assertStringContainsString('data-testid="lock"', $html);
-        self::assertStringNotContainsString('Ignored', $html);
+        self::assertCount(1, $crawler->filter('h1'));
+        self::assertSame('Imports & more', $crawler->filter('h1.page-title[data-testid="heading"]')->text());
+        self::assertCount(0, $crawler->filter('h2'));
+    }
+
+    public function testTheTitleBlockIsTheContentOfTheH1(): void
+    {
+        $crawler = $this->renderTwigComponent(
+            'PageHeader',
+            ['title' => 'Ignored', 'titleTestId' => 'heading'],
+            null,
+            ['title' => 'Kept <span data-testid="lock">lock</span>'],
+        )->crawler();
+
+        self::assertSame('Kept lock', $crawler->filter('h1.page-title[data-testid="heading"]')->text());
+        self::assertCount(1, $crawler->filter('h1 [data-testid="lock"]'));
     }
 
     public function testUsesCustomActionsClass(): void

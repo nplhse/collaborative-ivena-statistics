@@ -133,8 +133,7 @@ Pages of the same type SHOULD have this order:
 - The page content MUST be inside one `<main>` element. A skip link for
   screen readers MUST lead to it. The link is never visible and not a tab stop.
 
-The base layout provides `<main>` and the skip link, so a page MUST NOT add its own `<main>`. `PageHeader` still writes an
-`h2`; until the next step of #2999 is merged, a page that uses it as it is meets the first rule.
+The base layout provides `<main>` and the skip link, so a page MUST NOT add its own `<main>`.
 
 Reference pages show the structure of a page type. They still have deviations that the open issues correct:
 
@@ -240,6 +239,7 @@ The look of a heading and its level are two decisions:
 | Role | Look | Level |
 |---|---|---|
 | Page title | `.page-title` | always `h1` |
+| Page title of an editorial page, a help article or a blog post | `.h1` | always `h1` |
 | Section heading | `.h3` | `h2` |
 | Card title | `.card-title` | `h2` directly below the page title, `h3` inside a section |
 | Heading in a card | `.h5` | one below the card title |

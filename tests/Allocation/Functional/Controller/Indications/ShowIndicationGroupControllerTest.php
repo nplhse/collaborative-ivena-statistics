@@ -39,7 +39,7 @@ final class ShowIndicationGroupControllerTest extends WebTestCase
 
         $crawler = $client->request(Request::METHOD_GET, '/explore/indication_group/'.$group->getPublicIdString());
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#indication-group-name', 'Cardiac');
+        self::assertSelectorTextContains('h1', 'Cardiac');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorExists('[data-testid="catalog-coverage"]');
         self::assertSelectorExists('[data-testid="catalog-actions"]');

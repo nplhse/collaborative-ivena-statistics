@@ -128,7 +128,7 @@ final class LoginLinkTest extends WebTestCase
 
         $crawler = $this->client->request(Request::METHOD_GET, $link);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Confirm sign-in');
+        self::assertSelectorTextContains('h1', 'Confirm sign-in');
         self::assertSelectorTextContains('[data-test="login-link-account"]', 'Linda Link');
         self::assertSelectorTextContains('[data-test="login-link-account"]', '@link-user');
         self::assertSelectorExists('[data-test="login-link-account"] [data-avatar="initials"]');

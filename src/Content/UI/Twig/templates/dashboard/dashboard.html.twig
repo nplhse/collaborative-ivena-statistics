@@ -3,11 +3,13 @@
 {% block title %}{{ 'title.dashboard'|trans({}, 'messages') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('title.dashboard', {}, 'messages') }
-        ]" />
-    </div>
+    <twig:PageHeader :title="'title.dashboard'|trans({}, 'messages')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('title.dashboard', {}, 'messages') }
+            ]" />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

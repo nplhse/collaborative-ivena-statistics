@@ -5,7 +5,7 @@
 {% block page_body %}
     <div class="container container-tight py-4">
         <twig:Card size="md">
-            <h2 class="text-center mb-4">{{ 'title.login_link.request'|trans({}, 'user') }}</h2>
+            <h1 class="h2 text-center mb-4">{{ 'title.login_link.request'|trans({}, 'user') }}</h1>
             <p class="text-secondary mb-4">{{ 'text.login_link.request_intro'|trans({}, 'user') }}</p>
 
             <form method="post" action="{{ path('app_login_link_request') }}">
