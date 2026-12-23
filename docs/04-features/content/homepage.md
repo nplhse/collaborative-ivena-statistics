@@ -20,7 +20,7 @@ A new installation has no homepage until an administrator creates and publishes 
 |---|---|---|
 | `/` as a guest | homepage | redirect (302) to `/login` |
 | `/` signed in | dashboard | dashboard |
-| own path (for example `/home`) as an administrator | homepage with the edit button | 404 |
+| own path (for example `/home`) as an administrator | homepage | 404 |
 | own path as anyone else | 404 | 404 |
 
 `/` is the only public address, in every language. The own path comes from the slug that every translation needs. It lets
