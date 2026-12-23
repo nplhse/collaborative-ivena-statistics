@@ -17,6 +17,7 @@
             <div class="case-flow-map-container"
                  data-hospital-population-map-target="mapContainer"></div>
         </div>
+        {{ include('@Shared/_includes/map_error.html.twig', {controller: 'hospital-population-map'}, with_context: false) }}
         <div class="d-flex flex-wrap gap-3 text-secondary small mt-2 align-items-center">
             <span class="d-inline-flex align-items-center gap-1">
                 <svg class="hospital-population-map-legend-pin hospital-population-map-legend-pin--participating" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
