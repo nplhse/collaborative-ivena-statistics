@@ -433,7 +433,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-reason"]', 'No bed capacity');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-reason"]', '100.0%');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-reason"]', '4 closures · 4 h');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', 'SK1');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', 'SC1');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', '25.0%');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', '75.0%');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', '1 closure · 2 h');
@@ -590,7 +590,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorExists(sprintf('[data-testid="closure-filter-hospitals"] option[value="%d"]', $secondHospitalId));
         $this->assertSelectorTextContains('[data-testid="statistics-filters-active"]', 'Functional Closure Department A');
         $this->assertSelectorTextContains('[data-testid="statistics-filters-active"]', 'Functional Closure Speciality A');
-        $this->assertSelectorTextContains('[data-testid="statistics-filters-active"]', 'SK1');
+        $this->assertSelectorTextContains('[data-testid="statistics-filters-active"]', 'SC1');
         $this->assertSelectorTextContains('[data-testid="statistics-filters-active"]', 'No bed capacity');
         $this->assertSelectorTextSame('[data-testid="statistics-filters-drawer-trigger"] .badge', '4');
         $resetUrl = $client->getCrawler()->filter('[data-testid="statistics-filters-clear"]')->attr('href');
@@ -786,8 +786,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorCount(2, '.closure-timeline-department');
         $this->assertSelectorTextContains('.closure-timeline-department__label', 'Functional Closure Department A');
         $this->assertSelectorExists('.closure-timeline-department + .closure-timeline-lane + .closure-timeline-lane');
-        $this->assertSelectorTextContains('[data-testid="closure-timeline-segments"]', 'SK1');
-        $this->assertSelectorTextContains('[data-testid="closure-timeline-segments"]', 'SK2');
+        $this->assertSelectorTextContains('[data-testid="closure-timeline-segments"]', 'SC1');
+        $this->assertSelectorTextContains('[data-testid="closure-timeline-segments"]', 'SC2');
 
         $client->request(
             Request::METHOD_GET,
@@ -805,8 +805,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
             '[data-testid="closure-timeline-period-departments"]',
             'Functional Closure Department A',
         );
-        $this->assertSelectorTextContains('[data-testid="closure-timeline-period-departments"]', 'SK1');
-        $this->assertSelectorTextContains('[data-testid="closure-timeline-period-departments"]', 'SK2');
+        $this->assertSelectorTextContains('[data-testid="closure-timeline-period-departments"]', 'SC1');
+        $this->assertSelectorTextContains('[data-testid="closure-timeline-period-departments"]', 'SC2');
         $this->assertSelectorTextNotContains('[data-testid="closure-timeline-period-departments"]', 'functional-group');
         $dayJumpUrl = $client->getCrawler()->filter('.closure-timeline-week-day')->first()->attr('href');
         self::assertNotNull($dayJumpUrl);
@@ -922,7 +922,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .dropdown');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Functional Closure Department A');
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .bg-red-lt');
-        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Emergency care (SK1)');
+        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'SC1 (Emergency care)');
         $sortUrl = $client->getCrawler()->filter('[data-testid="stats-closure-intervals"] th[aria-sort="descending"] a')->attr('href');
         self::assertNotNull($sortUrl);
         self::assertStringContainsString('sortBy=startsAt', $sortUrl);

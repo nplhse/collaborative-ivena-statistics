@@ -777,7 +777,7 @@ final readonly class MonthlyReportBuilder
         $segments = [];
         foreach (AllocationUrgency::cases() as $case) {
             $segments[] = $this->distributionSegment(
-                $this->translator->trans('stats.closed_department.urgency.sk'.$case->value, [], 'statistics', $locale),
+                $this->translator->trans($case->label(), [], 'messages', $locale),
                 $urgencyCounts[$case->value] ?? 0,
                 $total,
                 $previousUrgencyCounts[$case->value] ?? 0,
@@ -785,6 +785,7 @@ final readonly class MonthlyReportBuilder
                 self::URGENCY_BAR_CLASSES[$case->value] ?? 'bg-secondary',
                 $hidden[$keyPrefix.$case->value] ?? null,
                 isset($previousHidden[$keyPrefix.$case->value]),
+                $this->translator->trans($case->codeLabel(), [], 'messages', $locale),
             );
         }
 
@@ -857,9 +858,10 @@ final readonly class MonthlyReportBuilder
         string $barClass,
         ?CellSuppressionReason $hidden = null,
         bool $previousHidden = false,
+        ?string $shortLabel = null,
     ): MonthlyReportSegment {
         if ($hidden instanceof CellSuppressionReason) {
-            return new MonthlyReportSegment($label, 0, 0.0, $barClass, null, $this->label($hidden));
+            return new MonthlyReportSegment($label, 0, 0.0, $barClass, null, $this->label($hidden), $shortLabel);
         }
 
         $percent = $total > 0 ? (float) (100 * $count / $total) : 0.0;
@@ -873,6 +875,7 @@ final readonly class MonthlyReportBuilder
             $percent,
             $barClass,
             null !== $previousPercent ? round(round($percent, 1) - $previousPercent, 1) : null,
+            shortLabel: $shortLabel,
         );
     }
 

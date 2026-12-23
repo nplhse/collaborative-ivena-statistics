@@ -62,7 +62,7 @@ final class AdminCrudTranslationTest extends WebTestCase
     public static function choiceValueProvider(): iterable
     {
         $clinical = ['gender' => AllocationGender::FEMALE, 'transportType' => AllocationTransportType::AIR, 'urgency' => AllocationUrgency::OUTPATIENT];
-        $clinicalLabels = ['Weiblich', 'Luft', 'Ambulante Versorgung'];
+        $clinicalLabels = ['Weiblich', 'Luft', 'SK3 (Ambulante Versorgung)'];
 
         yield 'allocation' => ['allocation', static fn (): object => self::withReferenceData(static fn (): object => AllocationFactory::createOne($clinical)), $clinicalLabels];
         yield 'mci case' => ['mci-case', static fn (): object => self::withReferenceData(static fn (): object => MciCaseFactory::createOne($clinical)), $clinicalLabels];

@@ -94,7 +94,7 @@
                     {% for seg in urgency.segments %}
                         <div class="d-flex align-items-center">
                             <span class="legend me-2 {{ seg.barClass }}"></span>
-                            <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
+                            <span>{{ include('@Statistics/_category_label.html.twig', {labelKey: seg.labelTranslationKey}, with_context: false) }}</span>
                             <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|format_count ~ ' (' ~ seg.percent|format_share(short: true) ~ ')') }}</span>
                         </div>
                     {% endfor %}

@@ -79,7 +79,7 @@ final class ClosureAnalyticsEventDetailControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .dropdown');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Functional Cluster Department A');
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .bg-red-lt');
-        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Emergency care (SK1)');
+        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'SC1 (Emergency care)');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-specialities"]', 'Functional Cluster Speciality');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-reasons"]', 'No bed capacity');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-closureUnits"]', 'Cluster unit');
@@ -214,8 +214,7 @@ final class ClosureAnalyticsEventDetailControllerTest extends WebTestCase
     }
 
     /**
-     * #1021: German readers see a German weekday and the urgency as "Notfallversorgung (SK1)", shortened to "SK1"
-     * on very narrow screens. 12 August 2026 is a Wednesday.
+     * #1021: German readers see a German weekday and the urgency as "SK1" with the name as tooltip (#3003). 12 August 2026 is a Wednesday.
      */
     public function testEventDetailShowsGermanWeekdayAndUrgencyWithSkCode(): void
     {
@@ -246,11 +245,9 @@ final class ClosureAnalyticsEventDetailControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="closure-event-timeline"]', 'Mittwoch, 12.08.2026');
-        $this->assertSelectorTextContains('[data-testid="closure-event-timeline"]', 'Notfallversorgung (SK1)');
-        $short = $crawler->filter('[data-testid="closure-event-timeline"] .d-sm-none');
-        self::assertGreaterThan(0, $short->count());
-        self::assertSame('SK1', $short->first()->text());
-        self::assertSame('Notfallversorgung (SK1)', $short->first()->attr('title'));
+        $urgency = $crawler->filter('[data-testid="closure-event-timeline"] [title="SK1 (Notfallversorgung)"]')->first();
+        self::assertSame('SK1', $urgency->filter('[aria-hidden]')->text());
+        self::assertSame('SK1 (Notfallversorgung)', $urgency->filter('.visually-hidden')->text());
     }
 
     private function loginAsClosureBetaUser(KernelBrowser $client): User

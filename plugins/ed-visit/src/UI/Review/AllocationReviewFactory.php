@@ -138,7 +138,6 @@ final readonly class AllocationReviewFactory
             'allocation' => $allocation,
             'allocation_extended' => [
                 'urgency_label' => $urgency?->label(),
-                'urgency_code' => $urgency?->skLabel(),
                 'indication' => null === $extended['allocation']['indication_name'] ? null : trim(($extended['allocation']['indication_code'] ?? '').' '.$extended['allocation']['indication_name']),
             ],
             'link' => $link,

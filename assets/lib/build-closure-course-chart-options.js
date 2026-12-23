@@ -17,11 +17,11 @@ export function formatClosureChartCount(value) {
 
 export const BAR_SERIES_KEYS = ['sk1', 'sk2', 'sk3', 'resus', 'cathlab'];
 export const BAR_SERIES_META = {
-    sk1: { name: 'SK1', color: '#e03131' },
-    sk2: { name: 'SK2', color: '#fab005' },
-    sk3: { name: 'SK3', color: '#2f9e44' },
-    resus: { name: 'Schockraum', color: '#f76707' },
-    cathlab: { name: 'Herzkatheter', color: '#7950f2' },
+    sk1: { color: '#e03131' },
+    sk2: { color: '#fab005' },
+    sk3: { color: '#2f9e44' },
+    resus: { color: '#f76707' },
+    cathlab: { color: '#7950f2' },
 };
 
 export const CLOSURE_ASSIGNMENTS_CHART_LEGEND = {
@@ -265,10 +265,10 @@ export function closureChartPalette(chartRoot) {
     };
 }
 
-export function barSeriesEntries(barSeries) {
+export function barSeriesEntries(barSeries, names) {
     return BAR_SERIES_KEYS.map((key) => ({
         key,
-        meta: BAR_SERIES_META[key],
+        meta: { ...BAR_SERIES_META[key], name: names[key] },
         data: barSeries[key] ?? [],
     })).filter((entry) => entry.data.length > 0);
 }
@@ -537,8 +537,8 @@ export function assignmentStrokeDash(lineCount, index) {
     return index === 1 ? 6 : index === 2 ? 2 : 0;
 }
 
-export function buildAssignmentMixedSeries(lineSeries, barSeries) {
-    const barEntries = barSeriesEntries(barSeries);
+export function buildAssignmentMixedSeries(lineSeries, barSeries, barNames) {
+    const barEntries = barSeriesEntries(barSeries, barNames);
     const series = [
         ...lineSeries.map((entry) => ({ ...entry, data: slotData(entry.data) })),
         ...barEntries.map((entry) => ({
@@ -562,7 +562,11 @@ export function buildAssignmentMixedChartOptions({
     colorProfile = 'volume',
     tooltip,
 }) {
-    const { series, barEntries } = buildAssignmentMixedSeries(lineSeries, barSeries);
+    const { series, barEntries } = buildAssignmentMixedSeries(
+        lineSeries,
+        barSeries,
+        chartData.barNames,
+    );
     const lineCount = lineSeries.length;
     const { xaxis: closureAnnotations, otherClosureAt } = buildClosureXAxisAnnotations(
         chartData,

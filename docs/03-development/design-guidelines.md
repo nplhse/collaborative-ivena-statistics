@@ -314,7 +314,8 @@ There are four kinds of colour. Decide first which kind you need:
 The names of categories MUST come from the [i18n glossary](../06-reference/glossary-i18n-de.md). The urgency levels are an
 exception: their main label SHOULD be the code, SK1 to SK3 in German and SC1 to SC3 in English, because the meaning of the names
 differs between federal states. The name is added after the code ("SK1 (Notfallversorgung)") or as a tooltip that screen readers
-can read too. The glossary and the existing pages change with #3003.
+can read too. Detail pages, filters and export choices show the name after the code; tables, charts and tiles show the code with
+the tooltip.
 
 ## Actions
 

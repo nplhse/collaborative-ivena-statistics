@@ -115,6 +115,18 @@ final class TransportTimeProfileCellSuppressorTest extends TestCase
         self::assertSame(['volume' => ['cases' => ['under_10' => 20, '10_20' => 2]]], $this->summary($result));
     }
 
+    public function testAHiddenCellKeepsTheShortLabelOfItsRow(): void
+    {
+        $row = new TransportTimeProfileMatrixRow('1', 'SK1 (Notfallversorgung)', 'percent', ['under_10' => new TransportTimeProfileCell(50, false, 3, 10.0)], shortLabel: 'SK1');
+
+        [$result] = $this->suppressor()->apply(
+            [new TransportTimeProfileMatrixSection('urgency', 'title.urgency', [$row])],
+            $this->cells(['urgency.under_10.1' => [2, 3, 4]]),
+        );
+
+        self::assertSame('SK1', $result[0]->rows[0]->shortLabel);
+    }
+
     private function suppressor(): TransportTimeProfileCellSuppressor
     {
         return new TransportTimeProfileCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));

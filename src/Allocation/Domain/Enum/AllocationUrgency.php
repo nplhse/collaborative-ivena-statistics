@@ -40,6 +40,17 @@ enum AllocationUrgency: int
         };
     }
 
+    /** Short form of {@see self::label()}: SK1 in German, SC1 in English (#3003). */
+    public function codeLabel(): string
+    {
+        return match ($this) {
+            self::EMERGENCY => 'label.urgency.code.emergency',
+            self::INPATIENT => 'label.urgency.code.inpatient',
+            self::OUTPATIENT => 'label.urgency.code.outpatient',
+        };
+    }
+
+    /** Fixed code of the allocation export, the same in every language. */
     public function skLabel(): string
     {
         return 'SK'.$this->value;

@@ -286,7 +286,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
 
         return [
             $this->distributionRow(
-                'stats.closed_department.urgency.sk1',
+                'label.urgency.emergency',
                 $metrics->closedSk1,
                 $metrics->closedCount,
                 $metrics->regularSk1,
@@ -298,7 +298,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $regularHidden['regular.urgency.1'] ?? null,
             ),
             $this->distributionRow(
-                'stats.closed_department.urgency.sk2',
+                'label.urgency.inpatient',
                 $metrics->closedSk2,
                 $metrics->closedCount,
                 $metrics->regularSk2,
@@ -310,7 +310,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $regularHidden['regular.urgency.2'] ?? null,
             ),
             $this->distributionRow(
-                'stats.closed_department.urgency.sk3',
+                'label.urgency.outpatient',
                 $metrics->closedSk3,
                 $metrics->closedCount,
                 $metrics->regularSk3,

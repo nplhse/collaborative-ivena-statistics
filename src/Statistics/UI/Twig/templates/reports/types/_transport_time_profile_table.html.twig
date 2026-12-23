@@ -18,7 +18,7 @@
                 {% for row in section.rows %}
                     <tr class="stats-ttp-{{ row.kind }}-row" data-testid="stats-ttp-row-{{ section.key }}-{{ row.key }}">
                         <th scope="row" class="stats-ttp-metric-col">
-                            {{ row.label }}
+                            {% if row.shortLabel %}{{ include('@Shared/_includes/short_label.html.twig', {short: row.shortLabel, full: row.label}, with_context: false) }}{% else %}{{ row.label }}{% endif %}
                             {% if row.overallPercent is not null %}
                                 <span class="d-block small text-secondary fw-normal">
                                     {{ 'stats.reports.transport_time_profile.overall'|trans({percent: row.overallPercent|format_share(dropZeroFraction: true)}, 'statistics') }}

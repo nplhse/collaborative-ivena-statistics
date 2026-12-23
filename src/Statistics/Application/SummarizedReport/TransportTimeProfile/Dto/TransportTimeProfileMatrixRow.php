@@ -15,6 +15,8 @@ final readonly class TransportTimeProfileMatrixRow
         public string $kind,
         public array $cells,
         public ?float $overallPercent = null,
+        /** Shown instead of the label, which is then the tooltip (#3003). */
+        public ?string $shortLabel = null,
     ) {
     }
 }

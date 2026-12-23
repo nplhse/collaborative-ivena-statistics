@@ -10,5 +10,5 @@
         {{ view.translatable ? view.label|trans : view.label }}
     </span>
 {% elseif view.label or number is not null %}
-    <span class="badge {{ view.cssClass }}">{{ view.translatable ? view.label|trans : view.label }}{% if number is not null %} ({{ number }}){% endif %}</span>
+    <span class="badge {{ view.cssClass }}">{% if view.fullLabel %}{{ include('@Shared/_includes/short_label.html.twig', {short: view.label|trans, full: view.fullLabel|trans}, with_context: false) }}{% else %}{{ view.translatable ? view.label|trans : view.label }}{% endif %}{% if number is not null %} ({{ number }}){% endif %}</span>
 {% endif %}

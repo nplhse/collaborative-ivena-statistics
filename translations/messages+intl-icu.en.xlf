@@ -947,15 +947,27 @@
       </trans-unit>
       <trans-unit id="eixbWD4" resname="label.urgency.emergency">
         <source>label.urgency.emergency</source>
-        <target>Emergency Care</target>
+        <target>SC1 (Emergency care)</target>
       </trans-unit>
       <trans-unit id="eYuJoae" resname="label.urgency.inpatient">
         <source>label.urgency.inpatient</source>
-        <target>Inpatient Care</target>
+        <target>SC2 (Inpatient care)</target>
       </trans-unit>
       <trans-unit id="S1nQzP0" resname="label.urgency.outpatient">
         <source>label.urgency.outpatient</source>
-        <target>Outpatient Care</target>
+        <target>SC3 (Outpatient care)</target>
+      </trans-unit>
+      <trans-unit id="lblUrgCode1" resname="label.urgency.code.emergency">
+        <source>label.urgency.code.emergency</source>
+        <target>SC1</target>
+      </trans-unit>
+      <trans-unit id="lblUrgCode2" resname="label.urgency.code.inpatient">
+        <source>label.urgency.code.inpatient</source>
+        <target>SC2</target>
+      </trans-unit>
+      <trans-unit id="lblUrgCode3" resname="label.urgency.code.outpatient">
+        <source>label.urgency.code.outpatient</source>
+        <target>SC3</target>
       </trans-unit>
       <trans-unit id="6ta.Ukc" resname="label.username">
         <source>label.username</source>

@@ -353,6 +353,13 @@ final class ClosureProfileController extends AbstractController
             'alignToEnd' => $alignToEnd,
             'chartId' => ($alignToEnd ? 'end' : 'start').'-'.$seriesId,
             'barSeries' => $this->profiles->courseBarSeries($criteria, $alignToEnd, $seriesId),
+            'barNames' => [
+                'sk1' => $this->translator->trans('label.urgency.code.emergency', domain: 'messages'),
+                'sk2' => $this->translator->trans('label.urgency.code.inpatient', domain: 'messages'),
+                'sk3' => $this->translator->trans('label.urgency.code.outpatient', domain: 'messages'),
+                'resus' => $this->translator->trans('stats.closure.volume.stratum.resus', domain: 'statistics'),
+                'cathlab' => $this->translator->trans('stats.closure.volume.stratum.cathlab', domain: 'statistics'),
+            ],
             'rateAxisLabel' => $this->translator->trans('stats.closure.profile.course.rate_axis', domain: 'statistics'),
             'barCountAxisLabel' => $this->translator->trans('stats.closure.volume.bar_series.axis', domain: 'statistics'),
             'assignmentsAxisLabel' => $this->translator->trans('stats.closure.volume.assignments_axis', domain: 'statistics'),

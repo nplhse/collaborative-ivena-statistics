@@ -15,6 +15,8 @@ final readonly class BadgeView
         public ?string $statusColor = null,
         public ?string $icon = null,
         public bool $animatedDot = false,
+        /** Tooltip and text for screen readers when the label is a short form. */
+        public string|TranslatableInterface|null $fullLabel = null,
     ) {
     }
 

@@ -31,15 +31,15 @@
       </trans-unit>
       <trans-unit id="allocUrg1De" resname="allocation.urgency.1">
         <source>allocation.urgency.1</source>
-        <target>Notfallversorgung</target>
+        <target>SK1 (Notfallversorgung)</target>
       </trans-unit>
       <trans-unit id="allocUrg2De" resname="allocation.urgency.2">
         <source>allocation.urgency.2</source>
-        <target>Stationäre Versorgung</target>
+        <target>SK2 (Stationäre Versorgung)</target>
       </trans-unit>
       <trans-unit id="allocUrg3De" resname="allocation.urgency.3">
         <source>allocation.urgency.3</source>
-        <target>Ambulante Versorgung</target>
+        <target>SK3 (Ambulante Versorgung)</target>
       </trans-unit>
       <trans-unit id="De92626d38" resname="allocations.field.isPregnant">
         <source>allocations.field.isPregnant</source>
@@ -1015,15 +1015,15 @@
       </trans-unit>
       <trans-unit id="CatGlUrEmDe" resname="catalog.glossary.urgency.emergency.description">
         <source>catalog.glossary.urgency.emergency.description</source>
-        <target>SK1 – Notfallversorgung / höchste Dringlichkeit.</target>
+        <target>Notfallversorgung / höchste Dringlichkeit.</target>
       </trans-unit>
       <trans-unit id="CatGlUrInDDe" resname="catalog.glossary.urgency.inpatient.description">
         <source>catalog.glossary.urgency.inpatient.description</source>
-        <target>SK2 – Stationäre Versorgung.</target>
+        <target>Stationäre Versorgung.</target>
       </trans-unit>
       <trans-unit id="CatGlUrOuDe" resname="catalog.glossary.urgency.outpatient.description">
         <source>catalog.glossary.urgency.outpatient.description</source>
-        <target>SK3 – Ambulante Versorgung.</target>
+        <target>Ambulante Versorgung.</target>
       </trans-unit>
       <trans-unit id="CatGlTtGrDe" resname="catalog.glossary.transport_type.ground.description">
         <source>catalog.glossary.transport_type.ground.description</source>

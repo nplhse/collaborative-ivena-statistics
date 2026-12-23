@@ -5,7 +5,7 @@
     {% for row in rows %}
         <div class="{% if not loop.last %}mb-2{% else %}mb-0{% endif %}">
             <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="{{ labelClass|default('small') }}">{{ row.labelTranslationKey|trans({}, statistics_label_domain(row.labelTranslationKey)) }}</span>
+                <span class="{{ labelClass|default('small') }}">{{ include('@Statistics/_category_label.html.twig', {labelKey: row.labelTranslationKey}, with_context: false) }}</span>
                 <span class="text-secondary {{ labelClass|default('small') }} text-nowrap ms-2">
                     {% if row.suppressionLabel %}{{ row.suppressionLabel }}{% else %}{{ row.count|format_count }}&nbsp;·&nbsp;{{ row.percent|format_share(short: true) }}{% endif %}
                 </span>

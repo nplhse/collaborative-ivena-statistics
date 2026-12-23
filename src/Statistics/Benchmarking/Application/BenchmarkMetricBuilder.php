@@ -262,9 +262,9 @@ final readonly class BenchmarkMetricBuilder
             $result,
             'urgency',
             [
-                '1' => 'stats.benchmark.urgency.emergency',
-                '2' => 'stats.benchmark.urgency.inpatient',
-                '3' => 'stats.benchmark.urgency.outpatient',
+                '1' => 'label.urgency.emergency',
+                '2' => 'label.urgency.inpatient',
+                '3' => 'label.urgency.outpatient',
             ],
         );
     }

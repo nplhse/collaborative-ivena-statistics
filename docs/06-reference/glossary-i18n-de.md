@@ -110,9 +110,9 @@ Entities and filter labels — mostly from existing DE labels in `messages+intl-
 | Indication group | Indikationsgruppe | `indication_groups` of the reference catalog package |
 | MCI case(s) | MANV-Fälle | mass-casualty incident |
 | Urgency | Dringlichkeit | |
-| Urgency 1 / emergency | Notfallversorgung | `allocation.urgency.1` |
-| Urgency 2 / inpatient | Stationäre Versorgung | `allocation.urgency.2` |
-| Urgency 3 / outpatient | Ambulante Versorgung | `allocation.urgency.3` |
+| SC1 (Emergency care) | SK1 (Notfallversorgung) | `label.urgency.emergency`, short form `label.urgency.code.emergency` |
+| SC2 (Inpatient care) | SK2 (Stationäre Versorgung) | `label.urgency.inpatient`, short form `label.urgency.code.inpatient` |
+| SC3 (Outpatient care) | SK3 (Ambulante Versorgung) | `label.urgency.outpatient`, short form `label.urgency.code.outpatient` |
 | Department was closed | Fachbereich war abgemeldet | `field.departmentWasClosed` |
 | Age / age group | Alter / Altersgruppe | keep numeric buckets (0–18, …) |
 | Gender | Geschlecht | |

@@ -13,9 +13,9 @@
                     {% endif %}
                     <span class="text-truncate">
                         {% if row.exploreUrl %}
-                            <a href="{{ row.exploreUrl }}">{{ row.labelTranslationKey|trans({}, statistics_label_domain(row.labelTranslationKey)) }}</a>
+                            <a href="{{ row.exploreUrl }}">{{ include('@Statistics/_category_label.html.twig', {labelKey: row.labelTranslationKey}, with_context: false) }}</a>
                         {% else %}
-                            {{ row.labelTranslationKey|trans({}, statistics_label_domain(row.labelTranslationKey)) }}
+                            {{ include('@Statistics/_category_label.html.twig', {labelKey: row.labelTranslationKey}, with_context: false) }}
                         {% endif %}
                     </span>
                 </span>
