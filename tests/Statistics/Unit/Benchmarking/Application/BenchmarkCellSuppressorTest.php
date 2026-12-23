@@ -150,6 +150,28 @@ final class BenchmarkCellSuppressorTest extends TestCase
         }
     }
 
+    /**
+     * #2996: neither side has a case with an age. The primary total of 8 is hidden, so its missing age must not show;
+     * the comparison total of 50 is shown.
+     */
+    public function testAHiddenSideDoesNotTellThatItsValuesAreMissing(): void
+    {
+        $suppressor = new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));
+        $metrics = $suppressor->metrics(
+            [
+                new BenchmarkMetric(BenchmarkMetricKey::Total, 8.0, 50.0, -42.0, -84.0, 0.16, BenchmarkMetricFormat::Count, 8, 8, 50, 50),
+                new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, null, null, null, null, BenchmarkMetricFormat::Years, primaryObservations: 0, comparisonObservations: 0, primaryMissing: true, comparisonMissing: true),
+            ],
+            new CellSuppressionContext([9], ['total' => [1, 2, 3]]),
+            new CellSuppressionContext([9], ['total' => [1, 2, 3]]),
+        );
+
+        self::assertSame(
+            ['stats.cell_suppression.cases', false, null, true],
+            [$metrics[1]->primarySuppressionLabel, $metrics[1]->primaryMissing, $metrics[1]->comparisonSuppressionLabel, $metrics[1]->comparisonMissing],
+        );
+    }
+
     public function testAdministratorsSeeMeansAndMediansFromFewValues(): void
     {
         $suppressor = new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));

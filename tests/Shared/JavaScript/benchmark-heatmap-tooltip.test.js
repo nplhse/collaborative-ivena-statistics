@@ -11,6 +11,8 @@ const ESCAPED = '&lt;img src=x onerror=alert(1)&gt;';
 const format = {
     formatPercent: (value) => formatShare(value, 'de'),
     formatDelta: (value) => formatShareChange(value, 'de'),
+    notApplicableLabel: 'n. a.',
+    hiddenLabel: 'verborgen',
 };
 
 describe('benchmark heatmap tooltip', () => {
@@ -55,7 +57,7 @@ describe('benchmark heatmap tooltip', () => {
         );
     });
 
-    it('escapes the text of a withheld side and leaves out the difference', () => {
+    it('escapes the text of a withheld side and hides the difference', () => {
         const html = buildHeatmapTooltipContent(
             {
                 weekday: 'Mo',
@@ -71,6 +73,25 @@ describe('benchmark heatmap tooltip', () => {
         );
 
         assert.ok(html.includes(`A: ${ESCAPED}`));
-        assert.ok(html.includes('Δ —'));
+        assert.ok(html.includes('Δ verborgen'));
+        assert.ok(!html.includes('n. a.'));
+    });
+
+    it('shows a side without cases and its difference as not applicable', () => {
+        const html = buildHeatmapTooltipContent(
+            {
+                weekday: 'Mo',
+                bucket: '08–10',
+                primaryLabel: 'A',
+                comparisonLabel: 'B',
+                primaryShare: null,
+                comparisonShare: 10,
+                delta: null,
+            },
+            format,
+        );
+
+        assert.ok(html.includes('A: n. a.'));
+        assert.ok(html.includes('Δ n. a.'));
     });
 });
