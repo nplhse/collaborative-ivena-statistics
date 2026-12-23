@@ -17,10 +17,8 @@
     {% set allocationValue = report.allocationCountSuppressionLabel ?? report.allocationCount %}
     {% set physicianHiddenLabel = report.withPhysicianSuppressionLabel ?? null %}
     {% set physicianValue = physicianHiddenLabel ?? report.withPhysicianPercent %}
-    {% set physicianUnit = physicianHiddenLabel ? null : '%' %}
     {% set resusHiddenLabel = report.resusSuppressionLabel ?? null %}
     {% set resusValue = resusHiddenLabel ?? report.resusPercent %}
-    {% set resusUnit = resusHiddenLabel ? null : '%' %}
     {# #2790: the mean transport time follows the hidden allocation count; #2869: it also needs enough values. #}
     {% set transportHiddenLabel = report.meanTransportSuppressionLabel ?? null %}
     {% set transportObservationCount = report.meanTransportObservations ?? null %}
@@ -30,7 +28,7 @@
     {% set transportValue = transportHiddenLabel ?? report.meanTransportMinutes %}
     {% set transportUnit = transportHiddenLabel ? null : 'stats.reports.monthly.kpi.minutes'|trans({}, 'statistics') %}
     {% set closedHiddenLabel = report.closedDepartment.closedCountSuppressionLabel ?? null %}
-    {% set closedValue = closedHiddenLabel ?? report.closedDepartment.closedCount|format_number({fraction_digit: 0}) %}
+    {% set closedValue = closedHiddenLabel ?? report.closedDepartment.closedCount|format_count %}
     {% set closedDepartmentValue = closedHiddenLabel ? null : report.closedDepartment.departmentCount %}
     <div class="row row-deck row-cards mb-3" data-testid="stats-monthly-report-summary">
         <div class="col-12 col-md-6 col-lg-4">
@@ -133,7 +131,7 @@
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.with_physician'|trans({}, 'statistics')"
                 :value="physicianValue"
-                :unit="physicianUnit"
+                format="share"
                 :delta="report.withPhysicianMomPercent"
                 :deltaUnit="'stats.unit.percentage_points.short'|trans({}, 'statistics')"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
@@ -162,7 +160,7 @@
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.resus'|trans({}, 'statistics')"
                 :value="resusValue"
-                :unit="resusUnit"
+                format="share"
                 :delta="report.resusMomPercent"
                 :deltaUnit="'stats.unit.percentage_points.short'|trans({}, 'statistics')"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
@@ -189,7 +187,7 @@
                         :label="'stats.reports.monthly.closed_department.count'|trans({}, 'statistics')"
                         :value="closedValue"
                         :description="report.closedDepartment.sharePercent is not null
-                            ? report.closedDepartment.sharePercent|format_number({max_fraction_digit: 1}) ~ '% ' ~ 'stats.reports.monthly.closed_department.share_hint'|trans({}, 'statistics')
+                            ? report.closedDepartment.sharePercent|format_share(dropZeroFraction: true) ~ ' ' ~ 'stats.reports.monthly.closed_department.share_hint'|trans({}, 'statistics')
                             : null"
                         :delta="report.closedDepartment.closedMomPercent"
                         deltaUnit="%"
@@ -207,7 +205,7 @@
                         :withheld="withheld"
                         :label="'stats.reports.monthly.closed_department.departments'|trans({}, 'statistics')"
                         :value="closedDepartmentValue"
-                        :description="'stats.reports.monthly.closed_department.departments_hint'|trans({total: report.closedDepartment.totalDepartmentCount|format_number}, 'statistics')"
+                        :description="'stats.reports.monthly.closed_department.departments_hint'|trans({total: report.closedDepartment.totalDepartmentCount|format_count}, 'statistics')"
                         :colorizeTrend="true"
                         :invertTrend="true"
                         class="h-100"
@@ -276,7 +274,7 @@
                                             <tr>
                                                 <td>{{ row.rank }}</td>
                                                 <td>{{ row.label }}</td>
-                                                <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
+                                                <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|format_count }}</td>
                                                 <td class="text-end">{{ row.shareDisplay }}</td>
                                             </tr>
                                         {% endfor %}

@@ -38,9 +38,9 @@ belongs to which domain:
 
 | Domain | Category | Colour | Reason | Use | Exceptions |
 |---|---|---|---|---|---|
-| Urgency | 1, Notfallversorgung (SK1) | red | convention of IVENA, known to all users | charts, badges, bars | e-mails, see below |
-| Urgency | 2, Stationäre Versorgung (SK2) | yellow | same | same | same |
-| Urgency | 3, Ambulante Versorgung (SK3) | green | same | same | same |
+| Urgency | SK1 (Notfallversorgung) | red | convention of IVENA, known to all users | charts, badges, bars | e-mails, see below |
+| Urgency | SK2 (Stationäre Versorgung) | yellow | same | same | same |
+| Urgency | SK3 (Ambulante Versorgung) | green | same | same | same |
 | MTS (ED visit plugin) | Sofort | red | Manchester Triage System | plugin pages, allocation list | |
 | MTS | Sehr dringend | orange | same | same | |
 | MTS | Dringend | yellow | same | same | |

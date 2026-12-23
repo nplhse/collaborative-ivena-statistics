@@ -993,6 +993,10 @@
         <source>stats.filter.hospital.named_line</source>
         <target>Hospital: {name}</target>
       </trans-unit>
+      <trans-unit id="statsFlt12a" resname="stats.filter.hospital.unnamed">
+        <source>stats.filter.hospital.unnamed</source>
+        <target>Hospital</target>
+      </trans-unit>
       <trans-unit id="statsFlt13" resname="stats.filter.scope.cohort_too_small">
         <source>stats.filter.scope.cohort_too_small</source>
         <target>The selected cohort has fewer than 3 participating hospitals. Showing all assignments instead.</target>
@@ -1487,7 +1491,7 @@
       </trans-unit>
       <trans-unit id="statsOvHs07" resname="stats.overview.hospital_summary.kpi_subline">
         <source>stats.overview.hospital_summary.kpi_subline</source>
-        <target>{percent, number, :: .#}% of {total, number, integer} allocations in this period</target>
+        <target>{percent} of {total, number, integer} allocations in this period</target>
       </trans-unit>
       <trans-unit id="statsOvHs08" resname="stats.overview.hospital_summary.unscoped_hint">
         <source>stats.overview.hospital_summary.unscoped_hint</source>
@@ -1499,19 +1503,7 @@
       </trans-unit>
       <trans-unit id="statsOvHs10" resname="stats.overview.hospital_summary.urgency_card_title">
         <source>stats.overview.hospital_summary.urgency_card_title</source>
-        <target>Emergency / Inpatient / Outpatient</target>
-      </trans-unit>
-      <trans-unit id="statsOvHs11" resname="stats.overview.hospital_summary.urgency_u1">
-        <source>stats.overview.hospital_summary.urgency_u1</source>
-        <target>U1</target>
-      </trans-unit>
-      <trans-unit id="statsOvHs12" resname="stats.overview.hospital_summary.urgency_u2">
-        <source>stats.overview.hospital_summary.urgency_u2</source>
-        <target>U2</target>
-      </trans-unit>
-      <trans-unit id="statsOvHs13" resname="stats.overview.hospital_summary.urgency_u3">
-        <source>stats.overview.hospital_summary.urgency_u3</source>
-        <target>U3</target>
+        <target>Urgency</target>
       </trans-unit>
       <trans-unit id="statsOvTbl01" resname="stats.data_state.empty">
         <source>stats.data_state.empty</source>
@@ -2029,14 +2021,6 @@
         <source>stats.indication.compare.insight.cathlab_low</source>
         <target>Cath lab indication is lower for indication A ({percentA, number}% vs. {percentB, number}%).</target>
       </trans-unit>
-      <trans-unit id="statsIndCmp17" resname="stats.indication.compare.insight.urgency_emergency">
-        <source>stats.indication.compare.insight.urgency_emergency</source>
-        <target>Emergency urgency occurs {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="statsIndCmp17b" resname="stats.indication.compare.insight.urgency_emergency_low">
-        <source>stats.indication.compare.insight.urgency_emergency_low</source>
-        <target>Emergency urgency is lower for indication A ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
       <trans-unit id="statsIndCmp18" resname="stats.indication.compare.insight.age_80_plus">
         <source>stats.indication.compare.insight.age_80_plus</source>
         <target>Patients aged 80+ occur {ratio, number, :: .#}× more often for indication A ({percentA, number}% vs. {percentB, number}%).</target>
@@ -2427,75 +2411,75 @@
       </trans-unit>
       <trans-unit id="statsInd39" resname="stats.indication.insight.physician">
         <source>stats.indication.insight.physician</source>
-        <target>Physician escort occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Physician escort occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd39n" resname="stats.indication.insight.physician_neutral">
         <source>stats.indication.insight.physician_neutral</source>
-        <target>Physician escort occurs about as often as for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Physician escort occurs about as often as for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd40" resname="stats.indication.insight.resus">
         <source>stats.indication.insight.resus</source>
-        <target>Resuscitation room admission occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Resuscitation room admission occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd41" resname="stats.indication.insight.cathlab">
         <source>stats.indication.insight.cathlab</source>
-        <target>Cath lab indication occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Cath lab indication occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd42" resname="stats.indication.insight.night_daytime">
         <source>stats.indication.insight.night_daytime</source>
-        <target>Night cases occur {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Night cases occur {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd43" resname="stats.indication.insight.age_80_plus">
         <source>stats.indication.insight.age_80_plus</source>
-        <target>Patients aged 80+ occur {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Patients aged 80+ occur {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd44" resname="stats.indication.insight.urgency_emergency">
         <source>stats.indication.insight.urgency_emergency</source>
-        <target>Emergency urgency occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>SC1 (Emergency care) occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd45" resname="stats.indication.insight.weekend">
         <source>stats.indication.insight.weekend</source>
-        <target>Weekend cases occur {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Weekend cases occur {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd46" resname="stats.indication.insight.infectious">
         <source>stats.indication.insight.infectious</source>
-        <target>Infectious patients occur {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Infectious patients occur {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd47" resname="stats.indication.insight.cpr">
         <source>stats.indication.insight.cpr</source>
-        <target>CPR occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>CPR occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd48" resname="stats.indication.insight.ventilation">
         <source>stats.indication.insight.ventilation</source>
-        <target>Ventilation occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Ventilation occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd49" resname="stats.indication.insight.shock">
         <source>stats.indication.insight.shock</source>
-        <target>Shock occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Shock occurs {ratio, number, :: .#}× more often than for other indications ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="statsInd50" resname="stats.indication.insight.gender_male_dominant">
         <source>stats.indication.insight.gender_male_dominant</source>
-        <target>Male patients are overrepresented ({indicationPercent, number}% vs. {baselinePercent, number}% among other indications).</target>
+        <target>Male patients are overrepresented ({indicationPercent} vs. {baselinePercent} among other indications).</target>
       </trans-unit>
       <trans-unit id="statsInd51" resname="stats.indication.insight.gender_female_dominant">
         <source>stats.indication.insight.gender_female_dominant</source>
-        <target>Female patients are overrepresented ({indicationPercent, number}% vs. {baselinePercent, number}% among other indications).</target>
+        <target>Female patients are overrepresented ({indicationPercent} vs. {baselinePercent} among other indications).</target>
       </trans-unit>
       <trans-unit id="statsInd52" resname="stats.indication.insight.age_young">
         <source>stats.indication.insight.age_young</source>
-        <target>Median age is markedly lower than for other indications ({indicationPercent, number} vs. {baselinePercent, number} years).</target>
+        <target>Median age is markedly lower than for other indications ({indicationValue, number} vs. {baselineValue, number} years).</target>
       </trans-unit>
       <trans-unit id="statsInd53" resname="stats.indication.insight.age_old">
         <source>stats.indication.insight.age_old</source>
-        <target>Median age is markedly higher than for other indications ({indicationPercent, number} vs. {baselinePercent, number} years).</target>
+        <target>Median age is markedly higher than for other indications ({indicationValue, number} vs. {baselineValue, number} years).</target>
       </trans-unit>
       <trans-unit id="statsInd54" resname="stats.indication.insight.transport_time_long">
         <source>stats.indication.insight.transport_time_long</source>
-        <target>Mean transport time is longer than for other indications ({indicationPercent, number} vs. {baselinePercent, number} minutes).</target>
+        <target>Mean transport time is longer than for other indications ({indicationValue, number} vs. {baselineValue, number} minutes).</target>
       </trans-unit>
       <trans-unit id="statsInd55" resname="stats.indication.insight.transport_time_short">
         <source>stats.indication.insight.transport_time_short</source>
-        <target>Mean transport time is shorter than for other indications ({indicationPercent, number} vs. {baselinePercent, number} minutes).</target>
+        <target>Mean transport time is shorter than for other indications ({indicationValue, number} vs. {baselineValue, number} minutes).</target>
       </trans-unit>
       <trans-unit id="statsInd56" resname="stats.indication.nav.profile">
         <source>stats.indication.nav.profile</source>
@@ -2845,18 +2829,6 @@
         <source>stats.benchmark.weekday.sunday</source>
         <target>Sunday</target>
       </trans-unit>
-      <trans-unit id="statsBm49a" resname="stats.benchmark.urgency.emergency">
-        <source>stats.benchmark.urgency.emergency</source>
-        <target>Emergency Care</target>
-      </trans-unit>
-      <trans-unit id="statsBm49b" resname="stats.benchmark.urgency.inpatient">
-        <source>stats.benchmark.urgency.inpatient</source>
-        <target>Inpatient Care</target>
-      </trans-unit>
-      <trans-unit id="statsBm49c" resname="stats.benchmark.urgency.outpatient">
-        <source>stats.benchmark.urgency.outpatient</source>
-        <target>Outpatient Care</target>
-      </trans-unit>
       <trans-unit id="statsBm50" resname="stats.benchmark.resource.with_physician">
         <source>stats.benchmark.resource.with_physician</source>
         <target>Physician escort</target>
@@ -2883,87 +2855,87 @@
       </trans-unit>
       <trans-unit id="statsBm56" resname="stats.benchmark.insight.physician">
         <source>stats.benchmark.insight.physician</source>
-        <target>Physician escort occurs {ratio, number, :: .#}× more often ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Physician escort occurs {ratio, number, :: .#}× more often ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm57" resname="stats.benchmark.insight.physician_neutral">
         <source>stats.benchmark.insight.physician_neutral</source>
-        <target>Physician escort rate is in line with the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Physician escort rate is in line with the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm58" resname="stats.benchmark.insight.physician_low">
         <source>stats.benchmark.insight.physician_low</source>
-        <target>Physician escort occurs less often than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Physician escort occurs less often than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm59" resname="stats.benchmark.insight.resus">
         <source>stats.benchmark.insight.resus</source>
-        <target>Resuscitation room rate is {ratio, number, :: .#}× higher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Resuscitation room rate is {ratio, number, :: .#}× higher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm60" resname="stats.benchmark.insight.resus_low">
         <source>stats.benchmark.insight.resus_low</source>
-        <target>Resuscitation room rate is lower than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Resuscitation room rate is lower than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm61" resname="stats.benchmark.insight.cathlab">
         <source>stats.benchmark.insight.cathlab</source>
-        <target>Cath lab rate is {ratio, number, :: .#}× higher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Cath lab rate is {ratio, number, :: .#}× higher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm62" resname="stats.benchmark.insight.cathlab_low">
         <source>stats.benchmark.insight.cathlab_low</source>
-        <target>Cath lab rate is lower than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Cath lab rate is lower than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm63" resname="stats.benchmark.insight.urgency_emergency">
         <source>stats.benchmark.insight.urgency_emergency</source>
-        <target>Emergency urgency is {ratio, number, :: .#}× higher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>SC1 (Emergency care) is {ratio, number, :: .#}× higher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm64" resname="stats.benchmark.insight.urgency_emergency_low">
         <source>stats.benchmark.insight.urgency_emergency_low</source>
-        <target>Emergency urgency is lower than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>SC1 (Emergency care) is lower than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm65" resname="stats.benchmark.insight.age_80_plus">
         <source>stats.benchmark.insight.age_80_plus</source>
-        <target>Share aged 80+ is {ratio, number, :: .#}× higher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Share aged 80+ is {ratio, number, :: .#}× higher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm66" resname="stats.benchmark.insight.age_80_plus_low">
         <source>stats.benchmark.insight.age_80_plus_low</source>
-        <target>Share aged 80+ is lower than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Share aged 80+ is lower than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm67" resname="stats.benchmark.insight.night_daytime">
         <source>stats.benchmark.insight.night_daytime</source>
-        <target>Night share is {ratio, number, :: .#}× higher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Night share is {ratio, number, :: .#}× higher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm68" resname="stats.benchmark.insight.night_daytime_low">
         <source>stats.benchmark.insight.night_daytime_low</source>
-        <target>Night share is lower than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Night share is lower than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm69" resname="stats.benchmark.insight.weekend">
         <source>stats.benchmark.insight.weekend</source>
-        <target>Weekend share is {ratio, number, :: .#}× higher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Weekend share is {ratio, number, :: .#}× higher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm70" resname="stats.benchmark.insight.weekend_low">
         <source>stats.benchmark.insight.weekend_low</source>
-        <target>Weekend share is lower than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Weekend share is lower than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm71" resname="stats.benchmark.insight.cpr">
         <source>stats.benchmark.insight.cpr</source>
-        <target>CPR rate is {ratio, number, :: .#}× higher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>CPR rate is {ratio, number, :: .#}× higher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm72" resname="stats.benchmark.insight.cpr_low">
         <source>stats.benchmark.insight.cpr_low</source>
-        <target>CPR rate is lower than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>CPR rate is lower than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm73" resname="stats.benchmark.insight.ventilation">
         <source>stats.benchmark.insight.ventilation</source>
-        <target>Ventilation rate is {ratio, number, :: .#}× higher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Ventilation rate is {ratio, number, :: .#}× higher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm74" resname="stats.benchmark.insight.ventilation_low">
         <source>stats.benchmark.insight.ventilation_low</source>
-        <target>Ventilation rate is lower than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Ventilation rate is lower than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm75" resname="stats.benchmark.insight.shock">
         <source>stats.benchmark.insight.shock</source>
-        <target>Shock rate is {ratio, number, :: .#}× higher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Shock rate is {ratio, number, :: .#}× higher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm76" resname="stats.benchmark.insight.shock_low">
         <source>stats.benchmark.insight.shock_low</source>
-        <target>Shock rate is lower than in the comparison ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Shock rate is lower than in the comparison ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="statsBm77" resname="stats.benchmark.insight.gender_balance">
         <source>stats.benchmark.insight.gender_balance</source>
@@ -3020,10 +2992,6 @@
       <trans-unit id="statsPf11" resname="stats.case_flow.kpi.minutes">
         <source>stats.case_flow.kpi.minutes</source>
         <target>min</target>
-      </trans-unit>
-      <trans-unit id="statsPf12" resname="stats.case_flow.kpi.emergency_share">
-        <source>stats.case_flow.kpi.emergency_share</source>
-        <target>Emergency share</target>
       </trans-unit>
       <trans-unit id="statsPf13" resname="stats.case_flow.insights.title">
         <source>stats.case_flow.insights.title</source>
@@ -3123,11 +3091,11 @@
       </trans-unit>
       <trans-unit id="statsPf37" resname="stats.case_flow.insight.predominantly_regional">
         <source>stats.case_flow.insight.predominantly_regional</source>
-        <target>Care is predominantly regional: {share, number}% of cases are treated within the origin dispatch area.</target>
+        <target>Care is predominantly regional: {share} of cases are treated within the origin dispatch area.</target>
       </trans-unit>
       <trans-unit id="statsPf38" resname="stats.case_flow.insight.high_centralization">
         <source>stats.case_flow.insight.high_centralization</source>
-        <target>High centralization: {share, number}% of cases are treated in full-tier facilities.</target>
+        <target>High centralization: {share} of cases are treated in full-tier facilities.</target>
       </trans-unit>
       <trans-unit id="statsPf39" resname="stats.case_flow.insight.elevated_transport_time">
         <source>stats.case_flow.insight.elevated_transport_time</source>
@@ -3135,7 +3103,7 @@
       </trans-unit>
       <trans-unit id="statsPf40" resname="stats.case_flow.insight.urgency_concentration_origin">
         <source>stats.case_flow.insight.urgency_concentration_origin</source>
-        <target>Emergency cases are geographically concentrated: {share, number}% originate from {origin}.</target>
+        <target>Allocations with SC1 (Emergency care) are geographically concentrated: {share} originate from {origin}.</target>
       </trans-unit>
       <trans-unit id="statsCda01" resname="stats.closed_department.title">
         <source>stats.closed_department.title</source>
@@ -3316,18 +3284,6 @@
       <trans-unit id="statsCda39" resname="stats.closed_department.section.dispatch_areas">
         <source>stats.closed_department.section.dispatch_areas</source>
         <target>Origin by dispatch area</target>
-      </trans-unit>
-      <trans-unit id="statsCda41" resname="stats.closed_department.urgency.sk1">
-        <source>stats.closed_department.urgency.sk1</source>
-        <target>Emergency care (SK1)</target>
-      </trans-unit>
-      <trans-unit id="statsCda42" resname="stats.closed_department.urgency.sk2">
-        <source>stats.closed_department.urgency.sk2</source>
-        <target>Inpatient care (SK2)</target>
-      </trans-unit>
-      <trans-unit id="statsCda43" resname="stats.closed_department.urgency.sk3">
-        <source>stats.closed_department.urgency.sk3</source>
-        <target>Outpatient care (SK3)</target>
       </trans-unit>
       <trans-unit id="statsCda44" resname="stats.closed_department.label.unknown">
         <source>stats.closed_department.label.unknown</source>
@@ -5899,7 +5855,7 @@
       </trans-unit>
       <trans-unit id="statsTtp32" resname="stats.reports.transport_time_profile.overall">
         <source>stats.reports.transport_time_profile.overall</source>
-        <target>{percent, number, ::.0}% overall</target>
+        <target>{percent} overall</target>
       </trans-unit>
       <trans-unit id="statsTtp34" resname="stats.reports.transport_time_profile.rank.new">
         <source>stats.reports.transport_time_profile.rank.new</source>
@@ -6367,7 +6323,7 @@
       </trans-unit>
       <trans-unit id="GeoFlow38a" resname="stats.case_flow.map.chip.unshaped">
         <source>stats.case_flow.map.chip.unshaped</source>
-        <target>{count, plural, one {# case ({share, number} %) from areas without a map shape} other {# cases ({share, number} %) from areas without a map shape}}</target>
+        <target>{count, plural, one {# case ({share}) from areas without a map shape} other {# cases ({share}) from areas without a map shape}}</target>
       </trans-unit>
       <trans-unit id="GeoFlow38b" resname="stats.case_flow.map.chip.unshaped_suppressed">
         <source>stats.case_flow.map.chip.unshaped_suppressed</source>
@@ -6747,67 +6703,67 @@
       </trans-unit>
       <trans-unit id="StatsInsCmp21" resname="stats.insights.compare.insight.physician">
         <source>stats.insights.compare.insight.physician</source>
-        <target>Physician escort occurs {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Physician escort occurs {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp22" resname="stats.insights.compare.insight.physician_neutral">
         <source>stats.insights.compare.insight.physician_neutral</source>
-        <target>Physician escort rate is in line between the two selections ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Physician escort rate is in line between the two selections ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp23" resname="stats.insights.compare.insight.resus">
         <source>stats.insights.compare.insight.resus</source>
-        <target>Resuscitation room admission occurs {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Resuscitation room admission occurs {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp24" resname="stats.insights.compare.insight.cathlab">
         <source>stats.insights.compare.insight.cathlab</source>
-        <target>Cath lab indication occurs {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Cath lab indication occurs {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp25" resname="stats.insights.compare.insight.urgency_emergency">
         <source>stats.insights.compare.insight.urgency_emergency</source>
-        <target>Emergency urgency occurs {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>SC1 (Emergency care) occurs {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp26" resname="stats.insights.compare.insight.age_80_plus">
         <source>stats.insights.compare.insight.age_80_plus</source>
-        <target>Patients aged 80+ occur {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Patients aged 80+ occur {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp27" resname="stats.insights.compare.insight.night_daytime">
         <source>stats.insights.compare.insight.night_daytime</source>
-        <target>Night cases occur {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Night cases occur {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp28" resname="stats.insights.compare.insight.weekend">
         <source>stats.insights.compare.insight.weekend</source>
-        <target>Weekend cases occur {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Weekend cases occur {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp29" resname="stats.insights.compare.insight.infectious">
         <source>stats.insights.compare.insight.infectious</source>
-        <target>Infectious patients occur {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Infectious patients occur {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp30" resname="stats.insights.compare.insight.cpr">
         <source>stats.insights.compare.insight.cpr</source>
-        <target>CPR occurs {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>CPR occurs {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp31" resname="stats.insights.compare.insight.ventilation">
         <source>stats.insights.compare.insight.ventilation</source>
-        <target>Ventilation occurs {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Ventilation occurs {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp32" resname="stats.insights.compare.insight.shock">
         <source>stats.insights.compare.insight.shock</source>
-        <target>Shock occurs {ratio, number, :: .#}× more often for A ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Shock occurs {ratio, number, :: .#}× more often for A ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp33" resname="stats.insights.compare.insight.age_old">
         <source>stats.insights.compare.insight.age_old</source>
-        <target>A has a markedly higher median age ({percentA, number} vs. {percentB, number} years).</target>
+        <target>A has a markedly higher median age ({valueA, number} vs. {valueB, number} years).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp34" resname="stats.insights.compare.insight.age_young">
         <source>stats.insights.compare.insight.age_young</source>
-        <target>A has a markedly lower median age ({percentA, number} vs. {percentB, number} years).</target>
+        <target>A has a markedly lower median age ({valueA, number} vs. {valueB, number} years).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp35" resname="stats.insights.compare.insight.transport_time_long">
         <source>stats.insights.compare.insight.transport_time_long</source>
-        <target>Mean transport time is longer for A ({percentA, number} vs. {percentB, number} minutes).</target>
+        <target>Mean transport time is longer for A ({valueA, number} vs. {valueB, number} minutes).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp36" resname="stats.insights.compare.insight.transport_time_short">
         <source>stats.insights.compare.insight.transport_time_short</source>
-        <target>Mean transport time is shorter for A ({percentA, number} vs. {percentB, number} minutes).</target>
+        <target>Mean transport time is shorter for A ({valueA, number} vs. {valueB, number} minutes).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmp37" resname="stats.insights.compare.error.missing_subject_b">
         <source>stats.insights.compare.error.missing_subject_b</source>
@@ -7111,13 +7067,13 @@
       <trans-unit id="statsClosure23" resname="stats.closure.interval.end"><source>stats.closure.interval.end</source><target>End</target></trans-unit>
       <trans-unit id="statsClosure24" resname="stats.closure.interval.group_id"><source>stats.closure.interval.group_id</source><target>IVENA group ID</target></trans-unit>
       <trans-unit id="statsClosure25" resname="stats.closure.interval.back"><source>stats.closure.interval.back</source><target>Back to analytics</target></trans-unit>
-      <trans-unit id="statsClosure26" resname="stats.closure.care_level.emergency"><source>stats.closure.care_level.emergency</source><target>Emergency care (SK1)</target></trans-unit>
-      <trans-unit id="statsClosure27" resname="stats.closure.care_level.inpatient"><source>stats.closure.care_level.inpatient</source><target>Inpatient care (SK2)</target></trans-unit>
-      <trans-unit id="statsClosure28" resname="stats.closure.care_level.outpatient"><source>stats.closure.care_level.outpatient</source><target>Outpatient care (SK3)</target></trans-unit>
+      <trans-unit id="statsClosure26" resname="stats.closure.care_level.emergency"><source>stats.closure.care_level.emergency</source><target>SC1 (Emergency care)</target></trans-unit>
+      <trans-unit id="statsClosure27" resname="stats.closure.care_level.inpatient"><source>stats.closure.care_level.inpatient</source><target>SC2 (Inpatient care)</target></trans-unit>
+      <trans-unit id="statsClosure28" resname="stats.closure.care_level.outpatient"><source>stats.closure.care_level.outpatient</source><target>SC3 (Outpatient care)</target></trans-unit>
       <trans-unit id="statsClosure29" resname="stats.closure.care_level.other"><source>stats.closure.care_level.other</source><target>Other</target></trans-unit>
-      <trans-unit id="statsClosureCareLevelShortEmergencyEn" resname="stats.closure.care_level_short.emergency"><source>stats.closure.care_level_short.emergency</source><target>SK1</target></trans-unit>
-      <trans-unit id="statsClosureCareLevelShortInpatientEn" resname="stats.closure.care_level_short.inpatient"><source>stats.closure.care_level_short.inpatient</source><target>SK2</target></trans-unit>
-      <trans-unit id="statsClosureCareLevelShortOutpatientEn" resname="stats.closure.care_level_short.outpatient"><source>stats.closure.care_level_short.outpatient</source><target>SK3</target></trans-unit>
+      <trans-unit id="statsClosureCareLevelShortEmergencyEn" resname="stats.closure.care_level_short.emergency"><source>stats.closure.care_level_short.emergency</source><target>SC1</target></trans-unit>
+      <trans-unit id="statsClosureCareLevelShortInpatientEn" resname="stats.closure.care_level_short.inpatient"><source>stats.closure.care_level_short.inpatient</source><target>SC2</target></trans-unit>
+      <trans-unit id="statsClosureCareLevelShortOutpatientEn" resname="stats.closure.care_level_short.outpatient"><source>stats.closure.care_level_short.outpatient</source><target>SC3</target></trans-unit>
       <trans-unit id="statsClosureCareLevelShortOtherEn" resname="stats.closure.care_level_short.other"><source>stats.closure.care_level_short.other</source><target>Other</target></trans-unit>
       <trans-unit id="statsClosure30" resname="stats.closure.reason.emergency_department_overload"><source>stats.closure.reason.emergency_department_overload</source><target>Emergency department overload</target></trans-unit>
       <trans-unit id="statsClosure31" resname="stats.closure.reason.no_bed_capacity"><source>stats.closure.reason.no_bed_capacity</source><target>No bed capacity</target></trans-unit>
@@ -7353,7 +7309,7 @@
       <trans-unit id="statsClosureVolume15" resname="stats.closure.volume.detail_title"><source>stats.closure.volume.detail_title</source><target>Course before, during and after the closure</target></trans-unit>
       <trans-unit id="statsClosureVolume16" resname="stats.closure.volume.detail_lead"><source>stats.closure.volume.detail_lead</source><target>The windows are cumulative. The reference uses {before} weeks before the closure starts and {after} weeks after it ends, never the closure itself, and at least {slots} comparable hours. 100% in the lower chart means the observation matches the reference.</target></trans-unit>
       <trans-unit id="statsClosureVolumeMetricsClosedEn" resname="stats.closure.volume.metrics_closed"><source>stats.closure.volume.metrics_closed</source><target>Closed by this event: {metrics}.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeMetricsComparisonEn" resname="stats.closure.volume.metrics_comparison"><source>stats.closure.volume.metrics_comparison</source><target>Not closed and calculated for comparison only: {metrics}. The figures count the closed care levels SK1 to SK3 only.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeMetricsComparisonEn" resname="stats.closure.volume.metrics_comparison"><source>stats.closure.volume.metrics_comparison</source><target>Not closed and calculated for comparison only: {metrics}. The figures count the closed care levels SC1 to SC3 only.</target></trans-unit>
       <trans-unit id="statsClosureVolumeDetailSeriesLeadEn" resname="stats.closure.volume.detail_series_lead"><source>stats.closure.volume.detail_series_lead</source><target>Charts and KPIs count assignments to the closed departments of this event.</target></trans-unit>
       <trans-unit id="statsClosureVolumeDetailSeriesLeadSpecialityEn" resname="stats.closure.volume.detail_series_lead_speciality"><source>stats.closure.volume.detail_series_lead_speciality</source><target>Charts and KPIs count assignments to the affected specialty field of this event (all affected specialities).</target></trans-unit>
       <trans-unit id="statsClosureVolumeScopeGroupEn" resname="stats.closure.volume.scope.group"><source>stats.closure.volume.scope.group</source><target>Volume by department or specialty field</target></trans-unit>
@@ -7421,9 +7377,9 @@
       <trans-unit id="statsClosureVolumeDeviationRelAriaEn" resname="stats.closure.volume.deviation.relative.aria"><source>stats.closure.volume.deviation.relative.aria</source><target>{delta} relative deviation</target></trans-unit>
       <trans-unit id="statsClosureVolume31" resname="stats.closure.volume.column.quality"><source>stats.closure.volume.column.quality</source><target>Quality</target></trans-unit>
       <trans-unit id="statsClosureVolume32" resname="stats.closure.volume.stratum.all"><source>stats.closure.volume.stratum.all</source><target>All</target></trans-unit>
-      <trans-unit id="statsClosureVolume33" resname="stats.closure.volume.stratum.sk1"><source>stats.closure.volume.stratum.sk1</source><target>Emergency care (SK1)</target></trans-unit>
-      <trans-unit id="statsClosureVolume34" resname="stats.closure.volume.stratum.sk2"><source>stats.closure.volume.stratum.sk2</source><target>Inpatient care (SK2)</target></trans-unit>
-      <trans-unit id="statsClosureVolume35" resname="stats.closure.volume.stratum.sk3"><source>stats.closure.volume.stratum.sk3</source><target>Outpatient care (SK3)</target></trans-unit>
+      <trans-unit id="statsClosureVolume33" resname="stats.closure.volume.stratum.sk1"><source>stats.closure.volume.stratum.sk1</source><target>SC1 (Emergency care)</target></trans-unit>
+      <trans-unit id="statsClosureVolume34" resname="stats.closure.volume.stratum.sk2"><source>stats.closure.volume.stratum.sk2</source><target>SC2 (Inpatient care)</target></trans-unit>
+      <trans-unit id="statsClosureVolume35" resname="stats.closure.volume.stratum.sk3"><source>stats.closure.volume.stratum.sk3</source><target>SC3 (Outpatient care)</target></trans-unit>
       <trans-unit id="statsClosureVolume36" resname="stats.closure.volume.stratum.resus"><source>stats.closure.volume.stratum.resus</source><target>Shock room</target></trans-unit>
       <trans-unit id="statsClosureVolume37" resname="stats.closure.volume.stratum.cathlab"><source>stats.closure.volume.stratum.cathlab</source><target>Cardiac catheter</target></trans-unit>
       <trans-unit id="statsClosureVolume40" resname="stats.closure.volume.window.pre_1"><source>stats.closure.volume.window.pre_1</source><target>1 hour before</target></trans-unit>

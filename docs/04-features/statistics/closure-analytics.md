@@ -152,8 +152,8 @@ Group and cluster rows move the compact child preview into the department
 column. The flyover lists each contained closure with the department name as
 the title, the Berlin time span as smaller muted text underneath with a clock
 icon, and the urgency badge on its own last line. Care levels in the
-table use the shared urgency labels (`Notfallversorgung`, `Stationäre
-Versorgung`, `Ambulante Versorgung`). Event type badges stay in a blue/violet
+table show the code of the urgency (`SK1` to `SK3`, in English `SC1` to `SC3`)
+with the name as tooltip; filters and the closure details show the name after the code. Event type badges stay in a blue/violet
 family. Closure reasons use quiet gray badge fills, not just gray text. Local closure units stay
 uncolored for now. Optional speciality,
 urgency, reason and local closure-unit columns stack multiple values behind a

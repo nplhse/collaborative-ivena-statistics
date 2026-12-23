@@ -66,6 +66,6 @@ final class InsightCompareMetricBuilderTest extends TestCase
         self::assertSame('1', $distribution->buckets[0]->key);
         self::assertSame(60.0, $distribution->buckets[0]->primaryShare);
         self::assertSame(25.0, $distribution->buckets[0]->comparisonShare);
-        self::assertSame('stats.benchmark.urgency.outpatient', $distribution->buckets[2]->label);
+        self::assertSame('label.urgency.outpatient', $distribution->buckets[2]->label);
     }
 }

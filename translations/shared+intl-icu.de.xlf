@@ -865,6 +865,14 @@
         <source>my_requests.description</source>
         <target>Ihre Anträge aus allen Bereichen mit ihrem aktuellen Stand.</target>
       </trans-unit>
+      <trans-unit id="sharedNumber1De" resname="number.share.below">
+        <source>number.share.below</source>
+        <target>unter {share}</target>
+      </trans-unit>
+      <trans-unit id="sharedNumber2De" resname="number.share.above">
+        <source>number.share.above</source>
+        <target>über {share}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

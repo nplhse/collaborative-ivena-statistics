@@ -15,7 +15,8 @@ final readonly class CaseFlowInsight
         public string $translationKey,
         public array $translationParams,
         public int $sortScore,
-        public ?string $badgeText = null,
+        public ?float $badgeShare = null,
+        public ?float $badgeFactor = null,
     ) {
     }
 }

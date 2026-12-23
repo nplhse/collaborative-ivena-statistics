@@ -95,7 +95,7 @@ final class CaseFlowDistributionBuilder
                 $key,
                 $labelResolver($key),
                 $count,
-                round(((float) $count / (float) $totalCases) * 100.0, 1),
+                ((float) $count / (float) $totalCases) * 100.0,
             );
         }
 

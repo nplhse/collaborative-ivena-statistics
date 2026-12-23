@@ -34,6 +34,11 @@ final class BadgePalette
             '2' => ['class' => 'bg-yellow text-yellow-fg', 'label' => 'allocation.urgency.2', 'domain' => 'allocation'],
             '3' => ['class' => 'bg-green text-green-fg', 'label' => 'allocation.urgency.3', 'domain' => 'allocation'],
         ],
+        'allocation_urgency_code' => [
+            '1' => ['class' => 'bg-red text-red-fg', 'label' => 'label.urgency.code.emergency', 'domain' => 'messages', 'full' => 'label.urgency.emergency'],
+            '2' => ['class' => 'bg-yellow text-yellow-fg', 'label' => 'label.urgency.code.inpatient', 'domain' => 'messages', 'full' => 'label.urgency.inpatient'],
+            '3' => ['class' => 'bg-green text-green-fg', 'label' => 'label.urgency.code.outpatient', 'domain' => 'messages', 'full' => 'label.urgency.outpatient'],
+        ],
         'closure_care_level' => [
             'emergency' => ['class' => 'bg-red-lt text-red'],
             'inpatient' => ['class' => 'bg-yellow-lt text-yellow'],
@@ -137,6 +142,7 @@ final class BadgePalette
         return new BadgeView(
             label: $label,
             cssClass: $this->stringFrom($entry, 'class') ?? self::FALLBACK_BADGE_CLASS,
+            fullLabel: isset($entry['full']) ? $this->labelFrom(['label' => $entry['full'], 'domain' => $entry['domain'] ?? null], $key) : null,
         );
     }
 

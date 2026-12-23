@@ -57,7 +57,7 @@ final class AnalysisFilterChoiceProviderIntegrationTest extends KernelTestCase
         self::assertNotEmpty($genderChoices);
         self::assertContainsOnlyString($urgencyChoices);
         self::assertNotContains('U1', $urgencyChoices);
-        self::assertContains('Emergency Care', $urgencyChoices);
+        self::assertContains('SC1 (Emergency care)', $urgencyChoices);
     }
 
     public function testAgeGroupChoicesAreTheNamedGroupsOnly(): void

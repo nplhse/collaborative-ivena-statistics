@@ -96,7 +96,7 @@
                 <tbody>
                     <tr data-test="extended-urgency">
                         <td class="fw-medium py-2">{{ 'encounter.review.extended.urgency'|trans({}, 'EdVisit') }}</td>
-                        <td class="py-2">{% if allocation_extended.urgency_label %}{{ allocation_extended.urgency_code }} · {{ allocation_extended.urgency_label|trans({}, 'EdVisit') }}{% else %}–{% endif %}</td>
+                        <td class="py-2">{% if allocation_extended.urgency_label %}{{ allocation_extended.urgency_label|trans({}, 'messages') }}{% else %}–{% endif %}</td>
                         <td class="py-2">{% if candidate.extended.category %}{{ ('encounter.mts.category.' ~ candidate.extended.category ~ '.name')|trans({}, 'EdVisit') }}{% else %}{{ 'encounter.review.value.not_documented'|trans({}, 'EdVisit') }}{% endif %}</td>
                         <td></td>
                     </tr>

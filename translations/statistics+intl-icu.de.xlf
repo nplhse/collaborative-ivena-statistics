@@ -1251,7 +1251,7 @@
       </trans-unit>
       <trans-unit id="statsAexFlt02" resname="stats.analysis_explorer.edit.section.filters_help">
         <source>stats.analysis_explorer.edit.section.filters_help</source>
-        <target>Schränkt die Einsatzmenge ein, bevor nach Zeilen und Spalten gruppiert wird.</target>
+        <target>Schränkt die Zuweisungen ein, bevor nach Zeilen und Spalten gruppiert wird.</target>
       </trans-unit>
       <trans-unit id="statsAexFltPl01" resname="stats.analysis_explorer.edit.section.plugin_filters_help">
         <source>stats.analysis_explorer.edit.section.plugin_filters_help</source>
@@ -2323,11 +2323,11 @@
       </trans-unit>
       <trans-unit id="De4deef05f" resname="stats.benchmark.insight.age_80_plus">
         <source>stats.benchmark.insight.age_80_plus</source>
-        <target>Anteil ab 80 Jahren ist {ratio, number, :: .#}× höher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Anteil ab 80 Jahren ist {ratio, number, :: .#}× höher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De31d9ee30" resname="stats.benchmark.insight.age_80_plus_low">
         <source>stats.benchmark.insight.age_80_plus_low</source>
-        <target>Anteil ab 80 Jahren ist niedriger als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Anteil ab 80 Jahren ist niedriger als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De122ff272" resname="stats.benchmark.insight.age_old">
         <source>stats.benchmark.insight.age_old</source>
@@ -2339,19 +2339,19 @@
       </trans-unit>
       <trans-unit id="De3d1e1b4d" resname="stats.benchmark.insight.cathlab">
         <source>stats.benchmark.insight.cathlab</source>
-        <target>Herzkatheter-Rate ist {ratio, number, :: .#}× höher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Herzkatheter-Rate ist {ratio, number, :: .#}× höher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De2ac7dee4" resname="stats.benchmark.insight.cathlab_low">
         <source>stats.benchmark.insight.cathlab_low</source>
-        <target>Herzkatheter-Rate ist niedriger als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Herzkatheter-Rate ist niedriger als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De922df1f5" resname="stats.benchmark.insight.cpr">
         <source>stats.benchmark.insight.cpr</source>
-        <target>Reanimationsrate ist {ratio, number, :: .#}× höher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Reanimationsrate ist {ratio, number, :: .#}× höher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="Dee47636ae" resname="stats.benchmark.insight.cpr_low">
         <source>stats.benchmark.insight.cpr_low</source>
-        <target>Reanimationsrate ist niedriger als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Reanimationsrate ist niedriger als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De7f189185" resname="stats.benchmark.insight.gender_balance">
         <source>stats.benchmark.insight.gender_balance</source>
@@ -2359,39 +2359,39 @@
       </trans-unit>
       <trans-unit id="De624071a3" resname="stats.benchmark.insight.night_daytime">
         <source>stats.benchmark.insight.night_daytime</source>
-        <target>Nachtanteil ist {ratio, number, :: .#}× höher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Nachtanteil ist {ratio, number, :: .#}× höher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De86cb9aa6" resname="stats.benchmark.insight.night_daytime_low">
         <source>stats.benchmark.insight.night_daytime_low</source>
-        <target>Nachtanteil ist niedriger als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Nachtanteil ist niedriger als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="Deb4ff9fe1" resname="stats.benchmark.insight.physician">
         <source>stats.benchmark.insight.physician</source>
-        <target>Arztbegleitung tritt {ratio, number, :: .#}× häufiger auf ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Arztbegleitung tritt {ratio, number, :: .#}× häufiger auf ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De1847322c" resname="stats.benchmark.insight.physician_low">
         <source>stats.benchmark.insight.physician_low</source>
-        <target>Arztbegleitung tritt seltener auf als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Arztbegleitung tritt seltener auf als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De871522bf" resname="stats.benchmark.insight.physician_neutral">
         <source>stats.benchmark.insight.physician_neutral</source>
-        <target>Die Arztbegleitungsrate entspricht dem Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Die Arztbegleitungsrate entspricht dem Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De4269893d" resname="stats.benchmark.insight.resus">
         <source>stats.benchmark.insight.resus</source>
-        <target>Schockraumrate ist {ratio, number, :: .#}× höher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Schockraumrate ist {ratio, number, :: .#}× höher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De1fab917a" resname="stats.benchmark.insight.resus_low">
         <source>stats.benchmark.insight.resus_low</source>
-        <target>Schockraumrate ist niedriger als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Schockraumrate ist niedriger als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De97ab0fc5" resname="stats.benchmark.insight.shock">
         <source>stats.benchmark.insight.shock</source>
-        <target>Schockrate ist {ratio, number, :: .#}× höher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Schockrate ist {ratio, number, :: .#}× höher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="Deb6b45b97" resname="stats.benchmark.insight.shock_low">
         <source>stats.benchmark.insight.shock_low</source>
-        <target>Schockrate ist niedriger als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Schockrate ist niedriger als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De812d3e8c" resname="stats.benchmark.insight.transport_time_long">
         <source>stats.benchmark.insight.transport_time_long</source>
@@ -2403,27 +2403,27 @@
       </trans-unit>
       <trans-unit id="De12ca4e18" resname="stats.benchmark.insight.urgency_emergency">
         <source>stats.benchmark.insight.urgency_emergency</source>
-        <target>Notfallversorgung ist {ratio, number, :: .#}× häufiger ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>SK1 (Notfallversorgung) ist {ratio, number, :: .#}× häufiger ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="Def2e6f06d" resname="stats.benchmark.insight.urgency_emergency_low">
         <source>stats.benchmark.insight.urgency_emergency_low</source>
-        <target>Notfallversorgung ist seltener als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>SK1 (Notfallversorgung) ist seltener als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De52e2fe21" resname="stats.benchmark.insight.ventilation">
         <source>stats.benchmark.insight.ventilation</source>
-        <target>Beatmungsrate ist {ratio, number, :: .#}× höher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Beatmungsrate ist {ratio, number, :: .#}× höher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De911a566c" resname="stats.benchmark.insight.ventilation_low">
         <source>stats.benchmark.insight.ventilation_low</source>
-        <target>Beatmungsrate ist niedriger als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Beatmungsrate ist niedriger als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="De1b01722f" resname="stats.benchmark.insight.weekend">
         <source>stats.benchmark.insight.weekend</source>
-        <target>Wochenendanteil ist {ratio, number, :: .#}× höher ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Wochenendanteil ist {ratio, number, :: .#}× höher ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="Dee3b99aa0" resname="stats.benchmark.insight.weekend_low">
         <source>stats.benchmark.insight.weekend_low</source>
-        <target>Wochenendanteil ist niedriger als im Vergleich ({primaryPercent, number}% vs. {comparisonPercent, number}%).</target>
+        <target>Wochenendanteil ist niedriger als im Vergleich ({primaryPercent} vs. {comparisonPercent}).</target>
       </trans-unit>
       <trans-unit id="Defc8c9146" resname="stats.benchmark.insufficient_data">
         <source>stats.benchmark.insufficient_data</source>
@@ -2629,18 +2629,6 @@
         <source>stats.benchmark.title</source>
         <target>Benchmarking</target>
       </trans-unit>
-      <trans-unit id="De45af3743" resname="stats.benchmark.urgency.emergency">
-        <source>stats.benchmark.urgency.emergency</source>
-        <target>Notfallversorgung</target>
-      </trans-unit>
-      <trans-unit id="De376cbf13" resname="stats.benchmark.urgency.inpatient">
-        <source>stats.benchmark.urgency.inpatient</source>
-        <target>Stationäre Versorgung</target>
-      </trans-unit>
-      <trans-unit id="De5a4e283b" resname="stats.benchmark.urgency.outpatient">
-        <source>stats.benchmark.urgency.outpatient</source>
-        <target>Ambulante Versorgung</target>
-      </trans-unit>
       <trans-unit id="De9efa39e6" resname="stats.benchmark.weekday.friday">
         <source>stats.benchmark.weekday.friday</source>
         <target>Freitag</target>
@@ -2675,15 +2663,15 @@
       </trans-unit>
       <trans-unit id="De4e5c9bb7" resname="stats.case_flow.insight.high_centralization">
         <source>stats.case_flow.insight.high_centralization</source>
-        <target>Hohe Zentralisierung: {share, number}% der Fälle werden in Einrichtungen mit umfassender Versorgung behandelt.</target>
+        <target>Hohe Zentralisierung: {share} der Fälle werden in Einrichtungen mit umfassender Versorgung behandelt.</target>
       </trans-unit>
       <trans-unit id="De867f7112" resname="stats.case_flow.insight.predominantly_regional">
         <source>stats.case_flow.insight.predominantly_regional</source>
-        <target>Versorgung überwiegend regional: {share, number}% der Fälle werden innerhalb der Herkunfts-Leitstelle versorgt.</target>
+        <target>Versorgung überwiegend regional: {share} der Fälle werden innerhalb der Herkunfts-Leitstelle versorgt.</target>
       </trans-unit>
       <trans-unit id="De81bb5617" resname="stats.case_flow.insight.urgency_concentration_origin">
         <source>stats.case_flow.insight.urgency_concentration_origin</source>
-        <target>Notfallfälle sind geografisch konzentriert: {share, number}% stammen aus {origin}.</target>
+        <target>Zuweisungen mit SK1 (Notfallversorgung) sind geografisch konzentriert: {share} stammen aus {origin}.</target>
       </trans-unit>
       <trans-unit id="De0ab3f6e9" resname="stats.case_flow.insights.title">
         <source>stats.case_flow.insights.title</source>
@@ -2692,10 +2680,6 @@
       <trans-unit id="De55b1e6e8" resname="stats.case_flow.kpi.centralization">
         <source>stats.case_flow.kpi.centralization</source>
         <target>Anteil umfassende Versorgung</target>
-      </trans-unit>
-      <trans-unit id="Ded8983aae" resname="stats.case_flow.kpi.emergency_share">
-        <source>stats.case_flow.kpi.emergency_share</source>
-        <target>Notfallanteil</target>
       </trans-unit>
       <trans-unit id="Dead4ba89a" resname="stats.case_flow.kpi.mean_transport">
         <source>stats.case_flow.kpi.mean_transport</source>
@@ -3000,18 +2984,6 @@
       <trans-unit id="CdaDe39" resname="stats.closed_department.section.dispatch_areas">
         <source>stats.closed_department.section.dispatch_areas</source>
         <target>Herkunft nach Leitstelle</target>
-      </trans-unit>
-      <trans-unit id="CdaDe41" resname="stats.closed_department.urgency.sk1">
-        <source>stats.closed_department.urgency.sk1</source>
-        <target>Notfallversorgung (SK1)</target>
-      </trans-unit>
-      <trans-unit id="CdaDe42" resname="stats.closed_department.urgency.sk2">
-        <source>stats.closed_department.urgency.sk2</source>
-        <target>Stationäre Versorgung (SK2)</target>
-      </trans-unit>
-      <trans-unit id="CdaDe43" resname="stats.closed_department.urgency.sk3">
-        <source>stats.closed_department.urgency.sk3</source>
-        <target>Ambulante Versorgung (SK3)</target>
       </trans-unit>
       <trans-unit id="CdaDe44" resname="stats.closed_department.label.unknown">
         <source>stats.closed_department.label.unknown</source>
@@ -3348,6 +3320,10 @@
       <trans-unit id="De87bd52ff" resname="stats.filter.hospital.named_line">
         <source>stats.filter.hospital.named_line</source>
         <target>Krankenhaus: {name}</target>
+      </trans-unit>
+      <trans-unit id="statsFlt12a" resname="stats.filter.hospital.unnamed">
+        <source>stats.filter.hospital.unnamed</source>
+        <target>Krankenhaus</target>
       </trans-unit>
       <trans-unit id="De1e37dc31" resname="stats.filter.hospital_label">
         <source>stats.filter.hospital_label</source>
@@ -4333,14 +4309,6 @@
         <source>stats.indication.compare.insight.transport_time_short</source>
         <target>Die mittlere Transportzeit ist bei Indikation A kürzer ({percentA, number} vs. {percentB, number} Min.).</target>
       </trans-unit>
-      <trans-unit id="De810fd14b" resname="stats.indication.compare.insight.urgency_emergency">
-        <source>stats.indication.compare.insight.urgency_emergency</source>
-        <target>Notfallversorgung tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
-      <trans-unit id="De029a4e19" resname="stats.indication.compare.insight.urgency_emergency_low">
-        <source>stats.indication.compare.insight.urgency_emergency_low</source>
-        <target>Notfallversorgung ist bei Indikation A seltener ({percentA, number}% vs. {percentB, number}%).</target>
-      </trans-unit>
       <trans-unit id="De0ea23851" resname="stats.indication.compare.insight.ventilation">
         <source>stats.indication.compare.insight.ventilation</source>
         <target>Beatmung tritt bei Indikation A {ratio, number, :: .#}× häufiger auf ({percentA, number}% vs. {percentB, number}%).</target>
@@ -4527,75 +4495,75 @@
       </trans-unit>
       <trans-unit id="Deca736933" resname="stats.indication.insight.age_80_plus">
         <source>stats.indication.insight.age_80_plus</source>
-        <target>Patienten ab 80 Jahren treten {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Patienten ab 80 Jahren treten {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="De5553373c" resname="stats.indication.insight.age_old">
         <source>stats.indication.insight.age_old</source>
-        <target>Das Medianalter ist deutlich höher als bei anderen Indikationen ({indicationPercent, number} vs. {baselinePercent, number} Jahre).</target>
+        <target>Das Medianalter ist deutlich höher als bei anderen Indikationen ({indicationValue, number} vs. {baselineValue, number} Jahre).</target>
       </trans-unit>
       <trans-unit id="De42ce2d05" resname="stats.indication.insight.age_young">
         <source>stats.indication.insight.age_young</source>
-        <target>Das Medianalter ist deutlich niedriger als bei anderen Indikationen ({indicationPercent, number} vs. {baselinePercent, number} Jahre).</target>
+        <target>Das Medianalter ist deutlich niedriger als bei anderen Indikationen ({indicationValue, number} vs. {baselineValue, number} Jahre).</target>
       </trans-unit>
       <trans-unit id="De7a62de03" resname="stats.indication.insight.cathlab">
         <source>stats.indication.insight.cathlab</source>
-        <target>Herzkatheter-Anforderung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Herzkatheter-Anforderung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="Deb9beb187" resname="stats.indication.insight.cpr">
         <source>stats.indication.insight.cpr</source>
-        <target>Reanimation tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Reanimation tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="De31d3a928" resname="stats.indication.insight.gender_female_dominant">
         <source>stats.indication.insight.gender_female_dominant</source>
-        <target>Weibliche Patienten sind überrepräsentiert ({indicationPercent, number}% vs. {baselinePercent, number}% bei anderen Indikationen).</target>
+        <target>Weibliche Patienten sind überrepräsentiert ({indicationPercent} vs. {baselinePercent} bei anderen Indikationen).</target>
       </trans-unit>
       <trans-unit id="De793db899" resname="stats.indication.insight.gender_male_dominant">
         <source>stats.indication.insight.gender_male_dominant</source>
-        <target>Männliche Patienten sind überrepräsentiert ({indicationPercent, number}% vs. {baselinePercent, number}% bei anderen Indikationen).</target>
+        <target>Männliche Patienten sind überrepräsentiert ({indicationPercent} vs. {baselinePercent} bei anderen Indikationen).</target>
       </trans-unit>
       <trans-unit id="De804a8b54" resname="stats.indication.insight.infectious">
         <source>stats.indication.insight.infectious</source>
-        <target>Infektionspatienten treten {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Infektionspatienten treten {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="De22dbf975" resname="stats.indication.insight.night_daytime">
         <source>stats.indication.insight.night_daytime</source>
-        <target>Nachtfälle treten {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Nachtfälle treten {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="De310b8c29" resname="stats.indication.insight.physician">
         <source>stats.indication.insight.physician</source>
-        <target>Arztbegleitung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Arztbegleitung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="De310b8c29n" resname="stats.indication.insight.physician_neutral">
         <source>stats.indication.insight.physician_neutral</source>
-        <target>Die Arztbegleitung tritt ähnlich häufig auf wie bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Die Arztbegleitung tritt ähnlich häufig auf wie bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="De29bcf84a" resname="stats.indication.insight.resus">
         <source>stats.indication.insight.resus</source>
-        <target>Schockraumanforderung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Schockraumanforderung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="Defc7e7eb2" resname="stats.indication.insight.shock">
         <source>stats.indication.insight.shock</source>
-        <target>Schock tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Schock tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="Dede07d188" resname="stats.indication.insight.transport_time_long">
         <source>stats.indication.insight.transport_time_long</source>
-        <target>Die mittlere Transportzeit ist länger als bei anderen Indikationen ({indicationPercent, number} vs. {baselinePercent, number} Min.).</target>
+        <target>Die mittlere Transportzeit ist länger als bei anderen Indikationen ({indicationValue, number} vs. {baselineValue, number} Min.).</target>
       </trans-unit>
       <trans-unit id="De2fc7e2a2" resname="stats.indication.insight.transport_time_short">
         <source>stats.indication.insight.transport_time_short</source>
-        <target>Die mittlere Transportzeit ist kürzer als bei anderen Indikationen ({indicationPercent, number} vs. {baselinePercent, number} Min.).</target>
+        <target>Die mittlere Transportzeit ist kürzer als bei anderen Indikationen ({indicationValue, number} vs. {baselineValue, number} Min.).</target>
       </trans-unit>
       <trans-unit id="De1abaf024" resname="stats.indication.insight.urgency_emergency">
         <source>stats.indication.insight.urgency_emergency</source>
-        <target>Notfallversorgung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>SK1 (Notfallversorgung) tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="Ded57f674d" resname="stats.indication.insight.ventilation">
         <source>stats.indication.insight.ventilation</source>
-        <target>Beatmung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Beatmung tritt {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="De5c7db761" resname="stats.indication.insight.weekend">
         <source>stats.indication.insight.weekend</source>
-        <target>Wochenendfälle treten {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent, number}% vs. {baselinePercent, number}%).</target>
+        <target>Wochenendfälle treten {ratio, number, :: .#}× häufiger auf als bei anderen Indikationen ({indicationPercent} vs. {baselinePercent}).</target>
       </trans-unit>
       <trans-unit id="Deadf90618" resname="stats.indication.insights.empty">
         <source>stats.indication.insights.empty</source>
@@ -4851,7 +4819,7 @@
       </trans-unit>
       <trans-unit id="De53670746" resname="stats.overview.hospital_summary.kpi_subline">
         <source>stats.overview.hospital_summary.kpi_subline</source>
-        <target>{percent, number, :: .#}% von {total, number, integer} Zuweisungen in diesem Zeitraum</target>
+        <target>{percent} von {total, number, integer} Zuweisungen in diesem Zeitraum</target>
       </trans-unit>
       <trans-unit id="Dea1b172da" resname="stats.overview.hospital_summary.placeholder">
         <source>stats.overview.hospital_summary.placeholder</source>
@@ -4867,23 +4835,11 @@
       </trans-unit>
       <trans-unit id="Dee5f83bf9" resname="stats.overview.hospital_summary.urgency_card_title">
         <source>stats.overview.hospital_summary.urgency_card_title</source>
-        <target>Notfall / Stationär / Ambulant</target>
+        <target>Dringlichkeit</target>
       </trans-unit>
       <trans-unit id="De1a5c02b6" resname="stats.overview.hospital_summary.urgency_title">
         <source>stats.overview.hospital_summary.urgency_title</source>
         <target>Versorgungsart / Dringlichkeit (Ihre Krankenhäuser)</target>
-      </trans-unit>
-      <trans-unit id="De39889e4a" resname="stats.overview.hospital_summary.urgency_u1">
-        <source>stats.overview.hospital_summary.urgency_u1</source>
-        <target>U1</target>
-      </trans-unit>
-      <trans-unit id="Dea081cff0" resname="stats.overview.hospital_summary.urgency_u2">
-        <source>stats.overview.hospital_summary.urgency_u2</source>
-        <target>U2</target>
-      </trans-unit>
-      <trans-unit id="Ded786ff66" resname="stats.overview.hospital_summary.urgency_u3">
-        <source>stats.overview.hospital_summary.urgency_u3</source>
-        <target>U3</target>
       </trans-unit>
       <trans-unit id="De035e4972" resname="stats.overview.indication.link">
         <source>stats.overview.indication.link</source>
@@ -5899,7 +5855,7 @@
       </trans-unit>
       <trans-unit id="statsTtp32" resname="stats.reports.transport_time_profile.overall">
         <source>stats.reports.transport_time_profile.overall</source>
-        <target>{percent, number, ::.0} % insgesamt</target>
+        <target>{percent} insgesamt</target>
       </trans-unit>
       <trans-unit id="statsTtp34" resname="stats.reports.transport_time_profile.rank.new">
         <source>stats.reports.transport_time_profile.rank.new</source>
@@ -6267,7 +6223,7 @@
       </trans-unit>
       <trans-unit id="GeoFlowDe15" resname="stats.case_flow.dispatch_flow.intro">
         <source>stats.case_flow.dispatch_flow.intro</source>
-        <target>Einsätze von anderen Leitstellen zu Häusern dieser Leitstelle, alle zugehörigen Zuweisungen, dann Ziel im Landkreis oder außerhalb (Abfluss).</target>
+        <target>Zuweisungen aus anderen Leitstellen an Häuser dieser Leitstelle, alle zugehörigen Zuweisungen, dann Ziel im Landkreis oder außerhalb (Abfluss).</target>
       </trans-unit>
       <trans-unit id="GeoFlowDe16" resname="stats.case_flow.dispatch_flow.inflow">
         <source>stats.case_flow.dispatch_flow.inflow</source>
@@ -6331,7 +6287,7 @@
       </trans-unit>
       <trans-unit id="GeoFlowDe30" resname="stats.case_flow.dispatch_flow.intro_hospital">
         <source>stats.case_flow.dispatch_flow.intro_hospital</source>
-        <target>Einsätze aus anderen Leitstellen und aus der Leitstelle dieses Hauses, die hier zugewiesen wurden.</target>
+        <target>Zuweisungen aus anderen Leitstellen und aus der Leitstelle dieses Hauses.</target>
       </trans-unit>
       <trans-unit id="GeoFlowDe31" resname="stats.case_flow.dispatch_flow.local_origin_hospital">
         <source>stats.case_flow.dispatch_flow.local_origin_hospital</source>
@@ -6367,7 +6323,7 @@
       </trans-unit>
       <trans-unit id="GeoFlowDe38a" resname="stats.case_flow.map.chip.unshaped">
         <source>stats.case_flow.map.chip.unshaped</source>
-        <target>{count, plural, one {# Fall ({share, number} %) aus Gebieten ohne Kartenfläche} other {# Fälle ({share, number} %) aus Gebieten ohne Kartenfläche}}</target>
+        <target>{count, plural, one {# Fall ({share}) aus Gebieten ohne Kartenfläche} other {# Fälle ({share}) aus Gebieten ohne Kartenfläche}}</target>
       </trans-unit>
       <trans-unit id="GeoFlowDe38b" resname="stats.case_flow.map.chip.unshaped_suppressed">
         <source>stats.case_flow.map.chip.unshaped_suppressed</source>
@@ -6515,7 +6471,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe11" resname="stats.insights.dimension.indications.description">
         <source>stats.insights.dimension.indications.description</source>
-        <target>Analysieren Sie eine normalisierte Indikation gegenüber dem restlichen Einsatzaufkommen im aktuellen Scope und Zeitraum.</target>
+        <target>Analysieren Sie eine normalisierte Indikation gegenüber den übrigen Zuweisungen im aktuellen Scope und Zeitraum.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe12" resname="stats.insights.dimension.indications.all">
         <source>stats.insights.dimension.indications.all</source>
@@ -6539,7 +6495,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe17" resname="stats.insights.dimension.specialities.description">
         <source>stats.insights.dimension.specialities.description</source>
-        <target>Analysieren Sie Einsätze nach aufnehmendem Fachbereich.</target>
+        <target>Analysieren Sie Zuweisungen nach aufnehmendem Fachbereich.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe18" resname="stats.insights.dimension.specialities.all">
         <source>stats.insights.dimension.specialities.all</source>
@@ -6551,7 +6507,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe20" resname="stats.insights.dimension.assignments.description">
         <source>stats.insights.dimension.assignments.description</source>
-        <target>Analysieren Sie Einsätze nach Zuweisung.</target>
+        <target>Analysieren Sie Zuweisungen nach Zuweisungstyp.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe21" resname="stats.insights.dimension.assignments.all">
         <source>stats.insights.dimension.assignments.all</source>
@@ -6563,7 +6519,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe23" resname="stats.insights.dimension.departments.description">
         <source>stats.insights.dimension.departments.description</source>
-        <target>Analysieren Sie Einsätze nach Zielabteilung.</target>
+        <target>Analysieren Sie Zuweisungen nach Zielabteilung.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe24" resname="stats.insights.dimension.departments.all">
         <source>stats.insights.dimension.departments.all</source>
@@ -6575,7 +6531,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe26" resname="stats.insights.dimension.occasions.description">
         <source>stats.insights.dimension.occasions.description</source>
-        <target>Analysieren Sie Einsätze nach Anlass.</target>
+        <target>Analysieren Sie Zuweisungen nach Anlass.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe27" resname="stats.insights.dimension.occasions.all">
         <source>stats.insights.dimension.occasions.all</source>
@@ -6587,7 +6543,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe29" resname="stats.insights.dimension.infections.description">
         <source>stats.insights.dimension.infections.description</source>
-        <target>Analysieren Sie Einsätze nach Infektionsstatus.</target>
+        <target>Analysieren Sie Zuweisungen nach Infektionsstatus.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe30" resname="stats.insights.dimension.infections.all">
         <source>stats.insights.dimension.infections.all</source>
@@ -6599,7 +6555,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe32" resname="stats.insights.dimension.secondary_transports.description">
         <source>stats.insights.dimension.secondary_transports.description</source>
-        <target>Analysieren Sie Einsätze nach Art der Sekundärverlegung.</target>
+        <target>Analysieren Sie Zuweisungen nach Art der Sekundärverlegung.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe33" resname="stats.insights.dimension.secondary_transports.all">
         <source>stats.insights.dimension.secondary_transports.all</source>
@@ -6747,67 +6703,67 @@
       </trans-unit>
       <trans-unit id="StatsInsCmpDe21" resname="stats.insights.compare.insight.physician">
         <source>stats.insights.compare.insight.physician</source>
-        <target>Notarztbegleitung kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Notarztbegleitung kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe22" resname="stats.insights.compare.insight.physician_neutral">
         <source>stats.insights.compare.insight.physician_neutral</source>
-        <target>Die Notarztquote liegt bei beiden Auswahlen auf ähnlichem Niveau ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Die Notarztquote liegt bei beiden Auswahlen auf ähnlichem Niveau ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe23" resname="stats.insights.compare.insight.resus">
         <source>stats.insights.compare.insight.resus</source>
-        <target>Schockraumaufnahme kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Schockraumaufnahme kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe24" resname="stats.insights.compare.insight.cathlab">
         <source>stats.insights.compare.insight.cathlab</source>
-        <target>Herzkatheter-Indikation kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Herzkatheter-Indikation kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe25" resname="stats.insights.compare.insight.urgency_emergency">
         <source>stats.insights.compare.insight.urgency_emergency</source>
-        <target>Notfalldringlichkeit kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>SK1 (Notfallversorgung) kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe26" resname="stats.insights.compare.insight.age_80_plus">
         <source>stats.insights.compare.insight.age_80_plus</source>
-        <target>Patienten ab 80 Jahren kommen bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Patienten ab 80 Jahren kommen bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe27" resname="stats.insights.compare.insight.night_daytime">
         <source>stats.insights.compare.insight.night_daytime</source>
-        <target>Nachtfälle kommen bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Nachtfälle kommen bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe28" resname="stats.insights.compare.insight.weekend">
         <source>stats.insights.compare.insight.weekend</source>
-        <target>Wochenendfälle kommen bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Wochenendfälle kommen bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe29" resname="stats.insights.compare.insight.infectious">
         <source>stats.insights.compare.insight.infectious</source>
-        <target>Infektiöse Patienten kommen bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Infektiöse Patienten kommen bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe30" resname="stats.insights.compare.insight.cpr">
         <source>stats.insights.compare.insight.cpr</source>
-        <target>Reanimation kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Reanimation kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe31" resname="stats.insights.compare.insight.ventilation">
         <source>stats.insights.compare.insight.ventilation</source>
-        <target>Beatmung kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Beatmung kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe32" resname="stats.insights.compare.insight.shock">
         <source>stats.insights.compare.insight.shock</source>
-        <target>Schock kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA, number}% vs. {percentB, number}%).</target>
+        <target>Schock kommt bei A {ratio, number, :: .#}× häufiger vor ({percentA} vs. {percentB}).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe33" resname="stats.insights.compare.insight.age_old">
         <source>stats.insights.compare.insight.age_old</source>
-        <target>A hat ein deutlich höheres Medianalter ({percentA, number} vs. {percentB, number} Jahre).</target>
+        <target>A hat ein deutlich höheres Medianalter ({valueA, number} vs. {valueB, number} Jahre).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe34" resname="stats.insights.compare.insight.age_young">
         <source>stats.insights.compare.insight.age_young</source>
-        <target>A hat ein deutlich niedrigeres Medianalter ({percentA, number} vs. {percentB, number} Jahre).</target>
+        <target>A hat ein deutlich niedrigeres Medianalter ({valueA, number} vs. {valueB, number} Jahre).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe35" resname="stats.insights.compare.insight.transport_time_long">
         <source>stats.insights.compare.insight.transport_time_long</source>
-        <target>Die mittlere Transportzeit ist bei A länger ({percentA, number} vs. {percentB, number} Minuten).</target>
+        <target>Die mittlere Transportzeit ist bei A länger ({valueA, number} vs. {valueB, number} Minuten).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe36" resname="stats.insights.compare.insight.transport_time_short">
         <source>stats.insights.compare.insight.transport_time_short</source>
-        <target>Die mittlere Transportzeit ist bei A kürzer ({percentA, number} vs. {percentB, number} Minuten).</target>
+        <target>Die mittlere Transportzeit ist bei A kürzer ({valueA, number} vs. {valueB, number} Minuten).</target>
       </trans-unit>
       <trans-unit id="StatsInsCmpDe37" resname="stats.insights.compare.error.missing_subject_b">
         <source>stats.insights.compare.error.missing_subject_b</source>
@@ -7111,9 +7067,9 @@
       <trans-unit id="statsClosure23" resname="stats.closure.interval.end"><source>stats.closure.interval.end</source><target>Ende</target></trans-unit>
       <trans-unit id="statsClosure24" resname="stats.closure.interval.group_id"><source>stats.closure.interval.group_id</source><target>IVENA-Gruppen-ID</target></trans-unit>
       <trans-unit id="statsClosure25" resname="stats.closure.interval.back"><source>stats.closure.interval.back</source><target>Zurück zur Analyse</target></trans-unit>
-      <trans-unit id="statsClosure26" resname="stats.closure.care_level.emergency"><source>stats.closure.care_level.emergency</source><target>Notfallversorgung (SK1)</target></trans-unit>
-      <trans-unit id="statsClosure27" resname="stats.closure.care_level.inpatient"><source>stats.closure.care_level.inpatient</source><target>Stationäre Versorgung (SK2)</target></trans-unit>
-      <trans-unit id="statsClosure28" resname="stats.closure.care_level.outpatient"><source>stats.closure.care_level.outpatient</source><target>Ambulante Versorgung (SK3)</target></trans-unit>
+      <trans-unit id="statsClosure26" resname="stats.closure.care_level.emergency"><source>stats.closure.care_level.emergency</source><target>SK1 (Notfallversorgung)</target></trans-unit>
+      <trans-unit id="statsClosure27" resname="stats.closure.care_level.inpatient"><source>stats.closure.care_level.inpatient</source><target>SK2 (Stationäre Versorgung)</target></trans-unit>
+      <trans-unit id="statsClosure28" resname="stats.closure.care_level.outpatient"><source>stats.closure.care_level.outpatient</source><target>SK3 (Ambulante Versorgung)</target></trans-unit>
       <trans-unit id="statsClosure29" resname="stats.closure.care_level.other"><source>stats.closure.care_level.other</source><target>Sonstige</target></trans-unit>
       <trans-unit id="statsClosureCareLevelShortEmergencyDe" resname="stats.closure.care_level_short.emergency"><source>stats.closure.care_level_short.emergency</source><target>SK1</target></trans-unit>
       <trans-unit id="statsClosureCareLevelShortInpatientDe" resname="stats.closure.care_level_short.inpatient"><source>stats.closure.care_level_short.inpatient</source><target>SK2</target></trans-unit>
@@ -7186,7 +7142,7 @@
       <trans-unit id="statsClosureEventTimelineOtherGroupDe" resname="stats.closure.event.timeline.legend.other_group"><source>stats.closure.event.timeline.legend.other_group</source><target>Andere Gruppe</target></trans-unit>
       <trans-unit id="statsClosureEventTimelineOtherClusterDe" resname="stats.closure.event.timeline.legend.other_cluster"><source>stats.closure.event.timeline.legend.other_cluster</source><target>Anderer Cluster</target></trans-unit>
       <trans-unit id="statsClosureEventTimelineOtherSingleDe" resname="stats.closure.event.timeline.legend.other_single"><source>stats.closure.event.timeline.legend.other_single</source><target>Andere Einzelschließung</target></trans-unit>
-      <trans-unit id="statsClosureEventViewAllocationsDe" resname="stats.closure.event.view_allocations"><source>stats.closure.event.view_allocations</source><target>Einsätze im Zeitraum</target></trans-unit>
+      <trans-unit id="statsClosureEventViewAllocationsDe" resname="stats.closure.event.view_allocations"><source>stats.closure.event.view_allocations</source><target>Zuweisungen im Zeitraum</target></trans-unit>
       <trans-unit id="statsClosureEventOverlappingAllocationsDe" resname="stats.closure.event.overlapping_allocations"><source>stats.closure.event.overlapping_allocations</source><target>Zuweisungen während der Schließung</target></trans-unit>
       <trans-unit id="statsClosureEventOverlappingAllocationsEmptyDe" resname="stats.closure.event.overlapping_allocations_empty"><source>stats.closure.event.overlapping_allocations_empty</source><target>Keine Zuweisungen während dieser Schließung</target></trans-unit>
       <trans-unit id="statsClosureEventOverlappingAllocationsEmptyHelpDe" resname="stats.closure.event.overlapping_allocations_empty_help"><source>stats.closure.event.overlapping_allocations_empty_help</source><target>Es wurden keine Zuweisungen an betroffene Abteilungen im Schließungszeitraum gefunden.</target></trans-unit>
@@ -7421,9 +7377,9 @@
       <trans-unit id="statsClosureVolumeDeviationRelAriaDe" resname="stats.closure.volume.deviation.relative.aria"><source>stats.closure.volume.deviation.relative.aria</source><target>{delta} relative Abweichung</target></trans-unit>
       <trans-unit id="statsClosureVolume31" resname="stats.closure.volume.column.quality"><source>stats.closure.volume.column.quality</source><target>Qualität</target></trans-unit>
       <trans-unit id="statsClosureVolume32" resname="stats.closure.volume.stratum.all"><source>stats.closure.volume.stratum.all</source><target>Alle</target></trans-unit>
-      <trans-unit id="statsClosureVolume33" resname="stats.closure.volume.stratum.sk1"><source>stats.closure.volume.stratum.sk1</source><target>Notfallversorgung (SK1)</target></trans-unit>
-      <trans-unit id="statsClosureVolume34" resname="stats.closure.volume.stratum.sk2"><source>stats.closure.volume.stratum.sk2</source><target>Stationäre Versorgung (SK2)</target></trans-unit>
-      <trans-unit id="statsClosureVolume35" resname="stats.closure.volume.stratum.sk3"><source>stats.closure.volume.stratum.sk3</source><target>Ambulante Versorgung (SK3)</target></trans-unit>
+      <trans-unit id="statsClosureVolume33" resname="stats.closure.volume.stratum.sk1"><source>stats.closure.volume.stratum.sk1</source><target>SK1 (Notfallversorgung)</target></trans-unit>
+      <trans-unit id="statsClosureVolume34" resname="stats.closure.volume.stratum.sk2"><source>stats.closure.volume.stratum.sk2</source><target>SK2 (Stationäre Versorgung)</target></trans-unit>
+      <trans-unit id="statsClosureVolume35" resname="stats.closure.volume.stratum.sk3"><source>stats.closure.volume.stratum.sk3</source><target>SK3 (Ambulante Versorgung)</target></trans-unit>
       <trans-unit id="statsClosureVolume36" resname="stats.closure.volume.stratum.resus"><source>stats.closure.volume.stratum.resus</source><target>Schockraum</target></trans-unit>
       <trans-unit id="statsClosureVolume37" resname="stats.closure.volume.stratum.cathlab"><source>stats.closure.volume.stratum.cathlab</source><target>Herzkatheter</target></trans-unit>
       <trans-unit id="statsClosureVolume40" resname="stats.closure.volume.window.pre_1"><source>stats.closure.volume.window.pre_1</source><target>1 Stunde davor</target></trans-unit>

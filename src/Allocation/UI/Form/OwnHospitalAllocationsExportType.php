@@ -246,7 +246,7 @@ final class OwnHospitalAllocationsExportType extends AbstractType
     {
         $choices = [];
         foreach (AllocationUrgency::cases() as $case) {
-            $choices[$case->skLabel()] = (string) $case->value;
+            $choices[$this->translator->trans($case->label(), [], 'messages')] = (string) $case->value;
         }
 
         return $choices;

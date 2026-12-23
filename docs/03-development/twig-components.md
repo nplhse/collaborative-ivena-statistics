@@ -406,6 +406,7 @@ delta and whether a change is good or bad.
 | `invertTrend` | `false` | With `colorizeTrend`, swaps green and red for figures where more is worse |
 | `href` | `null` | Linked card, as in `Card` |
 | `fractionDigits` | `0` | Maximum fraction digits for both `value` and `delta`. Trailing zeros are dropped: with `1`, `10.0` shows as `10` and `12.5` as `12.5`. |
+| `format` | `null` | `share`: a numeric `value` is a percentage and follows the [share rules](design-guidelines.md#rounding-limits) (`format_share`, with its percent sign, for example `12,3 %` or `unter 0,1 %`); a whole share has no decimal (`25 %`, `100 %`); `unit` and `fractionDigits` then do not apply to the value, only to the delta (#2998). |
 | `sparkline` | `[]` | Trend across the bottom of the card, oldest first: `list<{label, value}>`. Drawn by Tabler's sparkline (`.sparkline`, `data-bs-toggle="sparkline"`) as a thin, quiet line (`.kpi-sparkline` in `app.css`), one point per entry, so the caller decides how many points there are. Hovering a point shows its label and value (native `title` on a hover target that `getSparklinePoints()` places with Tabler's line geometry); the `tabler-sparkline` Stimulus controller also draws it on pages that Turbo renders later. Screen readers get the labels and values as text. Fewer than two points show nothing. |
 | `withheld` | `false` | The figure is withheld (#1856): the label stays, a [`Placeholder`](#placeholder) replaces value, description, trend and sparkline, and screen readers hear "not shown". |
 

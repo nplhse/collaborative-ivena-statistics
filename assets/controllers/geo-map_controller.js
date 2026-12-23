@@ -31,6 +31,7 @@ import {
     travelBandIdFromMinutes,
 } from '../js/geo-map/isochroneRings.js';
 import { escapeHtml } from '../js/geo-map/escapeHtml.js';
+import { formatCount, formatShare } from '../lib/format-number.js';
 
 const DEFAULT_CENTER = [51.1, 10.4];
 const DEFAULT_ZOOM = 6;
@@ -353,10 +354,12 @@ export default class extends Controller {
     destinationTooltip(hospital) {
         const lines = [`<strong>${escapeHtml(hospital.name ?? '')}</strong>`];
         if (typeof hospital.caseCount === 'number') {
-            lines.push(`${escapeHtml(this.casesLabelValue)}: ${hospital.caseCount}`);
+            lines.push(`${escapeHtml(this.casesLabelValue)}: ${formatCount(hospital.caseCount)}`);
         }
         if (typeof hospital.sharePercent === 'number') {
-            lines.push(`${escapeHtml(this.shareLabelValue)}: ${hospital.sharePercent}%`);
+            lines.push(
+                `${escapeHtml(this.shareLabelValue)}: ${formatShare(hospital.sharePercent)}`,
+            );
         }
         if (hospital.insideSelectedArea === false) {
             lines.push(escapeHtml(this.outsideLabelValue));

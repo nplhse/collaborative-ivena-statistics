@@ -48,7 +48,7 @@ final readonly class TopListRanking
                 null !== $entityId ? (string) $entityId : 'unknown',
                 self::localizeLabel($row['label'], $unknownLabel),
                 $count,
-                $totalAllocations > 0 ? round(100 * $count / $totalAllocations, 1) : 0.0,
+                $totalAllocations > 0 ? (float) (100 * $count / $totalAllocations) : 0.0,
                 $rank,
                 $entityId,
                 $publicId,

@@ -8,6 +8,7 @@ import {
     escapeTooltipTitle,
 } from './escaped-chart-labels.js';
 import { categoryTooltipTitle } from './chart-tooltip-title.js';
+import { formatShare } from './format-number.js';
 
 /**
  * Tabler default sans stack — used when ApexCharts cannot resolve `inherit` (e.g. PNG export).
@@ -320,21 +321,13 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         suppressedLabels[dataPointIndex] ||
         null;
 
-    const formatPercentValue = (val) => {
+    const shareOrDash = (val, options) => {
         const n = typeof val === 'number' ? val : Number(val);
-        if (!Number.isFinite(n)) {
-            return '—';
-        }
-        const rounded = Math.round(n * 100) / 100;
-        const str =
-            rounded % 1 === 0
-                ? String(rounded)
-                : rounded.toLocaleString(undefined, {
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 2,
-                  });
-        return `${str}%`;
+
+        return Number.isFinite(n) ? formatShare(n, undefined, options) : '—';
     };
+    const formatPercentValue = (val) => shareOrDash(val);
+    const formatPercentTick = (val) => shareOrDash(val, { dropZeroFraction: true });
 
     const stackedBars =
         !isLine &&
@@ -435,7 +428,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             title: yAxisTitle,
             labels: {
                 show: true,
-                formatter: percentScale ? formatPercentValue : undefined,
+                formatter: percentScale ? formatPercentTick : undefined,
                 style: {
                     fontFamily: chartFontFamily,
                 },

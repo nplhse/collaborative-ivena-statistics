@@ -81,7 +81,7 @@ final readonly class TransportTimeProfileCellSuppressor
                     $label = $hiddenBuckets[$bucket] ?? $hidden[$row->key][$bucket] ?? null;
                     $rowCells[$bucket] = null !== $label && !$cell->isEmpty() ? $cell->suppressed($label) : $cell;
                 }
-                $rows[] = new TransportTimeProfileMatrixRow($row->key, $row->label, $row->kind, $rowCells, $row->overallPercent);
+                $rows[] = new TransportTimeProfileMatrixRow($row->key, $row->label, $row->kind, $rowCells, $row->overallPercent, $row->shortLabel);
             }
             $result[] = new TransportTimeProfileMatrixSection($section->key, $section->titleKey, $rows);
         }

@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { buildHeatmapTooltipContent } from '../../../assets/lib/benchmark-heatmap-tooltip.js';
+import { formatShare, formatShareChange } from '../../../assets/lib/format-number.js';
 
 const MARKUP = '<img src=x onerror=alert(1)>';
 const ESCAPED = '&lt;img src=x onerror=alert(1)&gt;';
 const format = {
-    formatPercent: (value) => value.toFixed(1).replace('.', ','),
-    formatDelta: (value) => (value > 0 ? '+' : '') + value.toFixed(1).replace('.', ','),
+    formatPercent: (value) => formatShare(value, 'de'),
+    formatDelta: (value) => formatShareChange(value, 'de'),
 };
 
 describe('benchmark heatmap tooltip', () => {
@@ -48,9 +49,9 @@ describe('benchmark heatmap tooltip', () => {
         assert.equal(
             html,
             '<div class="fw-medium mb-1">Mo · 08–10</div>' +
-                '<div class="small text-secondary">Klinikum Nord: 12,5%</div>' +
-                '<div class="small text-secondary">Vergleich: 10,0%</div>' +
-                '<div class="fw-bold mt-1 text-danger">Δ +2,5%</div>',
+                '<div class="small text-secondary">Klinikum Nord: 12,5\u00a0%</div>' +
+                '<div class="small text-secondary">Vergleich: 10,0\u00a0%</div>' +
+                '<div class="fw-bold mt-1 text-danger">Δ +2,5\u00a0%</div>',
         );
     });
 

@@ -2,6 +2,7 @@ import { LIGHT_CHART_COLORS } from './chart-colors.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
 import { buildHeatmapSeries, heatmapColumnIndexFromSeriesIndex } from './build-heatmap-series.js';
 import { escapeTooltipSeriesName, escapeTooltipTitle } from './escaped-chart-labels.js';
+import { formatShare } from './format-number.js';
 
 const ANALYSIS_CHART_FONT_FAMILY =
     "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -169,8 +170,7 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
                     }
 
                     if (data.percentScale === true || data.valueFormat === 'percent') {
-                        const rounded = Math.round(numeric * 100) / 100;
-                        return `${rounded}%`;
+                        return formatShare(numeric);
                     }
 
                     return numeric.toLocaleString();

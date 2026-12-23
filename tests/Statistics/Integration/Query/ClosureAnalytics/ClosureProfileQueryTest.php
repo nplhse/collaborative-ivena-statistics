@@ -124,7 +124,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertNotNull($once);
         self::assertSame(2, $repeated->eventCount);
         self::assertStringContainsString('Closed Profile Department', $repeated->title);
-        self::assertStringContainsString('SK1', $repeated->title);
+        self::assertStringContainsString('SC1', $repeated->title);
         self::assertStringContainsString('No bed capacity', $repeated->title);
         self::assertStringContainsString('Other Profile Department', $once->title);
         self::assertSame($repeated->title, $group->title);

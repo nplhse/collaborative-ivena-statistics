@@ -68,6 +68,13 @@
         </div>
 
         {% set volumeChartLabels = {
+            barNames: {
+                sk1: 'label.urgency.code.emergency'|trans({}, 'messages'),
+                sk2: 'label.urgency.code.inpatient'|trans({}, 'messages'),
+                sk3: 'label.urgency.code.outpatient'|trans({}, 'messages'),
+                resus: 'stats.closure.volume.stratum.resus'|trans({}, 'statistics'),
+                cathlab: 'stats.closure.volume.stratum.cathlab'|trans({}, 'statistics'),
+            },
             observedLabel: 'stats.closure.volume.observed.legend'|trans({}, 'statistics'),
             expectedLabel: 'stats.closure.volume.expected.legend'|trans({}, 'statistics'),
             areaRatioLabel: 'stats.closure.volume.area_ratio'|trans({}, 'statistics'),

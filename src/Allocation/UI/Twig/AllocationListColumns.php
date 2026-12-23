@@ -90,7 +90,7 @@ final readonly class AllocationListColumns implements DataTablePreferenceDefinit
             DataTableColumns::sortable('age', 'label.age', 'custom', ['cellTemplate' => '@Allocation/allocations/_cell_age.html.twig']),
             DataTableColumns::configurable('hospital', 'label.hospital', 'custom', ['cellTemplate' => '@Allocation/allocations/_cell_hospital.html.twig']),
             DataTableColumns::configurable('indication', 'label.indication', 'custom', ['cellTemplate' => '@Allocation/allocations/_cell_indication.html.twig']),
-            DataTableColumns::configurable('urgency', 'label.urgency', 'badge', ['property' => 'urgency', 'badgePalette' => 'allocation_urgency', 'nowrap' => true]),
+            DataTableColumns::configurable('urgency', 'label.urgency', 'badge', ['property' => 'urgency', 'badgePalette' => 'allocation_urgency_code', 'nowrap' => true]),
             DataTableColumns::configurable('properties', 'label.properties', 'custom', ['cellTemplate' => '@Allocation/allocations/_cell_properties.html.twig']),
             DataTableColumns::configurable('gender', 'field.gender', 'custom', ['visible' => false, 'cellTemplate' => '@Allocation/allocations/_cell_gender.html.twig']),
             DataTableColumns::configurable('transportType', 'field.transportType', 'custom', ['visible' => false, 'cellTemplate' => '@Allocation/allocations/_cell_transport_type.html.twig']),

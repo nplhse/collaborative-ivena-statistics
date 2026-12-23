@@ -120,7 +120,6 @@ These are **displayed as-is** — never run them through the translator:
 |---|---|---|
 | Entity / reference names from DB | Indication names, departments, occasions, infections | `choice_translation_domain => false` |
 | Hospital names | `Kiel Klinikum` | `choice_translation_domain => false` |
-| SK urgency labels | `SK1`, `SK2`, `SK3` | `choice_translation_domain => false` |
 | Product / format names | IVENA, CSV, PNG | Keys or plain text; see [glossary-i18n-de.md](../06-reference/glossary-i18n-de.md) |
 
 UI **labels for** these concepts (`label.indication`, `field.urgency`) are translated; the **values** in dropdowns are not.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\UI\Twig\RankingTable;
 
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
@@ -217,7 +218,7 @@ final class RankingTableRowsTest extends TestCase
         $rows = RankingTableRows::fromComparisonSide([
             $this->comparisonRow(rankA: null, countA: null, shareA: null, labelTarget: $target),
             $this->comparisonRow(rankA: 2, countA: 8, shareA: 12.5),
-        ], false, 'stats-top-lists-comparison-table-a', 'de', static fn (StatisticWidgetNavigationTarget $navigationTarget): string => '/'.$navigationTarget->route);
+        ], false, 'stats-top-lists-comparison-table-a', self::shareIn('de'), static fn (StatisticWidgetNavigationTarget $navigationTarget): string => '/'.$navigationTarget->route);
 
         self::assertSame('—', $rows[0]->rank);
         self::assertSame('—', $rows[0]->count);
@@ -229,7 +230,17 @@ final class RankingTableRowsTest extends TestCase
         self::assertSame('stats-top-lists-comparison-table-a-row-acs', $rows[0]->testId);
         self::assertSame('2', $rows[1]->rank);
         self::assertSame('8', $rows[1]->count);
-        self::assertSame('12,5%', $rows[1]->share);
+        self::assertSame("12,5\u{00A0}%", $rows[1]->share);
+    }
+
+    public function testFromComparisonSideShowsASmallShareWithItsRoundingLimit(): void
+    {
+        // #2998: 1 of 5,000 reaches the table unrounded and reads "< 0.1%", not "0.0%".
+        $rows = RankingTableRows::fromComparisonSide([
+            $this->comparisonRow(shareA: 0.02),
+        ], false, 'stats-top-lists-comparison-table-a', self::shareIn('en'), static fn (): string => '/label');
+
+        self::assertSame("<\u{00A0}0.1%", $rows[0]->share);
     }
 
     public function testFromComparisonSidePutsDeltaAndNewRankOnlyOnSideB(): void
@@ -237,7 +248,7 @@ final class RankingTableRowsTest extends TestCase
         $rows = RankingTableRows::fromComparisonSide([
             $this->comparisonRow(rankB: 1, countB: 9, shareB: 4.0, deltaCount: 3, deltaShare: -1.5, rankMovement: 2),
             $this->comparisonRow(identity: 'new', rankB: 4, countB: 1, shareB: 0.4, deltaCount: 1, deltaShare: 0.4, rankMovement: 4, onlyInB: true),
-        ], true, 'stats-top-lists-comparison-table-b', 'en', static fn (): string => '/label');
+        ], true, 'stats-top-lists-comparison-table-b', self::shareIn('en'), static fn (): string => '/label');
 
         self::assertNotNull($rows[0]->rankShift);
         self::assertFalse($rows[0]->rankShift->entered);
@@ -257,7 +268,7 @@ final class RankingTableRowsTest extends TestCase
         $router = $this->createStub(UrlGeneratorInterface::class);
         $router->method('generate')->willReturn('/explore/indications/acs');
         $requestStack = new RequestStack([Request::create('/statistics/top-lists/top_diagnoses')]);
-        $rows = new RankingTableRows(new StatisticsNavigationUrlBuilder($router), $requestStack, new CellSuppressionLabel(new IdentityTranslator()));
+        $rows = new RankingTableRows(new StatisticsNavigationUrlBuilder($router), $requestStack, new CellSuppressionLabel(new IdentityTranslator()), new ShareFormatter(new IdentityTranslator()));
 
         $widgetRows = $rows->widgetRows([
             'rows' => [['1', 'ACS', '4', '10.0%']],
@@ -281,6 +292,7 @@ final class RankingTableRowsTest extends TestCase
             new StatisticsNavigationUrlBuilder($this->createStub(UrlGeneratorInterface::class)),
             new RequestStack(),
             new CellSuppressionLabel(new IdentityTranslator()),
+            new ShareFormatter(new IdentityTranslator()),
         );
 
         $widgetRows = $rows->widgetRows([
@@ -334,6 +346,12 @@ final class RankingTableRowsTest extends TestCase
         self::assertSame('1,200', $this->rows('en')->fromInsightValues([$row], 'explore')[0]->count);
     }
 
+    /** @return \Closure(float): string */
+    private static function shareIn(string $locale): \Closure
+    {
+        return static fn (float $share): string => new ShareFormatter(new IdentityTranslator())->format($share, $locale, short: true);
+    }
+
     private function rows(?string $locale = null): RankingTableRows
     {
         $requestStack = new RequestStack();
@@ -347,6 +365,7 @@ final class RankingTableRowsTest extends TestCase
             new StatisticsNavigationUrlBuilder($this->createStub(UrlGeneratorInterface::class)),
             $requestStack,
             new CellSuppressionLabel(new IdentityTranslator()),
+            new ShareFormatter(new IdentityTranslator()),
         );
     }
 

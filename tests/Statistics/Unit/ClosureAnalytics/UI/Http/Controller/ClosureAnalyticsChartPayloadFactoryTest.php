@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\ClosureAnalytics\UI\Http\Controller;
 
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureHeatmapCell;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimeBucket;
 use App\Statistics\ClosureAnalytics\UI\Http\Controller\ClosureAnalyticsChartPayloadFactory;
@@ -37,6 +38,8 @@ final class ClosureAnalyticsChartPayloadFactoryTest extends TestCase
 
     private function factory(): ClosureAnalyticsChartPayloadFactory
     {
-        return new ClosureAnalyticsChartPayloadFactory(new Translator('en'));
+        $translator = new Translator('en');
+
+        return new ClosureAnalyticsChartPayloadFactory($translator, new ShareFormatter($translator));
     }
 }

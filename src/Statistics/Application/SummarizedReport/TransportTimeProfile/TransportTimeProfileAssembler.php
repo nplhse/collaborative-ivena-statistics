@@ -215,7 +215,8 @@ final readonly class TransportTimeProfileAssembler
                     if (null !== $cell->suppressionLabel) {
                         continue;
                     }
-                    $percents[$bucket] = $cell->percent ?? 0.0;
+                    // #2998: the insights compare the shares as they are shown.
+                    $percents[$bucket] = round($cell->percent ?? 0.0, 1);
                 }
 
                 return $percents;
@@ -266,7 +267,7 @@ final readonly class TransportTimeProfileAssembler
         return [
             'id' => (string) ($cell->entityId ?? $label),
             'label' => $label,
-            'percent' => $percent,
+            'percent' => round($percent, 1),
             'rank' => $rank,
         ];
     }
@@ -371,7 +372,8 @@ final readonly class TransportTimeProfileAssembler
         foreach (AllocationUrgency::cases() as $urgency) {
             $label = $this->translator->trans($urgency->label(), [], 'messages', $locale);
             $counts = $this->dimensionCounts($slice->urgencyByBucket, (string) $urgency->value);
-            $rows[] = $this->rateRow((string) $urgency->value, $label, $counts, $volume, $knownTotal, $buckets);
+            $code = $this->translator->trans($urgency->codeLabel(), [], 'messages', $locale);
+            $rows[] = $this->rateRow((string) $urgency->value, $label, $counts, $volume, $knownTotal, $buckets, $code);
         }
 
         return $rows;
@@ -412,6 +414,7 @@ final readonly class TransportTimeProfileAssembler
         array $volume,
         int $knownTotal,
         array $buckets,
+        ?string $shortLabel = null,
     ): TransportTimeProfileMatrixRow {
         $overallCount = array_sum($countsByBucket);
         $overallPercent = TransportTimeProfileMath::percent($overallCount, $knownTotal);
@@ -438,7 +441,7 @@ final readonly class TransportTimeProfileAssembler
             );
         }
 
-        return new TransportTimeProfileMatrixRow($key, $label, 'percent', $cells, $overallPercent);
+        return new TransportTimeProfileMatrixRow($key, $label, 'percent', $cells, $overallPercent, $shortLabel);
     }
 
     /**
@@ -558,7 +561,7 @@ final readonly class TransportTimeProfileAssembler
                     entityId: $cell->entityId,
                 );
             }
-            $rows[] = new TransportTimeProfileMatrixRow($row->key, $row->label, $row->kind, $cells, $row->overallPercent);
+            $rows[] = new TransportTimeProfileMatrixRow($row->key, $row->label, $row->kind, $cells, $row->overallPercent, $row->shortLabel);
         }
 
         return new TransportTimeProfileMatrixSection($section->key, $section->titleKey, $rows);
@@ -654,7 +657,7 @@ final readonly class TransportTimeProfileAssembler
         $series = [];
         foreach (AllocationUrgency::cases() as $urgency) {
             $series[] = [
-                'name' => $this->translator->trans($urgency->label(), [], 'messages', $locale),
+                'name' => $this->translator->trans($urgency->codeLabel(), [], 'messages', $locale),
                 'data' => $this->percentSeries(
                     $this->dimensionCounts($slice->urgencyByBucket, (string) $urgency->value),
                     $volume,

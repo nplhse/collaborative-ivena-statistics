@@ -27,7 +27,7 @@ final class StatisticsFilterDrawerViewModelFactoryTest extends DatabaseKernelTes
         self::assertSame([
             ['label' => 'Infection', 'value' => 'MRSA'],
             ['label' => 'Requires Resus', 'value' => 'Yes'],
-            ['label' => 'Urgency', 'value' => 'Emergency Care'],
+            ['label' => 'Urgency', 'value' => 'SC1 (Emergency care)'],
         ], $viewModel['badges']);
     }
 
@@ -38,9 +38,9 @@ final class StatisticsFilterDrawerViewModelFactoryTest extends DatabaseKernelTes
     {
         $viewModel = $this->create(['urgency' => '2']);
 
-        self::assertSame([1 => 'Emergency Care', 2 => 'Inpatient Care', 3 => 'Outpatient Care'], $viewModel['choices']['urgency']);
+        self::assertSame([1 => 'SC1 (Emergency care)', 2 => 'SC2 (Inpatient care)', 3 => 'SC3 (Outpatient care)'], $viewModel['choices']['urgency']);
         self::assertSame(['Covid', 'MRSA'], array_values($viewModel['choices']['infection']));
-        self::assertSame([['label' => 'Urgency', 'value' => 'Inpatient Care']], $viewModel['badges']);
+        self::assertSame([['label' => 'Urgency', 'value' => 'SC2 (Inpatient care)']], $viewModel['badges']);
         self::assertSame(1, $viewModel['activeCount']);
         self::assertSame([], $viewModel['hiddenKeys']);
     }
