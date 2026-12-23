@@ -243,6 +243,18 @@ final class AnalysisExplorerShellSavedViewActionsTest extends AnalysisExplorerSh
         self::assertSame('Eigene Beschreibung', $testComponent->component()->savedViewDescription);
     }
 
+    public function testAnEmptyTitleInTheDrawerIsRejected(): void
+    {
+        $testComponent = $this->createSavedViewComponent('Referenzvergleich Bebra', 'Eigene Beschreibung');
+        $testComponent->call('openEdit')->set('editViewTitle', '');
+
+        $this->applyGenderRows($testComponent);
+
+        self::assertSame('Please enter a title.', $testComponent->component()->configWarning);
+        self::assertSame('Referenzvergleich Bebra', $testComponent->component()->savedViewTitle);
+        self::assertNotSame('gender', $testComponent->component()->appliedConfigState['query']['rows']['dimension']);
+    }
+
     public function testApplyingAFilterUpdatesAGeneratedTitleOfASavedView(): void
     {
         $config = $this->defaultConfig();
