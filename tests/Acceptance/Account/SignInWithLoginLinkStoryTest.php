@@ -39,7 +39,7 @@ final class SignInWithLoginLinkStoryTest extends AcceptanceTestCase
         $browser
             ->followRedirects()
             ->visit($link)
-            ->assertSeeIn('h2', 'Confirm sign-in')
+            ->assertSeeIn('h1', 'Confirm sign-in')
             ->click('Sign in')
             ->assertSeeIn('#user_name', 'alice')
         ;

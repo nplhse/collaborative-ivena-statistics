@@ -28,7 +28,7 @@ final class DepartmentControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Departments');
-        self::assertSelectorTextContains('h2', 'Departments');
+        self::assertSelectorTextContains('h1', 'Departments');
 
         // Check for the table structure
         self::assertSelectorExists('table.table tbody');

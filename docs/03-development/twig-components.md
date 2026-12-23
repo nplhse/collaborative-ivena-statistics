@@ -164,6 +164,16 @@ Canonical page title row: title, optional pretitle, optional description, option
 
 Use for analysis pages and Explore/Import DataTable lists instead of copying `.page-header` chrome. Put the list result count in `context` (`#page-result-count`) and search, filters, or other toolbar controls in `actions`.
 
+### Title
+
+The component writes the title as `<h1 class="page-title">`, the only `h1` of the page (#2999). Pass the text as `title`.
+Use the `title` slot only when the title needs markup, for example an icon after the name: its content goes inside the
+`h1`, so it holds inline elements and no heading, block or list. `titleTestId` applies in both cases. The meta line of a
+detail page belongs into `context`.
+
+Editorial pages, help articles and blog posts do not use the component. They write their own `h1` at 24 px, because the
+headlines in their text would otherwise be larger than the title.
+
 ### Description
 
 `description` is one short line below the title that says what the page shows (#1765). The page passes only the text;
@@ -215,7 +225,7 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
   stay visually hidden for screen readers.
 - Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
 - **Detail pages** (a hospital, an import, an explore entry, a closure event) put their avatar or icon into the
-  `leading` slot and their `h1` with the meta line into `title`. Below 768 px the avatar is hidden, so the title gets
+  `leading` slot, their name into `title` and the meta line into `context`. Below 768 px the avatar is hidden, so the title gets
   the full width. Detail pages have no "Back to list" button: the breadcrumbs lead back to the list.
 - **Breadcrumbs on phones:** below 768 px `Breadcrumbs` shows only a back link ("‹ parent page") to the nearest
   entry with a `path`; the current page is already named by the title and the area bar. From 768 px the full trail

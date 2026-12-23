@@ -23,7 +23,7 @@ final class ShowSpecialityControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/speciality/'.$speciality->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#speciality-name', 'Internal Medicine');
+        self::assertSelectorTextContains('h1', 'Internal Medicine');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorExists('[data-testid="catalog-actions"]');
 

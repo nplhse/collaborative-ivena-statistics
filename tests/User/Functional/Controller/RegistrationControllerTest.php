@@ -73,7 +73,7 @@ final class RegistrationControllerTest extends WebTestCase
             ->click('Register')
 
             ->assertSuccessful()
-            ->assertSeeIn('h2', 'Check your email')
+            ->assertSeeIn('h1', 'Check your email')
             ->assertSee('Your registration was almost successful.')
             ->assertNotSee('alice')
         ;
@@ -103,7 +103,7 @@ final class RegistrationControllerTest extends WebTestCase
             ->click('Registrieren')
 
             ->assertSuccessful()
-            ->assertSeeIn('h2', 'E-Mail prüfen')
+            ->assertSeeIn('h1', 'E-Mail prüfen')
         ;
         UserFactory::assert()->exists(['username' => 'alice', 'locale' => 'de']);
     }
@@ -145,7 +145,7 @@ final class RegistrationControllerTest extends WebTestCase
         UserFactory::assert()->notExists(['username' => 'mallory']);
         UserFactory::assert()->notExists(['email' => 'mallory@example.ru']);
         $client->followRedirect();
-        self::assertSelectorTextContains('h2', 'Check your email');
+        self::assertSelectorTextContains('h1', 'Check your email');
         self::assertSelectorTextNotContains('body', 'mallory');
     }
 

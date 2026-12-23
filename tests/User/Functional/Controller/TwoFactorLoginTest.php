@@ -166,7 +166,7 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->useRememberMeSessionOnly($this->client, $cookies['rememberMe'], $cookies['consentSubject']);
         $this->client->request(Request::METHOD_GET, '/settings/account');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Account Settings');
+        self::assertSelectorTextContains('h1', 'Account Settings');
     }
 
     public function testReAuthenticationAsksForTheCodeAgain(): void
@@ -189,7 +189,7 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->followRedirects();
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Change email');
+        self::assertSelectorTextContains('h1', 'Change email');
     }
 
     public function testImpersonationDoesNotAskForTheCode(): void

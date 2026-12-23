@@ -38,7 +38,7 @@ final class SettingsControllerTest extends WebTestCase
 
         $browser
             ->assertSuccessful()
-            ->assertSeeIn('h2', 'Settings')
+            ->assertSeeIn('h1', 'Settings')
             ->assertSeeIn('[data-testid="settings-section-nav"] [aria-current="page"]', 'Overview')
             ->assertNotSeeElement('[data-testid="settings-back-to-overview"]')
             ->assertNotSeeElement('select[name="settings_locale[locale]"]')

@@ -5,7 +5,7 @@
 {% block page_body %}
     <div class="container container-tight py-4">
         <twig:Card size="md">
-            <h2 class="text-center mb-4">{{ 'title.login_link.confirm'|trans({}, 'user') }}</h2>
+            <h1 class="h2 text-center mb-4">{{ 'title.login_link.confirm'|trans({}, 'user') }}</h1>
 
             {% if not hasConsentDecision %}
                 <twig:Alert type="warning">

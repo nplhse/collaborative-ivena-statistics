@@ -34,7 +34,7 @@ final class ShowOccasionControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/occasion/'.$occasion->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#occasion-name', 'Primary emergency');
+        self::assertSelectorTextContains('h1', 'Primary emergency');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorExists('[data-testid="catalog-actions"]');
 

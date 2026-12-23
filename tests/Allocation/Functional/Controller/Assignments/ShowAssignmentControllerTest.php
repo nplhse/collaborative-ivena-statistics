@@ -23,7 +23,7 @@ final class ShowAssignmentControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/assignment/'.$assignment->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#assignment-name', 'EMS');
+        self::assertSelectorTextContains('h1', 'EMS');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorExists('[data-testid="catalog-actions"]');
 

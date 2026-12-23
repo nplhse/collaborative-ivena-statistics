@@ -398,6 +398,28 @@ final class PageControllerTest extends WebTestCase
         self::assertSelectorExists('h3#first-steps');
     }
 
+    public function testAStoredH1InTheContentBecomesAnH2OfTheSameSize(): void
+    {
+        $client = self::createClient();
+        PageFactory::createOne([
+            'title' => 'Legal notice',
+            'slug' => 'legal-notice',
+            'path' => '/legal-notice',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'content' => [
+                ['type' => 'headline', 'enabled' => true, 'data' => ['text' => 'Provider', 'level' => 'h1']],
+                ['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<h1>Contact</h1><p>Text</p>']],
+                ['type' => 'highlight', 'enabled' => true, 'data' => ['html' => '<h1>Note</h1><p>Text</p>', 'variant' => 'info']],
+            ],
+        ]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/legal-notice');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Legal notice'], $crawler->filter('h1')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertSame(['Provider', 'Contact', 'Note'], $crawler->filter('h2.h1')->each(static fn (Crawler $node): string => $node->text()));
+    }
+
     #[DataProvider('viewersWithoutEditShortcut')]
     public function testOnlyAdminsSeeTheEditShortcut(bool $signedIn): void
     {

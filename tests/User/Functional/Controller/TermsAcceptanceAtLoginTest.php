@@ -58,7 +58,7 @@ final class TermsAcceptanceAtLoginTest extends WebTestCase
 
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Accept the terms of use');
+        self::assertSelectorTextContains('h1', 'Accept the terms of use');
         self::assertSelectorTextContains('body', 'Please read version 2026-12 and accept it');
 
         $this->client->submitForm('Accept and continue', ['terms_acceptance[accept]' => true]);
@@ -122,7 +122,7 @@ final class TermsAcceptanceAtLoginTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/terms/accept', server: ['HTTP_Accept-Language' => 'de-DE,de;q=0.9']);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Nutzungsbedingungen zustimmen');
+        self::assertSelectorTextContains('h1', 'Nutzungsbedingungen zustimmen');
         $profile = $this->client->getProfile();
         self::assertNotFalse($profile);
         $this->assertNoMissingTranslations($profile);
