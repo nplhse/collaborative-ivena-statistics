@@ -1,0 +1,30 @@
+{# The homepage (#433): full width, without breadcrumbs, card and sidebar. #}
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/pages/home.css') }}">
+{% endblock %}
+
+{% block title %}{{ translation.title }} - {{ parent() }}{% endblock %}
+
+{% block meta_description %}
+    {% if translation.summary %}
+        <meta name="description" content="{{ translation.summary }}">
+    {% endif %}
+{% endblock %}
+
+{% block page_body %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <div class="container-xl d-flex justify-content-end py-3 d-print-none">
+            {{ include('@Content/page/_edit_link.html.twig', {translation: translation}) }}
+        </div>
+    {% endif %}
+    <div data-controller="lightbox" data-lightbox-gallery-value="content-gallery" data-testid="homepage">
+        <h1 class="visually-hidden">{{ translation.title }}</h1>
+        <section class="section">
+            <div class="container-narrow text-center page-content-blocks content">
+                {{ include('@Content/page/_blocks.html.twig', {content: translation.content, homepage: true}) }}
+            </div>
+        </section>
+    </div>
+{% endblock %}

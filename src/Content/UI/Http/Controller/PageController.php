@@ -54,6 +54,15 @@ final class PageController extends AbstractController
             throw $this->createAccessDeniedException($this->translator->trans('error.page.auth_required', [], 'errors'));
         }
 
+        // The homepage has one address, `/` (#433). Administrators see the dashboard there, so they check it at its own path.
+        if ($page->isHomepage()) {
+            if (!$this->isGranted('ROLE_ADMIN')) {
+                throw $this->createNotFoundException();
+            }
+
+            return $this->render('@Content/page/home.html.twig', ['translation' => $translation]);
+        }
+
         $localeSwitchTargets = $this->pageLocaleAlternateLinkBuilder->localeSwitchTargets(
             $this->pageLocaleAlternateLinkBuilder->build($page, $translation),
         );

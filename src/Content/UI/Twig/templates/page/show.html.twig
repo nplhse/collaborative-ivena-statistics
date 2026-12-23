@@ -19,12 +19,7 @@
                 <div class="col-auto ms-auto d-print-none">
                     <div class="btn-list">
                         <span class="d-none d-sm-inline">
-                            <a class="btn btn-primary"
-                               data-testid="page-edit-action"
-                               href="{{ path('app_admin_dashboard_page_translation_edit', {entityId: translation.id}) }}">
-                                <twig:ux:icon name="tabler:edit" width="1em" height="1em" />&nbsp;
-                                {{ 'label.edit'|trans({}, 'messages') }}
-                            </a>
+                            {{ include('@Content/page/_edit_link.html.twig', {translation: translation}) }}
                         </span>
                     </div>
                 </div>
@@ -50,18 +45,7 @@
                                  data-controller="lightbox"
                                  data-lightbox-gallery-value="content-gallery"
                                  {% if help_search_terms is not empty %}data-help-search-terms-target="content"{% endif %}>
-                                {% for block in content %}
-                                    {% if block.enabled is not defined or block.enabled %}
-                                        {% if block.type in page_content_block_types() %}
-                                            <div class="page-content-block page-content-block--{{ block.type }}">
-                                                {{ include('@Content/page/blocks/' ~ block.type ~ '.html.twig', {
-                                                    block: block,
-                                                    blockIndex: loop.index,
-                                                }) }}
-                                            </div>
-                                        {% endif %}
-                                    {% endif %}
-                                {% endfor %}
+                                {{ include('@Content/page/_blocks.html.twig', {content: content}) }}
                             </div>
                         </div>
                     </article>

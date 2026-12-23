@@ -945,6 +945,18 @@
         <source>page.validation.help_child_type</source>
         <target>Seiten unterhalb der Hilfe sind Hilfeartikel. Verwalten Sie sie unter „Hilfe“.</target>
       </trans-unit>
+      <trans-unit id="homepage_validation_public_de" resname="page.validation.homepage_public">
+        <source>page.validation.homepage_public</source>
+        <target>Die Startseite muss öffentlich sein.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_parent_de" resname="page.validation.homepage_no_parent">
+        <source>page.validation.homepage_no_parent</source>
+        <target>Die Startseite kann keine Unterseite sein.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_subpages_de" resname="page.validation.homepage_no_subpages">
+        <source>page.validation.homepage_no_subpages</source>
+        <target>Die Startseite kann keine Unterseiten haben.</target>
+      </trans-unit>
       <trans-unit id="help_page_validation_help_key_help_only_de" resname="page.validation.help_key_help_only">
         <source>page.validation.help_key_help_only</source>
         <target>Nur Hilfeartikel haben einen Hilfe-Schlüssel.</target>

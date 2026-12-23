@@ -17,7 +17,7 @@ Authenticated `GET /` (`DefaultController`) renders `@Content/dashboard/dashboar
 2. Main column: action tiles, then a **recent activity preview** (lazy Turbo Frame)
 3. Sidebar: participant notice, onboarding, latest blog posts (pinned posts first, [details](blog-pinned-and-announcements.md)), pages
 
-Guests still see `@Content/public/home.html.twig`. Totals come from the same `DashboardMetricsService`.
+Guests see the [homepage](homepage.md), or `@Content/public/home.html.twig` when none is published. Its totals come from the same `DashboardMetricsService`.
 
 ## KPIs
 
