@@ -22,6 +22,7 @@ use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Application\StatisticsSourceDataProbe;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
 use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
@@ -59,6 +60,7 @@ final class DashboardController extends AbstractController
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly CellSuppressionViewer $cellSuppressionViewer,
         private readonly StatisticsSourceDataProbe $sourceDataProbe,
+        private readonly TimeSeriesDataLevels $dataLevels,
     ) {
     }
 
@@ -150,6 +152,7 @@ final class DashboardController extends AbstractController
             'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map', $frameQuery),
             'executiveDashboard' => $executiveDashboard,
             'comparisonWithheld' => $comparisonWithheld,
+            'caseCountIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($scopeCriteria, $periodBounds, $cells),
             'emptySelection' => !$comparisonWithheld && 0 === $overviewMetrics->scopedTotal ? [
                 'hasSourceData' => $this->sourceDataProbe->hasSourceData($user, $filter),
                 'canImport' => $this->sourceDataProbe->canImport($user),

@@ -1521,6 +1521,10 @@
         <source>stats.data_state.missing.label</source>
         <target>not available</target>
       </trans-unit>
+      <trans-unit id="statsDataState4En" resname="stats.data_state.incomplete.help">
+        <source>stats.data_state.incomplete.help</source>
+        <target>For a part of the period, imports of at least one hospital of this selection are missing. The actual number of cases can be higher.</target>
+      </trans-unit>
       <trans-unit id="statsOvPr01" resname="stats.overview.pretitle">
         <source>stats.overview.pretitle</source>
         <target>Statistics</target>

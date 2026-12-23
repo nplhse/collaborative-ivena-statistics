@@ -6,9 +6,11 @@ namespace App\Tests\Statistics\Unit\Application\TimeSeries;
 
 use App\Allocation\Application\DTO\MyHospitals\CoveredPeriod;
 use App\Allocation\Application\DTO\MyHospitals\HospitalDataSnapshot;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\Application\TimeSeries\TimeSeriesDataLevelMap;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class TimeSeriesDataLevelMapTest extends TestCase
@@ -27,6 +29,43 @@ final class TimeSeriesDataLevelMapTest extends TestCase
         self::assertSame(TimeSeriesDataLevel::Missing, $map->level('2024-08'));
         self::assertSame(TimeSeriesDataLevel::Partial, $map->level('2024-09'));
         self::assertSame(TimeSeriesDataLevel::Complete, $map->level('2024-10'));
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?string, bool}>
+     */
+    public static function periods(): iterable
+    {
+        // Imports cover 1 January to 30 June and 15 September to 31 December 2024.
+        yield 'whole year with the gap' => ['2024-01-01', '2025-01-01', true];
+        yield 'before the gap' => ['2024-01-01', '2024-07-01', false];
+        yield 'one day of the gap at the end' => ['2024-01-01', '2024-07-02', true];
+        yield 'last day of the gap at the start' => ['2024-09-14 08:30', null, true];
+        yield 'after the gap, open end' => ['2024-09-15 08:30', null, false];
+        yield 'reaches beyond the last delivery' => ['2024-10-01', '2025-06-01', false];
+        yield 'after the last delivery' => ['2025-02-01', '2025-03-01', false];
+        yield 'whole history' => [null, null, true];
+    }
+
+    #[DataProvider('periods')]
+    public function testAPeriodIsIncompleteWhenItTouchesAGapBetweenTwoDeliveries(?string $from, ?string $toExclusive, bool $expected): void
+    {
+        $snapshots = [$this->snapshot(1, [['2024-01-01', '2024-06-30'], ['2024-09-15', '2024-12-31']], ['2024-01' => 40], allocationCount: 900)];
+        $period = new StatisticsPeriodBounds(
+            null === $from ? null : new \DateTimeImmutable($from),
+            null === $toExclusive ? null : new \DateTimeImmutable($toExclusive),
+        );
+
+        self::assertSame($expected, TimeSeriesDataLevelMap::fromSnapshots(TimeSeriesGrain::Month, $snapshots, true)->isIncomplete($period));
+        self::assertFalse(TimeSeriesDataLevelMap::fromSnapshots(TimeSeriesGrain::Month, $snapshots, false)->isIncomplete($period));
+    }
+
+    public function testAShortGapDoesNotMakeAPeriodIncomplete(): void
+    {
+        // 30 allocations in 366 days: the gap of 10 days would have held less than one, so it is bridged.
+        $snapshots = [$this->snapshot(1, [['2024-01-01', '2024-06-30'], ['2024-07-11', '2024-12-31']], [], allocationCount: 30)];
+
+        self::assertFalse(TimeSeriesDataLevelMap::fromSnapshots(TimeSeriesGrain::Month, $snapshots, true)->isIncomplete(new StatisticsPeriodBounds(null)));
     }
 
     public function testOverlappingImportsCountOnce(): void

@@ -7,6 +7,7 @@ namespace App\Statistics\Application\TimeSeries;
 use App\Allocation\Application\DTO\MyHospitals\CoveredPeriod;
 use App\Allocation\Application\DTO\MyHospitals\HospitalDataSnapshot;
 use App\Allocation\Application\Hospital\MyHospitals\DataStatusFindingRules;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 
 /**
  * The data level of each point of a time series, from the imports of the hospitals of a scope (#2997).
@@ -114,6 +115,33 @@ final readonly class TimeSeriesDataLevelMap
         }
 
         return TimeSeriesDataLevel::Partial;
+    }
+
+    /**
+     * Whether a hospital lacks imported days of the period between its first and its last day with data (#2996), by the
+     * same rules as {@see level()}. Without detail always false: the mark would tell that a foreign hospital lacks data.
+     */
+    public function isIncomplete(StatisticsPeriodBounds $period): bool
+    {
+        if (!$this->detailed) {
+            return false;
+        }
+
+        foreach ($this->hospitals as $hospital) {
+            $from = $hospital['first'];
+            $to = $hospital['last'];
+            if ($period->from instanceof \DateTimeImmutable) {
+                $from = max($from, $period->from->setTime(0, 0));
+            }
+            if ($period->toExclusive instanceof \DateTimeImmutable) {
+                $to = min($to, $period->toExclusive->modify('-1 microsecond')->setTime(0, 0));
+            }
+            if ($from <= $to && self::coveredDays($hospital['periods'], $from, $to) < (int) $from->diff($to)->days + 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
