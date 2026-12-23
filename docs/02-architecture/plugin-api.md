@@ -40,8 +40,7 @@ same version; `composer.json` writes it without the `v` and with three numbers a
 3. The bundle is registered in `config/bundles.php`. Its `config/routes.php` is imported through the route type
    `plugins`. Every controller of the plugin checks access with `#[IsGranted]` on its class or method. The URL
    prefixes of `access_control` in the application do not count: a plugin route outside them would be public.
-   `PluginRouteAccessTest` checks the plugins of the application and the test bundle; a public route is listed there
-   with its reason (#2907).
+   The plugin tests who may open its pages itself; no test of the application checks it (#2907, #3103).
 4. It implements the extension points it needs. What a plugin adds follows from these hooks; there is no plugin type.
 5. When the container is built, `PluginApiCheck` stops the build if the plugin's range does not include the API
    version. The page "Plugins" and `app:plugin:status` show the result.
@@ -394,7 +393,9 @@ migrations, so a deploy stops when one is broken (#2893):
 - An encounter plugin provides an `EncounterHospitalDataRemoverInterface`.
 - Every column of a plugin table that refers to user accounts is a person column of the plugin's `dataTables()`.
 - The plugin's `dataTables()` match the database ([Data tables](#data-tables)).
-- A route name of the plugin is not used by the application or by another plugin.
+
+The plugin also makes sure that its route names are not used by the application or by another plugin. No check covers
+this (#3103): of two routes with the same name, Symfony keeps the one loaded last.
 
 - Registration of the plugin bundle in `config/bundles.php` and the import of its routes through the route type
   `plugins`.
@@ -533,8 +534,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - The trust model, the obligations of a plugin and the parts of the application its security depends on are stated
   (#2892). This adds no new rule; it collects the existing ones.
 - Plugin obligations are checked in every installation by `app:plugin:status --strict` (#2893): hospital data remover
-  of an encounter plugin, personal data references for every column that refers to user accounts, and unique route
-  names. The rules are the same as before; only the place of the check changes.
+  of an encounter plugin, and personal data references for every column that refers to user accounts. The rules are the
+  same as before; only the place of the check changes. Unique route names stay a rule, but no check covers them (#3103).
 - `App\Encounter\Contract\Import\EncounterWriterInterface` (#2885): creates (`create()`) and changes (`update()`) the
   encounters of a schema's records from `EncounterBaseData`. Plugins write the table `encounter` only through it.
 - Removed from the list before 1.0.0: the enums `AnchorSource`, `CaseStatus` and `EncounterInsertOutcome`, which only the

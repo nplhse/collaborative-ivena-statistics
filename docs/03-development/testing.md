@@ -82,8 +82,8 @@ and it does not go through many routes to check something about them. Such tests
 times and rarely protected anything of value.
 
 This covers every way to do it, for example `getRouteCollection()`, the service `routing.loader`, `debug:router`, a data
-provider with many routes, or a command or service that loads the routes itself (`app:plugin:status`,
-`RouteNameCheck`). A small `RouteCollection` that a unit test builds itself is fine.
+provider with many routes, or a command or service that loads the routes itself. A small `RouteCollection` that a unit
+test builds itself is fine.
 
 An exception needs a compelling reason why the behaviour can only be checked this way. **Agents ask the maintainer
 before they write such a test, every single time,** and name the reason, the alternatives and the expected run time.

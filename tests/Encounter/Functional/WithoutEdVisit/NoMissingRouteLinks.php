@@ -7,6 +7,7 @@ namespace App\Tests\Encounter\Functional\WithoutEdVisit;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Routing\Exception\MethodNotAllowedException;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
@@ -31,14 +32,14 @@ trait NoMissingRouteLinks
             foreach ($crawler->filter('a[href^="/"]')->each(static fn ($link): string => (string) $link->attr('href')) as $href) {
                 $path = (string) parse_url($href, \PHP_URL_PATH);
                 parse_str((string) parse_url($href, \PHP_URL_QUERY), $query);
-                if (\is_string($query['routeName'] ?? null) && null === $router->getRouteCollection()->get($query['routeName'])) {
-                    $missing[] = $page.' → '.$href;
-                }
 
                 try {
+                    if (\is_string($query['routeName'] ?? null)) {
+                        $router->generate($query['routeName']);
+                    }
                     $router->match($path);
                 } catch (MethodNotAllowedException) {
-                } catch (ResourceNotFoundException) {
+                } catch (ResourceNotFoundException|RouteNotFoundException) {
                     $missing[] = $page.' → '.$href;
                 }
             }
