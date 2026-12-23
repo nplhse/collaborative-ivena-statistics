@@ -199,11 +199,11 @@
       </trans-unit>
       <trans-unit id="mr038" resname="monthly_reminder.insight.resus.title">
         <source>monthly_reminder.insight.resus.title</source>
-        <target>Resuscitation rate</target>
+        <target>Resuscitation room rate</target>
       </trans-unit>
       <trans-unit id="mr039" resname="monthly_reminder.insight.resus.body">
         <source>monthly_reminder.insight.resus.body</source>
-        <target>Resuscitation rate in {period}: {primary_percent}% vs. {baseline_percent}% over {baseline} ({delta_pp}).</target>
+        <target>Resuscitation room rate in {period}: {primary_percent}% vs. {baseline_percent}% over {baseline} ({delta_pp}).</target>
       </trans-unit>
       <trans-unit id="mr040" resname="monthly_reminder.insight.cpr.title">
         <source>monthly_reminder.insight.cpr.title</source>

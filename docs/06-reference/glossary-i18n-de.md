@@ -139,11 +139,11 @@ Boolean flags and explorer metrics — largely established.
 
 | EN | DE | Note |
 |---|---|---|
-| Resus / requires resus | Schockraum angefordert | |
+| Resus / requires resus | Schockraum angefordert | the room, not CPR; rate: „Schockraumrate“ |
 | CPR | Reanimation | rate: „Reanimationsrate“ |
 | Cath lab | Herzkatheter angefordert | |
 | Ventilation / ventilated | Beatmung | |
-| Shock | Schock | |
+| Shock | Schock | rate: „Schockrate“ |
 | Pregnancy | Schwangerschaft | |
 | Work accident | Arbeitsunfall | |
 | Infectious / infection | Infektiös / Infektion | |
