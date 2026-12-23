@@ -1,5 +1,7 @@
 {% set level = block.data.level|default('h2') %}
-{% if level not in ['h1', 'h2', 'h3', 'h4'] %}
+{# The page title is the only h1 (#2999). A headline stored as h1 keeps its size. #}
+{% set levelClass = level == 'h1' ? 'h1 ' : '' %}
+{% if level not in ['h2', 'h3', 'h4'] %}
     {% set level = 'h2' %}
 {% endif %}
 {% set align = block.data.align|default('left') %}
@@ -22,4 +24,4 @@
     md: 'mb-3',
     lg: 'mb-4',
 }[spacingAfter] ?? 'mb-3' %}
-<{{ level }}{% if block.data.id|default('') %} id="{{ block.data.id }}"{% endif %} class="page-content-headline fw-bold {{ alignClass }} {{ spacingBeforeClass }} {{ spacingAfterClass }}">{{ block.data.text|default('') }}</{{ level }}>
+<{{ level }}{% if block.data.id|default('') %} id="{{ block.data.id }}"{% endif %} class="{{ levelClass }}page-content-headline fw-bold {{ alignClass }} {{ spacingBeforeClass }} {{ spacingAfterClass }}">{{ block.data.text|default('') }}</{{ level }}>

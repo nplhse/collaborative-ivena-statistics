@@ -28,5 +28,6 @@
             {% endif %}
         </div>
     {% endif %}
-    <div class="content mb-0">{{ block.data.html|default('')|raw }}</div>
+    {# As in richtext.html.twig: no second h1 (#2999). #}
+    <div class="content mb-0">{{ block.data.html|default('')|replace({'<h1': '<h2 class="h1"', '</h1>': '</h2>'})|raw }}</div>
 </div>
