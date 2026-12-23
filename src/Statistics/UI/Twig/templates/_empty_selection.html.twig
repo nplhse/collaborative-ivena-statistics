@@ -19,18 +19,20 @@
         icon="{{ icon }}"
     >
         <twig:block name="actions">
-            {% if not hasSourceData and canImport %}
-                <a href="{{ importUrl }}" class="btn btn-primary" target="_top">{{ 'stats.reports.monthly.empty.cta_import'|trans({}, 'statistics') }}</a>
-            {% elseif not hasSourceData %}
-                <a href="{{ path('app_default') }}" class="btn btn-outline-secondary" target="_top">{{ 'empty.onboarding.cta'|trans({}, 'shared') }}</a>
-            {% elseif filterActive and statsFilterDrawerResetUrl|default('') is not empty %}
-                <a href="{{ statsFilterDrawerResetUrl }}" class="btn btn-primary" target="_top">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
-            {% else %}
-                <button type="button" class="btn btn-primary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
-            {% endif %}
-            {% if dashboardUrl|default(null) %}
-                <a href="{{ dashboardUrl }}" class="btn btn-outline-secondary" target="_top">{{ 'stats.reports.monthly.empty.cta_dashboard'|trans({}, 'statistics') }}</a>
-            {% endif %}
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                {% if not hasSourceData and canImport %}
+                    <a href="{{ importUrl }}" class="btn btn-primary" target="_top">{{ 'stats.reports.monthly.empty.cta_import'|trans({}, 'statistics') }}</a>
+                {% elseif not hasSourceData %}
+                    <a href="{{ path('app_default') }}" class="btn btn-outline-secondary" target="_top">{{ 'empty.onboarding.cta'|trans({}, 'shared') }}</a>
+                {% elseif filterActive and statsFilterDrawerResetUrl|default('') is not empty %}
+                    <a href="{{ statsFilterDrawerResetUrl }}" class="btn btn-primary" target="_top">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                {% else %}
+                    <button type="button" class="btn btn-primary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
+                {% endif %}
+                {% if dashboardUrl|default(null) %}
+                    <a href="{{ dashboardUrl }}" class="btn btn-outline-secondary" target="_top">{{ 'stats.reports.monthly.empty.cta_dashboard'|trans({}, 'statistics') }}</a>
+                {% endif %}
+            </div>
         </twig:block>
     </twig:EmptyState>
 </div>

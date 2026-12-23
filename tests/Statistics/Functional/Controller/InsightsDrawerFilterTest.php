@@ -67,6 +67,7 @@ final class InsightsDrawerFilterTest extends DashboardControllerTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="stats-insights-empty"]', 'No cases for this selection');
+        self::assertSelectorTextContains('[data-testid="stats-insights-empty"]', 'There are no allocations for “Kardio”');
         self::assertSelectorExists('[data-testid="stats-insights-empty"] a[href="/statistics/?scope=public&period=month&year=2025&month=5"]');
         self::assertSelectorNotExists('[data-testid="stats-indication-dashboard"]');
 

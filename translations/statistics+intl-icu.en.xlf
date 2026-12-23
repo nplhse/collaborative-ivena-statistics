@@ -4245,6 +4245,10 @@
         <source>stats.empty_selection.body</source>
         <target>There are no allocations in the selected period and scope.</target>
       </trans-unit>
+      <trans-unit id="statsEmptySel3En" resname="stats.empty_selection.body_value">
+        <source>stats.empty_selection.body_value</source>
+        <target>There are no allocations for “{name}” in the selected period and scope.</target>
+      </trans-unit>
       <trans-unit id="statsRepNsTi" resname="stats.reports.empty.no_source.title">
         <source>stats.reports.empty.no_source.title</source>
         <target>No allocations imported yet</target>

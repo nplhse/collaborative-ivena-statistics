@@ -77,7 +77,7 @@
             testId: 'stats-insights-empty',
             icon: 'tabler:chart-bar-off',
             contextTitle: 'stats.empty_selection.title'|trans({}, 'statistics'),
-            contextDescription: 'stats.empty_selection.body'|trans({}, 'statistics'),
+            contextDescription: 'stats.empty_selection.body_value'|trans({name: dashboard.header.indicationName}, 'statistics'),
             hasSourceData: emptySelection.hasSourceData,
             canImport: emptySelection.canImport,
             importUrl: path('app_import_new'),
