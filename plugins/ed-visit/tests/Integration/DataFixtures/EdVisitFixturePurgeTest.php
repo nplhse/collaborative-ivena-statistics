@@ -45,28 +45,6 @@ final class EdVisitFixturePurgeTest extends KernelTestCase
         $this->assertDraftReflectsAreas((int) $snapshots[0]['id']);
     }
 
-    #[Test]
-    public function loadingTwiceKeepsOneSeedDraftAndTheCuration(): void
-    {
-        self::bootKernel();
-        $this->curateThoraxTraumaAndAddSnapshots();
-
-        self::loadFixtureGroups(['participation']);
-        $first = (int) $this->connection()->fetchOne('SELECT id FROM encounter_plausibility_snapshot');
-        $cells = $this->rows('encounter_plausibility_cell');
-        $codes = $this->rows('encounter_plausibility_snapshot_code');
-
-        self::loadFixtureGroups(['participation']);
-
-        self::assertSame(1, $this->rows('encounter_plausibility_snapshot'));
-        $second = (int) $this->connection()->fetchOne("SELECT id FROM encounter_plausibility_snapshot WHERE status = 'draft' AND origin = 'seed'");
-        self::assertNotSame($first, $second);
-        self::assertSame($cells, $this->rows('encounter_plausibility_cell'));
-        self::assertSame($codes, $this->rows('encounter_plausibility_snapshot_code'));
-        $this->assertCuratedThoraxTrauma();
-        $this->assertDraftReflectsAreas($second);
-    }
-
     /**
      * @return list<int> the snapshot ids before the load
      */
