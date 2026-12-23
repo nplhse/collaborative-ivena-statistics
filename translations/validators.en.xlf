@@ -945,6 +945,18 @@
         <source>page.validation.help_child_type</source>
         <target>Pages below the help are help articles. Manage them under “Help”.</target>
       </trans-unit>
+      <trans-unit id="homepage_validation_public" resname="page.validation.homepage_public">
+        <source>page.validation.homepage_public</source>
+        <target>The homepage must be public.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_parent" resname="page.validation.homepage_no_parent">
+        <source>page.validation.homepage_no_parent</source>
+        <target>The homepage cannot be a subpage.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_subpages" resname="page.validation.homepage_no_subpages">
+        <source>page.validation.homepage_no_subpages</source>
+        <target>The homepage cannot have subpages.</target>
+      </trans-unit>
       <trans-unit id="help_page_validation_help_key_help_only" resname="page.validation.help_key_help_only">
         <source>page.validation.help_key_help_only</source>
         <target>Only help articles have a help key.</target>

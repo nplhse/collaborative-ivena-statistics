@@ -87,6 +87,11 @@ final class PageNavigationTreeProvider implements ResetInterface
         $translationByPageId = [];
 
         foreach ($this->pageRepository->findAllWithPublishedTranslation() as $page) {
+            // Reached through the application name in the header (#433).
+            if ($page->isHomepage()) {
+                continue;
+            }
+
             $translation = $this->pageTranslationResolver->resolveForDisplay($page, $locale);
             if (!$translation instanceof PageTranslation) {
                 continue;

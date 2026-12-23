@@ -42,6 +42,14 @@ final class PageNavigationTreeProviderTest extends KernelTestCase
         self::assertSame(['A' => ['A2' => ['A2a' => []], 'A1' => []], 'B' => ['B1' => []]], $this->shape($tree));
     }
 
+    public function testTheHomepageIsNotPartOfTheTree(): void
+    {
+        PageFactory::createOne(['title' => 'Home', 'slug' => 'tree-home', 'key' => PageKey::Home]);
+        PageFactory::createOne(['title' => 'Other', 'slug' => 'tree-other']);
+
+        self::assertSame(['Other' => []], $this->shape($this->provider()->visibleTree()));
+    }
+
     public function testNodesCarryKeyAndPageUrl(): void
     {
         PageFactory::createOne([

@@ -1,4 +1,4 @@
-<div class="page-content-cta border-top pt-3">
+<div class="page-content-cta{{ homepage|default(false) ? '' : ' border-top pt-3' }}">
     <h3 class="h4">{{ block.data.headline|default('') }}</h3>
     <a class="btn btn-primary"
        href="{{ block.data.buttonUrl|default('#') }}"

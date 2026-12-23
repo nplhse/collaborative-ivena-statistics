@@ -1313,6 +1313,10 @@
         <source>page.key.help</source>
         <target>Help</target>
       </trans-unit>
+      <trans-unit id="homepage_page_key" resname="page.key.home">
+        <source>page.key.home</source>
+        <target>Homepage</target>
+      </trans-unit>
       <trans-unit id="help_page_type_page" resname="page.type.page">
         <source>page.type.page</source>
         <target>Page</target>

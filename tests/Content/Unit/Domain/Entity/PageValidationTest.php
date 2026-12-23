@@ -142,6 +142,54 @@ final class PageValidationTest extends TestCase
         self::assertSame(['helpKey' => 'page.validation.help_key_help_only'], $this->messages($context));
     }
 
+    public function testAPublicPageWithoutRelativesIsAValidHomepage(): void
+    {
+        $page = new Page()->setKey(PageKey::Home);
+        $context = $this->context($page);
+
+        $page->validateHomepage($context);
+
+        self::assertSame([], $this->messages($context));
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(): Page, array<string, string>}>
+     */
+    public static function invalidHomepages(): iterable
+    {
+        yield 'only for signed-in users' => [
+            static fn (): Page => new Page()->setKey(PageKey::Home)->setVisibility(Page::VISIBILITY_AUTHENTICATED),
+            ['visibility' => 'page.validation.homepage_public'],
+        ];
+        yield 'below another page' => [
+            static fn (): Page => new Page()->setKey(PageKey::Home)->setParent(new Page()),
+            ['parent' => 'page.validation.homepage_no_parent'],
+        ];
+        yield 'with a subpage' => [
+            static fn (): Page => new Page()->setKey(PageKey::Home)->addChild(new Page()),
+            ['key' => 'page.validation.homepage_no_subpages'],
+        ];
+        yield 'page below the homepage' => [
+            static fn (): Page => new Page()->setParent(new Page()->setKey(PageKey::Home)),
+            ['parent' => 'page.validation.homepage_no_subpages'],
+        ];
+    }
+
+    /**
+     * @param \Closure(): Page      $page
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('invalidHomepages')]
+    public function testTheHomepageIsPublicAndStandsAlone(\Closure $page, array $expected): void
+    {
+        $page = $page();
+        $context = $this->context($page);
+
+        $page->validateHomepage($context);
+
+        self::assertSame($expected, $this->messages($context));
+    }
+
     public function testTheHelpKeyMustBeWellFormed(): void
     {
         $article = new Page()->setType(PageType::Help)->setParent(new Page()->setKey(PageKey::Help))->setHelpKey('Import Rejects');

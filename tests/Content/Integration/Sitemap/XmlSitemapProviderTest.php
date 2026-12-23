@@ -8,6 +8,7 @@ use App\Content\Application\Sitemap\DTO\XmlSitemapUrl;
 use App\Content\Application\Sitemap\XmlSitemapProvider;
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
+use App\Content\Domain\Enum\PageKey;
 use App\Content\Domain\Enum\PostStatus;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Factory\PostFactory;
@@ -53,6 +54,8 @@ final class XmlSitemapProviderTest extends KernelTestCase
             'visibility' => Page::VISIBILITY_PUBLIC,
         ]);
 
+        PageFactory::createOne(['slug' => 'sitemap-home', 'path' => '/sitemap-home', 'key' => PageKey::Home]);
+
         PostFactory::createOne([
             'slug' => 'sitemap-visible-post',
             'status' => PostStatus::PUBLISHED,
@@ -80,6 +83,7 @@ final class XmlSitemapProviderTest extends KernelTestCase
         self::assertContains('/blog/sitemap-visible-post', $paths);
         self::assertNotContains('/sitemap-auth-page', $paths);
         self::assertNotContains('/sitemap-draft-page', $paths);
+        self::assertNotContains('/sitemap-home', $paths, 'the homepage is listed as /');
         self::assertNotContains('/blog/sitemap-future-post', $paths);
         self::assertNotContains('/blog/sitemap-draft-post', $paths);
         self::assertNotContains('/login', $paths);
