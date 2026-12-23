@@ -6,6 +6,8 @@ namespace App\Tests\Fixtures\Plugin\InpatientStay;
 
 use App\Encounter\Contract\Plugin\EncounterPluginBundleInterface;
 use App\Plugin\Contract\PluginDataTable;
+use App\Plugin\Contract\PluginRole;
+use App\Plugin\Contract\PluginRolesInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
@@ -18,7 +20,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * Doctrine mapping, migrations path, routes (`config/routes.php`), templates (`@InpatientStayTest`), translations
  * (domain `inpatient_stay_test`), AssetMapper path and Stimulus controllers (`assets/`). It uses the plugin API in `docs/02-architecture/plugin-api.md`.
  */
-final class InpatientStayTestBundle extends AbstractBundle implements EncounterPluginBundleInterface
+final class InpatientStayTestBundle extends AbstractBundle implements EncounterPluginBundleInterface, PluginRolesInterface
 {
     #[\Override]
     public static function pluginKey(): string
@@ -39,6 +41,12 @@ final class InpatientStayTestBundle extends AbstractBundle implements EncounterP
     public static function displayName(): TranslatableInterface
     {
         return new TranslatableMessage('inpatient_stay_test.plugin.name', domain: 'inpatient_stay_test');
+    }
+
+    #[\Override]
+    public static function roles(): array
+    {
+        return [new PluginRole(InpatientStayUiAccess::ROLE, new TranslatableMessage('inpatient_stay_test.role', domain: 'inpatient_stay_test'))];
     }
 
     #[\Override]

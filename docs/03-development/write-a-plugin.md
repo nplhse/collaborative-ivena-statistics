@@ -37,6 +37,10 @@ Choose the key with care: it never changes, and permissions, statistics keys and
 static method `displayName()` returns the [name users see](../02-architecture/plugin-api.md#display-name), a message
 in the plugin's own translation domain, for example "ED visits (MTS)". Unlike the key, the name may change.
 
+If the plugin needs a role of its own, the bundle also implements `App\Plugin\Contract\PluginRolesInterface` and
+declares the role in `roles()`. Administrators can then assign it to users
+([Roles](../02-architecture/plugin-api.md#roles)).
+
 In `prependExtension()` the bundle adds its own parts to the configuration of the application: the Doctrine mapping
 of its entities, its migrations path, its AssetMapper path and its Stimulus controllers. In `loadExtension()` it imports
 its `config/services.php`. `InpatientStayTestBundle` shows all of it in about 60 lines.

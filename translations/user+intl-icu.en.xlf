@@ -1449,10 +1449,6 @@
         <source>personal_data.role.ROLE_ENCOUNTER_BETA</source>
         <target>Data preparation (beta)</target>
       </trans-unit>
-      <trans-unit id="userPersonalData65" resname="personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER">
-        <source>personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER</source>
-        <target>Encounter catalogue review</target>
-      </trans-unit>
       <trans-unit id="userPersonalDataLocaleAuto" resname="personal_data.locale.automatic">
         <source>personal_data.locale.automatic</source>
         <target>automatic (from your browser)</target>

@@ -9,7 +9,7 @@ How users sign in (identifiers, throttling, sessions) is described in
 
 ## Global roles
 
-Defined in `src/User/Domain/Security/UserRole.php`:
+Defined in `src/User/Domain/Security/UserRole.php`; plugins declare their own roles ([Roles](plugin-api.md#roles), #2887):
 
 | Role | Purpose |
 |------|---------|
@@ -18,11 +18,11 @@ Defined in `src/User/Domain/Security/UserRole.php`:
 | `ROLE_ADMIN` | EasyAdmin back office, impersonation, resetting two-factor authentication of other accounts; receives the admin notifications (`admin.*`), each admin chooses them on the notification settings page. Must set up two-factor authentication when `app.security.two_factor.required_for_admins` is on ([authentication.md](../04-features/user/authentication.md#two-factor-authentication)) |
 | `ROLE_REVIEW_INDICATIONS` | Indication raw review worklist |
 | `ROLE_ENCOUNTER_BETA` | Participation in the encounter data pilot: the encounter tools under `/tools` (review, validation, data preparation), the encounter analysis and the encounter grant pages. Inherited by `ROLE_ADMIN`. The role itself grants no case access. Assign it on the user in EasyAdmin. |
-| `ROLE_ENCOUNTER_CATALOG_REVIEWER` | Review of the matcher's plausibility table (#1153, [ADR 033](decisions/033-learning-plausibility-table.md)) as the tool `/tools/encounter-plausibility` ([ADR 031](decisions/031-tools-section-and-tool-registry.md)): edit the curated problem areas, review snapshots, activate and retire them, run the learning job and read its reports (#1155). Needs `ROLE_ENCOUNTER_BETA` as well; grants no case access. Inherited by `ROLE_ADMIN`. Maintenance of the MTS catalog itself stays with `ROLE_ADMIN` ([ADR 032](decisions/032-mts-catalog-as-maintained-data.md)). |
+| `ROLE_ENCOUNTER_CATALOG_REVIEWER` | Declared by the ED visit plugin. Review of the matcher's plausibility table (#1153, [ADR 033](decisions/033-learning-plausibility-table.md)) as the tool `/tools/encounter-plausibility` ([ADR 031](decisions/031-tools-section-and-tool-registry.md)): edit the curated problem areas, review snapshots, activate and retire them, run the learning job and read its reports (#1155). Needs `ROLE_ENCOUNTER_BETA` as well; grants no case access. Inherited by `ROLE_ADMIN`. Maintenance of the MTS catalog itself stays with `ROLE_ADMIN` ([ADR 032](decisions/032-mts-catalog-as-maintained-data.md)). |
 
 `ROLE_ADMIN` inherits `ROLE_PARTICIPANT`, `ROLE_REVIEW_INDICATIONS`, `ROLE_ENCOUNTER_BETA` and `ROLE_ENCOUNTER_CATALOG_REVIEWER`. Role checks use these effective roles, not only the stored ones: the Explore user directory's role badges (`UserPublicRoleResolver`) and role filter (`ListExploreUsersQuery`, exact role names) count an administrator without a stored `ROLE_PARTICIPANT` as a participant (#1812, #1821). The former opt-in role `ROLE_CLOSURE_BETA` was removed when Closure Analytics and closure imports left the beta (#1350); a migration took it off all users.
 
-The hierarchy is defined in `config/packages/security.yaml` without wildcard keys (#650): no role family is clearer as a pattern. To see the effective roles of a role, run `bin/console debug:roles ROLE_ADMIN` (`--tree` shows the inheritance as a tree). Roles say what someone may do across the platform; access to a hospital, an import or an encounter stays with the voters below.
+The hierarchy is defined in `config/packages/security.yaml` without wildcard keys (#650): no role family is clearer as a pattern. `PluginRolesPass` adds the plugin roles that administrators inherit. To see the effective roles of a role, run `bin/console debug:roles ROLE_ADMIN` (`--tree` shows the inheritance as a tree). Roles say what someone may do across the platform; access to a hospital, an import or an encounter stays with the voters below.
 
 ## Hospital permissions (bitmask)
 

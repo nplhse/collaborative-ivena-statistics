@@ -432,6 +432,22 @@ treatment on account removal in a personal data section of its own docs; the
 [personal data inventory](../04-features/user/personal-data-inventory.md) of the application covers only the
 application.
 
+## Plugin roles
+
+**Scope:** plugin API (#2887)
+
+**Interface:** `PluginRolesInterface` (`src/Plugin/Contract/`) on the plugin bundle, a list of `PluginRole`
+
+**Consumers:** `PluginRolesPass` (`src/Plugin/Infrastructure/DependencyInjection/`): checks the names and adds the
+roles with `inheritedByAdmin` to `ROLE_ADMIN` in the role hierarchy; `PluginRoles` (`src/Plugin/Infrastructure/`),
+behind `PluginRoleLabelsInterface` (`src/Shared/Application/Plugin/`), for the user form in the administration and the
+personal data overview
+
+**Implementations:** `EdVisitBundle` of the ED visit plugin; in the `test` environment `InpatientStayTestBundle`
+
+Lets a plugin declare roles for its own pages ([plugin-api.md](plugin-api.md#roles)). A bundle cannot extend
+`ROLE_ADMIN` with its own configuration, because the entry in `config/packages/security.yaml` replaces it.
+
 ## Hospital data removal participants
 
 **Scope:** plugin API (#2894)

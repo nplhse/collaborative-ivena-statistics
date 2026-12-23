@@ -8,6 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
+use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayUiAccess;
 use App\User\Application\AdministrativeUser\AdministrativeUserService;
 use App\User\Application\AdministrativeUser\UserNotDeletableException;
 use App\User\Domain\Entity\User;
@@ -215,6 +216,19 @@ final class UserCrudControllerTest extends WebTestCase
         \Zenstruck\Foundry\Persistence\refresh($target);
         self::assertContains(UserRole::PARTICIPANT, $target->getRoles());
         self::assertCount(0, $this->welcomeEmails());
+    }
+
+    /** The form offers the roles of installed plugins; a stored role of a removed plugin survives the save (#2887). */
+    public function testPluginRolesAreAssignableAndThoseOfRemovedPluginsAreKept(): void
+    {
+        $client = $this->createAdminClient();
+        $target = UserFactory::createOne(['username' => 'plugin-user', 'roles' => [UserRole::USER, UserRole::PARTICIPANT, 'ROLE_REMOVED_PLUGIN']]);
+
+        $this->submitEdit($client, $target, fn (Form $form) => $this->selectRoles($form, [UserRole::USER, InpatientStayUiAccess::ROLE]));
+
+        self::assertResponseRedirects();
+        \Zenstruck\Foundry\Persistence\refresh($target);
+        self::assertEqualsCanonicalizing([UserRole::USER, InpatientStayUiAccess::ROLE, 'ROLE_REMOVED_PLUGIN'], $target->getRoles());
     }
 
     public function testCreatingUserAsParticipantSendsWelcomeEmail(): void

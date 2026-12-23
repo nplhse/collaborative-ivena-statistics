@@ -6,6 +6,8 @@ namespace Cois\Plugin\EdVisit;
 
 use App\Encounter\Contract\Plugin\EncounterPluginBundleInterface;
 use App\Plugin\Contract\PluginDataTable;
+use App\Plugin\Contract\PluginRole;
+use App\Plugin\Contract\PluginRolesInterface;
 use Cois\Plugin\EdVisit\Application\Message\MatchEncountersMessage;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\MatchValidationItem;
@@ -26,7 +28,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * `ed_visit:` (matching, validation, plausibility). From the application it uses the plugin API in
  * `docs/02-architecture/plugin-api.md`.
  */
-final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundleInterface
+final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundleInterface, PluginRolesInterface
 {
     /** Environments with the fixtures bundle, where the synthetic ED data is loaded (config/bundles.php). */
     private const array FIXTURE_ENVIRONMENTS = ['dev', 'test', 'demo'];
@@ -58,6 +60,16 @@ final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundl
     public static function displayName(): TranslatableInterface
     {
         return new TranslatableMessage('ed_visit.plugin.name', domain: 'EdVisit');
+    }
+
+    #[\Override]
+    public static function roles(): array
+    {
+        return [
+            // Review of the matcher's plausibility table (ADR 033): edit the curated problem areas, read snapshot
+            // reviews, activate and retire snapshots. Works only with ROLE_ENCOUNTER_BETA; grants no case access.
+            new PluginRole('ROLE_ENCOUNTER_CATALOG_REVIEWER', new TranslatableMessage('ed_visit.role.catalog_reviewer', domain: 'EdVisit'), inheritedByAdmin: true),
+        ];
     }
 
     #[\Override]
