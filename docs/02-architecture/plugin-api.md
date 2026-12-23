@@ -324,6 +324,10 @@ A new use is added to the list first.
 What a plugin may use in its templates and controllers. A plugin's own templates, components, routes and parameters
 are not affected by these lists.
 
+No test reliably finds a listed template, Twig function, parameter or route that was renamed or removed. Before you
+rename, move or remove one of these parts, or a block, variable or required route parameter of it, look at the lists
+below. If it is listed, the change is incompatible ([Compatibility rules](#compatibility-rules)).
+
 ### Templates
 
 A `*` stands for any part of the path.

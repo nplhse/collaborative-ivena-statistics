@@ -32,9 +32,9 @@ However, you should follow the following simple guidelines for your contribution
 -   Keep Symfony framework packages on one minor version and upgrade dependencies to a new minor or major
     version only as a change of its own. See
     [dependencies and platform versions](docs/03-development/development-workflow.md#dependencies-and-platform-versions).
--   A change to a part of the [plugin API](docs/02-architecture/plugin-api.md) raises `Kernel::PLUGIN_API_VERSION` and
-    `provide` in `composer.json` and adds an entry to the changelog on that page. An incompatible change raises the
-    major version, an addition the minor version.
+-   A change to a part of the [plugin API](docs/02-architecture/plugin-api.md) adds an entry under "Unreleased" to
+    the changelog on that page and states whether it is major (incompatible) or minor (an addition). The version is
+    raised once per release, on the release branch.
 -   You should make sure to follow the [PHP Standards Recommendations](http://www.php-fig.org/psr/) and the
     [Symfony best practices](http://symfony.com/doc/current/best_practices/index.html), except where the
     [architecture docs and ADRs](docs/02-architecture/README.md) decide otherwise (for example colocated Twig templates).
