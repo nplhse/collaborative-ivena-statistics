@@ -63,8 +63,14 @@ its own hospital column (`PluginDataTable::withHospital()`) or hangs on a parent
 `user`. A plugin without such tables returns an empty list. `app:plugin:status --strict` checks the list against the
 database, and every deploy stores it, so the application knows the plugin's data also after its code was removed.
 
-Foreign keys to core tables follow ADR 057 ("Foreign keys and database objects on core tables"; #2991 aligns this
-rule with the plugin migrations). The plugin reads core tables with SQL only in its query classes
+Foreign keys to core tables follow
+[ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md) ("Foreign keys and database objects on core
+tables"). A table of clinical records refers to `import` with `ON DELETE CASCADE` and to `encounter` with
+`ON DELETE RESTRICT`. Never let clinical records cascade with `encounter`: the daily cleanup of encounters without
+records would delete them, and no check reports it. Only derived rows, such as a matching history, cascade with their
+encounter or allocation.
+
+The plugin reads core tables with SQL only in its query classes
 (`Infrastructure/Query/`) and writes them only through services of the application, for encounters through
 `EncounterWriterInterface`.
 
