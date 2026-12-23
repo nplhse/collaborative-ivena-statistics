@@ -38,6 +38,13 @@ The maintainer decides; agents prepare and implement. These rules come first.
   that loop over every page or route, test the framework or only raise the coverage. See
   [Tests for new code](docs/03-development/testing.md#tests-for-new-code) and
   [What a test must not do](docs/03-development/testing.md#what-a-test-must-not-do).
+- **No tests that load or go through routes without permission.** Call exactly the route the test is about. Before you
+  write a test that loads the route collection or tries many routes, ask the maintainer, every single time, and wait for
+  explicit permission. It needs a compelling reason. See
+  [Tests that load the routes](docs/03-development/testing.md#tests-that-load-the-routes).
+- **Check the run time of new and changed tests before you commit.** Review a test above its budget critically, and tell
+  the maintainer before the commit when it stays above the budget or existing tests become much slower. A single test
+  above 5 s needs explicit agreement. Limits and steps: [Time budget](docs/03-development/testing.md#time-budget).
 
 ## Before you change anything
 

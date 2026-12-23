@@ -56,6 +56,10 @@ However, you should follow the following simple guidelines for your contribution
     [keep `config/reference.php` current](docs/03-development/development-workflow.md#keep-configreferencephp-current).
 -   Write tests together with the code, mostly unit tests, covering the core of the change rather than
     raising the coverage number. See [tests for new code](docs/03-development/testing.md#tests-for-new-code).
+-   Check the run time of new and changed tests before you commit
+    ([time budget](docs/03-development/testing.md#time-budget)), and do not write tests that load or go through the
+    routes of the application without asking first
+    ([tests that load the routes](docs/03-development/testing.md#tests-that-load-the-routes)).
 -   In unit tests, prefer `createStub()` for return-only collaborators; use a spy for side effects;
     reserve `expects()` for when call count or `never()` is part of the spec. See
     [docs/03-development/testing.md](docs/03-development/testing.md#test-doubles).
