@@ -102,8 +102,7 @@
                 {{ 'stats.analysis_explorer.data_basis.text'|trans({
                     included: dataBasis.included,
                     total: dataBasis.total,
-                    bound: dataBasis.shareBound,
-                    share: dataBasis.sharePercent,
+                    share: dataBasis.sharePercent|format_share(dropZeroFraction: true),
                 }, 'statistics') }}
             </p>
         {% endif %}
