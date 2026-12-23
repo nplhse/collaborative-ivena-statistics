@@ -259,7 +259,8 @@ fixture API, this list and the test bundles under `tests/Fixtures/Plugin`.
 - `App\Tests\Support\DataFixtures\LoadsFixtureGroups`
 - `App\Tests\Support\Encounter\` – encounter fixtures, file builders and the import runner
 - `App\Tests\Support\Foundry\DatabaseKernelTestCase`
-- `App\Tests\Support\Statistics\PluginAnalysisSupport` – counts allocations by the dimensions of a fact source
+- `App\Tests\Support\Statistics\PluginAnalysisSupport` – counts allocations by the dimensions of a fact source, checks
+  who may open a saved analysis
 - `App\Tests\Support\Translation\AssertsNoMissingTranslations`
 - Core classes the plugin's integration tests check: `EncounterCleanupInterface`,
   `EncounterKeyChangeSummaryReaderInterface`, `EncounterRecordCountRegistry`, `EncounterSchemaHandlerRegistry`,
@@ -492,7 +493,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `Shared\Domain\`. Of User only `User` and `UserRole` stay. Classes marked `@internal` are not part of the API.
 - Test support for plugin tests (#2897): the list `PluginApiSurface::TEST_SUPPORT` names the test helpers, factories and
   core classes a plugin's tests may use, without a compatibility promise. `PluginBoundaryTest` also checks the plugin's
-  tests. `PluginAnalysisSupport` counts allocations by the dimensions of a fact source (#2845).
+  tests. `PluginAnalysisSupport` counts allocations by the dimensions of a fact source and checks who may open a saved
+  analysis (#2845).
 
 ### 1.0.0
 
