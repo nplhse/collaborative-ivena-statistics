@@ -31,6 +31,9 @@ cp .env.example .env.local
 make install-dev
 ```
 
+Instead of cloning, you can create a project from the latest release with
+`composer create-project --stability=beta nplhse/collaborative-ivena-statistics`. The other steps are the same.
+
 `make install-dev` installs Composer and npm dependencies, prepares the database, and compiles assets. Bundle assets such as EasyAdmin's CSS and JavaScript are copied to `public/bundles/` by `assets:install`, which runs in the Composer `auto-scripts`; `make upgrade-dev` and `make upgrade-prod` install Composer packages without scripts and run `assets:install public` themselves. It drops and recreates the database; if the database already holds an installation, it stops unless you add `INSTALL_CONFIRM=yes`.
 
 `make install` is the prod-like counterpart (`--no-dev`, empty database), not an alias for the dev setup. The old names `setup-dev`, `setup-prod` and `prod` stop with a hint to the new ones.
