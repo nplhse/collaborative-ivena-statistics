@@ -78,7 +78,7 @@ final class IndicationDashboardControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-testid="stats-indication-heading-title"]', 'Dashboard Test Indication (1001)');
         self::assertSelectorExists('[data-testid="stats-indication-kpi"]');
         self::assertSelectorExists('[data-testid="stats-indication-gender"]');
-        self::assertSelectorExists('[data-testid="stats-indication-urgency"]');
+        self::assertSelectorTextContains('[data-testid="stats-indication-urgency"]', 'SC1 (Emergency care)');
         self::assertSelectorExists('[data-testid="stats-indication-time-series"]');
         self::assertSelectorExists('[data-testid="stats-indication-heatmap"]');
         self::assertSelectorExists('[data-testid="stats-indication-age-groups"]');
