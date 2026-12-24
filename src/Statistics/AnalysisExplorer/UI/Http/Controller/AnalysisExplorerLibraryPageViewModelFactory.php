@@ -125,6 +125,7 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
                 $this->scopeQuery($request),
                 [ExplorerLibraryQueryKeys::TAB => $activeTab],
             )),
+            overviewUrl: $this->router->generate('app_stats_analysis_library', $this->scopeQuery($request)),
             activeFilterBadges: $this->activeFilterBadges(
                 $filter->search,
                 $filter->user,

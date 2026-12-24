@@ -11,7 +11,11 @@
                 title="{{ 'stats.closure.event.overlapping_allocations_empty'|trans({}, 'statistics') }}"
                 description="{{ 'stats.closure.event.overlapping_allocations_empty_help'|trans({}, 'statistics') }}"
                 icon="tabler:ambulance"
-            />
+            >
+                <twig:block name="actions">
+                    <a class="btn" href="{{ path('app_stats_closure_analytics_events', app.request.query.all) }}">{{ 'stats.closure.event.overlapping_allocations_empty.cta'|trans({}, 'statistics') }}</a>
+                </twig:block>
+            </twig:EmptyState>
         </div>
     {% else %}
         <div class="table-responsive">

@@ -10,6 +10,6 @@
     {% endif %}
     {% set actionsHtml %}{% block actions %}{% endblock %}{% endset %}
     {% if actionsHtml|trim is not empty %}
-        <div class="empty-action">{{ actionsHtml|raw }}</div>
+        <div class="empty-action d-flex flex-wrap justify-content-center gap-2">{{ actionsHtml|raw }}</div>
     {% endif %}
 </div>
