@@ -1,8 +1,9 @@
-{# Card header with title and optional action link. #}
+{# Card header with title and optional action link. A card inside a section passes cardHeadingLevel 3. #}
+{% set heading = 'h' ~ (cardHeadingLevel|default(2)) %}
 <div class="card-header py-2">
-    <h2 class="card-title mb-0 d-flex align-items-center">
+    <{{ heading }} class="card-title mb-0 d-flex align-items-center">
         {{ title }}
-    </h2>
+    </{{ heading }}>
     {% if link is defined and link %}
         <div class="card-actions">
             <a href="{{ link.url }}" class="small">{{ link.label }}</a>
