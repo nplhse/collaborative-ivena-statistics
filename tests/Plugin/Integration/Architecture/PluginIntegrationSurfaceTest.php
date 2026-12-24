@@ -53,7 +53,7 @@ final class PluginIntegrationSurfaceTest extends KernelTestCase
         foreach ($this->references('/<twig:([A-Z][A-Za-z:]*)|component\(\s*\'([A-Z][A-Za-z:]*)\'/', ['twig']) as [$file, $match]) {
             $name = '' !== $match[1] ? $match[1] : $match[2];
             $shared = is_file($this->root().'/src/Shared/UI/Twig/Components/'.str_replace(':', '/', $name).'.php');
-            if (!$shared) {
+            if (!$shared || \in_array($name, PluginApiSurface::EXCLUDED_COMPONENTS, true)) {
                 $violations[] = $file.': '.$name;
             }
         }

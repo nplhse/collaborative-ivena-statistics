@@ -26,7 +26,12 @@ final class ChoiceSwitch
      */
     public array $choices = [];
 
+    /** Bootstrap breakpoint from which the button group is shown instead of the dropdown. */
+    public string $breakpoint = 'md';
+
     public bool $small = true;
+
+    public bool $fullWidth = false;
 
     /** Shows only the icons in the button group; the menu always shows the names. */
     public bool $iconOnly = false;

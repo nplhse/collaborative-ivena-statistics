@@ -26,7 +26,7 @@
                 label="{{ 'stats.closure.event.assignments.phase.group'|trans({}, 'statistics') }}"
                 :choices="switchChoices"
                 class="mb-2"
-                groupClass="btn-group w-100"
+                fullWidth
                 :small="false"
                 activeClass="btn-primary"
                 inactiveClass="btn-outline-secondary"
@@ -40,8 +40,8 @@
                     {{ phaseRanges[assignmentPhase.value].to|date('d.m.Y H:i', 'Europe/Berlin') }}
                 </span>
             </p>
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-0" data-testid="closure-event-assignment-list-filters">
-                <span class="text-muted small">{{ 'stats.closure.event.assignments.list_filter'|trans({}, 'statistics') }}</span>
+            <div class="d-flex flex-wrap flex-md-nowrap align-items-baseline gap-2 mb-0" data-testid="closure-event-assignment-list-filters">
+                <span class="text-muted small text-nowrap">{{ 'stats.closure.event.assignments.list_filter'|trans({}, 'statistics') }}</span>
                 {% set listChoices = [] %}
                 {% for value in ['all', 'sk1', 'sk2', 'sk3', 'resus', 'cathlab'] %}
                     {% set listChoices = listChoices|merge([{
@@ -61,7 +61,7 @@
                     testId="closure-event-assignment-list"
                 />
                 {% if assignmentListFilter.value != 'all' %}
-                    <a class="btn btn-sm btn-link"
+                    <a class="btn btn-sm btn-link text-nowrap"
                        href="{{ path(app.request.attributes.get('_route'), eventParams|merge({assignmentList: null, assignmentPage: null})) }}"
                        data-turbo-frame="{{ frameId }}">
                         {{ 'stats.closure.event.assignments.list_filter_reset'|trans({}, 'statistics') }}

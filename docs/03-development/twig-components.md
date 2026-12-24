@@ -177,9 +177,10 @@ Three groups:
 ## ChoiceSwitch
 
 A switch between a few choices of which one is active, for example the period of a page or the type of a chart (#3164).
-From `lg` upward it is a button group. Below `lg`, three or more choices become a dropdown whose button names the
+From `breakpoint` upward (default `md`) it is a button group. Below it, three or more choices become a dropdown whose button names the
 current choice; two choices stay a button group. The dropdown repeats the choices, so `testId` marks only the button
-group and `<testId>-menu` the menu button.
+group and `<testId>-menu` the menu button. The component is not part of the
+[plugin API](../02-architecture/plugin-api.md#twig-components) yet.
 
 ```twig
 <twig:ChoiceSwitch
@@ -199,6 +200,7 @@ group and `<testId>-menu` the menu button.
   A Live Component does not need it. The controller
   `choice-switch` is registered for the admin area in `assets/admin-kpi.js`.
 - Admin pages set `menuButtonClass="btn-secondary"`, because EasyAdmin styles its buttons with a colour class.
+- `fullWidth` stretches the button group, the menu button and the menu to the width of their container.
 - `iconOnly` shows only the icons in the button group; the menu always shows the names.
 
 ## PageHeader

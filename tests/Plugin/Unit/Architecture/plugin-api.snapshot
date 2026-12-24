@@ -410,6 +410,7 @@ App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI\\Http\\Controller\\StatisticsFilterValueResolver'
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\User\\Domain\\Entity\\User'
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\User\\Domain\\Security\\UserRole'
+App\Plugin\Contract\PluginApiSurface::const EXCLUDED_COMPONENTS[] = 'ChoiceSwitch'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\FixtureHospitals'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\PatternAllocationFixture'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\FixtureVolumeResolver'
@@ -751,18 +752,6 @@ App\Shared\UI\Twig\Components\ChartCard::$rows: public int = 6
 App\Shared\UI\Twig\Components\ChartCard::$size: public string = 'lg'
 App\Shared\UI\Twig\Components\ChartCard::$title: public ?string = NULL
 App\Shared\UI\Twig\Components\ChartCard::$withheld: public bool = false
-App\Shared\UI\Twig\Components\ChoiceSwitch: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ChoiceSwitch', template: '@Shared/components/ChoiceSwitch.html.twig')]
-App\Shared\UI\Twig\Components\ChoiceSwitch::$activeClass: public string = 'active'
-App\Shared\UI\Twig\Components\ChoiceSwitch::$buttonClass: public string = ''
-App\Shared\UI\Twig\Components\ChoiceSwitch::$choices: public array = []
-App\Shared\UI\Twig\Components\ChoiceSwitch::$clientSide: public bool = false
-App\Shared\UI\Twig\Components\ChoiceSwitch::$groupClass: public string = 'btn-group'
-App\Shared\UI\Twig\Components\ChoiceSwitch::$iconOnly: public bool = false
-App\Shared\UI\Twig\Components\ChoiceSwitch::$inactiveClass: public string = ''
-App\Shared\UI\Twig\Components\ChoiceSwitch::$label: public string
-App\Shared\UI\Twig\Components\ChoiceSwitch::$menuButtonClass: public string = ''
-App\Shared\UI\Twig\Components\ChoiceSwitch::$small: public bool = true
-App\Shared\UI\Twig\Components\ChoiceSwitch::$testId: public ?string = NULL
 App\Shared\UI\Twig\Components\ConfirmModal: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ConfirmModal', template: '@Shared/components/ConfirmModal.html.twig')]
 App\Shared\UI\Twig\Components\ConfirmModal::$action: public string
 App\Shared\UI\Twig\Components\ConfirmModal::$cancelLabel: public string

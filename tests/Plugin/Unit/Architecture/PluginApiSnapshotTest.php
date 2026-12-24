@@ -59,7 +59,11 @@ final class PluginApiSnapshotTest extends TestCase
             if (!$file instanceof \SplFileInfo || 'php' !== $file->getExtension()) {
                 continue;
             }
-            $class = 'App\Shared\UI\Twig\Components\\'.str_replace('/', '\\', substr($file->getPathname(), \strlen($folder) + 1, -4));
+            $path = substr($file->getPathname(), \strlen($folder) + 1, -4);
+            if (\in_array(str_replace('/', ':', $path), PluginApiSurface::EXCLUDED_COMPONENTS, true)) {
+                continue;
+            }
+            $class = 'App\Shared\UI\Twig\Components\\'.str_replace('/', '\\', $path);
             if (class_exists($class) && [] !== new \ReflectionClass($class)->getAttributes(AsTwigComponent::class)) {
                 $classes[] = $class;
             }

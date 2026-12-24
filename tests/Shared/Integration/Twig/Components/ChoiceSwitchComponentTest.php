@@ -24,8 +24,8 @@ final class ChoiceSwitchComponentTest extends KernelTestCase
         ])->crawler();
 
         $group = $crawler->filter('[data-testid="period"]');
-        self::assertStringContainsString('d-none d-lg-inline-flex', (string) $group->attr('class'));
-        foreach ([$group->filter('a'), $crawler->filter('.dropdown.d-lg-none a.dropdown-item')] as $links) {
+        self::assertStringContainsString('d-none d-md-inline-flex', (string) $group->attr('class'));
+        foreach ([$group->filter('a'), $crawler->filter('.dropdown.d-md-none a.dropdown-item')] as $links) {
             self::assertSame(['/?period=30', '/?period=90', '/?period=all'], $links->extract(['href']));
             self::assertSame(['', 'true', ''], $links->extract(['aria-current']));
         }
