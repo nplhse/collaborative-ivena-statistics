@@ -15,7 +15,10 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
+use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTablePresenterTestCase
 {
@@ -74,7 +77,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
-                tableLayout: \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Matrix,
+                tableLayout: TableLayout::Matrix,
             ),
             title: 'Allocations by gender over time',
         );
@@ -117,6 +120,50 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
         self::assertSame('6', $table->formattedGrandTotal);
     }
 
+    /**
+     * #3112: the first row has no case at 1 o'clock, so the rows name the hours as 5, 1, 12.
+     */
+    #[TestWith([TableLayout::Matrix])]
+    #[TestWith([TableLayout::MatrixMetricsAsRows])]
+    public function testColumnsKeepTheOrderOfTheDimension(TableLayout $layout): void
+    {
+        $translator = self::createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnArgument(0);
+        $presenter = $this->createExplorerResultsTablePresenter($translator);
+        $rows = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Weekday->value);
+        $columns = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Hour->value);
+
+        $table = $presenter->create(
+            new AnalysisViewConfig(
+                dataSourceKey: AnalysisDataSourceKey::Allocations,
+                metricKeys: [AnalysisMetricKey::AllocationCount],
+                visualMetricKey: AnalysisMetricKey::AllocationCount,
+                rowAxis: $rows,
+                columnAxis: $columns,
+                statisticsFilter: $this->publicStatisticsFilter(),
+                presentation: new PresentationConfig(chartType: ChartPresentationType::Heatmap, tableLayout: $layout),
+                title: 'Allocations by weekday and hour',
+            ),
+            new AnalysisRunResult(
+                title: 'Allocations by weekday and hour',
+                metricKeys: [AnalysisMetricKey::AllocationCount],
+                visualMetricKey: AnalysisMetricKey::AllocationCount,
+                rowAxis: $rows,
+                columnAxis: $columns,
+                rows: [
+                    new AnalysisResultRow('1', 'Monday', '5', '5 h', ['allocation_count' => 20]),
+                    new AnalysisResultRow('2', 'Tuesday', '1', '1 h', ['allocation_count' => 30]),
+                    new AnalysisResultRow('2', 'Tuesday', '12', '12 h', ['allocation_count' => 40]),
+                ],
+                totals: new AnalysisTotals(grand: ['allocation_count' => 90]),
+                columnKeys: ['0', '1', '5', '12'],
+            ),
+        );
+
+        self::assertSame(['1 h', '5 h', '12 h'], $table->seriesLabels);
+        self::assertSame(['1 h' => '0', '5 h' => '20', '12 h' => '0'], $table->rows[0]->formattedSeriesValues);
+    }
+
     public function testHiddenCellsShowTheirTextAndTheTotalsStay(): void
     {
         // #1859: Male 4 is hidden ("< 10") and Female 12 as complement; the row total of 16 comes from the stored
@@ -133,7 +180,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
             columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
-            presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar, tableLayout: \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Matrix),
+            presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar, tableLayout: TableLayout::Matrix),
             title: 'Allocations by gender over time',
         );
 
@@ -186,7 +233,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
-                tableLayout: \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Matrix,
+                tableLayout: TableLayout::Matrix,
             ),
             title: 'Allocations by gender over time',
         );
@@ -245,7 +292,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
-                tableLayout: \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Matrix,
+                tableLayout: TableLayout::Matrix,
             ),
             title: 'Resuscitation rate by gender over time',
         );
