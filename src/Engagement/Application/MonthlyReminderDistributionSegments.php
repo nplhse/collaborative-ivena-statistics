@@ -9,6 +9,10 @@ use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Engagement\Application\Dto\MonthlyReminderSegment;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * E-mails do not support custom properties, so the colours are literal values here.
+ * Reference: docs/03-development/domain-colours.md.
+ */
 final readonly class MonthlyReminderDistributionSegments
 {
     public function __construct(
