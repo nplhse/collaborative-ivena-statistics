@@ -7,6 +7,7 @@ namespace App\Tests\Import\Unit\UI\Http\DTO;
 use App\Import\UI\Http\DTO\ListImportQueryParametersDTO;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Validator\Validation;
 
 final class ListImportQueryParametersDTOTest extends TestCase
 {
@@ -41,5 +42,13 @@ final class ListImportQueryParametersDTOTest extends TestCase
         self::assertSame('2021-01-01', $dto->createdUntil);
         self::assertFalse($dto->isDefaultCreatedFrom());
         self::assertFalse($dto->isDefaultCreatedUntil());
+    }
+
+    public function testIdsAboveTheRangeOfTheDatabaseAreInvalid(): void
+    {
+        $violations = Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()
+            ->validate(new ListImportQueryParametersDTO(hospitalId: '2147483648', ownerId: '2147483648', batch: '2147483648'));
+
+        self::assertCount(3, $violations);
     }
 }

@@ -31,7 +31,7 @@ final class ShowImportController extends AbstractController
     ) {
     }
 
-    #[Route('/import/{id}', name: 'app_import_show')]
+    #[Route('/import/{id}', name: 'app_import_show', requirements: ['id' => '\d+'])]
     #[IsGranted(ImportVoter::VIEW, subject: 'import')]
     public function __invoke(Import $import): Response
     {

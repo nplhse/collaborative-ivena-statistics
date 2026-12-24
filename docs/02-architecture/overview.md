@@ -35,6 +35,20 @@ Twig templates live next to their controllers under `src/*/UI/Twig/templates/`, 
 
 Hospital-scoped permissions and Symfony roles are documented in [permission-model.md](permission-model.md).
 
+## Ids in requests
+
+Database ids are PostgreSQL `integer` columns, so no id is larger than 2,147,483,647. The application accepts no larger
+id, because the query would fail and the visitor would get an error page (#3156). There is no message about it:
+
+- **Filter in a query string:** the value is dropped and the list shows without this filter. Put `#[DatabaseIdRange]` on
+  every id property of a `#[MapFilterQuery]` DTO.
+- **Id in a path:** 404, like for an id without a record. `DatabaseIdRouteListener` checks the route parameters `id`,
+  `…Id` and `shortName`; give them the requirement `\d+`.
+- **Id read by hand** (form field, single query parameter): use `App\Shared\Domain\DatabaseId::fromInput()`. It returns
+  null for everything that is not a valid id.
+
+The statistics pages read ids with `StatisticsQueryValue`.
+
 ## Async processing
 
 Messenger transports and the Symfony Scheduler are documented in [messenger-and-scheduler.md](messenger-and-scheduler.md). Learn more about production worker setup here: [../05-operations/messenger-workers.md](../05-operations/messenger-workers.md).

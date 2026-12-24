@@ -20,7 +20,7 @@ final class ImportStatusController extends AbstractController
     ) {
     }
 
-    #[Route('/import/{id}/status', name: 'app_import_status')]
+    #[Route('/import/{id}/status', name: 'app_import_status', requirements: ['id' => '\d+'])]
     #[IsGranted(ImportVoter::VIEW, subject: 'import')]
     public function __invoke(Import $import): \Symfony\Component\HttpFoundation\JsonResponse
     {

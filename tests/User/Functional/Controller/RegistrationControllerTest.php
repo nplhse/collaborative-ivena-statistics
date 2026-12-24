@@ -343,4 +343,13 @@ final class RegistrationControllerTest extends WebTestCase
                 && [] !== array_filter($message->getTo(), static fn (\Symfony\Component\Mime\Address $to): bool => 0 === strcasecmp($to->getAddress(), $address)),
         ));
     }
+
+    public function testAVerificationLinkWithAnInvalidIdIsNotFound(): void
+    {
+        $client = self::createClient();
+
+        $client->request(Request::METHOD_GET, '/verify/email?id=99999999999');
+
+        self::assertResponseStatusCodeSame(404);
+    }
 }

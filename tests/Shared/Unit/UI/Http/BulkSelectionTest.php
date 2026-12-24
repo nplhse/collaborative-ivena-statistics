@@ -13,7 +13,7 @@ final class BulkSelectionTest extends TestCase
 {
     public function testKeepsValidIdsOnceInPostedOrder(): void
     {
-        $request = new Request(request: ['ids' => ['7', '3', '7', '0', '-2', 'abc', '12345678901', '42']]);
+        $request = new Request(request: ['ids' => ['7', '3', '7', '0', '-2', 'abc', '12345678901', '2147483648', '42']]);
 
         self::assertSame([7, 3, 42], BulkSelection::ids($request));
     }

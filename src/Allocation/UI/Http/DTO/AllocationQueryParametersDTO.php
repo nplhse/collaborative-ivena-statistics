@@ -12,6 +12,7 @@ use App\Allocation\Application\Filter\OptionalRelationFilter;
 use App\Allocation\Application\Filter\VehicleFilterRule;
 use App\Allocation\Domain\Enum\ClosureAtAssignment;
 use App\Allocation\UI\Twig\AllocationListColumns;
+use App\Shared\Domain\Validation\Constraints\DatabaseIdRange;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class AllocationQueryParametersDTO
@@ -33,6 +34,7 @@ final readonly class AllocationQueryParametersDTO
         public string $sortBy = 'arrivalAt',
 
         #[Assert\GreaterThan(0)]
+        #[DatabaseIdRange]
         public ?int $importId = null,
 
         public ?string $tier = null,
@@ -43,8 +45,10 @@ final readonly class AllocationQueryParametersDTO
 
         public ?string $urgency = null,
 
+        #[DatabaseIdRange]
         public ?int $dispatchArea = null,
 
+        #[DatabaseIdRange]
         public ?int $state = null,
 
         #[Assert\Choice(choices: [0, 1])]
@@ -53,12 +57,15 @@ final readonly class AllocationQueryParametersDTO
         #[Assert\Choice(choices: [0, 1])]
         public ?int $requiresCathlab = null,
 
+        #[DatabaseIdRange]
         public ?int $indication = null,
 
         #[Assert\Regex(pattern: '/^(?:none|\d+)?$/')]
+        #[DatabaseIdRange]
         public ?string $secondaryIndication = null,
 
         #[Assert\Regex(pattern: '/^(?:none|any|\d+)?$/')]
+        #[DatabaseIdRange]
         public ?string $secondaryTransport = null,
 
         #[Assert\Choice(choices: [0, 1])]
@@ -80,15 +87,20 @@ final readonly class AllocationQueryParametersDTO
         public ?string $isInfectious = null,
 
         #[Assert\Regex(pattern: '/^(?:none|any|\d+)?$/')]
+        #[DatabaseIdRange]
         public ?string $infection = null,
 
+        #[DatabaseIdRange]
         public ?int $department = null,
 
+        #[DatabaseIdRange]
         public ?int $speciality = null,
 
+        #[DatabaseIdRange]
         public ?int $assignment = null,
 
         #[Assert\Regex(pattern: '/^(?:none|\d+)?$/')]
+        #[DatabaseIdRange]
         public ?string $occasion = null,
 
         #[Assert\Choice(choices: [0, 1])]
@@ -108,9 +120,11 @@ final readonly class AllocationQueryParametersDTO
         public ?string $hospitalScope = null,
 
         #[Assert\GreaterThan(0)]
+        #[DatabaseIdRange]
         public ?int $hospital = null,
 
         #[Assert\Regex(pattern: '/^(my_hospitals|\d+)$/')]
+        #[DatabaseIdRange]
         public ?string $hospitalFilter = null,
 
         #[Assert\Length(max: 32)]

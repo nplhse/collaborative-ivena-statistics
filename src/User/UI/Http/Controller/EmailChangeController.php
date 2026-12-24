@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http\Controller;
 
+use App\Shared\Domain\DatabaseId;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Security\EmailVerifier;
@@ -31,8 +32,8 @@ final class EmailChangeController extends AbstractController
     #[Route('/verify/email-change', name: EmailVerifier::EMAIL_CHANGE_ROUTE, methods: ['GET'])]
     public function confirm(Request $request): RedirectResponse
     {
-        $id = $request->query->getString('id');
-        $user = ctype_digit($id) ? $this->entityManager->getRepository(User::class)->find((int) $id) : null;
+        $id = DatabaseId::fromInput($request->query->get('id'));
+        $user = null !== $id ? $this->entityManager->getRepository(User::class)->find($id) : null;
         if (!$user instanceof User) {
             throw $this->createNotFoundException('No account for this email change link.');
         }
