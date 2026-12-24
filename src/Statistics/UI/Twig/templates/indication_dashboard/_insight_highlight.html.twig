@@ -8,7 +8,7 @@
                 {% set dotClass = insight.severity.value == 'critical' ? 'bg-red status-dot-animated' : (insight.severity.value == 'elevated' ? 'bg-orange' : 'bg-primary') %}
                 {% set badgeClass = insight.severity.value == 'critical' ? 'bg-red-lt' : (insight.severity.value == 'elevated' ? 'bg-orange-lt' : 'bg-primary-lt') %}
                 <div class="d-flex align-items-start gap-2{% if not loop.last %} pb-3 border-bottom{% endif %}">
-                    <span class="status-dot {{ dotClass }} d-block mt-1"></span>
+                    <span class="status-dot {{ dotClass }} d-block flex-shrink-0 mt-1"></span>
                     <div class="min-w-0">
                         {# A neutral hint says "about as often"; a factor badge would add nothing (#2998). #}
                         {% if insight.severity.value != 'neutral' %}

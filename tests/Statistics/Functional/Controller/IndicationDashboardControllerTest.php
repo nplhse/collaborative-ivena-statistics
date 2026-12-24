@@ -73,6 +73,15 @@ final class IndicationDashboardControllerTest extends WebTestCase
         ]);
 
         self::assertResponseIsSuccessful();
+        // #3000: a section heading groups the cards of one question, so their titles are one level below it.
+        self::assertSame(
+            ['Distribution over time', 'Patients and care'],
+            $client->getCrawler()->filter('[data-testid="stats-indication-dashboard"] h2.h3')->each(static fn ($heading): string => $heading->text()),
+        );
+        self::assertSame(
+            ['Distribution of Cases', 'Transport time', 'Age groups', 'Clinical features', 'Resources', 'Transport type'],
+            $client->getCrawler()->filter('[data-testid="stats-indication-dashboard"] h3.card-title')->each(static fn ($title): string => $title->text()),
+        );
         self::assertSelectorNotExists('[data-testid="stats-indication-picker"]');
         self::assertSelectorExists('[data-testid="sidebar-entry-insights-dimension-indications"].active');
         self::assertSelectorTextSame('[data-testid="stats-indication-heading-title"]', 'Dashboard Test Indication (1001)');
