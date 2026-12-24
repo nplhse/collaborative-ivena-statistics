@@ -936,6 +936,37 @@ records into one row, for example their number or the longest duration. The plug
 test with two records of one encounter checks that the fact source returns one row. A plugin whose records create the
 encounter, like the ED visit plugin, has one record per encounter by construction.
 
+## Statistics widgets
+
+**Scope:** plugin API
+
+**Tag:** `app.statistics.widget_provider` (`StatisticsWidgetProviderInterface`, `src/Statistics/Contract/Widget/`)
+
+**Consumers:** `StatisticsWidgetPass` (validation in `Kernel::build()`). The statistics overview does not show the widgets
+yet; that follows with #2844.
+
+**Implementations:** none yet
+
+A plugin describes cards for the statistics overview (ADR 059, "Privacy"). It has at most one provider, which lists its
+widgets (`StatisticsWidget`) in display order and returns the result of one widget for a scope and a period
+(`WidgetQuery`). A widget shows exactly one result; a plugin with two statistics declares two widgets. The provider
+returns null when it has no data.
+
+| Form (`WidgetForm`) | Result | The plugin returns |
+|---|---|---|
+| `Figure` | `FigureResult` | the value; cases per hospital |
+| `Distribution` | `DistributionResult` | cases and contributing hospital ids per bucket; cases per hospital |
+| `Statistic` | `StatisticResult` | median, quartiles, further percentiles; valid observations per hospital |
+
+- A widget with the policy `Shared` also returns the cases or observations per hospital in all assignments, for the
+  remainder check (ADR 058). A widget from encounter data uses `OwnHospitals`; the container cannot check this.
+- The buckets of a distribution form one partition. Missing values are a bucket of their own when the plugin counts them.
+- A widget without a template is a KPI card of the core. A widget with a template is a statistics card, whose body the
+  template renders. A distribution needs a template.
+- The container build stops when a definition is invalid: a key other than `<plugin key>.<name>`, a duplicate key, an
+  unregistered plugin key, a second provider of the plugin, missing, invalid or duplicate buckets, or a template without
+  a namespace.
+
 ## Encounter schema bundles
 
 **Scope:** plugin API

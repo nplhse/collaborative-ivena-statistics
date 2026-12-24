@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Statistics\Contract\Widget;
+
+/**
+ * What a widget shows (ADR 059, "Privacy"): exactly one result. A plugin with two statistics declares two widgets.
+ */
+enum WidgetForm: string
+{
+    /** One number, see {@see FigureResult}. */
+    case Figure = 'figure';
+
+    /** Cases per bucket of one partition, see {@see DistributionResult}. */
+    case Distribution = 'distribution';
+
+    /** A median with quartiles, see {@see StatisticResult}. */
+    case Statistic = 'statistic';
+}
