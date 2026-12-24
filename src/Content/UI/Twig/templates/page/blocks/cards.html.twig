@@ -12,7 +12,7 @@
                                 <twig:ux:icon name="{{ item.icon }}" class="w-4 h-4" />
                             </span>
                         {% endif %}
-                        <h3 class="card-title mb-2">{{ item.title|default('') }}</h3>
+                        <{{ itemHeading }} class="card-title mb-2">{{ item.title|default('') }}</{{ itemHeading }}>
                         <div class="content text-secondary">{{ item.html|default('')|raw }}</div>
                         {% if item.linkUrl|default('') is not empty %}
                             <div class="mt-auto pt-3">
