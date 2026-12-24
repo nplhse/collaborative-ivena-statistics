@@ -20,6 +20,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Query\ImportQualityQuery;
 use App\Import\Infrastructure\Security\Voter\ImportVoter;
 use App\Import\UI\Http\ImportBulkActionFlashes;
+use App\Shared\Domain\DatabaseId;
 use App\User\Domain\Entity\User;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
@@ -139,7 +140,7 @@ final class ImportQualityController extends AbstractController
         return ImportQualityScope::forPeriod(
             ImportQualityPeriod::fromQuery($period),
             $this->clock->now(),
-            ctype_digit($hospital) ? (int) $hospital : null,
+            DatabaseId::fromInput($hospital),
         );
     }
 

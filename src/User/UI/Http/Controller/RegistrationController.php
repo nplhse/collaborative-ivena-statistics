@@ -6,6 +6,7 @@ namespace App\User\UI\Http\Controller;
 
 use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Application\RateLimit\ClientRateLimit;
+use App\Shared\Domain\DatabaseId;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\User\Application\Event\UserRegistered;
@@ -164,8 +165,8 @@ final class RegistrationController extends AbstractController
     public function verifyUserEmail(
         Request $request,
     ): RedirectResponse {
-        $id = $request->query->get('id');
-        if (!\is_string($id) || '' === $id) {
+        $id = DatabaseId::fromInput($request->query->get('id'));
+        if (null === $id) {
             throw $this->createNotFoundException('flash.registration.verify.missing_id');
         }
 

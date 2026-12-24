@@ -8,6 +8,7 @@ use App\Allocation\Application\Contracts\VehicleLookupInterface;
 use App\Allocation\Application\Contracts\VehicleReviewReaderInterface;
 use App\Allocation\Application\FreeText\Extraction\CallSignExtractor;
 use App\Allocation\Domain\Entity\Vehicle;
+use App\Shared\Domain\DatabaseId;
 
 /**
  * The spelling an administrator merges into (ADR 054): a suggested spelling by its id, or a spelling typed as written,
@@ -25,7 +26,9 @@ final readonly class VehicleMergeTarget
     public function resolve(string $targetId, string $spelling): ?Vehicle
     {
         if (ctype_digit($targetId)) {
-            return $this->vehicles->findById((int) $targetId);
+            $id = DatabaseId::fromInput($targetId);
+
+            return null !== $id ? $this->vehicles->findById($id) : null;
         }
 
         $occurrence = $this->extractor->extract($spelling)[0] ?? null;

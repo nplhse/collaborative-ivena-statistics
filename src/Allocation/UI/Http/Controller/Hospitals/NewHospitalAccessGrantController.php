@@ -33,7 +33,7 @@ final class NewHospitalAccessGrantController extends AbstractController
     ) {
     }
 
-    #[Route('/hospitals/{id}/edit/access/new', name: 'app_hospitals_edit_access_new', methods: ['GET', 'POST'])]
+    #[Route('/hospitals/{id}/edit/access/new', name: 'app_hospitals_edit_access_new', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function __invoke(Request $request, Hospital $hospital): Response
     {
         $this->denyAccessUnlessGranted(HospitalVoter::MANAGE_ACCESS_GRANTS, $hospital);

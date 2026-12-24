@@ -8,6 +8,7 @@ use App\User\Application\Explore\UserQueryParameters;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Validator\Validation;
 
 /**
  * How the query string of `/explore/user` is normalised. What the list does with the values is in
@@ -112,5 +113,13 @@ final class UserQueryParametersTest extends TestCase
         $parameters = new UserQueryParameters(participant: $value, boardMember: $value);
 
         self::assertSame([$expected, $expected], [$parameters->wantsParticipant(), $parameters->wantsBoardMember()]);
+    }
+
+    public function testIdsAboveTheRangeOfTheDatabaseAreInvalid(): void
+    {
+        $violations = Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()
+            ->validate(new UserQueryParameters(hospitalId: '2147483648'));
+
+        self::assertCount(1, $violations);
     }
 }

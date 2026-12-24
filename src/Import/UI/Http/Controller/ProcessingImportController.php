@@ -20,7 +20,7 @@ final class ProcessingImportController extends AbstractController
     ) {
     }
 
-    #[Route('/import/{id}/processing', name: 'app_import_processing')]
+    #[Route('/import/{id}/processing', name: 'app_import_processing', requirements: ['id' => '\d+'])]
     #[IsGranted(ImportVoter::VIEW, subject: 'import')]
     public function __invoke(Import $import): Response
     {

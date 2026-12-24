@@ -19,6 +19,7 @@ use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
 use App\Allocation\Infrastructure\Security\Voter\IndicationRawReviewVoter;
 use App\Allocation\UI\Form\IndicationRawReviewType;
 use App\Allocation\UI\Http\DTO\IndicationRawReviewWorklistQueryDTO;
+use App\Shared\Domain\DatabaseId;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -306,8 +307,9 @@ final class ReviewIndicationRawController extends AbstractController
 
     private function resolveInitialLabel(mixed $initialId): ?string
     {
-        if (is_string($initialId) && '' !== $initialId && ctype_digit($initialId)) {
-            return $this->normalizedRepository->getDatalistLabelById((int) $initialId);
+        $submittedId = DatabaseId::fromInput($initialId);
+        if (null !== $submittedId) {
+            return $this->normalizedRepository->getDatalistLabelById($submittedId);
         }
 
         if ($initialId instanceof IndicationNormalized) {

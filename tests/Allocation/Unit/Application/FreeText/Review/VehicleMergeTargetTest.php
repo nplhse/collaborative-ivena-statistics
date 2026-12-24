@@ -22,6 +22,14 @@ final class VehicleMergeTargetTest extends TestCase
         self::assertSame($vehicle, $this->target($vehicles, [])->resolve('42', 'ignored'));
     }
 
+    public function testAnIdAboveTheRangeOfTheDatabaseIsNoTarget(): void
+    {
+        $vehicles = $this->createMock(VehicleLookupInterface::class);
+        $vehicles->expects(self::never())->method('findById');
+
+        self::assertNull($this->target($vehicles, [])->resolve('2147483648', 'ignored'));
+    }
+
     public function testATypedSpellingIsReadLikeAnAllocationNote(): void
     {
         $vehicle = $this->createStub(Vehicle::class);

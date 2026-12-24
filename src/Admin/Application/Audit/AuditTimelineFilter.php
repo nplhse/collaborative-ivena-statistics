@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Admin\Application\Audit;
 
+use App\Shared\Domain\DatabaseId;
+
 /**
  * Server-side filters of the audit timeline. Every criterion narrows the entries; null means "any".
  */
@@ -47,7 +49,7 @@ final readonly class AuditTimelineFilter
         return new self(
             from: self::date($query, 'from', '!Y-m-d\TH:i'),
             to: self::date($query, 'to', '!Y-m-d\TH:i'),
-            actorId: null !== $actor && ctype_digit($actor) ? (int) $actor : null,
+            actorId: DatabaseId::fromInput($actor),
             withoutActor: 'none' === $actor,
             origin: \in_array($origin, self::ORIGINS, true) ? $origin : null,
             action: \in_array($action = self::string($query, 'action'), self::ACTIONS, true) ? $action : null,

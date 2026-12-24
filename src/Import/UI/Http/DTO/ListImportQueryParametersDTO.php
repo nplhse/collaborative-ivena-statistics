@@ -8,6 +8,7 @@ use App\Import\Application\Quality\RejectReasonFilter;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\UI\Twig\ImportListColumns;
+use App\Shared\Domain\Validation\Constraints\DatabaseIdRange;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -21,12 +22,14 @@ final readonly class ListImportQueryParametersDTO
         expression: 'this.hospitalId !== null',
         constraints: [new Assert\GreaterThan(0)],
     )]
+    #[DatabaseIdRange]
     public ?int $hospitalId;
 
     #[Assert\When(
         expression: 'this.ownerId !== null',
         constraints: [new Assert\GreaterThan(0)],
     )]
+    #[DatabaseIdRange]
     public ?int $ownerId;
 
     #[Assert\When(
@@ -72,6 +75,7 @@ final readonly class ListImportQueryParametersDTO
         expression: 'this.batch !== null',
         constraints: [new Assert\GreaterThan(0)],
     )]
+    #[DatabaseIdRange]
     public ?int $batch;
 
     /** Only imports with rejected rows of this field + reason (import quality page, #2113). */

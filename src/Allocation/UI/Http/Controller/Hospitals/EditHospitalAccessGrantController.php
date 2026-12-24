@@ -27,7 +27,7 @@ final class EditHospitalAccessGrantController extends AbstractController
     ) {
     }
 
-    #[Route('/hospitals/{id}/edit/access/{grantId}', name: 'app_hospitals_edit_access_grant', requirements: ['grantId' => '\d+'], methods: ['GET', 'POST'])]
+    #[Route('/hospitals/{id}/edit/access/{grantId}', name: 'app_hospitals_edit_access_grant', requirements: ['id' => '\d+', 'grantId' => '\d+'], methods: ['GET', 'POST'])]
     public function __invoke(Request $request, Hospital $hospital, int $grantId): Response
     {
         $this->denyAccessUnlessGranted(HospitalVoter::MANAGE_ACCESS_GRANTS, $hospital);

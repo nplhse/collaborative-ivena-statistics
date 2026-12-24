@@ -33,7 +33,7 @@ final class DownloadImportSourceFileController extends AbstractController
     ) {
     }
 
-    #[Route('/import/{id}/source-file', name: 'app_import_source_file_download', methods: ['GET'])]
+    #[Route('/import/{id}/source-file', name: 'app_import_source_file_download', requirements: ['id' => '\d+'], methods: ['GET'])]
     #[IsGranted(ImportVoter::DOWNLOAD_SOURCE, subject: 'import')]
     public function __invoke(Import $import): BinaryFileResponse|RedirectResponse
     {
