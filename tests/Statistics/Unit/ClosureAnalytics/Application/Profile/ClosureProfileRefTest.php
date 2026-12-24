@@ -49,6 +49,14 @@ final class ClosureProfileRefTest extends TestCase
         self::assertNull(ClosureProfileRef::fromQuery('closure_unit:5:'));
     }
 
+    public function testFromQueryRejectsNumbersBeyondTheIntegerRangeAndInvalidText(): void
+    {
+        self::assertNull(ClosureProfileRef::fromQuery('hospital:99999999999'));
+        self::assertNull(ClosureProfileRef::fromQuery('speciality:0:99999999999'));
+        self::assertNull(ClosureProfileRef::fromQuery('department:99999999999:3'));
+        self::assertNull(ClosureProfileRef::fromQuery('closure_unit:5:%FF'));
+    }
+
     public function testConstructorValidatesProfileShape(): void
     {
         $this->expectException(\InvalidArgumentException::class);

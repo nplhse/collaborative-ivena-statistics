@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Application\Profile;
 
+use App\Statistics\Application\StatisticsQueryValue;
+
 final readonly class ClosureProfileRef
 {
     public function __construct(
@@ -60,26 +62,28 @@ final readonly class ClosureProfileRef
             return null;
         }
         $parts = explode(':', $value, 3);
-        if ('hospital' === $parts[0] && isset($parts[1]) && ctype_digit($parts[1]) && (int) $parts[1] > 0) {
-            return self::hospital((int) $parts[1]);
+        // Hospital id 0 stands for every hospital of the scope.
+        $hospitalId = '0' === ($parts[1] ?? null) ? 0 : StatisticsQueryValue::parsePositiveInt($parts[1] ?? null);
+        if ('hospital' === $parts[0] && null !== $hospitalId && $hospitalId > 0) {
+            return self::hospital($hospitalId);
         }
-        if (\count($parts) < 3 || !ctype_digit($parts[1])) {
+        if (\count($parts) < 3 || null === $hospitalId) {
             return null;
         }
-        $hospitalId = (int) $parts[1];
         $key = $parts[2];
-        if ('speciality' === $parts[0] && ctype_digit($key) && $hospitalId >= 0) {
-            return self::speciality($hospitalId, (int) $key);
+        $id = StatisticsQueryValue::parsePositiveInt($key);
+        if ('speciality' === $parts[0] && null !== $id) {
+            return self::speciality($hospitalId, $id);
         }
-        if ('department' === $parts[0] && ctype_digit($key) && $hospitalId >= 0) {
-            return self::department($hospitalId, (int) $key);
+        if ('department' === $parts[0] && null !== $id) {
+            return self::department($hospitalId, $id);
         }
         if ('group' === $parts[0] && $hospitalId > 0 && 1 === preg_match('/^[a-f0-9]{32}$/', $key)) {
             return self::group($hospitalId, $key);
         }
         if ('closure_unit' === $parts[0] && $hospitalId > 0) {
             $unit = rawurldecode($key);
-            if ('' === $unit) {
+            if ('' === StatisticsQueryValue::parseText($unit)) {
                 return null;
             }
 

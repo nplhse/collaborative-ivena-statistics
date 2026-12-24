@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
+use App\Statistics\Application\StatisticsQueryValue;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class ClosureEventTableState
@@ -51,51 +52,25 @@ final readonly class ClosureEventTableState
 
     public static function fromRequest(Request $request, int $defaultLimit = self::DEFAULT_LIMIT): self
     {
-        $query = $request->query->all();
-        $defaultLimit = \in_array($defaultLimit, self::PAGE_SIZES, true) ? $defaultLimit : self::DEFAULT_LIMIT;
-        $limit = self::integer($query['limit'] ?? null, $defaultLimit);
-        if (!\in_array($limit, self::PAGE_SIZES, true)) {
-            $limit = $defaultLimit;
-        }
-
-        $view = self::string($query['tableView'] ?? null, self::DEFAULT_VIEW);
-        if (!\in_array($view, ['events', 'intervals'], true)) {
-            $view = self::DEFAULT_VIEW;
-        }
-
-        $sortBy = self::string($query['sortBy'] ?? null, self::DEFAULT_SORT);
-        $sortKeys = 'intervals' === $view ? self::INTERVAL_SORT_KEYS : self::EVENT_SORT_KEYS;
-        if (!\in_array($sortBy, $sortKeys, true)) {
-            $sortBy = self::DEFAULT_SORT;
-        }
-
-        $orderBy = strtolower(self::string($query['orderBy'] ?? null, self::DEFAULT_ORDER));
-        if (!\in_array($orderBy, ['asc', 'desc'], true)) {
-            $orderBy = self::DEFAULT_ORDER;
-        }
+        $query = $request->query;
+        $view = StatisticsQueryValue::oneOf($query, 'tableView', ['events', 'intervals'], self::DEFAULT_VIEW);
 
         return new self(
-            max(1, self::integer($query['page'] ?? null, 1)),
-            $limit,
-            $sortBy,
-            $orderBy,
+            StatisticsQueryValue::positiveInt($query, 'page') ?? 1,
+            StatisticsQueryValue::intOneOf(
+                $query,
+                'limit',
+                self::PAGE_SIZES,
+                \in_array($defaultLimit, self::PAGE_SIZES, true) ? $defaultLimit : self::DEFAULT_LIMIT,
+            ),
+            StatisticsQueryValue::oneOf(
+                $query,
+                'sortBy',
+                'intervals' === $view ? self::INTERVAL_SORT_KEYS : self::EVENT_SORT_KEYS,
+                self::DEFAULT_SORT,
+            ),
+            StatisticsQueryValue::sortDirection($query, 'orderBy', self::DEFAULT_ORDER),
             $view,
         );
-    }
-
-    private static function integer(mixed $value, int $default): int
-    {
-        if (!\is_int($value) && !\is_string($value)) {
-            return $default;
-        }
-
-        $filtered = filter_var($value, \FILTER_VALIDATE_INT);
-
-        return false === $filtered ? $default : $filtered;
-    }
-
-    private static function string(mixed $value, string $default): string
-    {
-        return \is_string($value) ? $value : $default;
     }
 }

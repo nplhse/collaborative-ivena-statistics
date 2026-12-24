@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsCriteriaFactory;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsHospitalScope;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCompositionRow;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCourseBandBuilder;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCourseSeries;
@@ -58,11 +60,13 @@ final class ClosureProfileController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         return $this->show(
             $request,
             $user,
             $filter,
+            $closureFilter,
             ClosureProfileRef::hospital($hospitalId),
             'app_stats_closure_profile_hospital',
             ['hospitalId' => $hospitalId],
@@ -81,11 +85,13 @@ final class ClosureProfileController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         return $this->show(
             $request,
             $user,
             $filter,
+            $closureFilter,
             ClosureProfileRef::speciality($hospitalId, $specialityId),
             'app_stats_closure_profile_speciality',
             ['hospitalId' => $hospitalId, 'specialityId' => $specialityId],
@@ -103,11 +109,13 @@ final class ClosureProfileController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         return $this->show(
             $request,
             $user,
             $filter,
+            $closureFilter,
             ClosureProfileRef::speciality(0, $specialityId),
             'app_stats_closure_profile_speciality_scope',
             ['specialityId' => $specialityId],
@@ -126,11 +134,13 @@ final class ClosureProfileController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         return $this->show(
             $request,
             $user,
             $filter,
+            $closureFilter,
             ClosureProfileRef::department($hospitalId, $departmentId),
             'app_stats_closure_profile_department',
             ['hospitalId' => $hospitalId, 'departmentId' => $departmentId],
@@ -148,11 +158,13 @@ final class ClosureProfileController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         return $this->show(
             $request,
             $user,
             $filter,
+            $closureFilter,
             ClosureProfileRef::department(0, $departmentId),
             'app_stats_closure_profile_department_scope',
             ['departmentId' => $departmentId],
@@ -170,8 +182,9 @@ final class ClosureProfileController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
-        $unit = trim($request->query->getString('unit'));
+        $unit = StatisticsQueryValue::text($request->query, 'unit');
         if ('' === $unit) {
             throw $this->createNotFoundException();
         }
@@ -180,6 +193,7 @@ final class ClosureProfileController extends AbstractController
             $request,
             $user,
             $filter,
+            $closureFilter,
             ClosureProfileRef::closureUnit($hospitalId, $unit),
             'app_stats_closure_profile_unit',
             ['hospitalId' => $hospitalId],
@@ -198,11 +212,13 @@ final class ClosureProfileController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         return $this->show(
             $request,
             $user,
             $filter,
+            $closureFilter,
             ClosureProfileRef::group($hospitalId, $profileKey),
             'app_stats_closure_profile_group',
             ['hospitalId' => $hospitalId, 'profileKey' => $profileKey],
@@ -216,6 +232,7 @@ final class ClosureProfileController extends AbstractController
         Request $request,
         ?User $user,
         StatisticsFilter $filter,
+        ClosureAnalyticsFilter $closureFilter,
         ClosureProfileRef $profile,
         string $route,
         array $routeParams,
@@ -225,7 +242,6 @@ final class ClosureProfileController extends AbstractController
             return $redirect;
         }
 
-        $closureFilter = ClosureAnalyticsFilterRequestResolver::fromRequest($request);
         $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
         $allowed = $criteria->scope->hospitalIds ?? [];
         if ($profile->hospitalId > 0 && !\in_array($profile->hospitalId, $allowed, true)) {
@@ -243,7 +259,7 @@ final class ClosureProfileController extends AbstractController
         unset($query['page']);
 
         return $this->render('@Statistics/closure_analytics/profile.html.twig', [
-            ...$this->pageVariables($request, $user, $filter, $route),
+            ...$this->pageVariables($request, $user, $filter, $closureFilter, $route),
             'profile' => $view,
             'profileQuery' => $profile->toQuery(),
             'timelineUrl' => $this->generateUrl('app_stats_closure_analytics_timeline', $query),
@@ -266,7 +282,7 @@ final class ClosureProfileController extends AbstractController
             'endCourses' => array_map(fn (ClosureProfileCourseSeries $series): array => $this->coursePayload($series, true, $profileCriteria), $view->endCourse),
             'assignmentPhaseBreakdown' => $this->profiles->assignmentPhaseBreakdown($profileCriteria),
             'assignmentPhaseBreakdownProfile' => true,
-            'profileTab' => 'composition' === $request->query->getString('tab') ? 'composition' : 'overview',
+            'profileTab' => StatisticsQueryValue::oneOf($request->query, 'tab', ['overview', 'composition'], 'overview'),
             'compositionRows' => $this->compositionRows($view),
         ]);
     }
@@ -386,9 +402,8 @@ final class ClosureProfileController extends AbstractController
     /**
      * @return array<string, mixed>
      */
-    private function pageVariables(Request $request, ?User $user, StatisticsFilter $filter, string $route): array
+    private function pageVariables(Request $request, ?User $user, StatisticsFilter $filter, ClosureAnalyticsFilter $closureFilter, string $route): array
     {
-        $closureFilter = ClosureAnalyticsFilterRequestResolver::fromRequest($request);
         $baseCriteria = $this->criteriaFactory->create($user, $filter);
         $page = $this->pageViewModelFactory->create($request, $route, $user, $filter);
         $period = $this->periodViewModelFactory->create($request, $route, $filter);
