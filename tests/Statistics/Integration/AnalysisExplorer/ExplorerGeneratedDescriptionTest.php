@@ -42,6 +42,7 @@ final class ExplorerGeneratedDescriptionTest extends KernelTestCase
         yield 'DE counts of the whole period' => ['de', 'Gesamte Zuweisungszahlen.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Total), null];
         yield 'EN counts by quarter' => ['en', 'Quarterly allocation totals.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Quarter), null];
         yield 'EN counts by week' => ['en', 'Weekly allocation totals.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Week), null];
+        yield 'DE counts, whole period as column' => ['de', 'Zuweisungszahlen nach Dringlichkeit, gruppiert nach Gesamt (gesamter Zeitraum).', $count, $urgency, AnalysisAxisRef::time(AnalysisDimensionGrain::Total)];
         yield 'DE counts, months as columns' => ['de', 'Zuweisungszahlen nach Dringlichkeit, gruppiert nach Monat.', $count, $urgency, $month];
     }
 
