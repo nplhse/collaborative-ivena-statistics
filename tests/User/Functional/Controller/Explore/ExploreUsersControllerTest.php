@@ -317,7 +317,7 @@ final class ExploreUsersControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Tina Titel');
         self::assertSelectorTextContains('.breadcrumb', 'Tina Titel');
-        self::assertSelectorTextSame('#user-username', 'Tina Titel');
+        self::assertSelectorTextSame('h1', 'Tina Titel');
         self::assertSelectorTextSame('[data-testid="user-profile-username"]', '@titled-user');
     }
 
@@ -334,7 +334,7 @@ final class ExploreUsersControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/explore/user/alice');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#user-username', 'alice');
+        self::assertSelectorTextContains('h1', 'alice');
         self::assertSelectorTextContains('[data-testid="user-member-since"]', 'March 2025');
         self::assertSelectorTextContains('[data-testid="user-profile-header"]', 'Owned Klinik');
         self::assertStringNotContainsString('alice-secret@example.test', (string) $client->getResponse()->getContent());

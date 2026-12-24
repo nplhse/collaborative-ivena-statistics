@@ -52,7 +52,7 @@ final class DemoContentLoader
                 [
                     'type' => 'headline',
                     'enabled' => true,
-                    'data' => ['text' => 'Service provider', 'level' => 'h1', 'align' => 'left', 'spacingBefore' => 'none', 'spacingAfter' => 'md'],
+                    'data' => ['text' => 'Service provider', 'level' => 'h2', 'align' => 'left', 'spacingBefore' => 'none', 'spacingAfter' => 'md'],
                 ],
                 [
                     'type' => 'richtext',
@@ -145,7 +145,7 @@ Germany</pre><p><strong>Contact:</strong> <a href="mailto:demo@example.org">demo
                 [
                     'type' => 'headline',
                     'enabled' => true,
-                    'data' => ['text' => 'How do I import IVENA data?', 'level' => 'h1', 'align' => 'left', 'spacingBefore' => 'none', 'spacingAfter' => 'md'],
+                    'data' => ['text' => 'How do I import IVENA data?', 'level' => 'h2', 'align' => 'left', 'spacingBefore' => 'none', 'spacingAfter' => 'md'],
                 ],
                 [
                     'type' => 'richtext',

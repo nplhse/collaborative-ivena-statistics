@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\IndicationDashboard;
 
 use App\Allocation\Domain\Enum\AllocationGender;
+use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
@@ -48,13 +49,6 @@ final readonly class IndicationDashboardAssembler
         'M' => 'bg-primary',
         'F' => 'bg-pink',
         'X' => 'bg-purple',
-    ];
-
-    /** @var array<int, string> */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
     ];
 
     public function __construct(
@@ -230,8 +224,8 @@ final readonly class IndicationDashboardAssembler
         $segments = [];
         foreach (AllocationStatsUrgencyProjectionCode::cases() as $code) {
             $segments[] = $this->segment(
-                self::URGENCY_BAR_CLASSES[$code->value] ?? 'bg-secondary',
-                $code->labelTranslationKey(),
+                'bg-urgency-'.$code->value,
+                AllocationUrgency::from($code->value)->label(),
                 $counts[$code->value] ?? 0,
                 $total,
                 $hidden[$keys[$code->value]] ?? null,

@@ -11,7 +11,7 @@ and MAY are used as described [there](design-guidelines.md#key-words).
 | Layer | Question | Owner | Example |
 |---|---|---|---|
 | Identity | Which colour belongs to the category? | this page | urgency 1 is red |
-| Token | Which value has it here? | one stylesheet | `--app-urgency-1`, the Tabler red |
+| Token | Which value has it here? | [`domain-colours.css`](../../assets/styles/domain-colours.css) | `--app-urgency-1`, the Tabler red |
 | Presentation | How does a component use it? | the component | light badge with text, full bar in a chart |
 
 ## Rules
@@ -80,28 +80,29 @@ Consequences:
 - Red and green have the same brightness (1.0:1 to each other). The same holds for cyan and indigo. Without colour vision or in a black and white print they look alike. Order, direct labels or patterns MUST tell them apart, and neighbouring segments SHOULD have a separating line.
 - For gender, brightness is a criterion for the choice of the tones. Cyan and indigo fail it, so at least one of them needs a lighter or darker value.
 
-## Technical target
+## Technical solution
 
-**Planned with #2995, not implemented yet.** Until then, the existing definitions of the urgency colours stay in place, and no
-new one is added.
-
-**One stylesheet** defines the tokens, based on the Tabler colours, so that light and dark mode work without extra rules:
+[`assets/styles/domain-colours.css`](../../assets/styles/domain-colours.css) defines the tokens, based on the Tabler colours,
+so that light and dark mode work without extra rules:
 
 ```css
 :root {
-    --app-urgency-1: var(--tblr-red, var(--bs-red));
-    --app-urgency-2: var(--tblr-yellow, var(--bs-yellow));
-    --app-urgency-3: var(--tblr-green, var(--bs-green));
+    --app-urgency-1: var(--tblr-red, #d33637);
+    --app-urgency-2: var(--tblr-yellow, #f59f00);
+    --app-urgency-3: var(--tblr-green, #008424);
+    --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 86%, black);
 }
 ```
 
-The prefix `--app-` exists already (`charts.css`). The key is the value of `AllocationUrgency`.
+The prefix `--app-` exists already (`charts.css`). The key is the value of `AllocationUrgency`. A token
+that ends in `-outline` exists only for a colour below 3:1: 3.18:1 on white for yellow. In dark mode the yellow itself has the contrast.
 
 | Place | Use |
 |---|---|
-| CSS, Twig | classes from the same stylesheet, for a bar (`.bg-urgency-1`) and for a badge |
-| PHP | builds the class from the enum value. The five class maps and the entry in `BadgePalette` are removed |
-| JavaScript | the chart data contains the key of the category. `chart-colors.js` reads the token from the page |
+| CSS, Twig | classes from the same stylesheet: `.bg-urgency-1` for a bar or a legend dot, `.badge-urgency-1` for a solid badge, `.badge-urgency-1-lt` for a light badge |
+| PHP | builds the class from the enum value. `BadgePalette` names the badge classes next to the labels, also for the care level of a closure |
+| JavaScript | the chart data contains the key of the category (`colorKey` per series, `colorKeys` per row, for example `urgency-1`). `categoryColor()` in `chart-colors.js` reads the token from the page. A key without a token is neutral |
+| Charts | full opacity, so that tone and contrast are those of the bars and badges. Yellow bars have the outline, yellow lines a marker with the outline on every point. A heatmap colours the amount, not the category |
 | Export as PNG | uses the values for light mode, because the image has a white background |
 | Theme change | without effect as long as both modes have the same value. If a token gets an own value for dark mode, charts read it again and update |
 
@@ -111,17 +112,26 @@ be read by all others.
 **Reading the value in JavaScript:** the browser returns `oklch(…)`, not a hex value. ApexCharts 8.10 draws and exports such a
 colour, but does not apply its opacity to it. In a test, bars with `oklch()` were stronger than bars with the same colour as
 `rgb()`. The script therefore converts the value to `rgb()` first. A token with `light-dark(…)` would be returned as this text,
-so the script has to read the computed `color` of an element. Administration pages do not load Tabler, hence the fallback to
-`--bs-`. The colours of these pages were not measured.
+so the script has to read the computed `color` of an element.
+
+**Administration pages** do not load Tabler. The fallback in the token repeats the Tabler value, so the colours are the same
+as on all other pages. Check the three values when Tabler is updated. Measured on 2026-12-24 with the start page of the
+administration, on the page background (`#ffffff` light, `#171717` dark):
+
+| Colour | Light | Dark |
+|---|---|---|
+| Red | 4.82 | 3.72 |
+| Yellow | 2.13, outline 3.18 | 8.40 |
+| Green | 4.85 | 3.69 |
 
 **Exception:** e-mails do not support custom properties. They keep literal values in one PHP class, which names this page.
 
-**Tests:** each value of `AllocationUrgency` has a token and a class in the stylesheet (PHP unit test on the file). The
-JavaScript function returns the token of the category and falls back to the neutral colour (existing `node --test` setup).
+**Tests:** each value of `AllocationUrgency` has a token and its classes in the stylesheet (`UrgencyColourStylesheetTest`).
+`chart-colors.test.js` and `analysis-chart-category-colors.test.js` check the colours and outlines of the charts.
 
 ## Plugins
 
 - A plugin MUST use the colours of the core for the categories of the core.
 - A plugin MAY define colours for its own categories. The name starts with the name of the plugin, for example `--ed-visit-mts-red`. It MUST NOT redefine a name that starts with `--app-`.
 - The colours of a plugin MUST work in light and dark mode and follow the rules above. The plugin documents them in its own docs. MTS moves there when the plugin leaves this repository.
-- **Public part of the plugin API:** only names that exist and are tested. The names for urgency become public with #2995, the names for gender with #3002, because plugins have to use both. A planned name MUST NOT be listed in `plugin-api.md`. The values, other tokens and the JavaScript function are internal until a plugin needs them.
+- **Public part of the plugin API:** only names that exist and are tested. The names for urgency are public since #2995, the names for gender follow with #3002, because plugins have to use both. A planned name MUST NOT be listed in `plugin-api.md`. The values, other tokens and the JavaScript function are internal until a plugin needs them.

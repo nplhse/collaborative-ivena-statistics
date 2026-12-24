@@ -1,6 +1,6 @@
 {#
     Colour shows how a difference is read, not its sign (#1230, product decision): a higher share with
-    physician, resuscitation bay or cath lab is favourable, a longer mean transport time is unfavourable.
+    physician, resuscitation room or cath lab is favourable, a longer mean transport time is unfavourable.
     All other metrics (volume, age, night, weekend) describe the case mix and stay neutral grey.
 #}
 {% set favourableWhenHigher = {with_physician: true, resus: true, cathlab: true, mean_transport: false} %}

@@ -259,7 +259,6 @@ final readonly class PageContentBlockDataFieldsConfigurator
             ->add('level', ChoiceType::class, [
                 'label' => 'label.headline_level',
                 'choices' => [
-                    'label.headline_level.h1' => 'h1',
                     'label.headline_level.h2' => 'h2',
                     'label.headline_level.h3' => 'h3',
                     'label.headline_level.h4' => 'h4',

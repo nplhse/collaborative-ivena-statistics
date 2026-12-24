@@ -15,6 +15,9 @@ final class Card
 
     public ?string $title = null;
 
+    /** Level of the title: 2 directly below the page title, 3 inside a section, 4 below that (#2999). The look stays the same. */
+    public int $headingLevel = 2;
+
     public ?string $size = null;
 
     public string $padding = 'default';

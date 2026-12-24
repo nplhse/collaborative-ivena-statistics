@@ -46,7 +46,7 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
         self::assertResponseIsSuccessful();
         self::assertSame(
             // Without columnOrder the columns follow the definition order.
-            ['Timestamps', 'Gender', 'Transport Type', 'Speciality', 'Department', 'Assignment', 'Occasion', 'Secondary transport'],
+            ['Timestamps', 'Gender', 'Transport Type', 'Speciality', 'Department', 'Assignment type', 'Occasion', 'Secondary transport'],
             $this->headers($crawler),
         );
         self::assertCount(1, $crawler->filter('table.table tbody tr')->first()->filter('td')->last()->filter('.btn-actions a'));

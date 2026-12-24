@@ -16,6 +16,9 @@ final class ChartCard
 {
     public ?string $title = null;
 
+    /** Level of the title, see `Card`. */
+    public int $headingLevel = 2;
+
     public bool $withheld = false;
 
     /**

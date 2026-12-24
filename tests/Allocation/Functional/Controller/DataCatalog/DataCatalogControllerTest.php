@@ -52,7 +52,7 @@ final class DataCatalogControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/help/data-catalog/dispatch_area');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2.page-title', 'Dispatch area');
+        self::assertSelectorTextContains('h1.page-title', 'Dispatch area');
         self::assertSelectorTextContains('#dispatch-area-name [data-testid="data-catalog-storage"]', 'dispatch_area.name');
         self::assertSelectorExists('#dispatch-area-state a[href="/help/data-catalog/state"]');
         self::assertSelectorTextNotContains('body', 'data_catalog.');
@@ -160,7 +160,7 @@ final class DataCatalogControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/help/data-catalog/allocation');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2.page-title', 'Zuweisung');
+        self::assertSelectorTextContains('h1.page-title', 'Zuweisung');
         self::assertSelectorTextContains('#allocation-urgency', 'Dringlichkeit');
         self::assertSelectorTextContains('#allocation-age [data-testid="data-catalog-range"]', 'Jahre');
     }

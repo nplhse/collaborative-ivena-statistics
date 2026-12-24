@@ -48,7 +48,7 @@
                 {% for version, report in reports %}
                     <div class="card" data-test="encounter-validation-combined" data-version="{{ version }}">
                         <div class="card-header">
-                            <h3 class="card-title">{{ 'encounter.validation.combined_title'|trans({version: version}, d) }}</h3>
+                            <h2 class="card-title">{{ 'encounter.validation.combined_title'|trans({version: version}, d) }}</h2>
                         </div>
                         <div class="card-body border-bottom small text-secondary">{{ 'encounter.validation.combined_note'|trans({}, d) }}</div>
                         {{ include('@EdVisit/validation/_report.html.twig', {report: report}) }}
@@ -58,7 +58,7 @@
                 {% if plausibility_report.groups is not empty %}
                     <div class="card" data-test="encounter-validation-plausibility">
                         <div class="card-header">
-                            <h3 class="card-title">{{ 'encounter.validation.plausibility.title'|trans({}, d) }}</h3>
+                            <h2 class="card-title">{{ 'encounter.validation.plausibility.title'|trans({}, d) }}</h2>
                         </div>
                         <div class="card-body border-bottom small text-secondary">{{ 'encounter.validation.plausibility.note'|trans({}, d) }}</div>
                         {{ include('@EdVisit/validation/_plausibility_report.html.twig', {report: plausibility_report}) }}

@@ -1,9 +1,9 @@
 <div class="card mt-3" data-testid="closure-overlapping-allocations">
     <div class="card-header">
-        <h3 class="card-title">
+        <h2 class="card-title">
             {{ 'stats.closure.event.overlapping_allocations'|trans({}, 'statistics') }}
             <span class="badge bg-secondary-lt text-secondary ms-2">{{ overlappingAllocations|length }}</span>
-        </h3>
+        </h2>
     </div>
     {% if overlappingAllocations is empty %}
         <div class="card-body" data-testid="closure-overlapping-allocations-empty">

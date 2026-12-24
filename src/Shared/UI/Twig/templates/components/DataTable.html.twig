@@ -10,7 +10,10 @@
         {% set searchHtml %}{% if not withheld %}{% block search %}{% endblock %}{% endif %}{% endset %}
         {% if this.shouldShowHeader or searchHtml|trim is not empty %}
             <div class="card-header data-table-header{% if this.bulkEnabled %} data-table-header--bulk{% endif %}" data-testid="data-table-header">
-                {% if title %}<h3 class="card-title">{{ title }}</h3>{% endif %}
+                {% if title %}
+                    {% set headingTag = 'h' ~ (headingLevel in [2, 3, 4] ? headingLevel : 2) %}
+                    <{{ headingTag }} class="card-title">{{ title }}</{{ headingTag }}>
+                {% endif %}
                 {% if searchHtml|trim is not empty %}
                     {# The list's search field sits at the start of its own header, next to sorting and columns (#954). #}
                     <div class="data-table-search" data-testid="data-table-search">

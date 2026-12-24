@@ -407,7 +407,7 @@
       </trans-unit>
       <trans-unit id="HlpPgHlDe" resname="help.page.headline_level">
         <source>help.page.headline_level</source>
-        <target>Der Seitentitel wird bereits als H1 gerendert. Verwenden Sie H1 hier nur, wenn Sie bewusst eine zweite Überschrift der obersten Ebene benötigen.</target>
+        <target>Der Seitentitel ist die einzige H1 der Seite. Überschriften beginnen deshalb bei H2.</target>
       </trans-unit>
       <trans-unit id="HlpPgHiDe" resname="help.page.highlight_icon">
         <source>help.page.highlight_icon</source>
@@ -548,10 +548,6 @@
       <trans-unit id="Dea84e9283" resname="label.headline_level">
         <source>label.headline_level</source>
         <target>Überschriftenebene</target>
-      </trans-unit>
-      <trans-unit id="De00087213" resname="label.headline_level.h1">
-        <source>label.headline_level.h1</source>
-        <target>H1</target>
       </trans-unit>
       <trans-unit id="De990123a9" resname="label.headline_level.h2">
         <source>label.headline_level.h2</source>

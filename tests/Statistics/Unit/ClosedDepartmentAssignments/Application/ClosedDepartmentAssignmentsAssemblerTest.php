@@ -328,10 +328,10 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         self::assertSame(40.0, $gender[1]->percent);
 
         $urgency = $this->assembler()->urgency($metrics, $this->criteria());
-        self::assertSame('bg-red', $urgency[0]->barClass);
+        self::assertSame('bg-urgency-1', $urgency[0]->barClass);
         self::assertSame(50.0, $urgency[0]->percent);
-        self::assertSame('bg-yellow', $urgency[1]->barClass);
-        self::assertSame('bg-green', $urgency[2]->barClass);
+        self::assertSame('bg-urgency-2', $urgency[1]->barClass);
+        self::assertSame('bg-urgency-3', $urgency[2]->barClass);
 
         $kpis = $this->assembler()->kpis($metrics);
         self::assertSame(21.0, $kpis->meanTransportMinutes);
@@ -480,7 +480,7 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
 
     /**
      * #2966: 30 closed of 70 assignments. Closed buckets: under 10 minutes 4 (hidden, fewer than 10), 10-20 minutes 12
-     * (the smallest shown bucket, hidden as well so the 4 cannot be worked out), 20-30 minutes 14. All assignments:
+     * (the smallest shown bucket, hidden as well so the 4 cannot be worked out), 20-30 minutes 14. All allocations:
      * 20, 25 and 25, every bucket from hospitals 1 to 3, so all are shown.
      */
     public function testTransportHidesSmallBucketsAndTheirComplement(): void

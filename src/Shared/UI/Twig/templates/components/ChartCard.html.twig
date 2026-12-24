@@ -26,7 +26,7 @@
         {{ chartDownload.button() }}
     {% endif %}
 {% endset %}
-<twig:Card :title="title" :headerClass="headerClass" :bodyClass="bodyClass" {{ ...rootAttributes }}>
+<twig:Card :title="title" :headingLevel="headingLevel" :headerClass="headerClass" :bodyClass="bodyClass" {{ ...rootAttributes }}>
     <twig:block name="header">
         {%- set outerHeader %}{{ block(outerBlocks.header) }}{% endset -%}
         {%- if outerHeader|trim is not empty -%}

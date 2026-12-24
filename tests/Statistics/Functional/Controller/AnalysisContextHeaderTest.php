@@ -24,7 +24,7 @@ final class AnalysisContextHeaderTest extends DashboardControllerTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-modal"]');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-context-location"]', 'All assignments');
+        $this->assertSelectorTextContains('[data-testid="stats-analysis-context-location"]', 'All allocations');
         $this->assertSelectorTextContains('[data-testid="stats-analysis-context-period-summary"]', '2024');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-form"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-scope-group"] option[value="public"][selected]');

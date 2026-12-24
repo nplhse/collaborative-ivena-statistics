@@ -30,19 +30,19 @@ final class BadgePalette
             'Large' => ['class' => 'bg-teal text-teal-fg', 'label' => 'hospital.badge.size.Large', 'domain' => 'allocation'],
         ],
         'allocation_urgency' => [
-            '1' => ['class' => 'bg-red text-red-fg', 'label' => 'allocation.urgency.1', 'domain' => 'allocation'],
-            '2' => ['class' => 'bg-yellow text-yellow-fg', 'label' => 'allocation.urgency.2', 'domain' => 'allocation'],
-            '3' => ['class' => 'bg-green text-green-fg', 'label' => 'allocation.urgency.3', 'domain' => 'allocation'],
+            '1' => ['class' => 'badge-urgency-1', 'label' => 'allocation.urgency.1', 'domain' => 'allocation'],
+            '2' => ['class' => 'badge-urgency-2', 'label' => 'allocation.urgency.2', 'domain' => 'allocation'],
+            '3' => ['class' => 'badge-urgency-3', 'label' => 'allocation.urgency.3', 'domain' => 'allocation'],
         ],
         'allocation_urgency_code' => [
-            '1' => ['class' => 'bg-red text-red-fg', 'label' => 'label.urgency.code.emergency', 'domain' => 'messages', 'full' => 'label.urgency.emergency'],
-            '2' => ['class' => 'bg-yellow text-yellow-fg', 'label' => 'label.urgency.code.inpatient', 'domain' => 'messages', 'full' => 'label.urgency.inpatient'],
-            '3' => ['class' => 'bg-green text-green-fg', 'label' => 'label.urgency.code.outpatient', 'domain' => 'messages', 'full' => 'label.urgency.outpatient'],
+            '1' => ['class' => 'badge-urgency-1', 'label' => 'label.urgency.code.emergency', 'domain' => 'messages', 'full' => 'label.urgency.emergency'],
+            '2' => ['class' => 'badge-urgency-2', 'label' => 'label.urgency.code.inpatient', 'domain' => 'messages', 'full' => 'label.urgency.inpatient'],
+            '3' => ['class' => 'badge-urgency-3', 'label' => 'label.urgency.code.outpatient', 'domain' => 'messages', 'full' => 'label.urgency.outpatient'],
         ],
         'closure_care_level' => [
-            'emergency' => ['class' => 'bg-red-lt text-red'],
-            'inpatient' => ['class' => 'bg-yellow-lt text-yellow'],
-            'outpatient' => ['class' => 'bg-green-lt text-green'],
+            'emergency' => ['class' => 'badge-urgency-1-lt'],
+            'inpatient' => ['class' => 'badge-urgency-2-lt'],
+            'outpatient' => ['class' => 'badge-urgency-3-lt'],
             'other' => ['class' => 'bg-secondary-lt text-secondary'],
         ],
         'closure_reason' => [

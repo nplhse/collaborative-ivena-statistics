@@ -3,7 +3,8 @@
 {% block title %}{{ 'title.import.for_other_hospital'|trans({hospital: target.name}, 'import') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-        <div class="container-xl">
+    <twig:PageHeader :title="'title.import.for_other_hospital'|trans({hospital: target.name}, 'import')">
+        <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[
                     { label: t('title.import.index', {}, 'import'), path: path('app_import_index') },
@@ -11,15 +12,8 @@
                     { label: t('title.import.for_other_hospital', {hospital: target.name}, 'import') }
                 ]"
             />
-
-            <div class="page-header d-print-none">
-                <div class="row align-items-center">
-                    <div class="col">
-                        <h2 class="page-title">{{ 'title.import.for_other_hospital'|trans({hospital: target.name}, 'import') }}</h2>
-                    </div>
-                </div>
-            </div>
-        </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

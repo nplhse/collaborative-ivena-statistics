@@ -42,13 +42,13 @@
                     <div class="card hospital-assignment-request-card" id="request-{{ request.publicIdString }}" data-testid="hospital-assignment-request">
                         <div class="card-header">
                             <div>
-                                <h3 class="card-title">
+                                <h2 class="card-title">
                                     {% if request.hospital %}
                                         <a href="{{ path('app_explore_hospital_show', {publicId: request.hospital.publicIdString}) }}">{{ request.hospital.name }}</a>
                                     {% else %}
                                         {{ request.requestedHospitalName }}
                                     {% endif %}
-                                </h3>
+                                </h2>
                                 {% if request.hospital %}
                                     <div class="text-body-secondary small">{{ request.hospital.dispatchArea }} · {{ request.hospital.state }}</div>
                                 {% else %}
@@ -120,7 +120,7 @@
                                     <div class="d-flex gap-2">
                                         <twig:ux:icon name="tabler:message-circle" class="icon alert-icon" />
                                         <div>
-                                            <h4 class="alert-title">{{ 'hospital_assignment_request.decision_message'|trans({}, 'allocation') }}</h4>
+                                            <div class="h4 alert-title">{{ 'hospital_assignment_request.decision_message'|trans({}, 'allocation') }}</div>
                                             <div class="text-secondary text-break">{{ request.decisionMessage|nl2br }}</div>
                                         </div>
                                     </div>

@@ -30,6 +30,9 @@ final class DataTable
 
     public ?string $title = null;
 
+    /** Level of the title: 2 directly below the page title, 3 inside a section, 4 below that (#2999). The look stays the same. */
+    public int $headingLevel = 2;
+
     /**
      * Numbered or cursor pagination; the footer picks page numbers or previous/next
      * from the type (CursorPaginationInterface means previous/next).

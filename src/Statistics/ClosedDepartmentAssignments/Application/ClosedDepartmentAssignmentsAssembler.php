@@ -40,13 +40,6 @@ final readonly class ClosedDepartmentAssignmentsAssembler
         'X' => 'bg-purple',
     ];
 
-    /** @var array<int, string> */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
-    ];
-
     public function __construct(
         private TranslatorInterface $translator,
         private ClosedDepartmentExploreUrlFactory $exploreUrlFactory,
@@ -292,7 +285,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularSk1,
                 $metrics->regularCount,
                 $criteria,
-                self::URGENCY_BAR_CLASSES[1],
+                'bg-urgency-1',
                 ['urgency' => '1'],
                 $closedHidden['closed.urgency.1'] ?? null,
                 $regularHidden['regular.urgency.1'] ?? null,
@@ -304,7 +297,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularSk2,
                 $metrics->regularCount,
                 $criteria,
-                self::URGENCY_BAR_CLASSES[2],
+                'bg-urgency-2',
                 ['urgency' => '2'],
                 $closedHidden['closed.urgency.2'] ?? null,
                 $regularHidden['regular.urgency.2'] ?? null,
@@ -316,7 +309,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $metrics->regularSk3,
                 $metrics->regularCount,
                 $criteria,
-                self::URGENCY_BAR_CLASSES[3],
+                'bg-urgency-3',
                 ['urgency' => '3'],
                 $closedHidden['closed.urgency.3'] ?? null,
                 $regularHidden['regular.urgency.3'] ?? null,

@@ -353,7 +353,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorExists('turbo-frame#stats-closure-volume-burden[src*="/statistics/closure-analytics/volume-burden?"][loading="lazy"]');
         $this->assertSelectorExists('turbo-frame#stats-closure-volume-burden [data-testid="stats-closure-volume-burden-placeholder"][aria-busy="true"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-kpi-deviation"]');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-volume-burden-placeholder"]', 'Deviation of observed and expected assignments');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-volume-burden-placeholder"]', 'Deviation of observed and expected allocations');
         $this->assertSelectorTextContains('[data-testid="stats-closure-volume-burden-placeholder"]', 'Share of expected hospital volume');
         $this->assertSelectorNotExists('[data-testid="stats-closure-volume"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-coverage"]');
@@ -364,7 +364,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/volume-burden?scope=public&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('turbo-frame#stats-closure-volume-burden');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-kpi-deviation"]', 'Deviation of observed and expected assignments');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-kpi-deviation"]', 'Deviation of observed and expected allocations');
         $this->assertSelectorTextContains('[data-testid="stats-closure-kpi-share"]', 'Share of expected hospital volume');
         $this->assertSelectorNotExists('[data-testid="stats-closure-volume-burden-placeholder"]');
     }
@@ -921,7 +921,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-closure-intervals"] th[aria-sort="descending"]');
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .dropdown');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Functional Closure Department A');
-        $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .bg-red-lt');
+        $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .badge-urgency-1-lt');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'SC1 (Emergency care)');
         $sortUrl = $client->getCrawler()->filter('[data-testid="stats-closure-intervals"] th[aria-sort="descending"] a')->attr('href');
         self::assertNotNull($sortUrl);

@@ -411,6 +411,10 @@ this (#3103): of two routes with the same name, Symfony keeps the one loaded las
   into `migrations/`. Migration class names never change.
 - AssetMapper paths of the bundle, Stimulus controllers of the plugin, and these importmap entries of the
   application: `@hotwired/stimulus`, `app/lib/load-apexcharts`.
+- The colours of the urgency ([domain colours](../03-development/domain-colours.md)), with the value of
+  `AllocationUrgency` (1 to 3) as number: the classes `bg-urgency-1` (bar, legend dot), `badge-urgency-1` and
+  `badge-urgency-1-lt` (solid and light badge), and the custom property `--app-urgency-1`. The names are fixed, the
+  colour values are not.
 - The PHP, Symfony and PostgreSQL versions of [ADR 053](decisions/053-platform-support-policy.md).
 
 ## Not part of the API
@@ -425,9 +429,9 @@ this (#3103): of two routes with the same name, Symfony keeps the one loaded las
   Read-only entities describe the columns of the statistics projection, its materialized views and the closure
   analysis tables (`src/Statistics/Infrastructure/Entity/`, `src/Statistics/ClosureAnalytics/Infrastructure/Entity/`,
   #2867); the columns follow the application version.
-- CSS classes of Tabler and of the application. Plugin templates may use them, but an update of Tabler or of the
-  application styles can change how they look. The application checks the plugin pages in the browser after such an
-  update, as it does with its own pages.
+- CSS classes of Tabler, and those of the application that are not on a list above. Plugin templates may use them, but
+  an update of Tabler or of the application styles can change how they look. The application checks the plugin pages in
+  the browser after such an update, as it does with its own pages.
 
 ## Compatibility rules
 
@@ -522,6 +526,17 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Plugins without an encounter schema take part in the removal of data (#2894): `HospitalDataRemovalParticipantInterface`,
   `AccountRemovalParticipantInterface` and `RemovedAccount` are hooks. `app:plugin:status --strict` reports a plugin
   without an encounter schema whose `dataTables()` is not empty and that has no hospital data removal participant.
+- Page structure (#2999): the base layout writes one `<main id="main-content">` around the content and a skip link to
+  it for screen readers.
+  A plugin template does not add its own `<main>`. The name of the application in the navigation bar is no heading.
+- `PageHeader` (#2999): the component writes the page title as the only `h1`. The slot `title` now holds the content of
+  this `h1`. A plugin template that writes a heading into the slot removes it, and moves lines below the title into the
+  slot `context`.
+- `Card`, `ChartCard`, `DataTable` (#2999): the title is an `h2` instead of an `h3`. The optional `headingLevel` (2, 3 or
+  4) sets another level, for example 3 inside a section. The look does not change. The title of `Modal` is an `h2`, and
+  the titles of `Alert`, popovers and menu groups are no headings.
+- Record sections (#2999): the title of the hospital course card is an `h2` instead of an `h3`. A heading in the template
+  of a `RecordSection` is therefore an `h3`.
 - `KpiCard` (#2998): the optional `format="share"` shows a numeric value as a share by the rules of the design
   guidelines, with its percent sign; a whole share has no decimal.
 - `ChartCard` (#2996): the optional `allHidden` replaces a chart whose values are all hidden by a placeholder with a
@@ -565,6 +580,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   core classes a plugin's tests may use, without a compatibility promise. `PluginBoundaryTest` also checks the plugin's
   tests. `PluginAnalysisSupport` counts allocations by the dimensions of a fact source and checks who may open a saved
   analysis (#2845).
+- Colours of the urgency (#2995): the CSS classes `bg-urgency-1` to `-3`, `badge-urgency-1` to `-3` and
+  `badge-urgency-1-lt` to `-3-lt`, and the custom properties `--app-urgency-1` to `-3` are part of the API (minor).
 
 ### 1.0.0
 

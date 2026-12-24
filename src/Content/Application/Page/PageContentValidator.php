@@ -55,7 +55,11 @@ final readonly class PageContentValidator
     /** Image sources given as text instead of a media item: a path on this site or an http(s) address. */
     private const string IMAGE_SRC_PATTERN = '~^(?:/(?!/)\S*|https?://\S+)$~i';
 
-    /** @var list<string> */
+    /**
+     * The editor no longer offers h1 (#2999), but stored headlines may have it.
+     *
+     * @var list<string>
+     */
     private const array HEADLINE_LEVELS = ['h1', 'h2', 'h3', 'h4'];
 
     /** @var list<string> */

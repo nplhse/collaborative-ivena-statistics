@@ -40,7 +40,7 @@
     <div data-testid="tools-index">
         {% for group in groups %}
             <section class="mb-4" data-testid="tools-group" data-tools-category="{{ group.category.value }}">
-                <h3 class="mb-3">{{ group.category.labelKey|trans({}, 'shared') }}</h3>
+                <h2 class="h3 mb-3">{{ group.category.labelKey|trans({}, 'shared') }}</h2>
                 <div class="row row-cards">
                     {% for tool in group.tools %}
                         <div class="col-12 col-md-6 col-lg-4">

@@ -69,9 +69,9 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
         );
         // [label, count, segment %, reference %, delta pp, bar class]; 8/12 = 66.7 %, 4/12 = 33.3 %.
         self::assertSame([
-            ['label.urgency.emergency', 8, 66.7, null, null, 'bg-red'],
-            ['label.urgency.inpatient', 4, 33.3, null, null, 'bg-yellow'],
-            ['label.urgency.outpatient', 0, 0.0, null, null, 'bg-green'],
+            ['label.urgency.emergency', 8, 66.7, null, null, 'bg-urgency-1'],
+            ['label.urgency.inpatient', 4, 33.3, null, null, 'bg-urgency-2'],
+            ['label.urgency.outpatient', 0, 0.0, null, null, 'bg-urgency-3'],
         ], $this->rows($profile->groups[0]));
         self::assertSame([
             ['label.gender.male', 8, 66.7, null, null, 'bg-primary'],

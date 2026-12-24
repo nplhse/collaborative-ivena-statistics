@@ -27,7 +27,7 @@
             {#- The same steps and numbers as the tool (#2467): grants beforehand, 1–2 set up once, 3–6 for every delivery. -#}
             <div class="card" data-test="data-prep-steps">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'steps.title')|trans({}, 'encounter') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'steps.title')|trans({}, 'encounter') }}</h2>
                 </div>
                 <div class="card-body">
                     <div class="row g-3 mb-4" role="img" aria-label="{{ (g ~ 'steps.flow_label')|trans({}, 'encounter') }}" data-test="data-prep-flow">
@@ -59,7 +59,7 @@
                         </div>
                     </div>
 
-                    <h4 class="text-secondary">{{ (g ~ 'steps.once')|trans({}, 'encounter') }}</h4>
+                    <h3 class="h4 text-secondary">{{ (g ~ 'steps.once')|trans({}, 'encounter') }}</h3>
                     <div class="d-flex mb-3" data-test="data-prep-step-grants">
                         <span class="avatar avatar-sm rounded-circle bg-secondary-lt me-3 flex-shrink-0" aria-hidden="true"><twig:ux:icon name="tabler:shield-check" class="icon" /></span>
                         <div class="flex-fill">
@@ -131,7 +131,7 @@
                         </div>
                     </div>
 
-                    <h4 class="text-secondary">{{ (g ~ 'steps.each')|trans({}, 'encounter') }}</h4>
+                    <h3 class="h4 text-secondary">{{ (g ~ 'steps.each')|trans({}, 'encounter') }}</h3>
                     <div class="d-flex mb-3" data-test="data-prep-step-export">
                         {{ guide.step_number(3) }}
                         <div>
@@ -179,7 +179,7 @@
                 <div class="col-md-6">
                     <div class="card h-100" data-test="data-prep-key-summary">
                         <div class="card-header">
-                            <h3 class="card-title">{{ (g ~ 'key.title')|trans({}, 'encounter') }}</h3>
+                            <h2 class="card-title">{{ (g ~ 'key.title')|trans({}, 'encounter') }}</h2>
                         </div>
                         <div class="card-body d-flex flex-column">
                             <p>{{ (g ~ 'key.summary')|trans({}, 'encounter') }}</p>
@@ -193,7 +193,7 @@
                     <div class="col-md-6">
                     <div class="card h-100" data-test="data-prep-local-map-summary">
                         <div class="card-header">
-                            <h3 class="card-title">{{ (g ~ 'map.title')|trans({}, 'encounter') }}</h3>
+                            <h2 class="card-title">{{ (g ~ 'map.title')|trans({}, 'encounter') }}</h2>
                         </div>
                         <div class="card-body d-flex flex-column">
                             <p>{{ (g ~ 'map.summary')|trans({}, 'encounter') }}</p>
@@ -210,7 +210,7 @@
         <div class="col-lg-4">
             <div class="card" data-test="data-prep-release">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'release.title')|trans({}, 'encounter') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'release.title')|trans({}, 'encounter') }}</h2>
                 </div>
                 <div class="card-body">
                     <p class="text-secondary">{{ 'encounter.data_prep.overview.intro'|trans({}, 'encounter') }}</p>
@@ -232,7 +232,7 @@
 
             <div class="card mt-3" data-test="data-prep-changelog">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'changelog.title')|trans({}, 'encounter') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'changelog.title')|trans({}, 'encounter') }}</h2>
                 </div>
                 <div class="list-group list-group-flush">
                     {% for entry in changelog %}

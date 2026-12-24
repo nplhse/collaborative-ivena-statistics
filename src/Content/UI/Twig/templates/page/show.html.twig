@@ -57,7 +57,7 @@
                     {# Help topics (#1578) list their articles as cards, unless the editor placed the subpages block. #}
                     {% if page.isHelpArticle and content|filter(b => b.type == 'child_pages' and (b.enabled ?? true))|length == 0 %}
                         <div class="mb-4">
-                            {{ include('@Content/page/_child_cards.html.twig', {nodes: page_children(), numbered: false}) }}
+                            {{ include('@Content/page/_child_cards.html.twig', {nodes: page_children(), numbered: false, itemHeading: 'h2'}) }}
                         </div>
                     {% endif %}
                     {% if help_neighbours is defined and help_neighbours %}

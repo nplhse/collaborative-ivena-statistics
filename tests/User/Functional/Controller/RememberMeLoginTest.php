@@ -77,7 +77,7 @@ final class RememberMeLoginTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/settings/account');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Account Settings');
+        self::assertSelectorTextContains('h1', 'Account Settings');
     }
 
     private function createLoginClient(): KernelBrowser

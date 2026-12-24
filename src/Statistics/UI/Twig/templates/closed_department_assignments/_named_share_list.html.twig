@@ -4,7 +4,7 @@
 
 <div class="card h-100" data-testid="{{ testId }}">
     <div class="card-header py-2">
-        <h3 class="card-title mb-0">
+        <h2 class="card-title mb-0">
             {% if topListUrl is defined and topListUrl %}
                 <a href="{{ topListUrl }}"
                    class="text-reset d-inline-flex align-items-center gap-1"
@@ -15,7 +15,7 @@
             {% else %}
                 {{ titleKey|trans({}, 'statistics') }}
             {% endif %}
-        </h3>
+        </h2>
     </div>
     <div class="card-body">
         {% if rows is empty %}

@@ -49,7 +49,7 @@ Do not use this component for:
 
 | Metric | Assessment |
 |------|------|
-| Share with physician (`with_physician`), resuscitation bay (`resus`), cath lab (`cathlab`) | more is favourable |
+| Share with physician (`with_physician`), resuscitation room (`resus`), cath lab (`cathlab`) | more is favourable |
 | Mean transport time (`mean_transport`) | less is favourable |
 | Allocations, cases per day, median age, 80+, night, weekend | neutral (grey) |
 

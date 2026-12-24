@@ -8,7 +8,7 @@ Most statistics pages share a common filter model resolved by `StatisticsFilterF
 
 | Scope | Meaning |
 |-------|---------|
-| `public` | All assignments (unscoped aggregation; anonymous or fallback). UI label: *All assignments* / *Alle Zuweisungen*. |
+| `public` | All allocations (unscoped aggregation; anonymous or fallback). UI label: *All allocations* / *Alle Zuweisungen*. |
 | `my_hospitals` | Hospitals the current user can access |
 | `hospital` | Allocations **to** a single hospital (`scope=hospital:ID` → `hospital_id = ID`) |
 | `hospital_cohort` | Cohort of hospitals |
@@ -263,7 +263,7 @@ Pages that apply it so far:
 
 - Benchmarking, Insights compare and the self-benchmark frame of the overview (`BenchmarkCellSuppressor`, applied to
   the finished report, side by side): the case count of each side, the KPI tiles (total and cases per day, the rates
-  of physician, resuscitation bay, cath lab, 80+, night and weekend as single cells; the median age and the mean and
+  of physician, resuscitation room, cath lab, 80+, night and weekend as single cells; the median age and the mean and
   median transport time follow the case count of their side, and so do the insights built from them, #2790; they
   are also judged by their values, see [Means, medians and their values](#means-medians-and-their-values)),
   distributions and heatmaps as partitions of each side (shares, not counts, are shown, but a share and the

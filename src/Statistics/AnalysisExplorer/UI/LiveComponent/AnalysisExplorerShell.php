@@ -19,7 +19,6 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDescriptionFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDimensionLabel;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditAxisSwapper;
-use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormFilterFieldMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormNormalizer;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormSummaryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerFilterBadgePresenter;
@@ -255,7 +254,6 @@ final class AnalysisExplorerShell
         private readonly AnalysisViewConfigValidator $configValidator,
         private readonly AnalysisViewConfigNormalizer $configNormalizer,
         private readonly ExplorerEditFormNormalizer $editFormNormalizer,
-        private readonly ExplorerEditFormFilterFieldMapper $editFormFilterFieldMapper,
         private readonly TranslatorInterface $translator,
         private readonly Security $security,
         private readonly SavedExplorerViewService $savedViewService,
@@ -493,7 +491,7 @@ final class AnalysisExplorerShell
     public function editFormSummary(): array
     {
         if ($this->isEditOpen) {
-            $formData = $this->editFormNormalizer->normalize($this->syncFormDataFromForm());
+            $formData = $this->editFormNormalizer->normalize($this->editFormDataFromForm());
         } elseif ($this->editFormData instanceof ExplorerEditFormData) {
             $formData = $this->editFormData;
         } else {
@@ -509,7 +507,7 @@ final class AnalysisExplorerShell
     public function canSwapEditAxes(): bool
     {
         if ($this->isEditOpen || $this->isContextOpen) {
-            $formData = $this->editFormNormalizer->normalize($this->syncFormDataFromForm());
+            $formData = $this->editFormNormalizer->normalize($this->editFormDataFromForm());
         } else {
             $config = $this->appliedConfig();
             if (!$config instanceof AnalysisViewConfig) {
@@ -590,7 +588,7 @@ final class AnalysisExplorerShell
         }
 
         $this->submitForm(false);
-        $formData = $this->editFormNormalizer->normalize($this->syncFormDataFromForm());
+        $formData = $this->editFormNormalizer->normalize($this->editFormDataFromForm());
         $user = $this->resolveUser();
         $scopeGroup = 'public';
         if ($user instanceof User
@@ -633,22 +631,7 @@ final class AnalysisExplorerShell
 
         $this->submitForm(false);
 
-        $this->editFormData = $this->editFormNormalizer->normalize($this->syncFormDataFromForm());
-        $this->resetForm();
-        $this->submitForm(false);
-    }
-
-    #[LiveAction]
-    public function swapEditAxes(): void
-    {
-        if (!$this->isEditOpen || !$this->canSwapEditAxes()) {
-            return;
-        }
-
-        $this->submitForm(false);
-
-        $formData = $this->editFormNormalizer->normalize($this->syncFormDataFromForm());
-        $this->editFormData = $this->editAxisSwapper->swap($formData);
+        $this->editFormData = $this->editFormNormalizer->normalize($this->editFormDataFromForm());
         $this->resetForm();
         $this->submitForm(false);
     }
@@ -668,12 +651,12 @@ final class AnalysisExplorerShell
 
         $this->submitForm(false);
 
-        $formData = $this->editFormNormalizer->normalize($this->syncFormDataFromForm());
+        $formData = $this->editFormNormalizer->normalize($this->editFormDataFromForm());
         $this->editFormData = $formData;
         $this->resetForm();
         $this->submitForm(true);
 
-        $formData = $this->editFormNormalizer->normalize($this->syncFormDataFromForm());
+        $formData = $this->editFormNormalizer->normalize($this->editFormDataFromForm());
         $newConfig = $this->configMapper->toViewConfig($formData, $currentConfig, $this->resolveUser());
         $normalizedConfig = $this->configNormalizer->normalize($newConfig);
         $this->setNormalizationWarning($newConfig, $normalizedConfig);
@@ -1280,94 +1263,12 @@ final class AnalysisExplorerShell
         $this->configWarning = $this->translator->trans('stats.analysis_explorer.config_normalized', [], 'statistics');
     }
 
-    private function syncFormDataFromForm(): ExplorerEditFormData
+    private function editFormDataFromForm(): ExplorerEditFormData
     {
         /** @var ExplorerEditFormData $formData */
         $formData = $this->getForm()->getData();
-        $formName = $this->getFormName();
-        $submitted = isset($this->formValues[$formName]) && \is_array($this->formValues[$formName])
-            ? $this->formValues[$formName]
-            : [];
 
-        $scopePeriod = $this->resolveScopePeriodFormData($formData->scopePeriod, $submitted);
-
-        $base = new ExplorerEditFormData(
-            scopePeriod: $scopePeriod,
-            dataSource: \is_string($submitted['dataSource'] ?? null) ? $submitted['dataSource'] : $formData->dataSource,
-            rowDimension: \is_string($submitted['rowDimension'] ?? null) ? $submitted['rowDimension'] : $formData->rowDimension,
-            rowGrain: \array_key_exists('rowGrain', $submitted)
-                ? (\is_string($submitted['rowGrain']) ? $submitted['rowGrain'] : null)
-                : $formData->rowGrain,
-            columnDimension: \array_key_exists('columnDimension', $submitted)
-                ? (\is_string($submitted['columnDimension']) ? $submitted['columnDimension'] : null)
-                : $formData->columnDimension,
-            columnGrain: \array_key_exists('columnGrain', $submitted)
-                ? (\is_string($submitted['columnGrain']) ? $submitted['columnGrain'] : null)
-                : $formData->columnGrain,
-            metric: \is_string($submitted['metric'] ?? null) ? $submitted['metric'] : $formData->metric,
-            showPercentOfTotal: (bool) ($submitted['showPercentOfTotal'] ?? $formData->showPercentOfTotal),
-            chartType: \is_string($submitted['chartType'] ?? null) ? $submitted['chartType'] : $formData->chartType,
-            tableLayout: \is_string($submitted['tableLayout'] ?? null) ? $submitted['tableLayout'] : $formData->tableLayout,
-            chartRowLimit: \is_string($submitted['chartRowLimit'] ?? null) ? $submitted['chartRowLimit'] : $formData->chartRowLimit,
-            hospitalPopulation: \is_string($submitted['hospitalPopulation'] ?? null) ? $submitted['hospitalPopulation'] : $formData->hospitalPopulation,
-            referenceHospitals: \array_key_exists('referenceHospitals', $submitted) ? ExplorerEditFormData::normalizeReferenceHospitals($submitted['referenceHospitals']) : $formData->referenceHospitals,
-            additionalTableMetrics: \array_key_exists('additionalTableMetrics', $submitted)
-                ? array_values(array_filter(
-                    \is_array($submitted['additionalTableMetrics']) ? $submitted['additionalTableMetrics'] : [],
-                    static fn (mixed $value): bool => \is_string($value) && '' !== $value,
-                ))
-                : $formData->additionalTableMetrics,
-            filterDepartmentId: $formData->filterDepartmentId,
-            filterSpecialityId: $formData->filterSpecialityId,
-            filterUrgency: $formData->filterUrgency,
-            filterTransportType: $formData->filterTransportType,
-            filterGender: $formData->filterGender,
-            filterAgeGroup: $formData->filterAgeGroup,
-            filterResus: $formData->filterResus,
-            filterCpr: $formData->filterCpr,
-            filterVentilation: $formData->filterVentilation,
-            filterAssignmentId: $formData->filterAssignmentId,
-            filterIndicationId: $formData->filterIndicationId,
-            filterSecondaryIndicationId: $formData->filterSecondaryIndicationId,
-            filterIndicationGroupId: $formData->filterIndicationGroupId,
-            pluginFilters: $formData->pluginFilters,
-        );
-
-        return $this->editFormFilterFieldMapper->mergeSubmittedFilters($base, $submitted);
-    }
-
-    /**
-     * @param array<string, mixed> $submitted
-     */
-    private function resolveScopePeriodFormData(
-        StatisticsScopePeriodFormData $fallback,
-        array $submitted,
-    ): StatisticsScopePeriodFormData {
-        if (isset($submitted['scopePeriod']) && \is_array($submitted['scopePeriod'])) {
-            $scopeSubmitted = $submitted['scopePeriod'];
-
-            return new StatisticsScopePeriodFormData(
-                (string) ($scopeSubmitted['scopeGroup'] ?? $fallback->scopeGroup),
-                isset($scopeSubmitted['scopeDetail']) ? (string) $scopeSubmitted['scopeDetail'] : $fallback->scopeDetail,
-                (string) ($scopeSubmitted['period'] ?? $fallback->period),
-                isset($scopeSubmitted['periodYear']) && '' !== $scopeSubmitted['periodYear']
-                    ? (int) $scopeSubmitted['periodYear']
-                    : $fallback->periodYear,
-                isset($scopeSubmitted['periodQuarter']) && '' !== $scopeSubmitted['periodQuarter']
-                    ? (int) $scopeSubmitted['periodQuarter']
-                    : $fallback->periodQuarter,
-                isset($scopeSubmitted['periodMonth']) && '' !== $scopeSubmitted['periodMonth']
-                    ? (int) $scopeSubmitted['periodMonth']
-                    : $fallback->periodMonth,
-            );
-        }
-
-        $scopePeriod = $this->getForm()->get('scopePeriod')->getData();
-        if ($scopePeriod instanceof StatisticsScopePeriodFormData) {
-            return $scopePeriod;
-        }
-
-        return $fallback;
+        return $formData;
     }
 
     private function clearPresentation(): void

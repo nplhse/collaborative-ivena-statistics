@@ -75,7 +75,7 @@ final class ShowHospitalControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
 
-        self::assertSelectorTextContains('#hospital-name', 'St. Test Hospital');
+        self::assertSelectorTextContains('h1', 'St. Test Hospital');
         self::assertSelectorTextContains('#hospital-created-by', 'area-user');
         self::assertSelectorTextContains('#hospital-owned-by', 'owner-user');
         self::assertSelectorTextContains('#hospital-created-at', '02.01.2025');

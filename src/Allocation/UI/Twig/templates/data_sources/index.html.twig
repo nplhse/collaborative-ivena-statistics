@@ -3,10 +3,11 @@
 {% block title %}{{ 'data_sources.title'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[{ label: t('data_sources.title', {}, 'allocation') }]" />
-        <h1 class="fw-bold mb-0">{{ 'data_sources.title'|trans({}, 'allocation') }}</h1>
-    </div>
+    <twig:PageHeader :title="'data_sources.title'|trans({}, 'allocation')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[{ label: t('data_sources.title', {}, 'allocation') }]" />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_body %}

@@ -92,7 +92,7 @@ final class IndicationDashboardAssemblerTest extends TestCase
 
         self::assertCount(3, $segments);
         self::assertSame(70.0, $segments[1]->percent);
-        self::assertSame('bg-yellow', $segments[1]->barClass);
+        self::assertSame('bg-urgency-2', $segments[1]->barClass);
     }
 
     public function testBuildTransportTimeDistribution(): void

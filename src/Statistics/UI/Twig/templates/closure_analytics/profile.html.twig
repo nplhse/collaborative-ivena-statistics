@@ -19,7 +19,7 @@
 {% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader>
+    <twig:PageHeader :pretitle="profilePretitleKey|trans({}, 'statistics')" titleTestId="closure-profile-title">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
@@ -33,9 +33,10 @@
             </span>
         </twig:block>
         <twig:block name="title">
-            <div class="page-pretitle">{{ profilePretitleKey|trans({}, 'statistics') }}</div>
-            <h1 class="fw-bold mb-1" data-testid="closure-profile-title">{{ profile.title ? profile.title|nl2br : profileTitle }}</h1>
-            <div class="list-inline list-inline-dots text-muted mb-0">
+            <span>{{ profile.title ? profile.title|nl2br : profileTitle }}</span>
+        </twig:block>
+        <twig:block name="context">
+            <div class="list-inline list-inline-dots text-muted mb-0 mt-1">
                 {% if profile.hospitalName and profileKind != 'hospital' %}
                 <div class="list-inline-item">
                     {% if profile.hospitalPublicId %}

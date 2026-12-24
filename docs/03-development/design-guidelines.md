@@ -130,10 +130,10 @@ Pages of the same type SHOULD have this order:
 
 - A page MUST have exactly one `h1`, the page title. `PageHeader` provides it. A page that has a reason not to use `PageHeader`, such as the home page, MUST write its own `h1`.
 - The name of the application in the navigation bar MUST NOT be a heading.
-- The page content MUST be inside one `<main>` element. A skip link MUST lead to it.
+- The page content MUST be inside one `<main>` element. A skip link for
+  screen readers MUST lead to it. The link is never visible and not a tab stop.
 
-The shared components and the base layout do not support these three rules yet: `PageHeader` writes an `h2`, and `<main>` and the
-skip link are missing. Until #2999 is merged, a page that uses them as they are meets the rules.
+The base layout provides `<main>` and the skip link, so a page MUST NOT add its own `<main>`.
 
 Reference pages show the structure of a page type. They still have deviations that the open issues correct:
 
@@ -239,6 +239,7 @@ The look of a heading and its level are two decisions:
 | Role | Look | Level |
 |---|---|---|
 | Page title | `.page-title` | always `h1` |
+| Page title of an editorial page, a help article or a blog post | `.h1` | always `h1` |
 | Section heading | `.h3` | `h2` |
 | Card title | `.card-title` | `h2` directly below the page title, `h3` inside a section |
 | Heading in a card | `.h5` | one below the card title |
@@ -250,10 +251,8 @@ The look of a heading and its level are two decisions:
 
 A heading without a class takes its look from its level.
 
-The components have a fixed level today. The target is one property `headingLevel` with the values 2, 3 and 4 on `Card`,
-`ChartCard` and `DataTable` (#2999). It changes the
-element only, never the look. Until then, a skipped level that comes from the fixed level of a shared component is not a
-deviation.
+`Card`, `ChartCard` and `DataTable` write their title with the property `headingLevel` (2, 3 or 4, default 2). It changes
+the element only, never the look. Titles of alerts, popovers and menu groups are no headings.
 
 `text-secondary` is the class for supporting text. New code SHOULD NOT use `text-muted` or `text-body-secondary`.
 
@@ -315,7 +314,7 @@ The names of categories MUST come from the [i18n glossary](../06-reference/gloss
 exception: their main label SHOULD be the code, SK1 to SK3 in German and SC1 to SC3 in English, because the meaning of the names
 differs between federal states. The name is added after the code ("SK1 (Notfallversorgung)") or as a tooltip that screen readers
 can read too. Detail pages, filters and export choices show the name after the code; tables, charts and tiles show the code with
-the tooltip.
+the tooltip. The legend of a distribution card lists one entry per line, and no entry wraps.
 
 ## Actions
 

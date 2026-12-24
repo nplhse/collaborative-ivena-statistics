@@ -517,10 +517,6 @@
         <source>label.headline_level</source>
         <target>Heading level</target>
       </trans-unit>
-      <trans-unit id="page0026c" resname="label.headline_level.h1">
-        <source>label.headline_level.h1</source>
-        <target>H1</target>
-      </trans-unit>
       <trans-unit id="page0026d" resname="label.headline_level.h2">
         <source>label.headline_level.h2</source>
         <target>H2</target>
@@ -535,7 +531,7 @@
       </trans-unit>
       <trans-unit id="page0026g" resname="help.page.headline_level">
         <source>help.page.headline_level</source>
-        <target>The page title is already rendered as H1. Use H1 here only when you intentionally need a second top-level heading.</target>
+        <target>The page title is the only H1 of the page, so headlines start at H2.</target>
       </trans-unit>
       <trans-unit id="page0026h" resname="label.headline_align">
         <source>label.headline_align</source>

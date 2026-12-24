@@ -1,7 +1,7 @@
 {% if definitionChanges is not empty %}
     <div class="card mb-3" data-testid="catalog-definition-changes">
         <div class="card-header">
-            <h3 class="card-title">{{ 'catalog.section.definition_changes'|trans({}, 'allocation') }}</h3>
+            <h2 class="card-title">{{ 'catalog.section.definition_changes'|trans({}, 'allocation') }}</h2>
         </div>
         <div class="list-group list-group-flush">
             {% for change in definitionChanges %}

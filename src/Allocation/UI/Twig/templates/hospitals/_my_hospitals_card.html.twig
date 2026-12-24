@@ -12,9 +12,9 @@
 <div class="card" data-testid="my-hospitals-card" data-hospital-id="{{ hospital.id }}">
     <div class="card-header">
         <div>
-            <h3 class="card-title">
+            <h2 class="card-title">
                 <a href="{{ path('app_explore_hospital_show', {publicId: hospital.publicId}) }}">{{ hospital.name }}</a>
-            </h3>
+            </h2>
             <div class="text-body-secondary small">{{ hospital.dispatchArea }} · {{ hospital.state }}</div>
         </div>
         <div class="card-actions d-flex align-items-center gap-2">

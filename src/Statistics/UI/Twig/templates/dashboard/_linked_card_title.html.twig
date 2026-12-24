@@ -1,5 +1,5 @@
 {# link: StatisticWidgetNavigationTarget; title: descriptive translation key; optional test_id #}
-<h3 class="card-title mb-0">
+<h2 class="card-title mb-0">
     {% if link is defined and link is not null %}
         <a href="{{ statistics_nav_url(link) }}"
            class="text-reset d-inline-flex align-items-center gap-1"
@@ -11,4 +11,4 @@
     {% else %}
         {{ title|trans({}, 'statistics') }}
     {% endif %}
-</h3>
+</h2>

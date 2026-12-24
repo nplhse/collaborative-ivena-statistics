@@ -1,0 +1,11 @@
+/* The target of the skip link for screen readers (_includes/skip_link.html.twig). */
+
+/* On pages with the contextual sidebar the top navbar is sticky and would cover the start of the content. */
+#main-content {
+    scroll-margin-top: calc(var(--site-banner-height, 0px) + var(--site-header-height, 0px));
+}
+
+/* The content takes the focus only to move the reading position. */
+#main-content:focus {
+    outline: 0;
+}

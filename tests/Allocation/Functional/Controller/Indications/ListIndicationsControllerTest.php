@@ -32,7 +32,7 @@ final class ListIndicationsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Listing Indications');
-        self::assertSelectorTextContains('h2', 'Listing Indications');
+        self::assertSelectorTextContains('h1', 'Listing Indications');
         self::assertSelectorTextContains('table.table thead th:nth-child(1)', 'Code');
         self::assertSelectorTextContains('table.table thead th:nth-child(2)', 'Name');
         self::assertSelectorTextContains('#result-count', 'Showing 1-2 of 2 results.');

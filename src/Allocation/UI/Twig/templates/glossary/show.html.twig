@@ -3,7 +3,7 @@
 {% block title %}{{ page.titleKey|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader>
+    <twig:PageHeader :title="page.titleKey|trans({}, 'allocation')" titleTestId="glossary-title">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="help_breadcrumbs()|merge([
@@ -17,9 +17,8 @@
                 <twig:ux:icon name="{{ page.icon }}" width="36px" height="36px" />
             </span>
         </twig:block>
-        <twig:block name="title">
-            <h1 class="fw-bold" data-testid="glossary-title">{{ page.titleKey|trans({}, 'allocation') }}</h1>
-            <div class="list-inline list-inline-dots text-secondary">
+        <twig:block name="context">
+            <div class="list-inline list-inline-dots text-secondary mt-1">
                 <div class="list-inline-item">
                     {{ 'catalog.type.glossary'|trans({}, 'allocation') }}
                 </div>
@@ -34,7 +33,7 @@
             {% set sectionUsages = catalogUsages|filter(usage => usage.section == section.key) %}
             <div class="card mb-3" data-testid="glossary-section"{% if section.key is not null %} id="{{ section.key }}" data-section-key="{{ section.key }}"{% endif %}>
                 <div class="card-header">
-                    <h3 class="card-title">{{ section.titleKey|trans({}, section.titleDomain) }}</h3>
+                    <h2 class="card-title">{{ section.titleKey|trans({}, section.titleDomain) }}</h2>
                 </div>
                 {{ include('@Allocation/glossary/_catalog_usages.html.twig', {usages: sectionUsages}) }}
                 <div class="table-responsive">

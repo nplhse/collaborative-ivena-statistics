@@ -91,7 +91,7 @@
       </trans-unit>
       <trans-unit id="DPbhibY" resname="link.assignments">
         <source>link.assignments</source>
-        <target>Assignments</target>
+        <target>Assignment types</target>
       </trans-unit>
       <trans-unit id="emRWlOT" resname="link.cookie_preferences">
         <source>link.cookie_preferences</source>
@@ -303,7 +303,7 @@
       </trans-unit>
       <trans-unit id="statsCdaNav01" resname="link.stats.closed_department_assignments">
         <source>link.stats.closed_department_assignments</source>
-        <target>Forced assignments</target>
+        <target>Forced allocations</target>
       </trans-unit>
       <trans-unit id="statsHp01" resname="link.stats.hospital_population">
         <source>link.stats.hospital_population</source>
@@ -665,6 +665,10 @@
         <source>cookie.monitoring.location</source>
         <target>{location, select, eu {servers in the EU} us {servers in the USA} other {servers run by the operator}}</target>
       </trans-unit>
+      <trans-unit id="SharedNavSkip01En" resname="nav.skip_to_content">
+        <source>nav.skip_to_content</source>
+        <target>Skip to content</target>
+      </trans-unit>
       <trans-unit id="SharedNavSidebar01En" resname="nav.sidebar.label">
         <source>nav.sidebar.label</source>
         <target>Views</target>
@@ -800,6 +804,10 @@
       <trans-unit id="lazyFrameFailed1" resname="label.lazy_frame.failed">
         <source>label.lazy_frame.failed</source>
         <target>This section could not be loaded. Reload the page to try again.</target>
+      </trans-unit>
+      <trans-unit id="mapFailed1" resname="label.map.failed">
+        <source>label.map.failed</source>
+        <target>The map could not be loaded. Reload the page to try again.</target>
       </trans-unit>
       <trans-unit id="sharedRedaction01" resname="redaction.field.text">
         <source>redaction.field.text</source>

@@ -57,7 +57,7 @@
         <div class="col-12 col-xl-8">
             <div class="card h-100" data-testid="stats-closure-duration-shares"{{ chartDownload.attributes('stats.closure.duration_load.shares_title'|trans({}, 'statistics')) }}>
                 <div class="card-header">
-                    <h3 class="card-title mb-0">{{ 'stats.closure.duration_load.shares_title'|trans({}, 'statistics') }}</h3>
+                    <h2 class="card-title mb-0">{{ 'stats.closure.duration_load.shares_title'|trans({}, 'statistics') }}</h2>
                     <div class="card-actions">{{ chartDownload.button() }}</div>
                 </div>
                 <div class="card-body">
@@ -85,7 +85,7 @@
         <div class="col-12 col-xl-4">
             <div class="card h-100">
                 <div class="card-header">
-                    <h3 class="card-title mb-0">{{ 'stats.closure.duration_load.pauses_title'|trans({}, 'statistics') }}</h3>
+                    <h2 class="card-title mb-0">{{ 'stats.closure.duration_load.pauses_title'|trans({}, 'statistics') }}</h2>
                 </div>
                 <div class="card-body">
                     {{ include('@Statistics/closure_analytics/_duration_pauses.html.twig') }}

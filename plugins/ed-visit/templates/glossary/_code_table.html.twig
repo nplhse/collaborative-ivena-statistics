@@ -1,7 +1,7 @@
 {# Table of MtsGlossaryRow. Expects `title`, `rows`, `testid`, `link_route` (nullable), `section_key`, `catalog_usages` and `has_counts`. #}
 <div class="card" id="{{ section_key }}" data-testid="{{ testid }}s">
     <div class="card-header">
-        <h3 class="card-title">{{ title }}</h3>
+        <h2 class="card-title">{{ title }}</h2>
         <div class="card-actions text-secondary">{{ rows|length }}</div>
     </div>
     {{ include('@Allocation/glossary/_catalog_usages.html.twig', {usages: catalog_usages|filter(usage => usage.section == section_key)}) }}

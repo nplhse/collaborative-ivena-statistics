@@ -15,7 +15,7 @@
         {% block edit_main %}
             {{ form_start(form) }}
             <div class="card-header">
-                <h3 class="card-title">{{ 'title.hospital_access_grants.new'|trans({}, 'allocation') }}</h3>
+                <h2 class="card-title">{{ 'title.hospital_access_grants.new'|trans({}, 'allocation') }}</h2>
             </div>
             <div class="card-body">
                 {% set listId = form.user_label.vars.id ~ '-datalist' %}

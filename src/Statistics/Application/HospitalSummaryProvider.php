@@ -32,13 +32,6 @@ final readonly class HospitalSummaryProvider
         'X' => 'bg-purple',
     ];
 
-    /** @var array<int, string> AllocationUrgency::value => Tabler progress-bar class */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
-    ];
-
     public function __construct(
         private HospitalSummaryQuery $hospitalSummaryQuery,
         private WidgetPayloadNormalizer $widgetPayloadNormalizer,
@@ -89,7 +82,7 @@ final readonly class HospitalSummaryProvider
         $urgencySegments = [];
         foreach (AllocationUrgency::cases() as $case) {
             $urgencySegments[] = $this->segment(
-                self::URGENCY_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                'bg-urgency-'.$case->value,
                 $case->label(),
                 $data->urgencyCounts[$case->value] ?? 0,
                 $user,

@@ -33,8 +33,7 @@ final class ShowImportControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#import-id');
-        self::assertSelectorTextContains('#import-id', '#'.$importId);
+        self::assertSelectorTextContains('h1', '#'.$importId);
         self::assertSelectorTextContains('body', $name);
         self::assertSelectorTextContains('body', $hospitalName);
         self::assertSelectorTextContains('.datagrid', 'CSV');

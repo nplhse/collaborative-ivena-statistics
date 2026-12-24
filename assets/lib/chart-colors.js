@@ -37,3 +37,53 @@ export const DARK_CHART_COLORS = Object.freeze({
 export function chartColors(element) {
     return isDarkTheme(element) ? DARK_CHART_COLORS : LIGHT_CHART_COLORS;
 }
+
+/**
+ * ApexCharts does not apply its opacity to `oklch()` colours, so they are converted.
+ *
+ * @param {string} color any CSS colour
+ * @returns {string} the colour as `rgb(…)`
+ */
+function toRgb(color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+
+    return `rgb(${red}, ${green}, ${blue})`;
+}
+
+/**
+ * @param {string} name for example `--app-urgency-1`
+ * @returns {string | null} null when the stylesheet does not define the token
+ */
+function tokenColor(name) {
+    if (getComputedStyle(document.documentElement).getPropertyValue(name).trim() === '') {
+        return null;
+    }
+    // Only a used property gives the resolved colour; the token itself is returned as text.
+    const probe = document.createElement('span');
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+
+    return toRgb(color);
+}
+
+/**
+ * Colour of a clinical category (#2995), read from `assets/styles/domain-colours.css`. A category without a token is
+ * neutral, so that it never looks like another one.
+ *
+ * @param {string} key for example `urgency-1`
+ * @returns {{ fill: string, outline: string | null }} `outline` when the fill alone has too little contrast
+ */
+export function categoryColor(key) {
+    return {
+        fill: tokenColor(`--app-${key}`) ?? LIGHT_CHART_COLORS.neutralSeries,
+        outline: tokenColor(`--app-${key}-outline`),
+    };
+}

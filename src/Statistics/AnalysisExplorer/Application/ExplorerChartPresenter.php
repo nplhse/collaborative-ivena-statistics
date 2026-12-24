@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
@@ -72,6 +73,7 @@ final readonly class ExplorerChartPresenter
         }
 
         $spec = $this->withAbsentLabels($result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec, $result);
+        $spec = $this->withColorKeys($spec, $result);
         if ($this->allValuesHidden($spec, $result)) {
             $spec['allHidden'] = true;
         }
@@ -221,6 +223,38 @@ final readonly class ExplorerChartPresenter
         foreach ($spec['values'] as $i => $value) {
             $spec['absentLabels'][$i] = $text($value, $spec['suppressedLabels'][$i] ?? null, $spec['labels'][$i], null);
         }
+
+        return $spec;
+    }
+
+    /**
+     * Names the category of each series, or of each row of a chart with one series, so that the chart uses the colours of
+     * `domain-colours.css` (#2995). Only the urgency has colours; a heatmap colours the amount, not the category.
+     *
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, mixed>
+     */
+    private function withColorKeys(array $spec, AnalysisRunResult $result): array
+    {
+        $axis = $result->hasSeries() ? $result->columnAxis : $result->rowAxis;
+        if ('heatmap' === $spec['chartType'] || AnalysisDimensionKey::Urgency->value !== $axis?->dimensionKey) {
+            return $spec;
+        }
+
+        $matrix = AnalysisMatrix::fromRunResult($result);
+        $keys = array_flip($result->hasSeries() ? $matrix->columnLabels : $matrix->rowLabels);
+        $colorKey = static fn (string $label): string => 'urgency-'.($keys[$label] ?? '');
+
+        if ($result->hasSeries()) {
+            foreach ($spec['series'] as $j => $series) {
+                $spec['series'][$j]['colorKey'] = $colorKey($series['name']);
+            }
+
+            return $spec;
+        }
+
+        $spec['colorKeys'] = array_map($colorKey, 'boxPlot' === $spec['chartType'] ? array_column($spec['series'][0]['data'], 'x') : $spec['labels']);
 
         return $spec;
     }

@@ -387,7 +387,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-save"]');
         self::assertCount(
             1,
-            $crawler->filter('h2.page-title > span.d-inline-flex.align-items-center [data-testid="stats-analysis-explorer-private-lock"]'),
+            $crawler->filter('h1.page-title > span.d-inline-flex.align-items-center [data-testid="stats-analysis-explorer-private-lock"]'),
         );
         $this->assertSelectorNotExists('.page-pretitle');
     }

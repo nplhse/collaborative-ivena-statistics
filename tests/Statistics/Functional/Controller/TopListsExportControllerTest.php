@@ -52,7 +52,7 @@ final class TopListsExportControllerTest extends WebTestCase
         self::assertSame('Scope', $lines[0][0]);
         self::assertSame('Rank', $lines[0][2]);
         self::assertSame('Indication', $lines[0][3]);
-        self::assertSame('All assignments', $lines[1][0]);
+        self::assertSame('All allocations', $lines[1][0]);
         self::assertSame('Last 12 months', $lines[1][1]);
         self::assertTrue($this->csvContainsLabel($lines, 'Export Current 01'));
         self::assertFalse($this->csvContainsLabel($lines, 'Export Historic Only'));

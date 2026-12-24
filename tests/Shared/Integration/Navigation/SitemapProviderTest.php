@@ -175,7 +175,7 @@ final class SitemapProviderTest extends DatabaseKernelTestCase
             [
                 'overview' => ['Overview', 'Reports', 'Top Lists'],
                 'insights' => ['Insights', 'Overview', 'Dimensions', 'Comparison'],
-                'dimensions' => ['Assignment', 'Departments', 'Indication groups', 'Indications', 'Infections', 'Occasions', 'Secondary transports', 'Specialities'],
+                'dimensions' => ['Assignment type', 'Departments', 'Indication groups', 'Indications', 'Infections', 'Occasions', 'Secondary transports', 'Specialities'],
                 'closures' => ['Overview', 'Duration and time burden', 'Timeline drilldown', 'Groups and events', 'Constellations'],
                 'last group' => ['Geographic flow', 'Hospitals'],
             ],
@@ -208,8 +208,8 @@ final class SitemapProviderTest extends DatabaseKernelTestCase
      */
     public static function closureCases(): iterable
     {
-        yield 'user' => [['ROLE_USER'], ['Forced assignments']];
-        yield 'beta' => [self::BETA, ['Forced assignments', 'Closures']];
+        yield 'user' => [['ROLE_USER'], ['Forced allocations']];
+        yield 'beta' => [self::BETA, ['Forced allocations', 'Closures']];
     }
 
     /**

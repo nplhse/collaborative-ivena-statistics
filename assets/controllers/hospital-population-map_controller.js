@@ -12,6 +12,7 @@ import { addBoundaryAttributions, loadGeoJson } from '../js/geo-map/loadGeoJson.
 import { hospitalPinIcon } from '../js/geo-map/hospitalPin.js';
 import { isNeighbourArea, NEIGHBOUR_AREA_DASH } from '../js/geo-map/choropleth.js';
 import { hospitalPopulationTooltipContent } from '../js/geo-map/hospitalPopulationTooltip.js';
+import { renderMapError } from '../js/geo-map/renderMapError.js';
 import { formatCount, formatShare } from '../lib/format-number.js';
 
 const PARTICIPATING_PIN_COLOR = '#1864ab';
@@ -30,7 +31,7 @@ export default class extends Controller {
         coverageLabel: { type: String, default: 'Coverage' },
     };
 
-    static targets = ['mapContainer'];
+    static targets = ['mapContainer', 'error'];
 
     connect() {
         this.geoJsonCache = null;
@@ -246,6 +247,6 @@ export default class extends Controller {
             return;
         }
 
-        this.mapContainerTarget.innerHTML = `<div class="alert alert-warning mb-0" role="alert">Map could not be loaded: ${error.message}</div>`;
+        renderMapError(this.mapContainerTarget, this.errorTarget, error);
     }
 }

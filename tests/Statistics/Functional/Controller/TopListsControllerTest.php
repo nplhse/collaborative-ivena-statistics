@@ -58,19 +58,19 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-period-navigation"]');
         $this->assertSelectorTextContains(
             '[data-testid="stats-top-lists-card-top_diagnoses"]',
-            'Most frequent indications among assignments, with count and share.',
+            'Most frequent indications among allocations, with count and share.',
         );
         $this->assertSelectorTextContains(
             '[data-testid="stats-top-lists-card-top_departments"]',
-            'Destination departments that appear most often among assignments.',
+            'Destination departments that appear most often among allocations.',
         );
         $this->assertSelectorTextContains(
             '[data-testid="stats-top-lists-card-top_infections"]',
-            'Reported or suspected infectious diseases among assignments.',
+            'Reported or suspected infectious diseases among allocations.',
         );
         $this->assertSelectorTextContains(
             '[data-testid="stats-top-lists-card-top_secondary_transports"]',
-            'Secondary transport types that appear most often among assignments.',
+            'Secondary transport types that appear most often among allocations.',
         );
         $cardTestIds = $crawler->filter('[data-testid="stats-top-lists-index"] a.card-link')->each(
             static fn ($node): string => (string) $node->attr('data-testid'),

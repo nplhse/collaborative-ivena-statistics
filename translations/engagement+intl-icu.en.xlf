@@ -31,11 +31,11 @@
       </trans-unit>
       <trans-unit id="mrCdaTitleEn" resname="monthly_reminder.closed_department.title">
         <source>monthly_reminder.closed_department.title</source>
-        <target>Forced assignments</target>
+        <target>Forced allocations</target>
       </trans-unit>
       <trans-unit id="mrCdaBodyEn" resname="monthly_reminder.closed_department.body">
         <source>monthly_reminder.closed_department.body</source>
-        <target>{count} assignments</target>
+        <target>{count} allocations</target>
       </trans-unit>
       <trans-unit id="mrCdaMomEn" resname="monthly_reminder.closed_department.mom">
         <source>monthly_reminder.closed_department.mom</source>

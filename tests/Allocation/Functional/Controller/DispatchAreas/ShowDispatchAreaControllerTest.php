@@ -36,7 +36,7 @@ final class ShowDispatchAreaControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/dispatch_area/'.$area->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#dispatch-area-name', 'Frankfurt');
+        self::assertSelectorTextContains('h1', 'Frankfurt');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorExists('[data-testid="catalog-orientation-map"]');
         self::assertSelectorTextContains('[data-testid="catalog-related-entities"]', 'Hessen');

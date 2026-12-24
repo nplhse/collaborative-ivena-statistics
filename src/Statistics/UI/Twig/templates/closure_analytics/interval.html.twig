@@ -9,7 +9,7 @@
 {% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader>
+    <twig:PageHeader :title="interval.departmentName" titleTestId="closure-event-title">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
@@ -22,9 +22,8 @@
                 <twig:ux:icon name="tabler:calendar-off" width="36px" height="36px" />
             </span>
         </twig:block>
-        <twig:block name="title">
-            <h1 class="fw-bold" data-testid="closure-event-title">{{ interval.departmentName }}</h1>
-            <div class="list-inline list-inline-dots text-muted">
+        <twig:block name="context">
+            <div class="list-inline list-inline-dots text-muted mt-1">
                 <div class="list-inline-item">{{ interval.hospitalName }}</div>
                 <div class="list-inline-item">{{ interval.specialityName }}</div>
                 <div class="list-inline-item">

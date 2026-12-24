@@ -2,7 +2,7 @@
 
 <div class="h-100" data-testid="{{ testId }}">
     <div class="d-flex align-items-center px-3 py-2 stats-top-lists-comparison-side-header {{ showDiff ? 'bg-secondary-lt' : 'bg-primary-lt' }}">
-        <h3 class="card-title mb-0">{{ titleKey|trans({}, 'statistics') }}</h3>
+        <h2 class="card-title mb-0">{{ titleKey|trans({}, 'statistics') }}</h2>
     </div>
     <twig:Statistics:RankingTable
         rankHeader="{{ 'stats.top_lists.table.rank'|trans({}, 'statistics') }}"

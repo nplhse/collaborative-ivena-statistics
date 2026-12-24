@@ -1,3 +1,4 @@
+import { categoryColor } from './chart-colors.js';
 import { lineMarkers, seriesPointCount } from './chart-markers.js';
 
 export function formatClosureChartCount(value) {
@@ -17,9 +18,9 @@ export function formatClosureChartCount(value) {
 
 export const BAR_SERIES_KEYS = ['sk1', 'sk2', 'sk3', 'resus', 'cathlab'];
 export const BAR_SERIES_META = {
-    sk1: { color: '#e03131' },
-    sk2: { color: '#fab005' },
-    sk3: { color: '#2f9e44' },
+    sk1: { colorKey: 'urgency-1' },
+    sk2: { colorKey: 'urgency-2' },
+    sk3: { colorKey: 'urgency-3' },
     resus: { color: '#f76707' },
     cathlab: { color: '#7950f2' },
 };
@@ -508,7 +509,11 @@ export function profileAssignmentLineSeries(course) {
 }
 
 export function volumeAssignmentChartColors(barEntries) {
-    return ['#1864ab', '#74c0fc', ...barEntries.map((entry) => entry.meta.color)];
+    return ['#1864ab', '#74c0fc', ...barEntries.map((entry) => barColor(entry.meta).fill)];
+}
+
+function barColor(meta) {
+    return meta.colorKey ? categoryColor(meta.colorKey) : { fill: meta.color, outline: null };
 }
 
 export function profileAssignmentChartColors(barEntries) {
@@ -584,6 +589,7 @@ export function buildAssignmentMixedChartOptions({
         colorProfile === 'profile'
             ? profileAssignmentChartColors(barEntries)
             : volumeAssignmentChartColors(barEntries);
+    const outlines = barEntries.map((entry) => barColor(entry.meta).outline);
 
     return {
         otherClosureAt,
@@ -602,8 +608,15 @@ export function buildAssignmentMixedChartOptions({
             },
             series,
             colors,
+            // Lines and bars in their full colour: the urgency looks like in the bars and badges (#2995).
+            fill: { opacity: 1 },
             stroke: {
-                width: series.map((_entry, index) => assignmentStrokeWidth(lineCount, index)),
+                width: [
+                    ...lineSeries.map((_entry, index) => assignmentStrokeWidth(lineCount, index)),
+                    ...outlines.map((outline) => (outline ? 1 : 0)),
+                ],
+                // Bars of a weak colour have an outline (#2995).
+                colors: colors.map((color, index) => outlines[index - lineCount] ?? color),
                 // #1022: hourly counts are drawn point to point; a spline invents peaks between hours.
                 curve: 'straight',
                 dashArray: series.map((_entry, index) => assignmentStrokeDash(lineCount, index)),

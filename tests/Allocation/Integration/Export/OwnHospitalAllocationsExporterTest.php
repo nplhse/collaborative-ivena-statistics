@@ -180,7 +180,7 @@ final class OwnHospitalAllocationsExporterTest extends KernelTestCase
         $csv = $this->exportCsv($exporter, $owner, $filter);
 
         self::assertStringContainsString('Department was closed', $csv);
-        self::assertStringContainsString('Assignment', $csv);
+        self::assertStringContainsString('Assignment type', $csv);
         self::assertStringContainsString('Occasion', $csv);
         self::assertStringContainsString('Emergency assignment', $csv);
         self::assertStringContainsString('Holiday occasion', $csv);

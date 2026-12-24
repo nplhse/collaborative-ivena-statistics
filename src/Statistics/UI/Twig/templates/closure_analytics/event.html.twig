@@ -19,7 +19,7 @@
 {% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader>
+    <twig:PageHeader :title="eventTitle" titleTestId="closure-event-title">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
@@ -32,9 +32,8 @@
                 <twig:ux:icon name="tabler:calendar-off" width="36px" height="36px" />
             </span>
         </twig:block>
-        <twig:block name="title">
-            <h1 class="fw-bold" data-testid="closure-event-title">{{ eventTitle }}</h1>
-            <div class="list-inline list-inline-dots text-muted mb-0">
+        <twig:block name="context">
+            <div class="list-inline list-inline-dots text-muted mb-0 mt-1">
                 <div class="list-inline-item">
                     {% if event.hospitalPublicId %}
                         <a href="{{ path('app_explore_hospital_show', {publicId: event.hospitalPublicId}) }}" data-testid="closure-event-hospital">{{ event.hospitalName }}</a>

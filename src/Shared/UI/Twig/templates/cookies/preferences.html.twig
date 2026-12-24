@@ -19,7 +19,7 @@
                 <div class="col-12 col-lg-8">
                     <form method="post" action="{{ path('app_cookie_preferences_save') }}" class="card">
                         <div class="card-header">
-                            <h3 class="card-title">{{ 'cookie.preferences.categories'|trans({}, 'shared') }}</h3>
+                            <h2 class="card-title">{{ 'cookie.preferences.categories'|trans({}, 'shared') }}</h2>
                         </div>
                         <div class="card-body">
                             <input type="hidden" name="_token" value="{{ csrf_token('cookie_consent') }}">

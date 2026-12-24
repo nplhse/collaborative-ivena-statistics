@@ -24,13 +24,6 @@ final readonly class GeographicSegmentProfileService
     public const string ENTIRE_AREA_LABEL = 'stats.case_flow.segment.entire_area';
 
     /** @var array<int, string> */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
-    ];
-
-    /** @var array<int, string> */
     private const array GENDER_BAR_CLASSES = [
         1 => 'bg-primary',
         2 => 'bg-pink',
@@ -289,7 +282,7 @@ final readonly class GeographicSegmentProfileService
             $categories['urgency.'.$code->value] = [
                 AllocationUrgency::from($code->value)->label(),
                 $counts[$code->value] ?? GeographicSegmentCategoryCount::empty(),
-                self::URGENCY_BAR_CLASSES[$code->value] ?? 'bg-secondary',
+                'bg-urgency-'.$code->value,
             ];
         }
 
