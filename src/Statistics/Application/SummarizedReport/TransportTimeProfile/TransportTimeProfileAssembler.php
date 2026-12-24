@@ -593,8 +593,8 @@ final readonly class TransportTimeProfileAssembler
     }
 
     /**
-     * @param list<string>                                                                            $labels
-     * @param list<array{name: string, data: list<float|null>, suppressedLabels?: list<string|null>}> $series
+     * @param list<string>                                                                                               $labels
+     * @param list<array{name: string, colorKey?: string, data: list<float|null>, suppressedLabels?: list<string|null>}> $series
      *
      * @return array<string, mixed>
      */
@@ -646,7 +646,7 @@ final readonly class TransportTimeProfileAssembler
      * @param array<string, int> $volume
      * @param list<string>       $buckets
      *
-     * @return list<array{name: string, data: list<float|null>}>
+     * @return list<array{name: string, colorKey: string, data: list<float|null>}>
      */
     private function urgencySeries(
         TransportTimeProfileSliceData $slice,
@@ -658,6 +658,7 @@ final readonly class TransportTimeProfileAssembler
         foreach (AllocationUrgency::cases() as $urgency) {
             $series[] = [
                 'name' => $this->translator->trans($urgency->codeLabel(), [], 'messages', $locale),
+                'colorKey' => 'urgency-'.$urgency->value,
                 'data' => $this->percentSeries(
                     $this->dimensionCounts($slice->urgencyByBucket, (string) $urgency->value),
                     $volume,
@@ -691,11 +692,11 @@ final readonly class TransportTimeProfileAssembler
      * The chart turns a point without value into 0 unless it carries a label (#1858). A bucket without cases keeps
      * its null share and names "No cases" in the tooltip instead (#2156).
      *
-     * @param list<array{name: string, data: list<float|null>}> $series
-     * @param array<string, int>                                $volume
-     * @param list<string>                                      $buckets
+     * @param list<array{name: string, colorKey?: string, data: list<float|null>}> $series
+     * @param array<string, int>                                                   $volume
+     * @param list<string>                                                         $buckets
      *
-     * @return list<array{name: string, data: list<float|null>, suppressedLabels?: list<string|null>}>
+     * @return list<array{name: string, colorKey?: string, data: list<float|null>, suppressedLabels?: list<string|null>}>
      */
     private function withNoCasesLabels(array $series, array $volume, array $buckets, string $locale): array
     {
