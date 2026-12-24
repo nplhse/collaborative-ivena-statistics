@@ -8,6 +8,7 @@ use App\Statistics\Application\ComparisonFilterInputFactory;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsFilterFactory;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Benchmarking\Application\BenchmarkSelectionQueryBuilder;
 use App\Statistics\Benchmarking\UI\Form\BenchmarkSelectionFormDataFactory;
 use App\User\Domain\Entity\User;
@@ -47,7 +48,7 @@ final readonly class InsightCompareFilterResolver
     public function comparisonQueryBag(Request $request, StatisticsFilter $primaryFilter): InputBag
     {
         $queryBag = clone $request->query;
-        if ('' !== trim($queryBag->getString(StatisticsQueryKeys::COMPARISON_SCOPE))) {
+        if ('' !== StatisticsQueryValue::text($queryBag, StatisticsQueryKeys::COMPARISON_SCOPE)) {
             return $queryBag;
         }
 
@@ -55,7 +56,7 @@ final readonly class InsightCompareFilterResolver
             $this->selectionFormDataFactory->fromFilter($primaryFilter),
             true,
         ) as $key => $value) {
-            if ('' === trim($queryBag->getString($key))) {
+            if ('' === StatisticsQueryValue::text($queryBag, $key)) {
                 $queryBag->set($key, (string) $value);
             }
         }
@@ -65,6 +66,6 @@ final readonly class InsightCompareFilterResolver
 
     public function hasComparisonQuery(Request $request): bool
     {
-        return array_any(StatisticsQueryKeys::COMPARISON_FILTERS, fn (string $key): bool => '' !== trim($request->query->getString($key)));
+        return array_any(StatisticsQueryKeys::COMPARISON_FILTERS, fn (string $key): bool => '' !== StatisticsQueryValue::text($request->query, $key));
     }
 }

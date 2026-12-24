@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\CaseFlow\Application\GeographicSegment;
 
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
+use App\Statistics\Application\StatisticsQueryValue;
 
 final readonly class GeographicSegment
 {
@@ -76,11 +77,9 @@ final readonly class GeographicSegment
         }
 
         if (self::QUERY_ORIGIN_PREFIX === $prefix) {
-            if (!ctype_digit($id) || (int) $id <= 0) {
-                return null;
-            }
+            $dispatchAreaId = StatisticsQueryValue::parsePositiveInt($id);
 
-            return self::originArea((int) $id);
+            return null !== $dispatchAreaId ? self::originArea($dispatchAreaId) : null;
         }
 
         if (self::QUERY_TRAVEL_PREFIX === $prefix && \in_array($id, self::TRAVEL_BAND_IDS, true)) {

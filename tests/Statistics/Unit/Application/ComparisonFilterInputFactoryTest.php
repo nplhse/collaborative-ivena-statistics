@@ -8,6 +8,7 @@ use App\Statistics\Application\ComparisonFilterInputFactory;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
@@ -100,6 +101,30 @@ final class ComparisonFilterInputFactoryTest extends TestCase
 
         self::assertSame('hospital_cohort', $input->scope);
         self::assertSame('rural_basic', $input->cohort);
+    }
+
+    /**
+     * @param array<string, string> $query
+     */
+    #[DataProvider('invalidComparisonAreas')]
+    public function testInvalidAreaIsTreatedLikeAMissingOne(array $query): void
+    {
+        $primaryFilter = new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::Year, 2025, 3);
+
+        $input = $this->factory->fromQuery($this->queryBag($query), $primaryFilter, 'urban_basic');
+
+        self::assertSame('hospital_cohort', $input->scope);
+        self::assertSame('urban_basic', $input->cohort);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function invalidComparisonAreas(): iterable
+    {
+        yield 'state with letters' => [['comparison_scope' => 'state', 'comparison_state' => '12abc']];
+        yield 'state beyond the integer range' => [['comparison_scope' => 'state:99999999999']];
+        yield 'dispatch area zero' => [['comparison_scope' => 'dispatch_area', 'comparison_dispatch_area' => '0']];
     }
 
     public function testUsesExplicitComparisonPeriodAndAnchors(): void

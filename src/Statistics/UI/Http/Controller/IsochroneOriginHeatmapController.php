@@ -87,16 +87,16 @@ final class IsochroneOriginHeatmapController extends AbstractController
 
     private function isInsightsWidget(Request $request): bool
     {
-        $dimension = $request->query->get('dimension');
+        $dimension = StatisticsQueryValue::text($request->query, 'dimension');
 
-        return \is_string($dimension) && '' !== $dimension && null !== StatisticsQueryValue::positiveInt($request->query, 'id');
+        return '' !== $dimension && null !== StatisticsQueryValue::positiveInt($request->query, 'id');
     }
 
     private function resolvePopulation(Request $request): ?InsightPopulationFilter
     {
-        $dimension = $request->query->get('dimension');
+        $dimension = StatisticsQueryValue::text($request->query, 'dimension');
         $id = StatisticsQueryValue::positiveInt($request->query, 'id');
-        if (\is_string($dimension) && '' !== $dimension && null !== $id) {
+        if ('' !== $dimension && null !== $id) {
             $dimensionKey = InsightDimensionKey::tryFrom($dimension);
             if (!$dimensionKey instanceof InsightDimensionKey) {
                 // #1796: an unknown dimension is dropped silently, as if none was given.

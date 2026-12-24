@@ -7,6 +7,7 @@ namespace App\Statistics\UI\Http\Controller;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Application\TopList\TopListDefinitionInterface;
 use App\Statistics\Application\TopList\TopListDefinitionRegistry;
 use App\Statistics\Application\TopList\TopListResultLoader;
@@ -25,7 +26,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 final class TopListsController extends AbstractController
 {
     public function __construct(
-        private readonly TopListsRequestModelFactory $topListsRequestModelFactory,
         private readonly TopListDefinitionRegistry $topListDefinitionRegistry,
         private readonly TopListResultLoader $topListResultLoader,
         private readonly StatisticsPageViewModelFactory $statisticsPageViewModelFactory,
@@ -49,11 +49,14 @@ final class TopListsController extends AbstractController
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
         if ($request->query->has(StatisticsQueryKeys::REPORT)) {
-            $report = (string) $request->query->get(StatisticsQueryKeys::REPORT);
+            $report = StatisticsQueryValue::text($request->query, StatisticsQueryKeys::REPORT);
             $query = $request->query->all();
             unset($query[StatisticsQueryKeys::REPORT]);
 
-            return $this->redirectToRoute('app_stats_top_lists_show', ['report' => $report] + $query);
+            // #1796: an unknown top list is dropped silently; the overview is shown.
+            return $this->topListDefinitionRegistry->get($report) instanceof TopListDefinitionInterface
+                ? $this->redirectToRoute('app_stats_top_lists_show', ['report' => $report] + $query)
+                : $this->redirectToRoute('app_stats_top_lists', $query);
         }
 
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
@@ -104,6 +107,7 @@ final class TopListsController extends AbstractController
         string $report,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(TopListsRequestModelValueResolver::class)] TopListsRequestModel $topListsRequest,
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
@@ -126,7 +130,6 @@ final class TopListsController extends AbstractController
             $this->addFlash('info', new TranslatableMessage('stats.overview.hospital_summary.unscoped_hint', domain: 'statistics'));
         }
 
-        $topListsRequest = $this->topListsRequestModelFactory->fromQuery($request->query->all(), $report);
         $resolved = $this->topListResultLoader->load(
             $request,
             $user,

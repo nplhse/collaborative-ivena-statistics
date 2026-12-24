@@ -9,6 +9,7 @@ use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Application\SummarizedReport\ReportBuildResult;
 use App\Statistics\Application\SummarizedReport\ReportTypeInterface;
 
@@ -81,9 +82,9 @@ final readonly class MonthlyReportType implements ReportTypeInterface
      */
     private function yearAndMonth(array $options): array
     {
-        $year = isset($options['year']) ? filter_var($options['year'], FILTER_VALIDATE_INT) : null;
-        $month = isset($options['month']) ? filter_var($options['month'], FILTER_VALIDATE_INT) : null;
-
-        return [false !== $year ? $year : null, false !== $month ? $month : null];
+        return [
+            StatisticsQueryValue::parsePositiveInt($options['year'] ?? null),
+            StatisticsQueryValue::parsePositiveInt($options['month'] ?? null),
+        ];
     }
 }
