@@ -343,7 +343,8 @@ A `*` stands for any part of the path.
 ### Twig components
 
 Every Twig component of the Shared context (`src/Shared/UI/Twig/Components`, for example `Card`, `KpiCard`,
-`DataTable`, `Navigation:Sidebar`) is part of the API. Components of other contexts are not; a component that becomes
+`DataTable`, `Navigation:Sidebar`) is part of the API, except those in
+`PluginApiSurface::EXCLUDED_COMPONENTS`: `ChoiceSwitch` (#3164) and its template. Components of other contexts are not; a component that becomes
 part of the API gets a list in `PluginApiSurface` and here.
 
 ### Twig functions and filters
@@ -513,6 +514,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `coversAllPlugins()`, `appliesTo()`; null means all plugins), `EncounterAccessGrantRepositoryInterface::
   findForUserAndHospital()` returns a list, and the new voter subject `EncounterGrantSubject` limits a check to one
   plugin. A check with the `Hospital` alone passes with a grant for any plugin of the hospital.
+- `PluginApiSurface::EXCLUDED_COMPONENTS` lists Shared Twig components that are not part of the API, currently
+  `ChoiceSwitch` (#3164) (minor).
 - Statistics filter values (#2699): `StatisticsQueryValue::positiveInt()` and `parsePositiveInt()` read ids and other
   numbers above zero; `text()`, `parseText()`, `parseDate()`, `oneOf()`, `intOneOf()` and `sortDirection()` read the
   other kinds of values; `StatisticsDrawerFilterFactory::acceptsValue()` says whether a drawer value sets a filter.

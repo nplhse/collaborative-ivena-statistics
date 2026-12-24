@@ -60,38 +60,28 @@
                 >
                     <twig:block name="actions">
                         {% if report.chartSpecs %}
-                            <div class="btn-group btn-group-sm"
-                                 role="group"
-                                 aria-label="{{ 'stats.reports.transport_time_profile.chart.modes'|trans({}, 'statistics') }}"
-                                 data-testid="stats-ttp-chart-modes">
-                                <button type="button"
-                                        class="btn btn-outline-secondary active"
-                                        data-action="generic-analysis-chart#selectType"
-                                        data-generic-analysis-chart-target="typeButton"
-                                        data-chart-type="cases"
-                                        data-testid="stats-ttp-chart-mode-cases"
-                                        aria-pressed="true">
-                                    {{ 'stats.reports.transport_time_profile.chart.cases'|trans({}, 'statistics') }}
-                                </button>
-                                <button type="button"
-                                        class="btn btn-outline-secondary"
-                                        data-action="generic-analysis-chart#selectType"
-                                        data-generic-analysis-chart-target="typeButton"
-                                        data-chart-type="gender"
-                                        data-testid="stats-ttp-chart-mode-gender"
-                                        aria-pressed="false">
-                                    {{ 'stats.reports.transport_time_profile.chart.gender'|trans({}, 'statistics') }}
-                                </button>
-                                <button type="button"
-                                        class="btn btn-outline-secondary"
-                                        data-action="generic-analysis-chart#selectType"
-                                        data-generic-analysis-chart-target="typeButton"
-                                        data-chart-type="urgency"
-                                        data-testid="stats-ttp-chart-mode-urgency"
-                                        aria-pressed="false">
-                                    {{ 'stats.reports.transport_time_profile.chart.urgency'|trans({}, 'statistics') }}
-                                </button>
-                            </div>
+                            {% set chartModes = [] %}
+                            {% for mode in ['cases', 'gender', 'urgency'] %}
+                                {% set chartModes = chartModes|merge([{
+                                    label: ('stats.reports.transport_time_profile.chart.' ~ mode)|trans({}, 'statistics'),
+                                    active: mode == 'cases',
+                                    testId: 'stats-ttp-chart-mode-' ~ mode,
+                                    attr: {
+                                        'data-action': 'generic-analysis-chart#selectType',
+                                        'data-generic-analysis-chart-target': 'typeButton',
+                                        'data-chart-type': mode,
+                                    },
+                                }]) %}
+                            {% endfor %}
+                            <twig:ChoiceSwitch
+                                :items="chartModes"
+                                label="{{ 'stats.reports.transport_time_profile.chart.modes'|trans({}, 'statistics') }}"
+                                size="sm"
+                                activeClass="btn-outline-secondary active"
+                                inactiveClass="btn-outline-secondary"
+                                inPage
+                                testId="stats-ttp-chart-modes"
+                            />
                         {% endif %}
                     </twig:block>
                     {% if report.chartSpecs %}

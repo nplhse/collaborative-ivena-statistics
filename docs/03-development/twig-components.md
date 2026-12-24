@@ -8,6 +8,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 |------|-----|
 | Page title, scope or period context, and primary actions | `PageHeader` |
 | Tabs or a side menu between the sections of one page | [`SectionNav`](#sectionnav) |
+| A switch between a few choices of one setting | [`ChoiceSwitch`](#choiceswitch) |
 | A content section | `Card` |
 | A card with one chart that may be withheld | [`ChartCard`](#chartcard) |
 | A single key figure, optionally with a change | `KpiCard` |
@@ -332,6 +333,33 @@ entries the tabs or list are shown at every width and no dropdown is rendered.
 - Test ids are only rendered on the tabs or list, so existing selectors keep matching one element.
 - Use it for link-based sections only. Tabs that switch panes on the same page (`data-bs-toggle="tab"`) stay
   Bootstrap tabs; give them `flex-nowrap` inside an `overflow-x-auto` wrapper instead.
+
+## ChoiceSwitch
+
+Switch between a few choices of one setting, for example a period or a chart mode (#3164): a button group from
+`breakpoint` upward (default `md`), and below it a dropdown whose button names the current choice. With fewer than three
+choices the group is shown at every width. It is not part of the [plugin API](../02-architecture/plugin-api.md#twig-components) yet.
+
+```twig
+<twig:ChoiceSwitch
+    :items="[
+        {label: 'Before', url: path('…'), badge: 12},
+        {label: 'During', url: path('…'), badge: 4, active: true, testId: 'closure-event-phase-during'},
+        {label: 'After', url: path('…'), badge: 9},
+    ]"
+    :label="'stats.closure.event.assignments.phase.group'|trans({}, 'statistics')"
+    testId="closure-event-phases"
+/>
+```
+
+- `items`: `label` (display text), optional `active`, `url` (a link; without it a button), `badge` (a count after the
+  label), `testId` and `attr` (extra attributes, for example `data-action` or `data-turbo-frame`).
+- `label` names the switch for assistive technology, on the group and on the dropdown button.
+- `size: 'sm'`, `fullWidth`, `groupClass`, `activeClass` and `inactiveClass` set the look of the buttons.
+- `inPage`: set it when the choice changes the page without a request. The dropdown button then follows the choice. The
+  controller of the page has to mark the active choice in the group and in the dropdown (class `active`, `aria-pressed`).
+- Test ids of the choices are only rendered on the group; the dropdown button has `testId` with `-menu`.
+- For sections or views of a page with their own content use `SectionNav`.
 
 ## Card
 

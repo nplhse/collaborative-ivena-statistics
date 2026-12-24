@@ -410,6 +410,7 @@ App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI\\Http\\Controller\\StatisticsFilterValueResolver'
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\User\\Domain\\Entity\\User'
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\User\\Domain\\Security\\UserRole'
+App\Plugin\Contract\PluginApiSurface::const EXCLUDED_COMPONENTS[] = 'ChoiceSwitch'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\FixtureHospitals'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\PatternAllocationFixture'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\FixtureVolumeResolver'

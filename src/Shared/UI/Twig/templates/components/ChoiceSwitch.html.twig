@@ -1,0 +1,52 @@
+{#
+    Switch between choices (#3164): a button group from `breakpoint` upward, below it a dropdown that names the current
+    choice. Both are rendered; only the group carries the test ids of the choices.
+#}
+{% macro choice(item, class, withTestId) %}
+    {% set active = item.active|default(false) %}
+    {% set tag = item.url is defined ? 'a' : 'button' %}
+    <{{ tag }} class="{{ class }}"
+        {% if item.url is defined %}
+            href="{{ item.url }}"
+            {% if active %}aria-current="true"{% endif %}
+        {% else %}
+            type="button"
+            aria-pressed="{{ active ? 'true' : 'false' }}"
+        {% endif %}
+        {% if withTestId and item.testId is defined %}data-testid="{{ item.testId }}"{% endif %}
+        {%- for name, value in item.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>
+        <span data-choice-label>{{ item.label }}</span>
+        {%- if item.badge is defined %} <span class="badge ms-1 {{ active ? 'bg-white text-primary' : 'bg-secondary-lt text-secondary' }}">{{ item.badge }}</span>{% endif %}
+    </{{ tag }}>
+{% endmacro %}
+{% set collapses = this.collapses %}
+{% set sizeClass = size ? ' btn-' ~ size : '' %}
+{% set width = fullWidth ? ' w-100' : '' %}
+<div{{ attributes }}{% if inPage and collapses %} data-controller="choice-switch" data-action="click->choice-switch#update"{% endif %}>
+    <div class="{{ groupClass }}{{ width }} {{ collapses ? 'd-none d-' ~ breakpoint ~ '-inline-flex' : 'd-inline-flex' }}"
+         role="group"
+         aria-label="{{ label }}"
+         {% if testId %}data-testid="{{ testId }}"{% endif %}>
+        {% for item in items %}
+            {{ _self.choice(item, 'btn' ~ sizeClass ~ ' ' ~ (item.active|default(false) ? activeClass : inactiveClass), true) }}
+        {% endfor %}
+    </div>
+    {% if collapses %}
+        <div class="dropdown d-{{ breakpoint }}-none">
+            <button type="button"
+                    class="btn{{ sizeClass }}{{ width }} dropdown-toggle"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    {% if testId %}data-testid="{{ testId }}-menu"{% endif %}>
+                <span class="visually-hidden">{{ label }}: </span>
+                <span data-choice-switch-target="current">{{ this.activeLabel }}</span>
+                {%- for item in items|filter(i => i.active|default(false) and i.badge is defined) %} <span class="badge ms-1 bg-secondary-lt text-secondary">{{ item.badge }}</span>{% endfor %}
+            </button>
+            <div class="dropdown-menu{{ width }}">
+                {% for item in items %}
+                    {{ _self.choice(item, 'dropdown-item' ~ (item.active|default(false) ? ' active' : ''), false) }}
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>

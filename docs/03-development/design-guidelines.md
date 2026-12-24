@@ -383,6 +383,7 @@ the tooltip. The legend of a distribution card lists one entry per line, and no 
 ## Navigation, overlays and motion
 
 - Tabs SHOULD change the view of the same content, and `SectionNav` SHOULD lead to sibling pages. A `btn-group` that toggles a display option MUST set `aria-pressed`.
+- A switch with three or more choices MUST be a dropdown on small screens, and its button names the current choice (#3164). With two choices the button group stays. Use [`ChoiceSwitch`](twig-components.md#choiceswitch), which does both. The dropdown starts below 768 px (`md`); a toolbar that needs more room MAY use `lg`.
 - Links with the same target SHOULD have the same text.
 - Drawer, modal or page is a decision by context. Usual choice: a drawer for filters and additional information, a modal for a short decision or a small form, a page for a longer form or content with its own address. Comparable functions SHOULD make the same choice.
 - A modal or drawer MUST return the focus to its trigger and close with Escape. The shared components do this.
