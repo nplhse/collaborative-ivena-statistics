@@ -259,6 +259,49 @@ final class ExplorerChartPresenterTest extends TestCase
         self::assertSame('minutes', $specs['box_plot']['valueFormat']);
     }
 
+    /**
+     * #2995: the chart gets the key of the urgency, not its position, so a missing level does not move the colours.
+     */
+    public function testNamesTheUrgencyOfEachSeriesOrRow(): void
+    {
+        $presenter = $this->createExplorerChartPresenter();
+        $urgency = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value);
+        $gender = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value);
+        $box = new BoxPlotStats(5, 10.0, 15.0, 25.0, 35.0, 45.0);
+        $result = static fn (AnalysisAxisRef $rows, ?AnalysisAxisRef $columns, AnalysisResultRow ...$data): AnalysisRunResult => new AnalysisRunResult(
+            title: 'Urgency',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: $rows,
+            columnAxis: $columns,
+            rows: array_values($data),
+            totals: new AnalysisTotals(grand: ['allocation_count' => 50]),
+        );
+        $byColumn = $result(
+            $gender,
+            $urgency,
+            new AnalysisResultRow('m', 'Male', '2', 'SC2', ['allocation_count' => 20], $box),
+            new AnalysisResultRow('m', 'Male', '3', 'SC3', ['allocation_count' => 30], $box),
+        );
+        $byRow = $result(
+            $urgency,
+            null,
+            new AnalysisResultRow('3', 'SC3', null, null, ['allocation_count' => 30], $box),
+            new AnalysisResultRow('1', 'SC1', null, null, ['allocation_count' => 20], $box),
+        );
+        $spec = static fn (AnalysisRunResult $run, ChartPresentationType $type): array => $presenter->buildSpecs($run, new PresentationConfig(chartType: $type))[$type->value];
+
+        foreach ([ChartPresentationType::Line, ChartPresentationType::GroupedBar, ChartPresentationType::BoxPlot] as $type) {
+            self::assertSame(['urgency-2', 'urgency-3'], array_column($spec($byColumn, $type)['series'], 'colorKey'), $type->value);
+        }
+        foreach ([ChartPresentationType::Bar, ChartPresentationType::BoxPlot] as $type) {
+            self::assertSame(['urgency-3', 'urgency-1'], $spec($byRow, $type)['colorKeys'], $type->value);
+        }
+
+        $byGender = $spec($result($gender, null, new AnalysisResultRow('m', 'Male', null, null, ['allocation_count' => 50])), ChartPresentationType::Bar);
+        self::assertArrayNotHasKey('colorKeys', $byGender);
+    }
+
     public function testBuildsMultiSeriesBoxPlotSpecForDistributionMatrix(): void
     {
         $presenter = $this->createExplorerChartPresenter();
