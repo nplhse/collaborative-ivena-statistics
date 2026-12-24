@@ -7667,6 +7667,30 @@
         <source>stats.public_analysis.open_explorer</source>
         <target>Im Analyse-Explorer öffnen</target>
       </trans-unit>
+      <trans-unit id="stat1801deu1" resname="stats.public_analysis.usage.page">
+        <source>stats.public_analysis.usage.page</source>
+        <target>„{title}“</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu2" resname="stats.public_analysis.usage.other_pages">
+        <source>stats.public_analysis.usage.other_pages</source>
+        <target>{titles, plural, =0 {{count, plural, one {einer Seite} other {# Seiten}}} other {{count, plural, one {einer weiteren Seite} other {# weiteren Seiten}}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu6" resname="stats.public_analysis.usage.pages">
+        <source>stats.public_analysis.usage.pages</source>
+        <target>{titles, plural, =0 {{list}} one {der Seite {list}} other {den Seiten {list}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu3" resname="stats.public_analysis.usage.delete">
+        <source>stats.public_analysis.usage.delete</source>
+        <target>Die Ansicht verschwindet dann auch von {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu4" resname="stats.public_analysis.usage.private">
+        <source>stats.public_analysis.usage.private</source>
+        <target>Ansicht auf privat stellen? Sie verschwindet dann von {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu5" resname="stats.public_analysis.usage.save">
+        <source>stats.public_analysis.usage.save</source>
+        <target>Diese Ansicht wird auch auf {pages} gezeigt. Wenn Sie speichern, ändert sie sich dort mit.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
