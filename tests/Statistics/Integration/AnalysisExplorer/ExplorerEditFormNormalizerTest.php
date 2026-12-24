@@ -68,7 +68,7 @@ final class ExplorerEditFormNormalizerTest extends KernelTestCase
         ));
 
         self::assertSame('time', $normalized->rowDimension);
-        self::assertSame('month', $normalized->rowGrain);
+        self::assertSame('calendar_month', $normalized->rowGrain);
     }
 
     public function testTimeRowsWithUrgencyColumnsKeepsStackedBarChartType(): void
@@ -132,7 +132,7 @@ final class ExplorerEditFormNormalizerTest extends KernelTestCase
         ));
 
         self::assertSame('time', $normalized->columnDimension);
-        self::assertSame('month', $normalized->columnGrain);
+        self::assertSame('calendar_month', $normalized->columnGrain);
     }
 
     public function testDepartmentRowsWithTimeColumnsKeepValidSubmittedYearGrain(): void

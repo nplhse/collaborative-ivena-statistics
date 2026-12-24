@@ -167,7 +167,7 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
             ],
             defaultDimension: AnalysisDimensionKey::Time->value,
             defaultMetric: AnalysisMetricKey::AllocationCount,
-            defaultTimeGrain: AnalysisDimensionGrain::Month,
+            defaultTimeGrain: AnalysisDimensionGrain::CalendarMonth,
             defaultChartType: ChartPresentationType::Bar,
             dimensionCategories: AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Allocations),
             pluginGroups: $pluginGroups,

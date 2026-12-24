@@ -46,7 +46,7 @@ final class SavedExplorerViewLoaderTest extends KernelTestCase
         self::assertFalse($result->notFound);
         self::assertFalse($result->usedFallback);
         self::assertSame('time', $result->state['query']['rows']['dimension'] ?? null);
-        self::assertSame('month', $result->state['query']['rows']['grain'] ?? null);
+        self::assertSame('calendar_month', $result->state['query']['rows']['grain'] ?? null);
         self::assertSame('gender', $result->state['query']['columns']['dimension'] ?? null);
         self::assertSame('grouped_bar', $result->state['presentation']['chartType'] ?? null);
     }

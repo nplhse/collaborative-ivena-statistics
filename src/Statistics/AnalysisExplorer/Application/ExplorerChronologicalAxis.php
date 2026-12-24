@@ -39,6 +39,41 @@ final class ExplorerChronologicalAxis
         return $keys;
     }
 
+    /**
+     * The buckets of a seasonal axis in the order of the year: the parts of the year that the selection contains, or the
+     * whole year when the selection is open. Week 53 is only shown when it was observed, because few years have it.
+     *
+     * @param list<string> $observedKeys
+     *
+     * @return list<string>
+     */
+    public static function seasonalKeys(AnalysisDimensionGrain $grain, StatisticsPeriodBounds $bounds, array $observedKeys, \DateTimeImmutable $now): array
+    {
+        if ($bounds->from instanceof \DateTimeImmutable && $bounds->toExclusive instanceof \DateTimeImmutable) {
+            $chronological = $grain->chronological();
+            $parts = array_map(self::seasonalKey(...), self::keys($chronological, $bounds, [self::keyOf($chronological, $bounds->from)], $now));
+        } else {
+            $parts = array_map(strval(...), range(1, match ($grain) {
+                AnalysisDimensionGrain::Quarter => 4,
+                AnalysisDimensionGrain::Month => 12,
+                default => 52,
+            }));
+        }
+
+        $keys = array_map(intval(...), [...$parts, ...$observedKeys]);
+        sort($keys);
+
+        return array_map(strval(...), array_values(array_unique($keys)));
+    }
+
+    /**
+     * The part of the year of a period: `202412` belongs to `12`.
+     */
+    public static function seasonalKey(string $chronologicalKey): string
+    {
+        return (string) (int) substr($chronologicalKey, 4);
+    }
+
     public static function firstDay(AnalysisDimensionGrain $grain, string $key): \DateTimeImmutable
     {
         $year = (int) substr($key, 0, 4);
@@ -71,7 +106,7 @@ final class ExplorerChronologicalAxis
         return self::firstDay($grain, self::keyOf($grain, $day));
     }
 
-    private static function keyOf(AnalysisDimensionGrain $grain, \DateTimeImmutable $day): string
+    public static function keyOf(AnalysisDimensionGrain $grain, \DateTimeImmutable $day): string
     {
         return match ($grain) {
             AnalysisDimensionGrain::Day => $day->format('Y-m-d'),

@@ -14,7 +14,7 @@ final readonly class ExplorerResultsTableRow
      * @param array<string, string|ExplorerValueState> $formattedMetricPercentValues
      * @param array<string, string|ExplorerValueState> $formattedSeriesPercentValues
      * @param array<string, string|ExplorerValueState> $formattedSeriesTotalPercentValues
-     * @param string|null                              $sortValue                         order of the row label when it differs from the text, for a period with its year
+     * @param string|null                              $sortValue                         order of the row label when it differs from the text, for a period
      */
     public function __construct(
         public string $bucketLabel,

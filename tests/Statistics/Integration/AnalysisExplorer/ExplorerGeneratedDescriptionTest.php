@@ -31,19 +31,19 @@ final class ExplorerGeneratedDescriptionTest extends KernelTestCase
         $gender = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value);
         $month = AnalysisAxisRef::time(AnalysisDimensionGrain::Month);
 
-        yield 'DE rate over time' => ['de', 'Schockraumrate im Zeitverlauf, monatlich.', $rate, $month, null];
-        yield 'DE rate by dimension over time' => ['de', 'Schockraumrate nach Dringlichkeit, monatlich, dargestellt als Balkendiagramm.', $rate, $month, $urgency];
-        yield 'DE rate by dimension, months as columns' => ['de', 'Schockraumrate nach Dringlichkeit, monatlich.', $rate, $urgency, $month];
+        yield 'DE rate over time' => ['de', 'Schockraumrate im Jahresverlauf, saisonal (monatlich).', $rate, $month, null];
+        yield 'DE rate by dimension over time' => ['de', 'Schockraumrate nach Dringlichkeit, saisonal (monatlich), dargestellt als Balkendiagramm.', $rate, $month, $urgency];
+        yield 'DE rate by dimension, months as columns' => ['de', 'Schockraumrate nach Dringlichkeit, saisonal (monatlich).', $rate, $urgency, $month];
         yield 'DE rate cross table' => ['de', 'Schockraumrate gruppiert nach Dringlichkeit.', $rate, $urgency, $gender];
-        yield 'EN rate over time' => ['en', 'Resuscitation room rate over time, monthly.', $rate, $month, null];
+        yield 'EN rate over time' => ['en', 'Resuscitation room rate within the year, seasonally (monthly).', $rate, $month, null];
 
-        yield 'DE counts by quarter' => ['de', 'Vierteljährliche Zuweisungszahlen.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Quarter), null];
-        yield 'DE counts by week' => ['de', 'Wöchentliche Zuweisungszahlen.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Week), null];
+        yield 'DE counts by quarter' => ['de', 'Saisonale vierteljährliche Zuweisungszahlen.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Quarter), null];
+        yield 'DE counts by week' => ['de', 'Saisonale wöchentliche Zuweisungszahlen.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Week), null];
         yield 'DE counts of the whole period' => ['de', 'Gesamte Zuweisungszahlen.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Total), null];
-        yield 'EN counts by quarter' => ['en', 'Quarterly allocation totals.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Quarter), null];
-        yield 'EN counts by week' => ['en', 'Weekly allocation totals.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Week), null];
+        yield 'EN counts by quarter' => ['en', 'Seasonal quarterly allocation totals.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Quarter), null];
+        yield 'EN counts by week' => ['en', 'Seasonal weekly allocation totals.', $count, AnalysisAxisRef::time(AnalysisDimensionGrain::Week), null];
         yield 'DE counts, whole period as column' => ['de', 'Zuweisungszahlen nach Dringlichkeit, gruppiert nach Gesamt (gesamter Zeitraum).', $count, $urgency, AnalysisAxisRef::time(AnalysisDimensionGrain::Total)];
-        yield 'DE counts, months as columns' => ['de', 'Zuweisungszahlen nach Dringlichkeit, gruppiert nach Monat.', $count, $urgency, $month];
+        yield 'DE counts, months as columns' => ['de', 'Zuweisungszahlen nach Dringlichkeit, gruppiert nach Monat (saisonal).', $count, $urgency, $month];
     }
 
     #[DataProvider('descriptions')]

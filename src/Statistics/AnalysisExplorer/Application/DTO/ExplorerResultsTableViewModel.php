@@ -37,6 +37,8 @@ final readonly class ExplorerResultsTableViewModel
         public string $footerRowLabel = '',
         /** Some cells show a text instead of a number (#1859): the table explains the texts below. */
         public bool $hasSuppressedCells = false,
+        /** The rows add up the same period of several years (#2997). */
+        public bool $seasonal = false,
     ) {
     }
 

@@ -127,15 +127,15 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
                 columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow(
-                        bucket: '2024-06',
-                        bucketLabel: 'Jun 2024',
+                        bucket: '6',
+                        bucketLabel: 'Jun',
                         seriesKey: '1',
                         seriesLabel: 'Male',
                         metricValues: ['allocation_count' => 4],
                     ),
                     new AnalysisResultRow(
-                        bucket: '2024-06',
-                        bucketLabel: 'Jun 2024',
+                        bucket: '6',
+                        bucketLabel: 'Jun',
                         seriesKey: '2',
                         seriesLabel: 'Female',
                         metricValues: ['allocation_count' => 2],
@@ -148,6 +148,7 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
         self::assertTrue($table->hasSeries);
         self::assertSame(['Male', 'Female'], $table->seriesLabels);
         self::assertCount(1, $table->rows);
+        self::assertSame('6', $table->rows[0]->sortValue, 'The table sorts seasonal months by the calendar, not by name.');
         self::assertSame(6.0, $table->rows[0]->rowTotal);
         self::assertSame(4.0, $table->rows[0]->seriesValues['Male']);
         self::assertSame('4', $table->rows[0]->formattedSeriesValues['Male']);

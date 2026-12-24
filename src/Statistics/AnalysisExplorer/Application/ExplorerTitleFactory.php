@@ -35,9 +35,11 @@ final readonly class ExplorerTitleFactory
         };
         $metric = 'metric' === $subject ? ['metric' => $this->metricLabels->label($metricKey, $measureKey)] : [];
 
+        $course = $rowAxis->resolvedGrain()->isSeasonal() ? '_over_the_year' : '_over_time';
+
         if (!$columnAxis instanceof AnalysisAxisRef) {
             if ($rowAxis->isTemporalPrimary()) {
-                return $this->translator->trans('stats.analysis_explorer.'.$subject.'_over_time', $metric, 'statistics');
+                return $this->translator->trans('stats.analysis_explorer.'.$subject.$course, $metric, 'statistics');
             }
 
             return $this->translator->trans('stats.analysis_explorer.'.$subject.'_by_dimension', [
@@ -47,7 +49,7 @@ final readonly class ExplorerTitleFactory
         }
 
         if ($rowAxis->isTemporalPrimary()) {
-            return $this->translator->trans('stats.analysis_explorer.'.$subject.'_by_dimension_over_time', [
+            return $this->translator->trans('stats.analysis_explorer.'.$subject.'_by_dimension'.$course, [
                 ...$metric,
                 'dimension' => $this->dimensionLabel($columnAxis->dimensionKey),
             ], 'statistics');

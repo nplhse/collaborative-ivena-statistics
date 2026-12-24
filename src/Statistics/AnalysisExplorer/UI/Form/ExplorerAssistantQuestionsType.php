@@ -256,7 +256,7 @@ final class ExplorerAssistantQuestionsType extends AbstractType
         string $name,
         DataSourceCapabilities $capabilities,
         array $attr,
-        AnalysisDimensionGrain $emptyGrain = AnalysisDimensionGrain::Month,
+        AnalysisDimensionGrain $emptyGrain = AnalysisDimensionGrain::CalendarMonth,
     ): void {
         $choices = [];
         foreach ($capabilities->timeGrains as $grain) {
@@ -391,7 +391,7 @@ final class ExplorerAssistantQuestionsType extends AbstractType
                 return AnalysisAxisRef::time($rowAxis->resolvedGrain());
             }
 
-            return AnalysisAxisRef::time($draft->columnGrain ?? AnalysisDimensionGrain::Month);
+            return AnalysisAxisRef::time($draft->columnGrain ?? AnalysisDimensionGrain::CalendarMonth);
         }
 
         return AnalysisAxisRef::breakdown($draft->column->value);

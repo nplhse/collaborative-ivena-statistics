@@ -48,6 +48,24 @@ final class ExplorerChartPresenterTest extends TestCase
         self::assertNotNull($spec['absentLabels'][1]);
     }
 
+    public function testASeasonalAxisNamesItsYears(): void
+    {
+        $result = new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+            columnAxis: null,
+            rows: [new AnalysisResultRow('1', 'Jan', null, null, ['allocation_count' => 4])],
+            totals: new AnalysisTotals([]),
+            seasonalYears: '2022–2024',
+        );
+
+        $spec = $this->createExplorerChartPresenter()->buildSpecs($result, new PresentationConfig(chartType: ChartPresentationType::Bar))['bar'];
+
+        self::assertSame('Month, 2022–2024', $spec['xAxisLabel']);
+    }
+
     public function testAHeatmapNamesAnIncompletePeriodInItsLabel(): void
     {
         $result = new AnalysisRunResult(

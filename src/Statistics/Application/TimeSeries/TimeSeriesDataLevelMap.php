@@ -125,6 +125,14 @@ final readonly class TimeSeriesDataLevelMap
     }
 
     /**
+     * The first day with data of any hospital, or null when no hospital has data.
+     */
+    public function firstDay(): ?\DateTimeImmutable
+    {
+        return [] === $this->hospitals ? null : min(array_column($this->hospitals, 'first'));
+    }
+
+    /**
      * Whether a hospital lacks imported days of the period between its first and its last day with data (#2996), by the
      * same rules as {@see level()}. Without detail always false: the mark would tell that a foreign hospital lacks data.
      */

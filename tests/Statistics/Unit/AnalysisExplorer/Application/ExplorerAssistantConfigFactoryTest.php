@@ -39,7 +39,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
         self::assertNotNull($config);
         self::assertSame(AnalysisDataSourceKey::Allocations, $config->dataSourceKey);
         self::assertSame(AnalysisDimensionKey::Time->value, $config->rowAxis->dimensionKey);
-        self::assertSame(AnalysisDimensionGrain::Month, $config->rowAxis->resolvedGrain());
+        self::assertSame(AnalysisDimensionGrain::CalendarMonth, $config->rowAxis->resolvedGrain());
         self::assertNull($config->columnAxis);
         self::assertSame([AnalysisMetricKey::AllocationCount], $config->metricKeys);
         self::assertSame(AnalysisMetricKey::AllocationCount, $config->visualMetricKey);

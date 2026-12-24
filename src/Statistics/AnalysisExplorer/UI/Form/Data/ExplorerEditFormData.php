@@ -13,7 +13,7 @@ final class ExplorerEditFormData
         public StatisticsScopePeriodFormData $scopePeriod = new StatisticsScopePeriodFormData(),
         public string $dataSource = 'allocations',
         public string $rowDimension = 'time',
-        public ?string $rowGrain = 'month',
+        public ?string $rowGrain = 'calendar_month',
         public ?string $columnDimension = null,
         public ?string $columnGrain = null,
         public string $metric = 'allocation_count',

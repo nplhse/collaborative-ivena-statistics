@@ -87,7 +87,7 @@ final readonly class ExplorerDescriptionFactory
         if ($rowAxis->isTemporalPrimary()) {
             $grain = $this->grainAdverb($rowAxis->resolvedGrain());
             if (!$columnAxis instanceof AnalysisAxisRef) {
-                return $this->translator->trans('stats.analysis_explorer.description.metric_temporal_primary', [
+                return $this->translator->trans('stats.analysis_explorer.description.'.($rowAxis->resolvedGrain()->isSeasonal() ? 'metric_seasonal' : 'metric_temporal_primary'), [
                     'metric' => $metric,
                     'grain' => $grain,
                 ], 'statistics');
