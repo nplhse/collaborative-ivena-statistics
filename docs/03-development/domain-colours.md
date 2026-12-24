@@ -87,9 +87,9 @@ so that light and dark mode work without extra rules:
 
 ```css
 :root {
-    --app-urgency-1: var(--tblr-red, var(--bs-red));
-    --app-urgency-2: var(--tblr-yellow, var(--bs-yellow));
-    --app-urgency-3: var(--tblr-green, var(--bs-green));
+    --app-urgency-1: var(--tblr-red, #d33637);
+    --app-urgency-2: var(--tblr-yellow, #f59f00);
+    --app-urgency-3: var(--tblr-green, #008424);
     --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 86%, black);
 }
 ```
@@ -112,8 +112,17 @@ be read by all others.
 **Reading the value in JavaScript:** the browser returns `oklch(…)`, not a hex value. ApexCharts 8.10 draws and exports such a
 colour, but does not apply its opacity to it. In a test, bars with `oklch()` were stronger than bars with the same colour as
 `rgb()`. The script therefore converts the value to `rgb()` first. A token with `light-dark(…)` would be returned as this text,
-so the script has to read the computed `color` of an element. Administration pages do not load Tabler, hence the fallback to
-`--bs-`. The colours of these pages were not measured.
+so the script has to read the computed `color` of an element.
+
+**Administration pages** do not load Tabler. The fallback in the token repeats the Tabler value, so the colours are the same
+as on all other pages. Check the three values when Tabler is updated. Measured on 2026-12-24 with the start page of the
+administration, on the page background (`#ffffff` light, `#171717` dark):
+
+| Colour | Light | Dark |
+|---|---|---|
+| Red | 4.82 | 3.72 |
+| Yellow | 2.13, outline 3.18 | 8.40 |
+| Green | 4.85 | 3.69 |
 
 **Exception:** e-mails do not support custom properties. They keep literal values in one PHP class, which names this page.
 
